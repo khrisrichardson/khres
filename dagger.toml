@@ -134,6 +134,14 @@ is-module = true
 name = "dagger-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.gofumpt]
+source = "toolchains/mvdan/gofumpt/cmd/gofumpt"
+
+[sdks.go.scopes."toolchains/mvdan/gofumpt/cmd/gofumpt"]
+is-module = true
+name = "gofumpt"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
 [modules.taplo]
 source = "toolchains/tamasfe/taplo/cmd/taplo"
 

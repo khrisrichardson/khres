@@ -1,0 +1,13 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/mvdan/gofumpt
+  pkg: .
+  name: gofumpt
+framework:
+  flag:
+    silentWhenClean: true
+install:
+  wolfi:
+    apk: gofumpt
+    binPath: /usr/bin/gofumpt
