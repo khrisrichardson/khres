@@ -42,6 +42,14 @@ is-module = true
 name = "kingpin-generate"
 clients = ["./toolchains/spf13/cobra/cmd/generate"]
 
+[modules.go-validate]
+source = "toolchains/golang/go/cmd/validate"
+
+[sdks.go.scopes."toolchains/golang/go/cmd/validate"]
+is-module = true
+name = "go-validate"
+clients = ["./toolchains/golang/go/cmd/golang"]
+
 [modules.wolfi]
 source = "toolchains/wolfi-dev/os/cmd/wolfi"
 
