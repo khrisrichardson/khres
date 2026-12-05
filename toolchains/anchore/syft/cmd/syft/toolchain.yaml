@@ -1,0 +1,15 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/anchore/syft
+  pkg: cmd/syft
+  about: which generates software bills of materials
+  env:
+    SYFT_CHECK_FOR_APP_UPDATE: "false"
+framework:
+  cobra:
+    depth: 3
+install:
+  wolfi:
+    apk: syft
+    binPath: /usr/bin/syft
