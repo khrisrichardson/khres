@@ -166,6 +166,18 @@ is-module = true
 name = "dagger-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.conform]
+source = "toolchains/siderolabs/conform/cmd/conform"
+
+[sdks.go.scopes."toolchains/siderolabs/conform/cmd/conform"]
+is-module = true
+name = "conform"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.gofumpt]
 source = "toolchains/mvdan/gofumpt/cmd/gofumpt"
 
@@ -304,6 +316,14 @@ source = "toolchains/kubernetes-sigs/kustomize/cmd/validate"
 is-module = true
 name = "kustomize-validate"
 clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+
+[modules.conform-validate]
+source = "toolchains/siderolabs/conform/cmd/validate"
+
+[sdks.go.scopes."toolchains/siderolabs/conform/cmd/validate"]
+is-module = true
+name = "conform-validate"
+clients = ["./toolchains/siderolabs/conform/cmd/conform"]
 
 [modules.npm]
 source = "toolchains/npm/cli/cmd/npm"

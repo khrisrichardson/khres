@@ -136,7 +136,8 @@ A tool's configuration stays at the repository root, where the tool looks for
 it, and no module passes a path to it: [`.golangci.yml`](../.golangci.yml),
 [`.markdownlint-cli2.yaml`](../.markdownlint-cli2.yaml),
 [`.prettierrc.yaml`](../.prettierrc.yaml), [`.taplo.toml`](../.taplo.toml),
-[`.betterleaks.toml`](../.betterleaks.toml) and `.conform.yaml`.
+[`.betterleaks.toml`](../.betterleaks.toml) and
+[`.conform.yaml`](../.conform.yaml).
 
 ## Writing a service
 
