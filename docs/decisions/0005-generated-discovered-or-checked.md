@@ -14,10 +14,10 @@ Every fact in the workspace is one of three things.
 
 - **Generated** from its source, and validated by running the generator: its
   stale check fails when the committed copy no longer matches, and CI's
-  reconcile fails on any generated file that does not (11). A formatter is a
-  generator, and has no separate check that runs the same tool in check mode. A
-  separate check exists only for findings no generator can fix, such as
-  golangci-lint's.
+  reconcile fails on any generated file that does not
+  ([11](0011-a-change-runs-what-it-reaches.md)). A formatter is a generator, and
+  has no separate check that runs the same tool in check mode. A separate check
+  exists only for findings no generator can fix, such as golangci-lint's.
 - **Discovered** from the layout and the code, not listed. The modules and their
   clients in `dagger.toml` are found from each `dagger-module.toml` and the
   code's imports.
@@ -61,7 +61,8 @@ module written by hand meets the same contract, and the same checks hold both.
   expected.
 - **Generators feed each other**, so one edit can run several in turn, and each
   declares what it reads and writes, a statement beside its code that must stay
-  true for a reconcile to run the right ones (11).
+  true for a reconcile to run the right ones
+  ([11](0011-a-change-runs-what-it-reaches.md)).
 - **Generators that read the network** have no stale check: their output changes
   with nothing changed here. They run weekly, by `upgrade.yaml`, or when someone
   chooses to move what they resolve, so between runs the workspace may lag what

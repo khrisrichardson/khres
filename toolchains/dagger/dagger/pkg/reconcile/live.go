@@ -1,0 +1,152 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package reconcile
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+)
+
+// Reconcile returns the change that brings what the generators of ws write up
+// to date with start, a change to it: what the generators start reaches make,
+// in turn, until none changes anything. With opts.All, start is ignored and
+// every generator runs. Each generator's change is held to its declaration.
+func Reconcile(
+	ctx context.Context, ws *core.Workspace, start *core.Changeset, opts Options,
+) (*core.Changeset, error) {
+	s := &live{ws: ws, log: opts.Log}
+	if err := settle[*core.Changeset](ctx, s, start, opts); err != nil {
+		return nil, err
+	}
+	return s.ws.Changes(core.WorkspaceChangesOpts{From: ws}), nil
+}
+
+// live is the workspace a reconcile changes, through Dagger.
+type live struct {
+	ws  *core.Workspace
+	log io.Writer
+}
+
+func (l *live) source() *core.Directory {
+	return workspace.Sources(l.ws)
+}
+
+func (l *live) generators(ctx context.Context) (map[string]generator, error) {
+	source := l.source()
+	gens, err := declared.Generators(ctx, source, l.ws.Artifacts())
+	if err != nil {
+		return nil, err
+	}
+	var reads []string
+	for _, f := range gens {
+		reads = append(reads, f.Reads...)
+	}
+	found, err := workspace.Discover(ctx, source, append(reads, workspace.GoEmbeds))
+	if err != nil {
+		return nil, err
+	}
+	names := slices.Sorted(maps.Keys(gens))
+	code, err := declared.Code(ctx, source, names, found[workspace.GoEmbeds])
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]generator, len(gens))
+	for _, name := range names {
+		out[name] = generator{files: gens[name].WithDiscovered(found), code: code[name]}
+	}
+	return out, nil
+}
+
+func (l *live) matching(ctx context.Context, patterns []string) ([]string, error) {
+	return workspace.Matching(ctx, l.source(), patterns)
+}
+
+func (l *live) written(
+	ctx context.Context, f workspace.Files, among func(string) bool,
+) ([]workspace.Write, error) {
+	return f.Written(ctx, l.source(), among)
+}
+
+func (l *live) run(
+	ctx context.Context, name string, gens workspace.Generators,
+) (*core.Changeset, error) {
+	found, err := l.ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", name, err)
+	}
+	if len(found) != 1 {
+		return nil, fmt.Errorf("found %d generators named %s", len(found), name)
+	}
+	began := time.Now()
+	c, err := found[0].Changeset().Sync(ctx)
+	if err != nil {
+		return nil, failed{err}
+	}
+	ran := time.Since(began)
+	began = time.Now()
+	if err := gens.Check(ctx, name, c); err != nil {
+		return nil, err
+	}
+	logf(l.log, "  %s ran in %s; its ownership check took %s\n",
+		name, ran.Round(precision), time.Since(began).Round(precision))
+	return c, nil
+}
+
+func (l *live) apply(c *core.Changeset) {
+	l.ws = l.ws.WithChanges(c)
+}
+
+func (*live) reaches(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
+	empty, err := c.Filter(core.ChangesetFilterOpts{Include: patterns}).IsEmpty(ctx)
+	if err != nil {
+		return false, fmt.Errorf("compare changes: %w", err)
+	}
+	return !empty, nil
+}
+
+func (l *live) digest(ctx context.Context) (string, error) {
+	return l.source().Digest(ctx)
+}
+
+func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
+	var out []string
+	for _, paths := range []func(context.Context) ([]string, error){
+		c.AddedPaths, c.ModifiedPaths, c.RemovedPaths,
+	} {
+		p, err := paths(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("list changes: %w", err)
+		}
+		out = append(out, p...)
+	}
+	return out, nil
+}
+
+func (l *live) declares(ctx context.Context, c *core.Changeset) (bool, error) {
+	config, err := l.reaches(ctx, c, workspace.ModuleConfig)
+	if err != nil || config {
+		return config, err
+	}
+	attrs, err := l.source().File(workspace.Attributes).Contents(ctx)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", workspace.Attributes, err)
+	}
+	empty, err := c.Filter(core.ChangesetFilterOpts{
+		Include: []string{workspace.GoSources}, Exclude: workspace.Generated(attrs),
+	}).IsEmpty(ctx)
+	if err != nil {
+		return false, fmt.Errorf("compare changes: %w", err)
+	}
+	return !empty, nil
+}

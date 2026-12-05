@@ -26,8 +26,9 @@ configure.
 It is a check, `talos-validate/boot`, so it gates a merge as every other check
 does. It declares what it reads, the clusters and the integration suite, and is
 built from the modules that boot them, so a pull request runs it only when it
-changes one of those (11). Main and the nightly run run it always, the nightly
-run for what moves without a change here, such as an image a node pulls.
+changes one of those ([11](0011-a-change-runs-what-it-reaches.md)). Main and the
+nightly run run it always, the nightly run for what moves without a change here,
+such as an image a node pulls.
 
 ## Alternatives
 

@@ -1,0 +1,52 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"maps"
+	"path"
+	"slices"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger/transform/internal/dagger"
+)
+
+// replacesFiles is what Replaces reads, every go.mod, and writes: each one's
+// replaces of the workspace's own modules by their directories.
+var replacesFiles = workspace.Files{
+	Reads: []string{workspace.GoMods},
+	Writes: []workspace.Output{{
+		Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Replaces(),
+	}},
+}
+
+// Replaces writes each go.mod's replaces of the workspace's own modules.
+//
+// The workspace's modules are not published, and Go reads no replace but the
+// main module's, so each module replaces every workspace module it builds
+// with by its directory: those it requires, and those they require in turn.
+//
+// Its stale check fails when a go.mod's replaces are not those its
+// requirements give.
+// +generate
+func (*Transform) Replaces(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+	source := replacesFiles.Source(ws)
+	mods, err := workspace.GoModContents(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	out := source
+	for _, dir := range slices.Sorted(maps.Keys(mods)) {
+		replaces, err := workspace.ReplacesFor(dir, mods)
+		if err != nil {
+			return nil, err
+		}
+		if after := workspace.WithReplaces(mods[dir], replaces); after != mods[dir] {
+			out = out.WithNewFile(path.Join(dir, "go.mod"), after)
+		}
+	}
+	return out.Changes(source).Sync(ctx)
+}

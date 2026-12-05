@@ -71,6 +71,8 @@ as written.
   per dependency would not.
 - **A value derived from a file of the workspace** is written by the generator
   that derives it, not by the pin transformers, so two kinds of writer set pins.
+  Each declares the setters it owns, and `dagger-validate/claims` fails when two
+  own one ([11](0011-a-change-runs-what-it-reaches.md)).
 
 ## Evidence
 

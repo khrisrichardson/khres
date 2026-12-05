@@ -8,6 +8,14 @@
 
 <!-- END modules -->
 
+The workspace's `transform/crds` generator runs `go generate`, with the pinned
+controller-gen on the `PATH`, in each package that has a
+`//go:generate controller-gen` directive, and writes its CRD from its Go types:
+
+```bash
+dagger generate --generator=transform/crds -y
+```
+
 ## Running it
 
 <!-- BEGIN running -->

@@ -45,6 +45,11 @@ once a release carries it.
 
 ## Evidence
 
+- A traced `transform reconcile --all` took 369s without the volumes, of which
+  module builds held about 270s on its critical path: its widest batch ran
+  twelve generators that each spent about 68s building and under a second
+  running. With them, the same reconcile, rebuilding every module, took 180s,
+  and that batch's builds took about 2s each.
 - dagger/go-sdk#122's reproduction rebuilds a module in 1.3s after an edit with
   the volumes, against 10.4s without.
 

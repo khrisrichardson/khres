@@ -1,0 +1,93 @@
+# transform
+
+The workspace's own module: the generators that span every project, each
+returning one changeset over the whole workspace. Every other module lives under
+the project it wraps, in [`toolchains`](../../../toolchains).
+
+<!-- BEGIN generators -->
+
+<details><summary>7 generators</summary>
+
+| Generator                               | What it does                                                             |
+| :-------------------------------------- | :----------------------------------------------------------------------- |
+| [`transform/crds`](main.go#L254)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/docs`](docs.go#L105)        | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/format`](main.go#L122)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L88)         | brings every pinned version in the workspace up to date                  |
+| [`transform/replaces`](replaces.go#L35) | writes each go.mod's replaces of the workspace's own modules             |
+| [`transform/tidy`](main.go#L280)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L196)      | moves every Go module and dagger.lock to their newest dependencies       |
+
+</details>
+
+<!-- END generators -->
+
+`transform/pins` runs every pin transformer the
+[kustomize module](../../../toolchains/kubernetes-sigs/kustomize) finds, each on
+the previous one's output, after those its module depends on, so one changeset
+holds every moved pin.
+
+`transform/pins` and `transform/update` read the network, so their output
+changes over time without any change to the repository. They are the two
+generators without a stale check, and a reconcile runs them only with
+`--network`, as `upgrade.yaml` does each week, keeping one pull request of what
+moved.
+
+`transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
+settings in [`dagger.toml`](../../../dagger.toml) name it, for the `cli/cli`
+transformer, which nothing else reads it for.
+
+`transform/format` runs gofumpt, then `golangci-lint fmt`, on every hand-written
+Go file, taplo on every hand-written TOML file, `shfmt -w` on every shell
+script, kyaml on every YAML file, and, on Markdown, shfmt on its shell blocks
+and kyaml on its YAML blocks, then Prettier, and its stale check fails when a
+committed file is not as the tool writes it. taplo also covers `dagger.toml`,
+which Dagger rewrites when it registers a module, so run the generator after one
+does. Files that `.gitattributes` marks generated are left alone, including each
+module's `dagger-module.toml`, which the SDK generator writes in its own layout
+and whose stale check covers it.
+
+`transform/update` runs `go fix` and upgrades the Go modules as
+[decision 9](../../../docs/decisions/0009-upgrades-move-only-the-edges-chosen.md)
+says.
+
+`transform/crds` runs `go generate`, with the pinned controller-gen on the
+`PATH`, in each package that has a `//go:generate controller-gen` directive.
+
+`transform/docs` writes each project README's tables of its modules and of the
+commands that run them, between `BEGIN` and `END` markers, adding both pairs to
+a README that lacks them, and draws the dependency graph of
+`toolchains/README.md` from the clients `dagger.toml` records. It writes only
+into READMEs that exist, so `dagger-validate/project-readmes` fails on a project
+with none.
+
+## Reconciling
+
+`transform reconcile` brings every generated file up to date with the checkout's
+uncommitted changes:
+
+```bash
+dagger call transform reconcile -y           # what the changes reach
+dagger call transform reconcile --all -y     # every generator
+dagger call transform reconcile --network -y # and those that read the network, such as the pins
+```
+
+The changes wake each generator that reads what they changed, or whose code they
+changed, and what each writes wakes the next, until none changes anything. Each
+declares what it reads and writes, and a run that writes beyond its declaration
+fails. A generator that writes a file another reads, or is built from, runs
+first, so an edit to a module's Go code runs `go-sdk/generate` before the
+module's own generators, and `transform/docs`, which reads what the others
+write, runs after them. A new module's generators are found and run in the same
+reconcile.
+[Decision 11](../../../docs/decisions/0011-a-change-runs-what-it-reaches.md)
+says why.
+
+CI asks the same of a pull request, from the commit it is based on:
+
+```bash
+base=$(git merge-base origin/main HEAD)
+dagger call transform plan --base="$base"        # the checks the change reaches, by module
+dagger call transform reconciled --base="$base"  # fails when a generated file is out of date
+dagger call transform reconciled --all --reverse # every generator, ties broken the other way
+```

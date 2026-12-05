@@ -98,6 +98,11 @@ stay as written. Its stale check fails when `dagger.toml` drifts from the code.
 Config also removes every client directory no recorded client generates, so a
 client dropped from `dagger.toml` by hand is caught by the same stale check.
 
+A new client follows from its import, too: write the import,
+`dagger/<module>/internal/dagger/clients/<client>`, and `transform reconcile`
+records the client in `dagger.toml`, then `go-sdk/generate` writes its package.
+Config reads only a file's imports, so it needs no package to exist yet.
+
 ## The engine
 
 The modules target the Dagger release `targetVersion` in `dagger.toml` names,
@@ -185,7 +190,7 @@ reads them with too:
 
 <!-- BEGIN library -->
 
-<details><summary>68 library</summary>
+<details><summary>71 library</summary>
 
 | Function                                                             | What it does                                                                                                                                                                                                                                                                                                                                         |
 | :------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -197,6 +202,9 @@ reads them with too:
 | [`Code(ctx, source, names, embedded)`](pkg/declared/code.go#L30)     | Returns the patterns of the files each of the generators names is built from, by its name: the Go source and manifests of its module's directory, with the SDK code generated into it, the files of embedded, the patterns workspace.Embedded returns, that its Go embeds, and what its manifest includes from elsewhere                             |
 | [`Checks(ctx, source, artifacts)`](pkg/declared/declared.go#L82)     | Returns what each check Dagger finds in artifacts declares it reads, by its name, \<module>/\<function>, from its module's source                                                                                                                                                                                                                    |
 | [`Generators(ctx, source, artifacts)`](pkg/declared/declared.go#L53) | Returns what each generator Dagger finds in artifacts declares, by its name, \<module>/\<function>: each module's from its source, and the Go SDK's, GoSDK                                                                                                                                                                                           |
+| [`Checks(ctx, ws, change, all)`](pkg/reconcile/checks.go#L32)        | Returns the names of the checks of ws that change reaches, sorted, as a change wakes a generator: through what each declares it reads, or the files it is built from                                                                                                                                                                                 |
+| [`Since(ws, base)`](pkg/reconcile/checks.go#L21)                     | Returns the change from base, a commit of the checkout's history such as a pull request's base, to the files of ws as they stand, its uncommitted changes among them, by git's rules, as Uncommitted counts them: a file git ignores, or an empty directory, which git cannot hold, is no change                                                     |
+| [`Reconcile(ctx, ws, start, opts)`](pkg/reconcile/live.go#L25)       | Returns the change that brings what the generators of ws write up to date with start, a change to it: what the generators start reaches make, in turn, until none changes anything                                                                                                                                                                   |
 | [`Certificate(host, lifetime)`](pkg/selfsigned/selfsigned.go#L29)    | Returns a self-signed ECDSA P-256 certificate for host, valid for lifetime from an hour ago, so a clock a little behind accepts it, and its private key, both PEM encoded                                                                                                                                                                            |
 | [`FrameworkOf(imports)`](pkg/toolchain/framework.go#L34)             | Returns the framework a CLI's own import paths, imports, name: cobra or kingpin, or flag when they name neither                                                                                                                                                                                                                                      |
 | [`FrameworkOfList(listJSON)`](pkg/toolchain/framework.go#L56)        | Returns the framework a CLI reads its commands with, from the output of go list -deps -json for its main package: what its own packages import, as golist.OwnImports reads them, named by FrameworkOf                                                                                                                                                |

@@ -60,7 +60,12 @@ hands files to the next.
   defines it.
 - **Cold runs.** Everything runs in containers built from pinned inputs, so a
   first run on a new machine builds them all. Dagger's cache makes a repeated
-  run redo only what a change invalidated.
+  run redo only what a change invalidated. `dagger check` does not choose the
+  checks a change affects
+  ([dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325)), so
+  `transform plan` chooses them from what each declares it reads
+  ([decision 11](0011-a-change-runs-what-it-reaches.md)); main and a nightly run
+  run every one.
 
 ## Evidence
 

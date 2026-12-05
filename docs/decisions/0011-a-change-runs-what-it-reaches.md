@@ -1,0 +1,114 @@
+# 11. A change runs what it reaches
+
+## Context
+
+The workspace's generators feed each other. A toolchain's record feeds its
+module, the module feeds `dagger.toml`, `dagger.toml` feeds the Go SDK's code,
+and the SDK's code feeds the module's own bindings generator. The pins feed the
+Transformers derived from them, and everything feeds the READMEs' tables.
+Several generators also write the same file: the pins and the engine's generator
+each write setters in the same YAML, and the update generator and Talos's port
+each write a `go.mod`, one its requirements and the other its held versions.
+
+Dagger runs generators in parallel against the same workspace, so none sees
+another's change from the same run. Which to run after a change, and in what
+order, has to come from somewhere, and two generators writing one file must not
+undo each other.
+
+## Decision
+
+Each check and generator declares what it reads and what it writes, in a
+`workspace.Files` beside it, as a
+[COSI](https://github.com/cosi-project/runtime) controller declares its inputs
+and outputs. It reads the workspace only through that declaration, so what it
+declares is all it can read; `daggerkind` holds it to that. It writes a file
+whole, or a part of a file that others write too: the setters that name a
+source, the values of chosen TOML keys, a `go.mod`'s requirements or its held
+versions, a README's marked regions. Each part has one owner, as each field of a
+Kubernetes object has one manager under
+[server-side apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/);
+a formatter's claim, the layout, yields to every other.
+
+The declarations are read from source, not run, so they are known before
+anything is built. Two checks hold them:
+
+- **Each run** of a generator is held to its declaration: a change to a file it
+  does not write, or to a part of one that another owns, fails it.
+- **`dagger-validate/claims`** fails when two generators claim the same of a
+  file, as the files stand, before any runs.
+
+`transform reconcile` runs what a change reaches: the checkout's uncommitted
+changes wake each generator that reads what they changed, or whose code they
+changed, and what those write wakes the next, until no generator changes
+anything. The order follows from the declarations. A generator that writes a
+file another reads, or is built from, runs first, so each runs once its inputs
+have settled. Generators that read what each other write, as the update
+generator and Talos's port do, run together until they settle; a formatter's
+claim, which yields to every other, orders nothing. A change to the modules
+finds their generators again, so a new module's generators run in the same
+reconcile. A generator that fails, as one may on a workspace another has yet to
+bring up to date, runs again when a change wakes it, as a COSI controller is
+queued again; the reconcile fails for one whose last run failed. One that reads
+the network runs only when asked, as a weekly run asks, which leaves what it
+moved in one pull request.
+
+A change reaches a check the same way: `transform plan` lists the checks that
+read what a pull request changed, or whose code it changed, and CI runs those,
+with one reconcile from the pull request's base in place of a stale check per
+generator. Main and a nightly run run every check and every generator but those
+that read the network, the nightly run in both orders.
+
+## Alternatives
+
+- **An order kept by hand**, a list of generators to run one after another. Its
+  best case is a few generators whose order rarely changes. It runs everything
+  each time, or relies on a reader to know which steps a change needs, and a new
+  generator's place in it is a judgment someone has to make.
+- **Running every generator until nothing changes**, with no declarations. Its
+  best case is no declarations to keep. It runs every generator for any change,
+  and it cannot tell a generator that undoes another's work from one that is
+  merely slow to settle.
+- **A build system of file targets**, as Make or Bazel declare. Its best case is
+  a build in which each file has one rule that writes it whole. Here several
+  generators write parts of one file, and a generator's output may change what
+  another is built from, which a target graph cannot hold without a target per
+  part.
+
+## Costs
+
+- **A declaration is a second statement** of what the code reads and writes. The
+  checks hold it true where they can: a generator that writes beyond it, or
+  reads beyond it, fails. One that reads less than it declares is only run more
+  often than it needs.
+- **Some reads are found, not declared.** What a Go package embeds, which its
+  `//go:embed` lines name, and what a kustomization builds from, which it names
+  in turn, no pattern can list ahead of time. A declaration names a stand-in for
+  them, and the run and the reconcile each find the files by reading those that
+  name them. Each such kind is a discovery the workspace library knows, so a new
+  kind is a change to the library.
+- **Which fixed point a reconcile settles at can depend on order** when two
+  generators read what each other write. The reconciler cannot rule that out;
+  each generator's output depends on its sources alone, never on another
+  generator's part of a file it reads, so there is one fixed point. A run with
+  the order reversed settles at the same one when that holds.
+
+## Evidence
+
+- `transform reconcile --all` runs every generator that does not read the
+  network, each held to its declaration, and leaves a generated workspace
+  unchanged.
+- The reconciler's model test checks it against every schedule of every system
+  of two generators over three files, and of random larger ones: it settles
+  where every schedule settles, refuses a system only for a loop through a file
+  written whole, and reports a system that never settles only when one would go
+  round for ever.
+- `dagger-validate/claims` holds the pins and the engine's generator to
+  different setters in the same files, and `dagger.toml`'s keys and layout to
+  their owners.
+
+## Revisit when
+
+- Dagger runs generators to a fixed point itself, or orders them from what each
+  declares, so the reconciler would be a second one.
+- Generators come to read what each other write so often that the order a
+  reconcile runs them in decides what the workspace holds.

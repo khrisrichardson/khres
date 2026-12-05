@@ -1,10 +1,12 @@
 # toolchains
 
-Every module of the workspace, under the upstream project it wraps, such as
-`golang/go`, `cli/cli` or `kubernetes-sigs/kustomize`. Inside a project, `cmd/`
-holds one module per job, named by the kind of job, as the README maps them.
-Each project's README describes its modules: the tables in it are generated, and
-the rest says what a reader would not guess from them.
+Every module of the workspace but its own,
+[`transform`](../.dagger/modules/transform), whose generators span every
+project, under the upstream project it wraps, such as `golang/go`, `cli/cli` or
+`kubernetes-sigs/kustomize`. Inside a project, `cmd/` holds one module per job,
+named by the kind of job, as the README maps them. Each project's README
+describes its modules: the tables in it are generated, and the rest says what a
+reader would not guess from them.
 
 ## Contracts
 
@@ -65,7 +67,7 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
 - A module whose name ends in `-validate` holds checks, functions marked
   `+check`, and no generator.
 - Each check's doc comment opens with a one-line summary of when it fails, which
-  Dagger shows and the checks table lists.
+  Dagger shows and the [checks table](#checks) lists.
 - A check reads the workspace and writes nothing, and needs no credentials.
 
 ### Generator
@@ -74,15 +76,16 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
   `+generate`, and no check.
 - Each returns the changeset that brings the files it owns up to date, and its
   doc comment opens with a one-line summary of what it writes.
-- Its stale check, which Dagger gives it, is its validation: it fails when the
-  generator would change a committed file.
+- Its validation is the reconcile: `transform reconciled` fails when it, or any
+  generator a change reaches, would change a committed file. Dagger's
+  `<generator>/stale` check asks the same of it alone.
 
 ### Writer
 
 - A module whose name ends in `-generate` writes code for other modules, such as
   a toolchain's bindings, and holds no check.
 - Its output is committed, and a generator writes it, `<tool>/bindings` for a
-  toolchain's bindings, so its stale check holds it to date.
+  toolchain's bindings, so the reconcile holds it to date.
 - [`dagger-generate`](dagger/dagger) also writes whole toolchain modules and
   `dagger.toml`.
 
@@ -174,3 +177,221 @@ A service also keeps its secrets and its state to these rules:
 
 A tool that only formats or fixes files, such as gofumpt, Prettier, shfmt or
 taplo, needs no module beyond its toolchain.
+
+## Checks
+
+<!-- BEGIN checks -->
+
+<details><summary>59 checks</summary>
+
+| Check                                                                                                | Fails when                                                                      |
+| :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                         | actionlint finds a problem in a GitHub Actions workflow                         |
+| [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                   | betterleaks finds a secret in a file of the workspace                           |
+| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L33)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
+| [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                             | a pin or a node's image is not signed by whom it must be                        |
+| [`dagger-validate/claims`](dagger/dagger/cmd/validate/claims.go#L29)                                 | two generators claim the same of a file                                         |
+| [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                        | the workspace has an empty directory                                            |
+| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L37)                         | a toolchain record names a framework its CLI does not use                       |
+| [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L62)                           | a module is not named for its directory                                         |
+| [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L32)                        | a project under toolchains has no README                                        |
+| [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L29)                                     | a replace directive in any go.mod has no reason                                 |
+| [`go-validate/test`](golang/go/cmd/validate/main.go#L29)                                             | a test fails in any Go module                                                   |
+| [`golangci-lint-validate/lint`](golangci/golangci-lint/cmd/validate/main.go#L31)                     | golangci-lint reports anything in any Go module                                 |
+| [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L40)                                    | a published KRM function image has a vulnerability with a fix                   |
+| [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)              | the factory does not start and store a schematic                                |
+| [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L40)                        | a package imports a path an .importvet.yaml rule denies                         |
+| [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L33)       | a pinned value's key does not mirror its kpt-set setter                         |
+| [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L34) | a kpt-set setter names neither its source nor a file                            |
+| [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L36)   | a kpt-set setter writes two values                                              |
+| [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L79)                     | a kustomization does not build, or nothing builds it                            |
+| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L36)              | a KRM function image does not build reproducibly                                |
+| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L31)           | markdownlint reports a problem in a Markdown file                               |
+| [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                | an Omni cluster template breaks Omni's rules                                    |
+| [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L30)                        | ShellCheck finds a problem in a hand-written shell script                       |
+| [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                   | an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L76)                               | an Omni cluster template's Talos configuration is invalid                       |
+| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L182)                                | a node of a Talos fleet has an invalid configuration                            |
+| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L352)                                  | a cluster would not survive the next Talos release                              |
+| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L131)                               | a Talos config patch is not a single typed document                             |
+| [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L36)                                 | Talos has changed a file a port copies since the release it was compared with   |
+| [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L35)                           | talosctl or the boot image is not the clusters' newest Talos                    |
+| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L48)                                | deadcode finds a function that nothing reaches                                  |
+| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L57)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
+| [`vuln-validate/vulnerabilities`](golang/vuln/cmd/validate/main.go#L29)                              | Go code reaches a known vulnerability                                           |
+| `<generator>/stale`                                                                                  | a generator would change a committed file                                       |
+
+</details>
+
+<!-- END checks -->
+
+## Generators, and the checks they come with
+
+<!-- BEGIN generators -->
+
+<details><summary>26 generators</summary>
+
+| Generator                                                                                         | What it does                                                                                                                       |
+| :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
+| [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L77)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
+| [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L84)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
+| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L145)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
+| [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L62)                    | writes the import rules of the KRM functions and their library                                                                     |
+| [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L49) | pins each transformer's example package to its built digest                                                                        |
+| [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L39)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
+| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L112)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L112)                                    | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L85)                  | caps each Kubernetes Transformer, and the images following it, at what Talos supports                                              |
+| [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L54)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
+| [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L59)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
+| [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L67)                    | writes each Image Factory schematic's ID into its images' setters                                                                  |
+| `<toolchain>/bindings`                                                                            | regenerates a toolchain's `commands.gen.go` from its pinned version, for each module marked (bindings) under [Projects](#projects) |
+
+</details>
+
+<!-- END generators -->
+
+## Projects
+
+<!-- BEGIN projects -->
+
+<details><summary>41 projects</summary>
+
+| Project                                                                | Modules                                                                                                                                                                                                     |
+| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`alecthomas/kingpin`](alecthomas/kingpin)                             | [`kingpin-generate`](alecthomas/kingpin/cmd/generate)                                                                                                                                                       |
+| [`alpinelinux/apk-tools`](alpinelinux/apk-tools)                       | KRM function `alpinelinux/apk-tools`                                                                                                                                                                        |
+| [`anchore/grype`](anchore/grype)                                       | [`grype`](anchore/grype/cmd/grype) (bindings), [`grype-validate`](anchore/grype/cmd/validate)                                                                                                               |
+| [`anchore/syft`](anchore/syft)                                         | [`syft`](anchore/syft/cmd/syft) (bindings)                                                                                                                                                                  |
+| [`betterleaks/betterleaks`](betterleaks/betterleaks)                   | [`betterleaks`](betterleaks/betterleaks/cmd/betterleaks) (bindings), [`betterleaks-validate`](betterleaks/betterleaks/cmd/validate)                                                                         |
+| [`bufbuild/buf`](bufbuild/buf)                                         | [`buf`](bufbuild/buf/cmd/buf) (bindings)                                                                                                                                                                    |
+| [`cbomkit/cbomkit-theia`](cbomkit/cbomkit-theia)                       | [`cbomkit-theia`](cbomkit/cbomkit-theia/cmd/cbomkit-theia) (bindings)                                                                                                                                       |
+| [`cli/cli`](cli/cli)                                                   | KRM function `cli/cli`                                                                                                                                                                                      |
+| [`dagger/dagger`](dagger/dagger)                                       | [`dagger-generate`](dagger/dagger/cmd/generate), [`dagger-validate`](dagger/dagger/cmd/validate)                                                                                                            |
+| [`davidanson/markdownlint-cli2`](davidanson/markdownlint-cli2)         | [`markdownlint`](davidanson/markdownlint-cli2/cmd/markdownlint), [`markdownlint-cli2-validate`](davidanson/markdownlint-cli2/cmd/validate)                                                                  |
+| [`dexidp/dex`](dexidp/dex)                                             | [`dex`](dexidp/dex/cmd/dex)                                                                                                                                                                                 |
+| [`git/git`](git/git)                                                   | KRM function `git/git`                                                                                                                                                                                      |
+| [`golang/go`](golang/go)                                               | [`go-validate`](golang/go/cmd/validate), [`golang`](golang/go/cmd/golang) (bindings)                                                                                                                        |
+| [`golang/tools`](golang/tools)                                         | [`deadcode`](golang/tools/cmd/deadcode), [`tools-validate`](golang/tools/cmd/validate)                                                                                                                      |
+| [`golang/vuln`](golang/vuln)                                           | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-validate`](golang/vuln/cmd/validate)                                                                                                                   |
+| [`golangci/golangci-lint`](golangci/golangci-lint)                     | [`golangci-lint`](golangci/golangci-lint/cmd/golangci-lint) (bindings), [`golangci-lint-validate`](golangci/golangci-lint/cmd/validate)                                                                     |
+| [`google/go-containerregistry`](google/go-containerregistry)           | KRM function `google/go-containerregistry`                                                                                                                                                                  |
+| [`koalaman/shellcheck`](koalaman/shellcheck)                           | [`shellcheck`](koalaman/shellcheck/cmd/shellcheck), [`shellcheck-validate`](koalaman/shellcheck/cmd/validate)                                                                                               |
+| [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog)         | [`krm-functions-catalog-validate`](kptdev/krm-functions-catalog/cmd/validate)                                                                                                                               |
+| [`kubernetes-sigs/controller-tools`](kubernetes-sigs/controller-tools) | [`controller-gen`](kubernetes-sigs/controller-tools/cmd/controller-gen) (bindings)                                                                                                                          |
+| [`kubernetes-sigs/kustomize`](kubernetes-sigs/kustomize)               | [`kustomize`](kubernetes-sigs/kustomize/cmd/kustomize) (bindings), [`kustomize-transform`](kubernetes-sigs/kustomize/cmd/transform/.dagger), [`kustomize-validate`](kubernetes-sigs/kustomize/cmd/validate) |
+| [`mvdan/gofumpt`](mvdan/gofumpt)                                       | [`gofumpt`](mvdan/gofumpt/cmd/gofumpt)                                                                                                                                                                      |
+| [`mvdan/sh`](mvdan/sh)                                                 | [`shfmt`](mvdan/sh/cmd/shfmt)                                                                                                                                                                               |
+| [`npm/cli`](npm/cli)                                                   | [`npm`](npm/cli/cmd/npm), KRM function `npm/cli`                                                                                                                                                            |
+| [`prettier/prettier`](prettier/prettier)                               | [`prettier`](prettier/prettier/cmd/prettier)                                                                                                                                                                |
+| [`project-zot/zot`](project-zot/zot)                                   | [`zot`](project-zot/zot/cmd/zot)                                                                                                                                                                            |
+| [`rhysd/actionlint`](rhysd/actionlint)                                 | [`actionlint`](rhysd/actionlint/cmd/actionlint), [`actionlint-validate`](rhysd/actionlint/cmd/validate)                                                                                                     |
+| [`rust-lang/cargo`](rust-lang/cargo)                                   | [`cargo`](rust-lang/cargo/cmd/cargo), KRM function `rust-lang/cargo`                                                                                                                                        |
+| [`siderolabs/conform`](siderolabs/conform)                             | [`conform`](siderolabs/conform/cmd/conform) (bindings), [`conform-validate`](siderolabs/conform/cmd/validate)                                                                                               |
+| [`siderolabs/discovery-service`](siderolabs/discovery-service)         | [`discovery-service`](siderolabs/discovery-service/cmd/discovery-service)                                                                                                                                   |
+| [`siderolabs/image-factory`](siderolabs/image-factory)                 | [`image-factory`](siderolabs/image-factory/cmd/image-factory), [`image-factory-validate`](siderolabs/image-factory/cmd/validate)                                                                            |
+| [`siderolabs/importvet`](siderolabs/importvet)                         | [`importvet`](siderolabs/importvet/cmd/importvet), [`importvet-transform`](siderolabs/importvet/cmd/transform), [`importvet-validate`](siderolabs/importvet/cmd/validate)                                   |
+| [`siderolabs/omni`](siderolabs/omni)                                   | [`omni`](siderolabs/omni/cmd/omni), [`omni-validate`](siderolabs/omni/cmd/validate), [`omnictl`](siderolabs/omni/cmd/omnictl) (bindings)                                                                    |
+| [`siderolabs/talemu`](siderolabs/talemu)                               | [`talemu`](siderolabs/talemu/cmd/talemu) (bindings)                                                                                                                                                         |
+| [`siderolabs/talos`](siderolabs/talos)                                 | [`talos`](siderolabs/talos/cmd/talos), [`talos-transform`](siderolabs/talos/cmd/transform), [`talos-validate`](siderolabs/talos/cmd/validate), [`talosctl`](siderolabs/talos/cmd/talosctl) (bindings)       |
+| [`sigstore/cosign`](sigstore/cosign)                                   | [`cosign`](sigstore/cosign/cmd/cosign) (bindings), [`cosign-validate`](sigstore/cosign/cmd/validate)                                                                                                        |
+| [`spf13/cobra`](spf13/cobra)                                           | [`cobra-generate`](spf13/cobra/cmd/generate)                                                                                                                                                                |
+| [`tamasfe/taplo`](tamasfe/taplo)                                       | [`taplo`](tamasfe/taplo/cmd/taplo)                                                                                                                                                                          |
+| [`wolfi-dev/os`](wolfi-dev/os)                                         | [`wolfi`](wolfi-dev/os/cmd/wolfi)                                                                                                                                                                           |
+| [`yaml/go-yaml`](yaml/go-yaml)                                         |                                                                                                                                                                                                             |
+| [`yoheimuta/protolint`](yoheimuta/protolint)                           | [`protolint`](yoheimuta/protolint/cmd/protolint)                                                                                                                                                            |
+
+</details>
+
+<!-- END projects -->
+
+## Dependencies
+
+An arrow leads from a project to each project whose module one of its modules
+calls, drawn from the clients `dagger.toml` records, which
+`dagger-generate/config` writes from the code's imports.
+
+<!-- BEGIN dependencies -->
+
+<details><summary>73 dependencies</summary>
+
+```mermaid
+flowchart LR
+  alecthomas_kingpin[alecthomas/kingpin] --> spf13_cobra[spf13/cobra]
+  anchore_grype[anchore/grype] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
+  anchore_grype[anchore/grype] --> spf13_cobra[spf13/cobra]
+  anchore_grype[anchore/grype] --> wolfi_dev_os[wolfi-dev/os]
+  anchore_syft[anchore/syft] --> spf13_cobra[spf13/cobra]
+  anchore_syft[anchore/syft] --> wolfi_dev_os[wolfi-dev/os]
+  betterleaks_betterleaks[betterleaks/betterleaks] --> golang_go[golang/go]
+  betterleaks_betterleaks[betterleaks/betterleaks] --> spf13_cobra[spf13/cobra]
+  betterleaks_betterleaks[betterleaks/betterleaks] --> wolfi_dev_os[wolfi-dev/os]
+  bufbuild_buf[bufbuild/buf] --> golang_go[golang/go]
+  bufbuild_buf[bufbuild/buf] --> spf13_cobra[spf13/cobra]
+  bufbuild_buf[bufbuild/buf] --> wolfi_dev_os[wolfi-dev/os]
+  cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> golang_go[golang/go]
+  cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> spf13_cobra[spf13/cobra]
+  cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> wolfi_dev_os[wolfi-dev/os]
+  dagger_dagger[dagger/dagger] --> golang_go[golang/go]
+  dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
+  dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
+  davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
+  golang_go[golang/go] --> spf13_cobra[spf13/cobra]
+  golang_go[golang/go] --> wolfi_dev_os[wolfi-dev/os]
+  golang_tools[golang/tools] --> golang_go[golang/go]
+  golang_tools[golang/tools] --> wolfi_dev_os[wolfi-dev/os]
+  golang_vuln[golang/vuln] --> golang_go[golang/go]
+  golang_vuln[golang/vuln] --> wolfi_dev_os[wolfi-dev/os]
+  golangci_golangci_lint[golangci/golangci-lint] --> golang_go[golang/go]
+  golangci_golangci_lint[golangci/golangci-lint] --> spf13_cobra[spf13/cobra]
+  golangci_golangci_lint[golangci/golangci-lint] --> wolfi_dev_os[wolfi-dev/os]
+  koalaman_shellcheck[koalaman/shellcheck] --> mvdan_sh[mvdan/sh]
+  koalaman_shellcheck[koalaman/shellcheck] --> wolfi_dev_os[wolfi-dev/os]
+  kubernetes_sigs_controller_tools[kubernetes-sigs/controller-tools] --> wolfi_dev_os[wolfi-dev/os]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> anchore_syft[anchore/syft]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> cbomkit_cbomkit_theia[cbomkit/cbomkit-theia]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> golang_go[golang/go]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> golang_vuln[golang/vuln]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> sigstore_cosign[sigstore/cosign]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> spf13_cobra[spf13/cobra]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> wolfi_dev_os[wolfi-dev/os]
+  mvdan_gofumpt[mvdan/gofumpt] --> wolfi_dev_os[wolfi-dev/os]
+  mvdan_sh[mvdan/sh] --> wolfi_dev_os[wolfi-dev/os]
+  npm_cli[npm/cli] --> wolfi_dev_os[wolfi-dev/os]
+  prettier_prettier[prettier/prettier] --> npm_cli[npm/cli]
+  project_zot_zot[project-zot/zot] --> golang_go[golang/go]
+  rhysd_actionlint[rhysd/actionlint] --> koalaman_shellcheck[koalaman/shellcheck]
+  rhysd_actionlint[rhysd/actionlint] --> wolfi_dev_os[wolfi-dev/os]
+  rust_lang_cargo[rust-lang/cargo] --> wolfi_dev_os[wolfi-dev/os]
+  siderolabs_conform[siderolabs/conform] --> golang_go[golang/go]
+  siderolabs_conform[siderolabs/conform] --> spf13_cobra[spf13/cobra]
+  siderolabs_conform[siderolabs/conform] --> wolfi_dev_os[wolfi-dev/os]
+  siderolabs_image_factory[siderolabs/image-factory] --> project_zot_zot[project-zot/zot]
+  siderolabs_image_factory[siderolabs/image-factory] --> wolfi_dev_os[wolfi-dev/os]
+  siderolabs_importvet[siderolabs/importvet] --> golang_go[golang/go]
+  siderolabs_importvet[siderolabs/importvet] --> golang_tools[golang/tools]
+  siderolabs_importvet[siderolabs/importvet] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
+  siderolabs_omni[siderolabs/omni] --> dexidp_dex[dexidp/dex]
+  siderolabs_omni[siderolabs/omni] --> golang_go[golang/go]
+  siderolabs_omni[siderolabs/omni] --> siderolabs_talemu[siderolabs/talemu]
+  siderolabs_omni[siderolabs/omni] --> spf13_cobra[spf13/cobra]
+  siderolabs_omni[siderolabs/omni] --> wolfi_dev_os[wolfi-dev/os]
+  siderolabs_talemu[siderolabs/talemu] --> golang_go[golang/go]
+  siderolabs_talemu[siderolabs/talemu] --> spf13_cobra[spf13/cobra]
+  siderolabs_talemu[siderolabs/talemu] --> wolfi_dev_os[wolfi-dev/os]
+  siderolabs_talos[siderolabs/talos] --> golang_go[golang/go]
+  siderolabs_talos[siderolabs/talos] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
+  siderolabs_talos[siderolabs/talos] --> siderolabs_discovery_service[siderolabs/discovery-service]
+  siderolabs_talos[siderolabs/talos] --> spf13_cobra[spf13/cobra]
+  siderolabs_talos[siderolabs/talos] --> wolfi_dev_os[wolfi-dev/os]
+  sigstore_cosign[sigstore/cosign] --> spf13_cobra[spf13/cobra]
+  sigstore_cosign[sigstore/cosign] --> wolfi_dev_os[wolfi-dev/os]
+  tamasfe_taplo[tamasfe/taplo] --> rust_lang_cargo[rust-lang/cargo]
+  tamasfe_taplo[tamasfe/taplo] --> wolfi_dev_os[wolfi-dev/os]
+  yoheimuta_protolint[yoheimuta/protolint] --> golang_go[golang/go]
+  yoheimuta_protolint[yoheimuta/protolint] --> wolfi_dev_os[wolfi-dev/os]
+```
+
+</details>
+
+<!-- END dependencies -->
