@@ -236,6 +236,20 @@ is-module = true
 name = "prettier"
 clients = ["./toolchains/npm/cli/cmd/npm"]
 
+[modules.talos-validate]
+source = "toolchains/siderolabs/talos/cmd/validate"
+
+[sdks.go.scopes."toolchains/siderolabs/talos/cmd/validate"]
+is-module = true
+name = "talos-validate"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/siderolabs/discovery-service/cmd/discovery-service",
+  "./toolchains/siderolabs/talos/cmd/talos",
+  "./toolchains/siderolabs/talos/cmd/talosctl",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.omni-validate]
 source = "toolchains/siderolabs/omni/cmd/validate"
 

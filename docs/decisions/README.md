@@ -15,6 +15,7 @@ marked at its top with the one that replaced it.
 - [5. Generated, discovered or checked, not merely conventional](0005-generated-discovered-or-checked.md)
 - [6. Judge the binary that ships, not the dependencies it declares](0006-judge-the-binary-that-ships.md)
 - [7. Verify signatures as the node verifies them](0007-verify-as-the-node-verifies.md)
+- [8. Boot the clusters inside Dagger, as a check](0008-boot-the-cluster-inside-dagger.md)
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
 
 <!-- END decisions -->

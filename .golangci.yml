@@ -127,6 +127,8 @@ linters:
     importas:
       no-unaliased: true
       alias:
+      - pkg: k8s.io/api/(\w+)/(v[\w\d]+)
+        alias: $1$2
       - pkg: k8s.io/apimachinery/pkg/apis/(\w+)/(v[\w\d]+)
         alias: $1$2
     lll:

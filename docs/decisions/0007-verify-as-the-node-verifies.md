@@ -48,7 +48,9 @@ every run, by every module, each with its own idea of the signer.
 - **A port to keep current.** When the Talos pin moves to a release that changes
   the Talos files the port copies, the port must be compared with them and
   updated. Its mark, `//khres:ports`, names those files and the release it was
-  last compared with. The file keeps Talos's MPL-2.0 license.
+  last compared with, and `talos-validate/ports` fails with Talos's change to
+  them until the mark names the pinned release. The file keeps Talos's MPL-2.0
+  license.
 - **Held libraries.** The port's dependencies stay at Talos's versions, so it
   carries whatever defects they carry, as a node does.
 - **Two policy files** where one might seem enough: the nodes' rules can name
