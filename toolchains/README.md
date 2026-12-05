@@ -4,9 +4,9 @@ Every module of the workspace but its own,
 [`transform`](../.dagger/modules/transform), whose generators span every
 project, under the upstream project it wraps, such as `golang/go`, `cli/cli` or
 `kubernetes-sigs/kustomize`. Inside a project, `cmd/` holds one module per job,
-named by the kind of job, as the README maps them. Each project's README
-describes its modules: the tables in it are generated, and the rest says what a
-reader would not guess from them.
+named by the kind of job, as the [README](../README.md#how-it-is-organized) maps
+them. Each project's README describes its modules: the tables in it are
+generated, and the rest says what a reader would not guess from them.
 
 ## Contracts
 
