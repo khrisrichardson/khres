@@ -1,0 +1,8 @@
+# The installer of the pinned Talos release, built by Image Factory from the
+# fleet's schematic.yaml: talos-transform/schematic writes its ID, the
+# ${schematic.yaml} setter, and the digest Image Factory serves for it, the
+# ${schematic.yaml@digest} setter.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.7@sha256:c2ea1eb57a282dc4b147a4fca59efa43dc493f463c3f25f893aae2b56cf7aa81 # kpt-set: factory.talos.dev/metal-installer/${schematic.yaml}:${https://github.com/siderolabs/talos.git}@${schematic.yaml@digest}

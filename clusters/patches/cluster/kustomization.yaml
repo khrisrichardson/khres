@@ -1,0 +1,10 @@
+# Talos patches every node of every cluster here applies: clusters/lab through
+# kustomize, and the clusters/khres.yaml Omni template by file, from its
+# Cluster. One copy, so the clusters cannot drift apart, the image signer policy
+# least of all.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- time-sync.yaml
+- image-verification.yaml
+- kubespan.yaml

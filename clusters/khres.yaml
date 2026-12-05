@@ -1,0 +1,28 @@
+# An Omni cluster template. Omni reads a template's patches only from its own
+# directory, so it sits here, beside the patches every cluster shares, filed by
+# the document that applies them: patches/cluster for the Cluster and
+# patches/workers for the Workers. Its pins keep both versions current, and
+# omni-validate checks every change before it lands.
+kind: Cluster
+name: khres
+kubernetes:
+  version: v1.37.3 # kpt-set: ${https://github.com/kubernetes/kubernetes.git}
+talos:
+  version: v1.14.7 # kpt-set: ${https://github.com/siderolabs/talos.git}
+patches:
+- file: patches/cluster/time-sync.yaml
+- file: patches/cluster/kubespan.yaml
+- file: patches/cluster/image-verification.yaml
+---
+kind: ControlPlane
+machines:
+- 4c4c4544-0000-1000-8000-000000000001
+- 4c4c4544-0000-1000-8000-000000000002
+- 4c4c4544-0000-1000-8000-000000000003
+---
+kind: Workers
+machines:
+- 4c4c4544-0000-1000-8000-000000000004
+- 4c4c4544-0000-1000-8000-000000000005
+patches:
+- file: patches/workers/build-cache.yaml

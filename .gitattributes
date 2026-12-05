@@ -28,6 +28,13 @@
 toolchains/*/*/.importvet.yaml linguist-generated=true
 toolchains/*/*/api/.importvet.yaml linguist-generated=true
 
+# talos-transform/kubernetes: the Transformers of the images a Talos node runs at
+# the Kubernetes version, which follow the Kubernetes Transformer beside them.
+**/kubernetes-images.yaml linguist-generated=true
+
+# talos-transform/render: each node's rendered configuration.
+clusters/*/rendered/** linguist-generated=true
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true

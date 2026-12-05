@@ -1,0 +1,11 @@
+# A user volume on each worker's first non-system disk, mounted at
+# /var/mnt/build-cache.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: build-cache
+provisioning:
+  diskSelector:
+    match: "!system_disk"
+  minSize: 10GiB
+filesystem:
+  type: xfs

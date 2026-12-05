@@ -1,0 +1,3 @@
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+image: registry.k8s.io/kube-scheduler:v1.37.3@sha256:baff652412202ea98dddc5caa2070800afb267374b3527b344105ae16689f933 # kpt-set: ${registry.k8s.io/kube-scheduler?name:tag@digest}
