@@ -6,6 +6,7 @@
 | :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
 | `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                              |
 | `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module for the kustomize transformer, a KRM function that formats Kubernetes and kustomization manifests, and its generators |
+| `kustomize-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's kustomizations build, and that the KRM function images it publishes build reproducibly    |
 
 <!-- END modules -->
 
@@ -196,6 +197,34 @@ indexes with apko, and `cli/cli` reads GitHub's API with
 [`pkg/releases`](../../cli/cli/pkg/releases) rather than gh. An SSH key is
 mounted with its mode set, with no command run, so it works without a shell.
 
+## Building every kustomization
+
+`kustomize-validate/build` builds every kustomization in the workspace, through
+each one no other builds on, so none is left that nothing builds. It finds them;
+no list names them.
+
+A KRM function the build would run from one of this workspace's images runs from
+its source instead, as an executable with the Wolfi packages its image has. So a
+kustomization that runs one is built with the function as it is in the tree,
+with no container runtime and no published image. The pin transformers are meant
+to rewrite files rather than run in a build, as
+[`git/git`](../../git/git#running-it) explains, so this workspace has no such
+kustomization of its own: this is for a repository that has one.
+
+A Talos fleet, which kustomize alone does not build, is the exception: its
+documents are not Kubernetes resources, so each of its nodes is built by
+rendering it. A kustomization inside a fleet that no node builds on would then
+be built by nothing, so it fails the check.
+
+## Reproducible images
+
+`kustomize-validate/reproducible` builds each function image twice from scratch,
+sharing no cached result with Dagger or with Go's build cache, and fails unless
+the two binaries are byte for byte the same and the two images have the same
+digest. The binary's mtime and the image's creation time are fixed at
+`sourceDateEpoch`, so a published image can be rebuilt from source and compared
+with the one that was signed.
+
 ## Signed images and provenance
 
 `kustomize function --name=<org>/<project>` returns a pin transformer, and
@@ -268,6 +297,9 @@ dagger call cosign verify with-exec \
 | :----------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
+| [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L79)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L36)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L49) | pins each transformer's example package to its built digest            |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L39)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L31)                   | regenerates commands.gen.go from the pinned kustomize                  |
