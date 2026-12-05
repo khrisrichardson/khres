@@ -179,6 +179,13 @@ source = "toolchains/wolfi-dev/os/cmd/wolfi"
 is-module = true
 name = "wolfi"
 
+[modules.cosign-validate]
+source = "toolchains/sigstore/cosign/cmd/validate"
+
+[sdks.go.scopes."toolchains/sigstore/cosign/cmd/validate"]
+is-module = true
+name = "cosign-validate"
+
 [modules.npm]
 source = "toolchains/npm/cli/cmd/npm"
 

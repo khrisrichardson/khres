@@ -8,4 +8,7 @@ and at what cost, is
 
 ## License
 
-[Apache 2.0](LICENSE).
+[Apache 2.0](LICENSE), except
+[`cosign-validate`'s `talos.go`](toolchains/sigstore/cosign/cmd/validate/talos.go),
+which ports Talos's image verification and so stays under Talos's license,
+[MPL-2.0](https://mozilla.org/MPL/2.0/).

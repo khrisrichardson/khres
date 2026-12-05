@@ -210,6 +210,20 @@ linters:
       source: ^// Package main
       linters:
       - goheader
+    # talos.go ports Talos's image verification, so it stays under Talos's
+    # license, MPL-2.0, with Talos's notice, not this repository's Apache-2.0
+    # header.
+    - path: toolchains/sigstore/cosign/cmd/validate/talos\.go
+      linters:
+      - goheader
+    # talos.go ports Talos's image verification and keeps its shape, so it can
+    # be read against its source line by line. It passes cosign.CheckOpts by
+    # value on purpose, as Talos does: each step sets NewBundleFormat on its
+    # own copy, and a pointer would carry one step's setting into the next.
+    - path: toolchains/sigstore/cosign/cmd/validate/talos\.go
+      linters:
+      - exhaustive
+      - gocritic
 # golangci-lint fmt applies these after gofumpt, which runs on its own: as a
 # formatter here it has no module path, and reads every import of a
 # dagger/<name> module as the standard library.
