@@ -1,0 +1,13 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/siderolabs/omni
+  pkg: cmd/omnictl
+  about: the Omni CLI
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: ./cmd/omnictl
