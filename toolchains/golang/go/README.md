@@ -2,9 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module   | Path                       | What it is                                                                                                                                                                    |
-| :------- | :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `golang` | [`cmd/golang`](cmd/golang) | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand |
+| Module        | Path                           | What it is                                                                                                                                                                    |
+| :------------ | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector, and a reason beside every replace directive                |
+| `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand |
 
 <!-- END modules -->
 
@@ -42,10 +43,13 @@ points at a directory, and which come with its dependencies.
 
 <!-- BEGIN running -->
 
-| Command                                                                        | What it does                                   |
-| :----------------------------------------------------------------------------- | :--------------------------------------------- |
-| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L35) | regenerates commands.gen.go from the pinned go |
+| Command                                                                        | What it does                                               |
+| :----------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                       |
+| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L29)            | fails when a replace directive in any go.mod has no reason |
+| [`dagger check go-validate/test`](cmd/validate/main.go#L29)                    | fails when a test fails in any Go module                   |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L35) | regenerates commands.gen.go from the pinned go             |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
