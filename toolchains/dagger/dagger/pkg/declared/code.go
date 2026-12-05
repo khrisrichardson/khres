@@ -1,0 +1,98 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package declared
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
+
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+)
+
+// manifest is the file in a Dagger module's directory that lists the files
+// outside it that its code is built from.
+const manifest = "dagger-module.toml"
+
+// Code returns the patterns of the files each of the generators names is built
+// from, by its name: the Go source and manifests of its module's directory,
+// with the SDK code generated into it, the files of embedded, the patterns
+// workspace.Embedded returns, that its Go embeds, and what its manifest
+// includes from elsewhere. A change to any wakes it as a change to what it
+// reads does. The Go SDK's generator, which is Dagger's, is built from nothing
+// here.
+func Code(
+	ctx context.Context, source *core.Directory, names, embedded []string,
+) (map[string][]string, error) {
+	config, err := source.File(workspace.Config).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
+	}
+	inSource, _, err := place(names, config)
+	if err != nil {
+		return nil, err
+	}
+	includes := map[string][]string{}
+	out := map[string][]string{}
+	for name, dir := range inSource {
+		if _, ok := includes[dir]; !ok {
+			contents, err := source.File(path.Join(dir, manifest)).Contents(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("read %s of %s: %w", manifest, name, err)
+			}
+			if includes[dir], err = included(dir, contents); err != nil {
+				return nil, err
+			}
+		}
+		out[name] = modulePatterns(dir, includes[dir], embedded)
+	}
+	return out, nil
+}
+
+// modulePatterns returns the patterns of a module's code: the Go source and
+// manifests of dir, the files of embedded in it, and the files its manifest
+// includes.
+func modulePatterns(dir string, includes, embedded []string) []string {
+	own := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, "**/" + manifest}
+	out := make([]string, 0, len(own)+len(includes))
+	for _, p := range own {
+		out = append(out, path.Join(dir, p))
+	}
+	for _, p := range embedded {
+		if strings.HasPrefix(p, dir+"/") {
+			out = append(out, p)
+		}
+	}
+	return append(out, includes...)
+}
+
+// included returns the patterns the manifest contents, in dir, includes,
+// relative to the workspace's root. An excluding pattern, with a leading !,
+// is left out, so what a module is built from is never less than its code.
+func included(dir, contents string) ([]string, error) {
+	var m struct {
+		Include []string `toml:"include"`
+	}
+	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
+	}
+	var out []string
+	for _, p := range m.Include {
+		if strings.HasPrefix(p, "!") {
+			continue
+		}
+		joined := path.Join(dir, p)
+		if joined == ".." || strings.HasPrefix(joined, "../") {
+			return nil, fmt.Errorf("%s includes %s, outside the workspace",
+				path.Join(dir, manifest), p)
+		}
+		out = append(out, joined)
+	}
+	return out, nil
+}

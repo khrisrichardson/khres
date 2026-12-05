@@ -1,0 +1,231 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package workspace is what this workspace's Dagger modules share about the
+// workspace itself: which files are its sources, which of those a generator
+// writes, which directories are Go modules, with a way to run a step in each at
+// once, and how its pins and their setters are read and written.
+//
+// It is a plain Go package, not a Dagger module, so a function can pass it a
+// callback. Its types are the core API's, which every module's unified client
+// bindings alias.
+package workspace
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+	"sync"
+
+	"golang.org/x/mod/modfile"
+
+	"dagger.io/dagger/core"
+)
+
+// Sources returns the workspace's files: everything but .git and what
+// .gitignore ignores.
+func Sources(ws *core.Workspace) *core.Directory {
+	return ws.Directory("/", core.WorkspaceDirectoryOpts{
+		Exclude:   []string{".git"},
+		Gitignore: true,
+	})
+}
+
+// Repository returns the files of source that a pin transformer is built from:
+// all but any .dagger directory or node_modules directory. A .dagger directory
+// holds a Dagger module's code, which never affects a transformer, and
+// node_modules holds npm installs, which belong in containers; leaving both out
+// keeps an edit to either from invalidating the build.
+func Repository(source *core.Directory) *core.Directory {
+	return source.Filter(core.DirectoryFilterOpts{
+		Exclude: []string{"**/.dagger", "**/node_modules"},
+	})
+}
+
+// Attributes is the .gitattributes WithoutGenerated reads which files are
+// generated from.
+const Attributes = ".gitattributes"
+
+// WithoutGenerated returns dir without the files its .gitattributes marks
+// linguist-generated: the ones a generator writes, whose stale check, not a
+// formatter or linter, decides whether they are right. The same list tells
+// GitHub to collapse them in reviews, so there is one list.
+func WithoutGenerated(ctx context.Context, dir *core.Directory) (*core.Directory, error) {
+	attrs, err := dir.File(Attributes).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", Attributes, err)
+	}
+	patterns := Generated(attrs)
+	if len(patterns) == 0 {
+		return nil, errors.New(".gitattributes marks nothing linguist-generated")
+	}
+	return dir.Filter(core.DirectoryFilterOpts{Exclude: patterns}), nil
+}
+
+// Authored returns the files in dir matching pattern that no generator
+// writes: the ones a formatter or linter should look at.
+func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]string, error) {
+	authored, err := WithoutGenerated(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	files, err := authored.Glob(ctx, pattern)
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", pattern, err)
+	}
+	return files, nil
+}
+
+// Generated returns the patterns a .gitattributes file marks
+// linguist-generated (set, or set to true).
+func Generated(attrs string) []string {
+	var patterns []string
+	scanner := bufio.NewScanner(strings.NewReader(attrs))
+	for scanner.Scan() {
+		fields := strings.Fields(scanner.Text())
+		if len(fields) < 2 || strings.HasPrefix(fields[0], "#") {
+			continue
+		}
+		for _, attr := range fields[1:] {
+			if attr == "linguist-generated" || attr == "linguist-generated=true" {
+				patterns = append(patterns, fields[0])
+				break
+			}
+		}
+	}
+	return patterns
+}
+
+// GoModule is a directory holding a go.mod.
+type GoModule struct {
+	// Path is the directory, relative to the source root ("." for the root).
+	Path string
+	// Module is its module path, such as dagger/<module> for a Dagger module.
+	Module string
+	// GoVersion is the version its go directive declares, such as 1.27.4.
+	GoVersion string
+	// Requires are the module paths its require directives name, in the
+	// order go.mod writes them.
+	Requires []string
+}
+
+// Dagger reports whether m is a Dagger module, by the module path Dagger names
+// it with.
+func (m GoModule) Dagger() bool {
+	_, ok := DaggerModuleName(m.Module)
+	return ok
+}
+
+// GoModules lists the Go modules in src, sorted by path.
+func GoModules(ctx context.Context, src *core.Directory) ([]GoModule, error) {
+	matches, err := src.Glob(ctx, "**/go.mod")
+	if err != nil {
+		return nil, fmt.Errorf("find go.mod files: %w", err)
+	}
+	slices.Sort(matches)
+	mods := make([]GoModule, 0, len(matches))
+	for _, match := range matches {
+		contents, err := src.File(match).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", match, err)
+		}
+		m, err := goModule(match, contents)
+		if err != nil {
+			return nil, err
+		}
+		mods = append(mods, m)
+	}
+	return mods, nil
+}
+
+// goModule returns the module whose go.mod, at file, holds contents. A directive
+// go.mod lacks leaves its field empty. It parses go.mod laxly, as a dependency's,
+// since it reads only the module, go and require directives and a directive
+// this golang.org/x/mod does not know yet should not fail it.
+func goModule(file, contents string) (GoModule, error) {
+	f, err := modfile.ParseLax(file, []byte(contents), nil)
+	if err != nil {
+		return GoModule{}, fmt.Errorf("parse %s: %w", file, err)
+	}
+	m := GoModule{Path: path.Dir(file)}
+	if f.Module != nil {
+		m.Module = f.Module.Mod.Path
+	}
+	if f.Go != nil {
+		m.GoVersion = f.Go.Version
+	}
+	for _, r := range f.Require {
+		m.Requires = append(m.Requires, r.Mod.Path)
+	}
+	return m, nil
+}
+
+// Each runs fn in every module at once and reports every failure, each prefixed
+// with its module, not just the first.
+//
+// It does not bound the fan-out itself: the engine runs at most as many
+// containers at once as it has CPUs (--oci-max-parallelism num-cpu) and queues
+// the rest, a bound that holds across every check of a run. A bound here as
+// well would leave CPUs idle while a check walks the modules a few at a time.
+func Each(ctx context.Context, mods []GoModule, fn func(context.Context, GoModule) error) error {
+	_, err := runEach(ctx, mods, func(ctx context.Context, m GoModule) (struct{}, error) {
+		return struct{}{}, fn(ctx, m)
+	})
+	return err
+}
+
+// EachChange computes fn's changeset in every module at once, and returns them
+// merged onto src, or every failure: fn's own, or its changeset's.
+func EachChange(
+	ctx context.Context, src *core.Directory, mods []GoModule,
+	fn func(context.Context, GoModule) (*core.Changeset, error),
+) (*core.Changeset, error) {
+	results, err := runEach(ctx, mods, func(ctx context.Context, m GoModule) (*core.Changeset, error) {
+		changes, err := fn(ctx, m)
+		if err != nil {
+			return nil, err
+		}
+		// Sync evaluates the changeset now, so a module's failure is reported
+		// as that module's.
+		return changes.Sync(ctx)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return src.Changes(src).WithChangesets(results), nil
+}
+
+// runEach runs fn in every module at once, and returns the results in module
+// order, or every failure sorted.
+func runEach[T any](
+	ctx context.Context, mods []GoModule, fn func(context.Context, GoModule) (T, error),
+) ([]T, error) {
+	var (
+		mu      sync.Mutex
+		errs    []error
+		wg      sync.WaitGroup
+		results = make([]T, len(mods))
+	)
+	for i, m := range mods {
+		wg.Go(func() {
+			result, err := fn(ctx, m)
+			if err != nil {
+				mu.Lock()
+				errs = append(errs, fmt.Errorf("%s: %w", m.Path, err))
+				mu.Unlock()
+				return
+			}
+			results[i] = result
+		})
+	}
+	wg.Wait()
+	if len(errs) > 0 {
+		slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+		return nil, errors.Join(errs...)
+	}
+	return results, nil
+}

@@ -1,0 +1,39 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package declared
+
+import (
+	"slices"
+	"testing"
+)
+
+// A module's code is its own Go source and manifests, the files it embeds,
+// and what its manifest includes, joined to the workspace's root.
+func TestCode(t *testing.T) {
+	includes, err := included(xDir, `name = "x"
+include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_test.go"]
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedded := []string{"cmd/x/env.yaml", "cmd/xy/env.yaml", "cmd/env.yaml"}
+	got := modulePatterns(xDir, includes, embedded)
+	want := []string{
+		"cmd/x/**/*.go", "cmd/x/**/go.mod", "cmd/x/**/go.sum", "cmd/x/**/dagger-module.toml",
+		"cmd/x/env.yaml", "pkg/a/*.go", "pkg/go.mod", "cmd/x/**/*_test.go",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("modulePatterns = %q, want %q", got, want)
+	}
+}
+
+// A manifest may include nothing outside the workspace.
+func TestIncludedRefuses(t *testing.T) {
+	if _, err := included(xDir, `include = ["../../../a"]`); err == nil {
+		t.Error("included took a file outside the workspace")
+	}
+	if _, err := included(xDir, `include = [`); err == nil {
+		t.Error("included parsed a malformed manifest")
+	}
+}
