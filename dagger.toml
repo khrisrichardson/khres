@@ -425,6 +425,14 @@ source = "toolchains/siderolabs/discovery-service/cmd/discovery-service"
 is-module = true
 name = "discovery-service"
 
+[modules.talos]
+source = "toolchains/siderolabs/talos/cmd/talos"
+
+[sdks.go.scopes."toolchains/siderolabs/talos/cmd/talos"]
+is-module = true
+name = "talos"
+clients = ["./toolchains/golang/go/cmd/golang"]
+
 [modules.zot]
 source = "toolchains/project-zot/zot/cmd/zot"
 

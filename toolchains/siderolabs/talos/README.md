@@ -4,6 +4,7 @@
 
 | Module            | Path                             | What it is                                                                                                                                                                            |
 | :---------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `talos`           | [`cmd/talos`](cmd/talos)         | A Dagger module that boots Talos Linux nodes as Dagger services, with nothing but Dagger on the host                                                                                  |
 | `talos-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that renders Talos fleets, trees of Talos machine configuration documents composed with kustomize, one overlay per node, and keeps them in step with the pinned Talos |
 | `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, from the siderolabs/talos signed release assets pinned in env.yaml, with one method per subcommand                                 |
 
@@ -88,12 +89,47 @@ control plane's patches, not in `base`, since Talos allows `KubeProxyConfig`
 only on control plane machines, and `talosctl validate` fails a worker that
 carries one.
 
+## Booting a cluster
+
+Booting a cluster runs its configuration: the nodes run inside Dagger, with
+nothing else on the host.
+
+### The talos module
+
+[`cmd/talos`](cmd/talos) runs Talos Linux nodes as Dagger services, from the
+image pinned by digest in [`cmd/talos/env.yaml`](cmd/talos/env.yaml), which
+`cosign-validate/signatures` verifies Sidero Labs signed. `talos pinned` prints
+the pinned image's Talos version, and `talos node` returns a node for a machine
+config and a hostname, to bind to the services it needs and then start.
+
+A node runs the way `talosctl cluster create` runs one on Docker, in
+`pkg/provision/providers/docker/node.go` of Talos: on the container platform,
+its machine config in `USERDATA`, with root capabilities, tmpfs at `/run`,
+`/system` and `/tmp`, and fresh EPHEMERAL and STATE directories. Docker also
+mounts volumes over `/opt`, `/etc/cni` and the other directories Talos overlays,
+but only because its root filesystem is read-only, and Docker fills a new volume
+with the image's files. A Dagger mount starts empty and would hide the image's
+`/opt`, with the CNI plugins in it, so those directories stay as the image has
+them, on Dagger's writable root filesystem. Docker writes `/etc/hostname` and
+Dagger does not, so the node is given one.
+
+Dagger binds a service to a container as an `/etc/hosts` entry, but Talos
+replaces `/etc/hosts` with its own, built from its machine config, so a node
+would resolve no service it is bound to. So the node's entrypoint is
+[`userdata`](cmd/talos/userdata), a small program in front of Talos's
+`/sbin/init`: it appends a `StaticHostConfig` document to the config in
+`USERDATA` for each binding, and one that names the node itself, then executes
+`/sbin/init` in its place, as PID 1. A node therefore reaches a service by the
+alias it is bound under: a config names `http://discovery-service:3000` or
+`https://controlplane:6443`, and the node is bound to a service under that name.
+
 ## Running it
 
 <!-- BEGIN running -->
 
 | Command                                                                                        | What it does                                                                          |
 | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| [`dagger call talos --help`](cmd/talos)                                                        | lists the functions of `talos`                                                        |
 | [`dagger call talos-transform --help`](cmd/transform)                                          | lists the functions of `talos-transform`                                              |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                  | lists the functions of `talosctl`                                                     |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L85) | caps each Kubernetes Transformer, and the images following it, at what Talos supports |
