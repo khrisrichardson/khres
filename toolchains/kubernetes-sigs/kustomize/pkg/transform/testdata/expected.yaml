@@ -1,0 +1,12 @@
+# pkg/transform/testdata/input.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+spec:
+  template:
+    spec:
+      containers:
+      - name: nginx
+        # kpt-set: ${https://github.com/org/repo-a?semver/major.minor}
+        image: nginx:1.19

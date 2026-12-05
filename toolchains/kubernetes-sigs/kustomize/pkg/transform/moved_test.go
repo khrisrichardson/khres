@@ -1,0 +1,108 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package transform
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
+)
+
+func TestApplySetters_MovedTag(t *testing.T) {
+	var (
+		was       = strings.Repeat("a", 40)
+		now       = strings.Repeat("b", 40)
+		oldDigest = strings.Repeat("c", 64)
+		newDigest = strings.Repeat("d", 64)
+	)
+	const (
+		repo  = "https://github.com/org/repo.git"
+		image = "cgr.dev/org/image"
+	)
+	gitPin := func(tag, commit string) string {
+		return "  pin: " + tag + "@sha1:" + commit +
+			" # kpt-set: ${" + repo + "}@sha1:${" + repo + "?ref/hash/string}\n"
+	}
+	imagePin := func(tag, digest string) string {
+		return "  pin: " + tag + "@sha256:" + digest + " # kpt-set: ${" + image + "}\n"
+	}
+	manifest := func(pin string) *yaml.RNode {
+		return yaml.MustParse("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cm\ndata:\n" + pin)
+	}
+	gitEngine := func(tag, commit string, mutable bool) *BaseEngine[metaRef] {
+		return &BaseEngine[metaRef]{
+			Name:        repo,
+			MutableTags: mutable,
+			// As the git/git transformer declares them.
+			TagSuffixes:     []string{"?ref/name/short", "?ref/name/string"},
+			ContentSuffixes: []string{"?ref/hash/short", "?ref/hash/string"},
+			Status: &version.Status[metaRef]{Resolved: &version.Version[metaRef]{
+				Value: tag,
+				Data:  metaRef{name: tag, meta: map[string]string{"?ref/hash/string": commit}},
+			}},
+		}
+	}
+	imageEngine := func(tag, digest string, mutable bool) *BaseEngine[string] {
+		return &BaseEngine[string]{
+			Name:        image,
+			MutableTags: mutable,
+			ValueFn:     func(string) string { return tag + "@sha256:" + digest },
+			Status:      &version.Status[string]{Resolved: &version.Version[string]{Value: tag}},
+		}
+	}
+
+	for name, tc := range map[string]struct {
+		apply   func(*yaml.RNode) error
+		pin     string
+		want    string
+		failure string
+	}{
+		"a Git tag moved": {
+			apply: func(n *yaml.RNode) error {
+				_, err := gitEngine("v1.0.0", now, false).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: gitPin("v1.0.0", was), failure: "tag v1.0.0 moved from " + was + " to " + now,
+		},
+		"a new Git tag": {
+			apply: func(n *yaml.RNode) error {
+				_, err := gitEngine("v1.1.0", now, false).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: gitPin("v1.0.0", was), want: "v1.1.0@sha1:" + now,
+		},
+		"an image tag moved": {
+			apply: func(n *yaml.RNode) error {
+				_, err := imageEngine("v1", newDigest, false).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: imagePin("v1", oldDigest), failure: "tag v1 moved",
+		},
+		"an image tag that moves on purpose": {
+			apply: func(n *yaml.RNode) error {
+				_, err := imageEngine("latest", newDigest, true).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin:  imagePin("latest", oldDigest),
+			want: "latest@sha256:" + newDigest,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			node := manifest(tc.pin)
+			err := tc.apply(node)
+			if tc.failure != "" {
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), tc.failure)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, dataField(t, node, "pin"))
+		})
+	}
+}
