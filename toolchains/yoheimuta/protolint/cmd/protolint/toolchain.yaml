@@ -1,0 +1,15 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/yoheimuta/protolint
+  pkg: cmd/protolint
+  about: which lints Protocol Buffers files
+framework:
+  flag:
+    args:
+    - lint
+    - .
+install:
+  source:
+    module: .
+    main: ./cmd/protolint
