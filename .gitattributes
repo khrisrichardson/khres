@@ -35,6 +35,9 @@ toolchains/*/*/api/.importvet.yaml linguist-generated=true
 # talos-transform/render: each node's rendered configuration.
 clusters/*/rendered/** linguist-generated=true
 
+# transform/checks: the modules CI runs a job each for.
+.github/checks.json linguist-generated=true
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true

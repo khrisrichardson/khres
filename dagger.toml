@@ -108,6 +108,35 @@ is-module = true
 name = "kustomize-transform"
 clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
 
+[modules.transform]
+source = ".dagger/modules/transform"
+# pins and update follow upstream releases, so they run with `dagger generate`;
+# their staleness is a new release, not a mistake in this repository. format's
+# staleness is unformatted code, so its stale check stays on.
+check.skip = ["pins/stale", "update/stale"]
+
+# pins reads GitHub releases from GitHub's API, which limits unauthenticated
+# reads to 60 an hour. The token is resolved only when a step uses it, so the other
+# generators and every check run without it.
+[modules.transform.settings]
+githubToken = "env://GITHUB_TOKEN"
+
+[sdks.go.scopes.".dagger/modules/transform"]
+is-module = true
+name = "transform"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/golang/vuln/cmd/govulncheck",
+  "./toolchains/golang/vuln/cmd/validate",
+  "./toolchains/golangci/golangci-lint/cmd/golangci-lint",
+  "./toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen",
+  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
+  "./toolchains/mvdan/gofumpt/cmd/gofumpt",
+  "./toolchains/mvdan/sh/cmd/shfmt",
+  "./toolchains/prettier/prettier/cmd/prettier",
+  "./toolchains/tamasfe/taplo/cmd/taplo",
+]
+
 [modules.go-validate]
 source = "toolchains/golang/go/cmd/validate"
 
