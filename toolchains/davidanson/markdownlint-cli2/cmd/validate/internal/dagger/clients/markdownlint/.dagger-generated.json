@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "e72970f5aed702592a5335bbf771e133d1359bfbae2f45ca0d178f8914919266",
+    "markdownlint.gen.go": "ba73df13d995a981fc547ce85b96974631329c7ec4fb054f367bdeeae678ad8a"
+  }
+}

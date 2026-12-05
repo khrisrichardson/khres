@@ -1,0 +1,49 @@
+# davidanson/markdownlint-cli2
+
+<!-- BEGIN modules -->
+
+| Module                       | Path                                   | What it is                                                                                                            |
+| :--------------------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `markdownlint`               | [`cmd/markdownlint`](cmd/markdownlint) | A Dagger module for markdownlint-cli2, the Markdown linter, from the npm package markdownlint-cli2 pinned in env.yaml |
+| `markdownlint-cli2-validate` | [`cmd/validate`](cmd/validate)         | A Dagger module that checks the workspace's Markdown, relative links included, with markdownlint-cli2                 |
+
+<!-- END modules -->
+
+Prettier owns the layout of the Markdown here, and markdownlint its structure:
+heading levels, link fragments, fenced code without a language. The workspace's
+[`.markdownlint-cli2.yaml`](../../../.markdownlint-cli2.yaml) extends
+markdownlint's own `style/prettier` preset, which turns off the rules Prettier
+decides, so the two never disagree.
+
+markdownlint checks a link's fragment only within its own file. The
+[`markdownlint-rule-relative-links`](https://www.npmjs.com/package/markdownlint-rule-relative-links)
+custom rule checks the rest: that every relative link names a file that exists,
+and a heading or line in it, so a moved file or a renamed heading fails the
+check instead of a reader.
+
+[`dagger-generate`](../../dagger/dagger) wrote the `markdownlint` module. The
+[`npm`](../../npm/cli) module installs it from the lock that `markdownlint/lock`
+writes, with the custom rule beside the CLI.
+
+```bash
+dagger check markdownlint-cli2-validate/lint
+dagger call markdownlint --source=. --args=:README.md run
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                             | What it does                                                 |
+| :---------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| [`dagger call markdownlint --help`](cmd/markdownlint)                               | lists the functions of `markdownlint`                        |
+| [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                     | lists the functions of `markdownlint-cli2-validate`          |
+| [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L31)          | fails when markdownlint reports a problem in a Markdown file |
+| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L112) | writes the lockfile for the npm packages env.yaml pins       |
+
+| Pin                                                              | Pinned by | Verified by                                                     | Value    |
+| :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
+| `https://www.npmjs.com/package/markdownlint-cli2`                | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.24.2` |
+| `https://www.npmjs.com/package/markdownlint-rule-relative-links` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `5.1.4`  |
+
+<!-- END running -->

@@ -1,0 +1,47 @@
+// Package main is a Dagger module that checks the workspace's Markdown,
+// relative links included, with markdownlint-cli2.
+package main
+
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger/markdownlint-cli2-validate/internal/dagger"
+	"dagger/markdownlint-cli2-validate/internal/dagger/clients/markdownlint"
+)
+
+// MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint.
+type MarkdownlintCli2Validate struct{}
+
+// lintFiles is what Lint reads: every file, since a relative link may name any,
+// besides the Markdown, markdownlint's configuration and .gitattributes.
+var lintFiles = workspace.Files{Reads: workspace.AllFiles}
+
+// Lint fails when markdownlint reports a problem in a Markdown file.
+//
+// Its rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier
+// already decides, so the two never disagree: Prettier owns the layout, and
+// markdownlint the structure, such as heading levels, link fragments and
+// fenced code without a language.
+// +check
+func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
+	src := lintFiles.Source(ws)
+	files, err := workspace.Authored(ctx, src, "**/*.md")
+	if err != nil {
+		return err
+	}
+	args := make([]string, 0, len(files))
+	for _, f := range files {
+		// markdownlint-cli2 reads arguments as globs; a leading : makes one a
+		// literal path.
+		args = append(args, ":"+f)
+	}
+	if len(args) == 0 {
+		return nil
+	}
+	return markdownlint.New(markdownlint.MarkdownlintOpts{Source: src, Args: args}).Check(ctx)
+}
