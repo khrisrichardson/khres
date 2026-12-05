@@ -1,0 +1,14 @@
+# betterleaks-validate/secrets scans the workspace with the default rules and
+# these exceptions, each a value that names a secret rather than holds one.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A Dagger secret reference, such as env://GITHUB_TOKEN, names where the secret is read from."
+regexTarget = "match"
+regexes = ['''env://[A-Z_][A-Z0-9_]*''']
+
+[[allowlists]]
+description = "Credentials in a URL on the .invalid top-level domain, which RFC 2606 reserves and which never resolves: a test's fixture."
+regexTarget = "match"
+regexes = ['''@[A-Za-z0-9.-]+\.invalid\b''']
