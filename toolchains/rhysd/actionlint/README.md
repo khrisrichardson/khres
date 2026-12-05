@@ -1,0 +1,38 @@
+# rhysd/actionlint
+
+<!-- BEGIN modules -->
+
+| Module                | Path                               | What it is                                                                           |
+| :-------------------- | :--------------------------------- | :----------------------------------------------------------------------------------- |
+| `actionlint`          | [`cmd/actionlint`](cmd/actionlint) | A Dagger module for actionlint, from the Wolfi package actionlint pinned in env.yaml |
+| `actionlint-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every workflow in .github/workflows with actionlint      |
+
+<!-- END modules -->
+
+actionlint type-checks expressions, so `${{ github.evnt_name }}` fails the
+check. It checks the inputs of a local action, such as `.github/actions/dagger`,
+from its `action.yml`, but of a remote one only when it knows it by version, so
+a typo in an input of an action pinned to a commit, such as `actions/checkout`,
+gets through.
+
+actionlint also checks the shell of each `run:` step with ShellCheck, but only
+when it finds `shellcheck` on its PATH, and skips that silently when it does
+not. So `actionlint-validate/workflows` puts the
+[pinned ShellCheck](../../koalaman/shellcheck) there, and `rm -rf $DIR/*` in a
+step fails the check.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                  | What it does                                                       |
+| :----------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| [`dagger call actionlint --help`](cmd/actionlint)                        | lists the functions of `actionlint`                                |
+| [`dagger call actionlint-validate --help`](cmd/validate)                 | lists the functions of `actionlint-validate`                       |
+| [`dagger check actionlint-validate/workflows`](cmd/validate/main.go#L38) | fails when actionlint finds a problem in a GitHub Actions workflow |
+
+| Pin                                             | Pinned by               | Verified by                                    | Value        |
+| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `https://packages.wolfi.dev/os?name=actionlint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.7.12-r13` |
+
+<!-- END running -->

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "actionlint.gen.go": "c4844fede30862aaa3225dcae32d86ed4613fe41b0036abef34ace736de8aae7",
+    "dagger.gen.go": "1d9fd198ff9192cca4d53ed27115cf8ce328128dd9e49faab2c6861aa0836e25"
+  }
+}

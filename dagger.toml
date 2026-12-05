@@ -201,6 +201,25 @@ is-module = true
 name = "prettier"
 clients = ["./toolchains/npm/cli/cmd/npm"]
 
+[modules.actionlint]
+source = "toolchains/rhysd/actionlint/cmd/actionlint"
+
+[sdks.go.scopes."toolchains/rhysd/actionlint/cmd/actionlint"]
+is-module = true
+name = "actionlint"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
+[modules.actionlint-validate]
+source = "toolchains/rhysd/actionlint/cmd/validate"
+
+[sdks.go.scopes."toolchains/rhysd/actionlint/cmd/validate"]
+is-module = true
+name = "actionlint-validate"
+clients = [
+  "./toolchains/koalaman/shellcheck/cmd/shellcheck",
+  "./toolchains/rhysd/actionlint/cmd/actionlint",
+]
+
 [modules.shellcheck]
 source = "toolchains/koalaman/shellcheck/cmd/shellcheck"
 
