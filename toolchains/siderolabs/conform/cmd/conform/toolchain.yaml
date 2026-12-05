@@ -1,0 +1,13 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/siderolabs/conform
+  pkg: cmd/conform
+  about: the policy enforcer for commits and pull requests
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: ./cmd/conform

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "cobra-generate.gen.go": "f6f7c05b693020916f756448fc158be1d9f227fd127219b4cafc995e822e65fd",
+    "dagger.gen.go": "87827e850387b1e20d22679257094377a4f25c9ab0c472cfbc572f7d12f0ec20"
+  }
+}
