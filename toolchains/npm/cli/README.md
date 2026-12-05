@@ -2,7 +2,19 @@
 
 `npm/cli` is a [KRM function](cmd/transform), configured by its
 [`Transformer` API](api/v1alpha1), that keeps npm package pins at the version
-`npm install` takes.
+`npm install` takes, and the `npm` module that installs them.
+
+<!-- BEGIN modules -->
+
+| Module | Path                 | What it is                                                                                                            |
+| :----- | :------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `npm`  | [`cmd/npm`](cmd/npm) | A Dagger module for npm, the Node.js package manager, on the pinned Wolfi image with Node.js from the active LTS line |
+
+<!-- END modules -->
+
+The `npm` module's `package` writes a lockfile for the npm packages a tool's
+`env.yaml` pins, and its `install` installs from it, never running install
+scripts.
 
 ## How a run works
 
@@ -95,12 +107,19 @@ in process, with [`pkg/registry`](pkg/registry). The registry is
 otherwise `https://registry.npmjs.org`. `NPM_TOKEN`, when set, is sent as a
 bearer token.
 
+## npm
+
+`install` runs `npm audit signatures` after `npm ci`, so every installed package
+must carry a valid npm registry signature, and a valid provenance attestation
+where it publishes one, or the install fails.
+
 ## Running it
 
 <!-- BEGIN running -->
 
-| Command | What it does |
-| :------ | :----------- |
+| Command                             | What it does                 |
+| :---------------------------------- | :--------------------------- |
+| [`dagger call npm --help`](cmd/npm) | lists the functions of `npm` |
 
 | Pin                                            | Pinned by               | Verified by                                    | Value        |
 | :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
