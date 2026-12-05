@@ -245,6 +245,25 @@ is-module = true
 name = "npm"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.importvet]
+source = "toolchains/siderolabs/importvet/cmd/importvet"
+
+[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/importvet"]
+is-module = true
+name = "importvet"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/golang/tools/cmd/deadcode",
+]
+
+[modules.importvet-validate]
+source = "toolchains/siderolabs/importvet/cmd/validate"
+
+[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/validate"]
+is-module = true
+name = "importvet-validate"
+clients = ["./toolchains/siderolabs/importvet/cmd/importvet"]
+
 [modules.cargo]
 source = "toolchains/rust-lang/cargo/cmd/cargo"
 
@@ -252,6 +271,14 @@ source = "toolchains/rust-lang/cargo/cmd/cargo"
 is-module = true
 name = "cargo"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
+[modules.importvet-transform]
+source = "toolchains/siderolabs/importvet/cmd/transform"
+
+[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/transform"]
+is-module = true
+name = "importvet-transform"
+clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
 
 [modules.cbomkit-theia]
 source = "toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"

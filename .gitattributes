@@ -18,6 +18,11 @@
 # CustomResourceDefinitions, which controller-gen writes from their Go types.
 **/api/*/*_transformers.yaml linguist-generated=true
 
+# importvet-transform/rules: the import rules of the KRM functions and their
+# library, from the pin transformers kustomize finds.
+toolchains/*/*/.importvet.yaml linguist-generated=true
+toolchains/*/*/api/.importvet.yaml linguist-generated=true
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true
