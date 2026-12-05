@@ -467,6 +467,13 @@ is-module = true
 name = "betterleaks-validate"
 clients = ["./toolchains/betterleaks/betterleaks/cmd/betterleaks"]
 
+[modules.dex]
+source = "toolchains/dexidp/dex/cmd/dex"
+
+[sdks.go.scopes."toolchains/dexidp/dex/cmd/dex"]
+is-module = true
+name = "dex"
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
