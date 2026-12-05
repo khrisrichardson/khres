@@ -218,6 +218,14 @@ source = "toolchains/sigstore/cosign/cmd/validate"
 is-module = true
 name = "cosign-validate"
 
+[modules.kustomize-validate]
+source = "toolchains/kubernetes-sigs/kustomize/cmd/validate"
+
+[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/validate"]
+is-module = true
+name = "kustomize-validate"
+clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+
 [modules.npm]
 source = "toolchains/npm/cli/cmd/npm"
 
