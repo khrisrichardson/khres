@@ -1,0 +1,12 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/davidanson/markdownlint-cli2
+  pkg: .
+  name: markdownlint
+  about: the Markdown linter
+framework:
+  flag: {}
+install:
+  npm:
+    package: markdownlint-cli2

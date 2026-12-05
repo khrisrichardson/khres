@@ -1,0 +1,16 @@
+# markdownlint-cli2-validate/lint reads this. Prettier owns the layout of Markdown
+# (see .prettierrc.yaml), so markdownlint's own style/prettier preset turns off
+# the rules it decides. markdownlint keeps the structure: heading levels, link
+# fragments within a file, fenced code without a language, and the rest of its
+# default rules. relative-links adds what markdownlint does not check: that
+# every relative link names a file that exists, and a heading or line in it.
+# Both resolve from the packages the markdownlint module's env.yaml pins.
+customRules:
+- markdownlint-rule-relative-links
+config:
+  extends: markdownlint/style/prettier
+  relative-links: true
+  # Long generated tables fold in <details>, as Talos's release notes fold
+  # their commits; no other HTML.
+  no-inline-html:
+    allowed_elements: [details, summary]

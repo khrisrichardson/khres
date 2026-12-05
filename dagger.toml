@@ -272,6 +272,22 @@ is-module = true
 name = "npm"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.markdownlint]
+source = "toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"
+
+[sdks.go.scopes."toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"]
+is-module = true
+name = "markdownlint"
+clients = ["./toolchains/npm/cli/cmd/npm"]
+
+[modules.markdownlint-cli2-validate]
+source = "toolchains/davidanson/markdownlint-cli2/cmd/validate"
+
+[sdks.go.scopes."toolchains/davidanson/markdownlint-cli2/cmd/validate"]
+is-module = true
+name = "markdownlint-cli2-validate"
+clients = ["./toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"]
+
 [modules.importvet]
 source = "toolchains/siderolabs/importvet/cmd/importvet"
 

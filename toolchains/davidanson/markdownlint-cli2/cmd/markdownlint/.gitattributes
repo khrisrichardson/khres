@@ -1,0 +1,6 @@
+# dagger-generate/toolchains writes these files, from its templates and
+# toolchain.yaml; its stale check fails when one drifts. Edit the templates.
+/.gitattributes khres-written-by=dagger-generate/toolchains
+/.gitignore khres-written-by=dagger-generate/toolchains
+/main.go khres-written-by=dagger-generate/toolchains
+/toolchain.yaml khres-written-by=dagger-generate/toolchains
