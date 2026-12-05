@@ -1,0 +1,61 @@
+module dagger/omni
+
+go 1.27.4
+
+require (
+	github.com/99designs/gqlgen v0.17.94 // indirect
+	github.com/ProtonMail/go-crypto v1.5.2 // indirect
+	github.com/ProtonMail/gopenpgp/v3 v3.5.2 // indirect
+	github.com/adrg/xdg v0.5.3 // indirect
+	github.com/cespare/xxhash/v2 v2.3.0 // indirect
+	github.com/cloudflare/circl v1.6.3 // indirect
+	github.com/go-logr/logr v1.4.4 // indirect
+	github.com/go-logr/stdr v1.2.2 // indirect
+	github.com/google/uuid v1.6.0 // indirect
+	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/mitchellh/go-homedir v1.1.0 // indirect
+	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
+	github.com/sosodev/duration v1.4.0 // indirect
+	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
+	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.47.0 // indirect
+	go.opentelemetry.io/otel/log v1.48.0 // indirect
+	go.opentelemetry.io/otel/metric v1.48.0 // indirect
+	go.opentelemetry.io/otel/sdk/log v1.47.0 // indirect
+	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
+	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
+	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/sync v0.24.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	google.golang.org/protobuf v1.36.12 // indirect
+)
+
+require (
+	dagger.io/dagger v1.0.0-beta.31
+	github.com/Khan/genqlient v0.8.1
+	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
+	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
+	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
+	github.com/siderolabs/go-api-signature v0.4.1
+	github.com/vektah/gqlparser/v2 v2.5.64
+	go.opentelemetry.io/otel v1.48.0
+	go.opentelemetry.io/otel/sdk v1.48.0
+	go.opentelemetry.io/otel/trace v1.48.0
+	go.yaml.in/yaml/v3 v3.0.6
+)
+
+replace (
+	// The workspace package, for workspace.Pinned, which reads a pin by its
+	// setter.
+	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
+	// The setters package, which the workspace package reads setters with.
+	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
+	// The clustertemplate package, which reads the machines and Talos version
+	// a cluster template names.
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../pkg
+	// The inplace package, which the setters package writes setters in place
+	// with.
+	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg
+)

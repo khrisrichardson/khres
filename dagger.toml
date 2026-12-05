@@ -490,6 +490,18 @@ is-module = true
 name = "betterleaks-validate"
 clients = ["./toolchains/betterleaks/betterleaks/cmd/betterleaks"]
 
+[modules.omni]
+source = "toolchains/siderolabs/omni/cmd/omni"
+
+[sdks.go.scopes."toolchains/siderolabs/omni/cmd/omni"]
+is-module = true
+name = "omni"
+clients = [
+  "./toolchains/dexidp/dex/cmd/dex",
+  "./toolchains/siderolabs/omni/cmd/omnictl",
+  "./toolchains/siderolabs/talemu/cmd/talemu",
+]
+
 [modules.dex]
 source = "toolchains/dexidp/dex/cmd/dex"
 
