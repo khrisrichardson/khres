@@ -45,6 +45,17 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.govulncheck]
+source = "toolchains/golang/vuln/cmd/govulncheck"
+
+[sdks.go.scopes."toolchains/golang/vuln/cmd/govulncheck"]
+is-module = true
+name = "govulncheck"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.golangci-lint]
 source = "toolchains/golangci/golangci-lint/cmd/golangci-lint"
 
@@ -88,6 +99,17 @@ source = "toolchains/golang/tools/cmd/validate"
 is-module = true
 name = "tools-validate"
 clients = ["./toolchains/golang/tools/cmd/deadcode"]
+
+[modules.vuln-validate]
+source = "toolchains/golang/vuln/cmd/validate"
+
+[sdks.go.scopes."toolchains/golang/vuln/cmd/validate"]
+is-module = true
+name = "vuln-validate"
+clients = [
+  "./toolchains/golang/vuln/cmd/govulncheck",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
 
 [modules.dagger-generate]
 source = "toolchains/dagger/dagger/cmd/generate"
