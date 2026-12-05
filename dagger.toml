@@ -53,6 +53,18 @@ is-module = true
 name = "go-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.dagger-generate]
+source = "toolchains/dagger/dagger/cmd/generate"
+
+[sdks.go.scopes."toolchains/dagger/dagger/cmd/generate"]
+is-module = true
+name = "dagger-generate"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/tamasfe/taplo/cmd/taplo",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.taplo]
 source = "toolchains/tamasfe/taplo/cmd/taplo"
 

@@ -1,0 +1,183 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package toolchain reads and writes the record of how dagger-generate wrote a
+// toolchain module, its toolchain.yaml, and says which command-line framework
+// a CLI reads its commands with. dagger-generate writes a module from its
+// record, which keeps what dagger-generate resolved, so that whether it still
+// holds at the version env.yaml pins can be checked again.
+package toolchain
+
+import (
+	"fmt"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// File is the name of the record in a toolchain module's directory.
+const File = "toolchain.yaml"
+
+// Header heads a record.
+const Header = "# How dagger-generate toolchain wrote this module, " +
+	"for dagger-generate/toolchains\n" +
+	"# to write it again whenever its templates change.\n"
+
+// Ways a toolchain module installs its CLI.
+const (
+	InstallWolfi   = "wolfi"
+	InstallRelease = "release"
+	InstallSource  = "source"
+	InstallNpm     = "npm"
+)
+
+// Record is how a toolchain module was written: dagger-generate toolchain's
+// arguments, and what it resolved from them that only the network can say
+// again. It nests as the domain does: the CLI, the framework it reads its
+// commands with, and how the module installs it, each of the last two one form
+// of several, with the fields only that form has.
+type Record struct {
+	// CLI is the command the module wraps.
+	CLI CLI `yaml:"cli"`
+	// Framework is how the CLI reads its commands.
+	Framework Framework `yaml:"framework"`
+	// Install is how the module gets the CLI.
+	Install Install `yaml:"install"`
+}
+
+// CLI is the command a module wraps: its repository, the package of its main,
+// the module's name where it is not the package's, what the CLI is, and the
+// environment it runs with.
+type CLI struct {
+	Repo  string            `yaml:"repo"`
+	Pkg   string            `yaml:"pkg"`
+	Name  string            `yaml:"name,omitempty"`
+	About string            `yaml:"about,omitempty"`
+	Env   map[string]string `yaml:"env,omitempty"`
+}
+
+// Framework is the framework a CLI reads its commands with: exactly one of its
+// fields is set.
+type Framework struct {
+	Cobra   *Subcommands `yaml:"cobra,omitempty"`
+	Kingpin *Subcommands `yaml:"kingpin,omitempty"`
+	Flag    *FlagCLI     `yaml:"flag,omitempty"`
+}
+
+// Subcommands is a CLI with a tree of commands, which the module binds to the
+// depth it reads.
+type Subcommands struct {
+	Depth int `yaml:"depth"`
+}
+
+// FlagCLI is a CLI with flags and no subcommands.
+type FlagCLI struct {
+	// Args are the arguments it runs with when given none.
+	Args []string `yaml:"args,omitempty"`
+	// GoRuntime is whether it reads Go code, so runs in the Go toolchain.
+	GoRuntime bool `yaml:"goRuntime,omitempty"`
+	// SilentWhenClean is whether it prints nothing when it has no findings.
+	SilentWhenClean bool `yaml:"silentWhenClean,omitempty"`
+}
+
+// Install is how the module gets the CLI: exactly one of its fields is set.
+type Install struct {
+	Wolfi   *WolfiInstall  `yaml:"wolfi,omitempty"`
+	Release *struct{}      `yaml:"release,omitempty"`
+	Source  *SourceInstall `yaml:"source,omitempty"`
+	Npm     *NpmInstall    `yaml:"npm,omitempty"`
+}
+
+// WolfiInstall is a CLI from a Wolfi package: the package, and where it puts
+// the CLI.
+type WolfiInstall struct {
+	Apk     string `yaml:"apk"`
+	BinPath string `yaml:"binPath"`
+}
+
+// SourceInstall is a CLI built from source: the directory of the go.mod it is
+// built in, its main package relative to that, and the branch it is built
+// from, when it is built from a branch's head rather than a tag.
+type SourceInstall struct {
+	Module string `yaml:"module"`
+	Main   string `yaml:"main"`
+	Branch string `yaml:"branch,omitempty"`
+}
+
+// NpmInstall is a CLI published as an npm package: the package, whose
+// executable of the same name, less any @scope/, is the CLI. The other npm
+// packages the CLI runs with, such as a rule its configuration loads, are not
+// recorded: env.yaml pins them beside it, and the module installs every npm
+// package env.yaml pins, so one added there later is installed too.
+type NpmInstall struct {
+	Package string `yaml:"package"`
+}
+
+// Name returns the framework f sets, and fails unless it sets exactly one.
+func (f *Framework) Name() (string, error) {
+	var set []string
+	if f.Cobra != nil {
+		set = append(set, Cobra)
+	}
+	if f.Kingpin != nil {
+		set = append(set, Kingpin)
+	}
+	if f.Flag != nil {
+		set = append(set, Flag)
+	}
+	if len(set) != 1 {
+		return "", fmt.Errorf("framework sets %v: want one of %q, %q or %q",
+			set, Cobra, Kingpin, Flag)
+	}
+	return set[0], nil
+}
+
+// Name returns the install form i sets, and fails unless it sets exactly one.
+func (i *Install) Name() (string, error) {
+	var set []string
+	if i.Wolfi != nil {
+		set = append(set, InstallWolfi)
+	}
+	if i.Release != nil {
+		set = append(set, InstallRelease)
+	}
+	if i.Source != nil {
+		set = append(set, InstallSource)
+	}
+	if i.Npm != nil {
+		set = append(set, InstallNpm)
+	}
+	if len(set) != 1 {
+		return "", fmt.Errorf("install sets %v: want one of %q, %q, %q or %q",
+			set, InstallWolfi, InstallRelease, InstallSource, InstallNpm)
+	}
+	return set[0], nil
+}
+
+// Parse parses a record. A field it does not know is an error, so a record in
+// another shape fails rather than reading as empty.
+func Parse(contents string) (*Record, error) {
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+	dec.KnownFields(true)
+	var r Record
+	if err := dec.Decode(&r); err != nil {
+		return nil, err
+	}
+	return &r, nil
+}
+
+// Marshal returns r as YAML in the workspace's style: two spaces deep, with a
+// sequence at its parent key's indentation.
+func Marshal(r *Record) (string, error) {
+	var b strings.Builder
+	enc := yaml.NewEncoder(&b)
+	enc.SetIndent(2)
+	enc.CompactSeqIndent()
+	if err := enc.Encode(r); err != nil {
+		return "", err
+	}
+	if err := enc.Close(); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}

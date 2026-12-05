@@ -1,0 +1,23 @@
+# {{project .Dir}}
+
+[`dagger-generate`](../../dagger/dagger) wrote the `{{.Name}}` module. It
+installs `{{.Bin}}`
+{{- if eq .Install "wolfi"}} from Wolfi's `{{.Apk}}` package
+{{- else if eq .Install "release"}} from the release assets of
+[{{.Release}}](https://github.com/{{.Release}}/releases), each only once it
+matches its pinned digest
+{{- else if eq .Install "npm"}} from the npm package
+[`{{.Npm}}`](https://www.npmjs.com/package/{{.Npm}}), with `npm ci` from the
+`package.json` and `package-lock.json` its `{{.Name}}/lock` generator writes
+for every npm package `env.yaml` pins
+{{- else if .Branch}} by building it from its repository's `{{.Branch}}` branch, at the
+commit pinned in [`cmd/{{base .Dir}}/env.yaml`](cmd/{{base .Dir}}/env.yaml), which
+[a Transformer](krm/transformers/khres.dev/git/git/resources.yaml) moves to the
+branch's head.
+{{- else}} by building it from the pinned tag of its repository
+{{- end}}
+{{- if not .Branch}}, at the version pinned in
+[`cmd/{{base .Dir}}/env.yaml`](cmd/{{base .Dir}}/env.yaml).
+{{- end}}
+
+## Running it
