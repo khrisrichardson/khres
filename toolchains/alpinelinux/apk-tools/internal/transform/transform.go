@@ -1,0 +1,126 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package transform keeps Alpine and Wolfi package version pins in KRM resources current.
+package transform
+
+import (
+	"context"
+	"regexp"
+	"slices"
+	"strings"
+
+	"chainguard.dev/apko/pkg/apk/apk"
+
+	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/internal/provider"
+	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
+	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
+)
+
+// Option configures the Kind NewKind returns.
+type Option = ktransform.Option[provider.Lister]
+
+// WithLister reads versions with lister in place of the repositories' own, such as
+// a fake for a test.
+func WithLister(lister provider.Lister) Option {
+	return ktransform.WithLister(lister)
+}
+
+// NewKind returns the apk transformer, listing versions from the repositories'
+// own indexes, verified with the embedded keys, unless WithLister gives another
+// lister.
+func NewKind(opts ...Option) *ktransform.Kind {
+	lister := ktransform.ListerOf[provider.Lister](&provider.RemoteLister{}, opts)
+	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.ApkMetadata]{
+		Kind: ktransform.Kind{
+			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+			Hosts:      v1alpha1.Hosts,
+			// A repository URL whose query names the package
+			// (${https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git}),
+			// captured with its query and without a metadata suffix such as ?arch.
+			Signature: regexp.MustCompile(`\$\{(https?://[^?#}]+\?[^?#}]+)(?:\?[^}]+)?\}`),
+			Setter: regexp.MustCompile(`\$\{(?:https?://)?(?:` +
+				ktransform.HostAlternation(v1alpha1.Hosts) + `)(?:[/?#:][^}]*)?\}`),
+			Form: "${https://pkgs.alpinelinux.org/packages?branch=<branch>&repo=<repo>&name=<name>}, " +
+				"or ${https://packages.wolfi.dev/os?name=<name>} for Wolfi",
+		},
+		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.ApkMetadata] {
+			return New(t, idx, lister)
+		},
+		Virtual: v1alpha1.NewVirtualTransformer,
+	})
+}
+
+// New applies defaults to t and returns an engine that reads its package's versions
+// with lister and writes the selected one into its targets in idx.
+func New(
+	t *v1alpha1.Transformer, idx *krm.Index, lister provider.Lister,
+) *ktransform.ListEngine[*provider.ApkMetadata] {
+	_ = t.Default()
+	e := ktransform.NewListEngine(t.Name, &ktransform.BaseEngine[*provider.ApkMetadata]{
+		Name:      t.Spec.ApkRepository.URL,
+		Index:     idx,
+		Selectors: slices.Clone(t.Spec.Targets),
+		Paths:     t.Spec.Paths,
+		NameFn:    func(m *provider.ApkMetadata) string { return m.Version },
+		Status:    &version.Status[*provider.ApkMetadata]{},
+	}, t.Spec.Filter, nil) // apk's ordering picks: Validate admits no policy
+	e.Defaults = t.Default
+	e.List = func(ctx context.Context) ([]*provider.ApkMetadata, error) {
+		return lister.List(ctx, t.Spec.ApkRepository)
+	}
+	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, upstreamVersion)
+	e.Pick = pickWinner
+	return e
+}
+
+// upstreamVersion returns a package's version without its Alpine suffix, such as _p1,
+// the part a Git release's version compares with.
+func upstreamVersion(m *provider.ApkMetadata) string {
+	v, _, _ := strings.Cut(m.Version, "_")
+	return v
+}
+
+// pickWinner returns the highest stable candidate by apk version ordering, or, with no
+// stable one, the latest, as apk would choose. latest is the latest candidate,
+// pre-releases included, reported when it is not the winner.
+func pickWinner(
+	candidates []*provider.ApkMetadata,
+) (winner, latest *provider.ApkMetadata, ok bool) {
+	for _, m := range candidates {
+		v := m.Version
+		if latest == nil || compareApk(v, latest.Version) > 0 {
+			latest = m
+		}
+		if isApkStable(v) && (winner == nil || compareApk(v, winner.Version) > 0) {
+			winner = m
+		}
+	}
+	if winner == nil {
+		winner = latest
+	}
+	return winner, latest, winner != nil
+}
+
+// compareApk orders two apk versions as apk version -t does, with apko's port of
+// apk-tools' rules; a version apk cannot parse falls back to string order.
+func compareApk(v1, v2 string) int {
+	ver1, err1 := apk.ParseVersion(v1)
+	ver2, err2 := apk.ParseVersion(v2)
+	if err1 != nil || err2 != nil {
+		return strings.Compare(v1, v2)
+	}
+	return apk.CompareVersions(ver1, ver2)
+}
+
+// isApkStable reports whether v carries no Alpine pre-release suffix.
+func isApkStable(v string) bool {
+	low := strings.ToLower(v)
+	return !strings.Contains(low, "_rc") &&
+		!strings.Contains(low, "_alpha") &&
+		!strings.Contains(low, "_beta") &&
+		!strings.Contains(low, "_pre")
+}
