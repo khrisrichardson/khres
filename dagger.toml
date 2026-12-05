@@ -139,6 +139,14 @@ is-module = true
 name = "gofumpt"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.shfmt]
+source = "toolchains/mvdan/sh/cmd/shfmt"
+
+[sdks.go.scopes."toolchains/mvdan/sh/cmd/shfmt"]
+is-module = true
+name = "shfmt"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
 [modules.taplo]
 source = "toolchains/tamasfe/taplo/cmd/taplo"
 
