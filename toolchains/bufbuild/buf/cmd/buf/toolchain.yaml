@@ -1,0 +1,13 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/bufbuild/buf
+  pkg: cmd/buf
+  about: which lints, formats and generates Protocol Buffers and detects breaking changes
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: ./cmd/buf
