@@ -26,6 +26,14 @@ source = "toolchains/spf13/cobra/cmd/generate"
 is-module = true
 name = "cobra-generate"
 
+[modules.kingpin-generate]
+source = "toolchains/alecthomas/kingpin/cmd/generate"
+
+[sdks.go.scopes."toolchains/alecthomas/kingpin/cmd/generate"]
+is-module = true
+name = "kingpin-generate"
+clients = ["./toolchains/spf13/cobra/cmd/generate"]
+
 [modules.wolfi]
 source = "toolchains/wolfi-dev/os/cmd/wolfi"
 
