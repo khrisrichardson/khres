@@ -1,0 +1,397 @@
+// Package main is a Dagger module that checks the workspace's Go modules with
+// deadcode for functions nothing in the workspace reaches.
+package main
+
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"go/version"
+	"maps"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"golang.org/x/mod/modfile"
+
+	"dagger.io/dagger/core"
+
+	"dagger/tools-validate/internal/dagger"
+	"dagger/tools-validate/internal/dagger/clients/deadcode"
+)
+
+// ToolsValidate checks the workspace's Go modules with deadcode.
+type ToolsValidate struct{}
+
+// unreachableFiles is what Unreachable reads: the Go packages.
+var unreachableFiles = workspace.Files{Reads: workspace.GoPackages}
+
+// Unreachable fails when deadcode finds a function that nothing reaches.
+//
+// A function is unreachable only when no root reaches it. Libraries that
+// require one another are analyzed together, through one go.work that uses
+// them all, so a function another library calls counts as reached; libraries
+// that share no requirement are analyzed apart, since their build lists need
+// not agree. Dagger modules, built on their own, are analyzed one by one. A
+// library a Dagger module requires, such as toolchains/dagger/dagger/pkg, is
+// reached from those modules too, so its function is reported only when the
+// libraries' run and every run of a module that loads its package all find it
+// unreachable.
+// +check
+func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
+	src, err := unreachableFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	mods, err := workspace.GoModules(ctx, src)
+	if err != nil {
+		return err
+	}
+	libraries, standalone := partition(mods)
+	v := &verdict{
+		shared:     sharedLibraries(libraries, standalone),
+		candidates: map[string]finding{},
+	}
+
+	checks := standalone
+	groups := libraryGroups(libraries)
+	members := map[string][]workspace.GoModule{}
+	for i, g := range groups {
+		work := fmt.Sprintf(workFile, i)
+		members[work] = g
+		contents, workErr := goWork(g)
+		if workErr != nil {
+			return workErr
+		}
+		src = src.WithNewFile(work, contents)
+		// A group runs from the root, as a module whose path is its go.work.
+		checks = append(checks, workspace.GoModule{Path: ".", Module: work})
+	}
+	err = workspace.Each(ctx, checks, func(ctx context.Context, t workspace.GoModule) error {
+		if t.Path == "." {
+			group := members[t.Module]
+			patterns := make([]string, 0, len(group))
+			filter := make([]string, 0, len(group))
+			for _, l := range group {
+				patterns = append(patterns, "./"+l.Path+"/...")
+				filter = append(filter, l.Module)
+			}
+			found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
+			if runErr != nil {
+				return runErr
+			}
+			v.addLibraries(found)
+			return nil
+		}
+		// The module's own functions, and those of the shared libraries it requires.
+		filter := []string{t.Module}
+		for _, r := range t.Requires {
+			if v.shared[r] {
+				filter = append(filter, r)
+			}
+		}
+		found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
+		if runErr != nil {
+			return runErr
+		}
+		loaded, runErr := loadedPackages(ctx, src, t)
+		if runErr != nil {
+			return runErr
+		}
+		v.addModule(found, loaded)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return v.err()
+}
+
+// moduleFilter returns the -filter that matches the packages of the modules
+// paths, and no others.
+func moduleFilter(paths []string) string {
+	quoted := make([]string, 0, len(paths))
+	for _, p := range paths {
+		quoted = append(quoted, regexp.QuoteMeta(p))
+	}
+	return "^(" + strings.Join(quoted, "|") + ")(/|$)"
+}
+
+// deadcodeArgs returns deadcode's arguments: tests are roots, output is JSON,
+// and only functions in packages matching filter are reported.
+func deadcodeArgs(filter string, patterns ...string) []string {
+	return append([]string{"-test", "-json", "-filter", filter}, patterns...)
+}
+
+// partition splits the modules into libraries, analyzed together, and Dagger
+// modules, each analyzed on its own.
+func partition(mods []workspace.GoModule) (libraries, standalone []workspace.GoModule) {
+	for _, t := range mods {
+		if !t.Dagger() {
+			libraries = append(libraries, t)
+		} else {
+			standalone = append(standalone, t)
+		}
+	}
+	return libraries, standalone
+}
+
+// deadcodeIn returns deadcode for module t of src, with args, or its default
+// arguments when there are none, run with the go.work goWorkOf picks for t.
+func deadcodeIn(src *core.Directory, t workspace.GoModule, args []string) *deadcode.Deadcode {
+	d := deadcode.New(deadcode.DeadcodeOpts{Source: src, Path: t.Path, Args: args})
+	if work := goWorkOf(t); work != "" {
+		d = d.WithCtr(d.Ctr().WithEnvVariable("GOWORK", work))
+	}
+	return d
+}
+
+// goWorkOf returns the GOWORK deadcode runs with in t: for a group of libraries,
+// analyzed together from the root, the go.work its module path names, and off
+// for a Dagger module, which a go.work at the root must not reach, since Dagger
+// builds it on its own.
+func goWorkOf(t workspace.GoModule) string {
+	if t.Dagger() {
+		return "off"
+	}
+	return path.Join(mount, t.Module)
+}
+
+// libraryGroups splits the libraries into groups, each the libraries that
+// require one another, directly or through others of the group. A library
+// that requires no other library, and none requires, is a group of its own.
+func libraryGroups(libraries []workspace.GoModule) [][]workspace.GoModule {
+	dirOf := map[string]string{}
+	for _, l := range libraries {
+		dirOf[l.Module] = l.Path
+	}
+	parent := map[string]string{}
+	var find func(string) string
+	find = func(d string) string {
+		if p, ok := parent[d]; ok && p != d {
+			parent[d] = find(p)
+			return parent[d]
+		}
+		parent[d] = d
+		return d
+	}
+	for _, l := range libraries {
+		find(l.Path)
+		for _, r := range l.Requires {
+			if d, ok := dirOf[r]; ok {
+				parent[find(d)] = find(l.Path)
+			}
+		}
+	}
+	byRoot := map[string][]workspace.GoModule{}
+	for _, l := range libraries {
+		root := find(l.Path)
+		byRoot[root] = append(byRoot[root], l)
+	}
+	groups := make([][]workspace.GoModule, 0, len(byRoot))
+	for _, root := range slices.Sorted(maps.Keys(byRoot)) {
+		groups = append(groups, byRoot[root])
+	}
+	return groups
+}
+
+// sharedLibraries returns the library module paths some Dagger module requires.
+func sharedLibraries(libraries, standalone []workspace.GoModule) map[string]bool {
+	library := map[string]bool{}
+	for _, l := range libraries {
+		library[l.Module] = true
+	}
+	shared := map[string]bool{}
+	for _, t := range standalone {
+		for _, r := range t.Requires {
+			if library[r] {
+				shared[r] = true
+			}
+		}
+	}
+	return shared
+}
+
+// verdict collects the runs' findings and decides which are reported.
+type verdict struct {
+	mu sync.Mutex
+	// shared are the library modules some Dagger module requires.
+	shared map[string]bool
+	// reported are the findings to report.
+	reported []string
+	// candidates are the functions of shared libraries the libraries' run found
+	// unreachable; runs are what each Dagger module's run saw of them.
+	candidates map[string]finding
+	runs       []moduleRun
+}
+
+// addLibraries records the libraries' run: a function of a shared library is
+// a candidate, any other is reported.
+func (v *verdict) addLibraries(found []finding) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	for _, f := range found {
+		if owner(f.pkg, v.shared) != "" {
+			v.candidates[f.key()] = f
+			continue
+		}
+		v.reported = append(v.reported, f.String())
+	}
+}
+
+// addModule records a Dagger module's run: its own functions are reported,
+// and what it saw of the shared libraries is kept for the verdict.
+func (v *verdict) addModule(found []finding, loaded map[string]bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	r := moduleRun{loaded: loaded, unreachable: map[string]bool{}}
+	for _, f := range found {
+		if owner(f.pkg, v.shared) == "" {
+			v.reported = append(v.reported, f.String())
+			continue
+		}
+		r.unreachable[f.key()] = true
+	}
+	v.runs = append(v.runs, r)
+}
+
+// err reports every finding, and each candidate no Dagger module's run reaches.
+func (v *verdict) err() error {
+	reported := slices.Clone(v.reported)
+	for key, f := range v.candidates {
+		if !slices.ContainsFunc(v.runs, func(r moduleRun) bool { return r.reaches(key, f.pkg) }) {
+			reported = append(reported, f.String())
+		}
+	}
+	if len(reported) == 0 {
+		return nil
+	}
+	slices.Sort(reported)
+	return fmt.Errorf("deadcode found issues:\n%s", strings.Join(reported, "\n"))
+}
+
+// moduleRun is what one Dagger module's deadcode run saw of the shared
+// libraries: the packages it loaded, and their functions it found unreachable.
+type moduleRun struct {
+	loaded      map[string]bool
+	unreachable map[string]bool
+}
+
+// reaches reports whether the run loaded pkg and reached its function key.
+func (r moduleRun) reaches(key, pkg string) bool {
+	return r.loaded[pkg] && !r.unreachable[key]
+}
+
+// finding is one function deadcode found unreachable.
+type finding struct {
+	pkg, name, pos string
+}
+
+func (f finding) key() string { return f.pkg + "." + f.name }
+
+func (f finding) String() string { return f.pos + ": unreachable func: " + f.name }
+
+// report is deadcode's -json output: the packages with unreachable functions.
+type report []struct {
+	Path  string `json:"Path"`
+	Funcs []struct {
+		Name     string `json:"Name"`
+		Position struct {
+			File string `json:"File"`
+			Line int    `json:"Line"`
+			Col  int    `json:"Col"`
+		} `json:"Position"`
+	} `json:"Funcs"`
+}
+
+// run runs deadcode with args in module t and returns what it found, with
+// positions relative to the workspace root.
+func run(
+	ctx context.Context, src *core.Directory, t workspace.GoModule, args []string,
+) ([]finding, error) {
+	out, err := deadcodeIn(src, t, args).Run(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var r report
+	if strings.TrimSpace(out) != "" {
+		if err := json.Unmarshal([]byte(out), &r); err != nil {
+			return nil, fmt.Errorf("parse deadcode output: %w", err)
+		}
+	}
+	var found []finding
+	for _, p := range r {
+		for _, fn := range p.Funcs {
+			file := strings.TrimPrefix(fn.Position.File, mount+"/")
+			found = append(found, finding{
+				pkg:  p.Path,
+				name: fn.Name,
+				pos:  fmt.Sprintf("%s:%d:%d", file, fn.Position.Line, fn.Position.Col),
+			})
+		}
+	}
+	return found, nil
+}
+
+// loadedPackages returns the packages module t's packages and tests load.
+func loadedPackages(
+	ctx context.Context, src *core.Directory, t workspace.GoModule,
+) (map[string]bool, error) {
+	ctr := deadcodeIn(src, t, nil).Ctr()
+	out, err := ctr.WithExec([]string{"go", "list", "-deps", "-test", "./..."}).Stdout(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list packages: %w", err)
+	}
+	loaded := map[string]bool{}
+	for line := range strings.FieldsSeq(out) {
+		loaded[line] = true
+	}
+	return loaded, nil
+}
+
+// owner returns the shared library module pkg belongs to, or "".
+func owner(pkg string, shared map[string]bool) string {
+	for mod := range shared {
+		if pkg == mod || strings.HasPrefix(pkg, mod+"/") {
+			return mod
+		}
+	}
+	return ""
+}
+
+const (
+	// mount is where the deadcode module mounts the source.
+	mount = "/mnt"
+	// workFile names the temporary go.work that joins one group of libraries,
+	// by the group's number.
+	workFile = "deadcode-%d.go.work"
+)
+
+// goWork returns a go.work that uses every library module, at the newest Go
+// version any of them declares, since a go.work may not be older than its
+// modules.
+func goWork(libraries []workspace.GoModule) (string, error) {
+	work := &modfile.WorkFile{Syntax: &modfile.FileSyntax{}}
+	newest := ""
+	for _, t := range libraries {
+		if version.Compare("go"+t.GoVersion, "go"+newest) > 0 {
+			newest = t.GoVersion
+		}
+		if err := work.AddUse("./"+t.Path, t.Module); err != nil {
+			return "", fmt.Errorf("go.work: use %s: %w", t.Path, err)
+		}
+	}
+	if newest != "" {
+		if err := work.AddGoStmt(newest); err != nil {
+			return "", fmt.Errorf("go.work: %w", err)
+		}
+	}
+	return string(modfile.Format(work.Syntax)), nil
+}
