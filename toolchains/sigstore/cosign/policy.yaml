@@ -1,0 +1,18 @@
+# Who may sign each image and GitHub release asset this workspace pins, as a
+# Talos ImageVerificationConfig, the format each Talos node applies to its own
+# images. Every pin is held to the first rule that matches it, once per
+# digest: these rules, then those of every other ImageVerificationConfig the
+# workspace holds, so an image one of them declares is not declared again here. An image no rule names fails: an unsigned image
+# needs a rule here that skips it, with a comment saying why. A release asset
+# is matched by its repository, github.com/<owner>/<repo>, and verified from the
+# Sigstore bundle the release publishes beside it. Installs then check only the
+# pinned digest.
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules:
+# wolfi-base, the base of every toolchain: signed keyless by Chainguard's
+# release workflow, on the main branch of its images repository.
+- image: cgr.dev/chainguard/*
+  keyless:
+    issuer: https://token.actions.githubusercontent.com
+    subject: https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main

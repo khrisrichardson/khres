@@ -62,8 +62,9 @@ works on it, and Node.js runs in its first support tier.
 | :-------------------------------------- | :----------------------------- |
 | [`dagger call wolfi --help`](cmd/wolfi) | lists the functions of `wolfi` |
 
-| Pin                                             | Pinned by               | Verified by                                    | Value   |
-| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :------ |
-| `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1-r11` |
+| Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
+| :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L15) | `latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd` |
+| `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
 
 <!-- END running -->

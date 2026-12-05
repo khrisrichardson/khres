@@ -1,0 +1,366 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package policy reads who may sign each image and GitHub release asset the
+// workspace pins, from rules in the format of Talos's ImageVerificationConfig,
+// and matches each pin to the rule that governs it, as a Talos node matches
+// an image. A check that verifies each pin against that rule and the READMEs'
+// pins tables that name its signer share one reading, so the two cannot
+// disagree.
+package policy
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	pathpkg "path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/ryanuber/go-glob"
+	"go.yaml.in/yaml/v3"
+
+	"dagger.io/dagger/core"
+
+	release "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	oci "github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
+)
+
+// dockerHub is Docker Hub's normalized domain.
+const dockerHub = "docker.io"
+
+// Rule is one rule of an ImageVerificationConfig.
+type Rule struct {
+	Image   string `yaml:"image"`
+	Skip    bool   `yaml:"skip"`
+	Deny    bool   `yaml:"deny"`
+	Keyless *struct {
+		Issuer       string `yaml:"issuer"`
+		Subject      string `yaml:"subject"`
+		SubjectRegex string `yaml:"subjectRegex"`
+	} `yaml:"keyless"`
+	PublicKey *struct {
+		Certificate string `yaml:"certificate"`
+	} `yaml:"publicKey"`
+	// File and Line are where the rule is written: Read sets File, and Parse
+	// sets Line.
+	File string `yaml:"-"`
+	Line int    `yaml:"-"`
+}
+
+// Parse returns the image verification rules and the images of a node's
+// rendered configuration: the image of every document that names one, and the
+// installer's.
+func Parse(contents string) ([]Rule, []string, error) {
+	var rules []Rule
+	var images []string
+	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+	for {
+		var doc struct {
+			Kind      string      `yaml:"kind"`
+			Image     string      `yaml:"image"`
+			Rules     []yaml.Node `yaml:"rules"`
+			Installer struct {
+				Image string `yaml:"image"`
+			} `yaml:"installer"`
+		}
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		if doc.Kind == "ImageVerificationConfig" {
+			for i := range doc.Rules {
+				var r Rule
+				if err := doc.Rules[i].Decode(&r); err != nil {
+					return nil, nil, err
+				}
+				r.Line = doc.Rules[i].Line
+				rules = append(rules, r)
+			}
+		}
+		for _, image := range []string{doc.Image, doc.Installer.Image} {
+			if image != "" && !slices.Contains(images, image) {
+				images = append(images, image)
+			}
+		}
+	}
+	return rules, images, nil
+}
+
+// Match returns the first rule whose pattern matches image's registry and
+// repository, as Talos matches them, with github.com/ryanuber/go-glob.
+func Match(rules []Rule, image string) (Rule, bool) {
+	repo := Repository(image)
+	for _, r := range rules {
+		if r.Image != "" && glob.Glob(normalizePattern(r.Image), repo) {
+			return r, true
+		}
+	}
+	return Rule{}, false
+}
+
+// Repository returns image's normalized registry and repository, without its
+// tag or digest.
+func Repository(image string) string {
+	image, _, _ = strings.Cut(image, "@")
+	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
+		image = image[:i]
+	}
+	return normalizeRef(image)
+}
+
+// normalizeRef puts an image reference in the form Talos matches: an explicit
+// registry, lower-cased, with Docker Hub as docker.io and its official images
+// under library/. The pinned Talos release gets that form from imageref.Parse and
+// RepositoryKey, in internal/pkg/containers/image/imageref/imageref.go: it
+// parses with github.com/distribution/reference and folds the domain by hand, as
+// normalizeDomain does. This keeps its own parse rather than that library's,
+// which would change what it matches: the library rejects a malformed reference,
+// and takes a first component that is not lower-case for a registry, which Talos
+// then refuses, where this reads it as a Docker Hub namespace.
+func normalizeRef(ref string) string {
+	first, rest, ok := strings.Cut(ref, "/")
+	if !ok || (!strings.ContainsAny(first, ".:") && first != "localhost") {
+		first, rest = dockerHub, ref
+	}
+	first = normalizeDomain(first)
+	if first == dockerHub && !strings.Contains(rest, "/") {
+		rest = "library/" + rest
+	}
+	return pathpkg.Join(first, rest)
+}
+
+// normalizePattern normalizes a rule's pattern as Talos's imageref does: only
+// the domain, up to any glob, so a pattern without a registry, such as
+// library/nginx*, matches nothing. The pinned Talos release writes this by hand too, in
+// NormalizePattern and normalizeDomainPattern of
+// internal/pkg/containers/image/imageref/imageref.go; no library normalizes a
+// glob.
+func normalizePattern(pattern string) string {
+	domain, repo, hasRepo := strings.Cut(pattern, "/")
+	if i := strings.IndexRune(domain, '*'); i >= 0 {
+		domain = normalizeDomain(domain[:i]) + domain[i:]
+	} else {
+		domain = normalizeDomain(domain)
+	}
+	if !hasRepo {
+		return domain
+	}
+	return domain + "/" + repo
+}
+
+// normalizeDomain lower-cases a registry domain and folds Docker Hub's
+// aliases into docker.io, as normalizeDomain does in the pinned Talos release's
+// internal/pkg/containers/image/imageref/imageref.go. Talos writes it by hand on
+// top of github.com/distribution/reference, which folds only index.docker.io,
+// and go-containerregistry's name package would fold the other way, into
+// index.docker.io.
+func normalizeDomain(domain string) string {
+	domain = strings.ToLower(domain)
+	if domain == "index.docker.io" || domain == "registry-1.docker.io" {
+		return dockerHub
+	}
+	return domain
+}
+
+// File says who may sign each image and GitHub release asset the workspace
+// pins, in the format of Talos's ImageVerificationConfig.
+const File = "toolchains/sigstore/cosign/policy.yaml"
+
+// Files returns the files whose rules govern a pin, in the order they apply:
+// File, then each other hand-written YAML file of dir that holds an
+// ImageVerificationConfig, in path order, so a file the workspace adds, such
+// as the policy its own Talos nodes enforce, governs the pins it names with no
+// list to keep.
+func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
+	authored, err := workspace.WithoutGenerated(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	matches, err := workspace.Search(
+		ctx, authored, `^kind: ImageVerificationConfig$`, "**/*.yaml", "**/*.yml",
+	)
+	if err != nil {
+		return nil, err
+	}
+	var others []string
+	for _, m := range matches {
+		if m.File != File {
+			others = append(others, m.File)
+		}
+	}
+	slices.Sort(others)
+	return append([]string{File}, others...), nil
+}
+
+// ImageRefs returns, for each image pins pin, the references by digest it is
+// pinned to, as Image reads each pin.
+func ImageRefs(pins []workspace.Pin) map[string][]string {
+	refs := map[string][]string{}
+	for i := range pins {
+		image, ref, ok := Image(&pins[i])
+		if !ok {
+			continue
+		}
+		if _, ok := refs[image]; !ok {
+			refs[image] = nil
+		}
+		if ref != "" && !slices.Contains(refs[image], ref) {
+			refs[image] = append(refs[image], ref)
+		}
+	}
+	return refs
+}
+
+// Image returns the image p pins, and the reference by digest it is pinned
+// to, or "" when it is pinned by no digest: a pin whose setter names a
+// registry the image transformer reads, or one whose template writes an image
+// reference around its setters, such as
+// registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git},
+// whose setters name something else. It returns false for any other pin.
+func Image(p *workspace.Pin) (image, ref string, ok bool) {
+	host, _, _ := strings.Cut(p.Setter, "/")
+	if slices.Contains(oci.Hosts, host) {
+		image, ref = oci.PinnedRef(p.Setter, p.Pinned())
+		return image, ref, true
+	}
+	image, ok = embeddedImage(p)
+	if !ok {
+		return "", "", false
+	}
+	if strings.Contains(p.Value, "@sha256:") {
+		ref = strings.TrimPrefix(p.Value, imageScheme)
+	}
+	return image, ref, true
+}
+
+// Read returns the rules of files, in order, each read with read, without a
+// rule that denies every image, as the nodes' last one does: a node would
+// allow an image no other rule names, and verifying a pin already fails on
+// one, saying which file to name it in.
+func Read(files []string, read func(file string) (string, error)) ([]Rule, error) {
+	var rules []Rule
+	for _, file := range files {
+		contents, err := read(file)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+		found, _, err := Parse(contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		if len(found) == 0 {
+			return nil, errors.New(file + " has no ImageVerificationConfig rules")
+		}
+		for i := range found {
+			found[i].File = file
+		}
+		rules = append(rules, slices.DeleteFunc(found, DeniesAll)...)
+	}
+	return rules, nil
+}
+
+// DeniesAll reports whether r denies every image.
+func DeniesAll(r Rule) bool {
+	return r.Deny && r.Image == "*"
+}
+
+// imageScheme is the scheme Dagger names an engine image with, as in
+// image://registry.dagger.io/engine:v1.
+const imageScheme = "image://"
+
+// embeddedImage returns the image a pin's whole value names, without its tag
+// or digest, when its template writes an image reference around its setters:
+// one that starts with a registry, a host with a dot or a port, then a path,
+// before its first setter, as
+// registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
+// or image://registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest} do.
+func embeddedImage(p *workspace.Pin) (string, bool) {
+	prefix, _, ok := strings.Cut(strings.TrimPrefix(p.Template, imageScheme), "${")
+	if !ok || strings.Contains(prefix, "://") {
+		return "", false
+	}
+	host, path, ok := strings.Cut(prefix, "/")
+	if !ok || path == "" || !strings.ContainsAny(host, ".:") {
+		return "", false
+	}
+	return Repository(strings.TrimPrefix(p.Value, imageScheme)), true
+}
+
+// ReleaseAssets returns every GitHub release asset a bare setter of pins pins,
+// each once, failing on one not pinned to tag@sha256:<hex>.
+func ReleaseAssets(pins []workspace.Pin) ([]release.Asset, error) {
+	pinned := make(map[string]string, len(pins))
+	for i := range pins {
+		pinned[pins[i].Setter] = pins[i].Pinned()
+	}
+	return release.PinnedAssets(pinned)
+}
+
+// Signer says, in a few words, who r holds a pin's signature to, as a pins
+// table shows it beside a link to r: a GitHub Actions workflow's repository and
+// file, the issuer of any other keyless identity, a public key, or that the pin
+// is unsigned and its digest alone fixes it.
+func Signer(r Rule) string {
+	switch {
+	case r.Skip:
+		return "unsigned: its digest alone"
+	case r.Deny:
+		return "denied"
+	case r.PublicKey != nil:
+		return "a public key"
+	case r.Keyless != nil:
+		identity := r.Keyless.Subject
+		if identity == "" {
+			identity = unescape(strings.TrimPrefix(r.Keyless.SubjectRegex, "^"))
+		}
+		if m := workflow.FindStringSubmatch(identity); m != nil {
+			return "keyless, by `" + m[1] + "`'s `" + m[2] + "`"
+		}
+		issuer := strings.TrimPrefix(r.Keyless.Issuer, "https://")
+		return "keyless, by an `" + issuer + "` identity"
+	}
+	return "no signer"
+}
+
+// workflow matches a GitHub Actions workflow identity: its repository and
+// workflow file.
+var workflow = regexp.MustCompile(`^https://github\.com/([^/]+/[^/]+)/\.github/workflows/([^@]+)@`)
+
+// unescape returns a regular expression's literal text, without the
+// backslashes that escape its metacharacters.
+func unescape(expr string) string {
+	var b strings.Builder
+	for i := 0; i < len(expr); i++ {
+		if expr[i] == '\\' && i+1 < len(expr) {
+			i++
+		}
+		b.WriteByte(expr[i])
+	}
+	return b.String()
+}
+
+// Source returns what a rule governs for the values setter writes: the image
+// a setter of the image transformer names, or the repository of the GitHub
+// release asset a setter of the release transformer names. It returns false
+// for any other setter.
+func Source(setter string) (string, bool) {
+	host, _, _ := strings.Cut(setter, "/")
+	if slices.Contains(oci.Hosts, host) {
+		image, _ := oci.SplitSetter(setter)
+		return image, true
+	}
+	rawURL, _ := release.SplitSetter(setter)
+	owner, repo, _, err := release.ParseURL(rawURL)
+	if err != nil {
+		return "", false
+	}
+	return release.ReleaseHost + "/" + owner + "/" + repo, true
+}
