@@ -2,9 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module      | Path                             | What it is                                                                                               |
-| :---------- | :------------------------------- | :------------------------------------------------------------------------------------------------------- |
-| `kustomize` | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand |
+| Module                | Path                             | What it is                                                                                                                            |
+| :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                              |
+| `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module for the kustomize transformer, a KRM function that formats Kubernetes and kustomization manifests, and its generators |
 
 <!-- END modules -->
 
@@ -17,6 +18,7 @@ optional signature.
 
 ```bash
 dagger call kustomize version stdout
+dagger generate --generator=kustomize-transform/format -y
 ```
 
 ## Pin transformers
@@ -35,6 +37,7 @@ dagger call kustomize functions --source=. name # in the order they run
 dagger call kustomize function --name=git/git changes --source=path/to/package
 dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h
 dagger call kustomize publish-all --registry=ttl.sh --tag=1h
+dagger generate --generator=kustomize-transform/examples -y
 ```
 
 `changes` also takes `--ssh-private-key`, `--docker-config`, `--npm-token` and
@@ -88,6 +91,11 @@ flowchart LR
 
 Each step builds its KRM function from the workspace and runs it; one that finds
 no setter it handles changes nothing.
+
+`kustomize-transform/examples` pins each transformer's example package, such as
+[`git/git`'s](../../git/git/examples/package), to the digest its source builds.
+Its stale check, `kustomize-transform/examples/stale`, fails when the source has
+changed the image.
 
 ## The KRM library
 
@@ -256,10 +264,13 @@ dagger call cosign verify with-exec \
 
 <!-- BEGIN running -->
 
-| Command                                                                              | What it does                                          |
-| :----------------------------------------------------------------------------------- | :---------------------------------------------------- |
-| [`dagger call kustomize --help`](cmd/kustomize)                                      | lists the functions of `kustomize`                    |
-| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L31) | regenerates commands.gen.go from the pinned kustomize |
+| Command                                                                                                | What it does                                                           |
+| :----------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
+| [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
+| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L49) | pins each transformer's example package to its built digest            |
+| [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L39)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
+| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L31)                   | regenerates commands.gen.go from the pinned kustomize                  |
 
 | Pin                                            | Pinned by               | Verified by                                    | Value      |
 | :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |

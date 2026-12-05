@@ -95,6 +95,14 @@ is-module = true
 name = "kingpin-generate"
 clients = ["./toolchains/spf13/cobra/cmd/generate"]
 
+[modules.kustomize-transform]
+source = "toolchains/kubernetes-sigs/kustomize/cmd/transform/.dagger"
+
+[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/transform/.dagger"]
+is-module = true
+name = "kustomize-transform"
+clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+
 [modules.go-validate]
 source = "toolchains/golang/go/cmd/validate"
 
