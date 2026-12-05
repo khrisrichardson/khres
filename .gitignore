@@ -1,0 +1,6 @@
+.DS_Store
+*.test
+*.out
+# Claude Code worktrees, and npm installs, which belong in containers.
+.claude/
+node_modules/
