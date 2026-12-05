@@ -393,6 +393,13 @@ is-module = true
 name = "cargo"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.discovery-service]
+source = "toolchains/siderolabs/discovery-service/cmd/discovery-service"
+
+[sdks.go.scopes."toolchains/siderolabs/discovery-service/cmd/discovery-service"]
+is-module = true
+name = "discovery-service"
+
 [modules.zot]
 source = "toolchains/project-zot/zot/cmd/zot"
 
