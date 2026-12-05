@@ -1,0 +1,306 @@
+# kubernetes-sigs/kustomize
+
+<!-- BEGIN modules -->
+
+| Module                | Path                             | What it is                                                                                                                            |
+| :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                              |
+| `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module for the kustomize transformer, a KRM function that formats Kubernetes and kustomization manifests, and its generators |
+| `kustomize-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's kustomizations build, and that the KRM function images it publishes build reproducibly    |
+
+<!-- END modules -->
+
+Beyond its subcommands, `kustomize` finds and builds the workspace's
+kustomizations (`kustomizations`, `build-kustomization`) and finds its pin
+transformers (`functions`, `function`), and `krm-function` names any KRM
+function of this repository. Each function it returns builds, runs over a
+directory, or packages as a container image, with an SBOM, a CBOM and an
+optional signature.
+
+```bash
+dagger call kustomize version stdout
+dagger generate --generator=kustomize-transform/format -y
+```
+
+## Pin transformers
+
+The pin transformers are found, not listed. In
+[`cmd/kustomize/functions.go`](cmd/kustomize/functions.go), a toolchain is a pin
+transformer when it has a Transformer API in `api/v1alpha1/` and a KRM function
+in `cmd/transform/main.go`, and its name is `<org>/<project>`. Adding one is
+adding a toolchain of that shape; no module or generator changes.
+
+```bash
+dagger call kustomize functions name # in the order they run
+dagger call kustomize function --name=git/git changes --source=path/to/package
+dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h
+dagger call kustomize publish-all --registry=ttl.sh --tag=1h
+dagger generate --generator=kustomize-transform/examples -y
+```
+
+`changes` also takes `--ssh-private-key`, `--docker-config`, `--npm-token` and
+`--github-token`, for the transformers that read private remotes, registries,
+packages or GitHub. `dagger call kustomize function --name=git/git --help` lists
+the other methods of a function, which build, run, scan and describe its image;
+each that builds the image takes an optional `--runtime` in place of the one the
+function declares. Each image is named `khres-<org>-<project>`, such as
+`khres-git-git` or `khres-google-go-containerregistry`. `publish-all` pushes
+every transformer as `<registry>/khres-<org>-<project>:<tag>`. The `ttl.sh`
+lines above push your own copy without a registry account; the build is
+reproducible, so the digest is the same as anyone else's.
+
+The run order comes from the `replace` directives in each transformer's
+`go.mod`: a transformer runs after every other transformer its module replaces
+with a local directory, and otherwise by name. A transformer that caps its
+versions at a `gitRef` imports `git/git` to resolve it, so `git/git` runs before
+it and writes the Git tags it caps at. One that depends on no other transformer
+is placed by its name alone. A run over all of them goes in this order, each
+over the output of the one before.
+
+<!-- BEGIN order -->
+
+```mermaid
+flowchart LR
+    ws[("workspace")]
+    ws --> cli_cli
+    ws --> git_git
+    subgraph pins["the pin transformers, in order"]
+        direction LR
+        cli_cli["cli/cli<br/>GitHub release assets"]
+        git_git["git/git<br/>Git tags and branches"]
+        alpinelinux_apk_tools["alpinelinux/apk-tools<br/>Alpine and Wolfi packages"]
+        google_go_containerregistry["google/go-containerregistry<br/>image tags and digests"]
+        npm_cli["npm/cli<br/>npm packages"]
+        rust_lang_cargo["rust-lang/cargo<br/>crates"]
+        git_git --> alpinelinux_apk_tools
+        git_git --> google_go_containerregistry
+        git_git --> npm_cli
+        git_git --> rust_lang_cargo
+    end
+    cli_cli --> cs
+    alpinelinux_apk_tools --> cs
+    google_go_containerregistry --> cs
+    npm_cli --> cs
+    rust_lang_cargo --> cs
+    cs["one changeset"] -->|dagger generate| ws
+```
+
+<!-- END order -->
+
+Each step builds its KRM function from the workspace, and runs only when some
+file has a setter it handles.
+
+`kustomize-transform/examples` pins each transformer's example package, such as
+[`git/git`'s](../../git/git/examples/package), to the digest its source builds.
+Its stale check, `kustomize-transform/examples/stale`, fails when the source has
+changed the image.
+
+## The KRM library
+
+The pin transformers are built on the Go packages in [`pkg`](pkg):
+
+| Package                              | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`krm`](pkg/krm)                     | Runs a transformer as a KRM function (`Main`, `ExecuteFunction`) or over a package directory (`ExecuteStandardPipeline`, which refuses a package that contains a symlink and writes back only what a transformer changed: a changed value in place in the file's own text, so a pin update changes only the pinned value, and a file with no change not at all). Also loads and validates Transformer resources (`LoadConfig`), and indexes and selects resources |
+| [`transform`](pkg/transform)         | `BaseEngine`, which resolves a version and writes it through setters and field paths; setter discovery, restricted to an allowlist of hosts                                                                                                                                                                                                                                                                                                                       |
+| [`version`](pkg/version)             | The `filter` and `policy` API every Transformer shares, with its defaults and validation, and the SemVer, numerical and alphabetical policies                                                                                                                                                                                                                                                                                                                     |
+| [`kustomization`](pkg/kustomization) | What a kustomization names of other files and directories, as kustomize reads it, so the checks and transformers that follow its references find the same ones                                                                                                                                                                                                                                                                                                    |
+| [`core`](pkg/core)                   | Concurrent data collection, HTTP reads that retry with backoff, and URL normalization                                                                                                                                                                                                                                                                                                                                                                             |
+
+### How a run works
+
+Every pin transformer runs the same way, through [`krm`](pkg/krm) and
+[`transform`](pkg/transform), and differs only in its source: what it lists
+versions from, and how it reads them. Its `main` has two entry points, which
+meet in the same processor. With a directory argument, as this module runs it,
+it reads and rewrites that package in place. Without one, as kustomize runs it,
+it reads a ResourceList on stdin, takes its Transformer from the
+`functionConfig`, and writes the result to stdout.
+
+```mermaid
+flowchart TD
+    dir["package directory<br/>(Dagger)"] --> items
+    stdin["ResourceList on stdin<br/>(kustomize)"] --> items
+    items["resources, plus the functionConfig"] --> load
+    load["load each Transformer:<br/>schema, Default, Validate"] -->|invalid| err["error result;<br/>skip it"]
+    load --> engines
+    items --> discover["discover kpt-set setters<br/>on allowed hosts"]
+    discover --> engines["one engine per source;<br/>a setter that names a Transformer<br/>is that Transformer's"]
+    engines --> fetch["list each source's versions,<br/>concurrently"]
+    fetch --> pick["filter, then policy"]
+    pick --> write["write setters and spec.paths<br/>into the targeted resources"]
+    write --> out["rewritten files, or a<br/>ResourceList on stdout"]
+    write --> results["results: updated, newer<br/>version available, errors"]
+```
+
+Each transformer's README says what its source is and how it picks from it.
+
+A tag pinned with its commit, `${<url>}@sha1:${<url>?ref/hash/string}`, or an
+image pinned by tag and digest, keeps what it named when it was pinned. When the
+tag names something else later, the run fails and names both, since the tag no
+longer names what was reviewed. A Transformer of `git/git`, `cli/cli` or
+`google/go-containerregistry` with `mutableTags: true` follows a tag its
+publisher moves on purpose.
+
+### Fields every Transformer shares
+
+Every pin transformer's `spec` has these fields, from [`version`](pkg/version)
+and [`krm`](pkg/krm). Each transformer's README lists the rest of its fields,
+and its own defaults for `filter` and `policy`.
+
+<!-- BEGIN sharedfields -->
+
+<details><summary>21 sharedfields</summary>
+
+| Field                               | Type             | Description                                                                                                                                                                 |
+| :---------------------------------- | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec.filter.equals`                | object           | Equals keeps the candidates whose name is exactly its value.                                                                                                                |
+| `spec.filter.equals.value`          | string, required | Value is the one name kept.                                                                                                                                                 |
+| `spec.filter.regexp`                | object           | RegExp keeps the candidates whose name matches its expression.                                                                                                              |
+| `spec.filter.regexp.expr`           | string, required | Expr is a Go regular expression. A SemVer policy builds the version from its named groups major, minor, patch, prerelease and buildmetadata, or as its template names them. |
+| `spec.policy.alphabetical`          | object           | Alphabetical orders the candidates by name.                                                                                                                                 |
+| `spec.policy.alphabetical.order`    | `ASC` or `DESC`  | Order is ASC or DESC; the default is DESC, the highest first.                                                                                                               |
+| `spec.policy.numerical`             | object           | Numerical orders the candidates by numeric value.                                                                                                                           |
+| `spec.policy.numerical.order`       | `ASC` or `DESC`  | Order is ASC or DESC; the default is DESC, the highest first.                                                                                                               |
+| `spec.policy.semver`                | object           | SemVer orders the candidates by semantic version.                                                                                                                           |
+| `spec.policy.semver.constraints`    | string           | Constraints is the version range, e.g. "^1.2.0"; the default is "*".                                                                                                        |
+| `spec.policy.semver.template`       | string           | Template defines how to assemble the SemVer string from regex capture groups. Example: "{{.major}}.{{.minor}}.{{.patch}}"                                                   |
+| `spec.targets`                      | list of objects  | Targets selects the resources to update, by group/version/kind, name, namespace, labels or annotations. If empty, every resource is targeted.                               |
+| `spec.targets[].annotationSelector` | string           | AnnotationSelector selects resources by annotations.                                                                                                                        |
+| `spec.targets[].gvk`                | object           | Gvk selects resources by Group, Version, and Kind.                                                                                                                          |
+| `spec.targets[].gvk.group`          | string           | Group is the API group; empty for the core group.                                                                                                                           |
+| `spec.targets[].gvk.kind`           | string           | Kind is the resource kind.                                                                                                                                                  |
+| `spec.targets[].gvk.version`        | string           | Version is the API version.                                                                                                                                                 |
+| `spec.targets[].labelSelector`      | string           | LabelSelector selects resources by labels (standard K8s requirement syntax).                                                                                                |
+| `spec.targets[].name`               | string           | Name selects resources by metadata.name.                                                                                                                                    |
+| `spec.targets[].namespace`          | string           | Namespace selects resources by metadata.namespace.                                                                                                                          |
+| `spec.targets[].path`               | string           | Path selects resources by their source file path (config.kubernetes.io/path).                                                                                               |
+
+</details>
+
+<!-- END sharedfields -->
+
+## Minimal images
+
+A function image holds only what its function runs. Every function runs on
+`kustomize`'s `static-runtime`, for a function that is a static Go binary: CA
+certificates from the pinned [Wolfi image](../../wolfi-dev/os), a `/tmp`, and
+`HOME` and `PATH`, with no shell and no package manager. No function needs more,
+since each computes in Go where a library can: `alpinelinux/apk-tools` reads APK
+indexes with apko, and `cli/cli` reads GitHub's API with
+[`pkg/releases`](../../cli/cli/pkg/releases) rather than gh. An SSH key is
+mounted with its mode set, with no command run, so it works without a shell.
+
+## Building every kustomization
+
+`kustomize-validate/build` builds every kustomization in the workspace, through
+each one no other builds on, so none is left that nothing builds. It finds them;
+no list names them.
+
+A KRM function the build would run from one of this workspace's images runs from
+its source instead, as an executable with the Wolfi packages its image has. So a
+kustomization that runs one is built with the function as it is in the tree,
+with no container runtime and no published image. The pin transformers are meant
+to rewrite files rather than run in a build, as
+[`git/git`](../../git/git#running-it) explains, so this workspace has no such
+kustomization of its own: this is for a repository that has one.
+
+A Talos fleet, which kustomize alone does not build, is the exception: its
+documents are not Kubernetes resources, so each of its nodes is built by
+rendering it. A kustomization inside a fleet that no node builds on would then
+be built by nothing, so it fails the check.
+
+## Reproducible images
+
+`kustomize-validate/reproducible` builds each function image twice from scratch,
+sharing no cached result with Dagger or with Go's build cache, and fails unless
+the two binaries are byte for byte the same and the two images have the same
+digest. The binary's mtime and the image's creation time are fixed at
+`sourceDateEpoch`, so a published image can be rebuilt from source and compared
+with the one that was signed.
+
+## Signed images and provenance
+
+`kustomize function --name=<org>/<project>` returns a pin transformer, and
+`kustomize krm-function` any KRM function of this repository. Each one returned
+has these methods:
+
+- `container` builds its KRM container function image.
+- `sbom` returns an SPDX bill of materials of that image, from
+  [syft](../../anchore/syft).
+- `cbom` returns a CycloneDX cryptography bill of materials. It lists the
+  algorithms and protocols the function's binary can run, each linked to the Go
+  module that provides it, which the
+  [CBOM library](../../golang/go#the-cbom-library) reads from the binary's
+  symbols. It also lists the certificates of the image's CA bundle, with their
+  keys and algorithms, which [cbomkit-theia](../../cbomkit/cbomkit-theia) adds.
+- `publish` pushes the image and returns its reference by digest.
+  `--registry-username` with `--registry-password` authenticate the push.
+
+A function built from the workspace holds no version control, so syft and Go
+give the workspace's own modules no version. `sbom`, `cbom` and `publish` take
+`--version`, a Go module version such as the commit's pseudo-version, and name
+those modules at it; [`publish.yaml`](../../../.github/workflows/publish.yaml)
+passes one.
+
+Given a [cosign](../../sigstore/cosign) key, or an OIDC identity token for
+keyless signing, `publish` also signs the digest and attaches three signed
+attestations: the SBOM, the CBOM, and an OpenVEX document from
+[govulncheck's `openvex`](../../golang/vuln#openvex). The VEX says which known
+vulnerabilities of the modules the SBOM lists the function never calls
+(`not_affected`, `vulnerable_code_not_in_execute_path`), so a consumer's
+scanner, such as grype with `--vex`, can skip them. Each statement names the
+image, as a `pkg:oci` purl by digest, and the image's repository is the author.
+`publish-all` takes the same signing flags:
+
+```bash
+dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h \
+	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
+```
+
+The signature is made with the key alone, so nothing is recorded in Sigstore's
+public transparency log. [cosign](../../sigstore/cosign) shows how to verify the
+signature with the public key. Each attestation is verified the same way, by its
+type:
+
+```bash
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,$REF stdout
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,$REF stdout
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,$REF stdout
+```
+
+A keyless signature, as a CI job makes with GitHub's OIDC token, is recorded in
+Sigstore's public log with the certificate Fulcio issued for the workflow, and
+is verified by that identity instead of a key. A reusable workflow that
+publishes gives the identity of that workflow, whichever workflow calls it. For
+an image `REF` published from `<owner>/<repo>`:
+
+```bash
+dagger call cosign verify with-exec \
+	--args=--certificate-oidc-issuer,https://token.actions.githubusercontent.com,--certificate-identity,https://github.com/ \
+	stdout <owner >/ <repo >/.github/workflows/publish.yaml@refs/heads/main,$REF
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                                                | What it does                                                           |
+| :----------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
+| [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
+| [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L65)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L33)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L38) | pins each transformer's example package to its built digest            |
+| [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L51)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
+| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L23)                   | regenerates commands.gen.go from the pinned kustomize                  |
+
+| Pin                                            | Pinned by               | Verified by                                    | Value      |
+| :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
+| `https://packages.wolfi.dev/os?name=kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r3` |
+
+<!-- END running -->

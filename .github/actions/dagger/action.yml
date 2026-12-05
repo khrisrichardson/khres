@@ -1,0 +1,39 @@
+# Installs the Dagger CLI with .github/install-dagger.sh, as the dev container's
+# install.sh does: the release dagger.toml targets, checked against the SHA-256
+# of its archive. It then starts that release's engine, by digest, as a
+# container the CLI connects to for the rest of the job, bounded to as many
+# containers at once as the runner has CPUs, as decision 3 records: a check that
+# runs a step in every Go module starts them all, and the engine queues the
+# rest. The CLI sends Dagger no usage telemetry, as DO_NOT_TRACK asks.
+# dagger-generate/engine writes the version, the SHA-256 and the engine into
+# each caller's with: block. The runners are linux/amd64, so the callers
+# pin that platform's archive.
+name: dagger
+description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
+inputs:
+  version:
+    description: The Dagger release, such as v1.0.0-beta.31
+    required: true
+  sha256:
+    description: The SHA-256 of the release's linux/amd64 archive
+    required: true
+  engine:
+    description: The release's engine image, by digest
+    required: true
+runs:
+  using: composite
+  steps:
+  - shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+      SHA256: ${{ inputs.sha256 }}
+      ENGINE: ${{ inputs.engine }}
+    run: |
+      dir=$RUNNER_TEMP/dagger
+      sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
+      echo "$dir" >>"$GITHUB_PATH"
+      "$dir/dagger" version
+      docker run -d --name dagger-engine --privileged \
+        -v /var/lib/dagger "$ENGINE" --oci-max-parallelism num-cpu
+      echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
+      echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"

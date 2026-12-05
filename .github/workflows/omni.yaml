@@ -1,0 +1,66 @@
+# Creates the cluster clusters/khres.yaml describes on an Omni run inside
+# Dagger, with talemu emulating its machines, and waits until it is ready: the
+# end-to-end test of the template, its patches and the Omni, Dex and talemu
+# pins, which takes minutes, so no dagger check runs it. Omni runs only once its
+# EULA is accepted, by the name and email in the OMNI_EULA_NAME and
+# OMNI_EULA_EMAIL secrets; without them, as on a fork's pull request, the job
+# says so and runs nothing. Pins follow check.yaml's.
+name: omni
+on:
+  push:
+    branches: [main]
+    paths:
+    - .github/workflows/omni.yaml
+    - clusters/**
+    - toolchains/siderolabs/omni/**
+    - toolchains/siderolabs/talemu/**
+    - toolchains/dexidp/dex/**
+    - dagger.toml
+  pull_request:
+    paths:
+    - .github/workflows/omni.yaml
+    - clusters/**
+    - toolchains/siderolabs/omni/**
+    - toolchains/siderolabs/talemu/**
+    - toolchains/dexidp/dex/**
+    - dagger.toml
+  schedule:
+  - cron: "47 6 * * *"
+  workflow_dispatch:
+# A newer push to a pull request cancels the run it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  cluster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OMNI_EULA_NAME: ${{ secrets.OMNI_EULA_NAME }}
+      OMNI_EULA_EMAIL: ${{ secrets.OMNI_EULA_EMAIL }}
+    steps:
+    - id: eula
+      name: Check the EULA is accepted
+      run: |
+        if [ -n "$OMNI_EULA_NAME" ] && [ -n "$OMNI_EULA_EMAIL" ]; then
+          echo "accepted=true" >>"$GITHUB_OUTPUT"
+        else
+          echo "::warning::OMNI_EULA_NAME and OMNI_EULA_EMAIL are not set, so Omni's EULA is not accepted and no cluster is created"
+        fi
+    - if: steps.eula.outputs.accepted
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+    - if: steps.eula.outputs.accepted
+      uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    # The email is a secret to Dagger too; GitHub masks the name in the log.
+    - if: steps.eula.outputs.accepted
+      run: |
+        dagger call omni --eula-name="$OMNI_EULA_NAME" --eula-email=env://OMNI_EULA_EMAIL \
+          cluster --source=clusters --template=khres.yaml

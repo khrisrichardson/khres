@@ -1,0 +1,250 @@
+# siderolabs/talos
+
+<!-- BEGIN modules -->
+
+| Module            | Path                             | What it is                                                                                                                                                                            |
+| :---------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `talos`           | [`cmd/talos`](cmd/talos)         | A Dagger module that boots Talos Linux nodes as Dagger services, with nothing but Dagger on the host                                                                                  |
+| `talos-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that renders Talos fleets, trees of Talos machine configuration documents composed with kustomize, one overlay per node, and keeps them in step with the pinned Talos |
+| `talos-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's Talos machine configuration with talosctl                                                                                                 |
+| `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, from the siderolabs/talos signed release assets pinned in env.yaml, with one method per subcommand                                 |
+
+<!-- END modules -->
+
+Besides its modules:
+
+- [`pkg`](pkg): Go packages: Talos's Kubernetes compatibility, and fleets
+
+[`dagger-generate`](../../dagger/dagger) wrote the `talosctl` module:
+
+```bash
+dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos --pkg=cmd/talosctl -y
+```
+
+The module installs `talosctl` from the Talos release asset pinned by tag and
+digest in [`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml), and runs it in the
+pinned Wolfi image.
+[`cosign-validate/signatures`](../../sigstore/cosign#every-pin) verifies the
+asset's Sigstore bundle against the Talos CI workflow
+[`policy.yaml`](../../sigstore/cosign/policy.yaml) names, so the binary is the
+one Talos CI built, not merely the one GitHub served.
+
+## talos-validate
+
+The checks on the Talos configuration in the workspace: that of every Omni
+cluster template, such as [`clusters/khres.yaml`](../../../clusters/khres.yaml),
+and that of every node of a Talos fleet, such as
+[`clusters/lab`](../../../clusters/lab), and on the releases they run:
+
+<!-- BEGIN checks -->
+
+<details><summary>10 checks</summary>
+
+| Check                                                     | Fails when                                                   |
+| :-------------------------------------------------------- | :----------------------------------------------------------- |
+| [`talos-validate/clusters`](cmd/validate/main.go#L69)     | an Omni cluster template's Talos configuration is invalid    |
+| [`talos-validate/fleets`](cmd/validate/main.go#L164)      | a node of a Talos fleet has an invalid configuration         |
+| [`talos-validate/next`](cmd/validate/main.go#L327)        | a cluster would not survive the next Talos release           |
+| [`talos-validate/patches`](cmd/validate/main.go#L117)     | a Talos config patch is not a single typed document          |
+| [`talos-validate/releases`](cmd/validate/releases.go#L32) | talosctl or the boot image is not the clusters' newest Talos |
+| `<generator>/stale`                                       | a generator would change a committed file                    |
+
+</details>
+
+<!-- END checks -->
+
+`clusters` renders a control plane and a worker config with
+`talosctl gen config`, at the template's versions and with its cluster, control
+plane and worker patches, then checks both with
+`talosctl validate --mode metal --strict`. `talosctl validate` checks Kubernetes
+compatibility only on a running node, so the check also asks the compatibility
+package of the template's own Talos version, built from its tag:
+
+```text
+version of Kubernetes 1.38.0 is too new to be used with Talos 1.14.7
+```
+
+Omni does not check that the Talos version supports the Kubernetes version;
+`clusters` does.
+
+`patches` holds the configuration to the current standard. Talos 1.14 deprecates
+nearly every field of the v1alpha1 config in favour of typed documents, such as
+`TimeSyncConfig` or `KubeletConfig`, but does not warn about a deprecated field,
+even with `--strict`. So every patch must be one typed document, with an
+`apiVersion` and a `kind`, which also keeps each one small.
+
+`next` builds `talosctl` at the newest Talos tag of any kind, betas included,
+pinned in [`cmd/validate/env.yaml`](cmd/validate/env.yaml), and validates every
+cluster the way `clusters` and `fleets` do, at that version, so a deprecation or
+a narrower Kubernetes range fails before the release ships. With v1.15.0-beta.1
+as the next release, a Kubernetes v1.32 cluster passes `clusters` but fails
+`next`: "version of Kubernetes 1.32.10 is too old to be used with Talos
+1.15.0-beta.1".
+
+## Generators
+
+These generators keep facts Sidero owns from being copied by hand. The first two
+read the Talos release the workspace pins, the value of every pin whose setter
+names the Talos repository, through [`pkg/compat`](pkg/compat), which builds a
+small program inside Talos's machinery module at that tag.
+
+- `talos-transform/kubernetes` keeps Kubernetes within what each pinned Talos
+  release supports, in two files:
+  - In `kubernetes.yaml`, the SemVer constraint of every Git Transformer of
+    `kubernetes/kubernetes`, from the release's own compatibility package, as
+    `>= <minimum>, < <bound>`: Talos 1.14 gives `>= 1.32.0, < 1.37.99`. A Talos
+    upgrade moves the Kubernetes range with it.
+  - In `kubernetes-images.yaml`, an image Transformer for each image a node runs
+    at that Kubernetes version, as the release's configuration generator tags
+    them. The Kubernetes Transformer's version caps each, so an image Talos adds
+    is pinned with no list to edit here.
+- `talos-transform/port` holds a Go module that ports Talos code, marked
+  `//khres:ports github.com/siderolabs/talos`, at the versions the pinned
+  release builds with: every module its imports reach from the publishers of the
+  modules it imports directly. It fails when the pins name more than one Talos
+  release, since a port matches one.
+- `talos-transform/schematic` writes the `${schematic.yaml}` setter, the ID of
+  an Image Factory schematic, into every reference to an image built from it,
+  such as an installer:
+  `factory.talos.dev/metal-installer/${schematic.yaml}:${https://github.com/siderolabs/talos.git}`.
+  The ID is the sha256 of the schematic's canonical YAML, computed with Image
+  Factory's own `schematic` package from the nearest `schematic.yaml` at or
+  above the reference. An Image Factory reference whose template does not derive
+  its ID fails, so does a setter with no schematic above it, and so does a
+  schematic Image Factory would refuse. A custom schematic must also be
+  registered with Image Factory once, by posting it to `/schematics`, before its
+  images can be pulled.
+
+Their stale checks fail when a cap, a held version or a schematic ID differs
+from what Talos or Image Factory says.
+
+## Fleets: kustomize for Talos, without Omni
+
+Without Omni, Talos has no way to say "every node gets this, control plane nodes
+also get that, and cp-1 is 10.10.0.11". kustomize does, with bases, overlays and
+components, but it cannot load a document without a `metadata.name`, and Talos
+documents have none. `talos-transform/render` adds each document's Talos
+identity, its kind and its own name, as a `metadata.name` for the build, strips
+it from the output, and writes one rendered file per node.
+
+```bash
+dagger generate --generator=talos-transform/render -y
+```
+
+Each rendered file is a patch:
+`talosctl gen config --with-secrets secrets.yaml --config-patch @rendered/controlplane/cp-1.yaml`
+gives that node's machine config.
+
+So a patch in the wrong place is invalid: kube-proxy's image belongs in the
+control plane's patches, not in `base`, since Talos allows `KubeProxyConfig`
+only on control plane machines, and `talosctl validate` fails a worker that
+carries one.
+
+## Booting a cluster
+
+Booting a cluster runs its configuration: the nodes run inside Dagger, with
+nothing else on the host, and an integration suite runs against them.
+
+### The talos module
+
+[`cmd/talos`](cmd/talos) runs Talos Linux nodes as Dagger services, from the
+image pinned by digest in [`cmd/talos/env.yaml`](cmd/talos/env.yaml), which
+`cosign-validate/signatures` verifies Sidero Labs signed. `talos pinned` prints
+the pinned image's Talos version, and `talos node` returns a node for a machine
+config and a hostname, to bind to the services it needs and then start.
+
+A node runs the way `talosctl cluster create` runs one on Docker, in
+`pkg/provision/providers/docker/node.go` of Talos: on the container platform,
+its machine config in `USERDATA`, with root capabilities, tmpfs at `/run`,
+`/system` and `/tmp`, and fresh EPHEMERAL and STATE directories. Docker also
+mounts volumes over `/opt`, `/etc/cni` and the other directories Talos overlays,
+but only because its root filesystem is read-only, and Docker fills a new volume
+with the image's files. A Dagger mount starts empty and would hide the image's
+`/opt`, with the CNI plugins in it, so those directories stay as the image has
+them, on Dagger's writable root filesystem. Docker writes `/etc/hostname` and
+Dagger does not, so the node is given one.
+
+Dagger binds a service to a container as an `/etc/hosts` entry, but Talos
+replaces `/etc/hosts` with its own, built from its machine config, so a node
+would resolve no service it is bound to. So the node's entrypoint is
+[`userdata`](cmd/talos/userdata), a small program in front of Talos's
+`/sbin/init`: it appends a `StaticHostConfig` document to the config in
+`USERDATA` for each binding, and one that names the node itself, then executes
+`/sbin/init` in its place, as PID 1. A node therefore reaches a service by the
+alias it is bound under: a config names `http://discovery:3000` or
+`https://controlplane:6443`, and the node is bound to a service under that name.
+
+### talos-validate boot
+
+For each template, `boot` fails unless the template's Talos version is the
+image's, then renders a control plane and a worker config the way
+`talos-validate/clusters` does, with the template's patches, from fresh secrets
+each run. One more patch points both at a
+[discovery service](../discovery-service) of their own, in place of the public
+one, so a run registers nowhere outside it. The nodes and the discovery service
+run as Dagger services, and the suite runs in a container bound to the nodes:
+
+```bash
+dagger call talos-validate boot
+```
+
+It takes minutes, so it is a function, not a check.
+[`boot.yaml`](../../../.github/workflows/boot.yaml) runs it in CI when the
+clusters, the Talos pin or the modules that boot them change, and nightly.
+
+### The integration suite
+
+[`internal/integration`](internal/integration) is a testify suite. Its setup
+bootstraps etcd, then waits for `talosctl health`, Sidero's own definition of a
+healthy cluster; if the cluster never gets there, it logs what Kubernetes sees:
+each kube-system pod's phase, its waiting and terminated containers, and the
+namespace's warnings. Its tests assert what the template's patches configure,
+through the Talos and Kubernetes APIs: every clock synced over NTS, the system
+volumes ready and the workers' build-cache volume declared, KubeSpan enabled,
+every kube-system pod running past image verification, and every node Ready.
+Where Talos can start KubeSpan, a peer must also be up for every other node.
+Talos derives a node's KubeSpan identity from its first physical link, and a
+node in a container, under Dagger or Docker, has only a veth link, so there the
+peer test is skipped, by Talos's own condition.
+
+`boot` starts the cluster and runs the suite against it. The suite itself needs
+only a reachable cluster, not Dagger. Without flags it skips, so `go test ./...`
+still builds it. Against any other cluster, such as one
+`talosctl cluster create` started, with `TALOSCONFIG` pointing at its client
+config:
+
+```bash
+cd internal/integration
+go test -v ./... -args -talos.endpoint="$ENDPOINT" \
+	-talos.controlplanes="$CONTROL_PLANES" -talos.workers="$WORKERS"
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                                        | What it does                                                                          |
+| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| [`dagger call talos --help`](cmd/talos)                                                        | lists the functions of `talos`                                                        |
+| [`dagger call talos-transform --help`](cmd/transform)                                          | lists the functions of `talos-transform`                                              |
+| [`dagger call talos-validate --help`](cmd/validate)                                            | lists the functions of `talos-validate`                                               |
+| [`dagger call talosctl --help`](cmd/talosctl)                                                  | lists the functions of `talosctl`                                                     |
+| [`dagger check talos-validate/clusters`](cmd/validate/main.go#L69)                             | fails when an Omni cluster template's Talos configuration is invalid                  |
+| [`dagger check talos-validate/fleets`](cmd/validate/main.go#L164)                              | fails when a node of a Talos fleet has an invalid configuration                       |
+| [`dagger check talos-validate/next`](cmd/validate/main.go#L327)                                | fails when a cluster would not survive the next Talos release                         |
+| [`dagger check talos-validate/patches`](cmd/validate/main.go#L117)                             | fails when a Talos config patch is not a single typed document                        |
+| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L32)                         | fails when talosctl or the boot image is not the clusters' newest Talos               |
+| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L71) | caps each Kubernetes Transformer, and the images following it, at what Talos supports |
+| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L44)             | holds each module that ports Talos code at the versions Talos builds with             |
+| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L50)           | writes each node's configuration for every Talos fleet in the workspace               |
+| [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L56)   | writes each Image Factory schematic's ID into its images' setters                     |
+| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L30)             | regenerates commands.gen.go from the pinned talosctl                                  |
+
+| Pin                                                                                 | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
+| :---------------------------------------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/talos`                                                          | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.7@sha256:cf23135c4dc42f4031f6e68af92e312f2a1540c4071005d47ed82dbd58201cc3` |
+| `https://github.com/siderolabs/talos.git?next`                                      | `git/git`                     | the commit it names, which a build checks out                                                                  | `v1.15.0-beta.1`                                                                  |
+| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L21)                            | `v1.14.7@sha256:823deb86e20d79f08d000b266e63e4bffc772ee80364ce405bad5659bcacfb18` |
+| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L21)                            | `v1.14.7@sha256:b5537c9e59ab60c763bee9ab476bf936ecd400799ff670e1f1e8e19182f8233a` |
+
+<!-- END running -->

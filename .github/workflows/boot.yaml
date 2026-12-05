@@ -1,0 +1,49 @@
+# Boots every cluster template's cluster inside Dagger and runs the integration
+# suite against it: talos-validate boot, which takes minutes, so no dagger check
+# runs it (decision 8). It runs when a change reaches what a boot reads, the
+# clusters, the Talos pin and the modules that boot them, and nightly, for what
+# no change here moves, such as an image a node pulls. Pins follow check.yaml's.
+name: boot
+on:
+  push:
+    branches: [main]
+    paths:
+    - .github/workflows/boot.yaml
+    - clusters/**
+    - toolchains/siderolabs/talos/**
+    - toolchains/siderolabs/discovery-service/**
+    - toolchains/siderolabs/omni/pkg/**
+    - dagger.toml
+  pull_request:
+    paths:
+    - .github/workflows/boot.yaml
+    - clusters/**
+    - toolchains/siderolabs/talos/**
+    - toolchains/siderolabs/discovery-service/**
+    - toolchains/siderolabs/omni/pkg/**
+    - dagger.toml
+  schedule:
+  - cron: "17 6 * * *"
+  workflow_dispatch:
+# A newer push to a pull request cancels the boot it supersedes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  boot:
+    # A cold runner builds the nodes' and the suite's containers from their
+    # pins, then boots a control plane and a worker for each template.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - run: dagger call talos-validate boot

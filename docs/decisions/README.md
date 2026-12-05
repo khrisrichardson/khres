@@ -1,0 +1,22 @@
+# Decisions
+
+The decisions that shape this workspace, each with what it was weighed against
+and what follows from it. Every record here is in force. Each has the same
+sections: Context, Decision, Alternatives, Costs, Evidence, and Revisit when,
+which names what would reopen it. A decision that is replaced keeps its record,
+marked at its top with the one that replaced it.
+
+<!-- BEGIN decisions -->
+
+- [1. The build is Dagger modules](0001-the-build-is-dagger-modules.md)
+- [2. Pins are setters, bound by name](0002-pins-are-setters-bound-by-name.md)
+- [3. Concurrency is bounded once, at the engine](0003-concurrency-is-bounded-once-at-the-engine.md)
+- [4. Every input is content-addressed and committed](0004-every-input-is-content-addressed.md)
+- [5. Generated, discovered or checked, not merely conventional](0005-generated-discovered-or-checked.md)
+- [6. Judge the binary that ships, not the dependencies it declares](0006-judge-the-binary-that-ships.md)
+- [7. Verify signatures as the node verifies them](0007-verify-as-the-node-verifies.md)
+- [8. Boot the clusters inside Dagger, on demand](0008-boot-the-cluster-inside-dagger.md)
+- [9. Upgrades move only the edges chosen](0009-upgrades-move-only-the-edges-chosen.md)
+- [10. Reproducible builds, attested by a workflow that runs none of them](0010-reproducible-and-attested-by-an-isolated-workflow.md)
+
+<!-- END decisions -->
