@@ -19,6 +19,17 @@ targetVersion = "v1.0.0-beta.31"
 [sdks.go]
 module = "go-sdk"
 
+[modules.golang]
+source = "toolchains/golang/go/cmd/golang"
+
+[sdks.go.scopes."toolchains/golang/go/cmd/golang"]
+is-module = true
+name = "golang"
+clients = [
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.cobra-generate]
 source = "toolchains/spf13/cobra/cmd/generate"
 

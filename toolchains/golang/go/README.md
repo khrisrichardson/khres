@@ -1,0 +1,55 @@
+# golang/go
+
+<!-- BEGIN modules -->
+
+| Module   | Path                       | What it is                                                                                                                                                                    |
+| :------- | :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `golang` | [`cmd/golang`](cmd/golang) | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand |
+
+<!-- END modules -->
+
+The build-base layer is for the race detector's cgo. The toolchain module is
+named `golang`, not `go`, because the Go SDK names the `dagger/go` dependency it
+gives every module `go`, and the two would clash.
+
+Its `build-version` reads the Go that built a binary, from the build information
+Go embeds in it.
+
+```bash
+dagger call golang --source=. with-work-dir --path=path/to/module test with-exec --args=./... stdout
+```
+
+## The CBOM library
+
+[`pkg/cbom`](pkg/cbom) is a plain Go package that writes a cryptography bill of
+materials of a Go executable: every algorithm and protocol it can run, as
+CycloneDX 1.6 `cryptographic-asset` components, each linked to the Go module
+that provides it. It reads the binary, as `govulncheck -mode binary` does,
+because the linker keeps only the functions a program can reach. A table maps
+the packages, types and generic instantiations of Go's `crypto` packages, and of
+the other modules that implement cryptography, to what they implement. The
+instantiations name their type arguments, so an ECDSA over P-256 is told from
+one over P-384. A package of one of those modules that no rule classifies fails
+the CBOM, and a test fails when a Go release adds one.
+
+## The go list library
+
+[`pkg/golist`](pkg/golist) reads what `go list -deps -json` prints: which
+imports are a command's own, from its main module and any module a replace
+points at a directory, and which come with its dependencies.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                        | What it does                                   |
+| :----------------------------------------------------------------------------- | :--------------------------------------------- |
+| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L35) | regenerates commands.gen.go from the pinned go |
+
+| Pin                                          | Pinned by               | Verified by                                    | Value       |
+| :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `https://packages.wolfi.dev/os?name=git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
+| `https://packages.wolfi.dev/os?name=go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.4-r0` |
+
+<!-- END running -->
