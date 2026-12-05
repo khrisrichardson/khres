@@ -385,6 +385,17 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.protolint]
+source = "toolchains/yoheimuta/protolint/cmd/protolint"
+
+[sdks.go.scopes."toolchains/yoheimuta/protolint/cmd/protolint"]
+is-module = true
+name = "protolint"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
