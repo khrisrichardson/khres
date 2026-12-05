@@ -1,0 +1,29 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package transform
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
+	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform/transformtest"
+)
+
+func TestConformance(t *testing.T) {
+	transformtest.API(t, v1alpha1.NewVirtualTransformer,
+		"cgr.dev/chainguard/wolfi-base",
+		"docker.io/library/postgres",
+		"ghcr.io/siderolabs/talos",
+	)
+	transformtest.Kind(t, transformtest.Source{
+		Spec: transformtest.Spec{Source: "ociRepository", Field: "name"},
+		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
+			lister := &fakeLister{tags: versions, digest: "sha256:" + strings.Repeat("0", 64)}
+			return NewKind(WithLister(lister)), "cgr.dev/chainguard/wolfi-base"
+		},
+		Versions: []string{"1.0.0", "1.1.0"},
+	})
+}

@@ -1,0 +1,106 @@
+# google/go-containerregistry
+
+`google/go-containerregistry` is a KRM function that keeps container image pins
+at the newest tag and digest that match a filter and policy.
+
+| Path                             | What it is                                                                                                 |
+| :------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD                                                                          |
+| [`cmd/transform`](cmd/transform) | A KRM function that keeps container image pins at the newest tag and digest that match a filter and policy |
+
+It lists tags and resolves digests with go-containerregistry's
+[`pkg/crane`](https://pkg.go.dev/github.com/google/go-containerregistry/pkg/crane)
+library, in process, authenticated from the Docker config by the default
+keychain, as the crane CLI is. So it runs no crane binary, and there is none to
+pin, build or scan.
+
+## How a run works
+
+It runs as every pin transformer does, through the KRM library: see
+[how a run works](../../kubernetes-sigs/kustomize#how-a-run-works).
+
+## Setters
+
+<details><summary>Setter forms</summary>
+
+| Setter                       | Example                            |
+| :--------------------------- | :--------------------------------- |
+| `${<image>}`                 | `3.23.8@sha256:…`                  |
+| `${<image>:tag}`             | `3.23.8`                           |
+| `${<image>@digest}`          | `sha256:…`                         |
+| `${<image>:tag@digest}`      | `3.23.8@sha256:…`                  |
+| `${<image>?name}`            | `docker.io/alpine`                 |
+| `${<image>?name:tag}`        | `docker.io/alpine:3.23.8`          |
+| `${<image>?name@digest}`     | `docker.io/alpine@sha256:…`        |
+| `${<image>?name:tag@digest}` | `docker.io/alpine:3.23.8@sha256:…` |
+
+</details>
+
+A setter names the image, and the transformer writes `tag@digest`:
+
+```yaml
+DOCKER_IO_ALPINE: 3.23.8@sha256:469c9ea4… # kpt-set: ${docker.io/alpine}
+```
+
+The digest is the one the registry reports for the winning tag: the index's, for
+a multi-platform tag. When that lookup fails, or the image's tags cannot be
+listed, the run fails, and the pin is never downgraded to a bare tag.
+
+## Transformer
+
+By default, the transformer tracks the newest `major.minor.patch` tag, with an
+optional `v`, and falls back to the newest pre-release when an image has nothing
+else. A `Transformer` resource changes that:
+
+```yaml
+apiVersion: go-containerregistry.google.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: docker.io/golang
+spec:
+  filter:
+    regexp:
+      expr: ^(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)-trixie$
+  policy:
+    semver:
+      constraints: ">= 1.27.0"
+  gitRef: https://github.com/golang/go.git
+```
+
+Its [CRD](api/v1alpha1/go-containerregistry.google.khres.dev_transformers.yaml),
+which controller-gen writes from the Go types, gives its fields. The filter,
+policy and target fields every pin transformer shares are listed once, in
+[the KRM library](../../kubernetes-sigs/kustomize#fields-every-transformer-shares):
+
+<!-- BEGIN fields -->
+
+<details><summary>7 fields</summary>
+
+| Field                     | Type            | Description                                                                                                                                                                                                                                                                                                                 |
+| :------------------------ | :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec.filter`             | object          | Filter limits which tags are candidates, by regular expression or exact match. The default is a SemVer regular expression with named groups for each component.                                                                                                                                                             |
+| `spec.gitRef`             | string          | GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved version is the highest tag allowed.                                                                                                                                                                                                        |
+| `spec.mutableTags`        | boolean         | MutableTags lets a pinned tag name another digest than the one pinned, for a tag its publisher moves on purpose, such as an image published only as latest. Without it, a tag that names another digest than when it was pinned fails the run, since it no longer names what was reviewed; a new tag is an update as usual. |
+| `spec.ociRepository`      | object          | OciRepository is the image whose tags are read.                                                                                                                                                                                                                                                                             |
+| `spec.ociRepository.name` | string          | Name is the image name, e.g. gcr.io/distroless/base. The default is the name of the Transformer.                                                                                                                                                                                                                            |
+| `spec.paths`              | list of strings | Paths lists the YAML fields to set to the selected tag and digest, in KRM path format.                                                                                                                                                                                                                                      |
+| `spec.policy`             | object          | Policy chooses the winning tag among the candidates. The default is SemVer with the constraints "*".                                                                                                                                                                                                                        |
+
+</details>
+
+<!-- END fields -->
+
+`gitRef` names a Git Transformer, or a Git repository URL, whose resolved
+version caps the image's tags absolutely: every tag above that version is
+dropped, whatever its major version. Only a Transformer sets one: an image's
+path does not name the repository it is built from.
+
+A pinned `tag@digest` fails the run when its tag names another digest later,
+unless its Transformer sets `mutableTags: true`, as
+[`wolfi-base`](../../wolfi-dev/os/krm/transformers/khres.dev/google/go-containerregistry/resources.yaml)
+does: Chainguard publishes it only as `latest`.
+
+## Running it
+
+Run directly, it reads credentials from `~/.docker/config.json` and its
+credential helpers.
