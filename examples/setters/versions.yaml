@@ -1,0 +1,20 @@
+# Plain YAML works too: no apiVersion or kind needed.
+# An image as tag@digest (the default), or any part of it.
+DOCKER_IO_ALPINE: 3.20.0@sha256:0000000000000000000000000000000000000000000000000000000000000000 # kpt-set: ${docker.io/alpine}
+DOCKER_IO_ALPINE_TAG: 3.20.0 # kpt-set: ${docker.io/alpine:tag}
+DOCKER_IO_ALPINE_DIGEST: sha256:0000000000000000000000000000000000000000000000000000000000000000 # kpt-set: ${docker.io/alpine@digest}
+DOCKER_IO_ALPINE_NAME_TAG: docker.io/alpine:3.20.0 # kpt-set: ${docker.io/alpine?name:tag}
+# An Alpine package, inside the name=version spec apk add takes.
+PKGS_ALPINELINUX_ORG_PACKAGES_BRANCH_V3_23_REPO_MAIN_NAME_GIT: git=2.40.0-r0 # kpt-set: git=${https://pkgs.alpinelinux.org/packages?branch=v3.23&repo=main&name=git}
+PKGS_ALPINELINUX_ORG_PACKAGES_BRANCH_V3_23_REPO_MAIN_NAME_GIT_BRANCH: v3.0 # kpt-set: ${https://pkgs.alpinelinux.org/packages?branch=v3.23&repo=main&name=git?branch}
+# A repository whose tags carry a prefix (go1.27.4): the version is read out of the name.
+GITHUB_COM_GOLANG_GO_GIT: 1.20.0 # kpt-set: ${https://github.com/golang/go.git}
+GITHUB_COM_GOLANG_GO_GIT_REF_NAME_SHORT: go1.20.0 # kpt-set: ${https://github.com/golang/go.git?ref/name/short}
+# An npm package, at the version its latest dist-tag names, scoped or not.
+WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2: 0.10.0 # kpt-set: ${https://www.npmjs.com/package/markdownlint-cli2}
+WWW_NPMJS_COM_PACKAGE_PRETTIER: prettier@3.0.0 # kpt-set: prettier@${https://www.npmjs.com/package/prettier}
+WWW_NPMJS_COM_PACKAGE_COMMITLINT_CLI: 17.0.0 # kpt-set: ${https://www.npmjs.com/package/@commitlint/cli}
+WWW_NPMJS_COM_PACKAGE_COMMITLINT_CLI_SEMVER_MAJOR: "17" # kpt-set: ${https://www.npmjs.com/package/@commitlint/cli?semver/major}
+# A crate, at the highest stable version crates.io has not yanked.
+CRATES_IO_CRATES_TAPLO_CLI: 0.5.0 # kpt-set: ${https://crates.io/crates/taplo-cli}
+CRATES_IO_CRATES_TAPLO_CLI_SEMVER_MINOR: "5" # kpt-set: ${https://crates.io/crates/taplo-cli?semver/minor}

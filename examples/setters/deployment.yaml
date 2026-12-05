@@ -1,0 +1,37 @@
+# Every value below is out of date on purpose. Each # kpt-set comment says which
+# source the value follows and which part of the resolved version it takes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: talos-installer
+  annotations:
+    # The commit the tag points to, full and short.
+    talos.dev/commit: "0000000000000000000000000000000000000000" # kpt-set: ${https://github.com/siderolabs/talos.git?ref/hash/string}
+    talos.dev/commit-short: "0000000" # kpt-set: ${https://github.com/siderolabs/talos.git?ref/hash/short}
+    # The version inside a longer string: only the setter's part changes.
+    talos.dev/docs: https://www.talos.dev/v1.0/introduction/ # kpt-set: https://www.talos.dev/v${https://github.com/siderolabs/talos.git?semver/major.minor}/introduction/
+spec:
+  template:
+    spec:
+      initContainers:
+      # Image name, tag and digest from a registry, in one setter.
+      - name: alpine
+        image: docker.io/alpine:3.20.0@sha256:0000000000000000000000000000000000000000000000000000000000000000 # kpt-set: ${docker.io/alpine?name:tag@digest}
+      containers:
+      # A Git tag as an image tag: the repository and the image share a version.
+      - name: installer
+        image: ghcr.io/siderolabs/installer:v1.0.0 # kpt-set: ghcr.io/siderolabs/installer:${https://github.com/siderolabs/talos.git}
+        env:
+        - name: TALOS_VERSION
+          value: v1.0.0 # kpt-set: ${https://github.com/siderolabs/talos.git}
+        - name: TALOS_MAJOR
+          value: "1" # kpt-set: ${https://github.com/siderolabs/talos.git?semver/major}
+        - name: TALOS_MINOR
+          value: "0" # kpt-set: ${https://github.com/siderolabs/talos.git?semver/minor}
+        - name: TALOS_SEMVER
+          value: 1.0.0 # kpt-set: ${https://github.com/siderolabs/talos.git?semver/string}
+        # A tag in a monorepo, under a subpath: kustomize/v5.8.1.
+        - name: KUSTOMIZE_VERSION
+          value: kustomize/v5.0.0 # kpt-set: ${https://github.com/kubernetes-sigs/kustomize.git/kustomize}
+        - name: KUSTOMIZE_SEMVER
+          value: 5.0.0 # kpt-set: ${https://github.com/kubernetes-sigs/kustomize.git/kustomize?semver/string}
