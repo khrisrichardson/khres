@@ -304,6 +304,17 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.talos-transform]
+source = "toolchains/siderolabs/talos/cmd/transform"
+
+[sdks.go.scopes."toolchains/siderolabs/talos/cmd/transform"]
+is-module = true
+name = "talos-transform"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
+]
+
 [modules.grype]
 source = "toolchains/anchore/grype/cmd/grype"
 

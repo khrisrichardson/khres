@@ -1,0 +1,269 @@
+// Package main is a Dagger module that renders Talos fleets, trees of Talos
+// machine configuration documents composed with kustomize, one overlay per
+// node, and keeps them in step with the pinned Talos.
+package main
+
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	pathpkg "path"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
+
+	"go.yaml.in/yaml/v3"
+	"sigs.k8s.io/kustomize/kyaml/kio"
+	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"dagger.io/dagger/core"
+
+	"dagger/talos-transform/internal/dagger"
+	"dagger/talos-transform/internal/dagger/clients/kustomize"
+)
+
+// mount is where a fleet is mounted for kustomize.
+const mount = "/mnt"
+
+// TalosTransform renders Talos fleets.
+type TalosTransform struct{}
+
+// renderFiles is what Render reads, what the workspace's kustomizations build
+// from, and writes: each fleet's rendered directory.
+var renderFiles = workspace.Files{
+	Reads: []string{workspace.KustomizeReferences},
+	Writes: []workspace.Output{{
+		Kind: workspace.Exclusive, Paths: []string{"**/" + fleet.Rendered + "/**"},
+	}},
+}
+
+// Render writes each node's configuration for every Talos fleet in the workspace.
+//
+// One machine configuration patch per node, at <fleet>/rendered/<role>/<node>.yaml,
+// for talosctl gen config --config-patch or talosctl apply-config. A fleet is a
+// directory with a nodes/<role>/<node>/kustomization.yaml per node, where role
+// is controlplane or worker, built from shared bases and components.
+//
+// Talos documents have no metadata.name, and kustomize needs one to load a
+// resource. So each document gets one, from its kind and its own name field,
+// only for the build: the files keep Talos's shape, and the names are stripped
+// from the output. Its stale check fails when a rendered file is out of date.
+// +generate
+func (*TalosTransform) Render(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	src, err := renderFiles.Resolved(ctx, ws)
+	if err != nil {
+		return nil, err
+	}
+	all, err := fleets(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	out := src
+	for _, f := range all {
+		dir, err := render(ctx, src, f)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Root, err)
+		}
+		out = out.
+			WithoutDirectory(f.RenderedDir()).
+			WithDirectory(f.RenderedDir(), dir)
+	}
+	return out.Changes(src), nil
+}
+
+// fleets returns the Talos fleets in src, as fleet.Find does, failing when a
+// node's role is not one talosctl gen config writes a configuration for.
+func fleets(ctx context.Context, src *dagger.Directory) ([]fleet.Fleet, error) {
+	all, err := fleet.Find(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range all {
+		for _, n := range f.Nodes {
+			if !slices.Contains(fleet.Roles, n.Role) {
+				return nil, fmt.Errorf("%s: role %q is neither controlplane nor worker",
+					pathpkg.Join(f.Root, n.Dir(), "kustomization.yaml"), n.Role)
+			}
+		}
+	}
+	return all, nil
+}
+
+// render returns the rendered directory of fleet f: one file per node.
+func render(ctx context.Context, src *dagger.Directory, f fleet.Fleet) (*dagger.Directory, error) {
+	dirs, err := closure(ctx, src, f.Root)
+	if err != nil {
+		return nil, err
+	}
+	tree := core.NewDirectory()
+	for _, d := range dirs {
+		named, err := withNames(ctx, src.Directory(d))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", d, err)
+		}
+		tree = tree.WithDirectory(d, named)
+	}
+	ctr := kustomize.New().Ctr().
+		WithMountedDirectory(mount, tree).
+		WithWorkdir(pathpkg.Join(mount, f.Root))
+	dir := core.NewDirectory()
+	for _, n := range f.Nodes {
+		path := n.Dir()
+		built, err := ctr.
+			WithExec([]string{"build", path}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+			Stdout(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("kustomize build %s: %w", path, err)
+		}
+		stripped, err := stripNames(built)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		header := fmt.Sprintf("# Rendered from %s by talos-transform/render; do not edit.\n",
+			pathpkg.Join(f.Root, path))
+		dir = dir.WithNewFile(n.RenderedFile(), header+stripped)
+	}
+	return dir, nil
+}
+
+// closure returns the fleet's root and every directory outside it that its
+// kustomizations reference, transitively, such as a base of patches that
+// several fleets and cluster templates share. Only those are named and mounted
+// for kustomize, at their paths in src: naming every YAML file in the
+// workspace would reach files that are not Talos documents.
+func closure(ctx context.Context, src *dagger.Directory, root string) ([]string, error) {
+	dirs := []string{root}
+	for i := 0; i < len(dirs); i++ {
+		var files []string
+		for _, name := range kustomization.Files {
+			found, err := src.Directory(dirs[i]).Glob(ctx, "**/"+name)
+			if err != nil {
+				return nil, fmt.Errorf("find kustomizations in %s: %w", dirs[i], err)
+			}
+			files = append(files, found...)
+		}
+		for _, file := range files {
+			file = pathpkg.Join(dirs[i], file)
+			contents, err := src.File(file).Contents(ctx)
+			if err != nil {
+				return nil, fmt.Errorf("read %s: %w", file, err)
+			}
+			k, err := kustomization.Parse(contents)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", file, err)
+			}
+			for _, ref := range k.Dirs(pathpkg.Dir(file)) {
+				if !slices.ContainsFunc(dirs, func(d string) bool { return workspace.Within(ref, d) }) {
+					dirs = append(dirs, ref)
+				}
+			}
+		}
+	}
+	return dirs, nil
+}
+
+// withNames returns root with a metadata.name in every Talos document, as
+// fleet.Document tells them from kustomizations and schematics, so
+// kustomize can load it: the document's kind, and its own name after a dot
+// when it has one, as LinkConfig and UserVolumeConfig do. That is the identity
+// Talos merges documents by, so a name kustomize finds twice is a document
+// Talos would also reject twice. The rendered directory is left out.
+func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, error) {
+	root = root.WithoutDirectory(fleet.Rendered)
+	files, err := root.Glob(ctx, "**/*.yaml")
+	if err != nil {
+		return nil, fmt.Errorf("find YAML files: %w", err)
+	}
+	for _, file := range files {
+		if !fleet.Document(file) {
+			continue
+		}
+		contents, err := root.File(file).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+		named, err := mapDocuments(contents, addName)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		root = root.WithNewFile(file, named)
+	}
+	return root, nil
+}
+
+// addName gives doc a metadata.name from its kind and name.
+func addName(doc *kyaml.RNode) error {
+	kind := doc.GetKind()
+	if kind == "" {
+		return errors.New("a document has no kind")
+	}
+	if doc.Field(kyaml.MetadataField) != nil {
+		return fmt.Errorf("%s already has metadata, which Talos documents do not", kind)
+	}
+	id := kind
+	if name := doc.Field(kyaml.NameField); name != nil && name.Value.YNode().Kind == yaml.ScalarNode &&
+		name.Value.YNode().Value != "" {
+		id += "." + name.Value.YNode().Value
+	}
+	return doc.SetName(id)
+}
+
+// stripNames removes the metadata that withNames added from every document
+// kustomize built, and puts apiVersion, kind and name first again, as Talos
+// writes them; kustomize sorts every key.
+func stripNames(built string) (string, error) {
+	return mapDocuments(built, func(rn *kyaml.RNode) error {
+		if rn.Field(kyaml.MetadataField) == nil {
+			return errors.New("a built document has no metadata")
+		}
+		if err := rn.PipeE(kyaml.Clear(kyaml.MetadataField)); err != nil {
+			return err
+		}
+		doc := rn.YNode()
+		for _, key := range []string{"name", "kind", "apiVersion"} {
+			j := slices.IndexFunc(doc.Content, func(n *yaml.Node) bool { return n.Value == key })
+			if j < 0 || j%2 != 0 {
+				continue
+			}
+			pair := slices.Clone(doc.Content[j : j+2])
+			doc.Content = slices.Insert(slices.Delete(doc.Content, j, j+2), 0, pair...)
+		}
+		return nil
+	})
+}
+
+// mapDocuments applies fn to each mapping document in contents and returns
+// them written back as kyaml writes them, the workspace's YAML style, separated
+// by ---.
+func mapDocuments(contents string, fn func(*kyaml.RNode) error) (string, error) {
+	docs, err := (&kio.ByteReader{
+		Reader:                strings.NewReader(contents),
+		OmitReaderAnnotations: true,
+		DisableUnwrapping:     true,
+	}).Read()
+	if err != nil {
+		return "", err
+	}
+	for _, doc := range docs {
+		if doc.YNode().Kind != yaml.MappingNode {
+			return "", errors.New("a document is not a mapping")
+		}
+		if err := fn(doc); err != nil {
+			return "", err
+		}
+	}
+	var out bytes.Buffer
+	if err := (kio.ByteWriter{Writer: &out}).Write(docs); err != nil {
+		return "", err
+	}
+	return out.String(), nil
+}
