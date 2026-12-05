@@ -5,9 +5,10 @@
 with. It replaces a scalar where the parser read it, rendered as the encoder
 writes it in the scalar's style and tag, so the rest of the file, layout and
 comments included, stays as written: a pin update changes only the pinned value.
-The setters library writes setters with it, the KRM library writes back what a
-KRM function changed with it, and the talos transform writes a Kubernetes
-constraint with it. It imports nothing of Dagger.
+The [setters library](../../kptdev/krm-functions-catalog) writes setters with
+it, the KRM library writes back what a KRM function changed with it, and the
+talos transform writes a Kubernetes constraint with it. It imports nothing of
+Dagger.
 
 <!-- BEGIN library -->
 
