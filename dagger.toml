@@ -411,6 +411,25 @@ is-module = true
 name = "zot"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.image-factory]
+source = "toolchains/siderolabs/image-factory/cmd/image-factory"
+
+[sdks.go.scopes."toolchains/siderolabs/image-factory/cmd/image-factory"]
+is-module = true
+name = "image-factory"
+clients = ["./toolchains/project-zot/zot/cmd/zot"]
+
+[modules.image-factory-validate]
+source = "toolchains/siderolabs/image-factory/cmd/validate"
+
+[sdks.go.scopes."toolchains/siderolabs/image-factory/cmd/validate"]
+is-module = true
+name = "image-factory-validate"
+clients = [
+  "./toolchains/siderolabs/image-factory/cmd/image-factory",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.importvet-transform]
 source = "toolchains/siderolabs/importvet/cmd/transform"
 

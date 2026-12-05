@@ -1,0 +1,6 @@
+name = "image-factory-validate"
+include = []
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
