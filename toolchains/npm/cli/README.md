@@ -117,9 +117,11 @@ where it publishes one, or the install fails.
 
 <!-- BEGIN running -->
 
-| Command                             | What it does                 |
-| :---------------------------------- | :--------------------------- |
-| [`dagger call npm --help`](cmd/npm) | lists the functions of `npm` |
+| Command                                                            | What it does                                                                  |
+| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=npm/cli changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=npm/cli digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call npm --help`](cmd/npm)                                | lists the functions of `npm`                                                  |
 
 | Pin                                            | Pinned by               | Verified by                                    | Value        |
 | :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |

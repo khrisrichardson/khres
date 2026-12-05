@@ -102,5 +102,14 @@ does: Chainguard publishes it only as `latest`.
 
 ## Running it
 
+<!-- BEGIN running -->
+
+| Command                                                                                | What it does                                                                  |
+| :------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=google/go-containerregistry changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=google/go-containerregistry digest`             | prints the digest of the function's image, which its reproducible build fixes |
+
+<!-- END running -->
+
 Run directly, it reads credentials from `~/.docker/config.json` and its
 credential helpers.

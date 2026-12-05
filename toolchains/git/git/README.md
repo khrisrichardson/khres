@@ -141,6 +141,15 @@ express, such as one policy at most.
 
 ## Running it
 
+<!-- BEGIN running -->
+
+| Command                                                            | What it does                                                                  |
+| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=git/git changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=git/git digest`             | prints the digest of the function's image, which its reproducible build fixes |
+
+<!-- END running -->
+
 **With your own kustomize,** which needs a container runtime only for the
 container function, any repository can run the function. The Transformer
 resource, saved as `transformer.yaml`, is the function's config, and

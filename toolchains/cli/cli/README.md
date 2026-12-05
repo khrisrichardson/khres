@@ -93,6 +93,15 @@ not check who signed the asset, or whether the asset is good enough to install.
 
 ## Running it
 
+<!-- BEGIN running -->
+
+| Command                                                            | What it does                                                                  |
+| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=cli/cli changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=cli/cli digest`             | prints the digest of the function's image, which its reproducible build fixes |
+
+<!-- END running -->
+
 GitHub's API limits unauthenticated reads to 60 an hour, so the transformer
 takes a token: the one GitHub's CLI would use, as go-gh reads it, which is
 `GH_TOKEN`, or else `GITHUB_TOKEN`, or else the stored login of `gh`. It depends

@@ -1,5 +1,94 @@
 # kubernetes-sigs/kustomize
 
+<!-- BEGIN modules -->
+
+| Module      | Path                             | What it is                                                                                               |
+| :---------- | :------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `kustomize` | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand |
+
+<!-- END modules -->
+
+Beyond its subcommands, `kustomize` finds and builds the workspace's
+kustomizations (`kustomizations`, `build-kustomization`) and finds its pin
+transformers (`functions`, `function`), and `krm-function` names any KRM
+function of this repository. Each function it returns builds, runs over a
+directory, or packages as a container image, with an SBOM, a CBOM and an
+optional signature.
+
+```bash
+dagger call kustomize version stdout
+```
+
+## Pin transformers
+
+The pin transformers are found, not listed. In
+[`cmd/kustomize/functions.go`](cmd/kustomize/functions.go), a toolchain is a pin
+transformer when it has a Transformer API in `api/v1alpha1/` and a KRM function
+in `cmd/transform/main.go`, and its name is `<org>/<project>`. Adding one is
+adding a toolchain of that shape; no module or generator changes. Each one's
+tests hold it to the contract every pin transformer shares, through
+[`transformtest`](pkg/transform/transformtest): its Transformer API with `API`,
+and its KRM function against a source the test serves with `Kind`.
+
+```bash
+dagger call kustomize functions --source=. name # in the order they run
+dagger call kustomize function --name=git/git changes --source=path/to/package
+dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h
+dagger call kustomize publish-all --registry=ttl.sh --tag=1h
+```
+
+`changes` also takes `--ssh-private-key`, `--docker-config`, `--npm-token` and
+`--github-token`, for the transformers that read private remotes, registries,
+packages or GitHub. `dagger call kustomize function --name=git/git --help` lists
+the other methods of a function, which build, run, scan and describe its image;
+each that builds the image takes an optional `--runtime` in place of the one the
+function declares. Each image is named `khres-<org>-<project>`, such as
+`khres-git-git` or `khres-google-go-containerregistry`. `publish-all` pushes
+every transformer as `<registry>/khres-<org>-<project>:<tag>`. The `ttl.sh`
+lines above push your own copy without a registry account; the build is
+reproducible, so the digest is the same as anyone else's.
+
+The run order comes from the `replace` directives in each transformer's
+`go.mod`: a transformer runs after every other transformer its module replaces
+with a local directory, and otherwise by name. A transformer that caps its
+versions at a `gitRef` imports `git/git` to resolve it, so `git/git` runs before
+it and writes the Git tags it caps at. One that depends on no other transformer
+is placed by its name alone. A run over all of them goes in this order, each
+over the output of the one before.
+
+<!-- BEGIN order -->
+
+```mermaid
+flowchart LR
+    ws[("workspace")]
+    ws --> cli_cli
+    ws --> git_git
+    subgraph pins["the pin transformers, in order"]
+        direction LR
+        cli_cli["cli/cli<br/>GitHub release assets"]
+        git_git["git/git<br/>Git tags and branches"]
+        alpinelinux_apk_tools["alpinelinux/apk-tools<br/>Alpine and Wolfi packages"]
+        google_go_containerregistry["google/go-containerregistry<br/>image tags and digests"]
+        npm_cli["npm/cli<br/>npm packages"]
+        rust_lang_cargo["rust-lang/cargo<br/>crates"]
+        git_git --> alpinelinux_apk_tools
+        git_git --> google_go_containerregistry
+        git_git --> npm_cli
+        git_git --> rust_lang_cargo
+    end
+    cli_cli --> cs
+    alpinelinux_apk_tools --> cs
+    google_go_containerregistry --> cs
+    npm_cli --> cs
+    rust_lang_cargo --> cs
+    cs["one changeset"] -->|dagger generate| ws
+```
+
+<!-- END order -->
+
+Each step builds its KRM function from the workspace and runs it; one that finds
+no setter it handles changes nothing.
+
 ## The KRM library
 
 The pin transformers are built on the Go packages in [`pkg`](pkg):
@@ -87,3 +176,93 @@ and its own defaults for `filter` and `policy`.
 </details>
 
 <!-- END sharedfields -->
+
+## Minimal images
+
+A function image holds only what its function runs. Every function runs on
+`kustomize`'s `static-runtime`, for a function that is a static Go binary: CA
+certificates from the pinned [Wolfi image](../../wolfi-dev/os), a `/tmp`, and
+`HOME` and `PATH`, with no shell and no package manager. No function needs more,
+since each computes in Go where a library can: `alpinelinux/apk-tools` reads APK
+indexes with apko, and `cli/cli` reads GitHub's API with
+[`pkg/releases`](../../cli/cli/pkg/releases) rather than gh. An SSH key is
+mounted with its mode set, with no command run, so it works without a shell.
+
+## Signed images and provenance
+
+`kustomize function --name=<org>/<project>` returns a pin transformer, and
+`kustomize krm-function` any KRM function of this repository. Each one returned
+has these methods:
+
+- `container` builds its KRM container function image.
+- `sbom` returns an SPDX bill of materials of that image, from
+  [syft](../../anchore/syft).
+- `cbom` returns a CycloneDX cryptography bill of materials. It lists the
+  algorithms and protocols the function's binary can run, each linked to the Go
+  module that provides it, which the
+  [CBOM library](../../golang/go#the-cbom-library) reads from the binary's
+  symbols. It also lists the certificates of the image's CA bundle, with their
+  keys and algorithms, which [cbomkit-theia](../../cbomkit/cbomkit-theia) adds.
+- `publish` pushes the image and returns its reference by digest.
+  `--registry-username` with `--registry-password` authenticate the push.
+
+A function built from the workspace holds no version control, so syft and Go
+give the workspace's own modules no version. `sbom`, `cbom` and `publish` take
+`--version`, a Go module version such as the commit's pseudo-version, and name
+those modules at it; `publish.yaml` passes one.
+
+Given a [cosign](../../sigstore/cosign) key, or an OIDC identity token for
+keyless signing, `publish` also signs the digest and attaches three signed
+attestations: the SBOM, the CBOM, and an OpenVEX document from
+[govulncheck's `openvex`](../../golang/vuln#openvex). The VEX says which known
+vulnerabilities of the modules the SBOM lists the function never calls
+(`not_affected`, `vulnerable_code_not_in_execute_path`), so a consumer's
+scanner, such as grype with `--vex`, can skip them. Each statement names the
+image, as a `pkg:oci` purl by digest, and the image's repository is the author.
+`publish-all` takes the same signing flags:
+
+```bash
+dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h \
+	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
+```
+
+The signature is made with the key alone, so nothing is recorded in Sigstore's
+public transparency log. [cosign](../../sigstore/cosign) shows how to verify the
+signature with the public key. Each attestation is verified the same way, by its
+type:
+
+```bash
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,$REF stdout
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,$REF stdout
+dagger call cosign --source=. verify-attestation \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,$REF stdout
+```
+
+A keyless signature, as a CI job makes with GitHub's OIDC token, is recorded in
+Sigstore's public log with the certificate Fulcio issued for the workflow, and
+is verified by that identity instead of a key. A reusable workflow that
+publishes gives the identity of that workflow, whichever workflow calls it. For
+an image `REF` published from the repository `$OWNER/$REPO`:
+
+```bash
+dagger call cosign verify with-exec \
+	--args=--certificate-oidc-issuer,https://token.actions.githubusercontent.com,--certificate-identity,https://github.com/$OWNER/$REPO/.github/workflows/publish.yaml@refs/heads/main,$REF \
+	stdout
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                              | What it does                                          |
+| :----------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| [`dagger call kustomize --help`](cmd/kustomize)                                      | lists the functions of `kustomize`                    |
+| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L31) | regenerates commands.gen.go from the pinned kustomize |
+
+| Pin                                            | Pinned by               | Verified by                                    | Value      |
+| :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
+| `https://packages.wolfi.dev/os?name=kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r3` |
+
+<!-- END running -->

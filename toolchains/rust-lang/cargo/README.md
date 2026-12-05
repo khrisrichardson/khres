@@ -108,9 +108,11 @@ change.
 
 <!-- BEGIN running -->
 
-| Command                                 | What it does                   |
-| :-------------------------------------- | :----------------------------- |
-| [`dagger call cargo --help`](cmd/cargo) | lists the functions of `cargo` |
+| Command                                                                    | What it does                                                                  |
+| :------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=rust-lang/cargo changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=rust-lang/cargo digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call cargo --help`](cmd/cargo)                                    | lists the functions of `cargo`                                                |
 
 | Pin                                             | Pinned by               | Verified by                                    | Value        |
 | :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
