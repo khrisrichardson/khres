@@ -3,4 +3,10 @@
 # that no tagged release fixes yet. vuln-validate/binaries fails on any other
 # finding, on an entry a tagged release now fixes, and on an entry no binary
 # reaches any more.
-accepted: []
+accepted:
+- binary: cosign
+  id: GO-2026-6225
+  reason: |-
+    In github.com/chrismellard/docker-credential-acr-env, the credential helper cosign
+    uses for Azure Container Registry, which has no fixed version. It runs only for
+    azurecr.io registries, and this workspace uses none.

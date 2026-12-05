@@ -1,0 +1,13 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/sigstore/cosign
+  pkg: cmd/cosign
+  about: which signs and verifies container images
+framework:
+  cobra:
+    depth: 3
+install:
+  wolfi:
+    apk: cosign-3
+    binPath: /usr/bin/cosign

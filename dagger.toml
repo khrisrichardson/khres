@@ -161,6 +161,17 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.cosign]
+source = "toolchains/sigstore/cosign/cmd/cosign"
+
+[sdks.go.scopes."toolchains/sigstore/cosign/cmd/cosign"]
+is-module = true
+name = "cosign"
+clients = [
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.wolfi]
 source = "toolchains/wolfi-dev/os/cmd/wolfi"
 

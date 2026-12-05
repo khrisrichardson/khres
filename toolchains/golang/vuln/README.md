@@ -36,6 +36,14 @@ listed in [`accepted.yaml`](accepted.yaml) with a reason. The check fails on an
 entry a tagged release now fixes, and on one no binary reaches any more. The
 table below is generated from that list:
 
+<!-- BEGIN vulnerabilities -->
+
+| Binary   | Vulnerability                                        | Why it is accepted                                                                                                                                                                                                      |
+| :------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cosign` | [GO-2026-6225](https://pkg.go.dev/vuln/GO-2026-6225) | In github.com/chrismellard/docker-credential-acr-env, the credential helper cosign uses for Azure Container Registry, which has no fixed version. It runs only for azurecr.io registries, and this workspace uses none. |
+
+<!-- END vulnerabilities -->
+
 ## Running it
 
 <!-- BEGIN running -->
