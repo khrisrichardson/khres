@@ -1,0 +1,59 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+
+	"dagger/golangci-lint/internal/dagger"
+)
+
+// GolangciLintCommand is one golangci-lint subcommand and its arguments.
+type GolangciLintCommand struct {
+	M    *GolangciLint
+	Verb string
+	Args []string
+}
+
+// NewGolangciLintCommand creates a lazy command reference.
+func NewGolangciLintCommand(m *GolangciLint, verb string) *GolangciLintCommand {
+	return &GolangciLintCommand{M: m, Verb: verb}
+}
+
+// WithExec appends arguments to the subcommand.
+func (c *GolangciLintCommand) WithExec(args []string) *GolangciLintCommand {
+	return &GolangciLintCommand{
+		M:    c.M,
+		Verb: c.Verb,
+		Args: append(append([]string{}, c.Args...), args...),
+	}
+}
+
+// Container runs the subcommand and returns the resulting container.
+func (c *GolangciLintCommand) Container() *dagger.Container {
+	return c.M.Ctr.WithExec(
+		append([]string{c.Verb}, c.Args...),
+		dagger.ContainerWithExecOpts{UseEntrypoint: true},
+	)
+}
+
+// Stdout runs the subcommand and returns its output; it fails when the command does.
+func (c *GolangciLintCommand) Stdout(ctx context.Context) (string, error) {
+	return c.Container().Stdout(ctx)
+}
+
+// Directory returns the source after the subcommand, e.g. after "run --fix" or "fmt".
+func (c *GolangciLintCommand) Directory() *dagger.Directory {
+	return c.Container().Directory(mount)
+}
+
+// Sync runs the subcommand and returns the resulting container.
+func (c *GolangciLintCommand) Sync(ctx context.Context) (*dagger.Container, error) {
+	return c.Container().Sync(ctx)
+}
+
+// Terminal opens an interactive shell where the subcommand would run.
+func (c *GolangciLintCommand) Terminal() *dagger.Container {
+	return c.Container().WithShell([]string{"/bin/sh"})
+}

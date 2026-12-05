@@ -1,0 +1,29 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger/golangci-lint/internal/dagger"
+	cobragenerate "dagger/golangci-lint/internal/dagger/clients/cobra-generate"
+)
+
+// bindingsFile is the file Bindings writes.
+const bindingsFile = "commands.gen.go"
+
+// Bindings regenerates commands.gen.go from the pinned golangci-lint.
+//
+// One method per subcommand. Its stale check fails when the pin moved and the
+// bindings were not regenerated.
+// +generate
+func (m *GolangciLint) Bindings(
+	ctx context.Context,
+	ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	commands := cobragenerate.New().Commands(m.Ctr, "golangci-lint", "GolangciLint")
+	return workspace.WithModuleFile(ctx, ws, bindingsFile, commands)
+}

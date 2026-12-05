@@ -34,6 +34,18 @@ source = "toolchains/spf13/cobra/cmd/generate"
 is-module = true
 name = "cobra-generate"
 
+[modules.golangci-lint]
+source = "toolchains/golangci/golangci-lint/cmd/golangci-lint"
+
+[sdks.go.scopes."toolchains/golangci/golangci-lint/cmd/golangci-lint"]
+is-module = true
+name = "golangci-lint"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.kingpin-generate]
 source = "toolchains/alecthomas/kingpin/cmd/generate"
 
@@ -49,6 +61,14 @@ source = "toolchains/golang/go/cmd/validate"
 is-module = true
 name = "go-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
+
+[modules.golangci-lint-validate]
+source = "toolchains/golangci/golangci-lint/cmd/validate"
+
+[sdks.go.scopes."toolchains/golangci/golangci-lint/cmd/validate"]
+is-module = true
+name = "golangci-lint-validate"
+clients = ["./toolchains/golangci/golangci-lint/cmd/golangci-lint"]
 
 [modules.dagger-generate]
 source = "toolchains/dagger/dagger/cmd/generate"

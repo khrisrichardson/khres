@@ -1,0 +1,29 @@
+// A tool: a Ctr, New taking a prefix of (source, path, args) after a context,
+// Pinned and WithCtr, and a generator that writes its own directory.
+package main
+
+import (
+	"context"
+	"dagger/gofumpt/internal/dagger"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+)
+
+type Gofumpt struct{ Ctr *dagger.Container }
+
+func New(ctx context.Context, source *dagger.Directory, path string, args []string) (*Gofumpt, error) {
+	return nil, nil
+}
+
+func (*Gofumpt) Pinned() (string, error) { return "", nil }
+
+func (m *Gofumpt) WithCtr(ctr *dagger.Container) *Gofumpt { return m }
+
+// Bindings regenerates the bindings.
+// +generate
+func (m *Gofumpt) Bindings(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+	if ws == nil {
+		return nil, nil
+	}
+	return workspace.WithModuleFile(ctx, ws, "commands.gen.go", nil)
+}

@@ -1,0 +1,54 @@
+# golangci/golangci-lint
+
+<!-- BEGIN modules -->
+
+| Module                   | Path                                     | What it is                                                                                                                                                                             |
+| :----------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `golangci-lint`          | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, from the Wolfi package pinned in env.yaml, rebuilt with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
+| `golangci-lint-validate` | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                        |
+
+<!-- END modules -->
+
+`golangci-lint fmt` runs the formatters the configuration enables, without a
+lint run.
+
+The workspace's configuration, [`.golangci.yml`](../../../.golangci.yml),
+reports every finding: there is no per-linter or same-issue cap, and every
+finding on a line is shown, not just the first. Pointed at another repository,
+the check uses that repository's configuration:
+
+```bash
+dagger check -W github.com/example/project -m ./toolchains/golangci/golangci-lint/cmd/validate
+```
+
+## The workspace's linters
+
+Each package directory of
+[`cmd/golangci-lint/linters`](cmd/golangci-lint/linters), one Go module whose
+`internal` packages the linters share, is a golangci-lint module plugin, found
+there and built in, and enabled by name in the workspace configuration, so
+another repository's configuration runs without them:
+
+- `daggerdoc`: a Dagger check or generator opens its doc comment with a one-line
+  summary, the line Dagger shows. The file that declares a module's main object
+  opens with its package doc, which Dagger shows as the module's description,
+  and the license header follows the package clause.
+- `daggerkind`: a Dagger module keeps the contract of its kind, the last word of
+  its name, as [the toolchains README](../../README.md#contracts) gives them.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                                      | What it does                                               |
+| :------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
+| [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                     |
+| [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`            |
+| [`dagger check golangci-lint-validate/lint`](cmd/validate/main.go#L24)                       | fails when golangci-lint reports anything in any Go module |
+| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L23) | regenerates commands.gen.go from the pinned golangci-lint  |
+
+| Pin                                                | Pinned by               | Verified by                                    | Value       |
+| :------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `https://packages.wolfi.dev/os?name=golangci-lint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.15.0-r3` |
+
+<!-- END running -->
