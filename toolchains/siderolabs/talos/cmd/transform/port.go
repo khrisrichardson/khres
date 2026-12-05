@@ -1,0 +1,274 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"go/parser"
+	"go/token"
+	"maps"
+	pathpkg "path"
+	"slices"
+	"strconv"
+	"strings"
+
+	"golang.org/x/mod/modfile"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/compat"
+
+	"dagger.io/dagger/core"
+
+	"dagger/talos-transform/internal/dagger"
+	gotool "dagger/talos-transform/internal/dagger/clients/golang"
+)
+
+// portMarker marks a Go file that ports code from the Talos repository.
+const portMarker = "//khres:ports github.com/siderolabs/talos"
+
+// Port holds each module that ports Talos code at the versions Talos builds with.
+//
+// A Go file marked //khres:ports github.com/siderolabs/talos copies Talos code,
+// such as cosign-validate's image verification, which behaves as a Talos node
+// does only when it is built with the libraries Talos builds with. Port holds
+// the libraries that decide what the port accepts: every module its imports
+// reach, from the publishers of the modules it imports directly, that the
+// pinned Talos release requires, at the version Talos's go.mod requires. It
+// drops any other held version, then tidies the module. General libraries the
+// port also reaches, such as grpc or golang.org/x, keep their own versions and
+// fixes. So the port moves with the Talos pin, and an update of one library cannot
+// move it apart. Its stale check fails when a held version differs from Talos's.
+// +generate
+func (*TalosTransform) Port(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	src := workspace.Sources(ws)
+	ports, err := portFiles(ctx, src)
+	if err != nil || len(ports) == 0 {
+		return src.Changes(src), err
+	}
+	tags, err := talosTags(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	if len(tags) != 1 {
+		return nil, fmt.Errorf("a port of Talos code matches one Talos release, but the pins name %d: %s",
+			len(tags), strings.Join(tags, ", "))
+	}
+	contents, err := core.Git(compat.Repo).Tag(tags[0]).Tree().File("go.mod").Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the go.mod of Talos %s: %w", tags[0], err)
+	}
+	talos, err := modfile.ParseLax("go.mod", []byte(contents), nil)
+	if err != nil {
+		return nil, fmt.Errorf("parse the go.mod of Talos %s: %w", tags[0], err)
+	}
+
+	out := src
+	for _, file := range ports {
+		dir, err := nearestDir(ctx, src, pathpkg.Dir(file), "go.mod")
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		held, err := heldModule(ctx, src, file, dir, talos)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		out = out.WithFile(pathpkg.Join(dir, "go.mod"), held.File("go.mod")).
+			WithFile(pathpkg.Join(dir, "go.sum"), held.File("go.sum"))
+	}
+	return out.Changes(src), nil
+}
+
+// portFiles returns the authored Go files marked as ports of Talos code.
+func portFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
+	authored, err := workspace.WithoutGenerated(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	hits, err := authored.Search(ctx, "^"+portMarker+"$", dagger.DirectorySearchOpts{
+		Globs: []string{"**/*.go"},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("find ports of Talos code: %w", err)
+	}
+	var files []string
+	for i := range hits {
+		file, err := hits[i].FilePath(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(files, file) {
+			files = append(files, file)
+		}
+	}
+	slices.Sort(files)
+	return files, nil
+}
+
+// nearestDir returns the nearest directory at or above dir that holds a file name.
+func nearestDir(ctx context.Context, src *dagger.Directory, dir, name string) (string, error) {
+	for {
+		ok, err := src.Exists(ctx, pathpkg.Join(dir, name))
+		if err != nil {
+			return "", err
+		}
+		if ok {
+			return dir, nil
+		}
+		if dir == "." || dir == "/" {
+			return "", fmt.Errorf("no %s is at or above it", name)
+		}
+		dir = pathpkg.Dir(dir)
+	}
+}
+
+// heldModule returns the module at dir with each module the port file imports and
+// talos requires held at talos's version, and no other version held, tidied.
+func heldModule(
+	ctx context.Context, src *dagger.Directory, file, dir string, talos *modfile.File,
+) (*dagger.Directory, error) {
+	code, err := src.File(file).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mod, err := src.File(pathpkg.Join(dir, "go.mod")).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+	imports, err := thirdPartyImports(code)
+	if err != nil {
+		return nil, err
+	}
+	reached, err := reachedModules(ctx, src, dir, imports)
+	if err != nil {
+		return nil, err
+	}
+	edited, err := holdVersions(imports, reached, mod, talos)
+	if err != nil {
+		return nil, err
+	}
+	withGoMod := src.WithNewFile(pathpkg.Join(dir, "go.mod"), edited)
+	tidied := gotool.New(gotool.GolangOpts{Source: withGoMod}).
+		WithWorkDir(dir).
+		Mod().
+		Tidy().
+		Directory()
+	return tidied.Directory(dir), nil
+}
+
+// thirdPartyImports returns the packages a Go file imports from outside the
+// standard library: those whose first path element names a host.
+func thirdPartyImports(code string) ([]string, error) {
+	f, err := parser.ParseFile(token.NewFileSet(), "port.go", code, parser.ImportsOnly)
+	if err != nil {
+		return nil, err
+	}
+	var imports []string
+	for _, spec := range f.Imports {
+		path, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return nil, err
+		}
+		if host, _, _ := strings.Cut(path, "/"); strings.Contains(host, ".") {
+			imports = append(imports, path)
+		}
+	}
+	return imports, nil
+}
+
+// moduleOf is the go list template that prints a package's module path.
+const moduleOf = "{{with .Module}}{{.Path}}{{end}}"
+
+// reachedModules returns the modules of every package imports reach, built in
+// the module at dir of src, as go list reports them.
+func reachedModules(
+	ctx context.Context, src *dagger.Directory, dir string, imports []string,
+) (map[string]bool, error) {
+	args := append([]string{"go", "list", "-deps", "-f", moduleOf}, imports...)
+	out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).Ctr().
+		WithEnvVariable("GOWORK", "off").
+		WithExec(args).
+		Stdout(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list what the port reaches: %w", workspace.Explain(err))
+	}
+	reached := map[string]bool{}
+	for module := range strings.FieldsSeq(out) {
+		reached[module] = true
+	}
+	return reached, nil
+}
+
+// publisher returns who publishes a module, the host and its first path element,
+// such as github.com/sigstore.
+func publisher(module string) string {
+	parts := strings.SplitN(module, "/", 3)
+	return strings.Join(parts[:min(2, len(parts))], "/")
+}
+
+// holdVersions returns go.mod mod with a replace holding, at talos's version,
+// each module reached that talos requires and whose publisher publishes a module
+// imports come from, and without any other replace that holds a module at a
+// version: a port follows Talos alone.
+func holdVersions(
+	imports []string, reached map[string]bool, mod string, talos *modfile.File,
+) (string, error) {
+	f, err := modfile.Parse("go.mod", []byte(mod), nil)
+	if err != nil {
+		return "", err
+	}
+	publishers := map[string]bool{}
+	for _, path := range imports {
+		if module := requiredModule(f, path); module != "" {
+			publishers[publisher(module)] = true
+		}
+	}
+	held := map[string]string{}
+	for _, r := range talos.Require {
+		if reached[r.Mod.Path] && publishers[publisher(r.Mod.Path)] {
+			held[r.Mod.Path] = r.Mod.Version
+		}
+	}
+	for _, r := range slices.Clone(f.Replace) {
+		if r.New.Version != "" && r.Old.Path == r.New.Path {
+			if dropErr := f.DropReplace(r.Old.Path, r.Old.Version); dropErr != nil {
+				return "", dropErr
+			}
+		}
+	}
+	f.Cleanup()
+	out, err := f.Format()
+	if err != nil || len(held) == 0 {
+		return string(out), err
+	}
+	var b strings.Builder
+	b.WriteString(strings.TrimRight(string(out), "\n") + "\n\n" + heldComment + "replace (\n")
+	for _, module := range slices.Sorted(maps.Keys(held)) {
+		fmt.Fprintf(&b, "\t%s => %s %s\n", module, module, held[module])
+	}
+	b.WriteString(")\n")
+	return b.String(), nil
+}
+
+// heldComment heads the replace block Port writes, giving the reason the replaces
+// check asks of every replace.
+const heldComment = `// The libraries this module's port of Talos code reaches from the publishers
+// of its imports, held at the versions the pinned Talos release builds with,
+// so the port behaves as a Talos node does.
+`
+
+// requiredModule returns the module of f's requirements that provides package
+// path, the longest whose path is path or a prefix of it, or "" for none.
+func requiredModule(f *modfile.File, path string) string {
+	best := ""
+	for _, r := range f.Require {
+		provides := path == r.Mod.Path || strings.HasPrefix(path, r.Mod.Path+"/")
+		if provides && len(r.Mod.Path) > len(best) {
+			best = r.Mod.Path
+		}
+	}
+	return best
+}

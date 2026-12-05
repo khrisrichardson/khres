@@ -1,0 +1,19 @@
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/siderolabs/talos.git?next
+  annotations:
+    config.kubernetes.io/function: |
+      exec:
+        path: /go/src/khres.dev/git/git/cmd/transform/transform
+    config.kubernetes.io/local-config: "true"
+spec:
+  # A second policy for the repository, so its name carries a qualifier and the
+  # repository is named here, in place of the name's default.
+  gitRepository:
+    url: https://github.com/siderolabs/talos.git
+  policy:
+    semver:
+      # The newest Talos release of any kind, betas included, so a cluster can
+      # be checked against it before it ships.
+      constraints: ">= 0.0.0-0"
