@@ -1,0 +1,23 @@
+# Runs the git/git transformer as a container function, by the digest this
+# repository's source builds. The image is published to ghcr.io, signed; the
+# build is reproducible, so it is pushed under that same digest. It rewrites
+# configmap.yaml in place; run it with network access, which the function needs
+# to list the tags:
+#
+#   kustomize fn run --network git/git/examples/package
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/siderolabs/talos.git
+  annotations:
+    config.kubernetes.io/function: |
+      container:
+        image: ghcr.io/khrisrichardson/khres-git-git@sha256:0b305184842cc9e39bcb7e6bcfb4b3b91e481f65af9f5099b5215f4d3209c83d
+        network: true
+spec:
+  targets:
+  - name: talos
+    gvk:
+      kind: ConfigMap
+  paths:
+  - data.version

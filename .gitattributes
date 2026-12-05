@@ -15,6 +15,9 @@
 # One method per subcommand of a pinned CLI, rendered from its command tree.
 **/commands.gen.go linguist-generated=true
 
+# CustomResourceDefinitions, which controller-gen writes from their Go types.
+**/api/*/*_transformers.yaml linguist-generated=true
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true

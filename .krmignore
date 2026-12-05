@@ -1,3 +1,6 @@
 # Go test fixtures (testdata/, which go build ignores too) are inputs a test
 # compares against as written, so pin updates leave them alone.
 testdata/
+
+# Examples keep stale pins on purpose, to show what a pin transformer changes.
+examples/
