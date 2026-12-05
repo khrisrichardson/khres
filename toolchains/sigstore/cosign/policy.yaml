@@ -16,3 +16,10 @@ rules:
   keyless:
     issuer: https://token.actions.githubusercontent.com
     subject: https://github.com/chainguard-images/images/.github/workflows/release.yaml@refs/heads/main
+# ShellCheck's release assets: ShellCheck signs no release, and Wolfi packages
+# neither ShellCheck nor a Haskell compiler to build it from source, so its
+# pinned digest is all that fixes its bytes. The digest is the one GitHub
+# records for the asset, so a swap after the pin fails the download, but one
+# before it would go unseen: nothing says who built the binary.
+- image: github.com/koalaman/shellcheck
+  skip: true

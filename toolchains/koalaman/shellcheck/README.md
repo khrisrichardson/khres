@@ -1,0 +1,52 @@
+# koalaman/shellcheck
+
+<!-- BEGIN modules -->
+
+| Module                | Path                               | What it is                                                                                                                |
+| :-------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `shellcheck`          | [`cmd/shellcheck`](cmd/shellcheck) | A Dagger module for ShellCheck, the shell script linter, from the static binary of its GitHub release, pinned in env.yaml |
+| `shellcheck-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every hand-written shell script of the workspace with ShellCheck                              |
+
+<!-- END modules -->
+
+`shellcheck-validate/scripts` checks the scripts [shfmt](../../mvdan/sh) finds,
+by extension or by a shebang that names a shell.
+
+ShellCheck is installed from a release asset no signature vouches for. It is
+written in Haskell, so `dagger-generate`, which writes modules for Go CLIs,
+cannot write this one, and every way it installs a tool is closed: Wolfi
+packages neither ShellCheck nor a Haskell compiler to build it from source, and
+ShellCheck signs none of its releases. So the module is written by hand, and
+installs the release asset by its pinned digest, the one GitHub records for it,
+which [`cli/cli`](../../cli/cli) keeps current with an asset pattern:
+
+```yaml
+GITHUB_COM_KOALAMAN_SHELLCHECK_RELEASES_LATEST_DOWNLOAD_SHELLCHECK_LINUX_X86_64_TAR_GZ: v0.12.0@sha256:11b36723… # kpt-set: ${https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz}
+```
+
+The digest fixes the bytes, so an asset swapped after the pin fails the
+download, but nothing says who built them. The rule for ShellCheck in
+[`policy.yaml`](../../sigstore/cosign/policy.yaml) skips signature verification
+and says so.
+
+```bash
+dagger check shellcheck-validate/scripts
+dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                | What it does                                                         |
+| :--------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call shellcheck --help`](cmd/shellcheck)                      | lists the functions of `shellcheck`                                  |
+| [`dagger call shellcheck-validate --help`](cmd/validate)               | lists the functions of `shellcheck-validate`                         |
+| [`dagger check shellcheck-validate/scripts`](cmd/validate/main.go#L30) | fails when ShellCheck finds a problem in a hand-written shell script |
+
+| Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
+| :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L36) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L36) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
+
+<!-- END running -->
