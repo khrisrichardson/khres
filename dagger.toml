@@ -210,6 +210,18 @@ is-module = true
 name = "cargo"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.cbomkit-theia]
+source = "toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"
+
+[sdks.go.scopes."toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"]
+is-module = true
+name = "cbomkit-theia"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
