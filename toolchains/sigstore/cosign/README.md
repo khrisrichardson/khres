@@ -1,0 +1,124 @@
+# sigstore/cosign
+
+<!-- BEGIN modules -->
+
+| Module            | Path                           | What it is                                                                                                                                                |
+| :---------------- | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cosign`          | [`cmd/cosign`](cmd/cosign)     | A Dagger module for cosign, which signs and verifies container images, from the Wolfi package cosign-3 pinned in env.yaml, with one method per subcommand |
+| `cosign-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks signatures with cosign's verification code                                                                                    |
+
+<!-- END modules -->
+
+[`dagger-generate`](../../dagger/dagger) wrote the `cosign` module.
+
+[`pkg/sigstore`](pkg/sigstore) reads a Sigstore bundle: who signed an artifact
+keyless, from the bundle published beside it, under the suffixes projects use,
+and whether that signer is a GitHub Actions workflow of the project, run for the
+release's tag.
+
+Its `sign-image` signs an image by digest, with a key or keyless with an OIDC
+identity token, and attaches an SPDX SBOM, a CycloneDX bill of materials, such
+as a CBOM, and an OpenVEX document as signed attestations. It also makes and
+checks keys with nothing but `dagger` on the host:
+
+```bash
+dagger call cosign ctr \
+	with-secret-variable --name=COSIGN_PASSWORD --secret=env://COSIGN_PASSWORD \
+	with-workdir --path=/keys \
+	with-exec --args=generate-key-pair --use-entrypoint \
+	directory --path=/keys export --path=.
+
+dagger call cosign --source=. verify \
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,$REF stdout
+```
+
+## cosign-validate
+
+The `cosign-validate/signatures` check verifies every image a Talos node is
+configured to pull against that node's own image verification policy, and every
+image and GitHub release asset the workspace pins against
+[`policy.yaml`](policy.yaml), each digest once per rule, with Sigstore's trusted
+root fetched once for the run. Talos nodes enforce an `ImageVerificationConfig`
+document on every pull. A fleet carries the rules Sidero documents: Kubernetes
+images signed by the Kubernetes release engineering service account, Sidero
+images by Sidero, and Image Factory installers by the Image Factory. The check
+reads each rendered node's rules and images and applies them as Talos does. The
+first rule whose glob matches the image's normalized registry and repository
+decides, a `keyless` rule is verified against its issuer and subject, and an
+image no rule matches is allowed, so the nodes' last rule denies every other
+image. So a pin that no node would accept fails before it lands.
+
+The verification is Talos's own, ported in
+[`cmd/validate/talos.go`](cmd/validate/talos.go) from the pinned Talos release.
+The file is marked `//khres:ports github.com/siderolabs/talos`, so it is built
+against the libraries Talos builds with (cosign, sigstore-go, rekor,
+timestamp-authority, go-containerregistry and the rest) at the versions the
+pinned release's `go.mod` requires. Like its source, the file is under the
+MPL-2.0. A node tries, in order, Sigstore bundles attached as OCI referrers,
+then a bundle stored under the `sha256-<digest>` tag, then the legacy
+`sha256-<digest>.sig`. When there are bundle referrers, one of them must verify,
+and nothing else is tried.
+
+That order matters. With it, the Kubernetes v1.37.3 images every node pulls
+verify, as they do on a node, while it still fails an image no node would
+accept: with the rule's subject changed to one that never signed, every
+Kubernetes image fails with "no valid bundle referrer". The `cosign verify` CLI
+tries another order, and fails those images.
+
+Since v1.37.2, Kubernetes attaches attestations, signed by
+`krel-trust@k8s-releng-prod.iam.gserviceaccount.com`, to its images as Sigstore
+bundle referrers, beside the legacy signature. `cosign verify` v3.1.6 treats any
+bundle referrer as a sign to verify bundles only: it finds attestations rather
+than a signature, reports "no matching signatures exist", and does not try the
+legacy signature, which is valid. A Talos node verifies the attestation bundle
+against the image digest and the rule's identity, and accepts the image. This is
+v3's documented model: the bundle format is the default, and legacy signatures
+are an opt-in, with the deprecated `--new-bundle-format=false`. Cosign's `main`,
+on its way to v4, goes further: built from it, the CLI verifies no legacy
+signature at all, so it rejects v1.37.1 too. sigstore/cosign#5155, open, makes
+the CLI fall back to the legacy signature when no bundle referrer is a
+signature; built from it, the CLI verifies v1.37.1 and v1.37.3
+([measured](https://github.com/sigstore/cosign/pull/5155#issuecomment-7419229113)).
+Kubernetes plans bundle-format image signatures
+(kubernetes-sigs/promo-tools#1972).
+
+### Every pin
+
+`cosign-validate/signatures` holds every image the workspace pins to the same
+kind of rule. It finds the images from the setters, in every YAML file outside
+`examples/` and `testdata/`, and reads who may sign each from
+[`policy.yaml`](policy.yaml), an `ImageVerificationConfig` like a node's, then
+from the nodes' own rules, in their `ImageVerificationConfig` patch, applied
+with the same code. So a rule for an image a node pulls is declared once, where
+the node enforces it, and `policy.yaml` holds only the rest. It is stricter than
+a node in two ways. An image must be pinned by digest, the one immutable
+reference. And an image no rule matches fails rather than passing: a signature
+alone proves nothing, since anyone can sign an image keylessly as themselves, so
+a rule must name the signer, or skip an unsigned image with a comment saying
+why. `wolfi-base`, the base of the toolchains, must be signed by Chainguard's
+release workflow.
+
+A GitHub release asset is held to the same policy, matched by its repository,
+`github.com/<owner>/<repo>`. The check fetches the Sigstore bundle the release
+publishes beside the asset (`.sigstore.json` or `.bundle`), unpinned, since it
+is verified against the pinned digest and Sigstore's trusted root, and requires
+a keyless signature by the rule's signer. With no rule for the repository, it
+fails and names the bundle's signer: the rule to add, once that is the signer
+the project says it is. An install then needs only the pinned digest.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                        | What it does                                                        |
+| :----------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call cosign --help`](cmd/cosign)                                      | lists the functions of `cosign`                                     |
+| [`dagger call cosign-validate --help`](cmd/validate)                           | lists the functions of `cosign-validate`                            |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L44)          | fails when a pin or a node's image is not signed by whom it must be |
+| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L30) | regenerates commands.gen.go from the pinned cosign                  |
+
+| Pin                                           | Pinned by               | Verified by                                    | Value      |
+| :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
+| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.6-r0` |
+
+<!-- END running -->
