@@ -34,6 +34,17 @@ source = "toolchains/spf13/cobra/cmd/generate"
 is-module = true
 name = "cobra-generate"
 
+[modules.deadcode]
+source = "toolchains/golang/tools/cmd/deadcode"
+
+[sdks.go.scopes."toolchains/golang/tools/cmd/deadcode"]
+is-module = true
+name = "deadcode"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.golangci-lint]
 source = "toolchains/golangci/golangci-lint/cmd/golangci-lint"
 
@@ -69,6 +80,14 @@ source = "toolchains/golangci/golangci-lint/cmd/validate"
 is-module = true
 name = "golangci-lint-validate"
 clients = ["./toolchains/golangci/golangci-lint/cmd/golangci-lint"]
+
+[modules.tools-validate]
+source = "toolchains/golang/tools/cmd/validate"
+
+[sdks.go.scopes."toolchains/golang/tools/cmd/validate"]
+is-module = true
+name = "tools-validate"
+clients = ["./toolchains/golang/tools/cmd/deadcode"]
 
 [modules.dagger-generate]
 source = "toolchains/dagger/dagger/cmd/generate"

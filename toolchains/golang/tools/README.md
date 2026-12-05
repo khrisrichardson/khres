@@ -1,0 +1,32 @@
+# golang/tools
+
+<!-- BEGIN modules -->
+
+| Module           | Path                           | What it is                                                                                                          |
+| :--------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `deadcode`       | [`cmd/deadcode`](cmd/deadcode) | A Dagger module for deadcode, built from source at the commit of the tag pinned in env.yaml                         |
+| `tools-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with deadcode for functions nothing in the workspace reaches |
+
+<!-- END modules -->
+
+`tools-validate/unreachable` counts tests as callers, and analyzes the libraries
+together, so a call from another module counts.
+
+deadcode is built with the [`golang`](../go) toolchain module and runs in it,
+since it loads packages.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                               | What it does                                              |
+| :-------------------------------------------------------------------- | :-------------------------------------------------------- |
+| [`dagger call deadcode --help`](cmd/deadcode)                         | lists the functions of `deadcode`                         |
+| [`dagger call tools-validate --help`](cmd/validate)                   | lists the functions of `tools-validate`                   |
+| [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L45) | fails when deadcode finds a function that nothing reaches |
+
+| Pin                                   | Pinned by            | Verified by                                   | Value                                                   |
+| :------------------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `https://github.com/golang/tools.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.53.0@sha1:611c7a41af35fc968bbb59e3b70933d90a04624c` |
+
+<!-- END running -->

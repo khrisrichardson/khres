@@ -1,0 +1,16 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/golang/tools
+  pkg: cmd/deadcode
+framework:
+  flag:
+    args:
+    - -test
+    - ./...
+    goRuntime: true
+    silentWhenClean: true
+install:
+  source:
+    module: .
+    main: ./cmd/deadcode
