@@ -41,6 +41,7 @@ table below is generated from that list:
 | Binary   | Vulnerability                                        | Why it is accepted                                                                                                                                                                                                      |
 | :------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cosign` | [GO-2026-6225](https://pkg.go.dev/vuln/GO-2026-6225) | In github.com/chrismellard/docker-credential-acr-env, the credential helper cosign uses for Azure Container Registry, which has no fixed version. It runs only for azurecr.io registries, and this workspace uses none. |
+| `grype`  | [GO-2026-6905](https://pkg.go.dev/vuln/GO-2026-6905) | In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed version: a malformed archive makes it panic. The images grype scans here are built on Wolfi and hold no .deb archives.              |
 | `syft`   | [GO-2026-6905](https://pkg.go.dev/vuln/GO-2026-6905) | In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed version: a malformed archive makes it panic. The images syft catalogs here are built on Wolfi and hold no .deb archives.            |
 
 <!-- END vulnerabilities -->

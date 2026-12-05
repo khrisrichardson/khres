@@ -1,0 +1,14 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/anchore/grype
+  pkg: cmd/grype
+  env:
+    GRYPE_CHECK_FOR_APP_UPDATE: "false"
+framework:
+  cobra:
+    depth: 3
+install:
+  wolfi:
+    apk: grype
+    binPath: /usr/bin/grype
