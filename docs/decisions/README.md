@@ -1,0 +1,14 @@
+# Decisions
+
+The decisions that shape this workspace, each with what it was weighed against
+and what follows from it. Every record here is in force. Each has the same
+sections: Context, Decision, Alternatives, Costs, Evidence, and Revisit when,
+which names what would reopen it. A decision that is replaced keeps its record,
+marked at its top with the one that replaced it.
+
+<!-- BEGIN decisions -->
+
+- [1. The build is Dagger modules](0001-the-build-is-dagger-modules.md)
+- [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
+
+<!-- END decisions -->

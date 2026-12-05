@@ -1,0 +1,8 @@
+# Generated files: GitHub collapses them in reviews and leaves them out of the
+# language statistics. Each is written by a generator, whose stale check fails
+# when a committed copy no longer matches its sources. Whatever skips generated
+# files reads this list.
+
+# What Dagger resolves for itself: a command that resolves something new adds
+# it.
+dagger.lock linguist-generated=true

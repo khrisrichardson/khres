@@ -1,0 +1,5 @@
+# taplo formats every TOML file in this repository.
+[formatting]
+# One blank line at most, so stray double blank lines Dagger writes into
+# dagger.toml are removed.
+allowed_blank_lines = 1
