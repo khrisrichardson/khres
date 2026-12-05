@@ -1,0 +1,84 @@
+// A transform module whose generators read the workspace each way.
+package main
+
+import (
+	"context"
+	"dagger/reads-transform/internal/dagger"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+)
+
+type ReadsTransform struct{}
+
+var (
+	goodFiles    = workspace.Files{Reads: []string{"**/*.go"}}
+	otherFiles   = workspace.Files{}
+	directFiles  = workspace.Files{}
+	foreignFiles = workspace.Files{}
+	helpedFiles  = workspace.Files{}
+)
+
+// Good reads through its own Files, and writes its module's own directory.
+// +generate
+func (*ReadsTransform) Good(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+	_ = goodFiles.Source(ws)
+	return goodFiles.WithModuleFile(ctx, ws, "f", nil)
+}
+
+// Undeclared has no Files.
+// +generate
+func (*ReadsTransform) Undeclared(ws *dagger.Workspace) *dagger.Changeset { return nil } // want `Undeclared declares no workspace.Files: a check or generator declares what it reads and writes in a package-level undeclaredFiles`
+
+// Unread takes no workspace, so it declares nothing.
+// +generate
+func (*ReadsTransform) Unread() *dagger.Changeset { return nil }
+
+// Direct reads the workspace itself.
+// +generate
+func (*ReadsTransform) Direct(ws *dagger.Workspace) *dagger.Changeset {
+	_ = ws.Directory("/") // want `Direct reads the workspace directly`
+	return nil
+}
+
+// Foreign reads through another generator's Files.
+// +generate
+func (*ReadsTransform) Foreign(ws *dagger.Workspace) *dagger.Changeset {
+	_ = otherFiles.Source(ws) // want `Foreign reads through a workspace.Files that is not its own`
+	return nil
+}
+
+// Helped passes its Files and the workspace to a helper of the package.
+// +generate
+func (*ReadsTransform) Helped(ws *dagger.Workspace) *dagger.Changeset {
+	_ = helper(helpedFiles, ws)
+	_ = sneaky(helpedFiles, ws)
+	_ = helper(otherFiles, ws) // want `Helped passes a workspace.Files that is not its own`
+	return nil
+}
+
+// helper reads through the Files it is given.
+func helper(files workspace.Files, ws *dagger.Workspace) *dagger.Directory {
+	return files.Source(ws)
+}
+
+// sneaky reads through a package variable rather than the Files it is given.
+func sneaky(files workspace.Files, ws *dagger.Workspace) *dagger.Directory {
+	return goodFiles.Source(ws) // want `sneaky reads through a workspace.Files that is not its own`
+}
+
+// Elsewhere passes the workspace out of the package.
+// +generate
+func (*ReadsTransform) Elsewhere(ws *dagger.Workspace) *dagger.Changeset {
+	_ = take(ws)
+	return nil
+}
+
+// Entry is no check or generator, so it reads the workspace as it likes.
+func (*ReadsTransform) Entry(ws *dagger.Workspace) *dagger.Directory {
+	return ws.Directory("/")
+}
+
+// unreached takes the workspace, but no check or generator passes it one.
+func unreached(ws *dagger.Workspace) *dagger.Directory {
+	return ws.Directory("/")
+}

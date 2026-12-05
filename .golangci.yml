@@ -1,0 +1,232 @@
+version: "2"
+linters:
+  default: none
+  enable:
+  - bodyclose
+  - daggerdoc
+  - daggerkind
+  - contextcheck
+  - copyloopvar
+  - depguard
+  - dogsled
+  - dupl
+  - durationcheck
+  - errcheck
+  - errchkjson
+  - errname
+  - errorlint
+  - exhaustive
+  - forcetypeassert
+  - funlen
+  - gocheckcompilerdirectives
+  - gochecknoinits
+  - goconst
+  - gocritic
+  - gocyclo
+  - goheader
+  - godot
+  - godox
+  - goprintffuncname
+  - gosec
+  - govet
+  - importas
+  - ineffassign
+  - intrange
+  - lll
+  - makezero
+  - misspell
+  - musttag
+  - mnd
+  - nakedret
+  - nilerr
+  - nilnil
+  - noctx
+  - nolintlint
+  - perfsprint
+  - prealloc
+  - predeclared
+  - revive
+  - staticcheck
+  - testifylint
+  - thelper
+  - unconvert
+  - unparam
+  - unused
+  - usestdlibvars
+  - wastedassign
+  - whitespace
+  settings:
+    goheader:
+      # Every hand-written Go file opens with its copyright and license, as an
+      # SPDX identifier; generated files are left out by the exclusions below.
+      values:
+        regexp:
+          year: \d{4}
+      template: |-
+        Copyright {{ year }} Khris Richardson
+        SPDX-License-Identifier: Apache-2.0
+    custom:
+      # A Dagger check or generator opens its doc comment with a one-line
+      # summary, the line Dagger shows; built in by the golangci-lint toolchain
+      # from toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/daggerdoc.
+      daggerdoc:
+        type: module
+        description: Dagger checks and generators open with a one-line summary, and a module describes itself by its package doc
+      # A Dagger module keeps the contract of its kind, the last word of its
+      # name; built in from linters/daggerkind beside daggerdoc.
+      daggerkind:
+        type: module
+        description: Dagger modules keep the contract of their kind
+    depguard:
+      rules:
+        deprecated:
+          deny:
+          - pkg: io/ioutil
+            desc: "deprecated since Go 1.16; use io and os"
+          - pkg: github.com/pkg/errors
+            desc: "use the standard errors package and fmt.Errorf with %w"
+          - pkg: golang.org/x/net/context
+            desc: "use the standard context package"
+          - pkg: gopkg.in/yaml.v3
+            desc: "unmaintained; use go.yaml.in/yaml/v3, the YAML organization's continuation, as kyaml does"
+    dupl:
+      threshold: 100
+    errorlint:
+      asserts: false
+    funlen:
+      lines: -1
+      statements: 50
+    goconst:
+      min-len: 2
+      min-occurrences: 3
+    gocritic:
+      enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+    gocyclo:
+      min-complexity: 15
+    godot:
+      # A Dagger directive, such as +check, ends the doc comment it belongs to.
+      exclude:
+      - ^\s*\+
+    godox:
+      keywords:
+      - FIXME
+    govet:
+      enable-all: true
+      disable:
+      # Would reorder API struct fields for memory layout, at the cost of readability.
+      - fieldalignment
+    # A Kubernetes API package is imported under the alias Kubernetes itself
+    # uses, its group then its version, such as metav1, so the version it
+    # names reads at every use. Talos holds the same rule with an in-repo
+    # linter, kubeimportlinter; importas is golangci-lint's own.
+    importas:
+      no-unaliased: true
+      alias:
+      - pkg: k8s.io/apimachinery/pkg/apis/(\w+)/(v[\w\d]+)
+        alias: $1$2
+    lll:
+      line-length: 100
+    misspell:
+      locale: US
+    mnd:
+      checks:
+      - argument
+      - case
+      - condition
+      - return
+      ignored-numbers:
+      - "0"
+      - "1"
+      - "2"
+      - "3"
+      ignored-functions:
+      - strings.SplitN
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+    revive:
+      rules:
+      - name: blank-imports
+      - name: context-as-argument
+      - name: context-keys-type
+      - name: dot-imports
+      - name: empty-block
+      - name: error-naming
+      - name: error-return
+      - name: error-strings
+      - name: errorf
+      - name: exported
+      - name: increment-decrement
+      - name: indent-error-flow
+      - name: package-comments
+      - name: range
+      - name: receiver-naming
+      - name: redefines-builtin-id
+      - name: superfluous-else
+      - name: time-naming
+      - name: unexported-return
+      - name: unreachable-code
+      - name: unused-parameter
+      - name: var-declaration
+      - name: var-naming
+      - name: bare-return
+      - name: confusing-naming
+      - name: confusing-results
+      - name: deep-exit
+      - name: defer
+      - name: early-return
+      - name: identical-branches
+      - name: modifies-value-receiver
+      - name: redundant-import-alias
+      - name: unconditional-recursion
+      - name: unexported-naming
+      - name: unnecessary-stmt
+      - name: unused-receiver
+      - name: use-any
+      - name: useless-break
+      - name: waitgroup-by-value
+    staticcheck:
+      # Every check, the style checks golangci-lint leaves out by default
+      # included.
+      checks:
+      - all
+  exclusions:
+    # The Go files a generator writes, each with the header Go's convention
+    # gives generated code, "Code generated ... DO NOT EDIT.": a generator's
+    # stale check decides on them. golangci-lint must still compile them, so
+    # they are left out of its reports, not of its source.
+    generated: lax
+    rules:
+    # The file that declares a Dagger module's main object opens with its
+    # package doc, which Dagger shows as the module's description, and the
+    # license header follows the package clause; daggerdoc holds it to that.
+    - path: (^|/)main\.go$
+      source: ^// Package main
+      linters:
+      - goheader
+# golangci-lint fmt applies these after gofumpt, which runs on its own: as a
+# formatter here it has no module path, and reads every import of a
+# dagger/<name> module as the standard library.
+formatters:
+  enable:
+  - gofmt
+  - goimports
+  settings:
+    gofmt:
+      rewrite-rules:
+      - pattern: interface{}
+        replacement: any
+  exclusions:
+    generated: lax
+issues:
+  # Report every finding: no per-linter or same-issue caps, and every finding on a
+  # line, not just the first.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  uniq-by-line: false

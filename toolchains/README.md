@@ -9,8 +9,9 @@ the rest says what a reader would not guess from them.
 ## Contracts
 
 Each kind of module holds to one contract, so every module of a kind is used the
-same way, whether a generator wrote it or a person did. The `daggerkind` linter
-checks what the code can show.
+same way, whether a generator wrote it or a person did. The
+[`daggerkind`](golangci/golangci-lint#the-workspaces-linters) linter checks what
+the code can show.
 
 | Kind            | Module                                                               | Contract                                          |
 | :-------------- | :------------------------------------------------------------------- | :------------------------------------------------ |
@@ -132,7 +133,7 @@ The pin transformers and the Dagger modules read setters with one library,
 what a value's setters hold.
 
 A tool's configuration stays at the repository root, where the tool looks for
-it, and no module passes a path to it: `.golangci.yml`,
+it, and no module passes a path to it: [`.golangci.yml`](../.golangci.yml),
 `.markdownlint-cli2.yaml`, `.prettierrc.yaml`, [`.taplo.toml`](../.taplo.toml),
 `.betterleaks.toml` and `.conform.yaml`.
 
