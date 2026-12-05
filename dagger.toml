@@ -399,6 +399,26 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.betterleaks]
+source = "toolchains/betterleaks/betterleaks/cmd/betterleaks"
+
+[sdks.go.scopes."toolchains/betterleaks/betterleaks/cmd/betterleaks"]
+is-module = true
+name = "betterleaks"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
+[modules.betterleaks-validate]
+source = "toolchains/betterleaks/betterleaks/cmd/validate"
+
+[sdks.go.scopes."toolchains/betterleaks/betterleaks/cmd/validate"]
+is-module = true
+name = "betterleaks-validate"
+clients = ["./toolchains/betterleaks/betterleaks/cmd/betterleaks"]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
