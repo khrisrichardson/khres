@@ -50,6 +50,17 @@ is-module = true
 name = "go-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.taplo]
+source = "toolchains/tamasfe/taplo/cmd/taplo"
+
+[sdks.go.scopes."toolchains/tamasfe/taplo/cmd/taplo"]
+is-module = true
+name = "taplo"
+clients = [
+  "./toolchains/rust-lang/cargo/cmd/cargo",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.wolfi]
 source = "toolchains/wolfi-dev/os/cmd/wolfi"
 
