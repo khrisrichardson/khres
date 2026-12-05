@@ -158,6 +158,17 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.syft]
+source = "toolchains/anchore/syft/cmd/syft"
+
+[sdks.go.scopes."toolchains/anchore/syft/cmd/syft"]
+is-module = true
+name = "syft"
+clients = [
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.cosign]
 source = "toolchains/sigstore/cosign/cmd/cosign"
 

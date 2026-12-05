@@ -1,0 +1,37 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+// dagger-generate/toolchains writes this file from templates/bindings.go.tmpl in
+// toolchains/dagger/dagger/cmd/generate; edit the template, not this file.
+
+import (
+	"context"
+	"path"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger/syft/internal/dagger"
+	cobragenerate "dagger/syft/internal/dagger/clients/cobra-generate"
+)
+
+// bindingsFile is the file Bindings writes.
+const bindingsFile = "commands.gen.go"
+
+// bindingsDepth is how many verbs deep Bindings walks the subcommands.
+const bindingsDepth = 3
+
+// Bindings regenerates commands.gen.go from the pinned syft.
+//
+// One method per subcommand. Its stale check fails when the pin moved and the
+// bindings were not regenerated.
+// +generate
+func (m *Syft) Bindings(
+	ctx context.Context,
+	ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Syft",
+		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+	return workspace.WithModuleFile(ctx, ws, bindingsFile, file)
+}
