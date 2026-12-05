@@ -198,6 +198,25 @@ is-module = true
 name = "prettier"
 clients = ["./toolchains/npm/cli/cmd/npm"]
 
+[modules.shellcheck]
+source = "toolchains/koalaman/shellcheck/cmd/shellcheck"
+
+[sdks.go.scopes."toolchains/koalaman/shellcheck/cmd/shellcheck"]
+is-module = true
+name = "shellcheck"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
+[modules.shellcheck-validate]
+source = "toolchains/koalaman/shellcheck/cmd/validate"
+
+[sdks.go.scopes."toolchains/koalaman/shellcheck/cmd/validate"]
+is-module = true
+name = "shellcheck-validate"
+clients = [
+  "./toolchains/koalaman/shellcheck/cmd/shellcheck",
+  "./toolchains/mvdan/sh/cmd/shfmt",
+]
+
 [modules.syft]
 source = "toolchains/anchore/syft/cmd/syft"
 
