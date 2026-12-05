@@ -1,0 +1,111 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"slices"
+
+	"dagger/golang/internal/dagger"
+)
+
+// Go toolchain verbs that get verb-specific settings in Container.
+const (
+	verbBuild = "build"
+	verbFmt   = "fmt"
+	verbList  = "list"
+	verbMod   = "mod"
+	verbTest  = "test"
+	verbVet   = "vet"
+)
+
+// GolangCommand is one go subcommand and its arguments, run when its container is used.
+type GolangCommand struct {
+	// The Go module the command runs in.
+	M *Golang
+
+	// The go subcommand, such as "build" or "test".
+	Verb string
+
+	// Arguments after the subcommand.
+	Args []string
+}
+
+// NewGolangCommand returns a GolangCommand for verb; nothing runs until its container is used.
+func NewGolangCommand(g *Golang, verb string) *GolangCommand {
+	return &GolangCommand{M: g, Verb: verb}
+}
+
+// WithExec appends flags and arguments to the go subcommand.
+func (m *GolangCommand) WithExec(args []string) *GolangCommand {
+	return &GolangCommand{
+		M:    m.M,
+		Verb: m.Verb,
+		Args: append(slices.Clone(m.Args), args...),
+	}
+}
+
+// Container returns the container that runs the go subcommand, with
+// verb-specific environment variables set.
+func (m *GolangCommand) Container() *dagger.Container {
+	// Resolve the workdir relative to /mnt only at the moment of execution.
+	target := workDir(m.M.WorkDir)
+	ctr := m.M.Ctr.WithWorkdir(target)
+	args := m.Args
+
+	switch m.Verb {
+	case verbBuild:
+		ctr = ctr.
+			WithEnvVariable("CGO_ENABLED", "0").
+			WithEnvVariable("GOFLAGS", "-ldflags=-s -w")
+	case verbTest:
+		ctr = ctr.
+			WithEnvVariable("CGO_ENABLED", "1").
+			WithEnvVariable("GOFLAGS", "-race -covermode=atomic -v")
+	case verbVet, verbFmt:
+		ctr = ctr.WithEnvVariable("GOFLAGS", "-v")
+	case verbList:
+		ctr = ctr.WithEnvVariable("GOFLAGS", "-json")
+	case verbMod:
+		ctr = ctr.
+			WithEnvVariable("GOPROXY", "https://proxy.golang.org,direct").
+			WithEnvVariable("GOSUMDB", "sum.golang.org")
+	}
+
+	// With no arguments, test, vet, fmt and list cover every package.
+	if len(args) == 0 {
+		switch m.Verb {
+		case verbTest, verbVet, verbFmt, verbList:
+			args = []string{"./..."}
+		}
+	}
+
+	opts := dagger.ContainerWithExecOpts{
+		UseEntrypoint: true,
+	}
+
+	// Dagger 1.0 lets every exec reach Dagger by default, so verbs that run code
+	// (generate, test, tool) need no privileged nesting.
+	return ctr.WithExec(append([]string{m.Verb}, args...), opts)
+}
+
+// Directory returns the source mount after the command has run.
+func (m *GolangCommand) Directory() *dagger.Directory {
+	return m.Container().Directory(mount)
+}
+
+// Terminal opens an interactive shell in the container the command ran in.
+func (m *GolangCommand) Terminal() *dagger.Container {
+	return m.Container().WithShell([]string{"/bin/sh"})
+}
+
+// Stdout runs the go subcommand and returns its standard output.
+func (m *GolangCommand) Stdout(ctx context.Context) (string, error) {
+	return m.Container().Stdout(ctx)
+}
+
+// Sync runs the go subcommand and returns the resulting container.
+func (m *GolangCommand) Sync(ctx context.Context) (*dagger.Container, error) {
+	return m.Container().Sync(ctx)
+}
