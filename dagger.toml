@@ -361,6 +361,18 @@ is-module = true
 name = "importvet-transform"
 clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
 
+[modules.buf]
+source = "toolchains/bufbuild/buf/cmd/buf"
+
+[sdks.go.scopes."toolchains/bufbuild/buf/cmd/buf"]
+is-module = true
+name = "buf"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.cbomkit-theia]
 source = "toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"
 
