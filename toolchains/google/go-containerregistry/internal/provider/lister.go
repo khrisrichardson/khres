@@ -1,0 +1,17 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package provider fetches upstream versions straight from the remote.
+package provider
+
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
+)
+
+// Lister lists the tags of an OCI image and resolves a tag to its digest.
+type Lister interface {
+	List(ctx context.Context, cfg *v1alpha1.OciRepository) ([]*OciMetadata, error)
+	Digest(ctx context.Context, cfg *v1alpha1.OciRepository, tag string) (string, error)
+}

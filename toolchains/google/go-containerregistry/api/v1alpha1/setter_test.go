@@ -1,0 +1,77 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package v1alpha1
+
+import "testing"
+
+const testDigest = "sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7"
+
+// TestPinnedRefReadsWhatTheTransformerWrites checks PinnedRef against every setter the
+// transformer writes for one tag: the bare one, with its ValueFn's tag@digest, and one per
+// suffix of internal/provider's OciMetadata.GetMetadata, with that suffix's value. A suffix
+// must split off whole, and the reference by digest must be the image at its tag and digest,
+// or at its digest alone, whenever the value carries the digest.
+func TestPinnedRefReadsWhatTheTransformerWrites(t *testing.T) {
+	const (
+		image = "docker.io/library/alpine"
+		tag   = "3.23.8"
+	)
+	byTag, byDigest := image+":"+tag+"@"+testDigest, image+"@"+testDigest
+	for _, tt := range []struct{ suffix, value, ref string }{
+		{"", tag + "@" + testDigest, byTag},
+		{":tag", tag, ""},
+		{"@digest", testDigest, byDigest},
+		{":tag@digest", tag + "@" + testDigest, byTag},
+		{"?name", image, ""},
+		{"?name:tag", image + ":" + tag, ""},
+		{"?name@digest", byDigest, byDigest},
+		{"?name:tag@digest", byTag, byTag},
+	} {
+		setter := image + tt.suffix
+		gotImage, gotSuffix := SplitSetter(setter)
+		if gotImage != image || gotSuffix != tt.suffix {
+			t.Errorf("SplitSetter(%q) = %q, %q; want %q, %q",
+				setter, gotImage, gotSuffix, image, tt.suffix)
+		}
+		if _, ref := PinnedRef(setter, tt.value); ref != tt.ref {
+			t.Errorf("PinnedRef(%q, %q) ref = %q, want %q", setter, tt.value, ref, tt.ref)
+		}
+	}
+}
+
+// TestSplitSetterKeepsTheImageWhole checks the setters the grammar must not cut inside the
+// image: a registry with a port, and the ?semver/<part> suffixes the transformer writes for a
+// SemVer tag.
+func TestSplitSetterKeepsTheImageWhole(t *testing.T) {
+	const local = "localhost:5000/alpine"
+	for setter, want := range map[string][2]string{
+		local:                                 {local, ""},
+		local + "?name:tag":                   {local, "?name:tag"},
+		"docker.io/alpine?semver/major.minor": {"docker.io/alpine", "?semver/major.minor"},
+		"registry.k8s.io/pause:tag":           {"registry.k8s.io/pause", ":tag"},
+	} {
+		image, suffix := SplitSetter(setter)
+		if image != want[0] || suffix != want[1] {
+			t.Errorf("SplitSetter(%q) = %q, %q; want %q, %q",
+				setter, image, suffix, want[0], want[1])
+		}
+	}
+}
+
+// TestPinnedRefWithoutDigest checks that a setter pinned to no digest yields no reference:
+// the bare tag the transformer writes before it knows the digest, a SemVer part, and a
+// @digest setter whose value is not one.
+func TestPinnedRefWithoutDigest(t *testing.T) {
+	const wolfi = "cgr.dev/chainguard/wolfi-base"
+	for setter, value := range map[string]string{
+		wolfi:                     tagLatest,
+		wolfi + "?semver/major":   "3",
+		wolfi + "@digest":         tagLatest,
+		"registry.k8s.io/pause:x": "1.0",
+	} {
+		if _, ref := PinnedRef(setter, value); ref != "" {
+			t.Errorf("PinnedRef(%q, %q) ref = %q, want none", setter, value, ref)
+		}
+	}
+}
