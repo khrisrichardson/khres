@@ -1,0 +1,6 @@
+# Reachable vulnerabilities in the prebuilt binaries this workspace pins, the Go
+# binaries of Wolfi packages and GitHub release assets, named as their files are,
+# that no tagged release fixes yet. vuln-validate/binaries fails on any other
+# finding, on an entry a tagged release now fixes, and on an entry no binary
+# reaches any more.
+accepted: []

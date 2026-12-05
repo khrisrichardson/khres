@@ -1,0 +1,50 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package vulnjson
+
+import (
+	"strings"
+	"testing"
+)
+
+// Findings reads each finding of a stream and skips every other message.
+func TestFindings(t *testing.T) {
+	stream := `{"config":{"protocol_version":"v1.0.0"}}
+{"osv":{"id":"GO-1"}}
+{"finding":{"osv":"GO-1","fixed_version":"v0.38.0",` +
+		`"trace":[{"module":"golang.org/x/net","function":"Get"},{"module":"example.com/m"}]}}
+{"finding":{"osv":"GO-2","trace":[{"module":"example.com/a"}]}}
+`
+	got, err := Findings(strings.NewReader(stream))
+	if err != nil || len(got) != 2 {
+		t.Fatalf("Findings = %+v, %v; want two findings", got, err)
+	}
+	if f := got[0]; f.OSV != "GO-1" || f.FixedVersion != "v0.38.0" || len(f.Trace) != 2 ||
+		f.Trace[0].Module != "golang.org/x/net" || !f.Reached() {
+		t.Errorf("first finding = %+v", f)
+	}
+	if f := got[1]; f.OSV != "GO-2" || f.Reached() || f.Tagged() {
+		t.Errorf("second finding = %+v: want one that is neither reached nor fixed", f)
+	}
+	if _, err := Findings(strings.NewReader("{not json")); err == nil {
+		t.Error("Findings read a stream that is not JSON")
+	}
+}
+
+// A fix is tagged when its version is a release, not a pseudo-version.
+func TestTagged(t *testing.T) {
+	for version, want := range map[string]bool{
+		"v1.2.3":                               true,
+		"v2.0.0+incompatible":                  true,
+		"":                                     false,
+		"v0.0.0-20240101120000-abcdefabcdef":   false,
+		"v1.2.4-0.20240101120000-abcdefabcdef": false,
+		"v2.0.0-20240101120000-abcdefabcdef+incompatible": false,
+	} {
+		f := Finding{FixedVersion: version}
+		if got := f.Tagged(); got != want {
+			t.Errorf("Tagged(%q) = %v, want %v", version, got, want)
+		}
+	}
+}

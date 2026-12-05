@@ -1,0 +1,14 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/golang/vuln
+  pkg: cmd/govulncheck
+framework:
+  flag:
+    args:
+    - ./...
+    goRuntime: true
+install:
+  wolfi:
+    apk: govulncheck
+    binPath: /usr/bin/govulncheck
