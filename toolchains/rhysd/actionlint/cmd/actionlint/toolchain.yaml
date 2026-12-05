@@ -1,0 +1,11 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/rhysd/actionlint
+  pkg: cmd/actionlint
+framework:
+  flag: {}
+install:
+  wolfi:
+    apk: actionlint
+    binPath: /usr/bin/actionlint
