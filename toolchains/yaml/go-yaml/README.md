@@ -7,8 +7,8 @@ writes it in the scalar's style and tag, so the rest of the file, layout and
 comments included, stays as written: a pin update changes only the pinned value.
 The [setters library](../../kptdev/krm-functions-catalog) writes setters with
 it, the [KRM library](../../kubernetes-sigs/kustomize) writes back what a KRM
-function changed with it, and the talos transform writes a Kubernetes constraint
-with it. It imports nothing of Dagger.
+function changed with it, and the [talos transform](../../siderolabs/talos)
+writes a Kubernetes constraint with it. It imports nothing of Dagger.
 
 <!-- BEGIN library -->
 
