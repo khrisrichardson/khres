@@ -22,3 +22,15 @@ accepted:
     In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed
     version: a malformed archive makes it panic. The images syft catalogs here are built
     on Wolfi and hold no .deb archives.
+- binary: talosctl-linux-amd64
+  id: GO-2026-5932
+  reason: |-
+    In golang.org/x/crypto/openpgp, deprecated as unsafe by design, and fixed only in an
+    untagged x/crypto commit that no release carries yet. talosctl built here with the
+    workspace's Go from the same release reaches it too.
+- binary: talosctl-linux-arm64
+  id: GO-2026-5932
+  reason: |-
+    In golang.org/x/crypto/openpgp, deprecated as unsafe by design, and fixed only in an
+    untagged x/crypto commit that no release carries yet. talosctl built here with the
+    workspace's Go from the same release reaches it too.
