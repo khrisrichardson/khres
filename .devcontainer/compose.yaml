@@ -1,0 +1,29 @@
+# The dev container, for Codespaces or an editor's Dev Containers support: the
+# workspace on Wolfi, the base every toolchain runs on, with the Dagger CLI
+# install.sh installs. Its engine runs as a service beside it, the release
+# dagger.toml targets, by digest, bounded to as many containers at once as the
+# host has CPUs, as decision 3 records. The CLI reaches the engine through the
+# host's Docker socket, so no Docker runs inside the dev container.
+services:
+  dev:
+    image: cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd # kpt-set: ${cgr.dev/chainguard/wolfi-base?name:tag@digest}
+    command: [sleep, infinity]
+    depends_on: [engine]
+    environment:
+      # The engine service, by its container's name.
+      DAGGER_ENGINE: container://khres-devcontainer-dagger-engine
+      # The Dagger CLI sends Dagger no usage telemetry.
+      DO_NOT_TRACK: "1"
+    volumes:
+    - ..:/workspaces/khres
+    - /var/run/docker.sock:/var/run/docker.sock
+  engine:
+    image: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    container_name: khres-devcontainer-dagger-engine
+    command: [--oci-max-parallelism, num-cpu]
+    privileged: true
+    volumes:
+    - engine:/var/lib/dagger
+volumes:
+  # The engine's cache, kept across rebuilds of the dev container.
+  engine:

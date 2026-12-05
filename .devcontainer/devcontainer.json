@@ -1,0 +1,7 @@
+{
+  "name": "khres",
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/khres",
+  "postCreateCommand": "sh .devcontainer/install.sh"
+}
