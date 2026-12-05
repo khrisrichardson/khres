@@ -65,6 +65,14 @@ is-module = true
 name = "npm"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.cargo]
+source = "toolchains/rust-lang/cargo/cmd/cargo"
+
+[sdks.go.scopes."toolchains/rust-lang/cargo/cmd/cargo"]
+is-module = true
+name = "cargo"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
