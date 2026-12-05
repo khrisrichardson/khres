@@ -1,0 +1,209 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package transform
+
+import (
+	"fmt"
+	"regexp"
+
+	"k8s.io/klog/v2"
+	"sigs.k8s.io/kustomize/kyaml/fn/framework"
+	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version/policy"
+)
+
+// verbosityDebug is the klog verbosity used for debug-level messages.
+const verbosityDebug = 4
+
+// BaseEngine resolves a version from candidates and writes it into matching KRM resources.
+// T is the protocol carrier (e.g., *plumbing.Reference for Git).
+type BaseEngine[T any] struct {
+	// Name identifies the engine and is the setter name; usually the source URL.
+	Name string
+
+	// Setters are the setter names it writes, its Name's when empty. An explicit
+	// Transformer's engine writes only the resource's own name: a setter names the
+	// Transformer whose configuration it wants, and one that names a source wants the
+	// source's defaults, not the policy of whichever Transformer reads that source.
+	Setters []string
+
+	// Index is the lookup index of the ResourceList.
+	Index *krm.Index
+
+	// Selectors define which resources this engine updates.
+	Selectors []krm.TargetSelector
+
+	// Paths are YAML field paths set directly to the resolved version.
+	Paths []string
+
+	// NameFn extracts a string from the protocol type T for semver comparison.
+	NameFn func(T) string
+
+	// ValueFn, if non-nil, produces the primary setter value from the winner's Data;
+	// otherwise the winner's Value is used. It is for values that differ from the
+	// semver-comparable name, such as "tag@digest" for OCI.
+	ValueFn func(T) string
+
+	// SelectionPolicy picks the winning version from the candidates.
+	SelectionPolicy policy.Selector[T]
+
+	// MutableTags lets a pinned tag's digest or commit change while the tag stays,
+	// for a tag its publisher moves on purpose, such as an image published only as
+	// latest. Without it, a moved tag fails the run: see movedTag.
+	MutableTags bool
+
+	// TagSuffixes and ContentSuffixes are the setter suffixes, after Name, whose
+	// values name a version's tag and what that tag names, a digest or a commit,
+	// as the transformer's API declares them. movedTag compares the two to find a
+	// tag its publisher moved; the bare setter, which holds tag@content when the
+	// engine writes both, is compared without them.
+	TagSuffixes, ContentSuffixes []string
+
+	// Status holds the candidates and the resolved and latest versions.
+	Status *version.Status[T]
+
+	// results are the framework results reported for the ResourceList.
+	results []*framework.Result
+}
+
+// Process resolves the version if not already resolved and applies it to the targets selected
+// from items.
+func (e *BaseEngine[T]) Process(items []*yaml.RNode, re *regexp.Regexp) error {
+	targets := e.Index.SelectTargets(e.Selectors, items)
+	if len(targets) == 0 {
+		return nil
+	}
+
+	// A setter left unwritten would read as current, so a target with no version
+	// to write fails the run.
+	if err := e.Resolve(re); err != nil {
+		return err
+	}
+
+	winner := e.Status.Resolved
+
+	klog.V(2).InfoS("resolution result",
+		"engine", e.Name,
+		"winner", winner.Value,
+		"candidates_count", len(e.Status.Candidates))
+
+	changed, err := e.ApplySetters(targets, items)
+	if err != nil {
+		return fmt.Errorf("%s: failed to apply setters: %w", e.Name, err)
+	}
+
+	if err := e.ApplyPathOverrides(targets); err != nil {
+		return fmt.Errorf("%s: failed to apply path overrides: %w", e.Name, err)
+	}
+
+	for _, node := range changed {
+		e.reportChange(node, winner.Value)
+	}
+
+	if len(changed) > 0 {
+		klog.V(2).InfoS("transformation successful", "engine", e.Name, "version", winner.Value)
+	}
+
+	return nil
+}
+
+// Resolve runs the selection policy on the candidates and stores the winner and latest in
+// Status, unless a caller such as a pinned GitEngine has already resolved it. Unlike Process,
+// it needs no target nodes and changes no YAML. It fails when no version can be chosen: with
+// no policy, no candidates, or none the policy selects, since the caller has a pin to write.
+func (e *BaseEngine[T]) Resolve(re *regexp.Regexp) error {
+	if e.Status != nil && e.Status.Resolved != nil {
+		return nil
+	}
+	if e.SelectionPolicy == nil {
+		return fmt.Errorf("%s: no selection policy", e.Name)
+	}
+	if e.Status == nil || len(e.Status.Candidates) == 0 {
+		return fmt.Errorf("%s: no candidate versions", e.Name)
+	}
+	winner, latest, err := e.SelectionPolicy.Apply(e.Status.Candidates, re)
+	if err != nil {
+		return fmt.Errorf("%s: %w", e.Name, err)
+	}
+	if winner == nil {
+		return fmt.Errorf("%s: no version of %d candidates is selectable",
+			e.Name, len(e.Status.Candidates))
+	}
+	klog.V(2).InfoS("resolution result", "engine", e.Name, "winner", winner.Value)
+	e.Status.Resolved = winner
+	e.Status.Latest = latest
+	return nil
+}
+
+// RecordResult adds a result with the given message and severity, attributed to node or, when
+// nil, to the engine.
+func (e *BaseEngine[T]) RecordResult(msg string, severity framework.Severity, node *yaml.RNode) {
+	res := &framework.Result{
+		Message:  msg,
+		Severity: severity,
+	}
+
+	if node != nil {
+		meta, _ := node.GetMeta()
+		res.ResourceRef = &yaml.ResourceIdentifier{
+			APIVersion: meta.APIVersion, Kind: meta.Kind,
+			Name: meta.Name, Namespace: meta.Namespace,
+		}
+		res.File = &framework.File{Path: krm.Path(node)}
+	} else {
+		klog.V(verbosityDebug).InfoS("recording global result", "engine", e.Name, "msg", msg)
+
+		// Without a node, the engine name identifies the result.
+		res.ResourceRef = &yaml.ResourceIdentifier{
+			Name: e.Name,
+		}
+	}
+	e.results = append(e.results, res)
+}
+
+// setterNames returns the setter names e writes.
+func (e *BaseEngine[T]) setterNames() []string {
+	if len(e.Setters) == 0 {
+		return []string{e.Name}
+	}
+	return e.Setters
+}
+
+// Results returns the results recorded so far.
+func (e *BaseEngine[T]) Results() []*framework.Result {
+	return e.results
+}
+
+// reportChange records that node was updated to winner, as a warning if a newer version exists.
+func (e *BaseEngine[T]) reportChange(node *yaml.RNode, winner string) {
+	path := krm.Path(node)
+	meta, _ := node.GetMeta()
+
+	msg := fmt.Sprintf("[%s] updated to %s", e.Name, winner)
+	severity := framework.Info
+
+	if e.Status.Latest != nil && e.Status.Latest.SemVer != nil && e.Status.Resolved.SemVer != nil {
+		if e.Status.Latest.SemVer.GreaterThan(e.Status.Resolved.SemVer) {
+			msg = fmt.Sprintf("%s (latest available: %s)", msg, e.Status.Latest.Value)
+			severity = framework.Warning
+		}
+	}
+
+	e.results = append(e.results, &framework.Result{
+		Message:  msg,
+		Severity: severity,
+		File: &framework.File{
+			Path: path,
+		},
+		ResourceRef: &yaml.ResourceIdentifier{
+			APIVersion: meta.APIVersion,
+			Kind:       meta.Kind,
+			Name:       meta.Name,
+			Namespace:  meta.Namespace,
+		},
+	})
+}

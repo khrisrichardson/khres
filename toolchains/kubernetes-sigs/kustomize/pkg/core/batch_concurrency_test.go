@@ -1,0 +1,59 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package core
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// slowCollector waits for a context cancellation or a timer.
+type slowCollector struct {
+	duration time.Duration
+	canceled bool
+}
+
+func (*slowCollector) Default() error { return nil }
+func (s *slowCollector) CollectData(ctx context.Context) error {
+	select {
+	case <-time.After(s.duration):
+		return nil
+	case <-ctx.Done():
+		s.canceled = true
+		return ctx.Err()
+	}
+}
+
+func TestFetchAll_ContextTimeout(t *testing.T) {
+	// Create a context that times out faster than the collector finishes
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	defer cancel()
+
+	slow := &slowCollector{duration: 100 * time.Millisecond}
+	err := FetchAll(ctx, []DataCollector{slow})
+
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.True(t, slow.canceled, "slow collector should have been canceled by timeout")
+}
+
+func TestFetchAll_FailFast(t *testing.T) {
+	ctx := context.Background()
+
+	failing := &stubDataCollector{collectErr: errors.New("immediate failure")}
+	slow := &slowCollector{duration: 1 * time.Second}
+
+	start := time.Now()
+	err := FetchAll(ctx, []DataCollector{failing, slow})
+
+	// The call should return almost immediately because the first one failed
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "immediate failure")
+	assert.Less(t, time.Since(start), 100*time.Millisecond, "FetchAll should fail fast")
+	assert.True(t, slow.canceled, "slow collector should have been canceled when peer failed")
+}

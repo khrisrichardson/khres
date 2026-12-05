@@ -1,0 +1,85 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package transform
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+)
+
+// pinnedScalars returns the scalars of node that carry a setter comment, by node,
+// with the template and the value each holds.
+func pinnedScalars(node *yaml.RNode) map[*yaml.Node][2]string {
+	found := map[*yaml.Node][2]string{}
+	setters.Walk(node.YNode(), func(n *yaml.Node) {
+		if n.Kind != yaml.ScalarNode {
+			return
+		}
+		if template, ok := setters.Template(n.LineComment); ok {
+			found[n] = [2]string{template, n.Value}
+		}
+	})
+	return found
+}
+
+// pinOf returns the tag and the content, a digest or a commit, that the setters
+// of the source name hold in values, each "" when no setter names it. A setter
+// named name alone holds the tag, or tag@digest when the engine writes both.
+func (e *BaseEngine[T]) pinOf(name string, values map[string]string) (tag, content string) {
+	for setter, v := range values {
+		suffix, ok := strings.CutPrefix(setter, name)
+		switch {
+		case !ok:
+		case suffix == "":
+			if t, d, both := strings.Cut(v, "@"); both {
+				tag, content = t, d
+			} else {
+				tag = v
+			}
+		case slices.Contains(e.TagSuffixes, suffix):
+			tag = v
+		case slices.Contains(e.ContentSuffixes, suffix):
+			content = v
+		}
+	}
+	return tag, content
+}
+
+// movedTag returns an error when a scalar's setters keep their tag and change
+// what it names: a tag its publisher moved to another digest or commit since it
+// was pinned. Such a tag no longer names what was reviewed, so the engine fails
+// rather than write it, unless its Transformer says its tags move on purpose.
+func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
+	if e.MutableTags {
+		return nil
+	}
+	for n, was := range before {
+		if n.Value == was[1] {
+			continue
+		}
+		old, ok := setters.Values(was[0], was[1])
+		if !ok {
+			continue
+		}
+		now, ok := setters.Values(was[0], n.Value)
+		if !ok {
+			continue
+		}
+		for _, name := range e.setterNames() {
+			oldTag, oldContent := e.pinOf(name, old)
+			newTag, newContent := e.pinOf(name, now)
+			if oldTag != "" && oldContent != "" && oldTag == newTag && oldContent != newContent {
+				return fmt.Errorf("%s: tag %s moved from %s to %s; review the change "+
+					"and pin it by hand, or set mutableTags on a Transformer whose tags move on purpose",
+					name, oldTag, oldContent, newContent)
+			}
+		}
+	}
+	return nil
+}
