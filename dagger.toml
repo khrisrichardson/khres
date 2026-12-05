@@ -163,6 +163,18 @@ is-module = true
 name = "dagger-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.omnictl]
+source = "toolchains/siderolabs/omni/cmd/omnictl"
+
+[sdks.go.scopes."toolchains/siderolabs/omni/cmd/omnictl"]
+is-module = true
+name = "omnictl"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.conform]
 source = "toolchains/siderolabs/conform/cmd/conform"
 
@@ -209,6 +221,14 @@ source = "toolchains/prettier/prettier/cmd/prettier"
 is-module = true
 name = "prettier"
 clients = ["./toolchains/npm/cli/cmd/npm"]
+
+[modules.omni-validate]
+source = "toolchains/siderolabs/omni/cmd/validate"
+
+[sdks.go.scopes."toolchains/siderolabs/omni/cmd/validate"]
+is-module = true
+name = "omni-validate"
+clients = ["./toolchains/siderolabs/omni/cmd/omnictl"]
 
 [modules.actionlint]
 source = "toolchains/rhysd/actionlint/cmd/actionlint"
