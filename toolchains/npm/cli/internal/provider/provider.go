@@ -1,0 +1,56 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package provider reads npm package versions from the registry.
+package provider
+
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/toolchains/npm/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/npm/cli/pkg/registry"
+)
+
+// Metadata is one available version of an npm package.
+type Metadata struct {
+	Name    string
+	Version string
+	// Latest reports whether the package's latest dist-tag names this version.
+	Latest bool
+}
+
+// GetMetadata returns the setter values keyed by suffix; each key starts with its
+// separator, and the caller prefixes it with the engine name.
+func (m *Metadata) GetMetadata() map[string]string {
+	return map[string]string{
+		v1alpha1.SuffixName: m.Name,
+	}
+}
+
+// Lister lists the versions of an npm package.
+type Lister interface {
+	List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadata, error)
+}
+
+// Registry lists versions from an npm registry over its HTTP API.
+type Registry struct {
+	registry.Registry
+}
+
+// List returns every version of package p the registry has not deprecated, marking the
+// one its latest dist-tag names.
+func (r *Registry) List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadata, error) {
+	doc, err := r.Document(ctx, p.Name)
+	if err != nil {
+		return nil, err
+	}
+	latest := doc.DistTags["latest"]
+	out := make([]*Metadata, 0, len(doc.Versions))
+	for v, info := range doc.Versions {
+		if info.Deprecated != "" {
+			continue
+		}
+		out = append(out, &Metadata{Name: p.Name, Version: v, Latest: v == latest})
+	}
+	return out, nil
+}

@@ -1,0 +1,97 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package provider
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/toolchains/npm/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/npm/cli/pkg/registry"
+)
+
+// serve serves documents by request path, recording the headers it saw.
+func serve(t *testing.T, docs map[string]string) (*httptest.Server, *http.Header) {
+	t.Helper()
+	var seen http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		seen = r.Header.Clone()
+		doc, ok := docs[r.URL.EscapedPath()]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(doc))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &seen
+}
+
+func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
+	srv, seen := serve(t, map[string]string{"/markdownlint-cli2": `{
+		"dist-tags": {"latest": "0.24.2", "next": "0.25.0-beta.1"},
+		"versions": {
+			"0.24.1": {},
+			"0.24.2": {},
+			"0.25.0-beta.1": {},
+			"0.20.0": {"deprecated": "use a newer version"}
+		}}`})
+	r := &Registry{registry.Registry{URL: srv.URL, Token: "secret"}}
+
+	got, err := r.List(context.Background(), &v1alpha1.NpmPackage{Name: "markdownlint-cli2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	versions := make([]string, 0, len(got))
+	var latest string
+	for _, m := range got {
+		versions = append(versions, m.Version)
+		if m.Latest {
+			latest = m.Version
+		}
+	}
+	slices.Sort(versions)
+	if want := []string{"0.24.1", "0.24.2", "0.25.0-beta.1"}; !slices.Equal(versions, want) {
+		t.Errorf("versions = %v, want %v, without the deprecated one", versions, want)
+	}
+	if latest != "0.24.2" {
+		t.Errorf("latest = %q, want 0.24.2", latest)
+	}
+	if got, want := seen.Get("Accept"), "application/vnd.npm.install-v1+json"; got != want {
+		t.Errorf("Accept = %q, want %q", got, want)
+	}
+	if got := seen.Get("Authorization"); got != "Bearer secret" {
+		t.Errorf("Authorization = %q", got)
+	}
+}
+
+func TestListScopedPackage(t *testing.T) {
+	srv, _ := serve(t, map[string]string{"/@scope%2Fname": `{
+		"dist-tags": {"latest": "1.0.0"}, "versions": {"1.0.0": {}}}`})
+	got, err := (&Registry{registry.Registry{URL: srv.URL}}).List(context.Background(),
+		&v1alpha1.NpmPackage{Name: "@scope/name"})
+	if err != nil || len(got) != 1 || !got[0].Latest {
+		t.Fatalf("List = %+v, %v", got, err)
+	}
+}
+
+func TestListFailures(t *testing.T) {
+	srv, _ := serve(t, map[string]string{"/empty": `{"dist-tags": {}, "versions": {}}`})
+	for name, want := range map[string]string{
+		"missing": "no package missing",
+		"empty":   "has no versions",
+	} {
+		reg := &Registry{registry.Registry{URL: srv.URL}}
+		_, err := reg.List(context.Background(), &v1alpha1.NpmPackage{Name: name})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("List(%s) error = %v, want one saying %q", name, err, want)
+		}
+	}
+}
+
+// The registry comes from URL, then npm's own setting, then the public registry.
