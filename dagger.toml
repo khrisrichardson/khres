@@ -57,6 +57,14 @@ source = "toolchains/wolfi-dev/os/cmd/wolfi"
 is-module = true
 name = "wolfi"
 
+[modules.npm]
+source = "toolchains/npm/cli/cmd/npm"
+
+[sdks.go.scopes."toolchains/npm/cli/cmd/npm"]
+is-module = true
+name = "npm"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
