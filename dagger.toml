@@ -22,3 +22,10 @@ source = "toolchains/wolfi-dev/os/cmd/wolfi"
 [sdks.go.scopes."toolchains/wolfi-dev/os/cmd/wolfi"]
 is-module = true
 name = "wolfi"
+
+[modules.krm-functions-catalog-validate]
+source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
+
+[sdks.go.scopes."toolchains/kptdev/krm-functions-catalog/cmd/validate"]
+is-module = true
+name = "krm-functions-catalog-validate"
