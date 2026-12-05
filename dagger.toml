@@ -27,6 +27,14 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.controller-gen]
+source = "toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen"
+
+[sdks.go.scopes."toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen"]
+is-module = true
+name = "controller-gen"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
 [modules.kustomize]
 source = "toolchains/kubernetes-sigs/kustomize/cmd/kustomize"
 
