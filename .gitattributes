@@ -21,3 +21,9 @@
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true
+
+# Written by a generator but reviewed as source: the formatters and linters check
+# these files, GitHub shows them in full, and khres-written-by names the
+# generator, whose stale check fails when one drifts. dagger-generate/toolchains
+# marks the files it writes in each toolchain module's own .gitattributes.
+dagger.toml khres-written-by=dagger-generate/config

@@ -1,0 +1,87 @@
+{{template "summary" .}}
+//
+{{template "doc" .}} Bindings regenerates commands.gen.go for that {{template "version" .}}.
+package main
+
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// dagger-generate/toolchains writes this file from templates/main.go.tmpl in
+// toolchains/dagger/dagger/cmd/generate; edit the template, not this file.
+
+import (
+{{- if eq .Install "release"}}
+	"context"
+{{- end}}
+	_ "embed"
+{{- if ne .Install "wolfi"}}
+	"errors"
+{{- end}}
+{{- if eq .Install "release"}}
+	"fmt"
+	"strings"
+{{- end}}
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
+{{if ne .Install "wolfi"}}
+	"dagger.io/dagger/core"
+{{end}}
+	"dagger/{{.Name}}/internal/dagger"
+	"dagger/{{.Name}}/internal/dagger/clients/wolfi"
+{{- if eq .Install "source"}}
+	gotool "dagger/{{.Name}}/internal/dagger/clients/golang"
+{{- end}}
+)
+
+//go:embed env.yaml
+var envFile []byte
+
+const (
+{{template "consts" .}}
+	// mount is where a source directory is mounted.
+	mount = "/mnt"
+)
+
+// {{.Type}} runs {{.Bin}} in a container.
+type {{.Type}} struct {
+	// The container with {{.Bin}} as its entrypoint.
+	Ctr *dagger.Container
+}
+
+// New {{template "verb" .}} {{.Bin}} at the {{template "version" .}} pinned in env.yaml, with source
+// mounted at /mnt as the working directory when given.
+func New(
+{{- if eq .Install "release"}}
+	ctx context.Context,
+{{- end}}
+	// A directory for {{.Bin}} to work in.
+	// +optional
+	source *dagger.Directory,
+) (*{{.Type}}, error) {
+{{template "install" .}}
+{{- template "env" .}}
+	if source != nil {
+		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
+	}
+
+	return &{{.Type}}{Ctr: ctr}, nil
+}
+{{template "helpers" .}}
+
+// WithCtr returns a {{.Type}} running in ctr.
+func (*{{.Type}}) WithCtr(ctr *dagger.Container) *{{.Type}} {
+	return &{{.Type}}{Ctr: ctr}
+}
+
+// WithExec runs {{.Bin}} with args and returns the {{.Type}} left after it.
+func (m *{{.Type}}) WithExec(args []string) *{{.Type}} {
+	return &{{.Type}}{
+		Ctr: m.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}),
+	}
+}
+
+// Terminal opens an interactive shell in the container.
+func (m *{{.Type}}) Terminal() *dagger.Container {
+	return m.Ctr.WithShell([]string{"/bin/sh"})
+}

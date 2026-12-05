@@ -1,0 +1,230 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger.io/dagger/core"
+
+	"dagger/dagger-generate/internal/dagger"
+)
+
+// recordOf returns how t was written, from Toolchain's arguments.
+func recordOf(t *toolchain, pkg, name string) *record.Record {
+	r := &record.Record{CLI: record.CLI{
+		Repo: strings.TrimPrefix(t.Repo, "https://"), Pkg: pkg, Name: name, About: t.About,
+		Env: t.Env,
+	}}
+	switch t.Framework {
+	case frameworkFlag:
+		r.Framework.Flag = &record.FlagCLI{
+			Args: t.Args, GoRuntime: t.GoRuntime, SilentWhenClean: t.SilentWhenClean,
+		}
+	case frameworkKingpin:
+		r.Framework.Kingpin = &record.Subcommands{Depth: t.Depth}
+	default:
+		r.Framework.Cobra = &record.Subcommands{Depth: t.Depth}
+	}
+	switch t.Install {
+	case installSource:
+		r.Install.Source = &record.SourceInstall{Module: t.Module, Main: t.Pkg, Branch: t.Branch}
+	case installWolfi:
+		r.Install.Wolfi = &record.WolfiInstall{Apk: t.Apk, BinPath: t.BinPath}
+	case installNpm:
+		r.Install.Npm = &record.NpmInstall{Package: t.Npm}
+	default:
+		r.Install.Release = &struct{}{}
+	}
+	return r
+}
+
+// fromRecord returns the toolchain r records, all but its pinned versions,
+// which env.yaml holds and the pin transformers keep.
+func fromRecord(r *record.Record) (*toolchain, error) {
+	framework, err := r.Framework.Name()
+	if err != nil {
+		return nil, err
+	}
+	install, err := r.Install.Name()
+	if err != nil {
+		return nil, err
+	}
+	t, err := describe(r.CLI.Repo, r.CLI.Pkg, r.CLI.Name)
+	if err != nil {
+		return nil, err
+	}
+	t.About, t.Env, t.Framework, t.Install = r.CLI.About, r.CLI.Env, framework, install
+	switch {
+	case r.Framework.Flag != nil:
+		f := r.Framework.Flag
+		t.Args, t.GoRuntime, t.SilentWhenClean = f.Args, f.GoRuntime, f.SilentWhenClean
+	case r.Framework.Cobra != nil:
+		t.Depth = r.Framework.Cobra.Depth
+	default:
+		t.Depth = r.Framework.Kingpin.Depth
+	}
+	if t.Generator, err = frameworkGenerator(t.Framework, t.Depth, t.SilentWhenClean); err != nil {
+		return nil, err
+	}
+	if t.Go, t.SDK, err = sdk(); err != nil {
+		return nil, err
+	}
+	switch {
+	case r.Install.Source != nil:
+		s := r.Install.Source
+		t.Module, t.Pkg, t.Branch = s.Module, s.Main, s.Branch
+	case r.Install.Wolfi != nil:
+		w := r.Install.Wolfi
+		t.Apk, t.BinPath = w.Apk, w.BinPath
+	case r.Install.Npm != nil:
+		t.Npm, t.Bin = r.Install.Npm.Package, npmBin(r.Install.Npm.Package)
+	default:
+		t.Release = releaseOf(t)
+	}
+	return t, nil
+}
+
+// Toolchains rewrites each toolchain module from its toolchain.yaml and the current templates.
+//
+// Toolchain records how it wrote each module, in toolchain.yaml, so a change to
+// the templates reaches every module written from them, not only the next one.
+// It rewrites the files the templates own: the Go sources, .gitignore, and a
+// .gitattributes that marks each of them khres-written-by, for a reviewer. It
+// leaves alone those others own once written: env.yaml, which the pin
+// transformers keep current, go.mod and go.sum, which dependency updates move,
+// dagger-module.toml, which the SDK fills in, and an npm CLI's package.json
+// and package-lock.json, which its module's Lock writes. Its stale check fails
+// when a module has drifted from its templates.
+// +generate
+func (*DaggerGenerate) Toolchains(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	src := workspace.Sources(ws)
+	records, err := src.Glob(ctx, "**/"+record.File)
+	if err != nil {
+		return nil, fmt.Errorf("find %s files: %w", record.File, err)
+	}
+	out := src
+	for _, file := range records {
+		r, err := readRecord(ctx, src, file)
+		if err != nil {
+			return nil, err
+		}
+		t, err := fromRecord(r)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		if t.Dir != path.Dir(file) {
+			return nil, fmt.Errorf("%s records a module that belongs in %s", file, t.Dir)
+		}
+		dir, err := owned(t, r)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		out = out.WithDirectory(t.Dir, dir)
+		if t.Framework == frameworkFlag {
+			// A flag CLI has no subcommands, so none of what binds them.
+			out = out.WithoutFiles(subcommandFiles(t.Dir))
+		}
+	}
+	return out.Changes(src), nil
+}
+
+// subcommandTemplates are the files the templates write for a CLI with
+// subcommands, by the template that writes each. A flag CLI has none of them.
+var subcommandTemplates = map[string]string{
+	"command.go":  "command.go.tmpl",
+	"bindings.go": "bindings.go.tmpl",
+}
+
+// bindingsFile is what a module's bindings generator writes: one method per
+// subcommand.
+const bindingsFile = "commands.gen.go"
+
+// subcommandFiles are the files in dir that bind a CLI's subcommands: those the
+// templates write for a framework that has them, and the bindings generator's
+// output.
+func subcommandFiles(dir string) []string {
+	files := make([]string, 0, 1+len(subcommandTemplates))
+	files = append(files, path.Join(dir, bindingsFile))
+	for file := range subcommandTemplates {
+		files = append(files, path.Join(dir, file))
+	}
+	slices.Sort(files)
+	return files
+}
+
+// readRecord returns the record a toolchain.yaml at file in src holds.
+func readRecord(ctx context.Context, src *dagger.Directory, file string) (*record.Record, error) {
+	contents, err := src.File(file).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", file, err)
+	}
+	r, err := record.Parse(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+	return r, nil
+}
+
+// owned returns the files of t's module that its templates own for good, which
+// Toolchains writes again whenever they change: the Go sources, .gitignore, the
+// record r of how the module was written, and a .gitattributes naming them all.
+func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
+	templates := map[string]string{
+		".gitignore": "gitignore.tmpl",
+		"main.go":    "main.go.tmpl",
+	}
+	if t.Framework == frameworkFlag {
+		templates["main.go"] = "flag.go.tmpl"
+	} else {
+		maps.Copy(templates, subcommandTemplates)
+	}
+	dir := core.NewDirectory()
+	for out, name := range templates {
+		contents, err := render(name, t)
+		if err != nil {
+			return nil, err
+		}
+		dir = dir.WithNewFile(out, contents)
+	}
+	rec, err := record.Marshal(r)
+	if err != nil {
+		return nil, err
+	}
+	files := append(slices.Collect(maps.Keys(templates)), record.File, attributesFile)
+	return dir.
+		WithNewFile(record.File, record.Header+rec).
+		WithNewFile(attributesFile, attributes(files)), nil
+}
+
+// attributesFile is the .gitattributes Toolchains writes into a module.
+const attributesFile = ".gitattributes"
+
+// writtenBy is the attribute that names the generator that writes a file a
+// reviewer still reads as source, unlike one marked linguist-generated.
+const writtenBy = "khres-written-by=dagger-generate/toolchains"
+
+// attributes returns a module's .gitattributes, which marks files, the ones
+// Toolchains writes, as its own: so a reviewer can tell them from the module's
+// hand-written files, with git check-attr, and know an edit to one belongs in
+// its template.
+func attributes(files []string) string {
+	var b strings.Builder
+	b.WriteString("# dagger-generate/toolchains writes these files, from its templates and\n" +
+		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n")
+	for _, f := range slices.Sorted(slices.Values(files)) {
+		b.WriteString("/" + f + " " + writtenBy + "\n")
+	}
+	return b.String()
+}
