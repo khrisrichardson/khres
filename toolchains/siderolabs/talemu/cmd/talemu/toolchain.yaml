@@ -1,0 +1,14 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/siderolabs/talemu
+  pkg: cmd/talemu
+  about: the Talos machine emulator
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: ./cmd/talemu
+    branch: main

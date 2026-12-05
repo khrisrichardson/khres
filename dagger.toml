@@ -481,6 +481,18 @@ source = "toolchains/dexidp/dex/cmd/dex"
 is-module = true
 name = "dex"
 
+[modules.talemu]
+source = "toolchains/siderolabs/talemu/cmd/talemu"
+
+[sdks.go.scopes."toolchains/siderolabs/talemu/cmd/talemu"]
+is-module = true
+name = "talemu"
+clients = [
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.krm-functions-catalog-validate]
 source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 
