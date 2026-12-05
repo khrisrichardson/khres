@@ -1,0 +1,11 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/siderolabs/talos
+  pkg: cmd/talosctl
+  about: the Talos Linux CLI
+framework:
+  cobra:
+    depth: 3
+install:
+  release: {}

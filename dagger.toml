@@ -163,6 +163,17 @@ is-module = true
 name = "dagger-validate"
 clients = ["./toolchains/golang/go/cmd/golang"]
 
+[modules.talosctl]
+source = "toolchains/siderolabs/talos/cmd/talosctl"
+
+[sdks.go.scopes."toolchains/siderolabs/talos/cmd/talosctl"]
+is-module = true
+name = "talosctl"
+clients = [
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.omnictl]
 source = "toolchains/siderolabs/omni/cmd/omnictl"
 
