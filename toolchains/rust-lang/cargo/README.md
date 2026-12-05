@@ -1,0 +1,93 @@
+# rust-lang/cargo
+
+`rust-lang/cargo` is a [KRM function](cmd/transform), configured by its
+[`Transformer` API](api/v1alpha1), that keeps crate pins at the version
+`cargo install` takes.
+
+## How a run works
+
+It runs as every pin transformer does, through the KRM library: see
+[how a run works](../../kubernetes-sigs/kustomize#how-a-run-works).
+
+## Setters
+
+<details><summary>Setter forms</summary>
+
+| Setter                   | Example     |
+| :----------------------- | :---------- |
+| `${<page>}`              | `0.10.0`    |
+| `${<page>?name}`         | `taplo-cli` |
+| `${<page>?semver/minor}` | `10`        |
+
+</details>
+
+A setter names the crate by its page on crates.io, and the transformer writes
+its version:
+
+```yaml
+CRATES_IO_CRATES_TAPLO_CLI: 0.10.0 # kpt-set: ${https://crates.io/crates/taplo-cli}
+```
+
+The other `?semver/` parts are the ones the [Git transformer](../../git/git)
+documents. That is the only form it reads: a setter that names crates.io any
+other way, such as the index or a trailing slash, fails the run and names the
+file.
+
+## Transformer
+
+It reads the crate's file from the crates.io sparse index, the one cargo reads,
+and takes the highest stable version that is not yanked, as `cargo install`
+would; with no stable version, the newest pre-release. A newer version than the
+one taken is reported in the results. A `Transformer` resource changes the
+choice:
+
+```yaml
+apiVersion: cargo.rust-lang.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://crates.io/crates/taplo-cli
+spec:
+  policy:
+    semver:
+      constraints: ">= 0.10.0, < 0.11.0"
+  gitRef: https://github.com/tamasfe/taplo.git
+```
+
+Its [CRD](api/v1alpha1/cargo.rust-lang.khres.dev_transformers.yaml), which
+controller-gen writes from the Go types, gives its fields. The filter, policy
+and target fields every pin transformer shares are listed once, in
+[the KRM library](../../kubernetes-sigs/kustomize#fields-every-transformer-shares):
+
+<!-- BEGIN fields -->
+
+<details><summary>7 fields</summary>
+
+| Field             | Type            | Description                                                                                                                                                                    |
+| :---------------- | :-------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec.crate`      | object          | Crate is the crate to read versions of.                                                                                                                                        |
+| `spec.crate.name` | string          | Name is the crate name.                                                                                                                                                        |
+| `spec.crate.url`  | string          | URL is the crate's page, e.g. <https://crates.io/crates/taplo-cli>. It is also the setter name, and gives Name when Name is empty. The default is the name of the Transformer. |
+| `spec.filter`     | object          | Filter limits which versions are candidates, by regular expression or exact match. When unset, every version crates.io has not yanked is a candidate.                          |
+| `spec.gitRef`     | string          | GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved version is the highest version allowed.                                                       |
+| `spec.paths`      | list of strings | Paths lists the YAML fields to set to the selected version, in KRM path format.                                                                                                |
+| `spec.policy`     | object          | Policy chooses the winning version among the candidates. When unset, the highest stable version wins, as cargo install would choose it.                                        |
+
+</details>
+
+<!-- END fields -->
+
+A crate whose versions cannot be read fails the run, as do setters that cannot
+be written.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command | What it does |
+| :------ | :----------- |
+
+| Pin                                             | Pinned by               | Verified by                                    | Value        |
+| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `https://packages.wolfi.dev/os?name=rust-1.100` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.100.1-r1` |
+
+<!-- END running -->

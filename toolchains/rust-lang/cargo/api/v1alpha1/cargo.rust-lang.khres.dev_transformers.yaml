@@ -1,0 +1,186 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: transformers.cargo.rust-lang.khres.dev
+spec:
+  group: cargo.rust-lang.khres.dev
+  names:
+    kind: Transformer
+    listKind: TransformerList
+    plural: transformers
+    singular: transformer
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: Transformer selects the version of a crate and writes it into
+          target resources.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: Spec is the desired state of the transformer.
+            properties:
+              crate:
+                description: Crate is the crate to read versions of.
+                properties:
+                  name:
+                    description: Name is the crate name.
+                    type: string
+                  url:
+                    description: |-
+                      URL is the crate's page, e.g. https://crates.io/crates/taplo-cli. It is also the
+                      setter name, and gives Name when Name is empty. The default is the name of the
+                      Transformer.
+                    type: string
+                type: object
+              filter:
+                description: |-
+                  Filter limits which versions are candidates, by regular expression or exact match.
+                  When unset, every version crates.io has not yanked is a candidate.
+                properties:
+                  equals:
+                    description: Equals keeps the candidates whose name is exactly
+                      its value.
+                    properties:
+                      value:
+                        description: Value is the one name kept.
+                        minLength: 1
+                        type: string
+                    required:
+                    - value
+                    type: object
+                  regexp:
+                    description: RegExp keeps the candidates whose name matches its
+                      expression.
+                    properties:
+                      expr:
+                        description: |-
+                          Expr is a Go regular expression. A SemVer policy builds the version from
+                          its named groups major, minor, patch, prerelease and buildmetadata, or as
+                          its template names them.
+                        minLength: 1
+                        type: string
+                    required:
+                    - expr
+                    type: object
+                type: object
+              gitRef:
+                description: |-
+                  GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved
+                  version is the highest version allowed.
+                type: string
+              paths:
+                description: Paths lists the YAML fields to set to the selected version,
+                  in KRM path format.
+                items:
+                  type: string
+                type: array
+              policy:
+                description: |-
+                  Policy chooses the winning version among the candidates. When unset, the highest stable
+                  version wins, as cargo install would choose it.
+                properties:
+                  alphabetical:
+                    description: Alphabetical orders the candidates by name.
+                    properties:
+                      order:
+                        description: Order is ASC or DESC; the default is DESC, the
+                          highest first.
+                        enum:
+                        - ASC
+                        - DESC
+                        type: string
+                    type: object
+                  numerical:
+                    description: Numerical orders the candidates by numeric value.
+                    properties:
+                      order:
+                        description: Order is ASC or DESC; the default is DESC, the
+                          highest first.
+                        enum:
+                        - ASC
+                        - DESC
+                        type: string
+                    type: object
+                  semver:
+                    description: SemVer orders the candidates by semantic version.
+                    properties:
+                      constraints:
+                        description: Constraints is the version range, e.g. "^1.2.0";
+                          the default is "*".
+                        type: string
+                      template:
+                        description: |-
+                          Template defines how to assemble the SemVer string from regex capture groups.
+                          Example: "{{.major}}.{{.minor}}.{{.patch}}"
+                        type: string
+                    type: object
+                type: object
+              targets:
+                description: |-
+                  Targets selects the resources to update, by group/version/kind, name, namespace, labels
+                  or annotations. If empty, every resource is targeted.
+                items:
+                  description: |-
+                    TargetSelector selects resources of a ResourceList; a resource must satisfy every non-empty
+                    field.
+                  properties:
+                    annotationSelector:
+                      description: AnnotationSelector selects resources by annotations.
+                      type: string
+                    gvk:
+                      description: Gvk selects resources by Group, Version, and Kind.
+                      properties:
+                        group:
+                          description: Group is the API group; empty for the core
+                            group.
+                          type: string
+                        kind:
+                          description: Kind is the resource kind.
+                          type: string
+                        version:
+                          description: Version is the API version.
+                          type: string
+                      type: object
+                    labelSelector:
+                      description: LabelSelector selects resources by labels (standard
+                        K8s requirement syntax).
+                      type: string
+                    name:
+                      description: Name selects resources by metadata.name.
+                      type: string
+                    namespace:
+                      description: Namespace selects resources by metadata.namespace.
+                      type: string
+                    path:
+                      description: Path selects resources by their source file path
+                        (config.kubernetes.io/path).
+                      type: string
+                  type: object
+                type: array
+            type: object
+        required:
+        - metadata
+        type: object
+    served: true
+    storage: true
