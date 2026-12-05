@@ -1,0 +1,14 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/cbomkit/cbomkit-theia
+  pkg: .
+  name: cbomkit-theia
+  about: which finds the certificates, keys and cryptographic configuration in a container image or directory and adds them to a CBOM
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: .
