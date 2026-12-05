@@ -18,6 +18,11 @@
 # CustomResourceDefinitions, which controller-gen writes from their Go types.
 **/api/*/*_transformers.yaml linguist-generated=true
 
+# An npm tool's package.json and its lock, which the tool's lock generator
+# writes for the pinned version.
+**/package.json linguist-generated=true
+**/package-lock.json linguist-generated=true
+
 # importvet-transform/rules: the import rules of the KRM functions and their
 # library, from the pin transformers kustomize finds.
 toolchains/*/*/.importvet.yaml linguist-generated=true
