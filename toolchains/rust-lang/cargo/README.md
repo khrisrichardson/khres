@@ -2,7 +2,15 @@
 
 `rust-lang/cargo` is a [KRM function](cmd/transform), configured by its
 [`Transformer` API](api/v1alpha1), that keeps crate pins at the version
-`cargo install` takes.
+`cargo install` takes, and the `cargo` module that installs them.
+
+<!-- BEGIN modules -->
+
+| Module  | Path                     | What it is                                                                                                                       |
+| :------ | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `cargo` | [`cmd/cargo`](cmd/cargo) | A Dagger module for cargo, the Rust package manager, on the pinned Wolfi image's build-base layer with the pinned Rust toolchain |
+
+<!-- END modules -->
 
 ## How a run works
 
@@ -79,12 +87,30 @@ and target fields every pin transformer shares are listed once, in
 A crate whose versions cannot be read fails the run, as do setters that cannot
 be written.
 
+## cargo
+
+`cargo` runs on the pinned Rust toolchain, `rust-1.100`, on the wolfi module's
+build-base layer, which crates whose build scripts compile C need, with a shared
+registry cache. Its `install` function runs
+`cargo install --locked --version =<version> <crate>`: the exact version, since
+cargo reads a bare version as `^version`, built with exactly the dependencies
+the `Cargo.lock` published in the crate pins, and checked against the checksum
+in the index:
+
+```bash
+dagger call cargo install --crate=taplo-cli --version=0.10.0 --bin=taplo export --path=taplo
+```
+
+The Rust pin names its minor line, `rust-1.100`, so a new line is a deliberate
+change.
+
 ## Running it
 
 <!-- BEGIN running -->
 
-| Command | What it does |
-| :------ | :----------- |
+| Command                                 | What it does                   |
+| :-------------------------------------- | :----------------------------- |
+| [`dagger call cargo --help`](cmd/cargo) | lists the functions of `cargo` |
 
 | Pin                                             | Pinned by               | Verified by                                    | Value        |
 | :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
