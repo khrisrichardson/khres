@@ -3,6 +3,15 @@
 # when a committed copy no longer matches its sources. Whatever skips generated
 # files reads this list.
 
+# go-sdk/generate: the Dagger SDK of every module, and its manifest, which the
+# SDK writes in its own layout, with the include list it reads from the
+# module's imports.
+**/dagger-module.toml linguist-generated=true
+**/dagger.gen.go linguist-generated=true
+**/dagger.dispatch.gen.go linguist-generated=true
+**/.dagger-generated.json linguist-generated=true
+**/internal/dagger/** linguist-generated=true
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true

@@ -11,6 +11,7 @@ marked at its top with the one that replaced it.
 - [1. The build is Dagger modules](0001-the-build-is-dagger-modules.md)
 - [2. Pins are setters, bound by name](0002-pins-are-setters-bound-by-name.md)
 - [3. Concurrency is bounded once, at the engine](0003-concurrency-is-bounded-once-at-the-engine.md)
+- [4. Every input is content-addressed and committed](0004-every-input-is-content-addressed.md)
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
 
 <!-- END decisions -->

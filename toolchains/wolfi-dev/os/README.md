@@ -1,0 +1,69 @@
+# wolfi-dev/os
+
+<!-- BEGIN modules -->
+
+| Module  | Path                     | What it is                                            |
+| :------ | :----------------------- | :---------------------------------------------------- |
+| `wolfi` | [`cmd/wolfi`](cmd/wolfi) | A Dagger module providing the pinned Wolfi base image |
+
+<!-- END modules -->
+
+Its image is `cgr.dev/chainguard/wolfi-base`, with optional pinned packages,
+installed through an apk cache every install shares. The cache is mounted only
+while apk runs, so a container the module returns holds no lock on it, and a
+service started from one does not wait on an exec that holds it.
+
+Its `buildBase` adds `build-base`, Wolfi's C toolchain, as a layer of its own,
+and the given packages on top. Whatever compiles C, such as cgo for the race
+detector or a crate's build script, builds on that one layer, so the C toolchain
+is installed once, and `build-base` brings the glibc headers that match the base
+image's glibc. One distribution means one set of packages to pin, scan and
+trust.
+
+A module names each Wolfi package it installs once, in a setter of its
+`env.yaml`, `${https://packages.wolfi.dev/os?name=git}`, and
+[`pkg/wolfios`](pkg/wolfios) reads them as the `name=version` list `apk add`
+takes, sorted, so the install and its cache key are the same however the file
+orders them.
+
+Its `apk` installs a package in the pinned image and reports what Wolfi ships:
+the version, empty when Wolfi has no such package, and the files:
+
+```bash
+dagger call wolfi apk --name=cosign-3 version
+```
+
+Wolfi is rolling, and Chainguard publishes `wolfi-base` only as `latest`. So the
+pin in [`cmd/wolfi/env.yaml`](cmd/wolfi/env.yaml) is that tag's digest, and the
+Transformer in [`krm/transformers`](krm/transformers) says to follow `latest`
+rather than order versions:
+
+```yaml
+CGR_DEV_CHAINGUARD_WOLFI_BASE: latest@sha256:… # kpt-set: ${cgr.dev/chainguard/wolfi-base}
+```
+
+A moved digest names no release, so `wolfi base-changes` lists, from `FROM`, the
+`env.yaml` the pin was moved from, each package the move added, removed or
+changed the version of:
+
+```bash
+dagger call wolfi base-changes --from="$FROM"
+```
+
+Grype finds no vulnerability with a fix in `wolfi-base`, where Alpine's newest
+image has some. Wolfi is glibc-based, so Go's race detector, which needs cgo,
+works on it, and Node.js runs in its first support tier.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                 | What it does                   |
+| :-------------------------------------- | :----------------------------- |
+| [`dagger call wolfi --help`](cmd/wolfi) | lists the functions of `wolfi` |
+
+| Pin                                             | Pinned by               | Verified by                                    | Value   |
+| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :------ |
+| `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1-r11` |
+
+<!-- END running -->
