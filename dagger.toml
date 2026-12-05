@@ -212,12 +212,34 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.grype]
+source = "toolchains/anchore/grype/cmd/grype"
+
+[sdks.go.scopes."toolchains/anchore/grype/cmd/grype"]
+is-module = true
+name = "grype"
+clients = [
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.wolfi]
 source = "toolchains/wolfi-dev/os/cmd/wolfi"
 
 [sdks.go.scopes."toolchains/wolfi-dev/os/cmd/wolfi"]
 is-module = true
 name = "wolfi"
+
+[modules.grype-validate]
+source = "toolchains/anchore/grype/cmd/validate"
+
+[sdks.go.scopes."toolchains/anchore/grype/cmd/validate"]
+is-module = true
+name = "grype-validate"
+clients = [
+  "./toolchains/anchore/grype/cmd/grype",
+  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
+]
 
 [modules.cosign-validate]
 source = "toolchains/sigstore/cosign/cmd/validate"
