@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "ca6c790044ebdc434569bc6d403651c027bfb1ccb24489bbdccd352a25b83c23",
+    "syft.gen.go": "ed78f570201ed31e12230591bccf89b41dedcfcef94ec2a0faf4830252c06789"
+  }
+}

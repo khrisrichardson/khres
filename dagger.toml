@@ -27,6 +27,22 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.kustomize]
+source = "toolchains/kubernetes-sigs/kustomize/cmd/kustomize"
+
+[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+is-module = true
+name = "kustomize"
+clients = [
+  "./toolchains/anchore/syft/cmd/syft",
+  "./toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia",
+  "./toolchains/golang/go/cmd/golang",
+  "./toolchains/golang/vuln/cmd/govulncheck",
+  "./toolchains/sigstore/cosign/cmd/cosign",
+  "./toolchains/spf13/cobra/cmd/generate",
+  "./toolchains/wolfi-dev/os/cmd/wolfi",
+]
+
 [modules.cobra-generate]
 source = "toolchains/spf13/cobra/cmd/generate"
 

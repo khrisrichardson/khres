@@ -1,0 +1,131 @@
+# npm/cli
+
+`npm/cli` is a [KRM function](cmd/transform), configured by its
+[`Transformer` API](api/v1alpha1), that keeps npm package pins at the version
+`npm install` takes, and the `npm` module that installs them.
+
+<!-- BEGIN modules -->
+
+| Module | Path                 | What it is                                                                                                            |
+| :----- | :------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| `npm`  | [`cmd/npm`](cmd/npm) | A Dagger module for npm, the Node.js package manager, on the pinned Wolfi image with Node.js from the active LTS line |
+
+<!-- END modules -->
+
+The `npm` module's `package` writes a lockfile for the npm packages a tool's
+`env.yaml` pins, and its `install` installs from it, never running install
+scripts.
+
+## How a run works
+
+It runs as every pin transformer does, through the KRM library: see
+[how a run works](../../kubernetes-sigs/kustomize#how-a-run-works).
+
+## Setters
+
+<details><summary>Setter forms</summary>
+
+| Setter                   | Example           |
+| :----------------------- | :---------------- |
+| `${<page>}`              | `21.3.0`          |
+| `${<page>?name}`         | `@commitlint/cli` |
+| `${<page>?semver/major}` | `21`              |
+
+</details>
+
+A setter names the package by its page on npmjs.com, and the transformer writes
+its version:
+
+```yaml
+WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2: 0.24.2 # kpt-set: ${https://www.npmjs.com/package/markdownlint-cli2}
+WWW_NPMJS_COM_PACKAGE_COMMITLINT_CLI: 21.3.0 # kpt-set: ${https://www.npmjs.com/package/@commitlint/cli}
+WWW_NPMJS_COM_PACKAGE_PRETTIER: 3.10.2 # kpt-set: ${https://www.npmjs.com/package/prettier}
+```
+
+A setter can also sit inside a longer value, such as `prettier@${…}`.
+
+The other `?semver/` parts are the ones the [Git transformer](../../git/git)
+documents.
+
+That is the only form it reads. A setter that names npm any other way, such as
+`registry.npmjs.org/<name>`, `/packages/<name>`, a trailing slash or `npm.js`,
+fails the run and names the file.
+
+## Transformer
+
+By default, the transformer takes the version the `latest` dist-tag names, the
+one `npm install` chooses. It never takes a deprecated version. When the
+`latest` version is filtered out, or deprecated, it takes the newest stable
+version left, and with no stable version, the newest pre-release. A newer
+version than the one taken is reported in the results. A `Transformer` resource
+changes the choice:
+
+```yaml
+apiVersion: cli.npm.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://www.npmjs.com/package/prettier
+spec:
+  policy:
+    semver:
+      constraints: ">= 3.0.0, < 4.0.0"
+  gitRef: https://github.com/prettier/prettier.git
+```
+
+Its [CRD](api/v1alpha1/cli.npm.khres.dev_transformers.yaml), which
+controller-gen writes from the Go types, gives its fields. The filter, policy
+and target fields every pin transformer shares are listed once, in
+[the KRM library](../../kubernetes-sigs/kustomize#fields-every-transformer-shares):
+
+<!-- BEGIN fields -->
+
+<details><summary>7 fields</summary>
+
+| Field                  | Type            | Description                                                                                                                                                                                                                                  |
+| :--------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `spec.filter`          | object          | Filter limits which versions are candidates, by regular expression or exact match. When unset, every version the registry has not deprecated is a candidate.                                                                                 |
+| `spec.gitRef`          | string          | GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved version is the highest version allowed.                                                                                                                     |
+| `spec.npmPackage`      | object          | NpmPackage is the package to read versions of.                                                                                                                                                                                               |
+| `spec.npmPackage.name` | string          | Name is the package name, scoped or not.                                                                                                                                                                                                     |
+| `spec.npmPackage.url`  | string          | URL is the package's page, e.g. <https://www.npmjs.com/package/markdownlint-cli2> or <https://www.npmjs.com/package/@scope/name>. It is also the setter name, and gives Name when Name is empty. The default is the name of the Transformer. |
+| `spec.paths`           | list of strings | Paths lists the YAML fields to set to the selected version, in KRM path format.                                                                                                                                                              |
+| `spec.policy`          | object          | Policy chooses the winning version among the candidates. When unset, the version the package's latest dist-tag names wins, as npm install would choose it.                                                                                   |
+
+</details>
+
+<!-- END fields -->
+
+With a policy, the policy decides and the dist-tag is not consulted. A package
+whose versions cannot be read fails the run, as do setters that cannot be
+written.
+
+## Registries and tokens
+
+It reads the registry's abbreviated metadata, the document `npm install` reads,
+in process, with [`pkg/registry`](pkg/registry). The registry is
+`npm_config_registry`, or `NPM_CONFIG_REGISTRY`, when set, as for npm itself;
+otherwise `https://registry.npmjs.org`. `NPM_TOKEN`, when set, is sent as a
+bearer token.
+
+## npm
+
+`install` runs `npm audit signatures` after `npm ci`, so every installed package
+must carry a valid npm registry signature, and a valid provenance attestation
+where it publishes one, or the install fails.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                            | What it does                                                                  |
+| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=npm/cli changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=npm/cli digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call npm --help`](cmd/npm)                                | lists the functions of `npm`                                                  |
+
+| Pin                                            | Pinned by               | Verified by                                    | Value        |
+| :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `https://packages.wolfi.dev/os?name=nodejs-26` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `26.14.0-r0` |
+| `https://packages.wolfi.dev/os?name=npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r2`  |
+
+<!-- END running -->
