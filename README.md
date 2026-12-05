@@ -1,0 +1,391 @@
+# khres
+
+khres is the build of a Go and Kubernetes repository and of the Talos clusters
+it describes, written as [Dagger](https://dagger.io) modules: small Go programs,
+each of which runs one tool in a container built from pinned inputs. One
+command, `dagger check`, runs every check on a laptop, and CI runs the same
+checks, one module's to a job. It fails when a Talos release is coming that the
+clusters would not survive, an image is one no node would accept, a pin floats,
+or a generated file drifts from its source. This repository is the one it
+builds.
+
+It shares ground with [kres](https://github.com/siderolabs/kres), Sidero Labs'
+tool that renders a repository's build from one `.kres.yaml`, and the name nods
+to it. Where the two meet, khres follows kres's conventions: gofumpt, Talos's
+commit policy, and checks that pass on kres's own repository unchanged. Another
+repository adopts a module by naming it in a `dagger.toml` of its own, and can
+try one first with no change to it
+([the demo](docs/demo#2-khres-runs-against-kres)). Why Dagger, and at what cost,
+is [decision 1](docs/decisions/0001-the-build-is-dagger-modules.md).
+
+Nothing but `dagger` and a container runtime is needed on the host. Every tool,
+from the Go toolchain to golangci-lint and talosctl, runs at a version pinned
+here, and every image published here is signed, rebuilt bit-for-bit, and
+attested with its SBOM, CBOM, VEX and SLSA provenance. It builds on:
+
+<!-- BEGIN versions -->
+
+- Dagger: v1.0.0-beta.31
+- Go: 1.27.4
+- Talos: v1.14.7
+
+<!-- END versions -->
+
+## How it is organized
+
+An arrow leads from each part to a part it uses:
+
+```mermaid
+flowchart TD
+    ci["CI<br/>dagger check, then publish"]
+    checks["checks<br/>*-validate, */stale"]
+    transform["transform<br/>pins, update, format, crds, docs"]
+    clusters["clusters<br/>Talos and Omni configuration"]
+    krm["KRM library and pin transformers<br/>kustomize, git, apk-tools, ..."]
+    toolchains["toolchains and services<br/>golang, golangci-lint, cosign, talosctl, omni, ..."]
+    writers["writers<br/>dagger-generate, cobra, kingpin"]
+    wolfi["Wolfi containers<br/>wolfi-dev/os"]
+    lib["workspace library<br/>dagger/dagger/pkg"]
+    setters["setters library<br/>kptdev/krm-functions-catalog/pkg"]
+    ci -->|runs| checks
+    ci -->|publishes the images of| krm
+    checks -->|validate| clusters
+    checks --> toolchains
+    transform -->|moves the pins of| clusters
+    transform --> krm
+    transform --> toolchains
+    krm --> lib
+    toolchains -->|bindings written by| writers
+    toolchains --> wolfi
+    toolchains --> lib
+    lib --> setters
+    krm --> setters
+```
+
+The top level holds what the workspace manages and how:
+
+- [`toolchains/`](toolchains), every module, under the upstream project it
+  wraps;
+- [`.dagger/modules/transform`](.dagger/modules/transform), the workspace's own
+  module, with the generators that span every project, such as `transform/docs`
+  and `transform/format`;
+- [`clusters/`](clusters), the Talos and Omni configuration;
+- [`examples/`](examples), setters of every kind, out of date on purpose, to run
+  a pin transformer on;
+- [`docs/decisions/`](docs/decisions), the decisions that shape it, with what
+  each was weighed against;
+- [`docs/demo/`](docs/demo), each part at work;
+- [`docs/gaps.md`](docs/gaps.md), what no check holds yet;
+- [`.devcontainer/`](.devcontainer), a dev container with the pinned Dagger CLI;
+- [`.github/workflows/`](.github/workflows), CI, which runs every check, boots
+  the clusters, creates the Omni cluster and publishes the KRM function images.
+
+Inside `toolchains/`, each project, such as `golang/go` or `siderolabs/talos`,
+holds in `cmd/` one module per job, named by the kind of job:
+
+| Kind      | Module                                                                                    | What it does                                                                                                      | Runs as                                                         |
+| :-------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| Toolchain | `cmd/<tool>`, e.g. `cosign`, `talosctl`                                                   | The tool itself, built or installed at a pinned version, with one method per subcommand where it has them         | `dagger call <tool> ...`                                        |
+| Service   | `cmd/<server>`, e.g. `dex`, `omni`                                                        | A server at a pinned version, which other modules bind                                                            | `dagger call <server> service up`, or bound by another module   |
+| Check     | `cmd/validate`, e.g. `go-validate`                                                        | Fails when the workspace breaks a rule                                                                            | `dagger check`                                                  |
+| Generator | `cmd/transform`, e.g. `talos-transform`, or `cmd/transform/.dagger` beside a KRM function | Returns a changeset that brings files up to date; its `*/stale` check is its validation                           | `dagger generate`                                               |
+| Writer    | `cmd/generate`, e.g. `cobra-generate`                                                     | Writes code for other modules: a toolchain's bindings, or, for `dagger-generate`, whole modules and `dagger.toml` | `dagger call`, `dagger generate`, or another module's generator |
+
+The [toolchains README](toolchains) gives each kind's contract, which the
+`daggerkind` linter checks, and how a project lays out its modules and its pins.
+
+The words used here:
+
+- **Check**: a Dagger function marked `+check`; `dagger check` runs them all.
+- **Generator**: a function marked `+generate`, which returns the changes that
+  bring files up to date; `dagger generate` applies them. Each has a **stale
+  check**, `<generator>/stale`, which fails when it would change a committed
+  file.
+- **Pin**: a value in a YAML file, such as an image's tag and digest, with a
+  `# kpt-set` comment, its **setter**, that names where the value comes from.
+- **Pin transformer**: a KRM function, a program kustomize runs over YAML, that
+  resolves each setter of one kind of source, such as Git tags or images, and
+  rewrites the value. `transform/pins` runs them all.
+- **Wolfi**: the Linux distribution every toolchain runs on, whose packages are
+  pinned by exact version.
+- **SBOM, CBOM, VEX**: what each published image is attested with: its packages,
+  the cryptography it can run, and which known vulnerabilities affect it.
+
+## What to read first
+
+Each of these stands alone, with its tests:
+
+- [`talos-validate`](toolchains/siderolabs/talos#talos-validate): every
+  cluster's machine configuration, validated with Talos's own code, at the
+  pinned release and the next one.
+- [`cosign-validate`](toolchains/sigstore/cosign#cosign-validate): every image
+  the clusters run, verified as a Talos node verifies it, before any node does.
+- [The KRM library](toolchains/kubernetes-sigs/kustomize#the-krm-library) and
+  the [`git/git`](toolchains/git/git) transformer: pins kept current by typed,
+  fuzzed Go that runs with `go test` alone.
+
+Six parts carry the design: the workspace library, the toolchain generator and
+the workspace's layout, the KRM library, the `git/git` transformer, `transform`,
+and CI. The rest follow one of them: each pin transformer is laid out as
+`git/git` is, and each toolchain as the [toolchains README](toolchains) says.
+
+[Principles](#principles) lists what every check holds, and
+[the decisions](docs/decisions) why, each against the option it was weighed
+with.
+
+About a third of the files are a generator's output, which GitHub collapses in a
+diff: [`.gitattributes`](.gitattributes) marks them `linguist-generated`, and a
+stale check fails when one no longer matches its sources. A few more are written
+by a generator but reviewed as source, and are marked `khres-written-by` with
+the generator's name. This lists the rest, the files written by hand:
+
+```bash
+git ls-files | git check-attr --stdin linguist-generated khres-written-by |
+	awk -F': ' '$3 == "unspecified" && ++n[$1] == 2 { print $1 }'
+```
+
+## Getting started
+
+Install the Dagger CLI of the release listed above, the one `targetVersion` in
+[`dagger.toml`](dagger.toml) names: the modules are generated for it, and a CLI
+of another release may not speak to them. Dagger runs its engine in a container,
+so the host needs Docker, or another container runtime Dagger supports. Then,
+from a clone:
+
+```bash
+dagger check -l                          # list every check
+dagger check                             # run them all, as CI does
+dagger check golangci-lint-validate/lint # run one
+```
+
+A check or generator is named `<module>/<function>`, as `dagger check -l` and
+`dagger generate -l` list them, and
+`dagger generate --generator=transform/docs -y` runs one generator and applies
+its changes without asking. The first run downloads and builds every pinned
+tool, which takes about 40 minutes on a 12-CPU machine; later runs redo only
+what a change touched. No check needs credentials: they read public registries
+and sources, and a few read vulnerability databases and signatures as they run
+(see [the gaps](docs/gaps.md)).
+
+Or open the repository in its [dev container](.devcontainer), which has the
+Dagger CLI of that release and starts the engine CI pins beside it.
+
+### Without Dagger
+
+Much of the logic is plain Go, in modules that import nothing of Dagger, as the
+[importvet rules](toolchains/siderolabs/importvet) enforce for the KRM functions
+and their library. Each passes `go test` with a Go toolchain alone: the KRM
+library, [`kubernetes-sigs/kustomize`](toolchains/kubernetes-sigs/kustomize);
+the setters library both it and the Dagger modules read pins with,
+[`kptdev/krm-functions-catalog/pkg`](toolchains/kptdev/krm-functions-catalog/pkg);
+the CBOM library, [`golang/go/pkg`](toolchains/golang/go/pkg);
+[`sigstore/cosign/pkg`](toolchains/sigstore/cosign/pkg); the `daggerdoc` and
+`daggerkind` linters, in
+[`golangci-lint/linters`](toolchains/golangci/golangci-lint/cmd/golangci-lint/linters);
+and every [pin transformer](toolchains#pin-transformer) built on the KRM
+library:
+
+```bash
+cd toolchains/git/git && go test ./...
+```
+
+A pin transformer also runs under your own kustomize, as an exec function built
+with `go build ./cmd/transform`, or as the container function CI publishes, to
+hydrate a package: it rewrites the pins in the files, for review and a commit,
+as `transform/pins` does here. See [`git/git`](toolchains/git/git#running-it).
+What needs Dagger is the rest: the toolchains, the checks that run them, and the
+generators.
+
+## Principles
+
+Three properties, each held by a check rather than by convention. A claim here
+that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
+
+### Immutable
+
+- Every input is pinned to one exact artifact: images by tag and digest, Wolfi
+  packages by exact version, GitHub release assets by tag and digest, npm
+  packages by integrity hash, crates by version and the index checksum with
+  `cargo install --locked`, Go modules by `go.sum`. `transform/pins` moves the
+  pins; nothing floats between runs, and `cosign-validate/signatures` fails on
+  an image or release asset pinned by tag alone.
+- `kustomize-validate/reproducible` builds every KRM function image twice from
+  scratch, sharing no cache, and fails unless the binaries and the images are
+  identical. So a published image can be rebuilt from its source and compared.
+- What is published is consumed by digest. The example package pins the
+  `git/git` function's image by the digest its source builds, and
+  `kustomize-transform/examples/stale` fails when the two differ. CI publishes
+  every function's image to ghcr.io on each push to main, signed keyless as its
+  workflow, so the example runs without anything built.
+- Talos machine configuration is rendered from typed documents and patches, not
+  edited: `talos-transform/render/stale` fails when a rendered node differs from
+  what its sources render.
+
+### Declarative
+
+- A pin's rule sits on the line it updates: the `# kpt-set` setter names the
+  source and the part of the version it takes. Explicit `Transformer` resources
+  are typed, with a CRD whose schema they are validated against.
+- The clusters are Talos 1.14 typed documents and Omni cluster templates,
+  validated by Talos's and Omni's own code: `talos-validate/clusters`,
+  `talos-validate/patches`, `talos-validate/fleets` and
+  `omni-validate/templates`. `talos-validate/next` checks them against the next
+  Talos release before it ships.
+- Files only a generator writes are declared once, in `.gitattributes`. Each has
+  a generator and a stale check, `*/stale`, and the formatters and linters skip
+  them.
+- The layering of the transformer APIs and the shared KRM library is written
+  into each module's `.importvet.yaml` by `importvet-transform/rules`, from the
+  pin transformers kustomize finds, and enforced, transitively, by
+  `importvet-validate/imports`.
+
+### Secure by default
+
+- The KRM function images hold the function and CA certificates and nothing
+  else: no shell, no package manager. `grype-validate/images` fails on any
+  vulnerability with a fix. Every toolchain runs on one base, Wolfi, chosen on
+  that scan.
+- The images are signed by digest, with their SPDX SBOM, a CycloneDX CBOM of
+  their cryptography and an OpenVEX document as signed attestations, and with
+  SLSA build provenance that GitHub's attestation service signs for the reusable
+  workflow that built them. The clusters require signed images through Talos's
+  `ImageVerificationConfig`, and `cosign-validate/signatures` verifies every
+  image a node runs the way Talos does. It also holds every image and GitHub
+  release asset the workspace pins to one policy of who may sign it, and fails
+  on one no rule names a signer or reason for.
+- Every install is verified:
+
+  | Install                       | Verified against                                                                                                                         |
+  | :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+  | Wolfi packages                | Wolfi's signing keys, which apk trusts from the wolfi-base image, pinned by digest                                                       |
+  | npm packages                  | their registry signatures and provenance; no lifecycle script runs                                                                       |
+  | crates                        | the index checksums                                                                                                                      |
+  | Go modules                    | `go.sum`, each new line of which is checked against Go's checksum database when `transform/update` moves a pin                           |
+  | talosctl, a GitHub release    | its pinned digest, whose keyless signature by Talos CI at a release tag `cosign-validate/signatures` verifies once, not on every install |
+  | the Dagger CLI and ShellCheck | their pinned digests alone, since their makers sign neither, as [the gaps](docs/gaps.md) say                                             |
+
+  The `apk-tools` transformer, which resolves each package pin, trusts only keys
+  this repository embeds, each checked against its upstream copy.
+
+- `vuln-validate/binaries` reads every prebuilt binary the pins name, and fails
+  on a reachable vulnerability a tagged release fixes. The few no release fixes
+  are accepted with a reason, in a table generated below.
+- `vuln-validate/vulnerabilities` and `golangci-lint-validate/lint`, whose
+  linters include gosec, run on every Go module, and `go-validate/replaces`
+  fails on a `replace` without its reason.
+- `betterleaks-validate/secrets` fails on a secret in any file Git would commit,
+  printing where it is with the secret redacted.
+
+So trust runs one way: every input is verified against who must have made it
+before it runs, and every output is signed as the workflow that made it, for
+whoever runs it next.
+
+## Pins
+
+Every version the workspace pins, one row per setter, read from the `# kpt-set`
+comments. `transform/pins` moves them, but for those derived from a file of the
+workspace, which the generator that derives them writes:
+`dagger-generate/engine` from `dagger.toml`, and `talos-transform/schematic`
+from `schematic.yaml`.
+
+<!-- BEGIN pins -->
+
+<details><summary>61 pins</summary>
+
+| Pin                                                                                                 | Pinned by                                           | Verified by                                                                                           | Value                                                                                                                     | In                                                                                                                                                                                                                                                                                                                                                                                     |
+| :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cgr.dev/chainguard/wolfi-base`                                                                     | `google/go-containerregistry`                       | [keyless, by `chainguard-images/images`'s `release.yaml`](toolchains/sigstore/cosign/policy.yaml#L15) | `latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`                                          | [`toolchains/wolfi-dev/os/cmd/wolfi/env.yaml`](toolchains/wolfi-dev/os/cmd/wolfi/env.yaml)                                                                                                                                                                                                                                                                                             |
+| `cgr.dev/chainguard/wolfi-base?name:tag@digest`                                                     | `google/go-containerregistry`                       | [keyless, by `chainguard-images/images`'s `release.yaml`](toolchains/sigstore/cosign/policy.yaml#L15) | `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`            | [`.devcontainer/compose.yaml`](.devcontainer/compose.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `dagger.toml`                                                                                       | derived from `dagger.toml`                          | its source, `dagger.toml`                                                                             | `v1.0.0-beta.31`                                                                                                          | [`.devcontainer/compose.yaml`](.devcontainer/compose.yaml), [`.devcontainer/install.yaml`](.devcontainer/install.yaml), [`.github/workflows/boot.yaml`](.github/workflows/boot.yaml), [`.github/workflows/check.yaml`](.github/workflows/check.yaml), [`.github/workflows/omni.yaml`](.github/workflows/omni.yaml), [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml) |
+| `dagger.toml@digest`                                                                                | an image digest, derived from `dagger.toml`         | its source, `dagger.toml`                                                                             | `sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630`                                                 | [`.devcontainer/compose.yaml`](.devcontainer/compose.yaml), [`.github/workflows/boot.yaml`](.github/workflows/boot.yaml), [`.github/workflows/check.yaml`](.github/workflows/check.yaml), [`.github/workflows/omni.yaml`](.github/workflows/omni.yaml), [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml)                                                             |
+| `dagger.toml@linux/amd64`                                                                           | a CLI archive's SHA-256, derived from `dagger.toml` | its source, `dagger.toml`                                                                             | `c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0`                                                        | [`.devcontainer/install.yaml`](.devcontainer/install.yaml), [`.github/workflows/boot.yaml`](.github/workflows/boot.yaml), [`.github/workflows/check.yaml`](.github/workflows/check.yaml), [`.github/workflows/omni.yaml`](.github/workflows/omni.yaml), [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml)                                                             |
+| `dagger.toml@linux/arm64`                                                                           | a CLI archive's SHA-256, derived from `dagger.toml` | its source, `dagger.toml`                                                                             | `f4ab111e9e0715068c64a8754fd83829d7d5c28d47c20a0e7e254608cb985ba8`                                                        | [`.devcontainer/install.yaml`](.devcontainer/install.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `ghcr.io/dexidp/dex`                                                                                | `google/go-containerregistry`                       | [keyless, by `dexidp/dex`'s `artifacts.yaml`](toolchains/sigstore/cosign/policy.yaml#L27)             | `v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab`                                         | [`toolchains/dexidp/dex/cmd/dex/env.yaml`](toolchains/dexidp/dex/cmd/dex/env.yaml)                                                                                                                                                                                                                                                                                                     |
+| `ghcr.io/siderolabs/discovery-service`                                                              | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L13) | `v1.1.4@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e`                                          | [`toolchains/siderolabs/discovery-service/cmd/discovery-service/env.yaml`](toolchains/siderolabs/discovery-service/cmd/discovery-service/env.yaml)                                                                                                                                                                                                                                     |
+| `ghcr.io/siderolabs/image-factory`                                                                  | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L13) | `v1.8.0@sha256:f281a1e56195c0fb5bac8e8fd584613f9693796324691d64ce6df1861593454c`                                          | [`toolchains/siderolabs/image-factory/cmd/image-factory/env.yaml`](toolchains/siderolabs/image-factory/cmd/image-factory/env.yaml)                                                                                                                                                                                                                                                     |
+| `ghcr.io/siderolabs/kubelet?name:tag@digest`                                                        | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L13) | `ghcr.io/siderolabs/kubelet:v1.37.3@sha256:d837231da0e02845b07752a2d12d9bba5086afb8dc4850926862015dcdef8eea`              | [`clusters/lab/base/kubelet.yaml`](clusters/lab/base/kubelet.yaml)                                                                                                                                                                                                                                                                                                                     |
+| `ghcr.io/siderolabs/omni`                                                                           | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.2@sha256:aac37fed053b1a99646b90c355bea3b8c623ea314477d3e44033ccbd2ca7bdad`                                         | [`toolchains/siderolabs/omni/cmd/omni/env.yaml`](toolchains/siderolabs/omni/cmd/omni/env.yaml)                                                                                                                                                                                                                                                                                         |
+| `ghcr.io/siderolabs/talos`                                                                          | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.7@sha256:cf23135c4dc42f4031f6e68af92e312f2a1540c4071005d47ed82dbd58201cc3`                                         | [`toolchains/siderolabs/talos/cmd/talos/env.yaml`](toolchains/siderolabs/talos/cmd/talos/env.yaml)                                                                                                                                                                                                                                                                                     |
+| `https://crates.io/crates/taplo-cli`                                                                | `rust-lang/cargo`                                   | the checksum the crates                                                                               | `0.10.0`                                                                                                                  | [`toolchains/tamasfe/taplo/cmd/taplo/env.yaml`](toolchains/tamasfe/taplo/cmd/taplo/env.yaml)                                                                                                                                                                                                                                                                                           |
+| `https://github.com/actions/attest.git?ref/hash/string`                                             | `git/git`                                           | the commit it names, which a build checks out                                                         | `1e69f48acb82d1966a394da916b4c1698aa569d6`                                                                                | [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml)                                                                                                                                                                                                                                                                                                                     |
+| `https://github.com/actions/checkout.git?ref/hash/string`                                           | `git/git`                                           | the commit it names, which a build checks out                                                         | `3d3c42e5aac5ba805825da76410c181273ba90b1`                                                                                | [`.github/workflows/boot.yaml`](.github/workflows/boot.yaml), [`.github/workflows/check.yaml`](.github/workflows/check.yaml), [`.github/workflows/omni.yaml`](.github/workflows/omni.yaml), [`.github/workflows/publish.yaml`](.github/workflows/publish.yaml)                                                                                                                         |
+| `https://github.com/betterleaks/betterleaks.git`                                                    | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v1.10.1@sha1:39d5bdcf34db54e944facac5cf6e8b03db5e2b99`                                                                   | [`toolchains/betterleaks/betterleaks/cmd/betterleaks/env.yaml`](toolchains/betterleaks/betterleaks/cmd/betterleaks/env.yaml)                                                                                                                                                                                                                                                           |
+| `https://github.com/bufbuild/buf.git`                                                               | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v1.76.0@sha1:494aebd61a97f37ecc89458445b1a659d9d23633`                                                                   | [`toolchains/bufbuild/buf/cmd/buf/env.yaml`](toolchains/bufbuild/buf/cmd/buf/env.yaml)                                                                                                                                                                                                                                                                                                 |
+| `https://github.com/cbomkit/cbomkit-theia.git`                                                      | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v1.1.2@sha1:dcd95ac86d1cbe6e867ff3ee059b9ef77bac6a59`                                                                    | [`toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia/env.yaml`](toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia/env.yaml)                                                                                                                                                                                                                                                           |
+| `https://github.com/golang/tools.git`                                                               | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v0.53.0@sha1:611c7a41af35fc968bbb59e3b70933d90a04624c`                                                                   | [`toolchains/golang/tools/cmd/deadcode/env.yaml`](toolchains/golang/tools/cmd/deadcode/env.yaml)                                                                                                                                                                                                                                                                                       |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.aarch64.tar.gz` | `cli/cli`                                           | [unsigned: its digest alone](toolchains/sigstore/cosign/policy.yaml#L36)                              | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed`                                         | [`toolchains/koalaman/shellcheck/cmd/shellcheck/env.yaml`](toolchains/koalaman/shellcheck/cmd/shellcheck/env.yaml)                                                                                                                                                                                                                                                                     |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli`                                           | [unsigned: its digest alone](toolchains/sigstore/cosign/policy.yaml#L36)                              | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e`                                         | [`toolchains/koalaman/shellcheck/cmd/shellcheck/env.yaml`](toolchains/koalaman/shellcheck/cmd/shellcheck/env.yaml)                                                                                                                                                                                                                                                                     |
+| `https://github.com/kubernetes/kubernetes.git`                                                      | `git/git`                                           | the commit it names, which a build checks out                                                         | `v1.37.3`                                                                                                                 | [`clusters/khres.yaml`](clusters/khres.yaml)                                                                                                                                                                                                                                                                                                                                           |
+| `https://github.com/project-zot/zot.git`                                                            | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v2.1.23@sha1:d7915e82e6693255338ef7fa9bb15300c82db020`                                                                   | [`toolchains/project-zot/zot/cmd/zot/env.yaml`](toolchains/project-zot/zot/cmd/zot/env.yaml)                                                                                                                                                                                                                                                                                           |
+| `https://github.com/siderolabs/conform.git`                                                         | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v0.1.0-alpha.33@sha1:18598907d4315be915a0c446fdd8aa9b47ba2c22`                                                           | [`toolchains/siderolabs/conform/cmd/conform/env.yaml`](toolchains/siderolabs/conform/cmd/conform/env.yaml)                                                                                                                                                                                                                                                                             |
+| `https://github.com/siderolabs/importvet.git`                                                       | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v0.2.0@sha1:901eb124ac95761a4b6ad1999cbe2654c5ba53de`                                                                    | [`toolchains/siderolabs/importvet/cmd/importvet/env.yaml`](toolchains/siderolabs/importvet/cmd/importvet/env.yaml)                                                                                                                                                                                                                                                                     |
+| `https://github.com/siderolabs/omni.git`                                                            | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329`                                                                   | [`toolchains/siderolabs/omni/cmd/omnictl/env.yaml`](toolchains/siderolabs/omni/cmd/omnictl/env.yaml)                                                                                                                                                                                                                                                                                   |
+| `https://github.com/siderolabs/talemu.git`                                                          | `git/git`, a branch, by commit                      | the commit it names, which a build checks out                                                         | `main@sha1:c6f858875dbb16f7768f6446ae0f1f43ce4aa6aa`                                                                      | [`toolchains/siderolabs/talemu/cmd/talemu/env.yaml`](toolchains/siderolabs/talemu/cmd/talemu/env.yaml)                                                                                                                                                                                                                                                                                 |
+| `https://github.com/siderolabs/talos.git`                                                           | `git/git`                                           | the commit it names, which a build checks out                                                         | `v1.14.7`                                                                                                                 | [`clusters/khres.yaml`](clusters/khres.yaml), [`clusters/lab/base/installer.yaml`](clusters/lab/base/installer.yaml)                                                                                                                                                                                                                                                                   |
+| `https://github.com/siderolabs/talos.git?next`                                                      | `git/git`                                           | the commit it names, which a build checks out                                                         | `v1.15.0-beta.1`                                                                                                          | [`toolchains/siderolabs/talos/cmd/validate/env.yaml`](toolchains/siderolabs/talos/cmd/validate/env.yaml)                                                                                                                                                                                                                                                                               |
+| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64`                 | `cli/cli`                                           | [keyless, by `siderolabs/talos`'s `ci.yaml`](toolchains/sigstore/cosign/policy.yaml#L21)              | `v1.14.7@sha256:823deb86e20d79f08d000b266e63e4bffc772ee80364ce405bad5659bcacfb18`                                         | [`toolchains/siderolabs/talos/cmd/talosctl/env.yaml`](toolchains/siderolabs/talos/cmd/talosctl/env.yaml)                                                                                                                                                                                                                                                                               |
+| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64`                 | `cli/cli`                                           | [keyless, by `siderolabs/talos`'s `ci.yaml`](toolchains/sigstore/cosign/policy.yaml#L21)              | `v1.14.7@sha256:b5537c9e59ab60c763bee9ab476bf936ecd400799ff670e1f1e8e19182f8233a`                                         | [`toolchains/siderolabs/talos/cmd/talosctl/env.yaml`](toolchains/siderolabs/talos/cmd/talosctl/env.yaml)                                                                                                                                                                                                                                                                               |
+| `https://github.com/yoheimuta/protolint.git`                                                        | `git/git`, by commit                                | the commit it names, which a build checks out                                                         | `v0.59.1@sha1:16197ccc0462ba1fb4084435d788bdf05f52b5b5`                                                                   | [`toolchains/yoheimuta/protolint/cmd/protolint/env.yaml`](toolchains/yoheimuta/protolint/cmd/protolint/env.yaml)                                                                                                                                                                                                                                                                       |
+| `https://packages.wolfi.dev/os?name=actionlint`                                                     | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1.7.12-r13`                                                                                                              | [`toolchains/rhysd/actionlint/cmd/actionlint/env.yaml`](toolchains/rhysd/actionlint/cmd/actionlint/env.yaml)                                                                                                                                                                                                                                                                           |
+| `https://packages.wolfi.dev/os?name=bash`                                                           | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `5.3-r15`                                                                                                                 | [`.devcontainer/install.yaml`](.devcontainer/install.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `https://packages.wolfi.dev/os?name=build-base`                                                     | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1-r11`                                                                                                                   | [`toolchains/wolfi-dev/os/cmd/wolfi/env.yaml`](toolchains/wolfi-dev/os/cmd/wolfi/env.yaml)                                                                                                                                                                                                                                                                                             |
+| `https://packages.wolfi.dev/os?name=controller-gen`                                                 | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `0.23.0-r2`                                                                                                               | [`toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen/env.yaml`](toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen/env.yaml)                                                                                                                                                                                                                                   |
+| `https://packages.wolfi.dev/os?name=cosign-3`                                                       | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `3.1.6-r0`                                                                                                                | [`toolchains/sigstore/cosign/cmd/cosign/env.yaml`](toolchains/sigstore/cosign/cmd/cosign/env.yaml)                                                                                                                                                                                                                                                                                     |
+| `https://packages.wolfi.dev/os?name=curl`                                                           | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `8.23.0-r5`                                                                                                               | [`.devcontainer/install.yaml`](.devcontainer/install.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `https://packages.wolfi.dev/os?name=docker-cli`                                                     | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `29.10.1-r0`                                                                                                              | [`.devcontainer/install.yaml`](.devcontainer/install.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `https://packages.wolfi.dev/os?name=git`                                                            | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `2.56.1-r4`                                                                                                               | [`.devcontainer/install.yaml`](.devcontainer/install.yaml), [`toolchains/betterleaks/betterleaks/cmd/betterleaks/env.yaml`](toolchains/betterleaks/betterleaks/cmd/betterleaks/env.yaml), [`toolchains/golang/go/cmd/golang/env.yaml`](toolchains/golang/go/cmd/golang/env.yaml)                                                                                                       |
+| `https://packages.wolfi.dev/os?name=go-1.27`                                                        | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1.27.4-r0`                                                                                                               | [`toolchains/golang/go/cmd/golang/env.yaml`](toolchains/golang/go/cmd/golang/env.yaml)                                                                                                                                                                                                                                                                                                 |
+| `https://packages.wolfi.dev/os?name=gofumpt`                                                        | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `0.12.0-r4`                                                                                                               | [`toolchains/mvdan/gofumpt/cmd/gofumpt/env.yaml`](toolchains/mvdan/gofumpt/cmd/gofumpt/env.yaml)                                                                                                                                                                                                                                                                                       |
+| `https://packages.wolfi.dev/os?name=golangci-lint`                                                  | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `2.15.0-r3`                                                                                                               | [`toolchains/golangci/golangci-lint/cmd/golangci-lint/env.yaml`](toolchains/golangci/golangci-lint/cmd/golangci-lint/env.yaml)                                                                                                                                                                                                                                                         |
+| `https://packages.wolfi.dev/os?name=govulncheck`                                                    | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1.10.0-r1`                                                                                                               | [`toolchains/golang/vuln/cmd/govulncheck/env.yaml`](toolchains/golang/vuln/cmd/govulncheck/env.yaml)                                                                                                                                                                                                                                                                                   |
+| `https://packages.wolfi.dev/os?name=grype`                                                          | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `0.122.1-r0`                                                                                                              | [`toolchains/anchore/grype/cmd/grype/env.yaml`](toolchains/anchore/grype/cmd/grype/env.yaml)                                                                                                                                                                                                                                                                                           |
+| `https://packages.wolfi.dev/os?name=kustomize`                                                      | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `5.8.3-r3`                                                                                                                | [`toolchains/kubernetes-sigs/kustomize/cmd/kustomize/env.yaml`](toolchains/kubernetes-sigs/kustomize/cmd/kustomize/env.yaml)                                                                                                                                                                                                                                                           |
+| `https://packages.wolfi.dev/os?name=libstdc++`                                                      | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `16.2.0-r5`                                                                                                               | [`.devcontainer/install.yaml`](.devcontainer/install.yaml)                                                                                                                                                                                                                                                                                                                             |
+| `https://packages.wolfi.dev/os?name=nodejs-26`                                                      | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `26.14.0-r0`                                                                                                              | [`toolchains/npm/cli/cmd/npm/env.yaml`](toolchains/npm/cli/cmd/npm/env.yaml)                                                                                                                                                                                                                                                                                                           |
+| `https://packages.wolfi.dev/os?name=npm-12`                                                         | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `12.2.3-r2`                                                                                                               | [`toolchains/npm/cli/cmd/npm/env.yaml`](toolchains/npm/cli/cmd/npm/env.yaml)                                                                                                                                                                                                                                                                                                           |
+| `https://packages.wolfi.dev/os?name=rust-1.100`                                                     | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1.100.1-r1`                                                                                                              | [`toolchains/rust-lang/cargo/cmd/cargo/env.yaml`](toolchains/rust-lang/cargo/cmd/cargo/env.yaml)                                                                                                                                                                                                                                                                                       |
+| `https://packages.wolfi.dev/os?name=shfmt`                                                          | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `3.15.0-r0`                                                                                                               | [`toolchains/mvdan/sh/cmd/shfmt/env.yaml`](toolchains/mvdan/sh/cmd/shfmt/env.yaml)                                                                                                                                                                                                                                                                                                     |
+| `https://packages.wolfi.dev/os?name=syft`                                                           | `alpinelinux/apk-tools`                             | its repository's signing key, which apk checks                                                        | `1.57.2-r0`                                                                                                               | [`toolchains/anchore/syft/cmd/syft/env.yaml`](toolchains/anchore/syft/cmd/syft/env.yaml)                                                                                                                                                                                                                                                                                               |
+| `https://www.npmjs.com/package/markdownlint-cli2`                                                   | `npm/cli`                                           | the npm registry's signature, which npm audit signatures checks                                       | `0.24.2`                                                                                                                  | [`toolchains/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml`](toolchains/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml)                                                                                                                                                                                                                                               |
+| `https://www.npmjs.com/package/markdownlint-rule-relative-links`                                    | `npm/cli`                                           | the npm registry's signature, which npm audit signatures checks                                       | `5.1.4`                                                                                                                   | [`toolchains/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml`](toolchains/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml)                                                                                                                                                                                                                                               |
+| `https://www.npmjs.com/package/prettier`                                                            | `npm/cli`                                           | the npm registry's signature, which npm audit signatures checks                                       | `3.10.2`                                                                                                                  | [`toolchains/prettier/prettier/cmd/prettier/env.yaml`](toolchains/prettier/prettier/cmd/prettier/env.yaml)                                                                                                                                                                                                                                                                             |
+| `registry.k8s.io/kube-apiserver?name:tag@digest`                                                    | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L9)  | `registry.k8s.io/kube-apiserver:v1.37.3@sha256:1a00343a748fe98faed757d719c4836465dfc63c96a6d3d07f2fc20397971773`          | [`clusters/lab/controlplane/kube-apiserver.yaml`](clusters/lab/controlplane/kube-apiserver.yaml)                                                                                                                                                                                                                                                                                       |
+| `registry.k8s.io/kube-controller-manager?name:tag@digest`                                           | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L9)  | `registry.k8s.io/kube-controller-manager:v1.37.3@sha256:93a91189c9d78dff3143362a1e475a3edd04e8f01b91e621f23fdac3dea7cf8d` | [`clusters/lab/controlplane/kube-controller-manager.yaml`](clusters/lab/controlplane/kube-controller-manager.yaml)                                                                                                                                                                                                                                                                     |
+| `registry.k8s.io/kube-proxy?name:tag@digest`                                                        | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L9)  | `registry.k8s.io/kube-proxy:v1.37.3@sha256:bc290f252d4d1dbfd92dbfc66acf2d1f5a83855a0f3e2656e2acb0128dcfcea2`              | [`clusters/lab/controlplane/kube-proxy.yaml`](clusters/lab/controlplane/kube-proxy.yaml)                                                                                                                                                                                                                                                                                               |
+| `registry.k8s.io/kube-scheduler?name:tag@digest`                                                    | `google/go-containerregistry`                       | [keyless, by an `accounts.google.com` identity](clusters/patches/cluster/image-verification.yaml#L9)  | `registry.k8s.io/kube-scheduler:v1.37.3@sha256:baff652412202ea98dddc5caa2070800afb267374b3527b344105ae16689f933`          | [`clusters/lab/controlplane/kube-scheduler.yaml`](clusters/lab/controlplane/kube-scheduler.yaml)                                                                                                                                                                                                                                                                                       |
+| `schematic.yaml`                                                                                    | derived from `schematic.yaml`                       | its source, `schematic.yaml`                                                                          | `376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba`                                                        | [`clusters/lab/base/installer.yaml`](clusters/lab/base/installer.yaml)                                                                                                                                                                                                                                                                                                                 |
+| `schematic.yaml@digest`                                                                             | an image digest, derived from `schematic.yaml`      | its source, `schematic.yaml`                                                                          | `sha256:c2ea1eb57a282dc4b147a4fca59efa43dc493f463c3f25f893aae2b56cf7aa81`                                                 | [`clusters/lab/base/installer.yaml`](clusters/lab/base/installer.yaml)                                                                                                                                                                                                                                                                                                                 |
+
+</details>
+
+<!-- END pins -->
+
+## Checks and generators
+
+```bash
+dagger check -l                               # list the checks
+dagger check                                  # run them all
+dagger check talos-validate/clusters          # run one, by name
+dagger check --talos-validate                 # run one module's
+dagger generate -l                            # list the generators
+dagger generate --no-apply                    # show what they would change
+dagger generate -y                            # apply every change
+dagger generate --generator=transform/docs -y # apply one, by name
+```
+
+The [toolchains README](toolchains#checks) lists every toolchain's checks and
+generators, with what each holds or writes, and
+[transform's](.dagger/modules/transform) lists the workspace's own, with the
+order to run generators in when one feeds another.
+
+## Demo
+
+[The demo](docs/demo) shows each part at work, from generating a toolchain to
+fuzzing the parsers that read untrusted input.
+
+## License
+
+[Apache 2.0](LICENSE), except
+[`cosign-validate`'s `talos.go`](toolchains/sigstore/cosign/cmd/validate/talos.go),
+which ports Talos's image verification and so stays under Talos's license,
+[MPL-2.0](https://mozilla.org/MPL/2.0/).
