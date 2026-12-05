@@ -65,6 +65,14 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.dagger-validate]
+source = "toolchains/dagger/dagger/cmd/validate"
+
+[sdks.go.scopes."toolchains/dagger/dagger/cmd/validate"]
+is-module = true
+name = "dagger-validate"
+clients = ["./toolchains/golang/go/cmd/golang"]
+
 [modules.taplo]
 source = "toolchains/tamasfe/taplo/cmd/taplo"
 

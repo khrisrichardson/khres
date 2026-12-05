@@ -2,9 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                 |
-| :---------------- | :----------------------------- | :----------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules |
+| Module            | Path                           | What it is                                                                                                                                                                                                                    |
+| :---------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                                                    |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, their projects' READMEs, the frameworks their toolchain records name, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
@@ -143,6 +144,13 @@ where it is missing: a `dagger-module.toml`, which the SDK fills in, a tidied
 It leaves `env.yaml` to the pin transformers. Its stale check fails on a module
 that drifted from its templates.
 
+A record's framework can go stale without a template change: a later release of
+the CLI may move to another one, and the version a module installs can move
+without `toolchain` writing it again. `dagger-validate/frameworks` reads the
+CLI's imports again at the version `env.yaml` pins, as `toolchain` did, and
+fails on a record that names another framework. The record model and that rule
+live in [`pkg/toolchain`](pkg/toolchain), which both modules import.
+
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form
 each hold only the fields that apply to them: a depth only for a command tree,
@@ -254,6 +262,22 @@ reads them with too:
 
 <!-- END library -->
 
+## No empty directories
+
+`dagger-validate/empty-directories` fails when the workspace has an empty
+directory. Dagger's cache keys a directory by its whole tree, empty directories
+included, but git stores none. A checkout holding one is therefore a different
+input from every clone of the same commit, and a clone re-runs every check that
+reads the workspace, though every file matches.
+
+## Project layout
+
+`dagger-validate/module-names` holds a module's name to its directory: one in
+`cmd/<tool>` is named `<tool>`, as its binary is, but for the Go toolchain's,
+`golang`, and one in `cmd/generate`, `cmd/transform` or `cmd/validate` ends in
+`-generate`, `-transform` or `-validate`. So the name follows from the path, and
+the path from the name.
+
 ## Running it
 
 <!-- BEGIN running -->
@@ -261,7 +285,14 @@ reads them with too:
 | Command                                                                                        | What it does                                                                   |
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
+| [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
+| [`dagger check dagger-validate/claims`](cmd/validate/claims.go#L29)                            | fails when two generators claim the same of a file                             |
+| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
+| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L37)                    | fails when a toolchain record names a framework its CLI does not use           |
+| [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L62)                      | fails when a module is not named for its directory                             |
+| [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under toolchains has no README                            |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L77)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
+| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L84)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L145) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->
