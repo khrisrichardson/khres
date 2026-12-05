@@ -1,0 +1,38 @@
+# prettier/prettier
+
+<!-- BEGIN modules -->
+
+| Module     | Path                           | What it is                                                                                         |
+| :--------- | :----------------------------- | :------------------------------------------------------------------------------------------------- |
+| `prettier` | [`cmd/prettier`](cmd/prettier) | A Dagger module for prettier, the code formatter, from the npm package prettier pinned in env.yaml |
+
+<!-- END modules -->
+
+[`dagger-generate`](../../dagger/dagger) wrote the `prettier` module. The
+[`npm`](../../npm/cli) module installs it from the lock that `prettier/lock`
+writes.
+
+Prettier formats Markdown only here; Go, TOML and YAML have their own
+formatters. Its settings are in the workspace's
+[`.prettierrc.yaml`](../../../.prettierrc.yaml): prose is wrapped at 80 columns,
+so a file reads well without a preview. Tables are aligned, and code blocks are
+left alone.
+
+```bash
+dagger call prettier --source=. --args=--check,README.md check
+```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                     | What it does                                           |
+| :-------------------------------------------------------------------------- | :----------------------------------------------------- |
+| [`dagger call prettier --help`](cmd/prettier)                               | lists the functions of `prettier`                      |
+| [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L112) | writes the lockfile for the npm packages env.yaml pins |
+
+| Pin                                      | Pinned by | Verified by                                                     | Value    |
+| :--------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
+| `https://www.npmjs.com/package/prettier` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `3.10.2` |
+
+<!-- END running -->

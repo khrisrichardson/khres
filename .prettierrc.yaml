@@ -1,0 +1,6 @@
+# Prettier formats Markdown in this repository. Prose is wrapped at printWidth so
+# files read well without a preview.
+proseWrap: always
+# The code in Markdown's fences is left as it is: YAML blocks are formatted with
+# kyaml, in the workspace's YAML style, which Prettier's is not.
+embeddedLanguageFormatting: "off"

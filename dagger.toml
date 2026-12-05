@@ -193,6 +193,14 @@ clients = [
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.prettier]
+source = "toolchains/prettier/prettier/cmd/prettier"
+
+[sdks.go.scopes."toolchains/prettier/prettier/cmd/prettier"]
+is-module = true
+name = "prettier"
+clients = ["./toolchains/npm/cli/cmd/npm"]
+
 [modules.syft]
 source = "toolchains/anchore/syft/cmd/syft"
 

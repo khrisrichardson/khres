@@ -1,0 +1,12 @@
+# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/prettier/prettier
+  pkg: .
+  name: prettier
+  about: the code formatter
+framework:
+  flag: {}
+install:
+  npm:
+    package: prettier
