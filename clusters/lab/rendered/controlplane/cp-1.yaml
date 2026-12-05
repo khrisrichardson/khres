@@ -1,0 +1,67 @@
+# Rendered from clusters/lab/nodes/controlplane/cp-1 by talos-transform/render; do not edit.
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: cp-1
+---
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules:
+- image: registry.k8s.io/*
+  keyless:
+    issuer: https://accounts.google.com
+    subject: krel-trust@k8s-releng-prod.iam.gserviceaccount.com
+- image: ghcr.io/siderolabs/*
+  keyless:
+    issuer: https://accounts.google.com
+    subjectRegex: (@siderolabs\.com$|^releasemgr-svc@talos-production\.iam\.gserviceaccount\.com$)
+- image: factory.talos.dev/*
+  keyless:
+    issuer: https://accounts.google.com
+    subject: image-factory-signing@talos-production.iam.gserviceaccount.com
+- deny: true
+  image: '*'
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+image: registry.k8s.io/kube-apiserver:v1.37.3@sha256:1a00343a748fe98faed757d719c4836465dfc63c96a6d3d07f2fc20397971773
+---
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+image: registry.k8s.io/kube-controller-manager:v1.37.3@sha256:93a91189c9d78dff3143362a1e475a3edd04e8f01b91e621f23fdac3dea7cf8d
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+image: registry.k8s.io/kube-proxy:v1.37.3@sha256:bc290f252d4d1dbfd92dbfc66acf2d1f5a83855a0f3e2656e2acb0128dcfcea2
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+image: registry.k8s.io/kube-scheduler:v1.37.3@sha256:baff652412202ea98dddc5caa2070800afb267374b3527b344105ae16689f933
+---
+apiVersion: v1alpha1
+kind: KubeSpanConfig
+enabled: true
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+image: ghcr.io/siderolabs/kubelet:v1.37.3@sha256:d837231da0e02845b07752a2d12d9bba5086afb8dc4850926862015dcdef8eea
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: enp1s0
+addresses:
+- address: 10.10.0.11/24
+routes:
+- gateway: 10.10.0.1
+---
+apiVersion: v1alpha1
+kind: TimeSyncConfig
+ntp:
+  servers:
+  - time.cloudflare.com
+  useNTS: true
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.7@sha256:c2ea1eb57a282dc4b147a4fca59efa43dc493f463c3f25f893aae2b56cf7aa81

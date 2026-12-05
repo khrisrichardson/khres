@@ -1,0 +1,3 @@
+apiVersion: v1alpha1
+kind: KubeletConfig
+image: ghcr.io/siderolabs/kubelet:v1.37.3@sha256:d837231da0e02845b07752a2d12d9bba5086afb8dc4850926862015dcdef8eea # kpt-set: ${ghcr.io/siderolabs/kubelet?name:tag@digest}

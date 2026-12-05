@@ -1,0 +1,4 @@
+# The Image Factory schematic of every node of this fleet: no system extensions.
+# talos-transform/schematic writes its ID into each reference to an Image
+# Factory image at or below this directory, such as base/installer.yaml.
+customization: {}

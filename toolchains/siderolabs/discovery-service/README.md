@@ -35,7 +35,8 @@ off, so every run starts empty.
 | [`dagger call discovery-service --help`](cmd/discovery-service)                 | lists the functions of `discovery-service`                                           |
 | [`dagger call discovery-service service up`](cmd/discovery-service/main.go#L59) | runs `discovery-service` on its own, reachable from the host on the ports it exposes |
 
-| Pin | Pinned by | Verified by | Value |
-| :-- | :-------- | :---------- | :---- |
+| Pin                                    | Pinned by                     | Verified by                                                                                                    | Value                                                                            |
+| :------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/discovery-service` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.1.4@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e` |
 
 <!-- END running -->

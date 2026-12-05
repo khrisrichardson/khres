@@ -1,0 +1,4 @@
+# A WireGuard mesh between every node, through Talos's discovery service.
+apiVersion: v1alpha1
+kind: KubeSpanConfig
+enabled: true

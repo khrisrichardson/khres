@@ -81,8 +81,9 @@ Omni instance.
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L37)               | fails when an Omni cluster template breaks Omni's rules                 |
 | [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L38) | regenerates commands.gen.go from the pinned omnictl                     |
 
-| Pin                                      | Pinned by            | Verified by                                   | Value                                                   |
-| :--------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/siderolabs/omni.git` | `git/git`, by commit | the commit it names, which a build checks out | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329` |
+| Pin                                      | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
+| :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.2@sha256:aac37fed053b1a99646b90c355bea3b8c623ea314477d3e44033ccbd2ca7bdad` |
+| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                                                  | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329`                           |
 
 <!-- END running -->

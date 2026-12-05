@@ -1,0 +1,14 @@
+# Kubernetes versions come from its Git tags, within the range every pinned Talos
+# release supports. talos-transform/kubernetes writes the constraint from each
+# release's own compatibility package, so a Talos upgrade moves it, and its
+# stale check fails when the two disagree. The images a node runs at the
+# Kubernetes version follow this Transformer: the same generator writes their
+# Transformers to kubernetes-images.yaml, from what each Talos release runs.
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/kubernetes/kubernetes.git
+spec:
+  policy:
+    semver:
+      constraints: ">= 1.32.0, < 1.37.99"

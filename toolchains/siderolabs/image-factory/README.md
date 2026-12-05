@@ -42,7 +42,8 @@ API documentation gives for it.
 | [`dagger call image-factory-validate --help`](cmd/validate)                 | lists the functions of `image-factory-validate`                                  |
 | [`dagger check image-factory-validate/schematic`](cmd/validate/main.go#L38) | fails when the factory does not start and store a schematic                      |
 
-| Pin | Pinned by | Verified by | Value |
-| :-- | :-------- | :---------- | :---- |
+| Pin                                | Pinned by                     | Verified by                                                                                                    | Value                                                                            |
+| :--------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/image-factory` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.8.0@sha256:f281a1e56195c0fb5bac8e8fd584613f9693796324691d64ce6df1861593454c` |
 
 <!-- END running -->
