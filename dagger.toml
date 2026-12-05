@@ -376,6 +376,14 @@ is-module = true
 name = "cargo"
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
+[modules.zot]
+source = "toolchains/project-zot/zot/cmd/zot"
+
+[sdks.go.scopes."toolchains/project-zot/zot/cmd/zot"]
+is-module = true
+name = "zot"
+clients = ["./toolchains/golang/go/cmd/golang"]
+
 [modules.importvet-transform]
 source = "toolchains/siderolabs/importvet/cmd/transform"
 
