@@ -58,6 +58,11 @@ dagger call omni --eula-name="$OMNI_EULA_NAME" --eula-email=env://OMNI_EULA_EMAI
 SideroLink's WireGuard interface needs the network administration capability, so
 Omni, and talemu with it, run with the engine's root capabilities.
 
+CI's [`omni.yaml`](../../../.github/workflows/omni.yaml) creates the cluster
+[`clusters/khres.yaml`](../../../clusters/khres.yaml) describes this way, with
+the name and email in the repository's `OMNI_EULA_NAME` and `OMNI_EULA_EMAIL`
+secrets.
+
 ## omni-validate
 
 The `omni-validate/templates` check runs `omnictl cluster template validate` on

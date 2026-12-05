@@ -17,6 +17,7 @@ marked at its top with the one that replaced it.
 - [7. Verify signatures as the node verifies them](0007-verify-as-the-node-verifies.md)
 - [8. Boot the clusters inside Dagger, as a check](0008-boot-the-cluster-inside-dagger.md)
 - [9. Upgrades move only the edges chosen](0009-upgrades-move-only-the-edges-chosen.md)
+- [10. Reproducible builds, attested by a workflow that runs none of them](0010-reproducible-and-attested-by-an-isolated-workflow.md)
 - [11. A change runs what it reaches](0011-a-change-runs-what-it-reaches.md)
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
 

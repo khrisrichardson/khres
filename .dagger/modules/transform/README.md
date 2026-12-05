@@ -30,8 +30,8 @@ holds every moved pin.
 `transform/pins` and `transform/update` read the network, so their output
 changes over time without any change to the repository. They are the two
 generators without a stale check, and a reconcile runs them only with
-`--network`, as `upgrade.yaml` does each week, keeping one pull request of what
-moved.
+`--network`, as [`upgrade.yaml`](../../../.github/workflows/upgrade.yaml) does
+each week, keeping one pull request of what moved.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the `cli/cli`

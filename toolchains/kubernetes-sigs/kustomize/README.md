@@ -246,7 +246,8 @@ has these methods:
 A function built from the workspace holds no version control, so syft and Go
 give the workspace's own modules no version. `sbom`, `cbom` and `publish` take
 `--version`, a Go module version such as the commit's pseudo-version, and name
-those modules at it; `publish.yaml` passes one.
+those modules at it; [`publish.yaml`](../../../.github/workflows/publish.yaml)
+passes one.
 
 Given a [cosign](../../sigstore/cosign) key, or an OIDC identity token for
 keyless signing, `publish` also signs the digest and attaches three signed

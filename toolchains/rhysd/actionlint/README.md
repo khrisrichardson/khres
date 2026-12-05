@@ -10,10 +10,11 @@
 <!-- END modules -->
 
 actionlint type-checks expressions, so `${{ github.evnt_name }}` fails the
-check. It checks the inputs of a local action, such as `.github/actions/dagger`,
-from its `action.yml`, but of a remote one only when it knows it by version, so
-a typo in an input of an action pinned to a commit, such as `actions/checkout`,
-gets through.
+check. It checks the inputs of a local action, such as
+[`.github/actions/dagger`](../../../.github/actions/dagger), from its
+`action.yml`, but of a remote one only when it knows it by version, so a typo in
+an input of an action pinned to a commit, such as `actions/checkout`, gets
+through.
 
 actionlint also checks the shell of each `run:` step with ShellCheck, but only
 when it finds `shellcheck` on its PATH, and skips that silently when it does

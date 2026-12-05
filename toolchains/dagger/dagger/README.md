@@ -112,7 +112,8 @@ names `dagger.toml`, in any YAML file of the workspace: the release, the
 release's engine image by digest, resolved from the registry, and the SHA-256 of
 the release's CLI archive for each platform, from Dagger's published checksums,
 which CI's and the dev container's installs verify the archive against. Each
-step that runs `.github/actions/dagger` takes all three as inputs:
+step that runs [`.github/actions/dagger`](../../../.github/actions/dagger) takes
+all three as inputs:
 
 ```yaml
 version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}

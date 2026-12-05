@@ -1,0 +1,164 @@
+# CI runs the checks a change reaches, by Dagger, and holds every generated
+# file to what its generator writes. A pull request runs the checks what it
+# changed reaches, and reconciles from its base; main and the nightly run run
+# every check and every generator, the nightly run in both orders, so a check
+# a declaration misses, or a result the order decides, shows within a day. A
+# value with a kpt-set comment is written, never edited: the comment names
+# where it comes from. Actions are pinned to commits, which transform/pins
+# keeps at their newest release; ${dagger.toml} is the engine release
+# targetVersion in dagger.toml names, ${dagger.toml@digest} its image's digest
+# and ${dagger.toml@linux/amd64} its CLI archive's SHA-256, which
+# dagger-generate/engine writes, so the CLI and engine match the modules.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+  - cron: "17 6 * * *"
+# A newer push to a pull request cancels the run it supersedes. On main a run
+# that has started always finishes, since it publishes; one still queued gives
+# way to a newer push, whose run checks and publishes the later commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Each job reads the repository and nothing else, unless it asks for more.
+permissions:
+  contents: read
+env:
+  # The commit a pull request is based on; empty elsewhere, for every check
+  # and every generator.
+  BASE: ${{ github.event.pull_request.base.sha }}
+jobs:
+  plan:
+    # The checks the change reaches, by module, from what each declares it
+    # reads and the files it is built from: transform plan asks the engine.
+    # GitHub starts a matrix's jobs in its order, as many at once as the
+    # account allows, so the slowest in main's last successful run go first,
+    # and a module with no time yet before them. The order changes only when
+    # a job starts, never which checks run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # To read the job times of main's last successful run.
+      actions: read
+    outputs:
+      modules: ${{ steps.modules.outputs.modules }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - id: modules
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        modules=$(dagger call transform plan --base="$BASE")
+        if ! durations=$(sh .github/checks-durations.sh); then
+          echo "::warning::No job times from main's last run, so the modules start in name order"
+          durations={}
+        fi
+        echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
+  check:
+    # One job per module the change reaches, running its checks that the
+    # change reaches. A runner keeps no cache between jobs, so each job builds
+    # what its module needs from its pinned sources, and the jobs run side by
+    # side. A cold job takes minutes, so a timeout of several times the
+    # slowest stops a hang early.
+    needs: plan
+    if: needs.plan.outputs.modules != '[]'
+    name: check (${{ matrix.module }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.modules) }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - run: |
+        # shellcheck disable=SC2046 # one word per check
+        dagger check $(jq -r '.[]' <<<"$CHECKS")
+      env:
+        CHECKS: ${{ toJSON(matrix.checks) }}
+  reconcile:
+    # Fails when a generated file is not what its generator writes: a pull
+    # request reconciles from its base, and main every generator. The nightly
+    # run also breaks every tie of the order the other way, so a workspace
+    # whose generators settle where the order decides fails.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        reverse: ${{ fromJSON(github.event_name == 'schedule' && '[false, true]' || '[false]') }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - run: |
+        if [ -n "$BASE" ]; then
+          dagger call transform reconciled --base="$BASE" --reverse="$REVERSE"
+        else
+          dagger call transform reconciled --all --reverse="$REVERSE"
+        fi
+      env:
+        REVERSE: ${{ matrix.reverse }}
+  gate:
+    # The one status a branch rule requires: every job above passed or had
+    # nothing to run.
+    if: always()
+    needs: [plan, check, reconcile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - run: |
+        if [ "$FAILED" = true ]; then
+          echo "::error::A job this gate needs failed or was cancelled"
+          exit 1
+        fi
+      env:
+        FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+  publish:
+    # Publishes the KRM function images from main, once every check passes:
+    # signed, attested and with SLSA build provenance, by publish.yaml, which
+    # says how to verify them. A reusable workflow, so that it signs as itself.
+    # A caller grants what the workflow's jobs ask for, and publish.yaml says
+    # why each asks.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: gate
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/publish.yaml

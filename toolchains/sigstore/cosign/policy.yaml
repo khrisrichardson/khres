@@ -35,3 +35,9 @@ rules:
 # before it would go unseen: nothing says who built the binary.
 - image: github.com/koalaman/shellcheck
   skip: true
+# Dagger's engine image: Dagger signs no engine image, stable or pre-release,
+# and publishes no attestation for one, so its digest, which
+# dagger-generate/engine resolves from the release dagger.toml targets, is all
+# that fixes its bytes. Nothing says who built it.
+- image: registry.dagger.io/*
+  skip: true

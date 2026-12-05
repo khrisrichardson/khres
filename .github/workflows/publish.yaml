@@ -1,0 +1,113 @@
+# Every pin transformer's KRM function image, as the kustomize module finds
+# them, pushed to ghcr.io, signed keyless, with its SBOM, CBOM and VEX
+# attested, and with SLSA build provenance GitHub signs. check.yaml calls it once
+# main passes.
+#
+# It is a reusable workflow so that both signatures name it, not its caller: the
+# Fulcio certificate of a reusable workflow's job carries the workflow's own
+# path. A consumer that trusts publish.yaml@refs/heads/main therefore trusts
+# exactly these steps, however a caller is edited. That is what SLSA v1 Build
+# Level 3 asks of the platform, and what GitHub's guide to it prescribes. The
+# provenance is signed in a job of its own, which runs none of the build's code
+# and receives only the images' digests.
+#
+# Verify an image <ref> by digest, its signature by that workflow's identity,
+# through the cosign module, and its provenance by that workflow:
+#
+#   dagger call cosign verify with-exec --args=--certificate-oidc-issuer,\
+#     https://token.actions.githubusercontent.com,--certificate-identity,\
+#     https://github.com/khrisrichardson/khres/.github/workflows/publish.yaml@refs/heads/main,<ref> stdout
+#   gh attestation verify oci://<ref> --owner khrisrichardson \
+#     --signer-workflow khrisrichardson/khres/.github/workflows/publish.yaml
+name: publish
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  images:
+    # Pushes and signs the images, and returns them as name and digest, for the
+    # provenance job to attest.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # To push the images, their signatures and attestations to ghcr.io.
+      packages: write
+      # To mint the OIDC token Fulcio issues the signing certificate for.
+      id-token: write
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    # The Sigstore identity token is minted by the Dagger CLI, through
+    # .github/sigstore-id-token.sh, when the signer first reads it, so it is
+    # never in the job's environment.
+    - id: publish
+      name: Publish the KRM function images
+      env:
+        # Not a stored secret: GitHub mints this token for the job, it expires
+        # when the job ends, and it can do only what permissions: above grants.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REGISTRY: ghcr.io/${{ github.repository_owner }}
+        TAG: ${{ github.sha }}
+        ACTOR: ${{ github.actor }}
+      # The SBOM and CBOM name the workspace's own modules at the Go
+      # pseudo-version of the commit, which the build cannot see.
+      run: |
+        version=v0.0.0-$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)-$(git rev-parse --short=12 HEAD)
+        refs=$(dagger call --json kustomize publish-all \
+          --registry="$REGISTRY" \
+          --tag="$TAG" \
+          --version="$version" \
+          --identity-token='cmd://sh .github/sigstore-id-token.sh' \
+          --registry-username="$ACTOR" \
+          --registry-password=env://GITHUB_TOKEN)
+        echo "output=$(jq -c . <<<"$refs")" >>"$GITHUB_OUTPUT"
+    - id: images
+      name: List the images by name and digest
+      env:
+        REFS: ${{ steps.publish.outputs.output }}
+      run: |
+        images=$(jq -ce 'map(capture("^(?<name>[^@]+)@(?<digest>sha256:[0-9a-f]{64})$")
+            // error("not a reference by digest: \(.)"))
+          | if length > 0 then . else error("publish-all returned no images") end' <<<"$REFS")
+        echo "images=$images" >> "$GITHUB_OUTPUT"
+  provenance:
+    # Signs each image's SLSA build provenance with GitHub's attestation
+    # service, and pushes it to the registry beside the image. One image per
+    # job, since actions/attest pushes a single subject.
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To push the provenance to ghcr.io, beside the image.
+      packages: write
+      # To mint the OIDC token the provenance's signing certificate is issued for.
+      id-token: write
+      # To record the attestation with GitHub's attestation service.
+      attestations: write
+    strategy:
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.images) }}
+    steps:
+    - name: Log in to ghcr.io
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        ACTOR: ${{ github.actor }}
+      run: docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
+      with:
+        subject-name: ${{ matrix.image.name }}
+        subject-digest: ${{ matrix.image.digest }}
+        push-to-registry: true
+        # A storage record needs an organization's repository; this is a user's.
+        create-storage-record: false
