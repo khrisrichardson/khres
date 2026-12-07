@@ -17,8 +17,11 @@
 #   dagger call cosign verify with-exec --args=--certificate-oidc-issuer,\
 #     https://token.actions.githubusercontent.com,--certificate-identity,\
 #     https://github.com/khrisrichardson/khres/.github/workflows/publish.yaml@refs/heads/main,<ref> stdout
-#   gh attestation verify oci://<ref> --owner khrisrichardson \
-#     --signer-workflow khrisrichardson/khres/.github/workflows/publish.yaml
+#   gh attestation verify oci://<ref> --owner khrisrichardson --cert-identity \
+#     https://github.com/khrisrichardson/khres/.github/workflows/publish.yaml@refs/heads/main
+#
+# Each names the ref as well as the workflow: a run of the workflow from any
+# other branch signs as that branch, and is no release.
 name: publish
 on:
   workflow_call:
@@ -107,16 +110,19 @@ jobs:
     - id: attested
       # An image whose provenance this workflow already signed, as an unchanged
       # function's is, or a rerun's, is not attested again. Anything that does not
-      # verify attests again, so an image is never left without provenance.
+      # verify attests again, so an image is never left without provenance. The
+      # identity names this run's ref, so a run from another branch, of the same
+      # image, does not count.
       name: Look for the image's provenance
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         IMAGE: ${{ matrix.image.name }}@${{ matrix.image.digest }}
         OWNER: ${{ github.repository_owner }}
-        WORKFLOW: ${{ github.repository }}/.github/workflows/publish.yaml
+        IDENTITY: >-
+          ${{ github.server_url }}/${{ github.repository }}/.github/workflows/publish.yaml@${{ github.ref }}
       run: |
         if gh attestation verify "oci://$IMAGE" --bundle-from-oci --owner "$OWNER" \
-            --signer-workflow "$WORKFLOW" >/dev/null; then
+            --cert-identity "$IDENTITY" >/dev/null; then
           echo "found=true" >>"$GITHUB_OUTPUT"
         fi
     - if: steps.attested.outputs.found != 'true'
