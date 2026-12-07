@@ -362,9 +362,10 @@ func checkPublish(
 // known vulnerabilities of the modules the SBOM lists the function's code
 // cannot reach. An image that already carries the signature and all three,
 // made with the same key or by the same keyless identity, as an unchanged
-// function's image or a rerun's does, is not signed again. A key's signature is recorded in no transparency log, so verify
-// it with the public key and --insecure-ignore-tlog, through the cosign module,
-// from the directory holding cosign.pub:
+// function's image or a rerun's does, is not signed again. A key's signature
+// is recorded in no transparency log, so verify it with the public key and
+// --insecure-ignore-tlog, through the cosign module, from the directory
+// holding cosign.pub:
 //
 //	dagger call cosign --source=. verify \
 //	  with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,<ref> stdout
