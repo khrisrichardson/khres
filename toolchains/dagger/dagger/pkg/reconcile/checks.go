@@ -31,7 +31,9 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 // of change, and a change to what it reads to find them reaches a check only
 // when it finds something different: a YAML file that is not a cluster
 // template reaches no check of the templates, though finding them reads every
-// one. With all, change is ignored and every check is returned.
+// one. Every change reaches a check that reads the Git history, since a change
+// is a commit, or one to come. With all, change is ignored and every check is
+// returned.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]string, error) {
@@ -61,9 +63,14 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
+	empty, err := change.IsEmpty(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var out []string
 	for _, name := range names {
-		reached := checks[name].Refound(before, found)
+		reached := checks[name].History && !empty
+		reached = reached || checks[name].Refound(before, found)
 		if !reached {
 			reached, err = l.reaches(ctx, change,
 				slices.Concat(checks[name].WithFound(before, found).Read(), code[name]))
