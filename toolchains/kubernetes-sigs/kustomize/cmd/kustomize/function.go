@@ -360,7 +360,9 @@ func checkPublish(
 // attestations: its SBOM, in SPDX; its CBOM, in CycloneDX, the cryptography
 // the function's binary can run; and its VEX, in OpenVEX, which says which
 // known vulnerabilities of the modules the SBOM lists the function's code
-// cannot reach. A key's signature is recorded in no transparency log, so verify
+// cannot reach. An image that already carries the signature and all three,
+// made with the same key or by the same keyless identity, as an unchanged
+// function's image or a rerun's does, is not signed again. A key's signature is recorded in no transparency log, so verify
 // it with the public key and --insecure-ignore-tlog, through the cosign module,
 // from the directory holding cosign.pub:
 //
@@ -439,6 +441,22 @@ func (f *KrmFunction) Publish(
 	vex, err := f.VEX(ref)
 	if err != nil {
 		return "", err
+	}
+	// Look just before signing, since it reads the identity token, which
+	// expires soon after it is first read.
+	signed, err := cosign.New().Signed(ctx, ref, cosign.CosignSignedOpts{
+		Attestations:     []string{"spdxjson", "cyclonedx", "openvex"},
+		SigningKey:       signingKey,
+		SigningPassword:  signingPassword,
+		IdentityToken:    identityToken,
+		RegistryUsername: registryUsername,
+		RegistryPassword: registryPassword,
+	})
+	if err != nil {
+		return "", err
+	}
+	if signed {
+		return ref, nil
 	}
 	err = cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
 		Spdx:             sbom,

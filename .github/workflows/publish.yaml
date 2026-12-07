@@ -63,7 +63,7 @@ jobs:
       # pseudo-version of the commit, which the build cannot see.
       run: |
         version=v0.0.0-$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)-$(git rev-parse --short=12 HEAD)
-        refs=$(dagger call --json kustomize publish-all \
+        refs=$(bash .github/retry.sh dagger call --json kustomize publish-all \
           --registry="$REGISTRY" \
           --tag="$TAG" \
           --version="$version" \
@@ -104,7 +104,23 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         ACTOR: ${{ github.actor }}
       run: docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
-    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
+    - id: attested
+      # An image whose provenance this workflow already signed, as an unchanged
+      # function's is, or a rerun's, is not attested again. Anything that does not
+      # verify attests again, so an image is never left without provenance.
+      name: Look for the image's provenance
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        IMAGE: ${{ matrix.image.name }}@${{ matrix.image.digest }}
+        OWNER: ${{ github.repository_owner }}
+        WORKFLOW: ${{ github.repository }}/.github/workflows/publish.yaml
+      run: |
+        if gh attestation verify "oci://$IMAGE" --bundle-from-oci --owner "$OWNER" \
+            --signer-workflow "$WORKFLOW" >/dev/null; then
+          echo "found=true" >>"$GITHUB_OUTPUT"
+        fi
+    - if: steps.attested.outputs.found != 'true'
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
       with:
         subject-name: ${{ matrix.image.name }}
         subject-digest: ${{ matrix.image.digest }}
