@@ -52,8 +52,10 @@ jobs:
     - run: cp toolchains/wolfi-dev/os/cmd/wolfi/env.yaml "$RUNNER_TEMP/wolfi-env.yaml"
     # Plain progress prints the reconcile's log, which names each generator it ran,
     # and NO_COLOR keeps Dagger's colors out of it; a named bash adds pipefail, so
-    # a failed reconcile fails the step.
-    - run: dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
+    # a failed reconcile fails the step. retry.sh runs it again after a failure on
+    # the network, as it does wolfi base-changes below; the commit lists what the
+    # last attempt ran.
+    - run: bash .github/retry.sh dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
       shell: bash
       env:
         # transform/pins reads it for the cli/cli transformer: the workflow's
@@ -79,7 +81,9 @@ jobs:
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
           commit -q -m "chore: move what the network moved" \
           -m "transform reconcile --network, which ran these generators:" \
-          -m "$(grep -E ': (changed the workspace|failed)' "$RUNNER_TEMP/reconcile.log" | sed 's/^.*| //')"
+          -m "$(awk '/failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
+            END { for (i = 0; i < n; i++) print line[i] }' "$RUNNER_TEMP/reconcile.log" |
+            grep -E ': (changed the workspace|failed)' | sed 's/^.*| //')"
         gh auth setup-git
         git push --force origin upgrades
         # A Markdown code fence, from octal escapes: backticks in a single-quoted
@@ -91,7 +95,7 @@ jobs:
         # Wolfi is rolling, so a moved wolfi-base digest names no release: the
         # packages it moved are its changelog.
         if ! cmp -s "$RUNNER_TEMP/wolfi-env.yaml" toolchains/wolfi-dev/os/cmd/wolfi/env.yaml; then
-          packages=$(dagger call wolfi base-changes --from="$RUNNER_TEMP/wolfi-env.yaml")
+          packages=$(bash .github/retry.sh dagger call wolfi base-changes --from="$RUNNER_TEMP/wolfi-env.yaml")
           body=$(printf '%s\n\nThe packages wolfi-base moved:\n\n%s\n%s\n%s\n' \
             "$body" "$fence" "${packages:-none}" "$fence")
         fi

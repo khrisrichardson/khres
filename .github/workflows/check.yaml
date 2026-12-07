@@ -9,7 +9,9 @@
 # keeps at their newest release; ${dagger.toml} is the engine release
 # targetVersion in dagger.toml names, ${dagger.toml@digest} its image's digest
 # and ${dagger.toml@linux/amd64} its CLI archive's SHA-256, which
-# dagger-generate/engine writes, so the CLI and engine match the modules.
+# dagger-generate/engine writes, so the CLI and engine match the modules. Each
+# dagger command runs by retry.sh, which runs it again after a failure on the
+# network.
 name: check
 on:
   push:
@@ -91,7 +93,7 @@ jobs:
         BASE: ${{ needs.base.outputs.base }}
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        modules=$(dagger call transform plan --base="$BASE")
+        modules=$(bash .github/retry.sh dagger call transform plan --base="$BASE")
         if ! durations=$(sh .github/checks-durations.sh); then
           echo "::warning::No job times from main's last run, so the modules start in name order"
           durations={}
@@ -127,7 +129,7 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     - run: |
         # shellcheck disable=SC2046 # one word per check
-        dagger check $(jq -r '.[]' <<<"$CHECKS")
+        bash .github/retry.sh dagger check $(jq -r '.[]' <<<"$CHECKS")
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
   reconcile:
@@ -157,9 +159,9 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     - run: |
         if [ -n "$BASE" ]; then
-          dagger call transform reconciled --base="$BASE" --reverse="$REVERSE"
+          bash .github/retry.sh dagger call transform reconciled --base="$BASE" --reverse="$REVERSE"
         else
-          dagger call transform reconciled --all --reverse="$REVERSE"
+          bash .github/retry.sh dagger call transform reconciled --all --reverse="$REVERSE"
         fi
       env:
         BASE: ${{ needs.base.outputs.base }}

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Runs a command, and runs it again, up to twice, after a failure whose errors
+# name the network: a registry's 429, a 502, 503 or 504, a reset connection or
+# HTTP/2 stream, a timeout dialling or in a handshake. GitHub's runners share
+# their addresses, so proxy.golang.org, sum.golang.org and the registries limit
+# and drop them more than they do a laptop. A retry runs on the engine the
+# failed attempt warmed, so what passed comes from its cache and only what
+# failed runs again. Every other failure fails at once. Standard error passes
+# through as it comes, and is what the patterns read; standard output, which a
+# step may read, is the last attempt's alone, once it ends.
+set -uo pipefail
+transient='(^|[^0-9])(429|502|503|504)([^0-9]|$)|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|i/o timeout|TLS handshake timeout|no such host'
+log=$(mktemp)
+out=$(mktemp)
+trap 'rm -f "$log" "$out"' EXIT
+for attempt in 1 2 3; do
+	"$@" >"$out" 2> >(tee "$log" >&2)
+	rc=$?
+	# The tee above ends after the command does; wait for it before reading.
+	wait
+	if [ "$rc" -eq 0 ] || [ "$attempt" -eq 3 ] || ! grep -Eq "$transient" "$log"; then
+		cat "$out"
+		exit "$rc"
+	fi
+	delay=$((attempt * 30))
+	echo "::warning::$1 failed on the network, attempt $attempt of 3; again in ${delay}s" >&2
+	sleep "$delay"
+done
