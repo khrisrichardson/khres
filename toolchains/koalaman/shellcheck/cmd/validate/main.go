@@ -18,9 +18,12 @@ import (
 // ShellcheckValidate checks the workspace's shell scripts with ShellCheck.
 type ShellcheckValidate struct{}
 
-// scriptsFiles is what Scripts reads: every file, since shfmt finds a script by
-// its shebang as well as its name.
-var scriptsFiles = workspace.Files{Reads: workspace.AllFiles}
+// scriptsFiles is what Scripts reads: the shell scripts, which shfmt finds by
+// a shebang as well as by a name, ShellCheck's configuration, and
+// .gitattributes, which says which scripts are generated.
+var scriptsFiles = workspace.Files{
+	Reads: []string{workspace.ShellScripts, "**/.shellcheckrc", workspace.Attributes},
+}
 
 // Scripts fails when ShellCheck finds a problem in a hand-written shell script.
 //
@@ -28,7 +31,11 @@ var scriptsFiles = workspace.Files{Reads: workspace.AllFiles}
 // a shell.
 // +check
 func (*ShellcheckValidate) Scripts(ctx context.Context, ws *dagger.Workspace) error {
-	authored, err := workspace.WithoutGenerated(ctx, scriptsFiles.Source(ws))
+	src, err := scriptsFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}

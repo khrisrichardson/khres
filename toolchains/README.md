@@ -208,7 +208,7 @@ taplo, needs no module beyond its toolchain.
 | [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L36)              | a KRM function image does not build reproducibly                                |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L31)           | markdownlint reports a problem in a Markdown file                               |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L36)                                | an Omni cluster template breaks Omni's rules                                    |
-| [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L30)                        | ShellCheck finds a problem in a hand-written shell script                       |
+| [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L33)                        | ShellCheck finds a problem in a hand-written shell script                       |
 | [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L67)                                   | an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L75)                               | an Omni cluster template's Talos configuration is invalid                       |
 | [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L186)                                | a node of a Talos fleet has an invalid configuration                            |
