@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Scripts", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Scripts fails when ShellCheck finds a problem in a hand-written shell script.\n\nThe scripts are the ones shfmt finds, by extension or by a shebang that names\na shell.")
-            .withSourceMap(sourceMap("main.go", 30, 1))
+            .withSourceMap(sourceMap("main.go", 33, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 30, 57))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 33, 57))
         )
         .withConstructor(function("", typeDef.withObject("ShellcheckValidate")))
     ]
