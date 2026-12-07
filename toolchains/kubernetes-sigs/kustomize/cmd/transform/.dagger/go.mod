@@ -26,6 +26,8 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
@@ -51,5 +53,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../..
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../../../siderolabs/omni/pkg
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg => ../../../../../siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../../../yaml/go-yaml/pkg
 )

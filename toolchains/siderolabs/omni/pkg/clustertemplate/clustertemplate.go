@@ -16,8 +16,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	pathpkg "path"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -30,20 +30,12 @@ type File struct {
 	Contents string
 }
 
-// Find returns the Omni cluster templates in src: the YAML files no generator
-// writes whose first document is a kind: Cluster with no apiVersion. They come
-// in the order workspace.Authored lists them, the .yaml files and then the .yml.
-func Find(ctx context.Context, src *core.Directory) ([]File, error) {
-	var files []string
-	for _, pattern := range []string{"**/*.yaml", "**/*.yml"} {
-		matches, err := workspace.Authored(ctx, src, pattern)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, matches...)
-	}
+// Find returns the Omni cluster templates among the files of src at paths:
+// those whose first document is a kind: Cluster with no apiVersion, in the
+// order of paths.
+func Find(ctx context.Context, src *core.Directory, paths []string) ([]File, error) {
 	var templates []File
-	for _, f := range files {
+	for _, f := range paths {
 		contents, err := src.File(f).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", f, err)
@@ -97,6 +89,18 @@ type Template struct {
 	// Machines are the machines the ControlPlane and Workers documents name,
 	// the control plane's first.
 	Machines []string
+}
+
+// PatchFiles returns the files the patches of t name, which a template at path
+// names relative to its own directory.
+func (t *Template) PatchFiles(path string) []string {
+	var out []string
+	for _, p := range slices.Concat(t.Cluster, t.ControlPlane, t.Workers) {
+		if p.File != "" {
+			out = append(out, pathpkg.Join(pathpkg.Dir(path), p.File))
+		}
+	}
+	return out
 }
 
 // document is one document of an Omni cluster template.

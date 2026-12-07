@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -45,11 +44,11 @@ const (
 	talosconfig = "/talosconfig"
 )
 
-// bootFiles is what Boot reads: the YAML, the cluster templates and their
-// patches among it, .gitattributes, which says which is generated, and the
-// integration suite's module.
+// bootFiles is what Boot reads: the cluster templates and their patches,
+// .gitattributes, which says which is generated, and the integration suite's
+// module.
 var bootFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes, suite + "/**"}),
+	Reads: []string{workspace.ClusterTemplates, workspace.Attributes, suite + "/**"},
 }
 
 // Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.
@@ -66,7 +65,10 @@ var bootFiles = workspace.Files{
 // privileged.
 // +check
 func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
-	src := bootFiles.Source(ws)
+	src, err := bootFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err

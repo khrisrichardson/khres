@@ -38,6 +38,8 @@ require (
 	github.com/jsimonetti/rtnetlink/v2 v2.2.1-0.20260802200809-43bafec815b3 // indirect
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mdlayher/ethtool v0.6.1 // indirect
 	github.com/mdlayher/genetlink v1.4.0 // indirect
@@ -88,5 +90,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../omni/pkg
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg => ../../pkg
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg
 )

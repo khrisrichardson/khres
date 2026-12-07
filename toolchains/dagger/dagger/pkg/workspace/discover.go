@@ -14,6 +14,8 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
 )
 
 // A Discovery stands, among the patterns a Files reads, for files no pattern
@@ -35,6 +37,21 @@ type Discovery struct {
 // directories it names.
 const KustomizeReferences = "kustomize:references"
 
+// GoModuleFiles stands, among the patterns a Files reads, for every file of
+// the workspace's Go modules, which a test may open as it runs, and which
+// goModuleFiles finds: everything below each directory with a go.mod.
+const GoModuleFiles = "go:modules"
+
+// ClusterTemplates stands, among the patterns a Files reads, for the
+// workspace's Omni cluster templates and the patch files they name, which
+// clusterTemplateFiles finds among the YAML no generator writes.
+const ClusterTemplates = "omni:templates"
+
+// TalosFleets stands, among the patterns a Files reads, for every file of the
+// workspace's Talos fleets, which talosFleetFiles finds: everything below
+// each fleet's root.
+const TalosFleets = "talos:fleets"
+
 // PinTransformers are the patterns of the files finding and building the
 // workspace's pin transformers reads: pintransformers.Reads, and what their
 // Go packages embed.
@@ -44,6 +61,63 @@ var PinTransformers = slices.Concat(pintransformers.Reads, []string{GoEmbeds})
 var Discoveries = []Discovery{
 	{StandsIn: GoEmbeds, From: []string{GoSources}, Find: Embedded},
 	{StandsIn: KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
+	{StandsIn: GoModuleFiles, From: []string{GoMods}, Find: goModuleFiles},
+	{StandsIn: ClusterTemplates, From: slices.Concat(YAMLFiles, []string{Attributes}), Find: clusterTemplateFiles},
+	{StandsIn: TalosFleets, From: []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"}, Find: talosFleetFiles},
+}
+
+// clusterTemplateFiles returns the patterns of the Omni cluster templates of
+// dir that no generator writes, and of the patch files each names.
+func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
+	paths, err := AuthoredYAML(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	templates, err := clustertemplate.Find(ctx, dir, paths)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, f := range templates {
+		t, err := clustertemplate.Parse(f.Contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Path, err)
+		}
+		out = append(out, f.Path)
+		out = append(out, t.PatchFiles(f.Path)...)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
+}
+
+// talosFleetFiles returns the patterns of every file of the Talos fleets of
+// dir: everything below each fleet's root.
+func talosFleetFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
+	fleets, err := fleet.Find(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(fleets))
+	for _, f := range fleets {
+		out = append(out, path.Join(f.Root, "**"))
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+// goModuleFiles returns the patterns of every file of the Go modules of dir:
+// everything below each directory with a go.mod.
+func goModuleFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
+	mods, err := Matching(ctx, dir, []string{GoMods})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(mods))
+	for _, m := range mods {
+		out = append(out, path.Join(path.Dir(m), "**"))
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 // kustomizations returns the patterns of every kustomization of the workspace.
@@ -142,6 +216,39 @@ func (f Files) WithDiscovered(found map[string][]string) Files {
 	slices.Sort(reads)
 	f.Reads = slices.Compact(reads)
 	return f
+}
+
+// WithFound returns f with each pattern it reads that a Discovery stands in
+// for replaced by what any of found holds for it, each as Discover returns it
+// for one tree: the files f reads in any of those trees. Unlike WithDiscovered,
+// it adds nothing of what the Discovery reads to find them; Refound says
+// whether that changed what it finds.
+func (f Files) WithFound(found ...map[string][]string) Files {
+	reads := make([]string, 0, len(f.Reads))
+	for _, r := range f.Reads {
+		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
+			reads = append(reads, r)
+			continue
+		}
+		for _, m := range found {
+			reads = append(reads, m[r]...)
+		}
+	}
+	slices.Sort(reads)
+	f.Reads = slices.Compact(reads)
+	return f
+}
+
+// Refound reports whether a Discovery that f reads finds something different
+// in before than in after, each as Discover returns it for one tree: a file
+// that became, or stopped being, one f reads.
+func (f Files) Refound(before, after map[string][]string) bool {
+	for _, r := range f.Reads {
+		if !slices.Equal(before[r], after[r]) {
+			return true
+		}
+	}
+	return false
 }
 
 // Resolved returns the files of ws that f reads or writes, as Source does,

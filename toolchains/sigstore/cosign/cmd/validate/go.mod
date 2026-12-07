@@ -79,6 +79,7 @@ require (
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	// above what cosign v3.1.3 requires: GO-2026-6865, reachable here per govulncheck
 	github.com/klauspost/compress v1.20.5 // indirect
@@ -162,6 +163,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry => ../../../../google/go-containerregistry
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../../siderolabs/omni/pkg
 	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg => ../../../../siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg => ../../pkg
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg

@@ -8,6 +8,7 @@ package main
 
 import (
 	"context"
+	"slices"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
@@ -18,16 +19,22 @@ import (
 // GoValidate checks the workspace's Go modules with the Go toolchain.
 type GoValidate struct{}
 
-// testFiles is what Test reads: the Go packages, and whatever their tests
-// open as they run, which may be any file.
-var testFiles = workspace.Files{Reads: workspace.AllFiles}
+// testFiles is what Test reads: the Go packages, and every file of the Go
+// modules, which their tests may open as they run. A test that opens a file
+// outside every module finds nothing there.
+var testFiles = workspace.Files{
+	Reads: slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
+}
 
 // Test fails when a test fails in any Go module.
 //
 // The tests run with the race detector, and fuzz targets run their seed inputs.
 // +check
 func (*GoValidate) Test(ctx context.Context, ws *dagger.Workspace) error {
-	src := testFiles.Source(ws)
+	src, err := testFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return err

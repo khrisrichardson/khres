@@ -43,11 +43,11 @@ and that of every node of a Talos fleet, such as
 
 | Check                                                     | Fails when                                                                      |
 | :-------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`talos-validate/boot`](cmd/validate/boot.go#L68)         | an Omni cluster template's cluster does not boot and pass the integration suite |
-| [`talos-validate/clusters`](cmd/validate/main.go#L76)     | an Omni cluster template's Talos configuration is invalid                       |
-| [`talos-validate/fleets`](cmd/validate/main.go#L182)      | a node of a Talos fleet has an invalid configuration                            |
-| [`talos-validate/next`](cmd/validate/main.go#L352)        | a cluster would not survive the next Talos release                              |
-| [`talos-validate/patches`](cmd/validate/main.go#L131)     | a Talos config patch is not a single typed document                             |
+| [`talos-validate/boot`](cmd/validate/boot.go#L67)         | an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`talos-validate/clusters`](cmd/validate/main.go#L75)     | an Omni cluster template's Talos configuration is invalid                       |
+| [`talos-validate/fleets`](cmd/validate/main.go#L186)      | a node of a Talos fleet has an invalid configuration                            |
+| [`talos-validate/next`](cmd/validate/main.go#L358)        | a cluster would not survive the next Talos release                              |
+| [`talos-validate/patches`](cmd/validate/main.go#L133)     | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](cmd/validate/ports.go#L36)       | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](cmd/validate/releases.go#L35) | talosctl or the boot image is not the clusters' newest Talos                    |
 | `<generator>/stale`                                       | a generator would change a committed file                                       |
@@ -234,11 +234,11 @@ go test -v ./... -args -talos.endpoint="$ENDPOINT" \
 | [`dagger call talos-transform --help`](cmd/transform)                                          | lists the functions of `talos-transform`                                                   |
 | [`dagger call talos-validate --help`](cmd/validate)                                            | lists the functions of `talos-validate`                                                    |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                  | lists the functions of `talosctl`                                                          |
-| [`dagger check talos-validate/boot`](cmd/validate/boot.go#L68)                                 | fails when an Omni cluster template's cluster does not boot and pass the integration suite |
-| [`dagger check talos-validate/clusters`](cmd/validate/main.go#L76)                             | fails when an Omni cluster template's Talos configuration is invalid                       |
-| [`dagger check talos-validate/fleets`](cmd/validate/main.go#L182)                              | fails when a node of a Talos fleet has an invalid configuration                            |
-| [`dagger check talos-validate/next`](cmd/validate/main.go#L352)                                | fails when a cluster would not survive the next Talos release                              |
-| [`dagger check talos-validate/patches`](cmd/validate/main.go#L131)                             | fails when a Talos config patch is not a single typed document                             |
+| [`dagger check talos-validate/boot`](cmd/validate/boot.go#L67)                                 | fails when an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`dagger check talos-validate/clusters`](cmd/validate/main.go#L75)                             | fails when an Omni cluster template's Talos configuration is invalid                       |
+| [`dagger check talos-validate/fleets`](cmd/validate/main.go#L186)                              | fails when a node of a Talos fleet has an invalid configuration                            |
+| [`dagger check talos-validate/next`](cmd/validate/main.go#L358)                                | fails when a cluster would not survive the next Talos release                              |
+| [`dagger check talos-validate/patches`](cmd/validate/main.go#L133)                             | fails when a Talos config patch is not a single typed document                             |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L36)                               | fails when Talos has changed a file a port copies since the release it was compared with   |
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L35)                         | fails when talosctl or the boot image is not the clusters' newest Talos                    |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L85) | caps each Kubernetes Transformer, and the images following it, at what Talos supports      |

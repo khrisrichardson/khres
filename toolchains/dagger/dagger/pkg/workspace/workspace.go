@@ -80,6 +80,20 @@ func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]strin
 	return files, nil
 }
 
+// AuthoredYAML returns the YAML files of dir that no generator writes, the
+// .yaml files and then the .yml.
+func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
+	var out []string
+	for _, pattern := range []string{"**/*.yaml", "**/*.yml"} {
+		files, err := Authored(ctx, dir, pattern)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, files...)
+	}
+	return out, nil
+}
+
 // Generated returns the patterns a .gitattributes file marks
 // linguist-generated (set, or set to true).
 func Generated(attrs string) []string {

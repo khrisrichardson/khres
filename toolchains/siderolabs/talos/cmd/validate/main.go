@@ -57,11 +57,10 @@ var envFile []byte
 // talosctl.
 type TalosValidate struct{}
 
-// clustersFiles is what Clusters reads: the YAML, the cluster templates
-// and their patches among it, and .gitattributes, which says which is
-// generated.
+// clustersFiles is what Clusters reads: the cluster templates and their
+// patches, and .gitattributes, which says which is generated.
 var clustersFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.ClusterTemplates, workspace.Attributes},
 }
 
 // Clusters fails when an Omni cluster template's Talos configuration is invalid.
@@ -74,7 +73,10 @@ var clustersFiles = workspace.Files{
 // talosctl validate checks both for bare metal, warnings treated as errors.
 // +check
 func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error {
-	src := clustersFiles.Source(ws)
+	src, err := clustersFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
@@ -117,7 +119,7 @@ func supported(ctx context.Context, talos, kubernetes string) error {
 // and their patches among it, and .gitattributes, which says which is
 // generated.
 var patchesFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.ClusterTemplates, workspace.Attributes},
 }
 
 // Patches fails when a Talos config patch is not a single typed document.
@@ -129,7 +131,10 @@ var patchesFiles = workspace.Files{
 // its purpose obvious.
 // +check
 func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
-	src := patchesFiles.Source(ws)
+	src, err := patchesFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
@@ -165,9 +170,8 @@ func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
 	return errors.Join(errs...)
 }
 
-// fleetsFiles is what Fleets reads: the YAML, each fleet's documents and
-// rendered nodes among it.
-var fleetsFiles = workspace.Files{Reads: workspace.YAMLFiles}
+// fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
+var fleetsFiles = workspace.Files{Reads: []string{workspace.TalosFleets}}
 
 // Fleets fails when a node of a Talos fleet has an invalid configuration.
 //
@@ -180,7 +184,10 @@ var fleetsFiles = workspace.Files{Reads: workspace.YAMLFiles}
 // give a machine config that talosctl validate --strict passes for bare metal.
 // +check
 func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
-	src := fleetsFiles.Source(ws)
+	src, err := fleetsFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	fleets, err := fleet.Find(ctx, src)
 	if err != nil {
 		return err
@@ -332,11 +339,10 @@ func stable(src *dagger.Directory) *dagger.Container {
 	return talosctl.New(talosctl.TalosctlOpts{Source: src}).Ctr()
 }
 
-// nextFiles is what Next reads: the YAML, the cluster templates,
-// their patches and the fleets among it, and .gitattributes, which says which
-// is generated.
+// nextFiles is what Next reads: the cluster templates, their patches and the
+// fleets, and .gitattributes, which says which is generated.
 var nextFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.ClusterTemplates, workspace.TalosFleets, workspace.Attributes},
 }
 
 // Next fails when a cluster would not survive the next Talos release.
@@ -350,7 +356,10 @@ var nextFiles = workspace.Files{
 // the release ships.
 // +check
 func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
-	src := nextFiles.Source(ws)
+	src, err := nextFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	next, err := workspace.Pinned(envFile, nextSetter)
 	if err != nil {
 		return err
@@ -489,12 +498,17 @@ func render(
 }
 
 // clusterTemplates returns the Omni cluster templates in src, as
-// clustertemplate.Find finds them, by path and parsed, in the order of their
-// paths, so a check reports its errors in the same order every run.
+// clustertemplate.Find finds them among the YAML no generator writes, by path
+// and parsed, in the order of their paths, so a check reports its errors in
+// the same order every run.
 func clusterTemplates(
 	ctx context.Context, src *dagger.Directory,
 ) (iter.Seq2[string, *clustertemplate.Template], error) {
-	files, err := clustertemplate.Find(ctx, src)
+	paths, err := workspace.AuthoredYAML(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	files, err := clustertemplate.Find(ctx, src, paths)
 	if err != nil {
 		return nil, err
 	}

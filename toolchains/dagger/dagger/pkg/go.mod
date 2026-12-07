@@ -8,6 +8,8 @@ require (
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000
 	github.com/pelletier/go-toml/v2 v2.4.3
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.43.0
@@ -42,5 +44,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../golang/go/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../siderolabs/omni/pkg
+	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg => ../../../siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../yaml/go-yaml/pkg
 )

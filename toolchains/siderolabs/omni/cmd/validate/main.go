@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
@@ -21,10 +20,10 @@ import (
 // OmniValidate checks the workspace's Omni cluster templates with omnictl.
 type OmniValidate struct{}
 
-// templatesFiles is what Templates reads: the YAML, the templates and the
-// patches they name, and .gitattributes, which says which is generated.
+// templatesFiles is what Templates reads: the templates and the patches they
+// name, and .gitattributes, which says which is generated.
 var templatesFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.ClusterTemplates, workspace.Attributes},
 }
 
 // Templates fails when an Omni cluster template breaks Omni's rules.
@@ -35,8 +34,15 @@ var templatesFiles = workspace.Files{
 // secrets. omnictl validates offline; nothing talks to an Omni instance.
 // +check
 func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error {
-	src := templatesFiles.Source(ws)
-	templates, err := clustertemplate.Find(ctx, src)
+	src, err := templatesFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	paths, err := workspace.AuthoredYAML(ctx, src)
+	if err != nil {
+		return err
+	}
+	templates, err := clustertemplate.Find(ctx, src, paths)
 	if err != nil {
 		return err
 	}

@@ -196,7 +196,7 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L62)                           | a module is not named for its directory                                         |
 | [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L32)                        | a project under toolchains has no README                                        |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L29)                                     | a replace directive in any go.mod has no reason                                 |
-| [`go-validate/test`](golang/go/cmd/validate/main.go#L29)                                             | a test fails in any Go module                                                   |
+| [`go-validate/test`](golang/go/cmd/validate/main.go#L33)                                             | a test fails in any Go module                                                   |
 | [`golangci-lint-validate/lint`](golangci/golangci-lint/cmd/validate/main.go#L31)                     | golangci-lint reports anything in any Go module                                 |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L40)                                    | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)              | the factory does not start and store a schematic                                |
@@ -207,13 +207,13 @@ taplo, needs no module beyond its toolchain.
 | [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L79)                     | a kustomization does not build, or nothing builds it                            |
 | [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L36)              | a KRM function image does not build reproducibly                                |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L31)           | markdownlint reports a problem in a Markdown file                               |
-| [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                | an Omni cluster template breaks Omni's rules                                    |
+| [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L36)                                | an Omni cluster template breaks Omni's rules                                    |
 | [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L30)                        | ShellCheck finds a problem in a hand-written shell script                       |
-| [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                   | an Omni cluster template's cluster does not boot and pass the integration suite |
-| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L76)                               | an Omni cluster template's Talos configuration is invalid                       |
-| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L182)                                | a node of a Talos fleet has an invalid configuration                            |
-| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L352)                                  | a cluster would not survive the next Talos release                              |
-| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L131)                               | a Talos config patch is not a single typed document                             |
+| [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L67)                                   | an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L75)                               | an Omni cluster template's Talos configuration is invalid                       |
+| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L186)                                | a node of a Talos fleet has an invalid configuration                            |
+| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L358)                                  | a cluster would not survive the next Talos release                              |
+| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L133)                               | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L36)                                 | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L35)                           | talosctl or the boot image is not the clusters' newest Talos                    |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L48)                                | deadcode finds a function that nothing reaches                                  |

@@ -27,8 +27,11 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 
 // Checks returns the names of the checks of ws that change reaches, sorted, as
 // a change wakes a generator: through what each declares it reads, or the
-// files it is built from. With all, change is ignored and every check is
-// returned.
+// files it is built from. What a Discovery finds counts as read at both ends
+// of change, and a change to what it reads to find them reaches a check only
+// when it finds something different: a YAML file that is not a cluster
+// template reaches no check of the templates, though finding them reads every
+// one. With all, change is ignored and every check is returned.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]string, error) {
@@ -50,16 +53,23 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
+	before, err := workspace.Discover(ctx, change.Before(), reads)
+	if err != nil {
+		return nil, err
+	}
 	code, err := declared.Code(ctx, source, names, found[workspace.GoEmbeds])
 	if err != nil {
 		return nil, err
 	}
 	var out []string
 	for _, name := range names {
-		reached, err := l.reaches(ctx, change,
-			slices.Concat(checks[name].WithDiscovered(found).Read(), code[name]))
-		if err != nil {
-			return nil, err
+		reached := checks[name].Refound(before, found)
+		if !reached {
+			reached, err = l.reaches(ctx, change,
+				slices.Concat(checks[name].WithFound(before, found).Read(), code[name]))
+			if err != nil {
+				return nil, err
+			}
 		}
 		if reached {
 			out = append(out, name)
