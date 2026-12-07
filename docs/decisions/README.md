@@ -20,5 +20,6 @@ marked at its top with the one that replaced it.
 - [10. Reproducible builds, attested by a workflow that runs none of them](0010-reproducible-and-attested-by-an-isolated-workflow.md)
 - [11. A change runs what it reaches](0011-a-change-runs-what-it-reaches.md)
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
+- [13. A check holds what it reads](0013-a-check-holds-what-it-reads.md)
 
 <!-- END decisions -->

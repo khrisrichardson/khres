@@ -1,0 +1,92 @@
+# 13. A check holds what it reads
+
+## Context
+
+Decision 11 plans by check: a change reaches a check or it doesn't, and a check
+that is reached runs whole. Most checks are small, so whole is cheap. Two are
+not. `golangci-lint-validate/lint` and `go-validate/test` each go through every
+Go module of the workspace, 78 of them, for any change to any Go file, and they
+set how long a pull request waits: 831 s and 567 s on pull request 5.
+
+Nothing inside a check knows the change. A check receives the whole workspace
+and narrows it to what it declares, so it can't tell which of its modules a
+change touched. Two ways are known to tell it:
+
+- **Arguments from a runner outside the engine.** autotroph's gate works out the
+  changed files from Git on the host and passes each tool its share, as
+  `--files` or `--package-path`.
+- **The engine compares the check itself.**
+  [dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325), open as of
+  this record, adds `dagger check --since=REV`. The engine makes each check's
+  object twice, without the change and with it, and runs the ones that differ. A
+  check is selected by what it holds: one that takes the whole workspace is
+  selected by every change, and a collection's members are selected one by one.
+
+## Decision
+
+A check holds what it reads, and work done once per unit is a collection with
+one member per unit.
+
+- **A check's object is made from its declaration.** The source a check reads is
+  `workspace.Files.Resolved` of its declaration, given to the object that holds
+  the check, not read from a `Workspace` the check function takes. Two
+  workspaces that agree on what a check reads make the same check.
+- **Per-unit work is a collection.** golangci-lint and `go test` become one
+  member per Go module, keyed by the module's path (`+collection`, `+keys`,
+  `+get`). A member holds its module and the workspace modules its `go.mod`
+  replaces, since those are what it builds and lints against, and each member is
+  a check of its own.
+- **`transform plan` reaches members as it reaches checks**, from what each
+  member holds, and lists the members it reaches. A change to one Go module runs
+  that module's members and those of the modules that replace it.
+- **When `dagger check --since` is in a release the workspace pins,** CI selects
+  checks with it. `transform plan` keeps what the engine does not do: ordering
+  generators for a reconcile, and the reconciled check. Until then, the plan
+  selects from the declarations, which the objects now match.
+- **The nightly run still runs every check and every member.**
+
+## Alternatives
+
+- **The scope as arguments, as autotroph passes it.** Its best case is a runner
+  outside the engine that already knows the change. `dagger check` passes a
+  check no arguments, and a scope the engine cannot see means #15325 would
+  select every such check.
+- **A base ref that the check reads**, written by CI as `refs/khres/base`, for
+  the check to diff against. Its best case is that no check changes shape. A
+  check that reads the history is reached by every change, under the plan and
+  under #15325 alike, and it narrows itself where neither can see it.
+- **One generated check function per module.** Its best case is that it needs no
+  collections. It means 78 functions for each tool, whose names change as
+  modules come and go, which is what a collection's keys already do.
+- **Blocking only findings on lines the change adds**, as autotroph's
+  golangci-lint gate does. It complements this decision rather than replacing
+  it, and buys little while main lints clean. It stays open.
+
+## Costs
+
+- **A change to a shared module still reaches most members.** A member holds the
+  modules it replaces, so a change to `toolchains/dagger/dagger/pkg` reaches
+  every module that builds on it, about 56. The narrowing helps most where it is
+  least needed, an edit in one leaf module.
+- **A member is judged with its module alone.** A finding that only a whole lint
+  of a dependent module would show, such as an unused export, waits for the
+  nightly run, as a declaration that misses a read does under decision 11.
+- **Making a check's object reads the workspace**: discovering the modules, and
+  resolving each member's source. A plan pays that for every listed check.
+
+## Evidence
+
+To be recorded once the change lands, on the same kinds of change that pull
+request 5 measured:
+
+- an edit to one leaf Go module: the members it runs, and both checks' times;
+- an edit to `toolchains/dagger/dagger/pkg/workspace`: the same;
+- `dagger check -l` and `transform plan` listing the same members for each.
+
+## Revisit when
+
+- #15325 lands in another shape, or is closed: the plan then stays the selector
+  or follows what replaces it.
+- The Go SDK's collections change their pragmas or their identity rules.
+- Lint findings on main become common enough that blocking only those on lines a
+  change adds is worth its own decision.
