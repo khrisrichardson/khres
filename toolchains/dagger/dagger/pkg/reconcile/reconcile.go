@@ -197,8 +197,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 	var applied []result[C]
 	var touched []string
 	for _, res := range results {
-		var f failed
-		if errors.As(res.err, &f) {
+		if f, ok := errors.AsType[failed](res.err); ok {
 			r.failures[res.name] = f.err
 			logRun(r.opts.Log, res.name, res.began,
 				"failed, to run again when a change wakes it: "+f.err.Error())

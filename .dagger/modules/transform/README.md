@@ -6,17 +6,18 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 
 <!-- BEGIN generators -->
 
-<details><summary>7 generators</summary>
+<details><summary>8 generators</summary>
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L254)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L253)        | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L105)        | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/format`](main.go#L122)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L88)         | brings every pinned version in the workspace up to date                  |
+| [`transform/fix`](main.go#L314)         | runs go fix in every Go module                                           |
+| [`transform/format`](main.go#L123)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L89)         | brings every pinned version in the workspace up to date                  |
 | [`transform/replaces`](replaces.go#L35) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L280)        | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L196)      | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/tidy`](main.go#L279)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L197)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -47,9 +48,11 @@ does. Files that `.gitattributes` marks generated are left alone, including each
 module's `dagger-module.toml`, which the SDK generator writes in its own layout
 and whose stale check covers it.
 
-`transform/update` runs `go fix` and upgrades the Go modules as
+`transform/update` upgrades the Go modules as
 [decision 9](../../../docs/decisions/0009-upgrades-move-only-the-edges-chosen.md)
-says.
+says. `transform/fix` runs `go fix` in every Go module, Dagger modules included,
+so a change to Go code, or a go directive an upgrade moves, gets its rewrites in
+the same reconcile.
 
 `transform/crds` runs `go generate`, with the pinned controller-gen on the
 `PATH`, in each package that has a `//go:generate controller-gen` directive.

@@ -1,5 +1,6 @@
 // Package main is a Dagger module of the workspace's own generators: pins,
-// format, update, workspace replaces, CRDs and the README's reference tables.
+// format, go fix, update, workspace replaces, CRDs and the README's reference
+// tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
 // the pin transformers in order, each on the previous one's result, and
@@ -25,8 +26,8 @@ import (
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
-// Transform generates the workspace's pins, formatting, Go module updates and
-// workspace replaces, CRDs and README reference tables.
+// Transform generates the workspace's pins, formatting, go fix's rewrites, Go
+// module updates and workspace replaces, CRDs and README reference tables.
 type Transform struct {
 	// +private
 	SSHPrivateKey *dagger.Secret
@@ -187,10 +188,10 @@ func inParallel[T any](
 
 // Update moves every Go module and dagger.lock to their newest dependencies.
 //
-// It runs go fix first, then upgrades any dependency that still carries a known
-// vulnerability the code reaches to the version that fixes it. dagger.lock holds
-// what Dagger resolves for itself, such as the Go SDK's version, so it moves in
-// the same reviewed change as the modules.
+// It then upgrades any dependency that still carries a known vulnerability the
+// code reaches to the version that fixes it. dagger.lock holds what Dagger
+// resolves for itself, such as the Go SDK's version, so it moves in the same
+// reviewed change as the modules.
 // +generate
 // +cache="session"
 func (*Transform) Update(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
@@ -221,9 +222,8 @@ const lockFile = "dagger.lock"
 
 // updateFiles is what Update reads, every Go module and what Dagger resolves for
 // itself, and what it writes: the lock file, each module's direct
-// requirements, what go mod tidy derives from them, and what go fix rewrites,
-// which it claims as a formatter claims a layout. It follows the network, so no
-// change wakes it.
+// requirements, and what go mod tidy derives from them. It follows the network,
+// so no change wakes it.
 var updateFiles = workspace.Files{
 	Reads:   workspace.AllFiles,
 	Modules: true,
@@ -232,7 +232,6 @@ var updateFiles = workspace.Files{
 		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
-		{Kind: workspace.Shared, Paths: []string{workspace.GoSources}, Part: workspace.Layout()},
 	},
 }
 
@@ -291,6 +290,40 @@ func (*Transform) Tidy(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
 				Mod().Tidy().Directory().Changes(src), nil
+		})
+}
+
+// fixFiles is what Fix reads, the Go packages, and writes: what go fix
+// rewrites, which it claims as a formatter claims a layout. go fix rewrites
+// from the code and the go directive alone, so only a change here changes
+// what it writes.
+var fixFiles = workspace.Files{
+	Reads: workspace.GoPackages,
+	Writes: []workspace.Output{{
+		Kind: workspace.Shared, Paths: []string{workspace.GoSources}, Part: workspace.Layout(),
+	}},
+}
+
+// Fix runs go fix in every Go module.
+//
+// go fix rewrites code to the idioms the module's go directive allows, such as
+// maps.Copy for a loop that copies a map, keeping what the code does.
+//
+// Its stale check fails when go fix would still rewrite a Go file.
+// +generate
+func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+	src, err := fixFiles.Resolved(ctx, ws)
+	if err != nil {
+		return nil, err
+	}
+	mods, err := workspace.GoModules(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	return workspace.EachChange(ctx, src, mods,
+		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
+			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
+				Fix().WithExec([]string{"./..."}).Directory().Changes(src), nil
 		})
 }
 

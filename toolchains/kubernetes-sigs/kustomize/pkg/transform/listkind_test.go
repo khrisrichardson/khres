@@ -48,7 +48,7 @@ func (t *listTransformer) Validate() error {
 // the file a.yaml.
 func testListKind() *Kind {
 	return NewListKind(ListKind[*listTransformer, string]{
-		Kind: Kind{APIVersion: kindAPIVersion},
+		APIVersion: kindAPIVersion,
 		New: func(t *listTransformer, idx *krm.Index) *ListEngine[string] {
 			return NewListEngine(t.Source, &BaseEngine[string]{
 				Name: t.Source, Index: idx, Selectors: []krm.TargetSelector{{Path: "a.yaml"}},

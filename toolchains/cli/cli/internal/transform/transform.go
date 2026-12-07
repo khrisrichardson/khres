@@ -46,13 +46,11 @@ func WithLister(lister provider.Lister) Option {
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.GitHub{}, opts)
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
-		Kind: ktransform.Kind{
-			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
-			Hosts:      v1alpha1.Hosts,
-			Signature:  releaseSignature,
-			Setter:     releaseSetter,
-			Form:       "${https://github.com/<owner>/<repo>/releases/latest/download/<asset>}",
-		},
+		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		Hosts:      v1alpha1.Hosts,
+		Signature:  releaseSignature,
+		Setter:     releaseSetter,
+		Form:       "${https://github.com/<owner>/<repo>/releases/latest/download/<asset>}",
 		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.Metadata] {
 			return New(t, idx, lister)
 		},

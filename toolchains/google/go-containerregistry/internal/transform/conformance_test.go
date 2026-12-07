@@ -19,7 +19,7 @@ func TestConformance(t *testing.T) {
 		"ghcr.io/siderolabs/talos",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "ociRepository", Field: "name"},
+		Source: "ociRepository", Field: "name",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			lister := &fakeLister{tags: versions, digest: "sha256:" + strings.Repeat("0", 64)}
 			return NewKind(WithLister(lister)), "cgr.dev/chainguard/wolfi-base"

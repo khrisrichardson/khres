@@ -40,17 +40,15 @@ func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.RemoteLister{}, opts)
 	hosts := ktransform.HostAlternation(v1alpha1.Hosts)
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.OciMetadata]{
-		Kind: ktransform.Kind{
-			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
-			Hosts:      v1alpha1.Hosts,
-			// An image on one of v1alpha1.Hosts, ${docker.io/alpine}, with an optional suffix
-			// such as :tag or ?name:tag@digest.
-			Signature: regexp.MustCompile(
-				`\$\{((?:` + hosts + `)/[^?#:@}]+)(?::[^}]+|@[^}]+|\?[^}]+)?\}`),
-			Setter: regexp.MustCompile(
-				`\$\{(?i:(?:[a-z0-9]+://)?(?:www\.)?(?:` + hosts + `))(?:[/:@?#][^}]*)?\}`),
-			Form: form,
-		},
+		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		Hosts:      v1alpha1.Hosts,
+		// An image on one of v1alpha1.Hosts, ${docker.io/alpine}, with an optional suffix
+		// such as :tag or ?name:tag@digest.
+		Signature: regexp.MustCompile(
+			`\$\{((?:` + hosts + `)/[^?#:@}]+)(?::[^}]+|@[^}]+|\?[^}]+)?\}`),
+		Setter: regexp.MustCompile(
+			`\$\{(?i:(?:[a-z0-9]+://)?(?:www\.)?(?:` + hosts + `))(?:[/:@?#][^}]*)?\}`),
+		Form: form,
 		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.OciMetadata] {
 			return New(t, idx, lister)
 		},

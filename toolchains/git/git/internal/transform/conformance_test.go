@@ -21,7 +21,7 @@ func TestConformance(t *testing.T) {
 		"https://gitlab.com/example/widget.git",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "gitRepository"},
+		Source: "gitRepository",
 		Serve: func(t *testing.T, versions ...string) (*ktransform.Kind, string) {
 			t.Helper()
 			r := gittest.New(t)

@@ -25,7 +25,7 @@ import (
 )
 
 // updateScript updates every Go module, run in the pinned Go container at the
-// workspace root: go fix, the newest dependencies, and a go directive matching the
+// workspace root: the newest dependencies, and a go directive matching the
 // toolchain that builds the module.
 //
 //go:embed update.sh
@@ -110,7 +110,7 @@ func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 	})
 }
 
-// goUpdate runs go fix and moves every Go module to its newest dependencies, and
+// goUpdate moves every Go module to its newest dependencies, and
 // dagger.io/dagger to the release dagger.toml's targetVersion names.
 func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	config, err := source.File("dagger.toml").Contents(ctx)

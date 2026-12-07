@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keep every Go module current: the newest version of each module it requires
-# directly, go fix, and a go directive matching this toolchain's version. The
+# directly, and a go directive matching this toolchain's version. The
 # Dagger SDK builds each Dagger module (module paths starting "dagger") with the
 # Go its go directive names, so they take the same version, and one it cannot
 # run fails its codegen.
@@ -19,7 +19,7 @@
 # their libraries, needs the requirements of the module it replaces with. Each
 # module is upgraded on its own, so one upgraded earlier in this run can leave a
 # module that replaces with it needing go.mod and go.sum changes before go get
-# and go fix can load its packages; and one upgraded later leaves it stale. So
+# can load its packages; and one upgraded later leaves it stale. So
 # each module is tidied before it is upgraded, and every module again once all
 # are upgraded.
 set -eu
@@ -57,7 +57,6 @@ upgrade() {
 		# shellcheck disable=SC2086
 		go get $direct
 	fi
-	go fix ./...
 	go mod edit -go="$host"
 }
 

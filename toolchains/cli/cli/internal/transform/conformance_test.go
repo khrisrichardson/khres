@@ -17,7 +17,7 @@ func TestConformance(t *testing.T) {
 		"https://github.com/example/tool/releases/latest/download/tool-*.linux.x86_64.tar.gz",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "githubRelease"},
+		Source: "githubRelease",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			return NewKind(WithLister(fakeLister(versions))),
 				"https://github.com/example/tool/releases/latest/download/tool-linux-amd64"

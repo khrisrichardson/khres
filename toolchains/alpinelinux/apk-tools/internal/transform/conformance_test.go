@@ -18,7 +18,7 @@ func TestConformance(t *testing.T) {
 		"https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "apkRepository"},
+		Source: "apkRepository",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			return NewKind(WithLister(fakeLister(versions))), "https://packages.wolfi.dev/os?name=git"
 		},

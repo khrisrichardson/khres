@@ -35,18 +35,16 @@ func WithLister(lister provider.Lister) Option {
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.Index{}, opts)
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
-		Kind: ktransform.Kind{
-			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
-			Hosts:      v1alpha1.Hosts,
-			// A crate page, ${https://crates.io/crates/taplo-cli}, with an optional
-			// suffix such as ?name.
-			Signature: regexp.MustCompile(`\$\{(https://` + regexp.QuoteMeta(v1alpha1.CrateHost) +
-				`/crates/[A-Za-z][A-Za-z0-9_-]*)(?:\?[^}]+)?\}`),
-			// Any setter on crates.io's hosts, those it serves crates from as well, so
-			// one in another form fails the run instead of being skipped.
-			Setter: ktransform.HostSetter(slices.Concat(v1alpha1.Hosts, aliasHosts)),
-			Form:   "${https://crates.io/crates/<name>}",
-		},
+		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		Hosts:      v1alpha1.Hosts,
+		// A crate page, ${https://crates.io/crates/taplo-cli}, with an optional
+		// suffix such as ?name.
+		Signature: regexp.MustCompile(`\$\{(https://` + regexp.QuoteMeta(v1alpha1.CrateHost) +
+			`/crates/[A-Za-z][A-Za-z0-9_-]*)(?:\?[^}]+)?\}`),
+		// Any setter on crates.io's hosts, those it serves crates from as well, so
+		// one in another form fails the run instead of being skipped.
+		Setter: ktransform.HostSetter(slices.Concat(v1alpha1.Hosts, aliasHosts)),
+		Form:   "${https://crates.io/crates/<name>}",
 		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.Metadata] {
 			return New(t, idx, lister)
 		},

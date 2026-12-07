@@ -16,7 +16,7 @@ func TestConformance(t *testing.T) {
 		"https://crates.io/crates/widget",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "crate"},
+		Source: "crate",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			return NewKind(WithLister(fakeLister(versions))), "https://crates.io/crates/widget"
 		},
