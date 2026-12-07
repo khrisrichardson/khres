@@ -95,9 +95,10 @@ type Template struct {
 // names relative to its own directory.
 func (t *Template) PatchFiles(path string) []string {
 	var out []string
-	for _, p := range slices.Concat(t.Cluster, t.ControlPlane, t.Workers) {
-		if p.File != "" {
-			out = append(out, pathpkg.Join(pathpkg.Dir(path), p.File))
+	patches := slices.Concat(t.Cluster, t.ControlPlane, t.Workers)
+	for i := range patches {
+		if patches[i].File != "" {
+			out = append(out, pathpkg.Join(pathpkg.Dir(path), patches[i].File))
 		}
 	}
 	return out
