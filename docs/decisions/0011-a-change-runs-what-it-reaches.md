@@ -55,8 +55,10 @@ moved in one pull request.
 A change reaches a check the same way: `transform plan` lists the checks that
 read what a pull request changed, or whose code it changed, and CI runs those,
 with one reconcile from the pull request's base in place of a stale check per
-generator. Main and a nightly run run every check and every generator but those
-that read the network, the nightly run in both orders.
+generator. A push to main does the same from main's last commit that passed, so
+it reaches everything since, however many pushes came between and whether their
+runs failed. A nightly run runs every check and every generator but those that
+read the network, in both orders.
 
 ## Alternatives
 
@@ -86,6 +88,9 @@ that read the network, the nightly run in both orders.
   them, and the run and the reconcile each find the files by reading those that
   name them. Each such kind is a discovery the workspace library knows, so a new
   kind is a change to the library.
+- **A declaration that misses a read passes a change it should have failed**, on
+  a pull request and on main alike, since the plan never reaches the check. The
+  nightly run, which runs every check, shows it within a day.
 - **Which fixed point a reconcile settles at can depend on order** when two
   generators read what each other write. The reconciler cannot rule that out;
   each generator's output depends on its sources alone, never on another

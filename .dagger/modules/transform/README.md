@@ -81,12 +81,13 @@ declares what it reads and writes, and a run that writes beyond its declaration
 fails. A generator that writes a file another reads, or is built from, runs
 first, so an edit to a module's Go code runs `go-sdk/generate` before the
 module's own generators, and `transform/docs`, which reads what the others
-write, runs after them. A new module's generators are found and run in the same
-reconcile.
+write, runs after them. A new generator, in a new module or an existing one, is
+found and run in the same reconcile.
 [Decision 11](../../../docs/decisions/0011-a-change-runs-what-it-reaches.md)
 says why.
 
-CI asks the same of a pull request, from the commit it is based on:
+CI asks the same of a pull request, from the commit it is based on, and of a
+push to main, from main's last commit that passed:
 
 ```bash
 base=$(git merge-base origin/main HEAD)

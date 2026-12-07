@@ -1,8 +1,9 @@
 # CI runs the checks a change reaches, by Dagger, and holds every generated
 # file to what its generator writes. A pull request runs the checks what it
-# changed reaches, and reconciles from its base; main and the nightly run run
-# every check and every generator, the nightly run in both orders, so a check
-# a declaration misses, or a result the order decides, shows within a day. A
+# changed reaches, and reconciles from its base; a push to main does the same
+# from main's last commit that passed. The nightly run runs every check and
+# every generator, in both orders, so a check a declaration misses, or a result
+# the order decides, shows within a day. A
 # value with a kpt-set comment is written, never edited: the comment names
 # where it comes from. Actions are pinned to commits, which transform/pins
 # keeps at their newest release; ${dagger.toml} is the engine release
@@ -25,11 +26,37 @@ concurrency:
 # Each job reads the repository and nothing else, unless it asks for more.
 permissions:
   contents: read
-env:
-  # The commit a pull request is based on; empty elsewhere, for every check
-  # and every generator.
-  BASE: ${{ github.event.pull_request.base.sha }}
 jobs:
+  base:
+    # The commit the change is what changed since: a pull request's base, or,
+    # for a push to main, the commit of main's last successful run, as
+    # checks-base.sh finds it. Empty, for every check and every generator, on
+    # the nightly run and when main has no commit that passed to start from.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To find main's last successful run.
+      actions: read
+    outputs:
+      base: ${{ steps.base.outputs.base }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        sparse-checkout: .github
+    - id: base
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        EVENT: ${{ github.event_name }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        case $EVENT in
+        pull_request) base=$PR_BASE ;;
+        push) base=$(sh .github/checks-base.sh) ;;
+        *) base= ;;
+        esac
+        echo "base=$base" >>"$GITHUB_OUTPUT"
   plan:
     # The checks the change reaches, by module, from what each declares it
     # reads and the files it is built from: transform plan asks the engine.
@@ -37,6 +64,7 @@ jobs:
     # account allows, so the slowest in main's last successful run go first,
     # and a module with no time yet before them. The order changes only when
     # a job starts, never which checks run.
+    needs: base
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -60,6 +88,7 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     - id: modules
       env:
+        BASE: ${{ needs.base.outputs.base }}
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         modules=$(dagger call transform plan --base="$BASE")
@@ -102,10 +131,11 @@ jobs:
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
   reconcile:
-    # Fails when a generated file is not what its generator writes: a pull
-    # request reconciles from its base, and main every generator. The nightly
-    # run also breaks every tie of the order the other way, so a workspace
-    # whose generators settle where the order decides fails.
+    # Fails when a generated file is not what its generator writes, from the
+    # base job's commit, or with every generator without one. The nightly run
+    # also breaks every tie of the order the other way, so a workspace whose
+    # generators settle where the order decides fails.
+    needs: base
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -132,12 +162,13 @@ jobs:
           dagger call transform reconciled --all --reverse="$REVERSE"
         fi
       env:
+        BASE: ${{ needs.base.outputs.base }}
         REVERSE: ${{ matrix.reverse }}
   gate:
     # The one status a branch rule requires: every job above passed or had
     # nothing to run.
     if: always()
-    needs: [plan, check, reconcile]
+    needs: [base, plan, check, reconcile]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
