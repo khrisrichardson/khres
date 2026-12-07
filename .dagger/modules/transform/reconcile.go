@@ -7,8 +7,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
+
+	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/reconcile"
 
@@ -86,8 +89,11 @@ func (t *Transform) Reconciled(
 }
 
 // Plan returns, as JSON, the checks that what changed since base reaches, by
-// module: an array of objects, each a module and the names of its checks, in
-// the module's order. A change reaches a check as it wakes a generator:
+// module: an array of objects, each a module, the names of its checks, in the
+// module's order, and its members: for each check of a collection's members
+// that the change reaches only some members of, the check, the dimension that
+// selects members, and their keys, to run as dagger check <check>
+// --<dimension>=<key>... A change reaches a check as it wakes a generator:
 // through what the check declares it reads, or the files it is built from.
 // With no base, it returns every check.
 func (*Transform) Plan(
@@ -101,22 +107,65 @@ func (*Transform) Plan(
 	if base != "" {
 		change = reconcile.Since(ws, base)
 	}
-	names, err := reconcile.Checks(ctx, ws, change, base == "")
+	planned, err := reconcile.Checks(ctx, ws, change, base == "")
 	if err != nil {
 		return "", err
 	}
+	type members struct {
+		Check     string   `json:"check"`
+		Dimension string   `json:"dimension"`
+		Keys      []string `json:"keys"`
+	}
 	type module struct {
-		Module string   `json:"module"`
-		Checks []string `json:"checks"`
+		Module  string    `json:"module"`
+		Checks  []string  `json:"checks"`
+		Members []members `json:"members"`
 	}
 	out := []module{}
-	for _, name := range names {
-		m, _, _ := strings.Cut(name, "/")
+	for _, p := range planned {
+		m, _, _ := strings.Cut(p.Name, "/")
 		if len(out) == 0 || out[len(out)-1].Module != m {
-			out = append(out, module{Module: m})
+			out = append(out, module{Module: m, Checks: []string{}, Members: []members{}})
 		}
-		out[len(out)-1].Checks = append(out[len(out)-1].Checks, name)
+		last := &out[len(out)-1]
+		if p.Members == nil {
+			last.Checks = append(last.Checks, p.Name)
+			continue
+		}
+		dim, derr := dimension(ctx, ws, p.Name)
+		if derr != nil {
+			return "", derr
+		}
+		last.Members = append(last.Members, members{Check: p.Name, Dimension: dim, Keys: p.Members})
 	}
 	b, err := json.Marshal(out)
 	return string(b), err
+}
+
+// dimension returns the name of the dimension that selects the members of the
+// collection whose check name is, as dagger check takes it as a flag.
+func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, error) {
+	defs, err := ws.Artifacts().FilterPath(strings.Split(name, "/")).DimensionDefinitions(ctx)
+	if err != nil {
+		return "", fmt.Errorf("find the members of %s: %w", name, err)
+	}
+	var collections []string
+	for _, def := range defs {
+		kind, err := def.Kind(ctx)
+		if err != nil {
+			return "", err
+		}
+		if kind != core.ArtifactDimensionKindCollection {
+			continue
+		}
+		dim, err := def.Name(ctx)
+		if err != nil {
+			return "", err
+		}
+		collections = append(collections, dim)
+	}
+	if len(collections) != 1 {
+		return "", fmt.Errorf("%s is a member of %d collections, not one", name, len(collections))
+	}
+	return collections[0], nil
 }
