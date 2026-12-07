@@ -7,14 +7,13 @@ and how to run it.
 ## 1. Generate a toolchain for a CLI
 
 `dagger-generate` writes a toolchain module for a CLI from its repository, and
-`dagger-generate/config` records it in `dagger.toml`. For a cobra or kingpin
-CLI, it also adds a bindings generator, which writes one method per subcommand:
+the reconcile does the rest: `dagger-generate/config` records the module in
+`dagger.toml`, `go-sdk/generate` writes its generated code, and, for a cobra or
+kingpin CLI, its bindings generator writes one method per subcommand:
 
 ```bash
 dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos --pkg=cmd/talosctl -y
-dagger generate --generator=dagger-generate/config -y
-dagger generate --generator=go-sdk/generate -y
-dagger generate --generator=talosctl/bindings -y
+dagger call transform reconcile -y
 
 dagger call talosctl version with-exec --args=--client stdout
 ```
@@ -25,6 +24,7 @@ zero when it has findings takes `--silent-when-clean`:
 ```bash
 dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. --name=gofumpt \
 	--framework=flag --silent-when-clean -y
+dagger call transform reconcile -y
 ```
 
 [`dagger/dagger`](../../toolchains/dagger/dagger#daggertoml) says how an install
@@ -53,8 +53,11 @@ source = "github.com/khrisrichardson/khres/toolchains/golangci/golangci-lint/cmd
 
 ## 3. Keep pins current
 
+The pins read the network, so a reconcile runs them only when asked. It shows
+the pins' change, and what that change reaches, before applying it:
+
 ```bash
-dagger generate --transform --generator=pins --no-apply
+dagger call transform reconcile --network
 ```
 
 [`kubernetes-sigs/kustomize`](../../toolchains/kubernetes-sigs/kustomize#pin-transformers)
