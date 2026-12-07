@@ -83,8 +83,10 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    - uses: ./.github/actions/dagger
+    - id: dagger
+      uses: ./.github/actions/dagger
       with:
+        cache: plan
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -99,12 +101,16 @@ jobs:
           durations={}
         fi
         echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
+    - uses: ./.github/actions/dagger/save
+      with:
+        key: ${{ steps.dagger.outputs.key }}
+        hit: ${{ steps.dagger.outputs.hit }}
   check:
     # One job per module the change reaches, running its checks that the
-    # change reaches. A runner keeps no cache between jobs, so each job builds
-    # what its module needs from its pinned sources, and the jobs run side by
-    # side. A cold job takes minutes, so a timeout of several times the
-    # slowest stops a hang early.
+    # change reaches. Each job builds what its module needs from its pinned
+    # sources, starting from the cache volumes the module's job last saved on
+    # main, and the jobs run side by side. A cold job takes minutes, so a
+    # timeout of several times the slowest stops a hang early.
     needs: plan
     if: needs.plan.outputs.modules != '[]'
     name: check (${{ matrix.module }})
@@ -122,8 +128,10 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    - uses: ./.github/actions/dagger
+    - id: dagger
+      uses: ./.github/actions/dagger
       with:
+        cache: check-${{ matrix.module }}
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -132,6 +140,10 @@ jobs:
         bash .github/retry.sh dagger check $(jq -r '.[]' <<<"$CHECKS")
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
+    - uses: ./.github/actions/dagger/save
+      with:
+        key: ${{ steps.dagger.outputs.key }}
+        hit: ${{ steps.dagger.outputs.hit }}
   reconcile:
     # Fails when a generated file is not what its generator writes, from the
     # base job's commit, or with every generator without one. The nightly run
@@ -152,8 +164,10 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    - uses: ./.github/actions/dagger
+    - id: dagger
+      uses: ./.github/actions/dagger
       with:
+        cache: reconcile
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -166,6 +180,10 @@ jobs:
       env:
         BASE: ${{ needs.base.outputs.base }}
         REVERSE: ${{ matrix.reverse }}
+    - uses: ./.github/actions/dagger/save
+      with:
+        key: ${{ steps.dagger.outputs.key }}
+        hit: ${{ steps.dagger.outputs.hit }}
   gate:
     # The one status a branch rule requires: every job above passed or had
     # nothing to run.

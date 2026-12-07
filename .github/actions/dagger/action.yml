@@ -8,6 +8,14 @@
 # dagger-generate/engine writes the version, the SHA-256 and the engine into
 # each caller's with: block. The runners are linux/amd64, so the callers
 # pin that platform's archive.
+#
+# A runner starts with no engine cache, so with cache: set the engine keeps its
+# cache volumes (Go's module and build caches, golangci-lint's, npm's, every
+# one a module mounts) as plain directories, and the job starts from those
+# that dagger/save last kept under that name on main. A volume is named by
+# its module's name and path and its own key, so a later engine finds it. The
+# cache key holds a digest of the pins and go.sum files, so a moved pin starts
+# a fresh cache, and the newest under the name is the fallback.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -20,20 +28,61 @@ inputs:
   engine:
     description: The release's engine image, by digest
     required: true
+  cache:
+    description: The name the job's cache volumes are kept under, or empty for none
+    default: ""
+outputs:
+  key:
+    description: The cache key dagger/save keeps the volumes under, empty without cache
+    value: ${{ steps.key.outputs.key }}
+  hit:
+    description: Whether the job started from a cache saved under that exact key
+    value: ${{ steps.restore.outputs.cache-hit }}
 runs:
   using: composite
   steps:
+  - id: key
+    if: inputs.cache != ''
+    shell: bash
+    env:
+      NAME: dagger-${{ inputs.cache }}
+      PINS: ${{ hashFiles('dagger.toml', 'dagger.lock', '**/go.sum', '**/env.yaml', '**/package-lock.json') }}
+    run: |
+      echo "prefix=$NAME-" >>"$GITHUB_OUTPUT"
+      echo "key=$NAME-$PINS" >>"$GITHUB_OUTPUT"
+  - id: restore
+    if: inputs.cache != ''
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache-volumes.tar
+      key: ${{ steps.key.outputs.key }}
+      restore-keys: ${{ steps.key.outputs.prefix }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
       SHA256: ${{ inputs.sha256 }}
       ENGINE: ${{ inputs.engine }}
+      CACHE: ${{ inputs.cache }}
     run: |
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
       echo "$dir" >>"$GITHUB_PATH"
       "$dir/dagger" version
+      mount=()
+      flags=()
+      if [ -n "$CACHE" ]; then
+        # As root, keeping each file's owner, since a container that is not
+        # root may own what it wrote to a volume.
+        tar=$RUNNER_TEMP/dagger-cache-volumes.tar
+        mkdir -p "$RUNNER_TEMP/dagger-cache-volumes"
+        if [ -f "$tar" ]; then
+          sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
+          rm -f "$tar"
+        fi
+        mount=(-v "$RUNNER_TEMP/dagger-cache-volumes:/var/lib/dagger-cache-volumes")
+        flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
+      fi
       docker run -d --name dagger-engine --privileged \
-        -v /var/lib/dagger "$ENGINE" --oci-max-parallelism num-cpu
+        -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"

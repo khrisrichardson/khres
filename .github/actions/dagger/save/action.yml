@@ -1,0 +1,40 @@
+# Keeps the cache volumes of the engine .github/actions/dagger started with
+# cache: set, for the next job under that name. It stops the engine, so that no
+# volume is in use, lists each volume's size in the log, and on main saves them
+# under the key that action gave, unless the job started from that very key: a
+# cache GitHub keeps is never replaced, and a moved pin gives a new key. A pull
+# request only reads main's caches, so none of its own can reach main.
+name: dagger/save
+description: Stop the Dagger engine and keep its cache volumes for the next job, from main
+inputs:
+  key:
+    description: The cache key .github/actions/dagger gave as its key output
+    required: true
+  hit:
+    description: The hit output of .github/actions/dagger
+    default: "false"
+runs:
+  using: composite
+  steps:
+  - shell: bash
+    env:
+      DIR: ${{ runner.temp }}/dagger-cache-volumes
+    run: |
+      docker stop --time 300 dagger-engine >/dev/null
+      echo "Cache volumes, by size:"
+      sudo du -s --block-size=1M "$DIR"/v1/volumes/* 2>/dev/null | sort -rn |
+        while read -r mb vol; do
+          echo "  ${mb} MB  $(sudo jq -r '.identity | "\(.namespace) \(.key)"' "$vol/meta.json")"
+        done
+      echo "  $(sudo du -s --block-size=1M "$DIR" | cut -f1) MB in all"
+  - id: tar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.hit != 'true'
+    shell: bash
+    env:
+      DIR: ${{ runner.temp }}/dagger-cache-volumes
+    run: sudo tar -C "$(dirname "$DIR")" --numeric-owner -cpf "$DIR.tar" "$(basename "$DIR")"
+  - if: steps.tar.outcome == 'success'
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache-volumes.tar
+      key: ${{ inputs.key }}
