@@ -48,7 +48,7 @@ points at a directory, and which come with its dependencies.
 | [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                       |
 | [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L29)            | fails when a replace directive in any go.mod has no reason |
-| [`dagger check go-validate/test`](cmd/validate/main.go#L29)                    | fails when a test fails in any Go module                   |
+| [`dagger check go-validate/test`](cmd/validate/main.go#L33)                    | fails when a test fails in any Go module                   |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L35) | regenerates commands.gen.go from the pinned go             |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
