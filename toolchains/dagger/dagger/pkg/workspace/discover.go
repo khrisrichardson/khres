@@ -81,8 +81,16 @@ var Discoveries = []Discovery{
 	{StandsIn: GoEmbeds, From: []string{GoSources}, Find: Embedded},
 	{StandsIn: KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: GoModuleFiles, From: []string{GoMods}, Find: goModuleFiles},
-	{StandsIn: ClusterTemplates, From: slices.Concat(YAMLFiles, []string{Attributes}), Find: clusterTemplateFiles},
-	{StandsIn: TalosFleets, From: []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"}, Find: talosFleetFiles},
+	{
+		StandsIn: ClusterTemplates,
+		From:     slices.Concat(YAMLFiles, []string{Attributes}),
+		Find:     clusterTemplateFiles,
+	},
+	{
+		StandsIn: TalosFleets,
+		From:     []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"},
+		Find:     talosFleetFiles,
+	},
 	{StandsIn: PinnedFiles, From: PinFiles, Find: pinnedFiles},
 	{StandsIn: ShellScripts, From: AllFiles, Find: shellScripts},
 }

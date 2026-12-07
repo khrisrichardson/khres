@@ -11,6 +11,10 @@ import (
 // WithDiscovered puts what each discovery found where its stand-in stood,
 // with what the discovery reads to find it, and changes nothing that reads
 // none.
+
+// template is a cluster template the tests find.
+const template = "c/a.yaml"
+
 func TestWithDiscovered(t *testing.T) {
 	found := map[string][]string{GoEmbeds: {"a/env.yaml"}, KustomizeReferences: {"k/**"}}
 	f := Files{Reads: slices.Concat(GoPackages, []string{KustomizeReferences})}.WithDiscovered(found)
@@ -39,10 +43,10 @@ func TestDiscoveriesStandIns(t *testing.T) {
 // WithFound puts what each discovery found, at either end of a change, where
 // its stand-in stood, and nothing of what the discovery reads to find it.
 func TestWithFound(t *testing.T) {
-	before := map[string][]string{ClusterTemplates: {"c/a.yaml", "c/p.yaml"}}
-	after := map[string][]string{ClusterTemplates: {"c/a.yaml", "c/q.yaml"}}
+	before := map[string][]string{ClusterTemplates: {template, "c/p.yaml"}}
+	after := map[string][]string{ClusterTemplates: {template, "c/q.yaml"}}
 	f := Files{Reads: []string{ClusterTemplates, Attributes}}.WithFound(before, after)
-	want := []string{Attributes, "c/a.yaml", "c/p.yaml", "c/q.yaml"}
+	want := []string{Attributes, template, "c/p.yaml", "c/q.yaml"}
 	if !slices.Equal(f.Reads, want) {
 		t.Errorf("Reads = %q, want %q", f.Reads, want)
 	}
@@ -54,13 +58,13 @@ func TestWithFound(t *testing.T) {
 // Refound says whether a discovery a Files reads found something different,
 // and ignores the discoveries it does not read.
 func TestRefound(t *testing.T) {
-	before := map[string][]string{ClusterTemplates: {"c/a.yaml"}, TalosFleets: {"f/**"}}
-	same := map[string][]string{ClusterTemplates: {"c/a.yaml"}, TalosFleets: {"g/**"}}
+	before := map[string][]string{ClusterTemplates: {template}, TalosFleets: {"f/**"}}
+	same := map[string][]string{ClusterTemplates: {template}, TalosFleets: {"g/**"}}
 	f := Files{Reads: []string{ClusterTemplates, Attributes}}
 	if f.Refound(before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}
-	moved := map[string][]string{ClusterTemplates: {"c/a.yaml", "c/b.yaml"}}
+	moved := map[string][]string{ClusterTemplates: {template, "c/b.yaml"}}
 	if !f.Refound(before, moved) {
 		t.Error("Refound = false for a template found only after")
 	}
