@@ -38,19 +38,17 @@ func WithLister(lister provider.Lister) Option {
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.Registry{}, opts)
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
-		Kind: ktransform.Kind{
-			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
-			Hosts:      v1alpha1.Hosts,
-			// A package page, ${https://www.npmjs.com/package/markdownlint-cli2}, or
-			// @scope/name for a scoped package, with an optional suffix such as ?name. The
-			// shared discovery pattern stops at @, which a scoped package name starts with.
-			Signature: regexp.MustCompile(`\$\{(https://` + regexp.QuoteMeta(v1alpha1.PackageHost) +
-				`/package/(?:@[^/?#}]+/)?[^/?#@}]+)(?:\?[^}]+)?\}`),
-			// Any setter on npm's hosts, those it names packages on as well, so one in
-			// another form fails the run instead of being skipped.
-			Setter: ktransform.HostSetter(slices.Concat(v1alpha1.Hosts, aliasHosts)),
-			Form:   "${https://www.npmjs.com/package/<name>}",
-		},
+		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		Hosts:      v1alpha1.Hosts,
+		// A package page, ${https://www.npmjs.com/package/markdownlint-cli2}, or
+		// @scope/name for a scoped package, with an optional suffix such as ?name. The
+		// shared discovery pattern stops at @, which a scoped package name starts with.
+		Signature: regexp.MustCompile(`\$\{(https://` + regexp.QuoteMeta(v1alpha1.PackageHost) +
+			`/package/(?:@[^/?#}]+/)?[^/?#@}]+)(?:\?[^}]+)?\}`),
+		// Any setter on npm's hosts, those it names packages on as well, so one in
+		// another form fails the run instead of being skipped.
+		Setter: ktransform.HostSetter(slices.Concat(v1alpha1.Hosts, aliasHosts)),
+		Form:   "${https://www.npmjs.com/package/<name>}",
 		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.Metadata] {
 			return New(t, idx, lister)
 		},

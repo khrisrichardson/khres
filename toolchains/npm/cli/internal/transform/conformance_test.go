@@ -17,7 +17,7 @@ func TestConformance(t *testing.T) {
 		"https://www.npmjs.com/package/@scope/widget",
 	)
 	transformtest.Kind(t, transformtest.Source{
-		Spec: transformtest.Spec{Source: "npmPackage"},
+		Source: "npmPackage",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			var latest string
 			if len(versions) > 0 {

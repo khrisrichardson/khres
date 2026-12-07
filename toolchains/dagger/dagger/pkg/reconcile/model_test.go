@@ -149,9 +149,9 @@ func (sys system) fakeOf(state uint8) *fake {
 			if !g.whole {
 				kind, part = workspace.Shared, workspace.GoRequires()
 			}
-			fg := fakeGen{generator: generator{files: workspace.Files{
+			fg := fakeGen{files: workspace.Files{
 				Writes: []workspace.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
-			}}}
+			}}
 			for j, in := range g.inputs {
 				if g.code>>j&1 == 1 {
 					fg.code = append(fg.code, fileName(in))

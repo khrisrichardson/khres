@@ -166,10 +166,10 @@ func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error
 // contents of from with suffix added.
 func copies(from, to, suffix string) fakeGen {
 	return fakeGen{
-		generator: generator{files: workspace.Files{
+		files: workspace.Files{
 			Reads:  []string{from},
 			Writes: []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{to}}},
-		}},
+		},
 		do: func(files map[string]string) delta { return delta{to: files[from] + suffix} },
 	}
 }
@@ -416,16 +416,14 @@ func TestReconcileCycle(t *testing.T) {
 // another's code, from what it reads.
 func shares(from, to, value string, code ...string) fakeGen {
 	return fakeGen{
-		generator: generator{
-			files: workspace.Files{
-				Reads: []string{from},
-				Writes: []workspace.Output{{
-					Kind: workspace.Shared, Paths: []string{to}, Part: workspace.GoRequires(),
-				}},
-			},
-			code: code,
+		files: workspace.Files{
+			Reads: []string{from},
+			Writes: []workspace.Output{{
+				Kind: workspace.Shared, Paths: []string{to}, Part: workspace.GoRequires(),
+			}},
 		},
-		do: func(map[string]string) delta { return delta{to: value} },
+		code: code,
+		do:   func(map[string]string) delta { return delta{to: value} },
 	}
 }
 

@@ -33,6 +33,6 @@ and a `/tmp`: no shell and no package manager.
 
 | Pin                                      | Pinned by            | Verified by                                   | Value                                                   |
 | :--------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/project-zot/zot.git` | `git/git`, by commit | the commit it names, which a build checks out | `v2.1.23@sha1:d7915e82e6693255338ef7fa9bb15300c82db020` |
+| `https://github.com/project-zot/zot.git` | `git/git`, by commit | the commit it names, which a build checks out | `v2.1.24@sha1:03c9d02098a5a632d6a022bc4efb631bdf271bd4` |
 
 <!-- END running -->

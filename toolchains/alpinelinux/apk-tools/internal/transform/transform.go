@@ -35,18 +35,16 @@ func WithLister(lister provider.Lister) Option {
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.RemoteLister{}, opts)
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.ApkMetadata]{
-		Kind: ktransform.Kind{
-			APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
-			Hosts:      v1alpha1.Hosts,
-			// A repository URL whose query names the package
-			// (${https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git}),
-			// captured with its query and without a metadata suffix such as ?arch.
-			Signature: regexp.MustCompile(`\$\{(https?://[^?#}]+\?[^?#}]+)(?:\?[^}]+)?\}`),
-			Setter: regexp.MustCompile(`\$\{(?:https?://)?(?:` +
-				ktransform.HostAlternation(v1alpha1.Hosts) + `)(?:[/?#:][^}]*)?\}`),
-			Form: "${https://pkgs.alpinelinux.org/packages?branch=<branch>&repo=<repo>&name=<name>}, " +
-				"or ${https://packages.wolfi.dev/os?name=<name>} for Wolfi",
-		},
+		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		Hosts:      v1alpha1.Hosts,
+		// A repository URL whose query names the package
+		// (${https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git}),
+		// captured with its query and without a metadata suffix such as ?arch.
+		Signature: regexp.MustCompile(`\$\{(https?://[^?#}]+\?[^?#}]+)(?:\?[^}]+)?\}`),
+		Setter: regexp.MustCompile(`\$\{(?:https?://)?(?:` +
+			ktransform.HostAlternation(v1alpha1.Hosts) + `)(?:[/?#:][^}]*)?\}`),
+		Form: "${https://pkgs.alpinelinux.org/packages?branch=<branch>&repo=<repo>&name=<name>}, " +
+			"or ${https://packages.wolfi.dev/os?name=<name>} for Wolfi",
 		New: func(t *v1alpha1.Transformer, idx *krm.Index) *ktransform.ListEngine[*provider.ApkMetadata] {
 			return New(t, idx, lister)
 		},

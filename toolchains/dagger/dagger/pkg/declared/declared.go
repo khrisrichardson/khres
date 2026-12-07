@@ -12,6 +12,7 @@ package declared
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -173,9 +174,7 @@ func place(names []string, config string) (map[string]string, workspace.Generato
 // complete returns found with builtin added, failing unless every generator
 // of names declares what it writes.
 func complete(found, builtin workspace.Generators, names []string) (workspace.Generators, error) {
-	for name, f := range builtin {
-		found[name] = f
-	}
+	maps.Copy(found, builtin)
 	var undeclared []string
 	for _, name := range names {
 		if _, ok := found[name]; !ok {

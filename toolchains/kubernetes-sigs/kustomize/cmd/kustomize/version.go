@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -130,12 +131,7 @@ func stampCycloneDX(doc []byte, modules []string, version string) ([]byte, error
 // ownModule reports whether name is one of modules.
 func ownModule(name any, modules []string) bool {
 	s, _ := name.(string)
-	for _, m := range modules {
-		if s == m {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(modules, s)
 }
 
 // ownPackage reports whether name is one of modules or a package in one.
