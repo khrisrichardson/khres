@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Setters", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Setters fails when a kpt-set setter names neither its source nor a file.\n\nA setter names where its value comes from: a URL, such as\n${https://github.com/siderolabs/talos.git}; an image repository, such as\n${registry.k8s.io/kube-apiserver}; or a file of the workspace, such as\n${dagger.toml@digest}. An explicit Transformer is named the same way, by the\nsource it reads, and a second policy for one source adds a qualifier, as\n${https://github.com/siderolabs/talos.git?next} does. So any setter says what\nit pins without a search for the Transformer behind it, and no bare word can\nbe read as either a Transformer or a file.")
-            .withSourceMap(sourceMap("setters.go", 34, 1))
+            .withSourceMap(sourceMap("setters.go", 33, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("setters.go", 34, 66))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("setters.go", 33, 66))
         )
         .withFunction(
           function("Values", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

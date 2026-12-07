@@ -49,8 +49,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities accepted.yaml accepts as a Markdown\ntable, in the file's order, for the README. It reads the committed list in\nsource, the workspace's files, never a scan, so the table changes only when\nthe list does.")
-            .withSourceMap(sourceMap("binaries.go", 246, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 246, 52))
+            .withSourceMap(sourceMap("binaries.go", 249, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 249, 52))
         )
         .withFunction(
           function("Binaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

@@ -61,7 +61,7 @@ cd toolchains/kptdev/krm-functions-catalog/pkg && go test ./...
 | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | [`dagger call krm-functions-catalog-validate --help`](cmd/validate)                  | lists the functions of `krm-functions-catalog-validate`            |
 | [`dagger check krm-functions-catalog-validate/keys`](cmd/validate/keys.go#L33)       | fails when a pinned value's key does not mirror its kpt-set setter |
-| [`dagger check krm-functions-catalog-validate/setters`](cmd/validate/setters.go#L34) | fails when a kpt-set setter names neither its source nor a file    |
+| [`dagger check krm-functions-catalog-validate/setters`](cmd/validate/setters.go#L33) | fails when a kpt-set setter names neither its source nor a file    |
 | [`dagger check krm-functions-catalog-validate/values`](cmd/validate/values.go#L36)   | fails when a kpt-set setter writes two values                      |
 
 <!-- END running -->

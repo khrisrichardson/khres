@@ -12,6 +12,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
@@ -52,6 +53,11 @@ const ClusterTemplates = "omni:templates"
 // each fleet's root.
 const TalosFleets = "talos:fleets"
 
+// PinnedFiles stands, among the patterns a Files reads, for what Pins reads
+// that bears on its pins, which pinnedFiles finds: the .krmignore, and each
+// YAML file it does not ignore with a line that names a setter.
+const PinnedFiles = "kpt:pins"
+
 // PinTransformers are the patterns of the files finding and building the
 // workspace's pin transformers reads: pintransformers.Reads, and what their
 // Go packages embed.
@@ -64,6 +70,29 @@ var Discoveries = []Discovery{
 	{StandsIn: GoModuleFiles, From: []string{GoMods}, Find: goModuleFiles},
 	{StandsIn: ClusterTemplates, From: slices.Concat(YAMLFiles, []string{Attributes}), Find: clusterTemplateFiles},
 	{StandsIn: TalosFleets, From: []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"}, Find: talosFleetFiles},
+	{StandsIn: PinnedFiles, From: PinFiles, Find: pinnedFiles},
+}
+
+// pinnedFiles returns the .krmignore and every YAML file of dir that it does
+// not ignore with a line that names a setter, the files Pins reads its pins
+// from, or fails on.
+func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
+	ignore, err := krmIgnore(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	matches, err := Search(ctx, dir, `kpt-set:`, YAMLFiles...)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{krmignore.File}
+	for _, m := range matches {
+		if !ignore.Ignored(m.File) {
+			out = append(out, m.File)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
 }
 
 // clusterTemplateFiles returns the patterns of the Omni cluster templates of

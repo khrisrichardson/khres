@@ -21,7 +21,7 @@ import (
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
 var portsFiles = workspace.Files{
-	Reads: slices.Concat([]string{workspace.GoSources, workspace.Attributes}, workspace.PinFiles),
+	Reads: []string{workspace.GoSources, workspace.Attributes, workspace.PinnedFiles},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.
@@ -34,7 +34,10 @@ var portsFiles = workspace.Files{
 // changed none of them passes.
 // +check
 func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
-	src := portsFiles.Source(ws)
+	src, err := portsFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err

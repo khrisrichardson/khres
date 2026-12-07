@@ -21,7 +21,7 @@ import (
 const talosImage = "ghcr.io/siderolabs/talos"
 
 // releasesFiles is what Releases reads: the pins.
-var releasesFiles = workspace.Files{Reads: workspace.PinFiles}
+var releasesFiles = workspace.Files{Reads: []string{workspace.PinnedFiles}}
 
 // Releases fails when talosctl or the boot image is not the clusters' newest Talos.
 //
@@ -33,7 +33,11 @@ var releasesFiles = workspace.Files{Reads: workspace.PinFiles}
 // before the others fails here rather than in a boot.
 // +check
 func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error {
-	pins, err := workspace.Pins(ctx, releasesFiles.Source(ws))
+	src, err := releasesFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}

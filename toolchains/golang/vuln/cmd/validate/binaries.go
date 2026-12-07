@@ -38,7 +38,7 @@ const acceptedFile = "toolchains/golang/vuln/accepted.yaml"
 // that name the binaries, and the vulnerability database, which changes with no
 // change here.
 var binariesFiles = workspace.Files{
-	Reads:   slices.Concat([]string{acceptedFile}, workspace.PinFiles),
+	Reads:   []string{acceptedFile, workspace.PinnedFiles},
 	Network: true,
 }
 
@@ -55,7 +55,10 @@ var binariesFiles = workspace.Files{
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
-	src := binariesFiles.Source(ws)
+	src, err := binariesFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
 	acc, err := readAccepted(ctx, src)
 	if err != nil {
 		return err

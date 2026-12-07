@@ -52,7 +52,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // table, in the file's order, for the README. It reads the committed list in
 // source, the workspace's files, never a scan, so the table changes only when
 // the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:246:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:249:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
