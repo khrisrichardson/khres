@@ -20,6 +20,7 @@ type Cosign struct { // cosign (../../main.go:41:6)
 	id        *ID
 	pinned    *string
 	signImage *Void
+	signed    *bool
 }
 type WithCosignFunc func(r *Cosign) *Cosign
 
@@ -388,6 +389,83 @@ func (r *Cosign) SignImage(ctx context.Context, ref string, opts ...CosignSignIm
 	q = q.Arg("ref", ref)
 
 	return q.Execute(ctx)
+}
+
+// CosignSignedOpts contains options for Cosign.Signed
+type CosignSignedOpts struct {
+	//
+	// The attestation types SignImage attached, as cosign attest --type names them.
+	//
+	Attestations []string // cosign (../../verify.go:43:2)
+	//
+	// The cosign private key, from cosign generate-key-pair, SignImage signed with.
+	//
+	SigningKey *Secret // cosign (../../verify.go:46:2)
+	//
+	// The password of the signing key.
+	//
+	SigningPassword *Secret // cosign (../../verify.go:49:2)
+	//
+	// The OIDC identity token SignImage signed keyless with.
+	//
+	IdentityToken *Secret // cosign (../../verify.go:52:2)
+	//
+	// The user to read the registry as.
+	//
+	RegistryUsername string // cosign (../../verify.go:55:2)
+	//
+	// The password or token of registryUsername.
+	//
+	RegistryPassword *Secret // cosign (../../verify.go:58:2)
+}
+
+// Signed reports whether ref, an image reference by digest, already carries
+// what SignImage would give it: a signature, and an attestation of each of
+// attestations, such as spdxjson, cyclonedx and openvex, each verifying as
+// made with signingKey, or keyless with the identity identityToken certifies.
+// So a signer can skip an image it signed before, rather than sign it again.
+//
+// Anything that does not verify, for any reason, is false, so a caller that
+// signs when it is false signs again rather than leave an image unsigned.
+// Keyless, the identity is a GitHub Actions workflow's, from the token's
+// job_workflow_ref and issuer; it is false for a token from anywhere else.
+func (r *Cosign) Signed(ctx context.Context, ref string, opts ...CosignSignedOpts) (bool, error) { // cosign (../../verify.go:37:1)
+	if r.signed != nil {
+		return *r.signed, nil
+	}
+	q := r.query.Select("signed")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `attestations` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Attestations) {
+			q = q.Arg("attestations", opts[i].Attestations)
+		}
+		// `signingKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningKey) {
+			q = q.Arg("signingKey", opts[i].SigningKey)
+		}
+		// `signingPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningPassword) {
+			q = q.Arg("signingPassword", opts[i].SigningPassword)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+	}
+	q = q.Arg("ref", ref)
+
+	var response bool
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // SigningConfig returns the "cosign signing-config" subcommands.

@@ -205,7 +205,8 @@ func (f *KrmFunction) ImageName() string {
 // PublishAll pushes every pin transformer's image to registry, as
 // registry/khres-<org>-<project>:tag, and returns their references by digest.
 // Given a cosign key or an OIDC identity token, it also signs each image and
-// attaches the three signed attestations Publish does: SBOM, CBOM and VEX.
+// attaches the three signed attestations Publish does, SBOM, CBOM and VEX,
+// unless, as Publish finds, the image already carries them.
 func (m *Kustomize) PublishAll(
 	ctx context.Context,
 	ws *dagger.Workspace,
