@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
@@ -17,7 +16,7 @@ import (
 // settersFiles is what Setters reads: the pins, and .gitattributes, which says
 // which files are generated.
 var settersFiles = workspace.Files{
-	Reads: slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.PinnedFiles, workspace.Attributes},
 }
 
 // Setters fails when a kpt-set setter names neither its source nor a file.
@@ -32,7 +31,11 @@ var settersFiles = workspace.Files{
 // be read as either a Transformer or a file.
 // +check
 func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := workspace.WithoutGenerated(ctx, settersFiles.Source(ws))
+	src, err := settersFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	src, err = workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}

@@ -18,7 +18,7 @@ import (
 // valuesFiles is what Values reads: the pins, and .gitattributes, which says
 // which files are generated.
 var valuesFiles = workspace.Files{
-	Reads: slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Reads: []string{workspace.PinnedFiles, workspace.Attributes},
 }
 
 // Values fails when a kpt-set setter writes two values.
@@ -34,7 +34,11 @@ var valuesFiles = workspace.Files{
 // to them.
 // +check
 func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := workspace.WithoutGenerated(ctx, valuesFiles.Source(ws))
+	src, err := valuesFiles.Resolved(ctx, ws)
+	if err != nil {
+		return err
+	}
+	src, err = workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
