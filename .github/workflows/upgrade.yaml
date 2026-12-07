@@ -74,12 +74,13 @@ jobs:
           fi
           exit 0
         fi
-        # The App commits as its bot user, so the commit links to the App.
+        # The App commits as its bot user, so the commit links to the App, and
+        # signs it off, since .conform.yaml asks every commit for a DCO.
         id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
         git switch -C upgrades
         git add -A
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
-          commit -q -m "chore: move what the network moved" \
+          commit -q --signoff -m "chore: move what the network moved" \
           -m "transform reconcile --network, which ran these generators:" \
           -m "$(awk '/failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
             END { for (i = 0; i < n; i++) print line[i] }' "$RUNNER_TEMP/reconcile.log" |
