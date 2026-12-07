@@ -139,7 +139,9 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 		}
 		names = append(names, strings.Join(segments, "/"))
 	}
-	return names, nil
+	// Each member of a collection lists its function: the function is one name.
+	slices.Sort(names)
+	return slices.Compact(names), nil
 }
 
 // place returns, of the generators names, those a module of the workspace

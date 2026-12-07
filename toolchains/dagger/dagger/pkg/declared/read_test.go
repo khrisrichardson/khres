@@ -241,6 +241,7 @@ func TestFilesVar(t *testing.T) {
 		"pins":            "pinsFiles",
 		"project-readmes": "projectReadmesFiles",
 		"a-b-c":           "aBCFiles",
+		"modules/lint":    "modulesLintFiles",
 	} {
 		if got := filesVar(fn); got != want {
 			t.Errorf("filesVar(%q) = %q, want %q", fn, got, want)

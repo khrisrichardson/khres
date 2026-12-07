@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"dagger.io/dagger/core"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
@@ -25,18 +26,28 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 	return now.Changes(then)
 }
 
-// Checks returns the names of the checks of ws that change reaches, sorted, as
+// A Planned is a check a change reaches. For the check of a collection's
+// members, Members holds the keys of the members the change reaches, sorted,
+// and is nil when it reaches every one.
+type Planned struct {
+	Name    string
+	Members []string
+}
+
+// Checks returns the checks of ws that change reaches, sorted, as
 // a change wakes a generator: through what each declares it reads, or the
 // files it is built from. What a Discovery finds counts as read at both ends
 // of change, and a change to what it reads to find them reaches a check only
 // when it finds something different: a YAML file that is not a cluster
 // template reaches no check of the templates, though finding them reads every
 // one. Every change reaches a check that reads the Git history, since a change
-// is a commit, or one to come. With all, change is ignored and every check is
-// returned.
+// is a commit, or one to come. A change to what every member of a collection
+// reads, or to the code of its module, reaches each member; otherwise one
+// reaches a member that is new, gone, reads other files than before, or reads
+// a file it changes. With all, change is ignored and every check is returned.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
-) ([]string, error) {
+) ([]Planned, error) {
 	l := &live{ws: ws}
 	source := l.source()
 	checks, err := declared.Checks(ctx, source, ws.Artifacts())
@@ -45,7 +56,7 @@ func Checks(
 	}
 	names := slices.Sorted(maps.Keys(checks))
 	if all {
-		return names, nil
+		return whole(names), nil
 	}
 	var reads []string
 	for _, f := range checks {
@@ -67,20 +78,120 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
-	var out []string
+	var out []Planned
+	m := &members{l: l, change: change, now: source, found: map[string][2]map[string][]string{}}
+	ends := [2]map[string][]string{before, found}
 	for _, name := range names {
-		reached := checks[name].History && !empty
-		reached = reached || checks[name].Refound(before, found)
-		if !reached {
-			reached, err = l.reaches(ctx, change,
-				slices.Concat(checks[name].WithFound(before, found).Read(), code[name]))
-			if err != nil {
+		f := checks[name]
+		var reached bool
+		if reached, err = l.reachesCheck(ctx, change, &f, code[name], ends, empty); err != nil {
+			return nil, err
+		}
+		switch {
+		case reached:
+			out = append(out, Planned{Name: name})
+		case f.Members != "":
+			var p Planned
+			var some bool
+			if p, some, err = m.planned(ctx, name, f.Members); err != nil {
 				return nil, err
 			}
-		}
-		if reached {
-			out = append(out, name)
+			if some {
+				out = append(out, p)
+			}
 		}
 	}
 	return out, nil
+}
+
+// reachesCheck reports whether change, empty or not, reaches the check that
+// declares f and is built from code, with what the discoveries find at each
+// end of change in found: as Checks says, short of its members.
+func (l *live) reachesCheck(
+	ctx context.Context, change *core.Changeset, f *workspace.Files, code []string,
+	found [2]map[string][]string, empty bool,
+) (bool, error) {
+	if f.History && !empty || f.Refound(found[0], found[1]) {
+		return true, nil
+	}
+	return l.reaches(ctx, change, slices.Concat(f.WithFound(found[0], found[1]).Read(), code))
+}
+
+// whole returns each check of names, every member included.
+func whole(names []string) []Planned {
+	out := make([]Planned, 0, len(names))
+	for _, name := range names {
+		out = append(out, Planned{Name: name})
+	}
+	return out
+}
+
+// members finds which members of a collection a change reaches, finding each
+// collection's members once, at both ends of the change.
+type members struct {
+	l      *live
+	change *core.Changeset
+	now    *core.Directory
+	found  map[string][2]map[string][]string
+}
+
+// planned returns the check name, a member of each member of the collection
+// kind names, narrowed to the members the change reaches: whole when it
+// reaches every one. It reports whether the change reaches any.
+func (m *members) planned(ctx context.Context, name, kind string) (Planned, bool, error) {
+	keys, every, err := m.reached(ctx, kind)
+	switch {
+	case err != nil:
+		return Planned{}, false, err
+	case every:
+		return Planned{Name: name}, true, nil
+	}
+	return Planned{Name: name, Members: keys}, len(keys) > 0, nil
+}
+
+// reached returns the keys of the members of the collection kind names that
+// the change reaches, sorted, and whether that is every member.
+func (m *members) reached(ctx context.Context, kind string) (keys []string, every bool, err error) {
+	ends, ok := m.found[kind]
+	if !ok {
+		if ends[0], err = workspace.FindMembers(ctx, m.change.Before(), kind); err != nil {
+			return nil, false, err
+		}
+		if ends[1], err = workspace.FindMembers(ctx, m.now, kind); err != nil {
+			return nil, false, err
+		}
+		m.found[kind] = ends
+	}
+	before, after := ends[0], ends[1]
+	keys = slices.Sorted(maps.Keys(after))
+	for key := range before {
+		if _, ok := after[key]; !ok {
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	hit := make([]bool, len(keys))
+	g, gctx := errgroup.WithContext(ctx)
+	for i, key := range keys {
+		g.Go(func() error {
+			was, is := before[key], after[key]
+			if was == nil || is == nil || !slices.Equal(was, is) {
+				hit[i] = true
+				return nil
+			}
+			reached, rerr := m.l.reaches(gctx, m.change, is)
+			hit[i] = reached
+			return rerr
+		})
+	}
+	if werr := g.Wait(); werr != nil {
+		return nil, false, werr
+	}
+	var out []string
+	for i, key := range keys {
+		if hit[i] {
+			out = append(out, key)
+		}
+	}
+	return out, len(keys) > 0 && len(out) == len(keys), nil
 }

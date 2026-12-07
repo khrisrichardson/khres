@@ -12,6 +12,12 @@ type Entrypoint implements ModuleEntrypoint {
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
   }
 
+  let collectionContext: Directory! {
+    currentModule.contextDirectory
+      .withFile(currentModule.sourceSubpath + "/dagger.gen.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/dagger.gen.go.src"))
+      .withFile(currentModule.sourceSubpath + "/main.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/main.go.src"))
+  }
+
   let dispatch(platform: Platform!): File! {
     # Platform is its own scalar; a template is how Dang turns one into text.
     let target = `${platform}`.split("/")
@@ -19,7 +25,7 @@ type Entrypoint implements ModuleEntrypoint {
       .from("golang:1.27.4-alpine")
       .withMountedCache("/go/pkg/mod", cacheVolume("go-sdk-v2-mod"))
       .withMountedCache("/root/.cache/go-build", cacheVolume("go-sdk-v2-build"))
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("CGO_ENABLED", "0")
       .withEnvVariable("GOWORK", "off")
@@ -45,15 +51,35 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 19, 6))
+      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 18, 6))
+        .withFunction(
+          function("Modules", typeDef.withObject("Modules"))
+            .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
+            .withSourceMap(sourceMap("main.go", 30, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 30, 59))
+        )
+        .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
+      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 40, 6))
+        .withCollection
+        .withFunction(
+          function("Module", typeDef.withObject("GoModule"))
+            .withDescription("Module returns the Go module at path.")
+            .withSourceMap(sourceMap("main.go", 50, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 50, 47))
+        )
+        .withCollectionGet("Module")
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 43, 2))
+        .withCollectionKeys("Paths")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 45, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 60, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when golangci-lint reports anything in any Go module.\n\nIt runs with the workspace's .golangci.yml, and nothing is capped.")
-            .withSourceMap(sourceMap("main.go", 31, 1))
+            .withDescription("Lint fails when golangci-lint reports anything in the Go module.\n\nIt runs with the workspace's .golangci.yml, and nothing is capped.")
+            .withSourceMap(sourceMap("main.go", 72, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 31, 56))
         )
-        .withConstructor(function("", typeDef.withObject("GolangciLintValidate")))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 62, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 65, 2))
     ]
   }
 
@@ -74,7 +100,7 @@ type Entrypoint implements ModuleEntrypoint {
     let binary = dispatch(defaultPlatform).sync
     let result = runtimeImage(defaultPlatform)
       .withFile("/usr/local/bin/dispatch", binary, permissions: 755)
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("DAGGER_MODULE_CALL_DIGEST", callDigest ?? "")
       .withEnvVariable("DAGGER_CLIENT_VERSION", "v1.0.0-beta.31")

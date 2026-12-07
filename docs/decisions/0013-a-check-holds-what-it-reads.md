@@ -73,6 +73,19 @@ one member per unit.
   nightly run, as a declaration that misses a read does under decision 11.
 - **Making a check's object reads the workspace**: discovering the modules, and
   resolving each member's source. A plan pays that for every listed check.
+- **The engine selects a collection whole, for now.** As #15325 has it, the
+  engine identifies a member by its whole collection and its key, so a change to
+  any member's files makes every member a different object. Until members are
+  identified by what each holds, the plan narrows to members and the engine does
+  not, and a collection selected by `dagger check --since` runs every member.
+- **Members run in a dagger check of their own.** A member filter, such as
+  `--golangci-lint-validate-go-module=<path>`, narrows the whole command, so a
+  CI job runs its members apart from its other checks.
+- **A collection holds its keys and one root, not each member's files.** The
+  engine narrows a collection to some members by narrowing its keys alone, so a
+  field beside them, read by a key's position, would hand a member another
+  member's files. Each member finds its files from its key instead, by the
+  member discovery run on the root: the discovery runs once per member.
 
 ## Evidence
 

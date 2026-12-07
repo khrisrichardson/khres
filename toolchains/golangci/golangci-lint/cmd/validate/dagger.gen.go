@@ -58,17 +58,88 @@ func (r *GolangciLintValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Modules) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Modules) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r GoModule) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *GoModule) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "GoModule", "goModule":
+			parentName = "GoModule"
+			fnName = ""
 		case "GolangciLintValidate", "golangciLintValidate":
 			parentName = "GolangciLintValidate"
+			fnName = ""
+		case "Modules", "modules":
+			parentName = "Modules"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "GoModule":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &GoModule{}, nil
+		case "Lint":
+			var parent GoModule
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*GoModule).Lint(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "GolangciLintValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -76,7 +147,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &GolangciLintValidate{}, nil
-		case "Lint":
+		case "Modules":
 			var parent GolangciLintValidate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -89,7 +160,31 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*GolangciLintValidate).Lint(&parent, ctx, ws)
+			return (*GolangciLintValidate).Modules(&parent, ctx, ws)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Modules":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Modules{}, nil
+		case "Module":
+			var parent Modules
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*Modules).Module(&parent, ctx, path)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
