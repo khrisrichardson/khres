@@ -126,6 +126,6 @@ where it publishes one, or the install fails.
 | Pin                                            | Pinned by               | Verified by                                    | Value        |
 | :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
 | `https://packages.wolfi.dev/os?name=nodejs-26` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `26.14.0-r0` |
-| `https://packages.wolfi.dev/os?name=npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r2`  |
+| `https://packages.wolfi.dev/os?name=npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r5`  |
 
 <!-- END running -->
