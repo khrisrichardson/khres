@@ -70,8 +70,8 @@ The top level holds what the workspace manages and how:
   module, with the generators that span every project, such as `transform/docs`
   and `transform/format`;
 - [`clusters/`](clusters), the Talos and Omni configuration;
-- [`examples/`](examples), setters of every kind, out of date on purpose, to run
-  a pin transformer on;
+- [`examples/setters/`](examples/setters), setters of every kind, out of date on
+  purpose, to run a pin transformer on;
 - [`docs/decisions/`](docs/decisions), the decisions that shape it, with what
   each was weighed against;
 - [`docs/demo/`](docs/demo), each part at work;
