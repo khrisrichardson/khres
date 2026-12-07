@@ -58,7 +58,8 @@ func (m *Cosign) Signed(
 	registryPassword *dagger.Secret,
 ) (bool, error) {
 	if (signingKey == nil) == (identityToken == nil) {
-		return false, errors.New("verify a key's or a keyless signature: give one of signing-key and identity-token")
+		return false, errors.New(
+			"verify a key's or a keyless signature: give one of signing-key and identity-token")
 	}
 	if (registryUsername == "") != (registryPassword == nil) {
 		return false, errors.New("registry-username and registry-password go together")

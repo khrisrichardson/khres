@@ -153,6 +153,18 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("sign.go", 71, 2))
         )
         .withFunction(
+          function("Signed", typeDef.withKind(TypeDefKind.BOOLEAN_KIND))
+            .withDescription("Signed reports whether ref, an image reference by digest, already carries\nwhat SignImage would give it: a signature, and an attestation of each of\nattestations, such as spdxjson, cyclonedx and openvex, each verifying as\nmade with signingKey, or keyless with the identity identityToken certifies.\nSo a signer can skip an image it signed before, rather than sign it again.\n\nAnything that does not verify, for any reason, is false, so a caller that\nsigns when it is false signs again rather than leave an image unsigned.\nKeyless, the identity is a GitHub Actions workflow's, from the token's\njob_workflow_ref and issuer; it is false for a token from anywhere else.")
+            .withSourceMap(sourceMap("verify.go", 37, 1))
+            .withArg("ref", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image reference, by digest.", sourceMap: sourceMap("verify.go", 40, 2))
+            .withArg("attestations", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The attestation types SignImage attached, as cosign attest --type names them.", sourceMap: sourceMap("verify.go", 43, 2))
+            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "The cosign private key, from cosign generate-key-pair, SignImage signed with.", sourceMap: sourceMap("verify.go", 46, 2))
+            .withArg("signingPassword", typeDef.withObject("Secret").withOptional(true), description: "The password of the signing key.", sourceMap: sourceMap("verify.go", 49, 2))
+            .withArg("identityToken", typeDef.withObject("Secret").withOptional(true), description: "The OIDC identity token SignImage signed keyless with.", sourceMap: sourceMap("verify.go", 52, 2))
+            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The user to read the registry as.", sourceMap: sourceMap("verify.go", 55, 2))
+            .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("verify.go", 58, 2))
+        )
+        .withFunction(
           function("SigningConfig", typeDef.withObject("SigningConfig"))
             .withDescription("SigningConfig returns the \"cosign signing-config\" subcommands.")
             .withSourceMap(sourceMap("commands.gen.go", 75, 1))
