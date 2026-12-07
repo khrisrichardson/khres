@@ -50,7 +50,10 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     # wolfi-base's pin as it was, for the packages a moved digest moves.
     - run: cp toolchains/wolfi-dev/os/cmd/wolfi/env.yaml "$RUNNER_TEMP/wolfi-env.yaml"
-    - run: dagger call transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
+    # Plain progress prints the reconcile's log, which names each generator it ran;
+    # a named bash adds pipefail, so a failed reconcile fails the step.
+    - run: dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
+      shell: bash
       env:
         # transform/pins reads it for the cli/cli transformer: the workflow's
         # own token, which reads, not the App's, which writes.

@@ -148,7 +148,8 @@ type reconciler[C any] struct {
 }
 
 // begin returns a reconciler of the generators of s, with those start reaches
-// pending, or every one with opts.All.
+// pending, or every one with opts.All, and with opts.Network every network
+// generator too.
 func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reconciler[C], error) {
 	began := time.Now()
 	gens, p, err := discover(ctx, s, opts.Reverse, opts.Log)
@@ -165,13 +166,22 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 		for name := range gens {
 			r.pending[name] = true
 		}
-		return r, nil
+	} else {
+		began = time.Now()
+		if err := wake(ctx, s, start, gens, "", r.pending); err != nil {
+			return nil, err
+		}
+		logStepf(opts.Log, began, "found what the change wakes: %s", strings.Join(woken(r.pending), ", "))
 	}
-	began = time.Now()
-	if err := wake(ctx, s, start, gens, "", r.pending); err != nil {
-		return nil, err
+	// No change wakes a network generator: its sources change, not the
+	// workspace. With opts.Network every one is pending.
+	if opts.Network {
+		for name, g := range gens {
+			if g.files.Network {
+				r.pending[name] = true
+			}
+		}
 	}
-	logStepf(opts.Log, began, "found what the change wakes: %s", strings.Join(woken(r.pending), ", "))
 	return r, nil
 }
 

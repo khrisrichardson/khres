@@ -330,23 +330,26 @@ func TestReconcileLog(t *testing.T) {
 	}
 }
 
-// A Network generator runs only on request.
+// A Network generator runs only on request, and on request with no change to
+// wake it.
 func TestReconcileNetwork(t *testing.T) {
-	for _, network := range []bool{false, true} {
-		f := &fake{
-			files: map[string]string{inFile: "1"},
-			gens: func(map[string]string) map[string]fakeGen {
-				pins := copies(inFile, "pins", "+")
-				pins.files.Network = true
-				return map[string]fakeGen{"x/pins": pins}
-			},
-		}
-		err := settle[delta](context.Background(), f, nil, Options{All: true, Network: network})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if ran := len(f.ran) == 1; ran != network {
-			t.Errorf("with Network %v, ran %v", network, f.ran)
+	for _, all := range []bool{false, true} {
+		for _, network := range []bool{false, true} {
+			f := &fake{
+				files: map[string]string{inFile: "1"},
+				gens: func(map[string]string) map[string]fakeGen {
+					pins := copies(inFile, "pins", "+")
+					pins.files.Network = true
+					return map[string]fakeGen{"x/pins": pins}
+				},
+			}
+			err := settle[delta](context.Background(), f, nil, Options{All: all, Network: network})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ran := len(f.ran) == 1; ran != network {
+				t.Errorf("with All %v and Network %v, ran %v", all, network, f.ran)
+			}
 		}
 	}
 }
