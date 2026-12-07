@@ -36,6 +36,9 @@ func Reconcile(
 type live struct {
 	ws  *core.Workspace
 	log io.Writer
+	// entrypoints are the patterns of the modules' entrypoints, as the
+	// generators were last found.
+	entrypoints []string
 }
 
 func (l *live) source() *core.Directory {
@@ -46,6 +49,9 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 	source := l.source()
 	gens, err := declared.Generators(ctx, source, l.ws.Artifacts())
 	if err != nil {
+		return nil, err
+	}
+	if l.entrypoints, err = declared.Entrypoints(ctx, source); err != nil {
 		return nil, err
 	}
 	var reads []string
@@ -134,7 +140,7 @@ func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 }
 
 func (l *live) declares(ctx context.Context, c *core.Changeset) (bool, error) {
-	config, err := l.reaches(ctx, c, workspace.ModuleConfig)
+	config, err := l.reaches(ctx, c, slices.Concat(workspace.ModuleConfig, l.entrypoints))
 	if err != nil || config {
 		return config, err
 	}

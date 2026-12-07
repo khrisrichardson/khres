@@ -72,6 +72,49 @@ func modulePatterns(dir string, includes, embedded []string) []string {
 	return append(out, includes...)
 }
 
+// Entrypoints returns the patterns of the code each module of source serves
+// its functions through: the entrypoint its manifest names, which the SDK
+// generates from the module's code. Its generators and checks are declared
+// there, so a change to one changes them, though only generated files change.
+func Entrypoints(ctx context.Context, source *core.Directory) ([]string, error) {
+	manifests, err := workspace.Matching(ctx, source, []string{"**/" + manifest})
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, file := range manifests {
+		contents, err := source.File(file).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+		p, err := entrypoint(path.Dir(file), contents)
+		if err != nil {
+			return nil, err
+		}
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+// entrypoint returns the pattern of the entrypoint the manifest contents, in
+// dir, names, relative to the workspace's root, or "" for none.
+func entrypoint(dir, contents string) (string, error) {
+	var m struct {
+		Entrypoint struct {
+			Source string `toml:"source"`
+		} `toml:"entrypoint"`
+	}
+	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
+		return "", fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
+	}
+	if m.Entrypoint.Source == "" {
+		return "", nil
+	}
+	return path.Join(dir, m.Entrypoint.Source, "**"), nil
+}
+
 // included returns the patterns the manifest contents, in dir, includes,
 // relative to the workspace's root. An excluding pattern, with a leading !,
 // is left out, so what a module is built from is never less than its code.

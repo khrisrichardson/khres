@@ -83,7 +83,8 @@ type state[C any] interface {
 	// changed returns the files c changes.
 	changed(ctx context.Context, c C) ([]string, error)
 	// declares reports whether c changes what declares the generators: the
-	// modules' configuration, or their code but what a generator writes.
+	// modules' configuration, their entrypoints, or their code but what a
+	// generator writes.
 	declares(ctx context.Context, c C) (bool, error)
 	// digest returns what tells the workspace's files apart from any others.
 	digest(ctx context.Context) (string, error)

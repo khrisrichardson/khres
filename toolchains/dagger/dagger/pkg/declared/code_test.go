@@ -37,3 +37,26 @@ func TestIncludedRefuses(t *testing.T) {
 		t.Error("included parsed a malformed manifest")
 	}
 }
+
+// A module's entrypoint is where its manifest says, and a module with none
+// names none; a malformed manifest fails.
+func TestEntrypoint(t *testing.T) {
+	got, err := entrypoint(xDir, `name = "x"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "cmd/x/internal/dagger/entrypoint/**"; got != want {
+		t.Errorf("entrypoint = %q, want %q", got, want)
+	}
+	if got, err := entrypoint(xDir, `name = "x"`); err != nil || got != "" {
+		t.Errorf("entrypoint of none = %q, %v", got, err)
+	}
+	if _, err := entrypoint(xDir, `[entrypoint`); err == nil {
+		t.Error("entrypoint parsed a malformed manifest")
+	}
+}
