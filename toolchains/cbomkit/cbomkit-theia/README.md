@@ -28,6 +28,6 @@ algorithms.
 
 | Pin                                            | Pinned by            | Verified by                                   | Value                                                  |
 | :--------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
-| `https://github.com/cbomkit/cbomkit-theia.git` | `git/git`, by commit | the commit it names, which a build checks out | `v1.1.2@sha1:dcd95ac86d1cbe6e867ff3ee059b9ef77bac6a59` |
+| `https://github.com/cbomkit/cbomkit-theia.git` | `git/git`, by commit | the commit it names, which a build checks out | `v1.2.0@sha1:bf314b9f4f9c7fe67132da33a80f86fd8be7593a` |
 
 <!-- END running -->
