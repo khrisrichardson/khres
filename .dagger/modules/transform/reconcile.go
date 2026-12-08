@@ -19,6 +19,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/reconcile"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
 )
@@ -161,7 +162,9 @@ func generatorRuns(log string) []generatorRun {
 // module's order, and its members: for each check of a collection's members
 // that the change reaches only some members of, the check, the dimension that
 // selects members, and their keys, to run as dagger check <check>
-// --<dimension>=<key>... A change reaches a check as it wakes a generator:
+// --<dimension>=<key>..., and the namespaces of the cache volumes its job has
+// no use for, of the modules it does not reach through its clients. A change
+// reaches a check as it wakes a generator:
 // through what the check declares it reads, or the files it is built from.
 // With no base, it returns every check.
 func (*Transform) Plan(
@@ -188,12 +191,22 @@ func (*Transform) Plan(
 		Module  string    `json:"module"`
 		Checks  []string  `json:"checks"`
 		Members []members `json:"members"`
+		Skip    []string  `json:"skip"`
+	}
+	config, err := workspace.Files{Reads: []string{workspace.Config}}.Source(ws).
+		File(workspace.Config).Contents(ctx)
+	if err != nil {
+		return "", err
 	}
 	out := []module{}
 	for _, p := range planned {
 		m, _, _ := strings.Cut(p.Name, "/")
 		if len(out) == 0 || out[len(out)-1].Module != m {
-			out = append(out, module{Module: m, Checks: []string{}, Members: []members{}})
+			skip, serr := skipped(m, config)
+			if serr != nil {
+				return "", serr
+			}
+			out = append(out, module{Module: m, Checks: []string{}, Members: []members{}, Skip: skip})
 		}
 		last := &out[len(out)-1]
 		if p.Members == nil {

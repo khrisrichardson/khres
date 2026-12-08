@@ -1,24 +1,72 @@
 # Keeps the cache volumes of the engine .github/actions/dagger started, for
 # every later job to start from. It stops the engine, so that no volume is in
-# use, and saves, by cache-volumes.sh, each volume whole, but of a Go module
-# cache only the modules it downloaded, from which Go extracts the rest. Each
-# save is a new cache, newest first for the next restore: GitHub never replaces
-# one, and a fuller cache must reach the jobs after it. Go trims the build
-# cache entries it has not used for days, and the summary lists every volume's
-# size, so what grows shows. A pull request only reads main's caches, so none of
-# its own reaches main.
+# use, and saves, by cache-volumes.sh, one cache per namespace: the volumes of
+# the module that mounts them, or of the SDK, each whole, but of a Go module
+# cache only the modules it downloaded, from which Go extracts the rest. A job
+# then restores only the namespaces of the modules it uses. Each save is a new
+# cache, newest first for the next restore: GitHub never replaces one, and a
+# fuller cache must reach the jobs after it. Go trims the build cache entries
+# it has not used for days, and the summary lists every volume's size, so what
+# grows shows. A pull request only reads main's caches, so none of its own
+# reaches main. A composite action cannot repeat a step, so each namespace
+# saves in a slot of its own, and the step before them fails when there are
+# more namespaces than slots.
 name: dagger/save
 description: Stop the Dagger engine and keep its cache volumes for the jobs after it
 runs:
   using: composite
   steps:
-  - shell: bash
+  - id: slugs
+    shell: bash
     env:
       VOLUMES: ${{ runner.temp }}/dagger-cache-volumes
+      OUT: ${{ runner.temp }}/dagger-cache
+      SLOTS: "8"
     run: |
       docker stop --time 300 dagger-engine >/dev/null
-      sudo bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" "$VOLUMES" "$VOLUMES.tar" >>"$GITHUB_STEP_SUMMARY"
-  - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+      sudo bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" >>"$GITHUB_STEP_SUMMARY"
+      if [ "$(wc -l <"$OUT/slugs")" -gt "$SLOTS" ]; then
+        echo "::error::$(wc -l <"$OUT/slugs") namespaces of cache volumes, but $SLOTS slots: add slots to dagger/save and dagger"
+        exit 1
+      fi
+      echo "slugs=$(jq -Rnc '[inputs]' <"$OUT/slugs")" >>"$GITHUB_OUTPUT"
+  - if: fromJSON(steps.slugs.outputs.slugs)[0]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache-volumes.tar
-      key: dagger-cache-volumes-${{ github.run_id }}-${{ github.run_attempt }}
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[0] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[0] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[1]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[1] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[1] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[2]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[2] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[2] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[3]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[3] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[3] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[4]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[4] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[4] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[5]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[5] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[5] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[6]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[6] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[6] }}/${{ github.run_id }}-${{ github.run_attempt }}
+  - if: fromJSON(steps.slugs.outputs.slugs)[7]
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.slugs.outputs.slugs)[7] }}.tar
+      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[7] }}/${{ github.run_id }}-${{ github.run_attempt }}

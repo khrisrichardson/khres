@@ -83,9 +83,10 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
+    # The plan builds only the transform module, and starting from the
+    # cache volumes took longer than the build they save.
     - uses: ./.github/actions/dagger
       with:
-        cache: "true"
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -114,14 +115,18 @@ jobs:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each member of a collection, the
     # members it reaches. Each job builds what its module needs from its pinned
-    # sources, starting from the cache volumes main's reconcile last kept, and
-    # the jobs run side by side. A cold job takes minutes, so a timeout of
-    # several times the slowest stops a hang early.
+    # sources, starting from the cache volumes main's reconcile last kept of
+    # the modules it uses, and the jobs run side by side. A cold job takes
+    # minutes, so a timeout of several times the slowest stops a hang early.
     needs: plan
     if: needs.plan.outputs.modules != '[]'
     name: check (${{ matrix.module }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      # To find the newest cache of each namespace of cache volumes.
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -137,6 +142,7 @@ jobs:
     - uses: ./.github/actions/dagger
       with:
         cache: "true"
+        skip: ${{ toJSON(matrix.skip) }}
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -166,6 +172,10 @@ jobs:
     needs: base
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      # To find the newest cache of each namespace of cache volumes.
+      actions: read
     strategy:
       fail-fast: false
       matrix:
