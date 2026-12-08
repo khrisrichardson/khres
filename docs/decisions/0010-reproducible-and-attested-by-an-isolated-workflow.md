@@ -15,12 +15,14 @@ rebuild the image and compare.
 ## Decision
 
 - **Reproducible, and checked.** `kustomize-validate/reproducible` builds each
-  function twice from scratch and fails unless the binaries are byte for byte
-  the same, and the two images, on the same runtime, have the same digest. "From
-  scratch" is enforced, not hoped for: each build has a salt that gives it a
-  cache key of its own, so Dagger cannot reuse another build's result, and
-  compiles with `go build -a`, so Go's build cache cannot either. File and image
-  timestamps are fixed to a source date epoch.
+  function from scratch and fails unless the binary is byte for byte the one its
+  ordinary build gives, and the two images, on the same runtime, have the same
+  digest. "From scratch" is enforced, not hoped for: that build has a salt that
+  gives it a cache key of its own, so Dagger cannot reuse another build's
+  result, and compiles with `go build -a`, so Go's build cache cannot either.
+  The ordinary build may come from either cache, built at another time and in
+  another run, so a match also shows that the caches give what the source gives.
+  File and image timestamps are fixed to a source date epoch.
 - **Digests known before publishing.** Because the build is reproducible, the
   digest an image will have is read from its OCI layout without pushing it, so a
   consumer, and this workspace's own examples, can pin it first.
@@ -42,13 +44,13 @@ rebuild the image and compare.
   step. Its best case is richer provenance. A build that writes its own
   provenance can write anything into it.
 - **Reproducibility assumed**, from Go's reputation for it. Its best case is one
-  build instead of three. A timestamp in a layer, a cache hit that masks a
+  build instead of two. A timestamp in a layer, a cache hit that masks a
   non-deterministic step, or a build path in a binary each breaks it silently,
   and only a rebuild that shares nothing finds it.
 
 ## Costs
 
-- **Two more builds of every function** on each run of the check, from scratch
+- **One more build of every function** on each run of the check, from scratch
   and sharing no cache, beside the cached one everything else uses. It is among
   the most expensive checks in the workspace, and the price of the property. A
   pull request runs it only when it changes what the functions are built from
