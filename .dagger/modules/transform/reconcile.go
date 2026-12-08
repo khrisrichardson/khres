@@ -4,12 +4,17 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"dagger.io/dagger/core"
 
@@ -46,19 +51,34 @@ func (*Transform) Reconcile(
 	// +optional
 	reverse bool,
 ) (*dagger.Changeset, error) {
-	start := ws.Git().Uncommitted()
-	if base != "" {
-		start = reconcile.Since(ws, base)
-	}
-	return reconcile.Reconcile(ctx, ws, start, reconcile.Options{
+	return reconcileLogged(ctx, ws, base, reconcile.Options{
 		All: all, Network: network, Reverse: reverse, Log: os.Stderr,
 	})
 }
 
+// reconcileLogged runs the reconcile Reconcile describes, from the uncommitted
+// changes or from what changed since base, with opts.
+func reconcileLogged(
+	ctx context.Context, ws *dagger.Workspace, base string, opts reconcile.Options,
+) (*dagger.Changeset, error) {
+	start := ws.Git().Uncommitted()
+	if base != "" {
+		start = reconcile.Since(ws, base)
+	} else if !opts.All && opts.Log != nil {
+		// A clean checkout of a commit then wakes nothing, whatever the commit
+		// holds, so the log says what was left out.
+		_, _ = fmt.Fprintln(opts.Log, "starting from the uncommitted changes alone; "+
+			"pass --base=<commit> to reconcile what was committed since it")
+	}
+	return reconcile.Reconcile(ctx, ws, start, opts)
+}
+
 // Reconciled fails when Reconcile, with the same arguments, would change
 // anything: when a generated file is not what its generator writes from the
-// workspace. The error holds the change, as a patch.
-func (t *Transform) Reconciled(
+// workspace. The error holds the change, as a patch, and the reconcile's log.
+// Otherwise it returns the log, in Markdown, for a pull request's summary: each
+// generator it ran, what it did and how long it took.
+func (*Transform) Reconciled(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base, to
@@ -71,21 +91,69 @@ func (t *Transform) Reconciled(
 	// Break every tie of the order the other way.
 	// +optional
 	reverse bool,
-) error {
-	change, err := t.Reconcile(ctx, ws, base, all, false, reverse)
+) (string, error) {
+	var log strings.Builder
+	began := time.Now()
+	change, err := reconcileLogged(ctx, ws, base, reconcile.Options{
+		All: all, Reverse: reverse, Log: io.MultiWriter(os.Stderr, &log),
+	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	empty, err := change.IsEmpty(ctx)
-	if err != nil || empty {
-		return err
-	}
-	patch, err := change.AsPatch().Contents(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return errors.New("these generated files are not what their generators write; " +
-		"run dagger call transform reconcile -y:\n" + patch)
+	if !empty {
+		patch, err := change.AsPatch().Contents(ctx)
+		if err != nil {
+			return "", err
+		}
+		return "", errors.New("these generated files are not what their generators write; " +
+			"run dagger call transform reconcile -y:\n" + patch + "\nThe reconcile's log:\n" + log.String())
+	}
+	return reconciledSummary(time.Since(began), log.String()), nil
+}
+
+// reconciledSummary returns, in Markdown, a line saying the reconcile changed
+// nothing and how long it took, a table of the generators it ran, the slowest
+// first, and then log, folded away.
+func reconciledSummary(took time.Duration, log string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "**Reconcile:** every generated file is what its generator writes, "+
+		"found in %s.\n", took.Round(time.Second))
+	if runs := generatorRuns(log); len(runs) > 0 {
+		b.WriteString("\n| Generator | Did | Took |\n| :--- | :--- | ---: |\n")
+		for _, r := range runs {
+			fmt.Fprintf(&b, "| `%s` | %s | %s |\n", r.name, r.did, r.took)
+		}
+	}
+	fmt.Fprintf(&b, "\n<details><summary>Log</summary>\n\n```text\n%s```\n\n</details>\n", log)
+	return b.String()
+}
+
+// generatorRun is a run of a generator, as the reconcile logs it.
+type generatorRun struct {
+	name, did string
+	took      time.Duration
+}
+
+// runLine is the line the reconcile logs for each generator it runs: its name,
+// what it did, and how long it took.
+var runLine = regexp.MustCompile(`(?m)^(\S+): (.+), in (\S+)$`)
+
+// generatorRuns returns the runs of generators log records, the slowest first.
+func generatorRuns(log string) []generatorRun {
+	var runs []generatorRun
+	for _, m := range runLine.FindAllStringSubmatch(log, -1) {
+		took, err := time.ParseDuration(m[3])
+		if err != nil {
+			continue
+		}
+		runs = append(runs, generatorRun{name: m[1], did: m[2], took: took})
+	}
+	slices.SortStableFunc(runs, func(a, b generatorRun) int { return cmp.Compare(b.took, a.took) })
+	return runs
 }
 
 // Plan returns, as JSON, the checks that what changed since base reaches, by

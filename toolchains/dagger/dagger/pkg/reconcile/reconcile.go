@@ -294,13 +294,20 @@ func runAll[C any](
 // precision is what a logged duration is rounded to.
 const precision = 100 * time.Millisecond
 
+// logMu keeps the lines of generators that run at once whole, whatever log
+// writes to.
+var logMu sync.Mutex
+
 // logf writes format, with args, to log, when set. The log only reports on the
 // reconcile, so a failure to write it does not fail the reconcile, and its
 // error is dropped.
 func logf(log io.Writer, format string, args ...any) {
-	if log != nil {
-		_, _ = fmt.Fprintf(log, format, args...)
+	if log == nil {
+		return
 	}
+	logMu.Lock()
+	defer logMu.Unlock()
+	_, _ = fmt.Fprintf(log, format, args...)
 }
 
 // logRun tells log, when set, that the generator name, which began at began,
