@@ -603,3 +603,10 @@ source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
 [sdks.go.scopes."toolchains/kptdev/krm-functions-catalog/cmd/validate"]
 is-module = true
 name = "krm-functions-catalog-validate"
+
+[modules.git-validate]
+source = "toolchains/git/git/cmd/validate"
+
+[sdks.go.scopes."toolchains/git/git/cmd/validate"]
+is-module = true
+name = "git-validate"

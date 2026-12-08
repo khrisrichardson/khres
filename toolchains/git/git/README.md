@@ -1,5 +1,13 @@
 # git/git
 
+<!-- BEGIN modules -->
+
+| Module         | Path                           | What it is                                                           |
+| :------------- | :----------------------------- | :------------------------------------------------------------------- |
+| `git-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace for what Git leaves behind |
+
+<!-- END modules -->
+
 `git/git` is a KRM function that keeps Git tag pins current. It reads the
 references of a Git repository, picks the newest one that matches a filter and
 policy, and writes it into YAML through `# kpt-set` setters and field paths.
@@ -143,10 +151,12 @@ express, such as one policy at most.
 
 <!-- BEGIN running -->
 
-| Command                                                            | What it does                                                                  |
-| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `dagger call kustomize function --name=git/git changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
-| `dagger call kustomize function --name=git/git digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| Command                                                                  | What it does                                                                  |
+| :----------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=git/git changes --source=.`       | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=git/git digest`                   | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call git-validate --help`](cmd/validate)                        | lists the functions of `git-validate`                                         |
+| [`dagger check git-validate/conflict-markers`](cmd/validate/main.go#L36) | fails when a file holds a conflict marker Git left                            |
 
 <!-- END running -->
 
