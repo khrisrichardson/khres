@@ -69,15 +69,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Openvex", typeDef.withObject("File"))
             .withDescription("Openvex returns an OpenVEX document of binary, a Go executable, as product\nships it: govulncheck's statement of whether each known vulnerability of a\nmodule the binary includes is reachable in it. A vulnerability whose code the\nbinary includes but never calls is not_affected,\nvulnerable_code_not_in_execute_path, which a scanner that reads only an\nSBOM's versions cannot tell. govulncheck reads the binary itself and names\nits product as unknown, so each statement names product instead, and the\ndocument names author as the one who makes the statements.")
-            .withSourceMap(sourceMap("vex.go", 30, 1))
-            .withArg("binary", typeDef.withObject("File"), description: "The Go executable.", sourceMap: sourceMap("vex.go", 33, 2))
-            .withArg("product", typeDef.withKind(TypeDefKind.STRING_KIND), description: "What ships the binary, by a package URL or another IRI, such as\npkg:oci/fn@sha256:...?repository_url=ghcr.io/org/fn.", sourceMap: sourceMap("vex.go", 36, 2))
-            .withArg("author", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Who makes the statements, such as the repository that publishes product.", sourceMap: sourceMap("vex.go", 38, 2))
+            .withSourceMap(sourceMap("vex.go", 32, 1))
+            .withArg("binary", typeDef.withObject("File"), description: "The Go executable.", sourceMap: sourceMap("vex.go", 35, 2))
+            .withArg("product", typeDef.withKind(TypeDefKind.STRING_KIND), description: "What ships the binary, by a package URL or another IRI, such as\npkg:oci/fn@sha256:...?repository_url=ghcr.io/org/fn.", sourceMap: sourceMap("vex.go", 38, 2))
+            .withArg("author", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Who makes the statements, such as the repository that publishes product.", sourceMap: sourceMap("vex.go", 40, 2))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of govulncheck pinned in env.yaml, for a\nmodule that must build against the same one.")
             .withSourceMap(sourceMap("main.go", 96, 1))
+        )
+        .withFunction(
+          function("Restates", typeDef.withKind(TypeDefKind.BOOLEAN_KIND))
+            .withDescription("Restates reports whether the newest of attested, OpenVEX documents as an\nimage's attestations hold them, states what fresh does: the same statements,\nwhenever and in whichever document each was made. So a publisher attests an\nimage's VEX again only when what it states changes, as when a newly known\nvulnerability reaches the binary, and not because the time did.")
+            .withSourceMap(sourceMap("vex.go", 67, 1))
+            .withArg("attested", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "OpenVEX documents, each as JSON, such as an image's attestations' predicates.", sourceMap: sourceMap("vex.go", 70, 2))
+            .withArg("fresh", typeDef.withObject("File"), description: "The OpenVEX document as it would be attested now.", sourceMap: sourceMap("vex.go", 72, 2))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))

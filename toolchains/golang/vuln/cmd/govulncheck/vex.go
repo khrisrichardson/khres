@@ -6,7 +6,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/openvex/go-vex/pkg/vex"
 
@@ -55,6 +57,80 @@ func (m *Govulncheck) Openvex(
 		return nil, err
 	}
 	return core.NewDirectory().WithNewFile("vex.json", string(doc)).File("vex.json"), nil
+}
+
+// Restates reports whether the newest of attested, OpenVEX documents as an
+// image's attestations hold them, states what fresh does: the same statements,
+// whenever and in whichever document each was made. So a publisher attests an
+// image's VEX again only when what it states changes, as when a newly known
+// vulnerability reaches the binary, and not because the time did.
+func (*Govulncheck) Restates(
+	ctx context.Context,
+	// OpenVEX documents, each as JSON, such as an image's attestations' predicates.
+	attested []string,
+	// The OpenVEX document as it would be attested now.
+	fresh *dagger.File,
+) (bool, error) {
+	contents, err := fresh.Contents(ctx)
+	if err != nil {
+		return false, err
+	}
+	now, err := vex.Parse([]byte(contents))
+	if err != nil {
+		return false, fmt.Errorf("parse the fresh OpenVEX: %w", err)
+	}
+	var newest *vex.VEX
+	for _, a := range attested {
+		v, perr := vex.Parse([]byte(a))
+		if perr != nil {
+			return false, fmt.Errorf("parse an attested OpenVEX: %w", perr)
+		}
+		if newest == nil || issuedAfter(v, newest) {
+			newest = v
+		}
+	}
+	if newest == nil {
+		return false, nil
+	}
+	was, err := stated(newest)
+	if err != nil {
+		return false, err
+	}
+	is, err := stated(now)
+	if err != nil {
+		return false, err
+	}
+	return slices.Equal(was, is), nil
+}
+
+// issuedAfter reports whether a was issued after b, a document with no time
+// counting as the oldest.
+func issuedAfter(a, b *vex.VEX) bool {
+	switch {
+	case a.Timestamp == nil:
+		return false
+	case b.Timestamp == nil:
+		return true
+	}
+	return a.Timestamp.After(*b.Timestamp)
+}
+
+// stated returns each statement of v as JSON, sorted, without the fields that
+// name when or as what it was made: its @id and its times.
+func stated(v *vex.VEX) ([]string, error) {
+	out := make([]string, 0, len(v.Statements))
+	for i := range v.Statements {
+		st := v.Statements[i]
+		st.ID = ""
+		st.Timestamp, st.LastUpdated, st.ActionStatementTimestamp = nil, nil, nil
+		b, err := json.Marshal(st)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, string(b))
+	}
+	slices.Sort(out)
+	return out, nil
 }
 
 // withProduct returns the OpenVEX document doc with product as the product of

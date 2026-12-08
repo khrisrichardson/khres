@@ -29,3 +29,23 @@ func TestWorkflowIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestPredicates(t *testing.T) {
+	statement := `{"_type":"https://in-toto.io/Statement/v1",` +
+		`"predicateType":"https://openvex.dev/ns","predicate":{"statements":[]}}`
+	envelope := `{"payloadType":"application/vnd.in-toto+json","payload":"` +
+		base64.StdEncoding.EncodeToString([]byte(statement)) + `","signatures":[]}`
+	got, err := predicates(envelope + "\n\n" + envelope + "\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"statements":[]}`; len(got) != 2 || got[0] != want || got[1] != want {
+		t.Errorf("predicates = %q, want two of %q", got, want)
+	}
+	if got, err := predicates(""); err != nil || len(got) != 0 {
+		t.Errorf("predicates of nothing = %q, %v; want none", got, err)
+	}
+	if _, err := predicates("not json\n"); err == nil {
+		t.Error("an unreadable envelope was not reported")
+	}
+}

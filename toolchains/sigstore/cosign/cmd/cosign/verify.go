@@ -57,59 +57,145 @@ func (m *Cosign) Signed(
 	// +optional
 	registryPassword *dagger.Secret,
 ) (bool, error) {
-	if (signingKey == nil) == (identityToken == nil) {
-		return false, errors.New(
-			"verify a key's or a keyless signature: give one of signing-key and identity-token")
-	}
-	if (registryUsername == "") != (registryPassword == nil) {
-		return false, errors.New("registry-username and registry-password go together")
-	}
 	if _, err := name.NewDigest(ref); err != nil {
 		return false, fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
 	}
-	verifier := m.Ctr
-	var flags []string
+	verifier, flags, ok, err := m.verifier(ctx, signingKey, signingPassword, identityToken,
+		registryUsername, registryPassword)
+	if err != nil || !ok {
+		return false, err
+	}
+	verifier = verifier.WithExec(shell("verify", flags, ref))
+	for _, kind := range attestations {
+		verifier = verifier.WithExec(shell("verify-attestation --type "+kind, flags, ref))
+	}
+	if _, err = verifier.Sync(ctx); err != nil {
+		if _, isExec := errors.AsType[*dagger.ExecError](err); isExec {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+// Attestations returns the predicates of ref's attestations of kind, such as
+// openvex, that verify as made with signingKey, or keyless with the identity
+// identityToken certifies, as Signed verifies them: each predicate's JSON. It
+// is empty when none verifies, for any reason, as Signed is false.
+func (m *Cosign) Attestations(
+	ctx context.Context,
+	// The image reference, by digest.
+	ref string,
+	// The attestation type, as cosign attest --type names it.
+	kind string,
+	// The cosign private key, from cosign generate-key-pair, SignImage signed with.
+	// +optional
+	signingKey *dagger.Secret,
+	// The password of the signing key.
+	// +optional
+	signingPassword *dagger.Secret,
+	// The OIDC identity token SignImage signed keyless with.
+	// +optional
+	identityToken *dagger.Secret,
+	// The user to read the registry as.
+	// +optional
+	registryUsername string,
+	// The password or token of registryUsername.
+	// +optional
+	registryPassword *dagger.Secret,
+) ([]string, error) {
+	if _, err := name.NewDigest(ref); err != nil {
+		return nil, fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
+	}
+	verifier, flags, ok, err := m.verifier(ctx, signingKey, signingPassword, identityToken,
+		registryUsername, registryPassword)
+	if err != nil || !ok {
+		return []string{}, err
+	}
+	out, err := verifier.WithExec(shell("verify-attestation --type "+kind, flags, ref)).Stdout(ctx)
+	if err != nil {
+		if _, isExec := errors.AsType[*dagger.ExecError](err); isExec {
+			return []string{}, nil
+		}
+		return nil, err
+	}
+	return predicates(out)
+}
+
+// predicates returns the predicate of each in-toto statement of out, the
+// envelopes cosign verify-attestation writes, one JSON object to a line.
+func predicates(out string) ([]string, error) {
+	preds := []string{}
+	for line := range strings.Lines(out) {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var envelope struct {
+			Payload string `json:"payload"`
+		}
+		if err := json.Unmarshal([]byte(line), &envelope); err != nil {
+			return nil, fmt.Errorf("read an attestation envelope: %w", err)
+		}
+		payload, err := base64.StdEncoding.DecodeString(envelope.Payload)
+		if err != nil {
+			return nil, fmt.Errorf("decode an attestation payload: %w", err)
+		}
+		var statement struct {
+			Predicate json.RawMessage `json:"predicate"`
+		}
+		if err := json.Unmarshal(payload, &statement); err != nil {
+			return nil, fmt.Errorf("read an in-toto statement: %w", err)
+		}
+		preds = append(preds, string(statement.Predicate))
+	}
+	return preds, nil
+}
+
+// verifier returns the container and flags of cosign verify and
+// verify-attestation for a signature made with signingKey, or keyless with
+// the identity identityToken certifies. It is false for a token whose identity
+// it cannot read, which nothing could verify as.
+func (m *Cosign) verifier(
+	ctx context.Context, signingKey, signingPassword, identityToken *dagger.Secret,
+	registryUsername string, registryPassword *dagger.Secret,
+) (verifier *dagger.Container, flags []string, ok bool, err error) {
+	if (signingKey == nil) == (identityToken == nil) {
+		return nil, nil, false, errors.New(
+			"verify a key's or a keyless signature: give one of signing-key and identity-token")
+	}
+	if (registryUsername == "") != (registryPassword == nil) {
+		return nil, nil, false, errors.New("registry-username and registry-password go together")
+	}
+	verifier = m.Ctr
 	if registryPassword != nil {
 		verifier = verifier.WithSecretVariable("REGISTRY_PASSWORD", registryPassword)
 		flags = append(flags, "--registry-username", registryUsername,
 			"--registry-password", `"$REGISTRY_PASSWORD"`)
 	}
 	if identityToken != nil {
-		token, err := identityToken.Plaintext(ctx)
-		if err != nil {
-			return false, err
+		token, terr := identityToken.Plaintext(ctx)
+		if terr != nil {
+			return nil, nil, false, terr
 		}
-		identity, issuer, ok := workflowIdentity(token)
-		if !ok {
-			return false, nil
+		identity, issuer, found := workflowIdentity(token)
+		if !found {
+			return nil, nil, false, nil
 		}
-		flags = append(flags, "--certificate-identity", identity,
-			"--certificate-oidc-issuer", issuer)
+		return verifier, append(flags, "--certificate-identity", identity,
+			"--certificate-oidc-issuer", issuer), true, nil
+	}
+	verifier = verifier.WithMountedSecret("/cosign.key", signingKey)
+	if signingPassword != nil {
+		verifier = verifier.WithSecretVariable("COSIGN_PASSWORD", signingPassword)
 	} else {
-		verifier = verifier.WithMountedSecret("/cosign.key", signingKey)
-		if signingPassword != nil {
-			verifier = verifier.WithSecretVariable("COSIGN_PASSWORD", signingPassword)
-		} else {
-			verifier = verifier.WithEnvVariable("COSIGN_PASSWORD", "")
-		}
-		// SignImage records a key's signature in no transparency log.
-		verifier = verifier.WithExec([]string{
-			"public-key", "--key", "/cosign.key",
-			"--outfile", publicKey,
-		}, dagger.ContainerWithExecOpts{UseEntrypoint: true})
-		flags = append(flags, "--key", publicKey, "--insecure-ignore-tlog")
+		verifier = verifier.WithEnvVariable("COSIGN_PASSWORD", "")
 	}
-	verifier = verifier.WithExec(shell("verify", flags, ref))
-	for _, kind := range attestations {
-		verifier = verifier.WithExec(shell("verify-attestation --type "+kind, flags, ref))
-	}
-	if _, err := verifier.Sync(ctx); err != nil {
-		if _, ok := errors.AsType[*dagger.ExecError](err); ok {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
+	// SignImage records a key's signature in no transparency log.
+	verifier = verifier.WithExec([]string{
+		"public-key", "--key", "/cosign.key",
+		"--outfile", publicKey,
+	}, dagger.ContainerWithExecOpts{UseEntrypoint: true})
+	return verifier, append(flags, "--key", publicKey, "--insecure-ignore-tlog"), true, nil
 }
 
 // workflowIdentity returns the identity and issuer Fulcio certifies for a

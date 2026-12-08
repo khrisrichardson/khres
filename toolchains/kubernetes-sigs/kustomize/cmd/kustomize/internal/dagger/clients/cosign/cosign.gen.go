@@ -62,6 +62,67 @@ func (r *Cosign) AttestBlob() *CosignCommand { // cosign (../../commands.gen.go:
 	}
 }
 
+// CosignAttestationsOpts contains options for Cosign.Attestations
+type CosignAttestationsOpts struct {
+	//
+	// The cosign private key, from cosign generate-key-pair, SignImage signed with.
+	//
+	SigningKey *Secret // cosign (../../verify.go:93:2)
+	//
+	// The password of the signing key.
+	//
+	SigningPassword *Secret // cosign (../../verify.go:96:2)
+	//
+	// The OIDC identity token SignImage signed keyless with.
+	//
+	IdentityToken *Secret // cosign (../../verify.go:99:2)
+	//
+	// The user to read the registry as.
+	//
+	RegistryUsername string // cosign (../../verify.go:102:2)
+	//
+	// The password or token of registryUsername.
+	//
+	RegistryPassword *Secret // cosign (../../verify.go:105:2)
+}
+
+// Attestations returns the predicates of ref's attestations of kind, such as
+// openvex, that verify as made with signingKey, or keyless with the identity
+// identityToken certifies, as Signed verifies them: each predicate's JSON. It
+// is empty when none verifies, for any reason, as Signed is false.
+func (r *Cosign) Attestations(ctx context.Context, ref string, kind string, opts ...CosignAttestationsOpts) ([]string, error) { // cosign (../../verify.go:85:1)
+	q := r.query.Select("attestations")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `signingKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningKey) {
+			q = q.Arg("signingKey", opts[i].SigningKey)
+		}
+		// `signingPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningPassword) {
+			q = q.Arg("signingPassword", opts[i].SigningPassword)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+	}
+	q = q.Arg("ref", ref)
+	q = q.Arg("kind", kind)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Binary returns cosign itself, for another module to install in its own
 // container.
 func (r *Cosign) Binary() *File { // cosign (../../main.go:69:1)
@@ -304,50 +365,56 @@ type CosignSignImageOpts struct {
 	//
 	// An SPDX JSON software bill of materials of the image to attest.
 	//
-	Spdx *File // cosign (../../sign.go:48:2)
+	Spdx *File // cosign (../../sign.go:49:2)
 	//
 	// A CycloneDX JSON bill of materials of the image to attest, such as a
 	// cryptography bill of materials.
 	//
-	Cyclonedx *File // cosign (../../sign.go:52:2)
+	Cyclonedx *File // cosign (../../sign.go:53:2)
 	//
 	// An OpenVEX document of the image to attest.
 	//
-	Openvex *File // cosign (../../sign.go:55:2)
+	Openvex *File // cosign (../../sign.go:56:2)
 	//
 	// A cosign private key, from cosign generate-key-pair, to sign with.
 	//
-	SigningKey *Secret // cosign (../../sign.go:58:2)
+	SigningKey *Secret // cosign (../../sign.go:59:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // cosign (../../sign.go:61:2)
+	SigningPassword *Secret // cosign (../../sign.go:62:2)
 	//
 	// An OIDC identity token to sign keyless with, such as GitHub Actions issues
 	// for the sigstore audience.
 	//
-	IdentityToken *Secret // cosign (../../sign.go:65:2)
+	IdentityToken *Secret // cosign (../../sign.go:66:2)
 	//
 	// The user to sign as in the registry.
 	//
-	RegistryUsername string // cosign (../../sign.go:68:2)
+	RegistryUsername string // cosign (../../sign.go:69:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // cosign (../../sign.go:71:2)
+	RegistryPassword *Secret // cosign (../../sign.go:72:2)
+	//
+	// Attach the attestations only, to an image signed before, with no new
+	// signature.
+	//
+	AttestOnly bool // cosign (../../sign.go:76:2)
 }
 
 // SignImage signs ref, an image reference by digest, with a cosign key, or
 // keyless with an OIDC identity token, and attaches spdx, cyclonedx and
-// openvex, when given, as signed SPDX, CycloneDX and OpenVEX attestations. It
-// authenticates to the registry when given credentials.
+// openvex, when given, as signed SPDX, CycloneDX and OpenVEX attestations.
+// With attestOnly it attaches them to an image signed before, and signs it no
+// more. It authenticates to the registry when given credentials.
 //
 // A key's signature is recorded in no transparency log, so verify it with the
 // public key and --insecure-ignore-tlog. A keyless one is recorded in
 // Sigstore's public log, with the certificate Fulcio issued for the token's
 // identity, so verify it by that identity, with --certificate-identity and
 // --certificate-oidc-issuer.
-func (r *Cosign) SignImage(ctx context.Context, ref string, opts ...CosignSignImageOpts) error { // cosign (../../sign.go:42:1)
+func (r *Cosign) SignImage(ctx context.Context, ref string, opts ...CosignSignImageOpts) error { // cosign (../../sign.go:43:1)
 	if r.signImage != nil {
 		return nil
 	}
@@ -384,6 +451,10 @@ func (r *Cosign) SignImage(ctx context.Context, ref string, opts ...CosignSignIm
 		// `registryPassword` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
 			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `attestOnly` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AttestOnly) {
+			q = q.Arg("attestOnly", opts[i].AttestOnly)
 		}
 	}
 	q = q.Arg("ref", ref)

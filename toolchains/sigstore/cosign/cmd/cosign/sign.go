@@ -31,8 +31,9 @@ const (
 
 // SignImage signs ref, an image reference by digest, with a cosign key, or
 // keyless with an OIDC identity token, and attaches spdx, cyclonedx and
-// openvex, when given, as signed SPDX, CycloneDX and OpenVEX attestations. It
-// authenticates to the registry when given credentials.
+// openvex, when given, as signed SPDX, CycloneDX and OpenVEX attestations.
+// With attestOnly it attaches them to an image signed before, and signs it no
+// more. It authenticates to the registry when given credentials.
 //
 // A key's signature is recorded in no transparency log, so verify it with the
 // public key and --insecure-ignore-tlog. A keyless one is recorded in
@@ -69,6 +70,10 @@ func (m *Cosign) SignImage(
 	// The password or token of registryUsername.
 	// +optional
 	registryPassword *dagger.Secret,
+	// Attach the attestations only, to an image signed before, with no new
+	// signature.
+	// +optional
+	attestOnly bool,
 ) error {
 	if (signingKey == nil) == (identityToken == nil) {
 		return errors.New("sign with a key or keyless: give one of signing-key and identity-token")
@@ -101,7 +106,9 @@ func (m *Cosign) SignImage(
 			dagger.ContainerWithExecOpts{UseEntrypoint: true})
 		flags = append(flags, "--key", "/cosign.key", "--signing-config", signingConfig)
 	}
-	signer = signer.WithExec(shell("sign --yes", flags, ref))
+	if !attestOnly {
+		signer = signer.WithExec(shell("sign --yes", flags, ref))
+	}
 	for _, a := range []struct {
 		file            *dagger.File
 		kind, predicate string

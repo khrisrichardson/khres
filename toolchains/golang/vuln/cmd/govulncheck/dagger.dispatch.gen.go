@@ -49,6 +49,7 @@ var functions = []functionSpec{
 	{Name: "json", Receiver: "Govulncheck", FnName: "JSON", Args: map[string]argumentSpec{}},
 	{Name: "openvex", Receiver: "Govulncheck", FnName: "Openvex", Args: map[string]argumentSpec{"binary": {Required: false, Default: "", Encoding: "string"}, "product": {Required: true, Default: "", Encoding: "string"}, "author": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Govulncheck", FnName: "Pinned", Args: map[string]argumentSpec{}},
+	{Name: "restates", Receiver: "Govulncheck", FnName: "Restates", Args: map[string]argumentSpec{"attested": {Required: true, Default: "", Encoding: "json"}, "fresh": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "run", Receiver: "Govulncheck", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Govulncheck", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "upgrades", Receiver: "Govulncheck", FnName: "Upgrades", Args: map[string]argumentSpec{}},
