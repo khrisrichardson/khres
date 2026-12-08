@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>59 checks</summary>
+<details><summary>60 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -195,6 +195,7 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L37)                         | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L62)                           | a module is not named for its directory                                         |
 | [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L32)                        | a project under toolchains has no README                                        |
+| [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L36)                                  | a file holds a conflict marker Git left                                         |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L78)                                     | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L29)                                     | a replace directive in any go.mod has no reason                                 |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L73)             | golangci-lint reports anything in the Go module                                 |
@@ -270,7 +271,7 @@ taplo, needs no module beyond its toolchain.
 | [`dagger/dagger`](dagger/dagger)                                       | [`dagger-generate`](dagger/dagger/cmd/generate), [`dagger-validate`](dagger/dagger/cmd/validate)                                                                                                            |
 | [`davidanson/markdownlint-cli2`](davidanson/markdownlint-cli2)         | [`markdownlint`](davidanson/markdownlint-cli2/cmd/markdownlint), [`markdownlint-cli2-validate`](davidanson/markdownlint-cli2/cmd/validate)                                                                  |
 | [`dexidp/dex`](dexidp/dex)                                             | [`dex`](dexidp/dex/cmd/dex)                                                                                                                                                                                 |
-| [`git/git`](git/git)                                                   | KRM function `git/git`                                                                                                                                                                                      |
+| [`git/git`](git/git)                                                   | [`git-validate`](git/git/cmd/validate), KRM function `git/git`                                                                                                                                              |
 | [`golang/go`](golang/go)                                               | [`go-validate`](golang/go/cmd/validate), [`golang`](golang/go/cmd/golang) (bindings)                                                                                                                        |
 | [`golang/tools`](golang/tools)                                         | [`deadcode`](golang/tools/cmd/deadcode), [`tools-validate`](golang/tools/cmd/validate)                                                                                                                      |
 | [`golang/vuln`](golang/vuln)                                           | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-validate`](golang/vuln/cmd/validate)                                                                                                                   |
