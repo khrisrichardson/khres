@@ -8,6 +8,13 @@
 # dagger-generate/engine writes the version, the SHA-256 and the engine into
 # each caller's with: block. The runners are linux/amd64, so the callers
 # pin that platform's archive.
+#
+# A runner starts with no engine cache, so with cache set the engine keeps its
+# cache volumes, Go's module and build caches among them, as plain
+# directories, and starts from the newest that dagger/save kept on main. A
+# volume is named by its module's name and path and its own key, so a later
+# engine finds it. Only check.yaml sets it: publish.yaml builds what it
+# publishes from nothing a run before it left.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -20,20 +27,49 @@ inputs:
   engine:
     description: The release's engine image, by digest
     required: true
+  cache:
+    description: Start from the newest cache volumes dagger/save kept, when true
+    default: "false"
 runs:
   using: composite
   steps:
+  - if: inputs.cache == 'true'
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache-volumes.tar
+      # No key matches, so the newest cache under the prefix restores.
+      key: dagger-cache-volumes
+      restore-keys: dagger-cache-volumes-
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
       SHA256: ${{ inputs.sha256 }}
       ENGINE: ${{ inputs.engine }}
+      CACHE: ${{ inputs.cache }}
     run: |
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
       echo "$dir" >>"$GITHUB_PATH"
       "$dir/dagger" version
+      mount=()
+      flags=()
+      if [ "$CACHE" = true ]; then
+        volumes=$RUNNER_TEMP/dagger-cache-volumes
+        mkdir -p "$volumes"
+        if [ -f "$volumes.tar" ]; then
+          # As root, keeping each file's owner, since a container that is not
+          # root may own what it wrote to a volume, and its time, by which Go
+          # trims the build cache entries it has not used for days.
+          sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$volumes.tar"
+          rm -f "$volumes.tar"
+          echo "Started from $(sudo du -s --block-size=1M "$volumes" | cut -f1) MB of cache volumes"
+        else
+          echo "No cache volumes saved yet: the engine starts cold"
+        fi
+        mount=(-v "$volumes:/var/lib/dagger-cache-volumes")
+        flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
+      fi
       docker run -d --name dagger-engine --privileged \
-        -v /var/lib/dagger "$ENGINE" --oci-max-parallelism num-cpu
+        -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"

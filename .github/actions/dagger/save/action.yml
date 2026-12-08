@@ -1,0 +1,24 @@
+# Keeps the cache volumes of the engine .github/actions/dagger started, for
+# every later job to start from. It stops the engine, so that no volume is in
+# use, and saves, by cache-volumes.sh, each volume whole, but of a Go module
+# cache only the modules it downloaded, from which Go extracts the rest. Each
+# save is a new cache, newest first for the next restore: GitHub never replaces
+# one, and a fuller cache must reach the jobs after it. Go trims the build
+# cache entries it has not used for days, and the summary lists every volume's
+# size, so what grows shows. A pull request only reads main's caches, so none of
+# its own reaches main.
+name: dagger/save
+description: Stop the Dagger engine and keep its cache volumes for the jobs after it
+runs:
+  using: composite
+  steps:
+  - shell: bash
+    env:
+      VOLUMES: ${{ runner.temp }}/dagger-cache-volumes
+    run: |
+      docker stop --time 300 dagger-engine >/dev/null
+      sudo bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" "$VOLUMES" "$VOLUMES.tar" >>"$GITHUB_STEP_SUMMARY"
+  - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache-volumes.tar
+      key: dagger-cache-volumes-${{ github.run_id }}-${{ github.run_attempt }}
