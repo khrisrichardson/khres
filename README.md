@@ -1,5 +1,7 @@
 # khres
 
+[![check](https://github.com/khrisrichardson/khres/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/khrisrichardson/khres/actions/workflows/check.yaml?query=branch%3Amain)
+
 khres is the build of a Go and Kubernetes repository and of the Talos clusters
 it describes, written as [Dagger](https://dagger.io) modules: small Go programs,
 each of which runs one tool in a container built from pinned inputs. One

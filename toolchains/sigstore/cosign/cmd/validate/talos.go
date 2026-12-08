@@ -9,8 +9,11 @@
 // https://github.com/siderolabs/talos, so that this check accepts exactly the
 // images a Talos node would. The verification order and every verification call
 // are Talos's. Registry access goes through go-containerregistry instead of
-// containerd, and Talos's tag-fetch fallback for registry CDNs that replicate
-// inconsistently is left out. Like its source, the file is under the MPL-2.0.
+// containerd, so Talos's tag-fetch fallback is left out: containerd's resolver
+// resolves a tag with one request and fetches its manifest by digest with
+// another, which a registry CDN such as registry.k8s.io can route to backends
+// that disagree, while remote.Get fetches a tag's manifest in one request.
+// Like its source, the file is under the MPL-2.0.
 // The modules it imports are held at the versions the pinned Talos release
 // builds with. The mark names the Talos release the port was last compared
 // with.
