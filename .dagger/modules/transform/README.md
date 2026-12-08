@@ -11,7 +11,7 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/crds`](main.go#L254)        | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L105)        | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L107)        | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L315)         | runs go fix in every Go module                                           |
 | [`transform/format`](main.go#L124)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L90)         | brings every pinned version in the workspace up to date                  |

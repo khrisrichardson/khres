@@ -16,20 +16,25 @@ check covers, each with the reason and what stands in for it.
 - A tool with no Wolfi package at its newest release, and no binary its CI signs
   keyless, is built here from source, verified only by its pinned commit and
   `go.sum`: its module's description, in its project's README, says "built from
-  source".
+  source", and the comment above its pin in `env.yaml` says why. The table below
+  is generated from those comments.
 
-  | Tool          | Why it is built from source                                                                                                                                   |
-  | :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | buf           | it signs with minisign                                                                                                                                        |
-  | betterleaks   | it signs only a checksums file for its archives                                                                                                               |
-  | cbomkit-theia | it publishes no binaries                                                                                                                                      |
-  | zot           | it publishes no signed binary or image                                                                                                                        |
-  | conform       | its releases carry checksum files alone, unsigned                                                                                                             |
-  | deadcode      | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                                                            |
-  | importvet     | it has tags but no releases                                                                                                                                   |
-  | omnictl       | Omni's release binaries carry checksum files alone, unsigned                                                                                                  |
-  | protolint     | its releases carry a checksums file alone, unsigned                                                                                                           |
-  | talemu        | its one release predates its emulation of recent Talos versions and KubeSpan: it is built from the head of its main branch, as `transform/pins` last moved it |
+<!-- BEGIN sources -->
+
+| Tool                                                                     | Why it is built from source                                                                                                                                   |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`betterleaks`](../toolchains/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                                                               |
+| [`buf`](../toolchains/bufbuild/buf/cmd/buf)                              | it signs with minisign                                                                                                                                        |
+| [`cbomkit-theia`](../toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                                                      |
+| [`conform`](../toolchains/siderolabs/conform/cmd/conform)                | its releases carry checksum files alone, unsigned                                                                                                             |
+| [`deadcode`](../toolchains/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                                                            |
+| [`importvet`](../toolchains/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                                                                   |
+| [`omnictl`](../toolchains/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                                                                  |
+| [`protolint`](../toolchains/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                                                           |
+| [`talemu`](../toolchains/siderolabs/talemu/cmd/talemu)                   | its one release predates its emulation of recent Talos versions and KubeSpan: it is built from the head of its main branch, as `transform/pins` last moved it |
+| [`zot`](../toolchains/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                                                        |
+
+<!-- END sources -->
 
 - A function's binary records its own module, and the workspace modules it
   builds with, as `(devel)`: Go reads a main module's version from version
