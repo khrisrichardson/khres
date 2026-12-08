@@ -10,14 +10,14 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L253)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L254)        | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L105)        | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L314)         | runs go fix in every Go module                                           |
-| [`transform/format`](main.go#L123)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L89)         | brings every pinned version in the workspace up to date                  |
+| [`transform/fix`](main.go#L315)         | runs go fix in every Go module                                           |
+| [`transform/format`](main.go#L124)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L90)         | brings every pinned version in the workspace up to date                  |
 | [`transform/replaces`](replaces.go#L35) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L279)        | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L197)      | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/tidy`](main.go#L280)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L198)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 

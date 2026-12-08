@@ -19,6 +19,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/golang/vuln/pkg/vulnjson"
 
@@ -55,7 +56,7 @@ var binariesFiles = workspace.Files{
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := binariesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, binariesFiles)
 	if err != nil {
 		return err
 	}
@@ -63,7 +64,7 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
-	targets, err := discover(ctx, src)
+	targets, err := pinnedTargets(ctx, src)
 	if err != nil {
 		return err
 	}
@@ -113,9 +114,9 @@ type target struct {
 	paths []string
 }
 
-// discover returns every Wolfi package and GitHub release asset the workspace pins,
+// pinnedTargets returns every Wolfi package and GitHub release asset the workspace pins,
 // once each, as the pin transformers read them.
-func discover(ctx context.Context, src *dagger.Directory) ([]target, error) {
+func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error) {
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return nil, err

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
 
@@ -34,7 +35,7 @@ var templatesFiles = workspace.Files{
 // secrets. omnictl validates offline; nothing talks to an Omni instance.
 // +check
 func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := templatesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, templatesFiles)
 	if err != nil {
 		return err
 	}

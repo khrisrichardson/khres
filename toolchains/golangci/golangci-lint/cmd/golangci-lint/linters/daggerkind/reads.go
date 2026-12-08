@@ -30,8 +30,10 @@ func filesName(fn *ast.FuncDecl) string {
 // package-level variable named for it, when it takes the workspace, and calls
 // only that variable's methods. It passes the workspace only to a method of
 // that Files, such as Source, or WithModuleFile, which writes the module's own
-// directory, and to a function of the package, which takes a workspace.Files too and is
-// held to the same rule, calling only that parameter's methods. Since Dagger
+// directory; to a call that also takes that Files, such as discover.Resolved,
+// which reads the workspace through it; and to a function of the package,
+// which takes a workspace.Files too and is held to the same rule, calling only
+// that parameter's methods. Since Dagger
 // calls New before any check or generator, a module that holds one takes no
 // workspace in New. Any other function, such as one a person calls with the
 // workspace, reads it as it likes.
@@ -132,6 +134,7 @@ func reportReadsIn(
 			case isFilesMethod(callee):
 			case callee != nil && callee.Pkg() == pass.Pkg:
 				callees = append(callees, callee.Origin())
+			case takesOwnFiles(pass, call, files):
 			default:
 				pass.Reportf(id.Pos(), "%s passes the workspace to %s: a check or generator "+
 					"reads the workspace only through its workspace.%s",
@@ -142,6 +145,14 @@ func reportReadsIn(
 	})
 	reportDirectReads(pass, fn, workspaces, allowed)
 	return callees
+}
+
+// takesOwnFiles reports whether call takes one of files as an argument, so it
+// reads the workspace it is passed through that Files.
+func takesOwnFiles(pass *analysis.Pass, call *ast.CallExpr, files map[types.Object]bool) bool {
+	return slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+		return refersTo(pass, arg, files)
+	})
 }
 
 // params returns fn's workspace parameters and its workspace.Files ones.

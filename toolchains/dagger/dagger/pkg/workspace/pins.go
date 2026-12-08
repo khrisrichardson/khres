@@ -58,7 +58,7 @@ var PinFiles = append([]string{krmignore.File}, YAMLFiles...)
 // as the transformers read it. A line that names a setter in a form Pins cannot read
 // is an error, since a pin read wrong is worse than one not read.
 func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
-	ignore, err := krmIgnore(ctx, dir)
+	ignore, err := KRMIgnore(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -135,8 +135,8 @@ func pinNode(line string) (key, value, comment string, ok bool) {
 	return n.Content[0].Value, n.Content[1].Value, n.Content[1].LineComment, true
 }
 
-// krmIgnore returns dir's .krmignore, which ignores nothing when dir has none.
-func krmIgnore(ctx context.Context, dir *core.Directory) (*krmignore.Matcher, error) {
+// KRMIgnore returns dir's .krmignore, which ignores nothing when dir has none.
+func KRMIgnore(ctx context.Context, dir *core.Directory) (*krmignore.Matcher, error) {
 	exists, err := dir.Exists(ctx, krmignore.File)
 	if err != nil || !exists {
 		return krmignore.New(""), err

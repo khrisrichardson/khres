@@ -56,8 +56,8 @@ table below is generated from that list:
 | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
 | [`dagger call govulncheck --help`](cmd/govulncheck)                      | lists the functions of `govulncheck`                                          |
 | [`dagger call vuln-validate --help`](cmd/validate)                       | lists the functions of `vuln-validate`                                        |
-| [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L57)    | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/vulnerabilities`](cmd/validate/main.go#L29) | fails when Go code reaches a known vulnerability                              |
+| [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L58)    | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
+| [`dagger check vuln-validate/vulnerabilities`](cmd/validate/main.go#L30) | fails when Go code reaches a known vulnerability                              |
 
 | Pin                                              | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

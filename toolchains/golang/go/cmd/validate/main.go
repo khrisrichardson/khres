@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/members"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/go-validate/internal/dagger"
@@ -27,7 +28,7 @@ var modulesTestFiles = workspace.Files{Members: workspace.GoModuleTests}
 // Modules returns the workspace's Go modules, each tested by a check of its
 // own that holds the files its tests read.
 func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := modulesTestFiles.MemberRoot(ctx, ws)
+	paths, root, err := members.Root(ctx, ws, modulesTestFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +48,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := modulesTestFiles.MemberSource(ctx, m.Root, path)
+	source, err := members.Source(ctx, m.Root, modulesTestFiles, path)
 	if err != nil {
 		return nil, err
 	}

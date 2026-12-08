@@ -28,7 +28,7 @@ func New() *VulnValidate {
 }
 
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
-type VulnValidate struct { // vuln-validate (../../main.go:18:6)
+type VulnValidate struct { // vuln-validate (../../main.go:19:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -52,7 +52,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // table, in the file's order, for the README. It reads the committed list in
 // source, the workspace's files, never a scan, so the table changes only when
 // the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:249:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:250:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -76,7 +76,7 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // only an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
 // reaches it, so the list never outlives its findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:57:1)
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:58:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -142,7 +142,7 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 // Vulnerabilities fails when Go code reaches a known vulnerability.
 //
 // govulncheck reports only the vulnerabilities a module's code actually reaches.
-func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate (../../main.go:29:1)
+func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate (../../main.go:30:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("vulnerabilities")
 	q = q.Arg("ws", ws)

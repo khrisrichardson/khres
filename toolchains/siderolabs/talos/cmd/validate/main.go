@@ -21,6 +21,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/compat"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
@@ -73,7 +74,7 @@ var clustersFiles = workspace.Files{
 // talosctl validate checks both for bare metal, warnings treated as errors.
 // +check
 func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := clustersFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, clustersFiles)
 	if err != nil {
 		return err
 	}
@@ -131,7 +132,7 @@ var patchesFiles = workspace.Files{
 // its purpose obvious.
 // +check
 func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := patchesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, patchesFiles)
 	if err != nil {
 		return err
 	}
@@ -184,7 +185,7 @@ var fleetsFiles = workspace.Files{Reads: []string{workspace.TalosFleets}}
 // give a machine config that talosctl validate --strict passes for bare metal.
 // +check
 func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := fleetsFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, fleetsFiles)
 	if err != nil {
 		return err
 	}
@@ -356,7 +357,7 @@ var nextFiles = workspace.Files{
 // the release ships.
 // +check
 func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := nextFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, nextFiles)
 	if err != nil {
 		return err
 	}

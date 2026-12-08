@@ -1,7 +1,16 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+// Package discover finds what each of workspace's stand-ins stands for: the
+// files Go packages embed, the files kustomizations reference, the files of the
+// Go modules, the cluster templates, the Talos fleets, the pinned YAML files
+// and the shell scripts. Resolved reads the workspace through a Files with what
+// it finds in place of each stand-in the Files reads.
+//
+// It rests on workspace and on the packages that parse each kind: Talos's
+// fleets, Omni's cluster templates, kustomize's kustomizations and pin
+// transformers, and krmignore. The declarations in workspace need none of them.
+package discover
 
 import (
 	"context"
@@ -12,6 +21,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
@@ -32,37 +42,6 @@ type Discovery struct {
 	Find func(ctx context.Context, dir *core.Directory) ([]string, error)
 }
 
-// KustomizeReferences stands, among the patterns a Files reads, for what the
-// workspace's kustomizations build from, which kustomize reads and
-// kustomizedFiles finds: each kustomization's directory, and the files and
-// directories it names.
-const KustomizeReferences = "kustomize:references"
-
-// GoModuleFiles stands, among the patterns a Files reads, for every file of
-// the workspace's Go modules, which a test may open as it runs, and which
-// goModuleFiles finds: everything below each directory with a go.mod.
-const GoModuleFiles = "go:modules"
-
-// ClusterTemplates stands, among the patterns a Files reads, for the
-// workspace's Omni cluster templates and the patch files they name, which
-// clusterTemplateFiles finds among the YAML no generator writes.
-const ClusterTemplates = "omni:templates"
-
-// TalosFleets stands, among the patterns a Files reads, for every file of the
-// workspace's Talos fleets, which talosFleetFiles finds: everything below
-// each fleet's root.
-const TalosFleets = "talos:fleets"
-
-// PinnedFiles stands, among the patterns a Files reads, for what Pins reads
-// that bears on its pins, which pinnedFiles finds: the .krmignore, and each
-// YAML file it does not ignore with a line that names a setter.
-const PinnedFiles = "kpt:pins"
-
-// ShellScripts stands, among the patterns a Files reads, for the workspace's
-// shell scripts, which shellScripts finds as shfmt -f does: by a shell's
-// extension, or by a shebang that names one.
-const ShellScripts = "shell:scripts"
-
 // shellExtensions are the patterns of the files shfmt -f takes for shell
 // scripts by their names, as its fileutil package reads them.
 var shellExtensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats", "**/*.zsh"}
@@ -74,25 +53,25 @@ const shellShebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|z
 // PinTransformers are the patterns of the files finding and building the
 // workspace's pin transformers reads: pintransformers.Reads, and what their
 // Go packages embed.
-var PinTransformers = slices.Concat(pintransformers.Reads, []string{GoEmbeds})
+var PinTransformers = slices.Concat(pintransformers.Reads, []string{workspace.GoEmbeds})
 
 // Discoveries are the files a Files may read that are found, not named.
 var Discoveries = []Discovery{
-	{StandsIn: GoEmbeds, From: []string{GoSources}, Find: Embedded},
-	{StandsIn: KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
-	{StandsIn: GoModuleFiles, From: []string{GoMods}, Find: goModuleFiles},
+	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
+	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
+	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
 	{
-		StandsIn: ClusterTemplates,
-		From:     slices.Concat(YAMLFiles, []string{Attributes}),
+		StandsIn: workspace.ClusterTemplates,
+		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
 		Find:     clusterTemplateFiles,
 	},
 	{
-		StandsIn: TalosFleets,
+		StandsIn: workspace.TalosFleets,
 		From:     []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"},
 		Find:     talosFleetFiles,
 	},
-	{StandsIn: PinnedFiles, From: PinFiles, Find: pinnedFiles},
-	{StandsIn: ShellScripts, From: AllFiles, Find: shellScripts},
+	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles},
+	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 }
 
 // shellScripts returns the patterns of the shell scripts of dir: each shell
@@ -100,7 +79,7 @@ var Discoveries = []Discovery{
 // It takes the shebang on any line, not only the first, so it finds what shfmt
 // finds and a little more, never less.
 func shellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
-	matches, err := Search(ctx, dir, shellShebang, AllFiles...)
+	matches, err := workspace.Search(ctx, dir, shellShebang, workspace.AllFiles...)
 	if err != nil {
 		return nil, err
 	}
@@ -116,11 +95,11 @@ func shellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
 // not ignore with a line that names a setter, the files Pins reads its pins
 // from, or fails on.
 func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	ignore, err := krmIgnore(ctx, dir)
+	ignore, err := workspace.KRMIgnore(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
-	matches, err := Search(ctx, dir, `kpt-set:`, YAMLFiles...)
+	matches, err := workspace.Search(ctx, dir, `kpt-set:`, workspace.YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +116,7 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 // clusterTemplateFiles returns the patterns of the Omni cluster templates of
 // dir that no generator writes, and of the patch files each names.
 func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	paths, err := AuthoredYAML(ctx, dir)
+	paths, err := workspace.AuthoredYAML(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +155,7 @@ func talosFleetFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 // goModuleFiles returns the patterns of every file of the Go modules of dir:
 // everything below each directory with a go.mod.
 func goModuleFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	mods, err := Matching(ctx, dir, []string{GoMods})
+	mods, err := workspace.Matching(ctx, dir, []string{workspace.GoMods})
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +180,7 @@ func kustomizations() []string {
 // from: each one's directory, and each file or directory it names, as itself
 // and as everything below it.
 func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	files, err := Matching(ctx, dir, kustomizations())
+	files, err := workspace.Matching(ctx, dir, kustomizations())
 	if err != nil {
 		return nil, err
 	}
@@ -266,7 +245,7 @@ func Discover(
 // replaced by what found holds for it, as Discover returns it, and by the
 // patterns of the files its Discovery reads to find them: a change to those,
 // such as a kustomization removed, changes what is found.
-func (f Files) WithDiscovered(found map[string][]string) Files {
+func WithDiscovered(f workspace.Files, found map[string][]string) workspace.Files {
 	reads := make([]string, 0, len(f.Reads))
 	for _, r := range f.Reads {
 		patterns, ok := found[r]
@@ -291,7 +270,7 @@ func (f Files) WithDiscovered(found map[string][]string) Files {
 // for one tree: the files f reads in any of those trees. Unlike WithDiscovered,
 // it adds nothing of what the Discovery reads to find them; Refound says
 // whether that changed what it finds.
-func (f Files) WithFound(found ...map[string][]string) Files {
+func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files {
 	reads := make([]string, 0, len(f.Reads))
 	for _, r := range f.Reads {
 		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
@@ -310,7 +289,7 @@ func (f Files) WithFound(found ...map[string][]string) Files {
 // Refound reports whether a Discovery that f reads finds something different
 // in before than in after, each as Discover returns it for one tree: a file
 // that became, or stopped being, one f reads.
-func (f Files) Refound(before, after map[string][]string) bool {
+func Refound(f workspace.Files, before, after map[string][]string) bool {
 	for _, r := range f.Reads {
 		if !slices.Equal(before[r], after[r]) {
 			return true
@@ -321,13 +300,13 @@ func (f Files) Refound(before, after map[string][]string) bool {
 
 // Resolved returns the files of ws that f reads or writes, as Source does,
 // with what each Discovery it reads finds in place of its stand-in.
-func (f Files) Resolved(ctx context.Context, ws *core.Workspace) (*core.Directory, error) {
+func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
 	found := map[string][]string{}
 	for _, d := range Discoveries {
 		if !slices.Contains(f.Reads, d.StandsIn) {
 			continue
 		}
-		patterns, err := d.Find(ctx, Files{Reads: d.From}.Source(ws))
+		patterns, err := d.Find(ctx, workspace.Files{Reads: d.From}.Source(ws))
 		if err != nil {
 			return nil, err
 		}
@@ -336,5 +315,5 @@ func (f Files) Resolved(ctx context.Context, ws *core.Workspace) (*core.Director
 	if len(found) == 0 {
 		return f.Source(ws), nil
 	}
-	return f.WithDiscovered(found).Source(ws), nil
+	return WithDiscovered(f, found).Source(ws), nil
 }

@@ -1,0 +1,14 @@
+# toolchains/dagger/dagger/pkg/workspace:
+# the declarations every Dagger module of this workspace imports, so a change
+# to it, or to anything it imports, regenerates every module's code. It may
+# depend on no other code of this workspace than the few small packages
+# below. importvet applies the last rule that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/(workspace|selfsigned)(/|$)
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg/inplace(/|$)

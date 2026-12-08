@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -34,7 +35,7 @@ var valuesFiles = workspace.Files{
 // to them.
 // +check
 func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := valuesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, valuesFiles)
 	if err != nil {
 		return err
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
 	clustercfg "github.com/siderolabs/talos/pkg/machinery/config/types/cluster"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
 
@@ -65,7 +66,7 @@ var bootFiles = workspace.Files{
 // privileged.
 // +check
 func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := bootFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, bootFiles)
 	if err != nil {
 		return err
 	}

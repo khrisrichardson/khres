@@ -1,7 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+// Package members finds the members of a collection a workspace.Files declares
+// a check for each member of, such as the Go modules of the workspace or their
+// tests, and resolves the sources of the root and of each member.
+//
+// It rests on workspace and discover.
+package members
 
 import (
 	"context"
@@ -13,14 +18,17 @@ import (
 
 	"dagger.io/dagger/core"
 	"golang.org/x/mod/modfile"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
-// A MemberDiscovery finds the members of a collection whose every member is a
+// A Discovery finds the members of a collection whose every member is a
 // check of its own, such as a lint for each Go module, and what each reads,
 // so a change reaches the members it reaches, not the whole collection. A
 // Files names one by its Members, and its Reads are then what every member
 // reads besides its own.
-type MemberDiscovery struct {
+type Discovery struct {
 	// Kind is the name a Files' Members gives it.
 	Kind string
 	// From are the patterns of the files Find reads.
@@ -33,62 +41,53 @@ type MemberDiscovery struct {
 	Find func(ctx context.Context, dir *core.Directory) (map[string][]string, error)
 }
 
-// GoModulePackages are the workspace's Go modules, each keyed by its directory.
-// A member reads the Go packages of its module and of every module its go.mod
-// replaces with a directory of the workspace, to the end of that chain, since
-// loading its packages loads theirs.
-const GoModulePackages = "go:module-packages"
-
-// GoModuleTests are the workspace's Go modules, each keyed by its directory,
-// as their tests read them: what a member of GoModulePackages reads, and every
-// file of its own module, which a test may open as it runs.
-const GoModuleTests = "go:module-tests"
-
-// MemberDiscoveries are the collections a Files may declare a check for each
+// Discoveries are the collections a Files may declare a check for each
 // member of.
-var MemberDiscoveries = []MemberDiscovery{
+var Discoveries = []Discovery{
 	{
-		Kind: GoModulePackages, From: []string{GoMods, GoSources}, Within: GoPackages,
-		Find: goModuleMembers,
+		Kind:   workspace.GoModulePackages,
+		From:   []string{workspace.GoMods, workspace.GoSources},
+		Within: workspace.GoPackages,
+		Find:   goModuleMembers,
 	},
 	{
-		Kind: GoModuleTests, From: []string{GoMods, GoSources},
-		Within: slices.Concat(GoPackages, []string{GoModuleFiles}),
+		Kind: workspace.GoModuleTests, From: []string{workspace.GoMods, workspace.GoSources},
+		Within: slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
 		Find:   goModuleTests,
 	},
 }
 
-// FindMembers returns the members of the collection kind names in dir, as
-// its MemberDiscovery finds them.
-func FindMembers(
+// Find returns the members of the collection kind names in dir, as its
+// Discovery finds them.
+func Find(
 	ctx context.Context, dir *core.Directory, kind string,
 ) (map[string][]string, error) {
-	d, err := memberDiscovery(kind)
+	d, err := discovery(kind)
 	if err != nil {
 		return nil, err
 	}
 	return d.Find(ctx, dir)
 }
 
-// memberDiscovery returns the MemberDiscovery kind names.
-func memberDiscovery(kind string) (MemberDiscovery, error) {
-	for _, d := range MemberDiscoveries {
+// discovery returns the Discovery kind names.
+func discovery(kind string) (Discovery, error) {
+	for _, d := range Discoveries {
 		if d.Kind == kind {
 			return d, nil
 		}
 	}
-	return MemberDiscovery{}, fmt.Errorf("no collection of members is named %q", kind)
+	return Discovery{}, fmt.Errorf("no collection of members is named %q", kind)
 }
 
 // goModuleMembers returns the Go modules of dir, each with the Go files,
 // go.mod, go.sum and embedded files of its own directory and of the
 // directories its replaces reach.
 func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
-	mods, err := GoModules(ctx, dir)
+	mods, err := workspace.GoModules(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
-	embedded, err := Embedded(ctx, dir)
+	embedded, err := discover.Embedded(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +171,7 @@ func reached(from string, replaces map[string][]string) []string {
 func goPackagePatterns(dirs, embedded []string) []string {
 	var out []string
 	for _, dir := range dirs {
-		for _, p := range []string{GoSources, GoMods, GoSums} {
+		for _, p := range []string{workspace.GoSources, workspace.GoMods, workspace.GoSums} {
 			out = append(out, below(dir, p))
 		}
 		for _, e := range embedded {
@@ -193,19 +192,19 @@ func below(dir, pattern string) string {
 	return path.Join(dir, pattern)
 }
 
-// MemberRoot returns the keys of the members of the collection f declares a
+// Root returns the keys of the members of the collection f declares a
 // check for each member of, found in ws, sorted, and the directory of every
-// file a member may read, with f's Reads: what MemberSource reads a member's
+// file a member may read, with f's Reads: what Source reads a member's
 // files from. A collection holds the root, not each member's files beside its
 // keys, since narrowing a collection to some members narrows only its keys.
-func (f Files) MemberRoot(
-	ctx context.Context, ws *core.Workspace,
+func Root(
+	ctx context.Context, ws *core.Workspace, f workspace.Files,
 ) ([]string, *core.Directory, error) {
-	d, err := memberDiscovery(f.Members)
+	d, err := discovery(f.Members)
 	if err != nil {
 		return nil, nil, err
 	}
-	root, err := Files{Reads: slices.Concat(f.Reads, d.Within)}.Resolved(ctx, ws)
+	root, err := discover.Resolved(ctx, ws, workspace.Files{Reads: slices.Concat(f.Reads, d.Within)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -216,13 +215,13 @@ func (f Files) MemberRoot(
 	return slices.Sorted(maps.Keys(found)), root, nil
 }
 
-// MemberSource returns the files the member key of the collection f declares
-// a check for each member of reads, from root, as MemberRoot returns it: f's
+// Source returns the files the member key of the collection f declares
+// a check for each member of reads, from root, as Root returns it: f's
 // Reads and the member's own.
-func (f Files) MemberSource(
-	ctx context.Context, root *core.Directory, key string,
+func Source(
+	ctx context.Context, root *core.Directory, f workspace.Files, key string,
 ) (*core.Directory, error) {
-	found, err := FindMembers(ctx, root, f.Members)
+	found, err := Find(ctx, root, f.Members)
 	if err != nil {
 		return nil, err
 	}

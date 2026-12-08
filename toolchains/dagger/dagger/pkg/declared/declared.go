@@ -19,6 +19,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -53,7 +54,7 @@ const staleCheck = "stale"
 // which is the Go SDK's.
 func Generators(
 	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
-) (workspace.Generators, error) {
+) (ownership.Generators, error) {
 	names, err := listed(ctx, artifacts, "generate")
 	if err != nil {
 		return nil, err
@@ -82,7 +83,7 @@ func Generators(
 // each module is.
 func Checks(
 	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
-) (workspace.Generators, error) {
+) (ownership.Generators, error) {
 	all, err := listed(ctx, artifacts, "check")
 	if err != nil {
 		return nil, err
@@ -148,7 +149,7 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 // holds, each with its module's directory, and those of an SDK, with what
 // each declares, as the dagger.toml text config records them. Any other is
 // one nothing declares for.
-func place(names []string, config string) (map[string]string, workspace.Generators, error) {
+func place(names []string, config string) (map[string]string, ownership.Generators, error) {
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
 		return nil, nil, err
@@ -157,7 +158,7 @@ func place(names []string, config string) (map[string]string, workspace.Generato
 	if err != nil {
 		return nil, nil, err
 	}
-	inSource, builtin := map[string]string{}, workspace.Generators{}
+	inSource, builtin := map[string]string{}, ownership.Generators{}
 	for _, name := range names {
 		module, fn, _ := strings.Cut(name, "/")
 		switch {
@@ -175,7 +176,7 @@ func place(names []string, config string) (map[string]string, workspace.Generato
 
 // complete returns found with builtin added, failing unless every generator
 // of names declares what it writes.
-func complete(found, builtin workspace.Generators, names []string) (workspace.Generators, error) {
+func complete(found, builtin ownership.Generators, names []string) (ownership.Generators, error) {
 	maps.Copy(found, builtin)
 	var undeclared []string
 	for _, name := range names {

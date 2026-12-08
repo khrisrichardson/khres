@@ -15,6 +15,8 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -58,7 +60,7 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 	for _, f := range gens {
 		reads = append(reads, f.Reads...)
 	}
-	found, err := workspace.Discover(ctx, source, append(reads, workspace.GoEmbeds))
+	found, err := discover.Discover(ctx, source, append(reads, workspace.GoEmbeds))
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +71,7 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 	}
 	out := make(map[string]generator, len(gens))
 	for _, name := range names {
-		out[name] = generator{files: gens[name].WithDiscovered(found), code: code[name]}
+		out[name] = generator{files: discover.WithDiscovered(gens[name], found), code: code[name]}
 	}
 	return out, nil
 }
@@ -80,12 +82,12 @@ func (l *live) matching(ctx context.Context, patterns []string) ([]string, error
 
 func (l *live) written(
 	ctx context.Context, f workspace.Files, among func(string) bool,
-) ([]workspace.Write, error) {
-	return f.Written(ctx, l.source(), among)
+) ([]ownership.Write, error) {
+	return ownership.Written(ctx, f, l.source(), among)
 }
 
 func (l *live) run(
-	ctx context.Context, name string, gens workspace.Generators,
+	ctx context.Context, name string, gens ownership.Generators,
 ) (*core.Changeset, error) {
 	found, err := l.ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
 	if err != nil {

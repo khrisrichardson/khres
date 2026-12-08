@@ -11,6 +11,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/port"
@@ -34,7 +35,7 @@ var portsFiles = workspace.Files{
 // changed none of them passes.
 // +check
 func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := portsFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, portsFiles)
 	if err != nil {
 		return err
 	}

@@ -28,9 +28,9 @@ A check holds what it reads, and work done once per unit is a collection with
 one member per unit.
 
 - **A check's object is made from its declaration.** The source a check reads is
-  `workspace.Files.Resolved` of its declaration, given to the object that holds
-  the check, not read from a `Workspace` the check function takes. Two
-  workspaces that agree on what a check reads make the same check.
+  `discover.Resolved` of its declaration, given to the object that holds the
+  check, not read from a `Workspace` the check function takes. Two workspaces
+  that agree on what a check reads make the same check.
 - **Per-unit work is a collection.** golangci-lint and `go test` become one
   member per Go module, keyed by the module's path (`+collection`, `+keys`,
   `+get`). A member holds its module and the workspace modules its `go.mod`

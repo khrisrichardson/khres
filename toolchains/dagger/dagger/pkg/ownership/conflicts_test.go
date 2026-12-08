@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package ownership
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
 // The files of pinned.
@@ -34,9 +36,9 @@ func readPinned(file string) (string, error) { return pinned[file], nil }
 // or two own the same of it, and not otherwise.
 func TestConflicts(t *testing.T) {
 	const engineGen, two = "engine", "two"
-	sources := Output{Kind: Shared, Part: SourceSetters()}
-	engine := Output{Kind: Shared, Part: FileSetters(Config)}
-	whole := Output{Kind: Exclusive}
+	sources := workspace.Output{Kind: workspace.Shared, Part: workspace.SourceSetters()}
+	engine := workspace.Output{Kind: workspace.Shared, Part: workspace.FileSetters(workspace.Config)}
+	whole := workspace.Output{Kind: workspace.Exclusive}
 	for _, tc := range []struct {
 		name   string
 		byFile map[string][]claim
@@ -78,16 +80,16 @@ func TestConflicts(t *testing.T) {
 		name: "named regions apart",
 		byFile: map[string][]claim{
 			pinnedReadme: {
-				{"one", Output{Kind: Shared, Part: Regions("one")}},
-				{two, Output{Kind: Shared, Part: Regions(two)}},
+				{"one", workspace.Output{Kind: workspace.Shared, Part: workspace.Regions("one")}},
+				{two, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions(two)}},
 			},
 		},
 	}, {
 		name: "every region and one",
 		byFile: map[string][]claim{
 			pinnedReadme: {
-				{docsGen, Output{Kind: Shared, Part: Regions()}},
-				{two, Output{Kind: Shared, Part: Regions(two)}},
+				{docsGen, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions()}},
+				{two, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions(two)}},
 			},
 		},
 		want: []string{"docs and two both own the region two of README.md"},
@@ -108,16 +110,16 @@ func TestConflicts(t *testing.T) {
 // A normalizer's claim and a Cleanup yield; every other claim does not.
 func TestYields(t *testing.T) {
 	for _, tc := range []struct {
-		o    Output
+		o    workspace.Output
 		want bool
 	}{
-		{Output{Kind: Shared, Part: Layout()}, true},
-		{Output{Kind: Shared, Part: Tidy()}, true},
-		{Output{Kind: Shared, Part: Cleanup()}, true},
-		{Output{Kind: Shared, Part: GoRequires()}, false},
-		{Output{Kind: Exclusive}, false},
+		{workspace.Output{Kind: workspace.Shared, Part: workspace.Layout()}, true},
+		{workspace.Output{Kind: workspace.Shared, Part: workspace.Tidy()}, true},
+		{workspace.Output{Kind: workspace.Shared, Part: workspace.Cleanup()}, true},
+		{workspace.Output{Kind: workspace.Shared, Part: workspace.GoRequires()}, false},
+		{workspace.Output{Kind: workspace.Exclusive}, false},
 	} {
-		if got := tc.o.yields(); got != tc.want {
+		if got := yields(&tc.o); got != tc.want {
 			t.Errorf("%v yields = %v, want %v", tc.o.Part, got, tc.want)
 		}
 	}

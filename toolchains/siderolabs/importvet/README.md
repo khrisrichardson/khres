@@ -65,8 +65,8 @@ transitive chains included, so the module runs the command directly.
 | [`dagger call importvet --help`](cmd/importvet)                                          | lists the functions of `importvet`                                 |
 | [`dagger call importvet-transform --help`](cmd/transform)                                | lists the functions of `importvet-transform`                       |
 | [`dagger call importvet-validate --help`](cmd/validate)                                  | lists the functions of `importvet-validate`                        |
-| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L40)                    | fails when a package imports a path an .importvet.yaml rule denies |
-| [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L62) | writes the import rules of the KRM functions and their library     |
+| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L41)                    | fails when a package imports a path an .importvet.yaml rule denies |
+| [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L63) | writes the import rules of the KRM functions and their library     |
 
 | Pin                                           | Pinned by            | Verified by                                   | Value                                                  |
 | :-------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
