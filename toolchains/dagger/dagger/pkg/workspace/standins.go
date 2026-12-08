@@ -31,7 +31,8 @@ const TalosFleets = "talos:fleets"
 
 // PinnedFiles stands, among the patterns a Files reads, for what Pins reads
 // that bears on its pins: the .krmignore, and each YAML file it does not
-// ignore with a line that names a setter.
+// ignore with a line that names a setter, of which a reader holds only those
+// lines.
 const PinnedFiles = "kpt:pins"
 
 // ShellScripts stands, among the patterns a Files reads, for the workspace's
