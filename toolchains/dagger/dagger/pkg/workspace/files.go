@@ -48,7 +48,7 @@ type Files struct {
 	// change reaches it, since a change is a commit.
 	History bool
 	// Members names the MemberDiscovery of a check that is a member of a
-	// collection, one check for each member, such as GoModuleMembers: a member
+	// collection, one check for each member, such as GoModulePackages: a member
 	// reads what the discovery finds it reads, besides Reads.
 	Members string
 }

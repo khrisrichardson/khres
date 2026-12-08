@@ -19,10 +19,10 @@ type GolangciLintValidate struct{}
 
 // modulesLintFiles is what the lint of each Go module reads: golangci-lint's
 // configuration, and the module's Go packages and those of the modules it
-// replaces, which GoModuleMembers finds.
+// replaces, which GoModulePackages finds.
 var modulesLintFiles = workspace.Files{
 	Reads:   []string{".golangci.yml"},
-	Members: workspace.GoModuleMembers,
+	Members: workspace.GoModulePackages,
 }
 
 // Modules returns the workspace's Go modules, each linted by a check of its

@@ -8,7 +8,6 @@ package main
 
 import (
 	"context"
-	"slices"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
@@ -19,29 +18,58 @@ import (
 // GoValidate checks the workspace's Go modules with the Go toolchain.
 type GoValidate struct{}
 
-// testFiles is what Test reads: the Go packages, and every file of the Go
-// modules, which their tests may open as they run. A test that opens a file
-// outside every module finds nothing there.
-var testFiles = workspace.Files{
-	Reads: slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
+// modulesTestFiles is what the tests of each Go module read: the module's Go
+// packages, those of the modules it replaces, and every file of its own
+// module, which its tests may open as they run, as GoModuleTests finds them. A
+// test that opens a file outside its own module finds nothing there.
+var modulesTestFiles = workspace.Files{Members: workspace.GoModuleTests}
+
+// Modules returns the workspace's Go modules, each tested by a check of its
+// own that holds the files its tests read.
+func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
+	paths, root, err := modulesTestFiles.MemberRoot(ctx, ws)
+	if err != nil {
+		return nil, err
+	}
+	return &Modules{Paths: paths, Root: root}, nil
 }
 
-// Test fails when a test fails in any Go module.
+// Modules are the workspace's Go modules, keyed by directory.
+// +collection
+type Modules struct {
+	// Paths are the modules' directories, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any module's tests may read.
+	Root *dagger.Directory
+}
+
+// Module returns the Go module at path.
+// +get
+func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
+	source, err := modulesTestFiles.MemberSource(ctx, m.Root, path)
+	if err != nil {
+		return nil, err
+	}
+	return &GoModule{Path: path, Source: source}, nil
+}
+
+// GoModule is one Go module, with the files its tests read. It is not named
+// Module, which is Dagger's own type.
+type GoModule struct {
+	// Path is the module's directory, relative to the workspace.
+	Path string
+	// Source holds the module's Go packages, those of the modules it
+	// replaces, and every file of its own module.
+	Source *dagger.Directory
+}
+
+// Test fails when a test fails in the Go module.
 //
 // The tests run with the race detector, and fuzz targets run their seed inputs.
 // +check
-func (*GoValidate) Test(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := testFiles.Resolved(ctx, ws)
-	if err != nil {
-		return err
-	}
-	mods, err := workspace.GoModules(ctx, src)
-	if err != nil {
-		return err
-	}
-	return workspace.Each(ctx, mods, func(ctx context.Context, t workspace.GoModule) error {
-		g := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(t.Path)
-		_, err := g.Test().Container().Sync(ctx)
-		return workspace.Explain(err)
-	})
+func (m *GoModule) Test(ctx context.Context) error {
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	_, err := g.Test().Container().Sync(ctx)
+	return workspace.Explain(err)
 }
