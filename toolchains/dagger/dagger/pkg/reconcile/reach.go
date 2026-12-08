@@ -1,0 +1,176 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package reconcile
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+	"sync"
+
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+)
+
+// Reached is what a change reaches of a reconcile, found before anything runs.
+type Reached struct {
+	// Generators are the generators the change wakes itself, sorted. What
+	// they write may wake more.
+	Generators []string
+	// Modules are the directories of the modules whose code the change
+	// reaches, sorted: the modules whose SDK code is generated again.
+	Modules []string
+	// Of is how many modules the workspace has.
+	Of int
+	// Through is the directory, of those the change touches, that reaches the
+	// code of the most modules, and Most is how many it reaches.
+	Through string
+	Most    int
+}
+
+// Reach returns what change reaches of a reconcile of ws: the generators it
+// wakes, as a reconcile wakes them, and the modules whose code it reaches, as
+// a generator's code is found. A change to the SDK code the Go SDK's generator
+// writes reaches no module, since what it was generated from reaches them.
+func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
+	l := &live{ws: ws}
+	gens, err := l.generators(ctx)
+	if err != nil {
+		return Reached{}, err
+	}
+	pending := map[string]bool{}
+	err = wake(ctx, l, change, gens, "", pending)
+	if err != nil {
+		return Reached{}, err
+	}
+	source := l.source()
+	found, err := discover.Discover(ctx, source, []string{workspace.GoEmbeds})
+	if err != nil {
+		return Reached{}, err
+	}
+	code, err := declared.ModuleCode(ctx, source, found[workspace.GoEmbeds])
+	if err != nil {
+		return Reached{}, err
+	}
+	byModule, err := changedCode(ctx, l, change.Filter(core.ChangesetFilterOpts{
+		Exclude: generatedCode(),
+	}), code)
+	if err != nil {
+		return Reached{}, err
+	}
+	r := Reached{Generators: woken(pending), Of: len(code)}
+	for dir, paths := range byModule {
+		if len(paths) > 0 {
+			r.Modules = append(r.Modules, dir)
+		}
+	}
+	slices.Sort(r.Modules)
+	r.Through, r.Most = through(byModule)
+	return r, nil
+}
+
+// generatedCode returns the patterns of the SDK code the Go SDK's generator
+// writes whole.
+func generatedCode() []string {
+	var out []string
+	for _, o := range declared.GoSDK.Writes {
+		if o.Kind == workspace.Exclusive {
+			out = append(out, o.Paths...)
+		}
+	}
+	return out
+}
+
+// changedCode returns, for the directory of each module of code, the paths
+// change changes among the patterns of its code. It asks of every module at
+// once.
+func changedCode(
+	ctx context.Context, l *live, change *core.Changeset, code map[string][]string,
+) (map[string][]string, error) {
+	dirs := slices.Sorted(maps.Keys(code))
+	paths := make([][]string, len(dirs))
+	errs := make([]error, len(dirs))
+	var wg sync.WaitGroup
+	for i, dir := range dirs {
+		wg.Go(func() {
+			c := change.Filter(core.ChangesetFilterOpts{Include: code[dir]})
+			if paths[i], errs[i] = l.changed(ctx, c); errs[i] != nil {
+				errs[i] = fmt.Errorf("%s: %w", dir, errs[i])
+			}
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	out := make(map[string][]string, len(dirs))
+	for i, dir := range dirs {
+		out[dir] = paths[i]
+	}
+	return out, nil
+}
+
+// through returns, of the directories of the paths in byModule, the one whose
+// paths are among the most modules', with how many: the directory a change
+// reaches the most modules through. Ties go to the first directory in order.
+func through(byModule map[string][]string) (dir string, modules int) {
+	reaches := map[string]map[string]bool{}
+	for module, paths := range byModule {
+		for _, p := range paths {
+			parent := path.Dir(p)
+			if reaches[parent] == nil {
+				reaches[parent] = map[string]bool{}
+			}
+			reaches[parent][module] = true
+		}
+	}
+	for _, d := range slices.Sorted(maps.Keys(reaches)) {
+		if n := len(reaches[d]); n > modules {
+			dir, modules = d, n
+		}
+	}
+	return dir, modules
+}
+
+// String returns r for a pull request's summary, in Markdown: a line with
+// what it reaches, then the generators and modules it names, folded away.
+func (r Reached) String() string {
+	var b strings.Builder
+	n := len(r.Generators)
+	fmt.Fprintf(&b, "**Reconcile:** wakes %d %s and generates the SDK code of %d of %d modules",
+		n, plural(n, "generator"), len(r.Modules), r.Of)
+	if r.Most > 0 {
+		fmt.Fprintf(&b, ", most through `%s` (%d)", r.Through, r.Most)
+	}
+	b.WriteString(".\n")
+	for _, list := range []struct {
+		what  string
+		names []string
+	}{{"Generators woken", r.Generators}, {"Modules whose SDK code is generated", r.Modules}} {
+		if len(list.names) == 0 {
+			continue
+		}
+		fmt.Fprintf(&b, "\n<details><summary>%s</summary>\n\n", list.what)
+		for _, name := range list.names {
+			fmt.Fprintf(&b, "- `%s`\n", name)
+		}
+		b.WriteString("\n</details>\n")
+	}
+	return b.String()
+}
+
+// plural returns noun, with an s unless n is 1.
+func plural(n int, noun string) string {
+	if n == 1 {
+		return noun
+	}
+	return noun + "s"
+}

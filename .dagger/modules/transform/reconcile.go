@@ -142,6 +142,24 @@ func (*Transform) Plan(
 	return string(b), err
 }
 
+// Reach returns, in Markdown, what a reconcile of what changed since base
+// reaches before it runs anything: the generators the change wakes, the
+// modules whose SDK code it generates again, and the directory the change
+// reaches the most of those through. What the woken generators write may wake
+// more.
+func (*Transform) Reach(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A commit of the checkout's history, such as a pull request's base.
+	base string,
+) (string, error) {
+	r, err := reconcile.Reach(ctx, ws, reconcile.Since(ws, base))
+	if err != nil {
+		return "", err
+	}
+	return r.String(), nil
+}
+
 // dimension returns the name of the dimension that selects the members of the
 // collection whose check name is, as dagger check takes it as a flag.
 func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, error) {

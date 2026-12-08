@@ -99,6 +99,16 @@ jobs:
           durations={}
         fi
         echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
+    # What the reconcile job will run, told before it runs, in the run's
+    # summary: the generators the change wakes, and the modules whose SDK code
+    # it generates again, with the directory that reaches the most. It only
+    # reports, so it fails nothing.
+    - name: reach
+      if: needs.base.outputs.base != ''
+      continue-on-error: true
+      env:
+        BASE: ${{ needs.base.outputs.base }}
+      run: bash .github/retry.sh dagger call transform reach --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
   check:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each member of a collection, the
