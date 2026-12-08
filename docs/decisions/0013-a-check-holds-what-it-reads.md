@@ -89,12 +89,26 @@ one member per unit.
 
 ## Evidence
 
-To be recorded once the change lands, on the same kinds of change that pull
-request 5 measured:
+Measured in CI on the pull requests that followed, by each check's own time,
+against pull request 5's 831 s of lint and 567 s of tests:
 
-- an edit to one leaf Go module: the members it runs, and both checks' times;
-- an edit to `toolchains/dagger/dagger/pkg/workspace`: the same;
-- `dagger check -l` and `transform plan` listing the same members for each.
+- **An edit to one leaf Go module runs that module's members.** Pull request 10
+  changed `cosign-validate` alone, and lint ran its one member in 111 s. Pull
+  request 12 changed two leaf modules, and the tests ran their two members in
+  132 s. Its lint ran whole, since it also changed `.golangci.yml`, which every
+  member reads.
+- **An edit to a module most others replace runs most members.** Pull request 11
+  changed kustomize's module and two leaf modules, and lint ran 67 members in
+  680 s.
+- **An edit to `toolchains/dagger/dagger/pkg/workspace` runs each collection
+  whole.** On pull request 13, lint took 1,043 s and the tests 531 s. Whole lint
+  runs took 741 s to 1,043 s across these pull requests, on the same kind of
+  runner.
+- **`dagger check -l` lists every member the plan named**, given the same member
+  filters: 1, 67 and 2 keys for pull requests 10, 11 and 12. Given a key that no
+  member has, `dagger check -l` lists nothing and exits 0, but `dagger check`
+  fails, finding no check to run, so a plan that named a stale key would fail
+  its job.
 
 ## Revisit when
 
