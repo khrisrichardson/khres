@@ -212,22 +212,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the source mount after the command has run.")
-            .withSourceMap(sourceMap("command.go", 94, 1))
+            .withSourceMap(sourceMap("command.go", 98, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the go subcommand and returns its standard output.")
-            .withSourceMap(sourceMap("command.go", 104, 1))
+            .withSourceMap(sourceMap("command.go", 108, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the go subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 109, 1))
+            .withSourceMap(sourceMap("command.go", 113, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container the command ran in.")
-            .withSourceMap(sourceMap("command.go", 99, 1))
+            .withSourceMap(sourceMap("command.go", 103, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("GolangCommand"))

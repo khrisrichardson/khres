@@ -490,7 +490,7 @@ func (r *GolangCommand) Container() *Container { // golang (../../command.go:51:
 }
 
 // Directory returns the source mount after the command has run.
-func (r *GolangCommand) Directory() *Directory { // golang (../../command.go:94:1)
+func (r *GolangCommand) Directory() *Directory { // golang (../../command.go:98:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -562,7 +562,7 @@ func (r *GolangCommand) M() *Golang { // golang (../../command.go:26:2)
 }
 
 // Stdout runs the go subcommand and returns its standard output.
-func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:104:1)
+func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:108:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -575,14 +575,14 @@ func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang 
 }
 
 // Sync runs the go subcommand and returns the resulting container.
-func (r *GolangCommand) Sync() *Container { // golang (../../command.go:109:1)
+func (r *GolangCommand) Sync() *Container { // golang (../../command.go:113:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell in the container the command ran in.
-func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:99:1)
+func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:103:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
