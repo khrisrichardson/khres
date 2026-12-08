@@ -157,9 +157,12 @@ func image(runtime *dagger.Container, execPath string, bin *dagger.File) *dagger
 		WithDefaultArgs([]string{})
 }
 
-// Reproducible fails unless the function builds reproducibly: two builds from
-// scratch, sharing no cached result, must give a byte-identical binary, and
-// with the same runtime, an image with the same digest.
+// Reproducible fails unless the function builds reproducibly: its ordinary
+// build, as Binary gives it, and a build from scratch, sharing no cached
+// result, must give a byte-identical binary, and with the same runtime, an
+// image with the same digest. The ordinary build may come from Dagger's or
+// Go's cache, built at another time and in another run, so a match also shows
+// that the caches give what the source gives.
 func (f *KrmFunction) Reproducible(
 	ctx context.Context,
 	// The container the function runs in.
@@ -168,8 +171,10 @@ func (f *KrmFunction) Reproducible(
 ) error {
 	runtime = f.runtimeOr(runtime)
 	var binaries, images [2]string
-	for i, build := range []string{"first", "second"} {
-		bin, err := f.build(build)
+	builds := [2]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}}
+	for i, b := range builds {
+		build := b.name
+		bin, err := f.build(b.salt)
 		if err != nil {
 			return err
 		}
@@ -183,12 +188,12 @@ func (f *KrmFunction) Reproducible(
 		}
 	}
 	if binaries[0] != binaries[1] {
-		return fmt.Errorf("%s is not reproducible: two builds gave binaries %s and %s",
-			f.Paths.ExecPath, binaries[0], binaries[1])
+		return fmt.Errorf("%s is not reproducible: its ordinary build gave binary %s, "+
+			"a build from scratch %s", f.Paths.ExecPath, binaries[0], binaries[1])
 	}
 	if images[0] != images[1] {
-		return fmt.Errorf("%s image is not reproducible: two builds gave images %s and %s",
-			f.Paths.ExecPath, images[0], images[1])
+		return fmt.Errorf("%s image is not reproducible: its ordinary build gave image %s, "+
+			"a build from scratch %s", f.Paths.ExecPath, images[0], images[1])
 	}
 	return nil
 }

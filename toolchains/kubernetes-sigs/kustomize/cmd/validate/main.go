@@ -28,11 +28,11 @@ var reproducibleFiles = workspace.Files{Reads: discover.PinTransformers}
 
 // Reproducible fails when a KRM function image does not build reproducibly.
 //
-// Each function is built twice from scratch, sharing no cached result with
-// Dagger or with Go's build cache, and the two binaries must be byte for byte
-// the same, and the two images, with the same runtime, must have the same
-// digest. So anyone with the source can rebuild a published image and check it
-// is the one that was signed.
+// Each function is built twice: as it is ordinarily built, which may come from
+// Dagger's or Go's build cache, and from scratch, sharing no cached result with
+// either. The two binaries must be byte for byte the same, and the two images,
+// with the same runtime, must have the same digest. So anyone with the source
+// can rebuild a published image and check it is the one that was signed.
 // +check
 func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := discover.Resolved(ctx, ws, reproducibleFiles)

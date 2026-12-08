@@ -218,12 +218,12 @@ be built by nothing, so it fails the check.
 
 ## Reproducible images
 
-`kustomize-validate/reproducible` builds each function image twice from scratch,
+`kustomize-validate/reproducible` builds each function image from scratch,
 sharing no cached result with Dagger or with Go's build cache, and fails unless
-the two binaries are byte for byte the same and the two images have the same
-digest. The binary's mtime and the image's creation time are fixed at
-`sourceDateEpoch`, so a published image can be rebuilt from source and compared
-with the one that was signed.
+its binary is byte for byte the one the ordinary, possibly cached, build gives
+and the two images have the same digest. The binary's mtime and the image's
+creation time are fixed at `sourceDateEpoch`, so a published image can be
+rebuilt from source and compared with the one that was signed.
 
 ## Signed images and provenance
 

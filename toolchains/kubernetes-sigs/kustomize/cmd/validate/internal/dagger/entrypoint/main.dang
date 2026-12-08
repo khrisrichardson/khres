@@ -55,7 +55,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Reproducible fails when a KRM function image does not build reproducibly.\n\nEach function is built twice from scratch, sharing no cached result with\nDagger or with Go's build cache, and the two binaries must be byte for byte\nthe same, and the two images, with the same runtime, must have the same\ndigest. So anyone with the source can rebuild a published image and check it\nis the one that was signed.")
+            .withDescription("Reproducible fails when a KRM function image does not build reproducibly.\n\nEach function is built twice: as it is ordinarily built, which may come from\nDagger's or Go's build cache, and from scratch, sharing no cached result with\neither. The two binaries must be byte for byte the same, and the two images,\nwith the same runtime, must have the same digest. So anyone with the source\ncan rebuild a published image and check it is the one that was signed.")
             .withSourceMap(sourceMap("main.go", 37, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 61))
