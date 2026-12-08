@@ -11,10 +11,12 @@
 #
 # A runner starts with no engine cache, so with cache set the engine keeps its
 # cache volumes, Go's module and build caches among them, as plain
-# directories, and starts from the newest that dagger/save kept on main. A
-# volume is named by its module's name and path and its own key, so a later
-# engine finds it. Only check.yaml sets it: publish.yaml builds what it
-# publishes from nothing a run before it left.
+# directories, and starts from the newest that dagger/save kept on main of
+# each namespace, but those skip names. A volume is named by the module that
+# mounts it, by its name and path, and its own key, so a later engine finds
+# it. Only check.yaml sets it: publish.yaml builds what it publishes from
+# nothing a run before it left. A composite action cannot repeat a step, so
+# each namespace restores in a slot of its own, as many as dagger/save keeps.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -30,16 +32,59 @@ inputs:
   cache:
     description: Start from the newest cache volumes dagger/save kept, when true
     default: "false"
+  skip:
+    description: The namespaces, as a JSON array, whose cache volumes not to restore
+    default: "[]"
 runs:
   using: composite
   steps:
   - if: inputs.cache == 'true'
+    id: keys
+    shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SKIP: ${{ inputs.skip }}
+    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" >>"$GITHUB_OUTPUT"
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache-volumes.tar
-      # No key matches, so the newest cache under the prefix restores.
-      key: dagger-cache-volumes
-      restore-keys: dagger-cache-volumes-
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[0] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[0] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[1]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[1] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[1] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[2]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[2] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[2] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[3]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[3] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[3] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[4]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[4] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[4] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[5]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[5] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[5] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[6]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[6] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[6] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[7]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[7] }}.tar
+      key: ${{ fromJSON(steps.keys.outputs.keys)[7] }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
@@ -56,15 +101,20 @@ runs:
       if [ "$CACHE" = true ]; then
         volumes=$RUNNER_TEMP/dagger-cache-volumes
         mkdir -p "$volumes"
-        if [ -f "$volumes.tar" ]; then
+        restored=0
+        for tar in "$RUNNER_TEMP"/dagger-cache/*.tar; do
+          [ -f "$tar" ] || continue
           # As root, keeping each file's owner, since a container that is not
           # root may own what it wrote to a volume, and its time, by which Go
           # trims the build cache entries it has not used for days.
-          sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$volumes.tar"
-          rm -f "$volumes.tar"
-          echo "Started from $(sudo du -s --block-size=1M "$volumes" | cut -f1) MB of cache volumes"
+          sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
+          rm -f "$tar"
+          restored=$((restored + 1))
+        done
+        if [ "$restored" -gt 0 ]; then
+          echo "Started from $(sudo du -s --block-size=1M "$volumes" | cut -f1) MB of cache volumes, of $restored namespaces"
         else
-          echo "No cache volumes saved yet: the engine starts cold"
+          echo "No cache volumes to restore: the engine starts cold"
         fi
         mount=(-v "$volumes:/var/lib/dagger-cache-volumes")
         flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)

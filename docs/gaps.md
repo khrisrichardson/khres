@@ -60,12 +60,17 @@ check covers, each with the reason and what stands in for it.
   image's digest from Dagger's.
 - CI keeps only an engine's cache volumes between runs: Go's build caches, the
   modules Go downloaded, and the other volumes a module mounts, as main's
-  reconcile last left them, which every job of `check.yaml` starts from. The
-  engine's own cache starts empty, so a job still builds each tool and image
-  from pinned inputs, one module's checks to a job. A pull request runs only the
-  checks its change reaches, a push to main those its change since main last
-  passed reaches, and the nightly run every one. A job's time is bounded only by
-  its timeout
+  reconcile last left them, a cache for each module that mounts them and for
+  each of the SDK's own. A check job restores the SDK's and those of the modules
+  its module reaches through its clients, so one that never builds Go skips
+  Go's, three quarters of the whole; the plan restores none, since its build
+  took less than restoring them. The reconcile restores and saves every
+  namespace, so the volumes of a module that is gone stay until they are deleted
+  by hand; the save step's table lists each. The engine's own cache starts
+  empty, so a job still builds each tool and image from pinned inputs, one
+  module's checks to a job. A pull request runs only the checks its change
+  reaches, a push to main those its change since main last passed reaches, and
+  the nightly run every one. A job's time is bounded only by its timeout
   ([decision 3](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   GitHub scopes a cache to the branch that saved it, so a pull request saves
   only for its own later runs, even with its workflow edited, and at worst
