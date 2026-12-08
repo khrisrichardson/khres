@@ -16,6 +16,7 @@ linters:
   - errname
   - errorlint
   - exhaustive
+  - forbidigo
   - forcetypeassert
   - funlen
   - gocheckcompilerdirectives
@@ -93,6 +94,17 @@ linters:
       threshold: 100
     errorlint:
       asserts: false
+    forbidigo:
+      # A request through net/http's default client fails on the first
+      # transient error, so one flaky source fails a whole check. Send it
+      # through core.RetryClient instead: core.Get, or a *http.Client field
+      # that falls back to it when nil. A test that fakes the transport builds
+      # its own client, which this leaves alone.
+      analyze-types: true
+      forbid:
+      - pattern: ^http\.(DefaultClient|Get|Head|Post|PostForm)$
+        pkg: ^net/http$
+        msg: "retries nothing; use core.Get or core.RetryClient"
     funlen:
       lines: -1
       statements: 50

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"go/version"
-	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -222,7 +221,7 @@ func fromRelease(ctx context.Context, t *toolchain) error {
 // release, by file name, when that release is tag: only the latest qualifies, so
 // the module pins what the project currently ships.
 func latestDigests(ctx context.Context, repo, tag string) (map[string]string, error) {
-	latest, found, err := releases.Latest(ctx, http.DefaultClient, repo)
+	latest, found, err := releases.Latest(ctx, nil, repo)
 	if err != nil {
 		return nil, fmt.Errorf("read the latest release: %w", err)
 	}
