@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
@@ -59,7 +60,7 @@ var renderFiles = workspace.Files{
 func (*TalosTransform) Render(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
-	src, err := renderFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, renderFiles)
 	if err != nil {
 		return nil, err
 	}

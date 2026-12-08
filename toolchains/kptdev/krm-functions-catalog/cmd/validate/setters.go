@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -31,7 +32,7 @@ var settersFiles = workspace.Files{
 // be read as either a Transformer or a file.
 // +check
 func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := settersFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, settersFiles)
 	if err != nil {
 		return err
 	}

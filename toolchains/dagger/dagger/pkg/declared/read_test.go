@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -114,7 +115,7 @@ func TestDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := workspace.Generators{
+	want := ownership.Generators{
 		xPins: {
 			Reads:   []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
 			Network: true,

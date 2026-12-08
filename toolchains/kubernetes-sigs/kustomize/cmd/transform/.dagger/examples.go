@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg/inplace"
 
@@ -31,7 +32,7 @@ const functionAnnotation = "config.kubernetes.io/function"
 // examplesFiles is what Examples reads, the pin transformers' sources, their
 // examples among them, and writes: the function annotation of each example.
 var examplesFiles = workspace.Files{
-	Reads: workspace.PinTransformers,
+	Reads: discover.PinTransformers,
 	Writes: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{"toolchains/*/*/" + example},
 		Part: workspace.Field("metadata", "annotations", functionAnnotation),
@@ -50,7 +51,7 @@ func (*KustomizeTransform) Examples(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
-	src, err := examplesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, examplesFiles)
 	if err != nil {
 		return nil, err
 	}

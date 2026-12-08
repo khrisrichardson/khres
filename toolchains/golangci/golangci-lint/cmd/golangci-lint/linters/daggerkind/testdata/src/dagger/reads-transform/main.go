@@ -5,6 +5,7 @@ import (
 	"context"
 	"dagger/reads-transform/internal/dagger"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -16,6 +17,7 @@ var (
 	directFiles  = workspace.Files{}
 	foreignFiles = workspace.Files{}
 	helpedFiles  = workspace.Files{}
+	libraryFiles = workspace.Files{}
 )
 
 // Good reads through its own Files, and writes its module's own directory.
@@ -64,6 +66,15 @@ func helper(files workspace.Files, ws *dagger.Workspace) *dagger.Directory {
 // sneaky reads through a package variable rather than the Files it is given.
 func sneaky(files workspace.Files, ws *dagger.Workspace) *dagger.Directory {
 	return goodFiles.Source(ws) // want `sneaky reads through a workspace.Files that is not its own`
+}
+
+// Library passes the workspace to a library function that reads it through
+// the Files it is also given.
+// +generate
+func (*ReadsTransform) Library(ctx context.Context, ws *dagger.Workspace) *dagger.Changeset {
+	_, _ = discover.Resolved(ctx, ws, libraryFiles)
+	_, _ = discover.Resolved(ctx, ws, otherFiles) // want `Library passes a workspace.Files that is not its own` `Library passes the workspace to`
+	return nil
 }
 
 // Elsewhere passes the workspace out of the package.

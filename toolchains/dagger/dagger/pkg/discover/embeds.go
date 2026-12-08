@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package discover
 
 import (
 	"context"
@@ -13,12 +13,8 @@ import (
 	"sync"
 
 	"dagger.io/dagger/core"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
-
-// GoEmbeds stands, among the patterns a Files reads, for the files the
-// workspace's Go packages embed, which their //go:embed directives name and
-// Embedded finds.
-const GoEmbeds = "go:embed"
 
 // embedDirective begins a line that embeds files in a Go package.
 const embedDirective = "//go:embed"
@@ -29,7 +25,7 @@ const embedDirective = "//go:embed"
 // given as itself and as everything below it.
 func Embedded(ctx context.Context, dir *core.Directory) ([]string, error) {
 	results, err := dir.Search(ctx, embedDirective, core.DirectorySearchOpts{
-		Globs: []string{GoSources}, Literal: true, FilesOnly: true,
+		Globs: []string{workspace.GoSources}, Literal: true, FilesOnly: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)

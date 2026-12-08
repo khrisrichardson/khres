@@ -4,7 +4,6 @@
 package workspace
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -222,11 +221,11 @@ const (
 	seed
 )
 
-// normalizes reports whether p is a normalizer's claim, Layout or Tidy: all of
+// Normalizes reports whether p is a normalizer's claim, Layout or Tidy: all of
 // a file that no other output owns, which yields to every other claim, and
 // which several generators may hold, since what a normalizer writes follows
 // from what the owners of the rest chose.
-func (p Part) normalizes() bool {
+func (p Part) Normalizes() bool {
 	return p.kind == layout || p.kind == tidy
 }
 
@@ -312,9 +311,9 @@ func Seed() Part {
 	return Part{kind: seed}
 }
 
-// lifecycle reports whether p claims only a file's coming or going, Seed or
+// Lifecycle reports whether p claims only a file's coming or going, Seed or
 // Cleanup, not what it holds.
-func (p Part) lifecycle() bool {
+func (p Part) Lifecycle() bool {
 	return p.kind == seed || p.kind == cleanup
 }
 
@@ -329,26 +328,26 @@ func (p Part) String() string {
 	return name + "(" + strings.Join(p.args, ", ") + ")"
 }
 
-// masked is a file's text with what a part owns replaced by owned, and what it
+// Masked is a file's text with what a part owns replaced by owned, and what it
 // owns.
-type masked struct {
-	text   string
-	values []value
+type Masked struct {
+	Text   string
+	Values []Value
 }
 
-// value is one thing a part owns of a file, such as a setter or a region, by
+// Value is one thing a part owns of a file, such as a setter or a region, by
 // its name, with its content.
-type value struct {
-	name, content string
+type Value struct {
+	Name, Content string
 }
 
 // owned is the text that stands for a part's content once masked.
 const owned = "\x00owned"
 
-// mask returns contents with what p owns replaced by owned, and what it owns,
+// Mask returns contents with what p owns replaced by owned, and what it owns,
 // each by its name, with its content as YAML or TOML reads it, so a change of
 // layout alone, such as a value quoted differently, leaves it the same.
-func (p Part) mask(contents string) (masked, error) {
+func (p Part) Mask(contents string) (Masked, error) {
 	switch p.kind {
 	case sourceSetters:
 		return maskSetters(contents, NamesSource)
@@ -371,7 +370,7 @@ func (p Part) mask(contents string) (masked, error) {
 		return maskWorkspaceReplaces(contents)
 	case layout, tidy, cleanup, seed:
 	}
-	return masked{text: contents}, nil
+	return Masked{Text: contents}, nil
 }
 
 // maskTOMLKeys masks the values of the keys at paths: the lines that set them
@@ -379,18 +378,18 @@ func (p Part) mask(contents string) (masked, error) {
 // kept with the table it is in. A comment right above a header is the header's
 // table's. The values are read as TOML reads them, so a value laid out again
 // is the same value.
-func maskTOMLKeys(contents string, paths []string) (masked, error) {
+func maskTOMLKeys(contents string, paths []string) (Masked, error) {
 	var tree map[string]any
 	if err := toml.Unmarshal([]byte(contents), &tree); err != nil {
-		return masked{}, fmt.Errorf("read TOML: %w", err)
+		return Masked{}, fmt.Errorf("read TOML: %w", err)
 	}
 	owns := tomlOwns(paths)
-	var found []value
+	var found []Value
 	if err := ownedValues(tree, nil, owns, &found); err != nil {
-		return masked{}, err
+		return Masked{}, err
 	}
-	slices.SortFunc(found, func(a, b value) int { return strings.Compare(a.name, b.name) })
-	return masked{tomlRemainder(contents, owns), found}, nil
+	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
+	return Masked{tomlRemainder(contents, owns), found}, nil
 }
 
 // tomlOwns returns whether a key is at one of paths, each a dotted key whose *
@@ -461,7 +460,7 @@ func tomlRemainder(contents string, owns func(key []string) bool) string {
 // ownedValues appends to found each value of tree, at key, whose key owns
 // reports true for, as its dotted key, =, and its value as JSON.
 func ownedValues(
-	tree map[string]any, key []string, owns func([]string) bool, found *[]value,
+	tree map[string]any, key []string, owns func([]string) bool, found *[]Value,
 ) error {
 	for k, v := range tree {
 		at := append(slices.Clone(key), k)
@@ -470,7 +469,7 @@ func ownedValues(
 			if err != nil {
 				return err
 			}
-			*found = append(*found, value{strings.Join(at, "."), string(b)})
+			*found = append(*found, Value{strings.Join(at, "."), string(b)})
 			continue
 		}
 		if sub, ok := v.(map[string]any); ok {
@@ -531,9 +530,9 @@ func tomlBrackets(text string) int {
 }
 
 // maskSetters masks the values of the setters mine reports true for.
-func maskSetters(contents string, mine func(setter string) bool) (masked, error) {
+func maskSetters(contents string, mine func(setter string) bool) (Masked, error) {
 	var b strings.Builder
-	var names []value
+	var names []Value
 	for line := range strings.Lines(contents) {
 		pins, ok := ParsePins(line)
 		if !ok {
@@ -545,7 +544,7 @@ func maskSetters(contents string, mine func(setter string) bool) (masked, error)
 		hit := false
 		for _, pin := range pins {
 			if mine(pin.Setter) {
-				names = append(names, value{pin.Setter, values[pin.Setter]})
+				names = append(names, Value{pin.Setter, values[pin.Setter]})
 				values[pin.Setter] = owned
 				hit = true
 			}
@@ -556,21 +555,21 @@ func maskSetters(contents string, mine func(setter string) bool) (masked, error)
 		}
 		value, ok := setters.Render(p.Template, values)
 		if !ok {
-			return masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
+			return Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
 		}
 		prefix, _, _ := strings.Cut(line, p.Key+":")
 		fmt.Fprintf(&b, "%s%s: %s # kpt-set: %s\n", prefix, p.Key, value, p.Template)
 	}
-	return masked{b.String(), names}, nil
+	return Masked{b.String(), names}, nil
 }
 
 // marker matches a region's markers.
 var marker = regexp.MustCompile(`^<!-- (BEGIN|END) (\S+) -->$`)
 
 // maskRegions masks each region of names, or every region without names.
-func maskRegions(contents string, names []string) (masked, error) {
+func maskRegions(contents string, names []string) (Masked, error) {
 	var b, inner strings.Builder
-	var found []value
+	var found []Value
 	open := ""
 	for line := range strings.Lines(contents) {
 		m := marker.FindStringSubmatch(strings.TrimRight(line, "\n"))
@@ -581,7 +580,7 @@ func maskRegions(contents string, names []string) (masked, error) {
 			inner.Reset()
 			b.WriteString(owned + " " + open + "\n")
 		case len(m) == 3 && m[1] == "END" && m[2] == open:
-			found = append(found, value{open, inner.String()})
+			found = append(found, Value{open, inner.String()})
 			open = ""
 		case open == "":
 			b.WriteString(line)
@@ -590,24 +589,24 @@ func maskRegions(contents string, names []string) (masked, error) {
 		}
 	}
 	if open != "" {
-		return masked{}, fmt.Errorf("region %s has no END marker", open)
+		return Masked{}, fmt.Errorf("region %s has no END marker", open)
 	}
-	return masked{b.String(), found}, nil
+	return Masked{b.String(), found}, nil
 }
 
 // maskField masks the value of the field at keys in each YAML document: its
 // line after the key, and every line after it indented deeper than the key.
-func maskField(contents string, keys []string) (masked, error) {
+func maskField(contents string, keys []string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	dec := yaml.NewDecoder(strings.NewReader(contents))
-	var found []value
+	var found []Value
 	for {
 		var doc yaml.Node
 		if err := dec.Decode(&doc); err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
-			return masked{}, fmt.Errorf("read YAML: %w", err)
+			return Masked{}, fmt.Errorf("read YAML: %w", err)
 		}
 		key, node := lookup(&doc, keys)
 		if key == nil {
@@ -615,9 +614,9 @@ func maskField(contents string, keys []string) (masked, error) {
 		}
 		b, err := yaml.Marshal(node)
 		if err != nil {
-			return masked{}, err
+			return Masked{}, err
 		}
-		found = append(found, value{strings.Join(keys, "."), string(b)})
+		found = append(found, Value{strings.Join(keys, "."), string(b)})
 		first := key.Line - 1
 		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + owned + "\n"
 		for i := first + 1; i < len(lines); i++ {
@@ -628,7 +627,7 @@ func maskField(contents string, keys []string) (masked, error) {
 			lines[i] = ""
 		}
 	}
-	return masked{strings.Join(lines, ""), found}, nil
+	return Masked{strings.Join(lines, ""), found}, nil
 }
 
 // directRequire matches a requirement not marked // indirect: its path and its
@@ -642,9 +641,9 @@ var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
 // maskGoLines masks the entries of a go.mod's directive, require or replace,
 // that entry matches, whether in a block or on the directive's line, each as
 // its path and its version.
-func maskGoLines(contents, directive string, entry *regexp.Regexp) (masked, error) {
+func maskGoLines(contents, directive string, entry *regexp.Regexp) (Masked, error) {
 	var b strings.Builder
-	var found []value
+	var found []Value
 	inBlock := false
 	for line := range strings.Lines(contents) {
 		text := strings.TrimSpace(line)
@@ -659,12 +658,12 @@ func maskGoLines(contents, directive string, entry *regexp.Regexp) (masked, erro
 			if len(m) < 2 || (len(m) == 4 && m[1] != m[2]) {
 				break
 			}
-			found = append(found, value{m[1], m[len(m)-1]})
+			found = append(found, Value{m[1], m[len(m)-1]})
 			line = owned + " " + m[1] + "\n"
 		}
 		b.WriteString(line)
 	}
-	return masked{b.String(), found}, nil
+	return Masked{b.String(), found}, nil
 }
 
 // lookup returns the key and value nodes of the field at keys in doc, or nils.
@@ -697,127 +696,17 @@ func indent(line string) int {
 	return len(line) - len(strings.TrimLeft(line, " ")) + 1
 }
 
-// Generators are the generators of a workspace, each by its name,
-// <module>/<function>, with what it declares.
-type Generators map[string]Files
-
-// Check fails unless every change of cs is one generator may make: to a file an
-// output of its own names, and, for a file it shares, to what it owns of it.
-func (g Generators) Check(ctx context.Context, generator string, cs *core.Changeset) error {
-	f, ok := g[generator]
-	if !ok {
-		return fmt.Errorf("%s declares no Files", generator)
-	}
-	writes, err := resolve(ctx, f.Writes, cs.Before(), cs.After())
-	if err != nil {
-		return err
-	}
-	var all []string
-	for _, o := range writes {
-		all = append(all, o.Paths...)
-	}
-	undeclared, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Exclude: all}))
-	if err != nil {
-		return err
-	}
-	if len(undeclared) > 0 {
-		var every []string
-		if every, err = changed(ctx, cs); err != nil {
-			return err
-		}
-		undeclared = beyondDeclared(undeclared, every)
-	}
-	if len(undeclared) > 0 {
-		return fmt.Errorf("%s changes what it does not declare: %s",
-			generator, strings.Join(undeclared, ", "))
-	}
-	byFile, err := covered(ctx, cs, writes)
-	if err != nil {
-		return err
-	}
-	for _, file := range sortedKeys(byFile) {
-		if err := g.checkFile(ctx, generator, cs, file, byFile[file]); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// checkFile checks the change cs makes to file, which outputs of generator name.
-func (g Generators) checkFile(
-	ctx context.Context, generator string, cs *core.Changeset, file string, outputs []Output,
-) error {
-	if slices.ContainsFunc(outputs, func(o Output) bool { return o.Kind == Exclusive }) {
-		return nil
-	}
-	if !slices.ContainsFunc(outputs, func(o Output) bool { return !o.Part.lifecycle() }) {
-		was, err := cs.Before().Exists(ctx, file)
-		if err != nil {
-			return fmt.Errorf("read %s before: %w", file, err)
-		}
-		is, err := cs.After().Exists(ctx, file)
-		if err != nil {
-			return fmt.Errorf("read %s after: %w", file, err)
-		}
-		return comesOrGoes(generator, file, outputs, was, is)
-	}
-	before, after, err := contents(ctx, cs, file)
-	if err != nil {
-		return err
-	}
-	others := map[string][]Output{}
-	if slices.ContainsFunc(outputs, func(o Output) bool { return o.Part.normalizes() }) {
-		for _, name := range sortedKeys(g) {
-			if name == generator {
-				continue
-			}
-			writes, err := resolve(ctx, g[name].Writes, cs.Before(), cs.After())
-			if err != nil {
-				return err
-			}
-			byFile, err := covered(ctx, cs, writes)
-			if err != nil {
-				return err
-			}
-			if len(byFile[file]) > 0 {
-				others[name] = byFile[file]
-			}
-		}
-	}
-	return checkChange(generator, file, outputs, others, before, after)
-}
-
-// beyondDeclared returns the paths of undeclared, the changes no output names,
-// that are not a directory holding a change an output names: the engine lists
-// a directory added or removed with its files, and such a directory is the
-// declared file's, as a path. every is all the changes, directories with a
-// trailing slash.
-func beyondDeclared(undeclared, every []string) []string {
-	out := []string{}
-	for _, p := range undeclared {
-		dir, isDir := strings.CutSuffix(p, "/")
-		if isDir && slices.ContainsFunc(every, func(q string) bool {
-			return strings.HasPrefix(q, dir+"/") && !strings.HasSuffix(q, "/") &&
-				!slices.Contains(undeclared, q)
-		}) {
-			continue
-		}
-		out = append(out, p)
-	}
-	return out
-}
-
-// keeps reports whether a normalizer's change, from was to is, the values of p
+// Keeps reports whether a normalizer's change, from was to is, the values of p
 // in a file, leaves them to their owner: every one as it was, but for a
 // requirement a go.mod gains or loses as its imports do, which tidying
 // derives. Of one in both, the version is its owner's.
-func (p Part) keeps(was, is []value) bool {
+func (p Part) Keeps(was, is []Value) bool {
 	if p.kind != goRequires {
 		return slices.Equal(was, is)
 	}
 	for _, w := range was {
 		for _, v := range is {
-			if v.name == w.name && v.content != w.content {
+			if v.Name == w.Name && v.Content != w.Content {
 				return false
 			}
 		}
@@ -825,176 +714,38 @@ func (p Part) keeps(was, is []value) bool {
 	return true
 }
 
-// comesOrGoes fails unless generator, whose only claims on file, its outputs,
-// are Seed or Cleanup, made a change one of them allows: a Seed writing the
-// file where there was none, or a Cleanup removing it. was and is are whether
-// the file is there before and after.
-func comesOrGoes(generator, file string, outputs []Output, was, is bool) error {
-	for _, o := range outputs {
-		if o.Part.kind == seed && !was || o.Part.kind == cleanup && !is {
-			return nil
-		}
-	}
-	var may []string
-	for _, o := range outputs {
-		may = append(may, map[partKind]string{seed: "create", cleanup: "remove"}[o.Part.kind])
-	}
-	slices.Sort(may)
-	return fmt.Errorf("%s writes %s, which it may only %s", generator, file,
-		strings.Join(slices.Compact(may), " or "))
+// Allows reports whether p, a Seed or a Cleanup, allows a change to a file
+// that was there before, was, and is after, is: a Seed writing it where there
+// was none, or a Cleanup removing it.
+func (p Part) Allows(was, is bool) bool {
+	return p.kind == seed && !was || p.kind == cleanup && !is
 }
 
-// checkChange fails unless generator, whose outputs name file and none owns it
-// whole, may change it from before to after. A generator that holds a
-// normalizer's claim on the file may change anything of it but what others,
-// the outputs of other generators that name it, own; any other may change only
-// what its outputs own.
-func checkChange(
-	generator, file string, outputs []Output, others map[string][]Output, before, after string,
-) error {
-	if slices.ContainsFunc(outputs, func(o Output) bool { return o.Part.normalizes() }) {
-		for _, name := range sortedKeys(others) {
-			for _, o := range others[name] {
-				if o.Kind == Exclusive {
-					return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
-				}
-				was, err := o.Part.mask(before)
-				if err != nil {
-					return fmt.Errorf("%s before %s: %w", file, generator, err)
-				}
-				is, err := o.Part.mask(after)
-				if err != nil {
-					return fmt.Errorf("%s after %s: %w", file, generator, err)
-				}
-				if !o.Part.keeps(was.values, is.values) {
-					return fmt.Errorf("%s changes %s of %s, which %s owns",
-						generator, o.Part, file, name)
-				}
-			}
-		}
-		return nil
-	}
-	for _, o := range outputs {
-		was, err := o.Part.mask(before)
-		if err != nil {
-			return fmt.Errorf("%s before %s: %w", file, generator, err)
-		}
-		is, err := o.Part.mask(after)
-		if err != nil {
-			return fmt.Errorf("%s after %s: %w", file, generator, err)
-		}
-		before, after = was.text, is.text
-	}
-	if before != after {
-		parts := make([]string, 0, len(outputs))
-		for _, o := range outputs {
-			parts = append(parts, o.Part.String())
-		}
-		return fmt.Errorf("%s changes %s outside what it owns of it, %s",
-			generator, file, strings.Join(parts, ", "))
-	}
-	return nil
+// Allowed names what p, a Seed or a Cleanup, allows of a file: to create it,
+// or to remove it.
+func (p Part) Allowed() string {
+	return map[partKind]string{seed: "create", cleanup: "remove"}[p.kind]
 }
 
-// resolve returns outputs with the Paths of each that has Beside joined to
-// each directory a marker it finds is in, in any of dirs.
-func resolve(ctx context.Context, outputs []Output, dirs ...*core.Directory) ([]Output, error) {
-	resolved := slices.Clone(outputs)
-	for i, o := range resolved {
-		if o.InModule {
-			return nil, fmt.Errorf("%v: InDir gave no directory to its module", o.Paths)
-		}
-		if o.Beside == "" {
-			continue
-		}
-		var found []string
-		for _, dir := range dirs {
-			markers, err := dir.Glob(ctx, o.Beside)
-			if err != nil {
-				return nil, err
-			}
-			for _, m := range markers {
-				if d := path.Dir(m); !slices.Contains(found, d) {
-					found = append(found, d)
-				}
-			}
-		}
-		slices.Sort(found)
-		var paths []string
-		for _, d := range found {
-			for _, p := range o.Paths {
-				paths = append(paths, path.Join(d, p))
-			}
-		}
-		resolved[i].Paths, resolved[i].Beside = paths, ""
+// Owns names what a part owns of a file, for a conflict: setters of either
+// kind, which may name the same setter, are one.
+func (p Part) Owns() string {
+	switch p.kind {
+	case sourceSetters, fileSetters:
+		return "setter"
+	case regions:
+		return "region"
+	case field:
+		return "field"
+	case goRequires:
+		return "requirement"
+	case goReplaces:
+		return "replace"
+	case tomlKeys:
+		return "TOML key"
+	case workspaceReplaces:
+		return "workspace replace"
+	case layout, tidy, cleanup, seed:
 	}
-	return resolved, nil
-}
-
-// covered returns the files cs changes that outputs name, each with the outputs
-// that name it.
-func covered(
-	ctx context.Context, cs *core.Changeset, outputs []Output,
-) (map[string][]Output, error) {
-	byFile := map[string][]Output{}
-	for _, o := range outputs {
-		// An empty Include would keep every file.
-		if len(o.Paths) == 0 {
-			continue
-		}
-		files, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Include: o.Paths}))
-		if err != nil {
-			return nil, err
-		}
-		for _, file := range files {
-			byFile[file] = append(byFile[file], o)
-		}
-	}
-	return byFile, nil
-}
-
-// changed returns the paths cs adds, modifies or removes, sorted.
-func changed(ctx context.Context, cs *core.Changeset) ([]string, error) {
-	var all []string
-	for _, list := range []func(context.Context) ([]string, error){
-		cs.AddedPaths, cs.ModifiedPaths, cs.RemovedPaths,
-	} {
-		paths, err := list(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("list changes: %w", err)
-		}
-		all = append(all, paths...)
-	}
-	slices.Sort(all)
-	return slices.Compact(all), nil
-}
-
-// contents returns file before and after cs, empty where it does not exist.
-func contents(
-	ctx context.Context, cs *core.Changeset, file string,
-) (before, after string, err error) {
-	read := func(dir *core.Directory) (string, error) {
-		exists, existsErr := dir.Exists(ctx, file)
-		if existsErr != nil || !exists {
-			return "", existsErr
-		}
-		return dir.File(file).Contents(ctx)
-	}
-	if before, err = read(cs.Before()); err != nil {
-		return "", "", fmt.Errorf("read %s before: %w", file, err)
-	}
-	if after, err = read(cs.After()); err != nil {
-		return "", "", fmt.Errorf("read %s after: %w", file, err)
-	}
-	return before, after, nil
-}
-
-// sortedKeys returns m's keys, sorted.
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
+	return p.String()
 }

@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package members
 
 import (
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
 func TestReached(t *testing.T) {
@@ -38,7 +40,7 @@ func TestGoPackagePatterns(t *testing.T) {
 		t.Errorf("goPackagePatterns = %v, want %v", got, want)
 	}
 	got = goPackagePatterns([]string{"."}, nil)
-	if !slices.Equal(got, []string{GoSources, GoMods, GoSums}) {
+	if !slices.Equal(got, []string{workspace.GoSources, workspace.GoMods, workspace.GoSums}) {
 		t.Errorf("goPackagePatterns(.) = %v", got)
 	}
 }

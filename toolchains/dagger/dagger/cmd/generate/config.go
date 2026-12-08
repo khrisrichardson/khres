@@ -78,7 +78,7 @@ func (*DaggerGenerate) Config(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := configFiles.Source(ws)
-	want, err := discover(ctx, src)
+	want, err := discoverConfig(ctx, src)
 	if err != nil {
 		return nil, err
 	}
@@ -124,8 +124,8 @@ type config struct {
 	clients map[string][]string
 }
 
-// discover returns the modules of src and the clients each one imports.
-func discover(ctx context.Context, src *dagger.Directory) (config, error) {
+// discoverConfig returns the modules of src and the clients each one imports.
+func discoverConfig(ctx context.Context, src *dagger.Directory) (config, error) {
 	c := config{names: map[string]string{}, clients: map[string][]string{}}
 	byName, err := moduleNames(ctx, src, c.names)
 	if err != nil {

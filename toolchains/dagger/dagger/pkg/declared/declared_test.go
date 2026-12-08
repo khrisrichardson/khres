@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 )
 
 // config records one module of the workspace, one from elsewhere, and the Go
@@ -47,7 +47,7 @@ func TestPlace(t *testing.T) {
 	if want := map[string]string{xPins: xDir}; !maps.Equal(inSource, want) {
 		t.Errorf("in source = %v, want %v", inSource, want)
 	}
-	if want := (workspace.Generators{goSDKGen: GoSDK}); !reflect.DeepEqual(builtin, want) {
+	if want := (ownership.Generators{goSDKGen: GoSDK}); !reflect.DeepEqual(builtin, want) {
 		t.Errorf("builtin = %v, want %v", builtin, want)
 	}
 }
@@ -66,12 +66,12 @@ func TestPlaceRefuses(t *testing.T) {
 
 // complete adds the builtins and fails when a generator declares nothing.
 func TestComplete(t *testing.T) {
-	got, err := complete(workspace.Generators{xA: {}}, workspace.Generators{goSDKGen: GoSDK},
+	got, err := complete(ownership.Generators{xA: {}}, ownership.Generators{goSDKGen: GoSDK},
 		[]string{xA, goSDKGen})
 	if err != nil || len(got) != 2 {
 		t.Errorf("complete = %v, %v", got, err)
 	}
-	_, err = complete(workspace.Generators{}, nil, []string{"x/b", xA})
+	_, err = complete(ownership.Generators{}, nil, []string{"x/b", xA})
 	if err == nil || !strings.HasSuffix(err.Error(), "x/a, x/b") {
 		t.Errorf("complete = %v, want x/a and x/b undeclared", err)
 	}

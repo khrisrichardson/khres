@@ -3,8 +3,8 @@
 // with a cache volume and one method per subcommand. It takes golangci-lint
 // from Wolfi's package, at the version pinned in env.yaml, rebuilds it with
 // this repository's own linters and Go toolchain, and runs it there, with a
-// cache volume for its analysis cache, so nothing but dagger is needed on the
-// host.
+// cache volume for its analysis cache, one per build, so nothing but dagger is
+// needed on the host.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -36,7 +36,8 @@ var envFile []byte
 const (
 	// mount is where the source directory is mounted.
 	mount = "/mnt"
-	// binName is the name of golangci-lint's executable, command and cache.
+	// binName is the name of golangci-lint's executable and command, and the
+	// prefix of its caches.
 	binName = "golangci-lint"
 )
 
@@ -98,10 +99,18 @@ func New(
 		WithWorkdir("/build").
 		WithExec([]string{binName, "custom"}).
 		File("/build/out/golangci-lint")
+	// The analysis cache is one per build: golangci-lint keys what it caches
+	// on the packages it lints, not on its linters' code, so a cache a build
+	// with other linters filled would report what those found.
+	digest, err := bin.Digest(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("golangci-lint custom: %w", err)
+	}
+	cache := core.NewCacheVolume(binName + "-" + strings.TrimPrefix(digest, "sha256:"))
 
 	ctr := gotool.New().Ctr().
 		WithFile("/usr/local/bin/"+binName, bin).
-		WithMountedCache("/root/.cache/"+binName, core.NewCacheVolume(binName)).
+		WithMountedCache("/root/.cache/"+binName, cache).
 		WithEntrypoint([]string{binName})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))

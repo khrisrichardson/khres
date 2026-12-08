@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "kubernetes-sigs/kustomize/pkg/pintransformers/*.go", "kubernetes-sigs/kustomize/pkg/pintransformers/*.h", "kubernetes-sigs/kustomize/pkg/pintransformers/*.s", "kubernetes-sigs/kustomize/pkg/pintransformers/*.syso", "siderolabs/omni/pkg/clustertemplate/*.go", "siderolabs/omni/pkg/clustertemplate/*.h", "siderolabs/omni/pkg/clustertemplate/*.s", "siderolabs/omni/pkg/clustertemplate/*.syso", "siderolabs/omni/pkg/go.mod", "siderolabs/talos/pkg/fleet/*.go", "siderolabs/talos/pkg/fleet/*.h", "siderolabs/talos/pkg/fleet/*.s", "siderolabs/talos/pkg/fleet/*.syso", "siderolabs/talos/pkg/go.mod", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for golangci-lint, from the Wolfi package\npinned in env.yaml, rebuilt with the workspace's linters and Go toolchain,\nwith a cache volume and one method per subcommand. It takes golangci-lint\nfrom Wolfi's package, at the version pinned in env.yaml, rebuilds it with\nthis repository's own linters and Go toolchain, and runs it there, with a\ncache volume for its analysis cache, so nothing but dagger is needed on the\nhost."
+    "Package main is a Dagger module for golangci-lint, from the Wolfi package\npinned in env.yaml, rebuilt with the workspace's linters and Go toolchain,\nwith a cache volume and one method per subcommand. It takes golangci-lint\nfrom Wolfi's package, at the version pinned in env.yaml, rebuilds it with\nthis repository's own linters and Go toolchain, and runs it there, with a\ncache volume for its analysis cache, one per build, so nothing but dagger is\nneeded on the host."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLint", description: "GolangciLint runs golangci-lint against a source directory.", sourceMap: sourceMap("main.go", 44, 6))
+      typeDef.withObject("GolangciLint", description: "GolangciLint runs golangci-lint against a source directory.", sourceMap: sourceMap("main.go", 45, 6))
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
             .withDescription("Bindings regenerates commands.gen.go from the pinned golangci-lint.\n\nOne method per subcommand. Its stale check fails when the pin moved and the\nbindings were not regenerated.")
@@ -91,7 +91,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of Wolfi's golangci-lint package pinned in\nenv.yaml, whose release golangci-lint custom rebuilds, for a module that must\nbuild against the same one.")
-            .withSourceMap(sourceMap("main.go", 116, 1))
+            .withSourceMap(sourceMap("main.go", 125, 1))
         )
         .withFunction(
           function("Run", typeDef.withObject("GolangciLintCommand"))
@@ -101,7 +101,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withSourceMap(sourceMap("main.go", 144, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("GolangciLintCommand"))
@@ -111,22 +111,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("GolangciLint"))
             .withDescription("WithCtr returns a GolangciLint running in ctr.")
-            .withSourceMap(sourceMap("main.go", 125, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 125, 30))
+            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 134, 30))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("GolangciLint"))
             .withDescription("WithExec runs golangci-lint with args and returns the GolangciLint left after it.")
-            .withSourceMap(sourceMap("main.go", 130, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 130, 33))
+            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 139, 33))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with golangci-lint as its entrypoint.", sourceMap: sourceMap("main.go", 46, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with golangci-lint as its entrypoint.", sourceMap: sourceMap("main.go", 47, 2))
         .withConstructor(
           function("", typeDef.withObject("GolangciLint"))
             .withDescription("New builds golangci-lint with this repository's linters and, when source is\ngiven, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 55, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to lint from, such as one Go module of a\nrepository whose modules depend on each other by relative path.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 60, 2))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to lint from, such as one Go module of a\nrepository whose modules depend on each other by relative path.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 61, 2))
         ),
       typeDef.withObject("Cache", description: "Cache groups the \"golangci-lint cache\" subcommands.", sourceMap: sourceMap("commands.gen.go", 8, 6))
         .withFunction(

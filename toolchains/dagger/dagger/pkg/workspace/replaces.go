@@ -170,7 +170,7 @@ func afterRequires(lines []string) int {
 // maskWorkspaceReplaces masks a go.mod's workspace replaces: their lines are
 // left out, with the block and comment that hold them and the blank line
 // before, so where they stand, and whether they are there at all, is theirs.
-func maskWorkspaceReplaces(contents string) (masked, error) {
+func maskWorkspaceReplaces(contents string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, found := workspaceReplaceSpans(lines)
 	var b strings.Builder
@@ -180,7 +180,7 @@ func maskWorkspaceReplaces(contents string) (masked, error) {
 		last = s[1]
 	}
 	b.WriteString(strings.Join(lines[last:], ""))
-	return masked{b.String(), found}, nil
+	return Masked{b.String(), found}, nil
 }
 
 // workspaceReplaceSpans returns the spans of lines, [start, end), that a
@@ -188,11 +188,11 @@ func maskWorkspaceReplaces(contents string) (masked, error) {
 // the replaces, by module path, with their directories: a block whose every
 // directive replaces a module by a directory, with the comment right above it,
 // and each such directive on a line of its own.
-func workspaceReplaceSpans(lines []string) (spans [][2]int, found []value) {
+func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 	for i := 0; i < len(lines); i++ {
 		text := strings.TrimSpace(lines[i])
 		var end int
-		var entries []value
+		var entries []Value
 		switch {
 		case text == "replace (":
 			if entries, end = dirReplaceBlock(lines, i); entries == nil {
@@ -203,7 +203,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []value) {
 			if !ok {
 				continue
 			}
-			entries, end = []value{v}, i+1
+			entries, end = []Value{v}, i+1
 		default:
 			continue
 		}
@@ -218,7 +218,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []value) {
 		found = append(found, entries...)
 		i = end - 1
 	}
-	slices.SortFunc(found, func(a, b value) int { return strings.Compare(a.name, b.name) })
+	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
 	return spans, found
 }
 
@@ -226,7 +226,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []value) {
 // lines[i], with the index of the line after the block, when the block is
 // closed, holds a directive, and replaces only modules by directories; it
 // returns none otherwise.
-func dirReplaceBlock(lines []string, i int) (entries []value, end int) {
+func dirReplaceBlock(lines []string, i int) (entries []Value, end int) {
 	j := i + 1
 	for ; j < len(lines) && strings.TrimSpace(lines[j]) != ")"; j++ {
 		entry := strings.TrimSpace(lines[j])
@@ -247,19 +247,19 @@ func dirReplaceBlock(lines []string, i int) (entries []value, end int) {
 
 // dirReplace returns the module and directory of entry, a replace directive
 // without its keyword, when it replaces a module by a directory.
-func dirReplace(entry string) (value, bool) {
+func dirReplace(entry string) (Value, bool) {
 	entry, _, _ = strings.Cut(entry, "//")
 	from, to, ok := strings.Cut(entry, "=>")
 	if !ok {
-		return value{}, false
+		return Value{}, false
 	}
 	fields := strings.Fields(to)
 	if len(fields) != 1 || len(strings.Fields(from)) != 1 {
-		return value{}, false
+		return Value{}, false
 	}
 	dir := fields[0]
 	if !modfile.IsDirectoryPath(dir) {
-		return value{}, false
+		return Value{}, false
 	}
-	return value{strings.TrimSpace(from), dir}, true
+	return Value{strings.TrimSpace(from), dir}, true
 }

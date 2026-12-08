@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../..", workspace.directory("../../..",
-        include: ["toolchains/cli/cli/api/v1alpha1/*.go", "toolchains/cli/cli/api/v1alpha1/*.h", "toolchains/cli/cli/api/v1alpha1/*.s", "toolchains/cli/cli/api/v1alpha1/*.syso", "toolchains/cli/cli/api/v1alpha1/cli.cli.khres.dev_transformers.yaml", "toolchains/cli/cli/go.mod", "toolchains/dagger/dagger/pkg/daggername/*.go", "toolchains/dagger/dagger/pkg/daggername/*.h", "toolchains/dagger/dagger/pkg/daggername/*.s", "toolchains/dagger/dagger/pkg/daggername/*.syso", "toolchains/dagger/dagger/pkg/daggertoml/*.go", "toolchains/dagger/dagger/pkg/daggertoml/*.h", "toolchains/dagger/dagger/pkg/daggertoml/*.s", "toolchains/dagger/dagger/pkg/daggertoml/*.syso", "toolchains/dagger/dagger/pkg/declared/*.go", "toolchains/dagger/dagger/pkg/declared/*.h", "toolchains/dagger/dagger/pkg/declared/*.s", "toolchains/dagger/dagger/pkg/declared/*.syso", "toolchains/dagger/dagger/pkg/go.mod", "toolchains/dagger/dagger/pkg/reconcile/*.go", "toolchains/dagger/dagger/pkg/reconcile/*.h", "toolchains/dagger/dagger/pkg/reconcile/*.s", "toolchains/dagger/dagger/pkg/reconcile/*.syso", "toolchains/dagger/dagger/pkg/selfsigned/*.go", "toolchains/dagger/dagger/pkg/selfsigned/*.h", "toolchains/dagger/dagger/pkg/selfsigned/*.s", "toolchains/dagger/dagger/pkg/selfsigned/*.syso", "toolchains/dagger/dagger/pkg/workspace/*.go", "toolchains/dagger/dagger/pkg/workspace/*.h", "toolchains/dagger/dagger/pkg/workspace/*.s", "toolchains/dagger/dagger/pkg/workspace/*.syso", "toolchains/google/go-containerregistry/api/v1alpha1/*.go", "toolchains/google/go-containerregistry/api/v1alpha1/*.h", "toolchains/google/go-containerregistry/api/v1alpha1/*.s", "toolchains/google/go-containerregistry/api/v1alpha1/*.syso", "toolchains/google/go-containerregistry/api/v1alpha1/go-containerregistry.google.khres.dev_transformers.yaml", "toolchains/google/go-containerregistry/go.mod", "toolchains/kptdev/krm-functions-catalog/pkg/go.mod", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.go", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.h", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.s", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.go", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.h", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.s", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.syso", "toolchains/kubernetes-sigs/kustomize/go.mod", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.syso", "toolchains/siderolabs/omni/pkg/clustertemplate/*.go", "toolchains/siderolabs/omni/pkg/clustertemplate/*.h", "toolchains/siderolabs/omni/pkg/clustertemplate/*.s", "toolchains/siderolabs/omni/pkg/clustertemplate/*.syso", "toolchains/siderolabs/omni/pkg/go.mod", "toolchains/siderolabs/talos/pkg/fleet/*.go", "toolchains/siderolabs/talos/pkg/fleet/*.h", "toolchains/siderolabs/talos/pkg/fleet/*.s", "toolchains/siderolabs/talos/pkg/fleet/*.syso", "toolchains/siderolabs/talos/pkg/go.mod", "toolchains/sigstore/cosign/pkg/go.mod", "toolchains/sigstore/cosign/pkg/policy/*.go", "toolchains/sigstore/cosign/pkg/policy/*.h", "toolchains/sigstore/cosign/pkg/policy/*.s", "toolchains/sigstore/cosign/pkg/policy/*.syso", "toolchains/yaml/go-yaml/pkg/go.mod", "toolchains/yaml/go-yaml/pkg/inplace/*.go", "toolchains/yaml/go-yaml/pkg/inplace/*.h", "toolchains/yaml/go-yaml/pkg/inplace/*.s", "toolchains/yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["toolchains/cli/cli/api/v1alpha1/*.go", "toolchains/cli/cli/api/v1alpha1/*.h", "toolchains/cli/cli/api/v1alpha1/*.s", "toolchains/cli/cli/api/v1alpha1/*.syso", "toolchains/cli/cli/api/v1alpha1/cli.cli.khres.dev_transformers.yaml", "toolchains/cli/cli/go.mod", "toolchains/dagger/dagger/pkg/daggername/*.go", "toolchains/dagger/dagger/pkg/daggername/*.h", "toolchains/dagger/dagger/pkg/daggername/*.s", "toolchains/dagger/dagger/pkg/daggername/*.syso", "toolchains/dagger/dagger/pkg/daggertoml/*.go", "toolchains/dagger/dagger/pkg/daggertoml/*.h", "toolchains/dagger/dagger/pkg/daggertoml/*.s", "toolchains/dagger/dagger/pkg/daggertoml/*.syso", "toolchains/dagger/dagger/pkg/declared/*.go", "toolchains/dagger/dagger/pkg/declared/*.h", "toolchains/dagger/dagger/pkg/declared/*.s", "toolchains/dagger/dagger/pkg/declared/*.syso", "toolchains/dagger/dagger/pkg/discover/*.go", "toolchains/dagger/dagger/pkg/discover/*.h", "toolchains/dagger/dagger/pkg/discover/*.s", "toolchains/dagger/dagger/pkg/discover/*.syso", "toolchains/dagger/dagger/pkg/go.mod", "toolchains/dagger/dagger/pkg/members/*.go", "toolchains/dagger/dagger/pkg/members/*.h", "toolchains/dagger/dagger/pkg/members/*.s", "toolchains/dagger/dagger/pkg/members/*.syso", "toolchains/dagger/dagger/pkg/ownership/*.go", "toolchains/dagger/dagger/pkg/ownership/*.h", "toolchains/dagger/dagger/pkg/ownership/*.s", "toolchains/dagger/dagger/pkg/ownership/*.syso", "toolchains/dagger/dagger/pkg/reconcile/*.go", "toolchains/dagger/dagger/pkg/reconcile/*.h", "toolchains/dagger/dagger/pkg/reconcile/*.s", "toolchains/dagger/dagger/pkg/reconcile/*.syso", "toolchains/dagger/dagger/pkg/selfsigned/*.go", "toolchains/dagger/dagger/pkg/selfsigned/*.h", "toolchains/dagger/dagger/pkg/selfsigned/*.s", "toolchains/dagger/dagger/pkg/selfsigned/*.syso", "toolchains/dagger/dagger/pkg/workspace/*.go", "toolchains/dagger/dagger/pkg/workspace/*.h", "toolchains/dagger/dagger/pkg/workspace/*.s", "toolchains/dagger/dagger/pkg/workspace/*.syso", "toolchains/google/go-containerregistry/api/v1alpha1/*.go", "toolchains/google/go-containerregistry/api/v1alpha1/*.h", "toolchains/google/go-containerregistry/api/v1alpha1/*.s", "toolchains/google/go-containerregistry/api/v1alpha1/*.syso", "toolchains/google/go-containerregistry/api/v1alpha1/go-containerregistry.google.khres.dev_transformers.yaml", "toolchains/google/go-containerregistry/go.mod", "toolchains/kptdev/krm-functions-catalog/pkg/go.mod", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.go", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.h", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.s", "toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.go", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.h", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.s", "toolchains/kptdev/krm-functions-catalog/pkg/setters/*.syso", "toolchains/kubernetes-sigs/kustomize/go.mod", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/krm/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/pintransformers/*.syso", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.go", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.h", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.s", "toolchains/kubernetes-sigs/kustomize/pkg/version/*.syso", "toolchains/siderolabs/omni/pkg/clustertemplate/*.go", "toolchains/siderolabs/omni/pkg/clustertemplate/*.h", "toolchains/siderolabs/omni/pkg/clustertemplate/*.s", "toolchains/siderolabs/omni/pkg/clustertemplate/*.syso", "toolchains/siderolabs/omni/pkg/go.mod", "toolchains/siderolabs/talos/pkg/fleet/*.go", "toolchains/siderolabs/talos/pkg/fleet/*.h", "toolchains/siderolabs/talos/pkg/fleet/*.s", "toolchains/siderolabs/talos/pkg/fleet/*.syso", "toolchains/siderolabs/talos/pkg/go.mod", "toolchains/sigstore/cosign/pkg/go.mod", "toolchains/sigstore/cosign/pkg/policy/*.go", "toolchains/sigstore/cosign/pkg/policy/*.h", "toolchains/sigstore/cosign/pkg/policy/*.s", "toolchains/sigstore/cosign/pkg/policy/*.syso", "toolchains/yaml/go-yaml/pkg/go.mod", "toolchains/yaml/go-yaml/pkg/inplace/*.go", "toolchains/yaml/go-yaml/pkg/inplace/*.h", "toolchains/yaml/go-yaml/pkg/inplace/*.s", "toolchains/yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, formatting, go fix's rewrites, Go\nmodule updates and workspace replaces, CRDs and README reference tables.", sourceMap: sourceMap("main.go", 31, 6))
+      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, formatting, go fix's rewrites, Go\nmodule updates and workspace replaces, CRDs and README reference tables.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
             .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
-            .withSourceMap(sourceMap("main.go", 253, 1))
+            .withSourceMap(sourceMap("main.go", 254, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 253, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 254, 45))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -63,24 +63,24 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
             .withDescription("Fix runs go fix in every Go module.\n\ngo fix rewrites code to the idioms the module's go directive allows, such as\nmaps.Copy for a loop that copies a map, keeping what the code does.\n\nIts stale check fails when go fix would still rewrite a Go file.")
-            .withSourceMap(sourceMap("main.go", 314, 1))
+            .withSourceMap(sourceMap("main.go", 315, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 314, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 315, 44))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
             .withDescription("Format runs every formatter: Go, TOML, shell, YAML and Markdown.\n\ngofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,\ngofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell\nscripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks\nand on every YAML file, then Prettier. Each formats files no other touches,\nso they run at once. Its stale check fails when a committed file is\nunformatted.")
-            .withSourceMap(sourceMap("main.go", 123, 1))
+            .withSourceMap(sourceMap("main.go", 124, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 123, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 124, 47))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins brings every pinned version in the workspace up to date.\n\nIt runs every pin transformer the workspace has, as the kustomize module finds\nthem, each on the output of the one before and after those its module depends\non, so Git tags come first. A transformer with no setter to update changes\nnothing.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 89, 1))
+            .withSourceMap(sourceMap("main.go", 90, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 89, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 90, 47))
         )
         .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -118,26 +118,26 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
-            .withSourceMap(sourceMap("main.go", 279, 1))
+            .withSourceMap(sourceMap("main.go", 280, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 279, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 280, 45))
         )
         .withFunction(
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nIt then upgrades any dependency that still carries a known vulnerability the\ncode reaches to the version that fixes it. dagger.lock holds what Dagger\nresolves for itself, such as the Go SDK's version, so it moves in the same\nreviewed change as the modules.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 197, 1))
+            .withSourceMap(sourceMap("main.go", 198, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 197, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 198, 47))
         )
         .withConstructor(
           function("", typeDef.withObject("Transform"))
             .withDescription("New takes the credentials the transformers may need.")
-            .withSourceMap(sourceMap("main.go", 46, 1))
-            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 49, 2))
-            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 52, 2))
-            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 55, 2))
-            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 59, 2))
+            .withSourceMap(sourceMap("main.go", 47, 1))
+            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 50, 2))
+            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 53, 2))
+            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 60, 2))
         )
     ]
   }

@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/shellcheck-validate/internal/dagger"
@@ -31,7 +32,7 @@ var scriptsFiles = workspace.Files{
 // a shell.
 // +check
 func (*ShellcheckValidate) Scripts(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := scriptsFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, scriptsFiles)
 	if err != nil {
 		return err
 	}

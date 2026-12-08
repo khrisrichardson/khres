@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/mod/modfile"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/port"
@@ -54,7 +55,7 @@ var portFiles = workspace.Files{
 func (*TalosTransform) Port(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
-	src, err := portFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, portFiles)
 	if err != nil {
 		return nil, err
 	}

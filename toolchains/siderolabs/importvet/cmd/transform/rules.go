@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/importvet-transform/internal/dagger"
@@ -39,7 +40,7 @@ type function struct {
 // rulesFiles is what Rules reads, the pin transformers' sources, and writes:
 // the rule files of their modules.
 var rulesFiles = workspace.Files{
-	Reads: workspace.PinTransformers,
+	Reads: discover.PinTransformers,
 	Writes: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"toolchains/**/" + config},
 	}},
@@ -62,7 +63,7 @@ var rulesFiles = workspace.Files{
 func (*ImportvetTransform) Rules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
-	src, err := rulesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, rulesFiles)
 	if err != nil {
 		return nil, err
 	}

@@ -32,6 +32,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -70,11 +71,11 @@ type state[C any] interface {
 	// matching returns the files of the workspace that patterns match.
 	matching(ctx context.Context, patterns []string) ([]string, error)
 	// written returns the files among which f writes, whole or in part.
-	written(ctx context.Context, f workspace.Files, among func(string) bool) ([]workspace.Write, error)
+	written(ctx context.Context, f workspace.Files, among func(string) bool) ([]ownership.Write, error)
 	// run runs the generator name, which declares gens[name], and returns its
 	// change, failing when the change is not one its declaration allows. When
 	// the generator itself fails, the error is a failed.
-	run(ctx context.Context, name string, gens workspace.Generators) (C, error)
+	run(ctx context.Context, name string, gens ownership.Generators) (C, error)
 	// apply makes c the workspace's.
 	apply(c C)
 	// reaches reports whether c changes a file patterns match; with no
@@ -153,7 +154,7 @@ type reconciler[C any] struct {
 // generator too.
 func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reconciler[C], error) {
 	began := time.Now()
-	gens, p, err := discover(ctx, s, opts.Reverse, opts.Log)
+	gens, p, err := discoverGenerators(ctx, s, opts.Reverse, opts.Log)
 	if err != nil {
 		return nil, err
 	}
@@ -275,7 +276,7 @@ type result[C any] struct {
 // runAll runs each of names at once, each against the workspace as it stands,
 // and returns their results in the order of names.
 func runAll[C any](
-	ctx context.Context, s state[C], names []string, gens workspace.Generators,
+	ctx context.Context, s state[C], names []string, gens ownership.Generators,
 ) []result[C] {
 	out := make([]result[C], len(names))
 	var wg sync.WaitGroup
@@ -366,8 +367,8 @@ func repeats[C any](
 }
 
 // declarations returns what each of gens declares.
-func declarations(gens map[string]generator) workspace.Generators {
-	out := workspace.Generators{}
+func declarations(gens map[string]generator) ownership.Generators {
+	out := ownership.Generators{}
 	for name, g := range gens {
 		out[name] = g.files
 	}
@@ -462,7 +463,7 @@ func rediscover[C any](
 	if !declares {
 		return gens, p, nil
 	}
-	found, foundPlan, err := discover(ctx, s, reverse, nil)
+	found, foundPlan, err := discoverGenerators(ctx, s, reverse, nil)
 	if err != nil {
 		return nil, plan{}, err
 	}
@@ -486,10 +487,10 @@ type plan struct {
 	feeds edges
 }
 
-// discover returns the generators of s, and the plan they run by, its ties
+// discoverGenerators returns the generators of s, and the plan they run by, its ties
 // broken the other way with reverse. It tells log, when set, of each group of
 // generators that run together, and why.
-func discover[C any](
+func discoverGenerators[C any](
 	ctx context.Context, s state[C], reverse bool, log io.Writer,
 ) (map[string]generator, plan, error) {
 	gens, err := s.generators(ctx)
@@ -534,7 +535,7 @@ func logGroups(log io.Writer, names []string, after edges) {
 
 // edge is why a generator runs before another: a file the other reads, or of
 // its code, that it writes, whole or in part.
-type edge = workspace.Write
+type edge = ownership.Write
 
 // edges are, for each generator, those that run after it, each by its edge.
 type edges map[string]map[string]edge

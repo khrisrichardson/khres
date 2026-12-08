@@ -1,16 +1,16 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package ownership
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"dagger.io/dagger/core"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
 // Conflicts fails when two generators claim the same of a file of source, so
@@ -23,7 +23,7 @@ import (
 func (g Generators) Conflicts(ctx context.Context, source *core.Directory) error {
 	byFile := map[string][]claim{}
 	for _, name := range sortedKeys(g) {
-		owning, err := g[name].owning(ctx, source)
+		owning, err := owned(ctx, g[name], source)
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
@@ -48,10 +48,10 @@ type Write struct {
 // yields to every other claim: each file an Exclusive output names, whole, and
 // each a Shared one owns something of, as the file stands, a part of it. A
 // setter's claim on a file with no such setter writes nothing of it.
-func (f Files) Written(
-	ctx context.Context, source *core.Directory, among func(file string) bool,
+func Written(
+	ctx context.Context, f workspace.Files, source *core.Directory, among func(file string) bool,
 ) ([]Write, error) {
-	owning, err := f.owning(ctx, source)
+	owning, err := owned(ctx, f, source)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ func (f Files) Written(
 			if !among(file) {
 				continue
 			}
-			if o.Kind == Exclusive {
+			if o.Kind == workspace.Exclusive {
 				out = append(out, Write{file, true})
 				continue
 			}
@@ -69,11 +69,11 @@ func (f Files) Written(
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", file, err)
 			}
-			m, err := o.Part.mask(contents)
+			m, err := o.Part.Mask(contents)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
-			if len(m.values) > 0 {
+			if len(m.Values) > 0 {
 				out = append(out, Write{file, false})
 			}
 		}
@@ -83,23 +83,23 @@ func (f Files) Written(
 
 // output is an output with the files of a directory it names.
 type output struct {
-	Output
+	workspace.Output
 	files []string
 }
 
-// owning returns f's outputs that do not yield, each with the files of source
+// owned returns f's outputs that do not yield, each with the files of source
 // it names.
-func (f Files) owning(ctx context.Context, source *core.Directory) ([]output, error) {
+func owned(ctx context.Context, f workspace.Files, source *core.Directory) ([]output, error) {
 	writes, err := resolve(ctx, f.Writes, source)
 	if err != nil {
 		return nil, err
 	}
 	var out []output
 	for _, o := range writes {
-		if len(o.Paths) == 0 || o.yields() {
+		if len(o.Paths) == 0 || yields(&o) {
 			continue
 		}
-		files, err := Matching(ctx, source, o.Paths)
+		files, err := workspace.Matching(ctx, source, o.Paths)
 		if err != nil {
 			return nil, err
 		}
@@ -108,49 +108,16 @@ func (f Files) owning(ctx context.Context, source *core.Directory) ([]output, er
 	return out, nil
 }
 
-// Matching returns the files of source that patterns match, which the engine
-// matches.
-func Matching(ctx context.Context, source *core.Directory, patterns []string) ([]string, error) {
-	entries, err := source.Filter(core.DirectoryFilterOpts{Include: patterns}).Glob(ctx, "**")
-	if err != nil {
-		return nil, fmt.Errorf("find %v: %w", patterns, err)
-	}
-	return slices.DeleteFunc(entries, func(e string) bool { return strings.HasSuffix(e, "/") }), nil
-}
-
 // claim is an output of a generator that names a file.
 type claim struct {
 	generator string
-	output    Output
+	output    workspace.Output
 }
 
 // yields reports whether o claims nothing another output may claim: a
 // normalizer's claim, a Seed or a Cleanup.
-func (o *Output) yields() bool {
-	return o.Kind == Shared && (o.Part.normalizes() || o.Part.lifecycle())
-}
-
-// owns names what a part owns of a file, for a conflict: setters of either
-// kind, which may name the same setter, are one.
-func (p Part) owns() string {
-	switch p.kind {
-	case sourceSetters, fileSetters:
-		return "setter"
-	case regions:
-		return "region"
-	case field:
-		return "field"
-	case goRequires:
-		return "requirement"
-	case goReplaces:
-		return "replace"
-	case tomlKeys:
-		return "TOML key"
-	case workspaceReplaces:
-		return "workspace replace"
-	case layout, tidy, cleanup, seed:
-	}
-	return p.String()
+func yields(o *workspace.Output) bool {
+	return o.Kind == workspace.Shared && (o.Part.Normalizes() || o.Part.Lifecycle())
 }
 
 // conflicts returns the conflicts among the claims on each file of byFile,
@@ -182,7 +149,7 @@ func conflicts(byFile map[string][]claim, read func(string) (string, error)) err
 // owning is a claim on a file with what it owns of it, for a Shared claim.
 type owning struct {
 	claim
-	values []value
+	values []workspace.Value
 }
 
 // claimed returns the claims on file, as contents holds it, that claim any of
@@ -190,16 +157,16 @@ type owning struct {
 func claimed(file, contents string, claims []claim) ([]owning, error) {
 	var out []owning
 	for _, c := range claims {
-		if c.output.Kind == Exclusive {
+		if c.output.Kind == workspace.Exclusive {
 			out = append(out, owning{claim: c})
 			continue
 		}
-		m, err := c.output.Part.mask(contents)
+		m, err := c.output.Part.Mask(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s, as %s claims it: %w", file, c.generator, err)
 		}
-		if len(m.values) > 0 {
-			out = append(out, owning{c, m.values})
+		if len(m.Values) > 0 {
+			out = append(out, owning{c, m.Values})
 		}
 	}
 	return out, nil
@@ -216,14 +183,14 @@ func wholeConflicts(file string, claims []owning) []error {
 			if a.generator == b.generator {
 				continue
 			}
-			if b.output.Kind == Exclusive && a.output.Kind != Exclusive {
+			if b.output.Kind == workspace.Exclusive && a.output.Kind != workspace.Exclusive {
 				a, b = b, a
 			}
 			var msg string
 			switch {
-			case b.output.Kind == Exclusive:
+			case b.output.Kind == workspace.Exclusive:
 				msg = fmt.Sprintf("%s and %s both write %s whole", a.generator, b.generator, file)
-			case a.output.Kind == Exclusive:
+			case a.output.Kind == workspace.Exclusive:
 				msg = fmt.Sprintf("%s writes %s whole, and %s claims %s of it",
 					a.generator, file, b.generator, b.output.Part)
 			}
@@ -244,7 +211,7 @@ func partConflicts(file string, claims []owning) []error {
 	for i := range claims {
 		c := &claims[i]
 		for _, v := range c.values {
-			id := c.output.Part.owns() + " " + v.name
+			id := c.output.Part.Owns() + " " + v.Name
 			owner, ok := owners[id]
 			switch {
 			case !ok:

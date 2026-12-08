@@ -44,7 +44,7 @@ another repository's configuration runs without them:
 | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                     |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`            |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L72)               | fails when golangci-lint reports anything in the Go module |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L73)               | fails when golangci-lint reports anything in the Go module |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L31) | regenerates commands.gen.go from the pinned golangci-lint  |
 
 | Pin                                                | Pinned by               | Verified by                                    | Value       |

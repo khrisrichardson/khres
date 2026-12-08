@@ -12,6 +12,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/grype-validate/internal/dagger"
@@ -28,7 +29,7 @@ type GrypeValidate struct{}
 
 // imagesFiles is what Images reads: the pin transformers' sources, which their
 // SBOMs are built from, and grype's database, which changes with no change here.
-var imagesFiles = workspace.Files{Reads: workspace.PinTransformers, Network: true}
+var imagesFiles = workspace.Files{Reads: discover.PinTransformers, Network: true}
 
 // Images fails when a published KRM function image has a vulnerability with a fix.
 //
@@ -38,7 +39,7 @@ var imagesFiles = workspace.Files{Reads: workspace.PinTransformers, Network: tru
 // database is cached between runs and refreshed when it is out of date.
 // +check
 func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := imagesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, imagesFiles)
 	if err != nil {
 		return err
 	}

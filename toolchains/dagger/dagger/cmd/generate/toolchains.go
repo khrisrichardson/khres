@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
@@ -145,7 +146,7 @@ const projectReadme = "../../README.md"
 func (*DaggerGenerate) Toolchains(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
-	src, err := toolchainsFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, toolchainsFiles)
 	if err != nil {
 		return nil, err
 	}

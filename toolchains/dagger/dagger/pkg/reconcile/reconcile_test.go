@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -99,19 +100,19 @@ func (f *fake) matching(_ context.Context, patterns []string) ([]string, error) 
 
 func (f *fake) written(
 	_ context.Context, files workspace.Files, among func(string) bool,
-) ([]workspace.Write, error) {
-	var out []workspace.Write
+) ([]ownership.Write, error) {
+	var out []ownership.Write
 	for _, o := range files.Writes {
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
-				out = append(out, workspace.Write{File: file, Whole: o.Kind == workspace.Exclusive})
+				out = append(out, ownership.Write{File: file, Whole: o.Kind == workspace.Exclusive})
 			}
 		}
 	}
 	return out, nil
 }
 
-func (f *fake) run(_ context.Context, name string, _ workspace.Generators) (delta, error) {
+func (f *fake) run(_ context.Context, name string, _ ownership.Generators) (delta, error) {
 	f.mu.Lock()
 	f.ran = append(f.ran, name)
 	f.mu.Unlock()

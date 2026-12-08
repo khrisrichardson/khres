@@ -19,6 +19,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -277,7 +278,7 @@ var tidyFiles = workspace.Files{
 // Its stale check fails when a go.mod or go.sum is not what tidying writes.
 // +generate
 func (*Transform) Tidy(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
-	src, err := tidyFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, tidyFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -312,7 +313,7 @@ var fixFiles = workspace.Files{
 // Its stale check fails when go fix would still rewrite a Go file.
 // +generate
 func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
-	src, err := fixFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, fixFiles)
 	if err != nil {
 		return nil, err
 	}

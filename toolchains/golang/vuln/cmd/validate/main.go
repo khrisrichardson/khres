@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -27,7 +28,7 @@ var vulnerabilitiesFiles = workspace.Files{Reads: workspace.GoPackages, Network:
 // +check
 // +cache="24h"
 func (*VulnValidate) Vulnerabilities(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := vulnerabilitiesFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, vulnerabilitiesFiles)
 	if err != nil {
 		return err
 	}

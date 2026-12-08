@@ -106,35 +106,10 @@ func TestWithReplaces(t *testing.T) {
 	for _, after := range []string{got, WithReplaces(before, nil), before} {
 		m0, _ := maskWorkspaceReplaces(before)
 		m1, _ := maskWorkspaceReplaces(after)
-		if m0.text != m1.text {
-			t.Errorf("WithReplaces changed what Replaces does not own:\n%s", m1.text)
+		if m0.Text != m1.Text {
+			t.Errorf("WithReplaces changed what Replaces does not own:\n%s", m1.Text)
 		}
 	}
-}
-
-// The owner of the workspace replaces may change them, but not a held version,
-// and the owners of the requirements and held versions may not change them.
-func TestReplacesPart(t *testing.T) {
-	b, err := os.ReadFile("testdata/port.go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-	before := string(b)
-	replaces := []Output{{Kind: Shared, Paths: []string{GoMods}, Part: Replaces()}}
-	port := []Output{
-		{Kind: Shared, Paths: []string{GoMods}, Part: GoReplaces()},
-		{Kind: Shared, Paths: []string{GoMods}, Part: Tidy()},
-	}
-	others := func(name string, o []Output) map[string][]Output { return map[string][]Output{name: o} }
-	dropped := strings.Replace(before,
-		"\t"+ws+"toolchains/git/git => ../../../../git/git\n", "", 1)
-	held := strings.Replace(before,
-		"github.com/google/uuid v1.6.0", "github.com/google/uuid v1.6.1", 1)
-	checkChanges(t, "go.mod", before, []change{
-		{"replaces drops a workspace replace", dropped, replaces, others("port", port), true},
-		{"replaces moves a held version", held, replaces, others("port", port), false},
-		{"port drops a workspace replace", dropped, port, others("replaces", replaces), false},
-	})
 }
 
 // A module's replace of itself by its own directory, which Go ignores, is a

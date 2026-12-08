@@ -12,6 +12,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
 
@@ -23,7 +24,7 @@ import (
 type KustomizeValidate struct{}
 
 // reproducibleFiles is what Reproducible reads: the pin transformers' sources.
-var reproducibleFiles = workspace.Files{Reads: workspace.PinTransformers}
+var reproducibleFiles = workspace.Files{Reads: discover.PinTransformers}
 
 // Reproducible fails when a KRM function image does not build reproducibly.
 //
@@ -34,7 +35,7 @@ var reproducibleFiles = workspace.Files{Reads: workspace.PinTransformers}
 // is the one that was signed.
 // +check
 func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := reproducibleFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, reproducibleFiles)
 	if err != nil {
 		return err
 	}
@@ -63,7 +64,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 // from, and the pin transformers' sources, from which a kustomization's
 // functions run.
 var buildFiles = workspace.Files{
-	Reads: slices.Concat(workspace.PinTransformers, []string{workspace.KustomizeReferences}),
+	Reads: slices.Concat(discover.PinTransformers, []string{workspace.KustomizeReferences}),
 }
 
 // Build fails when a kustomization does not build, or nothing builds it.
@@ -78,7 +79,7 @@ var buildFiles = workspace.Files{
 // +check
 func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error {
 	k := kustomize.New()
-	src, err := buildFiles.Resolved(ctx, ws)
+	src, err := discover.Resolved(ctx, ws, buildFiles)
 	if err != nil {
 		return err
 	}
