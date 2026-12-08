@@ -60,9 +60,13 @@ func (m *GolangCommand) Container() *dagger.Container {
 			WithEnvVariable("CGO_ENABLED", "0").
 			WithEnvVariable("GOFLAGS", "-ldflags=-s -w")
 	case verbTest:
+		// The timeout catches a hang. It is well over what the slowest Go
+		// module's tests take, so a busy engine does not trip it, and under a
+		// check job's limit, so a hang ends in the test's goroutine dump
+		// rather than a killed job.
 		ctr = ctr.
 			WithEnvVariable("CGO_ENABLED", "1").
-			WithEnvVariable("GOFLAGS", "-race -covermode=atomic -v")
+			WithEnvVariable("GOFLAGS", "-race -covermode=atomic -timeout=20m -v")
 	case verbVet, verbFmt:
 		ctr = ctr.WithEnvVariable("GOFLAGS", "-v")
 	case verbList:
