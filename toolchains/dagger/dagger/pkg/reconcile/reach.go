@@ -15,6 +15,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
@@ -28,6 +29,11 @@ type Reached struct {
 	// Modules are the directories of the modules whose code the change
 	// reaches, sorted: the modules whose SDK code is generated again.
 	Modules []string
+	// Bindings are the directories of the modules, of those Modules leaves
+	// out, that use one of Modules as a client, sorted: their client bindings
+	// are generated again, since a client's bindings record where in its code
+	// each function is.
+	Bindings []string
 	// Of is how many modules the workspace has.
 	Of int
 	// Through is the directory, of those the change touches, that reaches the
@@ -37,9 +43,10 @@ type Reached struct {
 }
 
 // Reach returns what change reaches of a reconcile of ws: the generators it
-// wakes, as a reconcile wakes them, and the modules whose code it reaches, as
-// a generator's code is found. A change to the SDK code the Go SDK's generator
-// writes reaches no module, since what it was generated from reaches them.
+// wakes, as a reconcile wakes them, the modules whose code it reaches, as a
+// generator's code is found, and the modules that use those as clients. A
+// change to the SDK code the Go SDK's generator writes reaches no module,
+// since what it was generated from reaches them.
 func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
 	l := &live{ws: ws}
 	gens, err := l.generators(ctx)
@@ -74,7 +81,33 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 	}
 	slices.Sort(r.Modules)
 	r.Through, r.Most = through(byModule)
+	config, err := source.File(workspace.Config).Contents(ctx)
+	if err != nil {
+		return Reached{}, fmt.Errorf("read %s: %w", workspace.Config, err)
+	}
+	clients, err := daggertoml.Clients(config)
+	if err != nil {
+		return Reached{}, err
+	}
+	r.Bindings = users(r.Modules, clients)
 	return r, nil
+}
+
+// users returns, sorted, the directories of clients, by the module that uses
+// them, whose modules use one of changed as a client and are not themselves
+// among changed.
+func users(changed []string, clients map[string][]string) []string {
+	var out []string
+	for dir, used := range clients {
+		if slices.Contains(changed, dir) {
+			continue
+		}
+		if slices.ContainsFunc(used, func(c string) bool { return slices.Contains(changed, c) }) {
+			out = append(out, dir)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // generatedCode returns the patterns of the SDK code the Go SDK's generator
@@ -150,11 +183,18 @@ func (r Reached) String() string {
 	if r.Most > 0 {
 		fmt.Fprintf(&b, ", most through `%s` (%d)", r.Through, r.Most)
 	}
+	if users := len(r.Bindings); users > 0 {
+		fmt.Fprintf(&b, ", and the client bindings of %d more %s", users, plural(users, "module"))
+	}
 	b.WriteString(".\n")
 	for _, list := range []struct {
 		what  string
 		names []string
-	}{{"Generators woken", r.Generators}, {"Modules whose SDK code is generated", r.Modules}} {
+	}{
+		{"Generators woken", r.Generators},
+		{"Modules whose SDK code is generated", r.Modules},
+		{"Modules whose client bindings are generated", r.Bindings},
+	} {
 		if len(list.names) == 0 {
 			continue
 		}

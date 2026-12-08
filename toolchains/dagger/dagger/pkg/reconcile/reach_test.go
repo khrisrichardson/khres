@@ -57,6 +57,40 @@ func TestReachedString(t *testing.T) {
 	}
 }
 
+// A module that uses a changed module as a client has its bindings generated
+// again; a changed module is counted once, among the changed.
+func TestUsers(t *testing.T) {
+	const lib, base = "lib", "base"
+	clients := map[string][]string{
+		"a":  {lib},
+		"b":  {lib, "other"},
+		"c":  {"other"},
+		lib:  {base},
+		base: nil,
+	}
+	got := users([]string{lib, base}, clients)
+	want := []string{"a", "b"}
+	if !slices.Equal(got, want) {
+		t.Errorf("users = %q, want %q", got, want)
+	}
+	if got := users(nil, clients); len(got) != 0 {
+		t.Errorf("users of nothing = %q, want none", got)
+	}
+}
+
+func TestReachedStringBindings(t *testing.T) {
+	r := Reached{Modules: []string{"lib"}, Bindings: []string{"a"}, Of: 3}
+	want := "**Reconcile:** wakes 0 generators and generates the SDK code of 1 of 3 " +
+		"modules, and the client bindings of 1 more module.\n" +
+		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
+		"- `lib`\n\n</details>\n" +
+		"\n<details><summary>Modules whose client bindings are generated</summary>\n\n" +
+		"- `a`\n\n</details>\n"
+	if got := r.String(); got != want {
+		t.Errorf("String =\n%s\nwant\n%s", got, want)
+	}
+}
+
 // The code the Go SDK's generator writes whole is what a change to SDK code
 // is told apart by, so it holds the generated Go files.
 func TestGeneratedCode(t *testing.T) {
