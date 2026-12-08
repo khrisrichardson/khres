@@ -280,7 +280,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg reverse", err))
 				}
 			}
-			return nil, (*Transform).Reconciled(&parent, ctx, ws, base, all, reverse)
+			return (*Transform).Reconciled(&parent, ctx, ws, base, all, reverse)
 		case "Replaces":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)

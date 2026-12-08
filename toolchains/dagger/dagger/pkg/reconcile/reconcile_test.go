@@ -595,3 +595,17 @@ func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 		}
 	}
 }
+
+// Generators that run at once log to one writer, which need not be safe for
+// concurrent writes, and each line arrives whole.
+func TestLogfConcurrent(t *testing.T) {
+	var b strings.Builder
+	var wg sync.WaitGroup
+	for i := range 50 {
+		wg.Go(func() { logf(&b, "generator %d ran\n", i) })
+	}
+	wg.Wait()
+	if n := strings.Count(b.String(), " ran\n"); n != 50 {
+		t.Errorf("got %d whole lines, want 50:\n%s", n, b.String())
+	}
+}
