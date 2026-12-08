@@ -11,6 +11,7 @@ require (
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/npm/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
@@ -70,7 +71,6 @@ require (
 	github.com/in-toto/in-toto-golang v0.11.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect

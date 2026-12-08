@@ -7,8 +7,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"io"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -20,6 +18,9 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+
+	// Dagger's generated code in this package imports its own core.
+	khcore "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
 
 	"dagger/dagger-generate/internal/dagger"
 )
@@ -41,6 +42,9 @@ const (
 	// cliReleases is where Dagger publishes its CLI archives, and the
 	// checksums of each release's, which its install script verifies.
 	cliReleases = "https://dl.dagger.io/dagger/releases/"
+	// maxChecksums bounds a release's checksums.txt, a line per archive: one
+	// longer fails rather than being read in part.
+	maxChecksums = 1 << 20
 )
 
 // cliPlatforms are the platforms whose CLI archive a setter can pin.
@@ -131,12 +135,12 @@ func releaseValues(ctx context.Context, version string) (map[string]string, erro
 	}
 	values := map[string]string{versionSetter: version, digestSetter: desc.Digest.String()}
 	url := cliReleases + strings.TrimPrefix(version, "v") + "/checksums.txt"
-	checksums, err := fetch(ctx, url)
+	checksums, _, err := khcore.Get(ctx, nil, url, nil, maxChecksums)
 	if err != nil {
 		return nil, err
 	}
 	for _, platform := range cliPlatforms {
-		sum, err := cliChecksum(checksums, version, platform)
+		sum, err := cliChecksum(string(checksums), version, platform)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", url, err)
 		}
@@ -158,27 +162,6 @@ func cliChecksum(checksums, version, platform string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("lists no %s", archive)
-}
-
-// fetch returns the body of url.
-func fetch(ctx context.Context, url string) (string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
-	if err != nil {
-		return "", err
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("fetch %s: %w", url, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("fetch %s: %s", url, resp.Status)
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("read %s: %w", url, err)
-	}
-	return string(body), nil
 }
 
 // pinnedFiles returns the workspace's YAML files with a value whose setter

@@ -6,15 +6,16 @@ package main
 import (
 	"context"
 	"encoding/hex"
+	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 
 	"github.com/sigstore/sigstore-go/pkg/bundle"
 	"github.com/sigstore/sigstore-go/pkg/verify"
 
 	release "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
+	// Dagger's generated code in this package imports its own core.
+	khcore "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/policy"
 	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/sigstore"
 )
@@ -110,25 +111,13 @@ func fetchBundle(ctx context.Context, url string) (*bundle.Bundle, error) {
 		strings.Join(sigstore.BundleSuffixes, ", "))
 }
 
-// get returns the body at url, with found false when there is none.
+// get returns the body at url, with found false when there is none. A body
+// longer than maxBundleSize fails rather than being cut short.
 func get(ctx context.Context, url string) (body []byte, found bool, err error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
-	if err != nil {
-		return nil, false, err
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil, false, fmt.Errorf("get %s: %w", url, err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	switch resp.StatusCode {
-	case http.StatusOK:
-	case http.StatusNotFound:
+	body, _, err = khcore.Get(ctx, nil, url, nil, maxBundleSize)
+	if errors.Is(err, khcore.ErrNotFound) {
 		return nil, false, nil
-	default:
-		return nil, false, fmt.Errorf("get %s: %s", url, resp.Status)
 	}
-	body, err = io.ReadAll(io.LimitReader(resp.Body, maxBundleSize))
 	return body, err == nil, err
 }
 
