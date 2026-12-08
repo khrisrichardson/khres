@@ -6,13 +6,16 @@ package declared
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -38,19 +41,53 @@ func Code(
 	if err != nil {
 		return nil, err
 	}
-	includes := map[string][]string{}
-	out := map[string][]string{}
+	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(inSource)), embedded)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string][]string, len(inSource))
 	for name, dir := range inSource {
-		if _, ok := includes[dir]; !ok {
-			contents, err := source.File(path.Join(dir, manifest)).Contents(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("read %s of %s: %w", manifest, name, err)
-			}
-			if includes[dir], err = included(dir, contents); err != nil {
-				return nil, err
-			}
+		out[name] = byDir[dir]
+	}
+	return out, nil
+}
+
+// ModuleCode returns the patterns of the files each module of the workspace is
+// built from, by its directory, as Code does for a generator's module: what
+// its SDK code is generated from.
+func ModuleCode(
+	ctx context.Context, source *core.Directory, embedded []string,
+) (map[string][]string, error) {
+	config, err := source.File(workspace.Config).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
+	}
+	dirs, err := daggertoml.Modules(config)
+	if err != nil {
+		return nil, err
+	}
+	return codeOf(ctx, source, slices.Collect(maps.Values(dirs)), embedded)
+}
+
+// codeOf returns the patterns of the code of the module in each of dirs, by
+// its directory.
+func codeOf(
+	ctx context.Context, source *core.Directory, dirs, embedded []string,
+) (map[string][]string, error) {
+	out := map[string][]string{}
+	for _, dir := range dirs {
+		if _, ok := out[dir]; ok {
+			continue
 		}
-		out[name] = modulePatterns(dir, includes[dir], embedded)
+		contents, err := source.File(path.Join(dir, manifest)).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s of %s: %w", manifest, dir, err)
+		}
+		includes, err := included(dir, contents)
+		if err != nil {
+			return nil, err
+		}
+		out[dir] = modulePatterns(dir, includes, embedded)
 	}
 	return out, nil
 }
