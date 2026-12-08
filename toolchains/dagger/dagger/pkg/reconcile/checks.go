@@ -36,17 +36,20 @@ type Planned struct {
 	Members []string
 }
 
-// Checks returns the checks of ws that change reaches, sorted, as
-// a change wakes a generator: through what each declares it reads, or the
-// files it is built from. What a Discovery finds counts as read at both ends
-// of change, and a change to what it reads to find them reaches a check only
-// when it finds something different: a YAML file that is not a cluster
-// template reaches no check of the templates, though finding them reads every
-// one. Every change reaches a check that reads the Git history, since a change
-// is a commit, or one to come. A change to what every member of a collection
-// reads, or to the code of its module, reaches each member; otherwise one
-// reaches a member that is new, gone, reads other files than before, or reads
-// a file it changes. With all, change is ignored and every check is returned.
+// Checks returns the checks of ws that change reaches, sorted, as a change
+// wakes a generator: through what each declares it reads, or the files it is
+// built from. What a Discovery finds counts as read at both ends of change, and
+// a change to what it reads to find them reaches a check only when it finds
+// something different: a YAML file that is not a cluster template reaches no
+// check of the templates, though finding them reads every one. Of the files a
+// Discovery with Holds finds, a change reaches a check only when it changes
+// what the check holds of them: an edit to a YAML file that leaves its pins
+// alone reaches no check of the pins. Every change reaches a check that reads
+// the Git history, since a change is a commit, or one to come. A change to what
+// every member of a collection reads, or to the code of its module, reaches
+// each member; otherwise one reaches a member that is new, gone, reads other
+// files than before, or reads a file it changes. With all, change is ignored
+// and every check is returned.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]Planned, error) {
@@ -68,7 +71,7 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
-	before, err := discover.Discover(ctx, change.Before(), reads)
+	at, err := endsOf(ctx, change, source, reads, found)
 	if err != nil {
 		return nil, err
 	}
@@ -82,11 +85,10 @@ func Checks(
 	}
 	var out []Planned
 	m := &collections{l: l, change: change, now: source, found: map[string][2]map[string][]string{}}
-	ends := [2]map[string][]string{before, found}
 	for _, name := range names {
 		f := checks[name]
 		var reached bool
-		if reached, err = l.reachesCheck(ctx, change, &f, code[name], ends, empty); err != nil {
+		if reached, err = l.reachesCheck(ctx, change, &f, code[name], at, empty); err != nil {
 			return nil, err
 		}
 		switch {
@@ -106,14 +108,48 @@ func Checks(
 	return out, nil
 }
 
+// twoEnds holds, at each end of a change, before and after it, what the
+// discoveries find, and what a reader holds of the files those with Holds find.
+type twoEnds struct {
+	found [2]map[string][]string
+	held  [2]map[string]map[string]string
+}
+
+// endsOf returns what the discoveries among reads find at each end of change,
+// given found, what they find in now, the tree after it, and what a reader
+// holds of the files those with Holds find.
+func endsOf(
+	ctx context.Context, change *core.Changeset, now *core.Directory, reads []string,
+	found map[string][]string,
+) (twoEnds, error) {
+	before, err := discover.Discover(ctx, change.Before(), reads)
+	if err != nil {
+		return twoEnds{}, err
+	}
+	heldBefore, err := discover.Held(ctx, change.Before(), reads)
+	if err != nil {
+		return twoEnds{}, err
+	}
+	heldNow, err := discover.Held(ctx, now, reads)
+	if err != nil {
+		return twoEnds{}, err
+	}
+	return twoEnds{
+		found: [2]map[string][]string{before, found},
+		held:  [2]map[string]map[string]string{heldBefore, heldNow},
+	}, nil
+}
+
 // reachesCheck reports whether change, empty or not, reaches the check that
 // declares f and is built from code, with what the discoveries find at each
-// end of change in found: as Checks says, short of its members.
+// end of change in at: as Checks says, short of its members.
 func (l *live) reachesCheck(
 	ctx context.Context, change *core.Changeset, f *workspace.Files, code []string,
-	found [2]map[string][]string, empty bool,
+	at twoEnds, empty bool,
 ) (bool, error) {
-	if f.History && !empty || discover.Refound(*f, found[0], found[1]) {
+	found := at.found
+	if f.History && !empty || discover.Refound(*f, found[0], found[1]) ||
+		discover.Reheld(*f, at.held[0], at.held[1]) {
 		return true, nil
 	}
 	reads := discover.WithFound(*f, found[0], found[1]).Read()

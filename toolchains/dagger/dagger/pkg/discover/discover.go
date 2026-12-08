@@ -15,6 +15,7 @@ package discover
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"sync"
@@ -40,6 +41,13 @@ type Discovery struct {
 	// Find returns the patterns of the files found in dir, which holds at
 	// least the files From names.
 	Find func(ctx context.Context, dir *core.Directory) ([]string, error)
+	// Holds, when it is set, returns what a reader holds of each file found,
+	// by its path, given files, the paths Find returned, and dir, as Find had
+	// it: a part of the file that is all a reader reads of it. A change to a
+	// file found then reaches a reader only when it changes that part, and
+	// Resolved hands a reader that part alone. When it is nil, a reader holds
+	// each file found whole.
+	Holds func(ctx context.Context, dir *core.Directory, files []string) (map[string]string, error)
 }
 
 // shellExtensions are the patterns of the files shfmt -f takes for shell
@@ -70,7 +78,7 @@ var Discoveries = []Discovery{
 		From:     []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"},
 		Find:     talosFleetFiles,
 	},
-	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles},
+	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 }
 
@@ -99,7 +107,7 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	matches, err := workspace.Search(ctx, dir, `kpt-set:`, workspace.YAMLFiles...)
+	matches, err := workspace.Search(ctx, dir, pinLine, workspace.YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
@@ -273,6 +281,9 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files {
 	reads := make([]string, 0, len(f.Reads))
 	for _, r := range f.Reads {
+		if holding(r) {
+			continue
+		}
 		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
 			reads = append(reads, r)
 			continue
@@ -299,21 +310,43 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 }
 
 // Resolved returns the files of ws that f reads or writes, as Source does,
-// with what each Discovery it reads finds in place of its stand-in.
+// with what each Discovery it reads finds in place of its stand-in. Of each
+// file a Discovery with Holds finds, it holds only that part, unless f reads
+// the file whole through another pattern.
 func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
 	found := map[string][]string{}
+	held := map[string]string{}
 	for _, d := range Discoveries {
 		if !slices.Contains(f.Reads, d.StandsIn) {
 			continue
 		}
-		patterns, err := d.Find(ctx, workspace.Files{Reads: d.From}.Source(ws))
+		dir := workspace.Files{Reads: d.From}.Source(ws)
+		patterns, err := d.Find(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
-		found[d.StandsIn] = patterns
+		if d.Holds == nil {
+			found[d.StandsIn] = patterns
+			continue
+		}
+		parts, err := d.Holds(ctx, dir, patterns)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(held, parts)
 	}
-	if len(found) == 0 {
-		return f.Source(ws), nil
+	whole := f
+	whole.Reads = slices.DeleteFunc(slices.Clone(f.Reads), holding)
+	if len(held) == 0 {
+		return WithDiscovered(whole, found).Source(ws), nil
 	}
-	return WithDiscovered(f, found).Source(ws), nil
+	files := slices.Sorted(maps.Keys(held))
+	src := workspace.Files{Reads: files}.Source(ws)
+	for _, file := range files {
+		src = src.WithNewFile(file, held[file])
+	}
+	if len(whole.Read()) == 0 && len(found) == 0 {
+		return src, nil
+	}
+	return src.WithDirectory(".", WithDiscovered(whole, found).Source(ws)), nil
 }
