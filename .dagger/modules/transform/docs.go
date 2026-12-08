@@ -21,19 +21,20 @@ import (
 	vulnvalidate "dagger/transform/internal/dagger/clients/vuln-validate"
 )
 
-// readmes are the files whose reference tables Docs writes: every README.
-const readmes = "**/README.md"
+// tabled are the files whose reference tables Docs writes: every README, and
+// the documents of docs, such as gaps.md.
+var tabled = []string{"**/README.md", "docs/*.md"}
 
 // docsFiles is what Docs reads, which is whatever its tables describe, the
 // modules' functions among them, and what it writes: the tables of every
-// README, and the layout of each README that holds one, which Prettier lays
+// file of tabled, and the layout of each that holds one, which Prettier lays
 // out as transform/format does.
 var docsFiles = workspace.Files{
 	Reads:   workspace.AllFiles,
 	Modules: true,
 	Writes: []workspace.Output{
-		{Kind: workspace.Shared, Paths: []string{readmes}, Part: workspace.Regions()},
-		{Kind: workspace.Shared, Paths: []string{readmes}, Part: workspace.Layout()},
+		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Regions()},
+		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Layout()},
 	},
 }
 
@@ -95,18 +96,23 @@ func withModulesSection(contents string) string {
 //
 // Each row is the first line of a function's doc comment, the summary Dagger
 // shows in dagger check -l and dagger generate -l, so the tables cannot drift
-// from the code. A README holds a table by its name, between <!-- BEGIN name -->
-// and <!-- END name --> markers, so a table goes where its reader is, with its
-// links relative to that README, and Prettier lays out the result. Each row
+// from the code. A README, or a document of docs, holds a table by its name,
+// between <!-- BEGIN name --> and <!-- END name --> markers, so a table goes
+// where its reader is, with its links relative to that file, and Prettier lays
+// out the result. Each row
 // links to the module or the function it names, found with go/ast, and the
 // longest tables are folded in a <details> element that counts their rows. Its stale
 // check fails when a committed table no longer matches.
 // +generate
 func (*Transform) Docs(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	source := docsFiles.Source(ws)
-	files, err := workspace.Authored(ctx, source, readmes)
-	if err != nil {
-		return nil, err
+	var files []string
+	for _, pattern := range tabled {
+		found, err := workspace.Authored(ctx, source, pattern)
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, found...)
 	}
 	t := &tables{artifacts: docsFiles.Artifacts(ws), source: source}
 	written := source
@@ -327,6 +333,7 @@ func (t *tables) specs() map[string]tableSpec {
 		"generators":     {t.generatorsTable, t.byDirective(generateDirective)},
 		"fuzz":           {build: t.fuzzTable},
 		"library":        {t.libraryTable, byRows},
+		sourcesName:      {build: t.sourcesTable},
 		"vulnerabilities": {build: anywhere(func(ctx context.Context) (string, error) {
 			return vulnvalidate.New().Accepted(ctx, t.source)
 		})},
