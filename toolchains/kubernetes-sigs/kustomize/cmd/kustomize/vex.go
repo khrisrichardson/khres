@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"path"
 
@@ -11,6 +12,7 @@ import (
 	packageurl "github.com/package-url/packageurl-go"
 
 	"dagger/kustomize/internal/dagger"
+	"dagger/kustomize/internal/dagger/clients/cosign"
 	"dagger/kustomize/internal/dagger/clients/govulncheck"
 )
 
@@ -51,4 +53,39 @@ func ociPURL(ref string) (string, error) {
 	purl := packageurl.NewPackageURL(packageurl.TypeOCI, "", path.Base(repo.RepositoryStr()),
 		digest.DigestStr(), qualifiers, "")
 	return purl.ToString(), nil
+}
+
+// reattestVEX attests vex, ref's OpenVEX as it is now, to ref, an image signed
+// before, unless ref's newest attested VEX already states what vex does. An
+// image whose code is unchanged keeps its signature and its other
+// attestations, but what its VEX states can change: a vulnerability becomes
+// known, or a fix ships. Only then does it carry a new VEX.
+func reattestVEX(
+	ctx context.Context, ref string, vex *dagger.File,
+	signingKey, signingPassword, identityToken *dagger.Secret,
+	registryUsername string, registryPassword *dagger.Secret,
+) error {
+	attested, err := cosign.New().Attestations(ctx, ref, "openvex", cosign.CosignAttestationsOpts{
+		SigningKey:       signingKey,
+		SigningPassword:  signingPassword,
+		IdentityToken:    identityToken,
+		RegistryUsername: registryUsername,
+		RegistryPassword: registryPassword,
+	})
+	if err != nil {
+		return err
+	}
+	restated, err := govulncheck.New().Restates(ctx, attested, vex)
+	if err != nil || restated {
+		return err
+	}
+	return cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
+		Openvex:          vex,
+		SigningKey:       signingKey,
+		SigningPassword:  signingPassword,
+		IdentityToken:    identityToken,
+		RegistryUsername: registryUsername,
+		RegistryPassword: registryPassword,
+		AttestOnly:       true,
+	})
 }

@@ -17,11 +17,12 @@ type Govulncheck struct { // govulncheck (../../main.go:42:6)
 	// field again.
 	refetchID bool
 
-	check  *Void
-	id     *ID
-	json   *string
-	pinned *string
-	run    *string
+	check    *Void
+	id       *ID
+	json     *string
+	pinned   *string
+	restates *bool
+	run      *string
 }
 type WithGovulncheckFunc func(r *Govulncheck) *Govulncheck
 
@@ -153,7 +154,7 @@ func (r *Govulncheck) JSON(ctx context.Context) (string, error) { // govulncheck
 // SBOM's versions cannot tell. govulncheck reads the binary itself and names
 // its product as unknown, so each statement names product instead, and the
 // document names author as the one who makes the statements.
-func (r *Govulncheck) Openvex(binary *File, product string, author string) *File { // govulncheck (../../vex.go:30:1)
+func (r *Govulncheck) Openvex(binary *File, product string, author string) *File { // govulncheck (../../vex.go:32:1)
 	assertNotNil("binary", binary)
 	q := r.query.Select("openvex")
 	q = q.Arg("binary", binary)
@@ -172,6 +173,26 @@ func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulnche
 	q := r.query.Select("pinned")
 
 	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Restates reports whether the newest of attested, OpenVEX documents as an
+// image's attestations hold them, states what fresh does: the same statements,
+// whenever and in whichever document each was made. So a publisher attests an
+// image's VEX again only when what it states changes, as when a newly known
+// vulnerability reaches the binary, and not because the time did.
+func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *File) (bool, error) { // govulncheck (../../vex.go:67:1)
+	assertNotNil("fresh", fresh)
+	if r.restates != nil {
+		return *r.restates, nil
+	}
+	q := r.query.Select("restates")
+	q = q.Arg("attested", attested)
+	q = q.Arg("fresh", fresh)
+
+	var response bool
 
 	q = q.Bind(&response)
 	return response, q.Execute(ctx)

@@ -255,6 +255,62 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Cosign).AttestBlob(&parent), nil
+		case "Attestations":
+			var parent Cosign
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ref string
+			if inputArgs["ref"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ref"]), &ref)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ref", err))
+				}
+			}
+			var kind string
+			if inputArgs["kind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kind"]), &kind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kind", err))
+				}
+			}
+			var signingKey *core.Secret
+			if inputArgs["signingKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingKey"]), &signingKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingKey", err))
+				}
+			}
+			var signingPassword *core.Secret
+			if inputArgs["signingPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingPassword"]), &signingPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingPassword", err))
+				}
+			}
+			var identityToken *core.Secret
+			if inputArgs["identityToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var registryPassword *core.Secret
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			return (*Cosign).Attestations(&parent, ctx, ref, kind, signingKey, signingPassword, identityToken, registryUsername, registryPassword)
 		case "Binary":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -443,7 +499,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
 				}
 			}
-			return nil, (*Cosign).SignImage(&parent, ctx, ref, spdx, cyclonedx, openvex, signingKey, signingPassword, identityToken, registryUsername, registryPassword)
+			var attestOnly bool
+			if inputArgs["attestOnly"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["attestOnly"]), &attestOnly)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg attestOnly", err))
+				}
+			}
+			return nil, (*Cosign).SignImage(&parent, ctx, ref, spdx, cyclonedx, openvex, signingKey, signingPassword, identityToken, registryUsername, registryPassword, attestOnly)
 		case "Signed":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)

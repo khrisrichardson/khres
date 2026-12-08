@@ -362,7 +362,8 @@ func checkPublish(
 // known vulnerabilities of the modules the SBOM lists the function's code
 // cannot reach. An image that already carries the signature and all three,
 // made with the same key or by the same keyless identity, as an unchanged
-// function's image or a rerun's does, is not signed again. A key's signature
+// function's image or a rerun's does, is not signed again, and its VEX is
+// attested again only when what it states changes. A key's signature
 // is recorded in no transparency log, so verify it with the public key and
 // --insecure-ignore-tlog, through the cosign module, from the directory
 // holding cosign.pub:
@@ -457,7 +458,8 @@ func (f *KrmFunction) Publish(
 		return "", err
 	}
 	if signed {
-		return ref, nil
+		return ref, reattestVEX(ctx, ref, vex, signingKey, signingPassword, identityToken,
+			registryUsername, registryPassword)
 	}
 	err = cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
 		Spdx:             sbom,

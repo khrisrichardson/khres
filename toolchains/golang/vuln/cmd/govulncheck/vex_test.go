@@ -4,6 +4,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -63,5 +64,48 @@ func TestWithProductNoStatements(t *testing.T) {
 	}
 	if !strings.Contains(string(out), `"statements": []`) {
 		t.Errorf("withProduct =\n%s\nwant an empty statements array", out)
+	}
+}
+
+func TestStatedIgnoresWhen(t *testing.T) {
+	doc := func(id, when, status string) *vex.VEX {
+		v, err := vex.Parse([]byte(`{"@context":"https://openvex.dev/ns/v0.2.0","@id":"` + id +
+			`","author":"a","timestamp":"` + when + `","version":1,"statements":[` +
+			`{"vulnerability":{"name":"GO-2026-0001"},"timestamp":"` + when + `",` +
+			`"products":[{"@id":"p"}],"status":"` + status + `"` +
+			func() string {
+				if status == "not_affected" {
+					return `,"justification":"vulnerable_code_not_in_execute_path"`
+				}
+				return ""
+			}() + `}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	older := doc("govulncheck/vex:1", "2026-12-01T00:00:00Z", "not_affected")
+	newer := doc("govulncheck/vex:2", "2026-12-07T00:00:00Z", "not_affected")
+	affected := doc("govulncheck/vex:3", "2026-12-07T00:00:00Z", "affected")
+	a, err := stated(older)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := stated(newer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(a, b) {
+		t.Errorf("statements differing only in when and @id differ: %v, %v", a, b)
+	}
+	c, err := stated(affected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.Equal(b, c) {
+		t.Error("statements of another status are the same")
+	}
+	if !issuedAfter(newer, older) || issuedAfter(older, newer) {
+		t.Error("issuedAfter does not order by timestamp")
 	}
 }
