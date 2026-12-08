@@ -62,3 +62,13 @@ check covers, each with the reason and what stands in for it.
   passed reaches, and the nightly run every one. A job's time is bounded only by
   its timeout
   ([decision 3](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
+  GitHub scopes a cache to the branch that saved it, so a pull request saves
+  only for its own later runs, even with its workflow edited, and at worst
+  evicts main's, which leaves the next jobs cold. What can write main's cache is
+  code run by a job on main: reviewed code, the tools it pins, and the weekly
+  upgrade, since the token that saves a cache reaches every step of a job,
+  whatever its permissions, and GitHub records no signer for a cache. Such an
+  entry could change what a check compiles, so that a check passes that should
+  fail, but not what is shipped: a publish shares no cache
+  ([decision 10](../docs/decisions/0010-reproducible-and-attested-by-an-isolated-workflow.md)),
+  and Go checks each module it extracts against `go.sum`.
