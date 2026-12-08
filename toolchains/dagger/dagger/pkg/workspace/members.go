@@ -33,18 +33,28 @@ type MemberDiscovery struct {
 	Find func(ctx context.Context, dir *core.Directory) (map[string][]string, error)
 }
 
-// GoModuleMembers are the workspace's Go modules, each keyed by its directory.
+// GoModulePackages are the workspace's Go modules, each keyed by its directory.
 // A member reads the Go packages of its module and of every module its go.mod
 // replaces with a directory of the workspace, to the end of that chain, since
 // loading its packages loads theirs.
-const GoModuleMembers = "go:modules"
+const GoModulePackages = "go:module-packages"
+
+// GoModuleTests are the workspace's Go modules, each keyed by its directory,
+// as their tests read them: what a member of GoModulePackages reads, and every
+// file of its own module, which a test may open as it runs.
+const GoModuleTests = "go:module-tests"
 
 // MemberDiscoveries are the collections a Files may declare a check for each
 // member of.
 var MemberDiscoveries = []MemberDiscovery{
 	{
-		Kind: GoModuleMembers, From: []string{GoMods, GoSources}, Within: GoPackages,
+		Kind: GoModulePackages, From: []string{GoMods, GoSources}, Within: GoPackages,
 		Find: goModuleMembers,
+	},
+	{
+		Kind: GoModuleTests, From: []string{GoMods, GoSources},
+		Within: slices.Concat(GoPackages, []string{GoModuleFiles}),
+		Find:   goModuleTests,
 	},
 }
 
@@ -96,6 +106,21 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
 		out[m.Path] = goPackagePatterns(reached(m.Path, replaces), embedded)
+	}
+	return out, nil
+}
+
+// goModuleTests returns the Go modules of dir as goModuleMembers does, each
+// also with every file below its own directory.
+func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
+	out, err := goModuleMembers(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	for key, patterns := range out {
+		patterns = append(patterns, below(key, "**"))
+		slices.Sort(patterns)
+		out[key] = slices.Compact(patterns)
 	}
 	return out, nil
 }

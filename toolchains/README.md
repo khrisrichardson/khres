@@ -195,8 +195,8 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L37)                         | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L62)                           | a module is not named for its directory                                         |
 | [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L32)                        | a project under toolchains has no README                                        |
+| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L71)                                     | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L29)                                     | a replace directive in any go.mod has no reason                                 |
-| [`go-validate/test`](golang/go/cmd/validate/main.go#L33)                                             | a test fails in any Go module                                                   |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L72)             | golangci-lint reports anything in the Go module                                 |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L40)                                    | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)              | the factory does not start and store a schematic                                |
