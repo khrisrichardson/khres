@@ -53,9 +53,12 @@ check covers, each with the reason and what stands in for it.
   `cosign-validate/signatures` reads each pin's signatures from its registry,
   and `dagger-generate/engine`, which every reconcile runs, resolves the engine
   image's digest from Dagger's.
-- CI keeps no cache between runs, so every job is cold: it builds what its
-  module needs from pinned inputs, one module's checks to a job. A pull request
-  runs only the checks its change reaches, and main and the nightly run run
-  every one. The checks that run a step in every Go module are the slowest, and
-  a job's time is bounded only by its timeout
+- CI keeps only an engine's cache volumes between runs: Go's build caches, the
+  modules Go downloaded, and the other volumes a module mounts, as main's
+  reconcile last left them, which every job of `check.yaml` starts from. The
+  engine's own cache starts empty, so a job still builds each tool and image
+  from pinned inputs, one module's checks to a job. A pull request runs only the
+  checks its change reaches, a push to main those its change since main last
+  passed reaches, and the nightly run every one. A job's time is bounded only by
+  its timeout
   ([decision 3](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
