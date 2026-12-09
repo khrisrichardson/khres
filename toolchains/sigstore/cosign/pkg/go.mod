@@ -3,7 +3,7 @@ module github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg
 go 1.27.4
 
 require (
-	dagger.io/dagger v1.0.0-beta.31
+	dagger.io/dagger v1.0.0-beta.32
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000

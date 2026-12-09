@@ -1,5 +1,5 @@
-dagger.io/dagger v1.0.0-beta.31 h1:MegaENn06+fmBYUqJ4b6Nj5pzeea/bYYi+e3rTmxxhw=
-dagger.io/dagger v1.0.0-beta.31/go.mod h1:CFDFRyZFzVFBf/DkTh1zljyDAF1aejyMvbL6YoPWJGg=
+dagger.io/dagger v1.0.0-beta.32 h1:50CWIL+7s4+mMOo5Ye+pzTfABZq1hkCHUW7AeR/a8mc=
+dagger.io/dagger v1.0.0-beta.32/go.mod h1:CFDFRyZFzVFBf/DkTh1zljyDAF1aejyMvbL6YoPWJGg=
 github.com/99designs/gqlgen v0.17.98 h1:t7UTlygkXMx1tJmKyR0LxttcufXnJ7fF6fAaeHSofAc=
 github.com/99designs/gqlgen v0.17.98/go.mod h1:tIoiUl+cgIT7nayvObZkKDgplxd1pHcUAmEXAyv+8f4=
 github.com/Khan/genqlient v0.8.1 h1:wtOCc8N9rNynRLXN3k3CnfzheCUNKBcvXmVv5zt6WCs=

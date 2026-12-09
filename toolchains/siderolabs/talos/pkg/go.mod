@@ -3,7 +3,7 @@ module github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg
 go 1.27.4
 
 require (
-	dagger.io/dagger v1.0.0-beta.31
+	dagger.io/dagger v1.0.0-beta.32
 	golang.org/x/mod v0.43.0
 )
 
