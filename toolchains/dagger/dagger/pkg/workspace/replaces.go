@@ -31,6 +31,24 @@ func Replaces() Part {
 const workspaceReplacesComment = "// The workspace's own modules, which are not published: " +
 	"each builds from its\n// source here.\n"
 
+// LocalReplaces returns the directories the replace directives of the go.mod
+// at file, holding contents, name, relative to the workspace's root. It parses
+// strictly, since a lax parse, as of a dependency's go.mod, leaves replace
+// directives out.
+func LocalReplaces(file, contents string) ([]string, error) {
+	f, err := modfile.Parse(file, []byte(contents), nil)
+	if err != nil {
+		return nil, fmt.Errorf("parse the replace directives of %s: %w", file, err)
+	}
+	var dirs []string
+	for _, r := range f.Replace {
+		if modfile.IsDirectoryPath(r.New.Path) {
+			dirs = append(dirs, path.Join(path.Dir(file), r.New.Path))
+		}
+	}
+	return dirs, nil
+}
+
 // GoModContents returns the contents of each go.mod of dir, by the directory of
 // its module.
 func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string, error) {

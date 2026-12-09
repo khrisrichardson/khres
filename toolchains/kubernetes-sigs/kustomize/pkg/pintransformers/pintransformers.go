@@ -2,13 +2,26 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package pintransformers is what finding the workspace's pin transformers
-// reads, as the kustomize module's Functions finds and builds them, so a check
-// or generator that runs them declares the reads it rests on rather than
+// reads, as the kustomize module's Functions finds them, so a check or
+// generator that runs them declares the reads it rests on rather than
 // repeating them.
 package pintransformers
 
-// Reads are the patterns of the files Functions reads: the Go modules of each
-// toolchain, whose Transformer API and KRM function make it a pin transformer,
-// and of the toolchains its go.mod replaces, which it is built with. What
-// their packages embed is found, not named: discover.PinTransformers adds it.
-var Reads = []string{"toolchains/**/*.go", "toolchains/**/go.mod", "toolchains/**/go.sum"}
+const (
+	// API is the package of a toolchain's Transformer API, which, with its
+	// Function, makes the toolchain a pin transformer.
+	API = "api/v1alpha1"
+	// Function is the package of a pin transformer's KRM function.
+	Function = "cmd/transform"
+)
+
+// Reads are the patterns of the files that say which toolchains are pin
+// transformers, and what each is built with: each toolchain's go.mod, whose
+// replace directives name the directories it is built with, the files of its
+// Transformer API, and its function's main package. What a pin transformer is
+// built from is found from them: discover.PinTransformers stands for it.
+var Reads = []string{
+	"toolchains/*/*/go.mod",
+	"toolchains/*/*/" + API + "/*",
+	"toolchains/*/*/" + Function + "/main.go",
+}

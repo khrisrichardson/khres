@@ -28,3 +28,18 @@ func TestInModule(t *testing.T) {
 		t.Error("InDir changed the Files it was given")
 	}
 }
+
+func TestGoPackagesBelow(t *testing.T) {
+	got := GoPackagesBelow([]string{"a", "lib"}, []string{"a/static", "a/static/**", "other/x"})
+	want := []string{
+		"a/**/*.go", "a/**/go.mod", "a/**/go.sum", "a/static", "a/static/**",
+		"lib/**/*.go", "lib/**/go.mod", "lib/**/go.sum",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("GoPackagesBelow = %v, want %v", got, want)
+	}
+	got = GoPackagesBelow([]string{"."}, nil)
+	if !slices.Equal(got, []string{GoSources, GoMods, GoSums}) {
+		t.Errorf("GoPackagesBelow(.) = %v", got)
+	}
+}

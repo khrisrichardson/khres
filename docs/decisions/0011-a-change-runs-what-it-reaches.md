@@ -85,8 +85,9 @@ read the network, in both orders.
 - **Some reads are found, not declared.** What a Go package embeds, which its
   `//go:embed` lines name, what a kustomization builds from, which it names in
   turn, every file of a Go module, every file of a Talos fleet, the Omni cluster
-  templates with the patches they name, the YAML files that hold a pin, and the
-  shell scripts a shebang marks, no pattern can list ahead of time. A
+  templates with the patches they name, the YAML files that hold a pin, the
+  shell scripts a shebang marks, and the Go modules a pin transformer is built
+  from, which its go.mod's replaces name, no pattern can list ahead of time. A
   declaration names a stand-in for them, and the run and the reconcile each find
   the files by reading those that name or mark them. Each such kind is a
   discovery the workspace library knows, so a new kind is a change to the
@@ -94,7 +95,11 @@ read the network, in both orders.
   change to what it finds at either end, or when it finds something different,
   so a YAML file that is neither a cluster template nor holds a pin reaches no
   check of either, though finding them reads every YAML file. A generator is
-  still woken by any change to what its discoveries read.
+  woken by any change to what its discoveries read to decide what they find, but
+  not by one to the files a discovery reads only within what it finds: finding a
+  pin transformer's embedded files reads every toolchain's Go sources, but only
+  a change to the go.mod, Transformer API or function that makes a toolchain
+  one, or to the modules it is built from, wakes what builds them.
 - **A declaration that misses a read passes a change it should have failed**, on
   a pull request and on main alike, since the plan never reaches the check. The
   nightly run, which runs every check, shows it within a day.

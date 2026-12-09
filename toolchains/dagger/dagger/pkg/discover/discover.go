@@ -18,6 +18,7 @@ import (
 	"maps"
 	"path"
 	"slices"
+	"strings"
 	"sync"
 
 	"dagger.io/dagger/core"
@@ -38,8 +39,14 @@ type Discovery struct {
 	StandsIn string
 	// From are the patterns of the files Find reads.
 	From []string
+	// Within are the patterns of more files Find may read, which a Files
+	// that reads StandsIn does not read for them: a change to one changes
+	// what Find finds only where the file lies among what it finds, which
+	// such a Files reads already. They keep a Files from waking for a change
+	// that cannot reach it.
+	Within []string
 	// Find returns the patterns of the files found in dir, which holds at
-	// least the files From names.
+	// least the files From and Within name.
 	Find func(ctx context.Context, dir *core.Directory) ([]string, error)
 	// Holds, when it is set, returns what a reader holds of each file found,
 	// by its path, given files, the paths Find returned, and dir, as Find had
@@ -59,9 +66,8 @@ var shellExtensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats",
 const shellShebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([ \t]|$)`
 
 // PinTransformers are the patterns of the files finding and building the
-// workspace's pin transformers reads: pintransformers.Reads, and what their
-// Go packages embed.
-var PinTransformers = slices.Concat(pintransformers.Reads, []string{workspace.GoEmbeds})
+// workspace's pin transformers reads.
+var PinTransformers = []string{workspace.PinTransformers}
 
 // Discoveries are the files a Files may read that are found, not named.
 var Discoveries = []Discovery{
@@ -80,6 +86,59 @@ var Discoveries = []Discovery{
 	},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
+	{
+		StandsIn: workspace.PinTransformers,
+		From:     pintransformers.Reads,
+		Within:   []string{workspace.ProjectDir(workspace.GoSources)},
+		Find:     pinTransformerFiles,
+	},
+}
+
+// pinTransformerFiles returns the patterns of what the pin transformers of dir
+// are built from: the Go packages of each toolchain with a Transformer API and
+// a KRM function, and of each directory its go.mod replaces, with what they
+// embed. Go reads only the replaces of the module it builds, so those of the
+// directories it replaces add nothing.
+func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
+	apis, err := dir.Glob(ctx, workspace.ProjectDir("*/*/"+pintransformers.API+"/"))
+	if err != nil {
+		return nil, fmt.Errorf("find Transformer APIs: %w", err)
+	}
+	var built []string
+	for _, api := range apis {
+		root := strings.TrimSuffix(path.Clean(api), "/"+pintransformers.API)
+		dirs, builtErr := builtWith(ctx, dir, root)
+		if builtErr != nil {
+			return nil, builtErr
+		}
+		built = append(built, dirs...)
+	}
+	embedded, err := Embedded(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+	slices.Sort(built)
+	return workspace.GoPackagesBelow(slices.Compact(built), embedded), nil
+}
+
+// builtWith returns root and the directories its go.mod replaces, when the
+// toolchain at root has a KRM function and so is a pin transformer, and
+// nothing when it has none.
+func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string, error) {
+	ok, err := dir.Exists(ctx, path.Join(root, pintransformers.Function, "main.go"))
+	if err != nil || !ok {
+		return nil, err
+	}
+	file := path.Join(root, "go.mod")
+	contents, err := dir.File(file).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", file, err)
+	}
+	replaced, err := workspace.LocalReplaces(file, contents)
+	if err != nil {
+		return nil, err
+	}
+	return append([]string{root}, replaced...), nil
 }
 
 // shellScripts returns the patterns of the shell scripts of dir: each shell
@@ -320,7 +379,7 @@ func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core
 		if !slices.Contains(f.Reads, d.StandsIn) {
 			continue
 		}
-		dir := workspace.Files{Reads: d.From}.Source(ws)
+		dir := workspace.Files{Reads: slices.Concat(d.From, d.Within)}.Source(ws)
 		patterns, err := d.Find(ctx, dir)
 		if err != nil {
 			return nil, err

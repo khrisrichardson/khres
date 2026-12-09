@@ -12,7 +12,7 @@ import (
 // paths reach it, and breaks a tie by the directory's name.
 func TestThrough(t *testing.T) {
 	byModule := map[string][]string{
-		"a": {"pkg/workspace/files.go", "pkg/workspace/pins.go", "a/main.go"},
+		"a": {"pkg/workspace/files.go", "pkg/workspace/pins.go", "a/a.go"},
 		"b": {"pkg/workspace/files.go"},
 		"c": {"pkg/discover/discover.go", "c/main.go"},
 		"d": {},
@@ -39,11 +39,12 @@ func TestReachedString(t *testing.T) {
 		Of:         59,
 		Through:    "toolchains/dagger/dagger/pkg/workspace",
 		Most:       2,
+		Why:        map[string][]string{"go-sdk/generate": {"b/b.go"}},
 	}
 	want := "**Reconcile:** wakes 2 generators and generates the SDK code of 2 of 59 " +
 		"modules, most through `toolchains/dagger/dagger/pkg/workspace` (2).\n" +
 		"\n<details><summary>Generators woken</summary>\n\n" +
-		"- `dagger-generate/toolchains`\n- `go-sdk/generate`\n\n</details>\n" +
+		"- `dagger-generate/toolchains`\n- `go-sdk/generate`, by `b/b.go`\n\n</details>\n" +
 		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
 		"- `a`\n- `b`\n\n</details>\n"
 	if got := r.String(); got != want {
@@ -54,6 +55,23 @@ func TestReachedString(t *testing.T) {
 		"\n<details><summary>Generators woken</summary>\n\n- `transform/docs`\n\n</details>\n"
 	if got := one.String(); got != want {
 		t.Errorf("String =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// A generator's line names the first paths that woke it, and counts the rest.
+func TestBy(t *testing.T) {
+	for _, tc := range []struct {
+		paths []string
+		want  string
+	}{
+		{nil, ""},
+		{[]string{"a"}, ", by `a`"},
+		{[]string{"a", "b", "c"}, ", by `a`, `b`, `c`"},
+		{[]string{"a", "b", "c", "d", "e"}, ", by `a`, `b`, `c` and 2 more"},
+	} {
+		if got := by(tc.paths); got != tc.want {
+			t.Errorf("by(%q) = %q, want %q", tc.paths, got, tc.want)
+		}
 	}
 }
 

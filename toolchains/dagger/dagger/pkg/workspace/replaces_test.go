@@ -6,6 +6,7 @@ package workspace
 import (
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -121,5 +122,16 @@ func TestWithReplacesSelf(t *testing.T) {
 	got := WithReplaces(before, map[string]string{ws + "toolchains/b/b/pkg": "../../b/b/pkg"})
 	if strings.Contains(got, "=> .\n") || strings.Count(got, "replace ") != 1 {
 		t.Errorf("WithReplaces kept the self-replace:\n%s", got)
+	}
+}
+
+func TestLocalReplaces(t *testing.T) {
+	got, err := LocalReplaces("tools/a/go.mod",
+		"module a\n\ngo 1.26\n\nreplace (\n\tlib => ../../lib\n\tx => example.com/x v1.0.0\n)\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"lib"}) {
+		t.Errorf("LocalReplaces = %v, want [lib]", got)
 	}
 }

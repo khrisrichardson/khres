@@ -14,10 +14,8 @@ import (
 	"maps"
 	"path"
 	"slices"
-	"strings"
 
 	"dagger.io/dagger/core"
-	"golang.org/x/mod/modfile"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
@@ -98,13 +96,13 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
-		if replaces[m.Path], err = localReplaces(file, contents); err != nil {
+		if replaces[m.Path], err = workspace.LocalReplaces(file, contents); err != nil {
 			return nil, err
 		}
 	}
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
-		out[m.Path] = goPackagePatterns(reached(m.Path, replaces), embedded)
+		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded)
 	}
 	return out, nil
 }
@@ -117,29 +115,11 @@ func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]strin
 		return nil, err
 	}
 	for key, patterns := range out {
-		patterns = append(patterns, below(key, "**"))
+		patterns = append(patterns, workspace.Below(key, "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
 	}
 	return out, nil
-}
-
-// localReplaces returns the directories the replace directives of the go.mod
-// at file, holding contents, name, relative to the workspace's root. It parses
-// strictly, since a lax parse, as of a dependency's go.mod, leaves replace
-// directives out.
-func localReplaces(file, contents string) ([]string, error) {
-	f, err := modfile.Parse(file, []byte(contents), nil)
-	if err != nil {
-		return nil, fmt.Errorf("parse the replace directives of %s: %w", file, err)
-	}
-	var dirs []string
-	for _, r := range f.Replace {
-		if modfile.IsDirectoryPath(r.New.Path) {
-			dirs = append(dirs, path.Join(path.Dir(file), r.New.Path))
-		}
-	}
-	return dirs, nil
 }
 
 // reached returns from and every directory the replaces of the modules it
@@ -163,33 +143,6 @@ func reached(from string, replaces map[string][]string) []string {
 	}
 	slices.Sort(dirs)
 	return dirs
-}
-
-// goPackagePatterns returns the patterns of what loading the Go packages below
-// dirs reads: GoPackages, rooted at each, with the patterns of embedded that
-// lie below one.
-func goPackagePatterns(dirs, embedded []string) []string {
-	var out []string
-	for _, dir := range dirs {
-		for _, p := range []string{workspace.GoSources, workspace.GoMods, workspace.GoSums} {
-			out = append(out, below(dir, p))
-		}
-		for _, e := range embedded {
-			if dir == "." || strings.HasPrefix(e, dir+"/") {
-				out = append(out, e)
-			}
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
-// below returns pattern, a pattern from the workspace's root, rooted at dir.
-func below(dir, pattern string) string {
-	if dir == "." {
-		return pattern
-	}
-	return path.Join(dir, pattern)
 }
 
 // Root returns the keys of the members of the collection f declares a
