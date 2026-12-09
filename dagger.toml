@@ -129,7 +129,6 @@ is-module = true
 name = "transform"
 clients = [
   "./toolchains/golang/go/cmd/golang",
-  "./toolchains/golang/vuln/cmd/govulncheck",
   "./toolchains/golang/vuln/cmd/validate",
   "./toolchains/golangci/golangci-lint/cmd/golangci-lint",
   "./toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen",

@@ -18,7 +18,6 @@ import (
 	"dagger/transform/internal/dagger/clients/gofumpt"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 	golangcilint "dagger/transform/internal/dagger/clients/golangci-lint"
-	"dagger/transform/internal/dagger/clients/govulncheck"
 	"dagger/transform/internal/dagger/clients/prettier"
 	"dagger/transform/internal/dagger/clients/shfmt"
 	"dagger/transform/internal/dagger/clients/taplo"
@@ -131,33 +130,6 @@ func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset,
 		WithExec([]string{"go-update"}).
 		Directory(mount).
 		Changes(source), nil
-}
-
-// vulnFix upgrades, in every Go module, each dependency that carries a vulnerability
-// the module's code reaches to the version that fixes it.
-func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	mods, err := workspace.GoModules(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-	return workspace.EachChange(ctx, source, mods,
-		func(ctx context.Context, t workspace.GoModule) (*dagger.Changeset, error) {
-			// govulncheck -json exits zero with findings, so an error is a failure to
-			// scan, which must not read as a module with nothing to fix.
-			scanner := govulncheck.New(govulncheck.GovulncheckOpts{Source: source, Path: t.Path})
-			upgrades, err := scanner.Upgrades(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("govulncheck: %w", err)
-			}
-			if len(upgrades) == 0 {
-				return source.Changes(source), nil
-			}
-			goIn := func(dir *dagger.Directory) *gotool.Golang {
-				return gotool.New(gotool.GolangOpts{Source: dir}).WithWorkDir(t.Path)
-			}
-			fixed := goIn(source).Get().WithExec(upgrades).Directory()
-			return goIn(fixed).Mod().Tidy().Directory().Changes(source), nil
-		})
 }
 
 // crds runs go generate, with the pinned controller-gen on the PATH, in every package

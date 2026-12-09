@@ -257,7 +257,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN projects -->
 
-<details><summary>41 projects</summary>
+<details><summary>42 projects</summary>
 
 | Project                                                                | Modules                                                                                                                                                                                                     |
 | :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -278,6 +278,7 @@ taplo, needs no module beyond its toolchain.
 | [`golang/vuln`](golang/vuln)                                           | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-validate`](golang/vuln/cmd/validate)                                                                                                                   |
 | [`golangci/golangci-lint`](golangci/golangci-lint)                     | [`golangci-lint`](golangci/golangci-lint/cmd/golangci-lint) (bindings), [`golangci-lint-validate`](golangci/golangci-lint/cmd/validate)                                                                     |
 | [`google/go-containerregistry`](google/go-containerregistry)           | KRM function `google/go-containerregistry`                                                                                                                                                                  |
+| [`google/osv.dev`](google/osv.dev)                                     |                                                                                                                                                                                                             |
 | [`koalaman/shellcheck`](koalaman/shellcheck)                           | [`shellcheck`](koalaman/shellcheck/cmd/shellcheck), [`shellcheck-validate`](koalaman/shellcheck/cmd/validate)                                                                                               |
 | [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog)         | [`krm-functions-catalog-validate`](kptdev/krm-functions-catalog/cmd/validate)                                                                                                                               |
 | [`kubernetes-sigs/controller-tools`](kubernetes-sigs/controller-tools) | [`controller-gen`](kubernetes-sigs/controller-tools/cmd/controller-gen) (bindings)                                                                                                                          |
