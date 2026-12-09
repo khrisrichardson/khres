@@ -188,7 +188,7 @@ taplo, needs no module beyond its toolchain.
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                         | actionlint finds a problem in a GitHub Actions workflow                         |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                   | betterleaks finds a secret in a file of the workspace                           |
-| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L33)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
+| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L52)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                             | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/claims`](dagger/dagger/cmd/validate/claims.go#L29)                                 | two generators claim the same of a file                                         |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                        | the workspace has an empty directory                                            |

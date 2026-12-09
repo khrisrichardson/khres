@@ -15,6 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type GitRef = core.GitRef
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace
