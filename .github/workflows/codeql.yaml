@@ -3,6 +3,8 @@
 # It runs on each pull request, so a flaw shows before it merges, on each push
 # to main, and weekly, as its queries grow. Each Go module builds from the
 # checkout alone, since the code Dagger generates for it is committed.
+# codeql-action-validate/actions runs the Actions queries locally, so a flaw in a
+# workflow fails dagger check before it reaches this scan.
 name: codeql
 on:
   push:
