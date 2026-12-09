@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>60 checks</summary>
+<details><summary>61 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -230,12 +230,13 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>26 generators</summary>
+<details><summary>27 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L77)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L88)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
+| [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L52)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
 | [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L146)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L63)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L50) | pins each transformer's example package to its built digest                                                                        |

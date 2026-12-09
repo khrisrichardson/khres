@@ -317,6 +317,7 @@ the path from the name.
 | [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under toolchains has no README                            |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L77)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L88)          | pins every Dagger CLI and engine the workspace names to one release            |
+| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L52)        | writes the go.mod and go.sum of each hand-written module that has none         |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L146) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->
