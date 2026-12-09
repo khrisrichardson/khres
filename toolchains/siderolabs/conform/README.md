@@ -29,6 +29,11 @@ characters, a required body, a DCO sign-off and US spelling. Talos also requires
 a signature by a member of the `siderolabs` GitHub organization and an MPL-2.0
 header on Go files, which do not apply here.
 
+conform checks HEAD's message as its author wrote it. A squash merge on GitHub
+appends the pull request's number to the header, as in `(#31)`; the check
+removes that suffix before conform reads the message, so a header that met the
+limits in its pull request meets them on `main` too.
+
 A workspace without a `.conform.yaml` has nothing to check, so `-W` runs against
 other repositories pass. conform reads the history from the `.git` Dagger gives
 for the workspace's HEAD, which a linked worktree has as well as a checkout; a
@@ -42,7 +47,7 @@ workspace without a HEAD commit has no history to read, and fails.
 | :------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | [`dagger call conform --help`](cmd/conform)                                      | lists the functions of `conform`                                   |
 | [`dagger call conform-validate --help`](cmd/validate)                            | lists the functions of `conform-validate`                          |
-| [`dagger check conform-validate/commits`](cmd/validate/main.go#L33)              | fails when the commit at HEAD breaks the workspace's .conform.yaml |
+| [`dagger check conform-validate/commits`](cmd/validate/main.go#L52)              | fails when the commit at HEAD breaks the workspace's .conform.yaml |
 | [`dagger generate --generator=conform/bindings -y`](cmd/conform/bindings.go#L38) | regenerates commands.gen.go from the pinned conform                |
 
 | Pin                                         | Pinned by            | Verified by                                   | Value                                                           |

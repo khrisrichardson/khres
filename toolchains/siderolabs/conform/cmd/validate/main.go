@@ -8,6 +8,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strings"
+
+	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
@@ -22,6 +26,15 @@ type ConformValidate struct{}
 // HEAD's commits to.
 var commitsFiles = workspace.Files{Reads: []string{".conform.yaml"}, History: true}
 
+// messageFile is where Commits writes the message conform checks, inside .git
+// so the work tree is left as it was. Git writes a commit's message there too.
+const messageFile = ".git/COMMIT_EDITMSG"
+
+// mergeSuffix is what GitHub appends to a pull request's header when it squashes
+// the pull request into one commit: a space and the request's number, such as
+// " (#31)".
+var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
+
 // Commits fails when the commit at HEAD breaks the workspace's .conform.yaml.
 //
 // It runs conform enforce, as Talos's make conformance does, against the
@@ -29,16 +42,59 @@ var commitsFiles = workspace.Files{Reads: []string{".conform.yaml"}, History: tr
 // HEAD, from a checkout or a linked worktree alike. A workspace with no
 // .conform.yaml has no policy to check; one without a HEAD commit has no
 // history to check it against, and fails.
+//
+// conform checks HEAD's message as its author wrote it: without the suffix a
+// squash merge appends to the header, which the author never wrote and which
+// would otherwise count against the header's limits. Of a merge, such as the
+// one GitHub checks a pull request at, it checks the last parent's message, as
+// conform itself reads one.
 // +check
 func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
 	src := commitsFiles.Source(ws)
 	if ok, err := src.Exists(ctx, ".conform.yaml"); err != nil || !ok {
 		return err
 	}
-	src = src.WithDirectory(".git", commitsFiles.Git(ws).Directory())
-	_, err := conform.New(conform.ConformOpts{Source: src}).Enforce().Stdout(ctx)
+	git := commitsFiles.Git(ws)
+	message, err := headMessage(ctx, git.Head())
+	if err != nil {
+		return err
+	}
+	src = src.WithDirectory(".git", git.Directory()).
+		WithNewFile(messageFile, withoutMergeSuffix(message))
+	_, err = conform.New(conform.ConformOpts{Source: src}).Enforce().
+		WithExec([]string{"--commit-msg-file", messageFile}).
+		Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("HEAD breaks .conform.yaml: %w", workspace.Explain(err))
 	}
 	return nil
+}
+
+// headMessage returns the message of the commit head names, or of a merge, its
+// last parent's: the commit merged in, as conform reads a merge's message.
+func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
+	commit := head.TargetCommit()
+	parents, err := commit.ParentSHAs(ctx)
+	if err != nil {
+		return "", fmt.Errorf("read HEAD's parents: %w", err)
+	}
+	if len(parents) > 1 {
+		commit = head.AsRepository().Commit(parents[len(parents)-1])
+	}
+	message, err := commit.Message(ctx)
+	if err != nil {
+		return "", fmt.Errorf("read HEAD's message: %w", err)
+	}
+	return message, nil
+}
+
+// withoutMergeSuffix returns message with mergeSuffix removed from the end of
+// its header, its first line.
+func withoutMergeSuffix(message string) string {
+	header, body, found := strings.Cut(message, "\n")
+	header = mergeSuffix.ReplaceAllString(header, "")
+	if !found {
+		return header
+	}
+	return header + "\n" + body
 }

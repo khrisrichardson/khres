@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ConformValidate", description: "ConformValidate checks the workspace's commits with conform.", sourceMap: sourceMap("main.go", 19, 6))
+      typeDef.withObject("ConformValidate", description: "ConformValidate checks the workspace's commits with conform.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Commits fails when the commit at HEAD breaks the workspace's .conform.yaml.\n\nIt runs conform enforce, as Talos's make conformance does, against the\nworkspace's own history, which Dagger gives as a self-contained .git for\nHEAD, from a checkout or a linked worktree alike. A workspace with no\n.conform.yaml has no policy to check; one without a HEAD commit has no\nhistory to check it against, and fails.")
-            .withSourceMap(sourceMap("main.go", 33, 1))
+            .withDescription("Commits fails when the commit at HEAD breaks the workspace's .conform.yaml.\n\nIt runs conform enforce, as Talos's make conformance does, against the\nworkspace's own history, which Dagger gives as a self-contained .git for\nHEAD, from a checkout or a linked worktree alike. A workspace with no\n.conform.yaml has no policy to check; one without a HEAD commit has no\nhistory to check it against, and fails.\n\nconform checks HEAD's message as its author wrote it: without the suffix a\nsquash merge appends to the header, which the author never wrote and which\nwould otherwise count against the header's limits. Of a merge, such as the\none GitHub checks a pull request at, it checks the last parent's message, as\nconform itself reads one.")
+            .withSourceMap(sourceMap("main.go", 52, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 33, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 54))
         )
         .withConstructor(function("", typeDef.withObject("ConformValidate")))
     ]
