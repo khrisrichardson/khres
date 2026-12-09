@@ -28,11 +28,11 @@ rebuild the image and compare.
   consumer, and this workspace's own examples, can pin it first.
 - **Published by a reusable workflow, attested by a job that builds nothing.**
   [`publish.yaml`](../../.github/workflows/publish.yaml) is a reusable workflow
-  that `check.yaml` calls once every check passes on `main`. One job builds,
-  pushes and signs the images, keyless, with their SBOM, CBOM and VEX attested.
-  A second job, which runs none of the build's code and receives only the
-  images' digests, attests their SLSA build provenance through GitHub's
-  attestation service.
+  that `release.yaml` calls for each release, on a commit of `main` that passed
+  every check. One job builds, pushes and signs the images, keyless, with their
+  SBOM, CBOM and VEX attested. A second job, which runs none of the build's code
+  and receives only the images' digests, attests their SLSA build provenance
+  through GitHub's attestation service.
 
 ## Alternatives
 

@@ -1,0 +1,143 @@
+# Cuts a release once a week, when there is something to release, and only a
+# release publishes images. It releases main's newest commit, once its checks
+# have passed, and release plan reads the commits since the last release: a feature,
+# a fix, a performance change or a breaking change, as their Conventional
+# Commits headers say, calls for one, and gives it its semantic version and its
+# notes. publish.yaml then pushes, signs and attests that commit's images,
+# tagged with the version, and the release tags the commit and carries each
+# image's SLSA provenance. Wednesday leaves Monday's upgrade time to merge; a
+# manual run cuts a release at once, as for a security fix.
+name: release
+on:
+  schedule:
+  - cron: "23 6 * * 3"
+  workflow_dispatch:
+# One run at a time: two would cut the same release.
+concurrency:
+  group: ${{ github.workflow }}
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # To find the commit's check run.
+      actions: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+    # The commit is the one the run is on, never one a step finds, so the job
+    # runs only code main already holds. A commit whose checks failed, or are
+    # still running, is not released; the next run, or one by hand, releases a
+    # later commit once its checks pass.
+    - name: Make sure the commit's checks passed
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        SHA: ${{ github.sha }}
+      run: |
+        passed=$(gh run list -R "$REPO" --workflow check.yaml --branch main --event push \
+          --commit "$SHA" --status success --limit 1 --json headSha --jq length)
+        if [ "$passed" != 1 ]; then
+          echo "The checks of $SHA have not passed" >&2
+          exit 1
+        fi
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history and its tags: release plan reads the commits since
+        # the last release, and Dagger reads a workspace's Git checkout only
+        # from a clone that is not shallow.
+        fetch-depth: 0
+        fetch-tags: true
+    - uses: ./.github/actions/dagger
+      with:
+        version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
+        sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - id: plan
+      name: Plan the release from the commits since the last
+      # The plan is an object, so each field is asked for by name; the engine
+      # computes the plan once, and answers the second call from its cache.
+      # The notes span lines, so their output ends at a delimiter they cannot
+      # hold.
+      run: |
+        version=$(bash .github/retry.sh dagger call release plan version)
+        if [ -z "$version" ]; then
+          echo "Nothing since the last release calls for another"
+          exit 0
+        fi
+        notes=$(bash .github/retry.sh dagger call release plan notes)
+        delimiter=notes-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
+        {
+          echo "version=$version"
+          echo "notes<<$delimiter"
+          echo "$notes"
+          echo "$delimiter"
+        } >>"$GITHUB_OUTPUT"
+  publish:
+    # Publishes the release's images by publish.yaml, which says how to verify
+    # them. A reusable workflow, so that it signs as itself. A caller grants
+    # what the workflow's jobs ask for, and publish.yaml says why each asks.
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/publish.yaml
+    with:
+      tag: ${{ needs.plan.outputs.version }}
+  release:
+    needs: [plan, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # To create the tag and the release.
+      contents: write
+      # To read each image's manifest from ghcr.io, for its provenance.
+      packages: read
+      # To read the images' provenance from GitHub's attestation service.
+      attestations: read
+    steps:
+    - name: Gather each image's provenance
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OWNER: ${{ github.repository_owner }}
+        IMAGES: ${{ needs.publish.outputs.images }}
+        ASSETS: ${{ runner.temp }}/assets
+      run: |
+        mkdir -p "$ASSETS"
+        cd "$ASSETS" || exit 1
+        jq -r '.[] | "\(.name) \(.digest)"' <<<"$IMAGES" |
+        while read -r name digest; do
+          gh attestation download "oci://$name@$digest" --owner "$OWNER" \
+            --predicate-type https://slsa.dev/provenance/v1
+          mv "$digest.jsonl" "${name##*/}.intoto.jsonl"
+          echo "$name@$digest" >>images.txt
+        done
+    - name: Cut the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        VERSION: ${{ needs.plan.outputs.version }}
+        NOTES: ${{ needs.plan.outputs.notes }}
+        SHA: ${{ github.sha }}
+        ASSETS: ${{ runner.temp }}/assets
+      run: |
+        {
+          echo "$NOTES"
+          printf '\n## Images\n\nEach signed and attested by publish.yaml from %s:\n\n' "$SHA"
+          # A backtick, from an octal escape: one in a single-quoted string
+          # reads as a command substitution that never runs.
+          tick=$(printf '\140')
+          while read -r image; do
+            printf -- '- %s%s%s\n' "$tick" "$image" "$tick"
+          done <"$ASSETS/images.txt"
+        } >"$RUNNER_TEMP/release.md"
+        gh release create "$VERSION" -R "$REPO" --target "$SHA" --title "$VERSION" \
+          --notes-file "$RUNNER_TEMP/release.md" "$ASSETS"/*.intoto.jsonl

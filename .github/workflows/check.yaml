@@ -20,8 +20,10 @@ on:
   schedule:
   - cron: "17 6 * * *"
 # A newer push to a pull request cancels the run it supersedes. On main a run
-# that has started always finishes, since it publishes; one still queued gives
-# way to a newer push, whose run checks and publishes the later commit.
+# that has started always finishes, since the next run checks what changed
+# since the last that passed, and release.yaml releases a commit only once its
+# run passed; one still queued gives way to a newer push, whose run checks the
+# later commit.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -277,17 +279,3 @@ jobs:
         fi
       env:
         FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-  publish:
-    # Publishes the KRM function images from main, once every check passes:
-    # signed, attested and with SLSA build provenance, by publish.yaml, which
-    # says how to verify them. A reusable workflow, so that it signs as itself.
-    # A caller grants what the workflow's jobs ask for, and publish.yaml says
-    # why each asks.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: gate
-    permissions:
-      contents: read
-      packages: write
-      id-token: write
-      attestations: write
-    uses: ./.github/workflows/publish.yaml

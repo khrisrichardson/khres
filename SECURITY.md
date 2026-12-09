@@ -12,7 +12,7 @@ publishes it, once a fix has merged.
   build and sign.
 - The workflows under `.github/`, and what they may write: the images on
   ghcr.io, their signatures and attestations, the cache, and the upgrade branch.
-- The images published from main, and the cluster configuration under
+- The images each release publishes, and the cluster configuration under
   `clusters/`.
 
 A vulnerability in a tool a toolchain runs belongs to that tool's project. Once
@@ -22,5 +22,11 @@ release fixes until it does.
 
 ## Versions
 
-Only main is supported. Nothing is released apart from it: each image published
-from main is the newest, and a fix reaches it as main's next push.
+The newest release is supported, and main is, as the next release. Only a
+release publishes images: each week in which a feature, a fix or a breaking
+change landed, [a release](https://github.com/khrisrichardson/khres/releases)
+tags main's newest commit, once its checks pass, publishes its images, tagged
+with the version, and carries each image's provenance, as
+[decision 14](docs/decisions/0014-releases-are-cut-weekly-from-the-commits.md)
+says. A fix reaches the images with the next week's release, or at once, by a
+release cut by hand.

@@ -1,7 +1,8 @@
 # Every pin transformer's KRM function image, as the kustomize module finds
 # them, pushed to ghcr.io, signed keyless, with its SBOM, CBOM and VEX
-# attested, and with SLSA build provenance GitHub signs. check.yaml calls it once
-# main passes.
+# attested, and with SLSA build provenance GitHub signs. release.yaml calls it
+# for each release, on the commit of main it releases, whose checks passed, and
+# tags each image with the release's version.
 #
 # It is a reusable workflow so that both signatures name it, not its caller: the
 # Fulcio certificate of a reusable workflow's job carries the workflow's own
@@ -25,6 +26,15 @@
 name: publish
 on:
   workflow_call:
+    inputs:
+      tag:
+        description: The tag each image is pushed with, the release's version
+        type: string
+        required: true
+    outputs:
+      images:
+        description: The images pushed, as a JSON list of name and digest
+        value: ${{ jobs.images.outputs.images }}
 permissions:
   contents: read
 jobs:
@@ -60,7 +70,7 @@ jobs:
         # when the job ends, and it can do only what permissions: above grants.
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         REGISTRY: ghcr.io/${{ github.repository_owner }}
-        TAG: ${{ github.sha }}
+        TAG: ${{ inputs.tag }}
         ACTOR: ${{ github.actor }}
       # The SBOM and CBOM name the workspace's own modules at the Go
       # pseudo-version of the commit, which the build cannot see.

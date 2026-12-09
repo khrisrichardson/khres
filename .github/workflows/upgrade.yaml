@@ -10,6 +10,10 @@
 # commit is made as the App, through GitHub's API, which signs it; the App asks
 # only to write the repository's contents, its workflows among them, and its
 # pull requests.
+#
+# Its commit is a fix of the dependencies, fix(deps), since what it moves is
+# what the published images are built from, so release.yaml's next weekly
+# release carries it.
 name: upgrade
 on:
   schedule:
@@ -83,7 +87,8 @@ jobs:
         git switch -C upgrades
         git add -A
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
-          commit -q --signoff -m "chore: move what the network moved" \
+          commit -q --signoff -m "fix(deps): move what the network moved" \
+          -m "The week's upgrade: the pins whose sources published new releases, the Go modules' direct requirements, and what a known vulnerability affects, moved to its fix." \
           -m "transform reconcile --network, which ran these generators:" \
           -m "$(awk '/failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
             END { for (i = 0; i < n; i++) print line[i] }' "$RUNNER_TEMP/reconcile.log" |
@@ -105,5 +110,5 @@ jobs:
         if [ -n "$open" ]; then
           gh pr edit "$open" --body "$body"
         else
-          gh pr create --head upgrades --title "chore: move what the network moved" --body "$body"
+          gh pr create --head upgrades --title "fix(deps): move what the network moved" --body "$body"
         fi
