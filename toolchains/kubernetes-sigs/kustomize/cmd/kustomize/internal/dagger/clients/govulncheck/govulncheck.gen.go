@@ -132,9 +132,8 @@ func (r *Govulncheck) UnmarshalJSON(bs []byte) error {
 
 // JSON runs govulncheck with the configured arguments and returns its report as a
 // stream of JSON messages. Unlike Run, it does not fail on a finding, which the
-// report itself carries, so a caller can read every finding, as Upgrades does
-// to find what a fix exists for.
-func (r *Govulncheck) JSON(ctx context.Context) (string, error) { // govulncheck (../../json.go:27:1)
+// report itself carries, so a caller can read every finding.
+func (r *Govulncheck) JSON(ctx context.Context) (string, error) { // govulncheck (../../json.go:20:1)
 	if r.json != nil {
 		return *r.json, nil
 	}
@@ -217,19 +216,6 @@ func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:129:
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Upgrades runs govulncheck as JSON does and returns the go get arguments that
-// move each dependency whose vulnerable function the code reaches to its newest
-// fixed version, such as golang.org/x/net@v0.38.0. The standard library and the
-// toolchain move with the Go version, so they are not among them.
-func (r *Govulncheck) Upgrades(ctx context.Context) ([]string, error) { // govulncheck (../../json.go:40:1)
-	q := r.query.Select("upgrades")
-
-	var response []string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
 }
 
 // WithCtr returns a Govulncheck running in ctr with the same arguments, such as

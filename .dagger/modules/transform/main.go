@@ -189,10 +189,10 @@ func inParallel[T any](
 
 // Update moves every Go module and dagger.lock to their newest dependencies.
 //
-// It then upgrades any dependency that still carries a known vulnerability the
-// code reaches to the version that fixes it. dagger.lock holds what Dagger
-// resolves for itself, such as the Go SDK's version, so it moves in the same
-// reviewed change as the modules.
+// It then moves any requirement that a known vulnerability still affects, one
+// the code reaches or not, to the smallest version that fixes it. dagger.lock
+// holds what Dagger resolves for itself, such as the Go SDK's version, so it
+// moves in the same reviewed change as the modules.
 // +generate
 // +cache="session"
 func (*Transform) Update(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {

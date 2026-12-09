@@ -25,8 +25,12 @@ what the direct ones declare. Two edges are held:
   libraries its port reaches at the versions the pinned Talos release requires,
   written by `talos-transform/port`, which `transform/update` cannot move.
 
-Then `govulncheck` runs in each module, and every dependency whose vulnerability
-the module's code reaches moves to the version that fixes it.
+Then every requirement of each module, direct or indirect, that a vulnerability
+[osv.dev](https://osv.dev) knows still affects moves to the smallest version
+that fixes it, whether the module's code reaches the vulnerability or not: the
+smallest move that clears it, not the newest release. A fix osv.dev names as an
+untagged commit waits for the first tagged release at or above it. The held
+edges stay where they are.
 
 ## Alternatives
 
@@ -39,13 +43,20 @@ the module's code reaches moves to the version that fixes it.
   looks, which a supply-chain check cannot wait for.
 - **`@latest` for the direct edges.** Its best case is simplicity. It moves a
   module on a prerelease, such as the Dagger SDK, back to the last release.
+- **Fixing only what the code reaches,** from govulncheck. Its best case is the
+  fewest moves: a vulnerability in code nothing calls changes nothing at run
+  time. But govulncheck sees only the modules a module's packages load, so a
+  requirement go.mod names for version selection alone stays at a vulnerable
+  version that osv-scanner, and OpenSSF Scorecard with it, counts against the
+  repository. `vuln-validate` still fails on what the code reaches.
 
 ## Costs
 
-- **Indirect dependencies lag** until a direct dependency moves them, so a fix
-  in an indirect module waits for a release of the module that requires it. The
-  vulnerability pass closes that gap for every vulnerability the code reaches,
-  and only those.
+- **Indirect dependencies lag** until a direct dependency moves them, but for a
+  known vulnerability, which the vulnerability pass moves past at once. An
+  indirect requirement moved that way runs at a version its direct dependency
+  was not released with; the fix is the smallest that clears the vulnerability,
+  and the checks build and test every module against it.
 - **A held edge is a decision to stay behind.** The Talos port keeps Talos's
   versions of the libraries it ports, so it carries any defect Talos carries, as
   a Talos node does; that is the point of the port (decision 7).
@@ -55,6 +66,9 @@ the module's code reaches moves to the version that fixes it.
 - With direct edges only, `k8s.io/apimachinery` keeps the `k8s.io/kube-openapi`
   it was released with, and every module of the workspace builds and is tidy
   after an update.
+- govulncheck, in its default scan and in `-scan module`, reports nothing for
+  `golang.org/x/net` v0.61.0, which syft's go.mod requires and osv.dev lists two
+  vulnerabilities in: none of the 40 modules syft's packages load is it.
 - The `replace` block `talos-transform/port` writes carries the reason the
   replaces check asks of every `replace`, so the held versions explain
   themselves where they are written.
@@ -63,5 +77,5 @@ the module's code reaches moves to the version that fixes it.
 
 - Go's tooling grows a way to upgrade a graph's direct edges and hold named
   ones, making the script a command.
-- An indirect dependency's lag costs a fix that the vulnerability pass does not
-  catch, such as one govulncheck has no data for.
+- A vulnerability fix breaks a direct dependency built against the older
+  indirect version, which would make the smallest fix too large to take alone.

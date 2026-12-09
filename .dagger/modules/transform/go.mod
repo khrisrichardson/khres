@@ -8,11 +8,14 @@ require (
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.64
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
+	golang.org/x/mod v0.43.0
 	sigs.k8s.io/kustomize/kyaml v0.21.3
 )
 
@@ -38,7 +41,6 @@ require (
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
@@ -60,7 +62,6 @@ require (
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
@@ -85,6 +86,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../toolchains/git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../toolchains/golang/go/pkg
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry => ../../../toolchains/google/go-containerregistry
+	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg => ../../../toolchains/google/osv.dev/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../toolchains/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../toolchains/kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../toolchains/siderolabs/omni/pkg

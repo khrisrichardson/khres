@@ -9,10 +9,6 @@
 
 <!-- END modules -->
 
-`upgrades` reads from govulncheck's JSON report the `go get` arguments that
-upgrade each dependency carrying a reachable vulnerability to the version that
-fixes it.
-
 ## OpenVEX
 
 `openvex` runs `govulncheck -mode binary -format openvex` on a Go executable:

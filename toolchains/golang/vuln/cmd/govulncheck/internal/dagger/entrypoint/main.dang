@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/vuln/pkg/go.mod", "golang/vuln/pkg/vulnjson/*.go", "golang/vuln/pkg/vulnjson/*.h", "golang/vuln/pkg/vulnjson/*.s", "golang/vuln/pkg/vulnjson/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -63,8 +63,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("JSON", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("JSON runs govulncheck with the configured arguments and returns its report as a\nstream of JSON messages. Unlike Run, it does not fail on a finding, which the\nreport itself carries, so a caller can read every finding, as Upgrades does\nto find what a fix exists for.")
-            .withSourceMap(sourceMap("json.go", 27, 1))
+            .withDescription("JSON runs govulncheck with the configured arguments and returns its report as a\nstream of JSON messages. Unlike Run, it does not fail on a finding, which the\nreport itself carries, so a caller can read every finding.")
+            .withSourceMap(sourceMap("json.go", 20, 1))
         )
         .withFunction(
           function("Openvex", typeDef.withObject("File"))
@@ -95,11 +95,6 @@ type Entrypoint implements ModuleEntrypoint {
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where govulncheck would run.")
             .withSourceMap(sourceMap("main.go", 129, 1))
-        )
-        .withFunction(
-          function("Upgrades", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
-            .withDescription("Upgrades runs govulncheck as JSON does and returns the go get arguments that\nmove each dependency whose vulnerable function the code reaches to its newest\nfixed version, such as golang.org/x/net@v0.38.0. The standard library and the\ntoolchain move with the Go version, so they are not among them.")
-            .withSourceMap(sourceMap("json.go", 40, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Govulncheck"))
