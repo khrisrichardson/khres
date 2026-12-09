@@ -12,7 +12,9 @@
 # A runner starts with no engine cache, so with cache set the engine keeps its
 # cache volumes, Go's module and build caches among them, as plain
 # directories, and starts from the newest that dagger/save kept on main of
-# each namespace, but those skip names. A volume is named by the module that
+# each namespace, but those skip names: the newest the job named by saver
+# kept, or else the reconcile's. It records the MB it restored of each, from
+# which dagger/save tells what the job's own checks added. A volume is named by the module that
 # mounts it, by its name and path, and its own key, so a later engine finds
 # it. Only check.yaml sets it: publish.yaml builds what it publishes from
 # nothing a run before it left. A composite action cannot repeat a step, so
@@ -35,6 +37,9 @@ inputs:
   skip:
     description: The namespaces, as a JSON array, whose cache volumes not to restore
     default: "[]"
+  saver:
+    description: The job whose own caches to restore first, as dagger/save names it
+    default: reconcile
 runs:
   using: composite
   steps:
@@ -44,7 +49,8 @@ runs:
     env:
       GH_TOKEN: ${{ github.token }}
       SKIP: ${{ inputs.skip }}
-    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" >>"$GITHUB_OUTPUT"
+      SAVER: ${{ inputs.saver }}
+    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$SAVER" >>"$GITHUB_OUTPUT"
   - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
@@ -111,6 +117,7 @@ runs:
           rm -f "$tar"
           restored=$((restored + 1))
         done
+        sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
         if [ "$restored" -gt 0 ]; then
           echo "Started from $(sudo du -s --block-size=1M "$volumes" | cut -f1) MB of cache volumes, of $restored namespaces"
         else

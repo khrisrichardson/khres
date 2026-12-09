@@ -3,25 +3,36 @@
 # finds which of those a job restores. A volume's namespace is the module that
 # mounts it, as mod(<name><path>), or the SDK's own, so the volumes Go's builds
 # through the golang module fill are one cache, and a job that never builds
-# Go never restores them.
+# Go never restores them. Each cache names the job that saved it: the
+# reconcile, which builds the most of what every job builds, or a check job
+# whose own checks fill a namespace, as go-validate fills Go's build cache
+# with its race builds and test results.
 #
-#   cache-volumes.sh save <dir> <out>
+#   cache-volumes.sh save <dir> <out> [<restored> <grown>]
 #     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar for each
 #     namespace, keeping each file's owner and time, the slugs to <out>/slugs,
 #     and, in Markdown, what each holds and how much of it is kept. A volume is
 #     kept whole, but of a Go module cache, one that holds cache/download, only
 #     its meta.json and the modules it downloaded: Go extracts the rest from
-#     them, offline, and the extracted sources are most of its size. It runs as
-#     root, since a container that is not root may own what it wrote.
+#     them, offline, and the extracted sources are most of its size. With
+#     restored, what sizes printed when the job started, it writes only the namespaces that grew by at least grown
+#     MB beyond that. It runs as root, since a container that is not root may
+#     own what it wrote.
 #
-#   cache-volumes.sh keys <skip>
+#   cache-volumes.sh sizes <dir>
+#     prints each namespace's slug and the MB save would keep of it.
+#
+#   cache-volumes.sh keys <skip> <saver>
 #     prints, as $GITHUB_OUTPUT lines, the slugs and the keys of the newest
 #     cache main kept for each namespace, but those of skip, a JSON array of
-#     namespaces, as two JSON arrays in the same order.
+#     namespaces, as two JSON arrays in the same order: of the caches saver
+#     saved, or else of the reconcile's.
 set -euo pipefail
 
-# The cache keys: dagger-cache-volumes/<slug>/<run>-<attempt>.
+# The cache keys: dagger-cache-volumes/<slug>/<saver>/<run>-<attempt>. A key
+# without a saver is the reconcile's.
 prefix=dagger-cache-volumes
+reconcile=reconcile
 
 # slug returns namespace as it goes in a key and a file name: every run of
 # other characters than letters, digits, dots and underscores as one dash.
@@ -31,15 +42,12 @@ slug() {
 
 mb() { du -s --block-size=1M "$@" | awk '{ n += $1 } END { print n + 0 }'; }
 
-save() {
-	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
-	local parent base lists rows
-	parent=$(dirname "$dir")
+# volumes prints, of each volume of the --cache-volumes-dir dir, a line of the
+# MB kept of it, its MB, its namespace's slug and its namespace and key, and
+# writes to lists/<slug> what of it a cache keeps, relative to dir's parent.
+volumes() {
+	local dir=$1 lists=$2 base vol
 	base=$(basename "$dir")
-	lists=$(mktemp -d)
-	rows=$(mktemp)
-	trap 'rm -rf "$lists" "$rows"' RETURN
-	mkdir -p "$out"
 	for vol in "$dir"/v1/volumes/*/; do
 		[ -f "$vol/meta.json" ] || continue
 		vol=${vol%/}
@@ -54,17 +62,59 @@ save() {
 			printf '%s\n' "$rel" >>"$lists/$s"
 			kept=$(mb "$vol")
 		fi
-		printf '%s\t%s\t%s\t%s\n' "$kept" "$(mb "$vol")" "$s" "$namespace $key" >>"$rows"
+		printf '%s\t%s\t%s\t%s\n' "$kept" "$(mb "$vol")" "$s" "$namespace $key"
 	done
+}
+
+# sizes prints, of the --cache-volumes-dir dir, each namespace's slug and the
+# MB a cache of it keeps, as save measures them.
+sizes() {
+	local dir=${1:?names the cache volumes directory} lists
+	lists=$(mktemp -d)
+	trap 'rm -rf "$lists"' RETURN
+	volumes "$dir" "$lists" | awk -F '\t' '{ n[$3] += $1 } END { for (s in n) print s, n[s] }'
+}
+
+save() {
+	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
+	local restored=${3:-} grown=${4:-0}
+	local parent lists rows namespaces
+	parent=$(dirname "$dir")
+	lists=$(mktemp -d)
+	rows=$(mktemp)
+	namespaces=$(mktemp)
+	trap 'rm -rf "$lists" "$rows" "$namespaces"' RETURN
+	mkdir -p "$out"
+	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
 	for list in "$lists"/*; do
 		[ -f "$list" ] || continue
-		local s
+		local s now was=-
 		s=$(basename "$list")
+		now=$(awk -F '\t' -v s="$s" '$3 == s { n += $1 } END { print n + 0 }' "$rows")
+		if [ -n "$restored" ]; then
+			was=$(awk -v s="$s" '$1 == s { print $2 }' "$restored" 2>/dev/null)
+			was=${was:-0}
+			if [ $((now - was)) -lt "$grown" ]; then
+				printf '%s\t%s\t%s\tno\n' "$s" "$was" "$now" >>"$namespaces"
+				continue
+			fi
+		fi
 		tar -C "$parent" --numeric-owner -cpf "$out/$s.tar" -T "$list"
 		echo "$s" >>"$out/slugs"
+		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
 	done
 	echo "**Cache volumes:** kept $(mb "$out") MB, before compression, of $(mb "$dir") MB, as $(wc -l <"$out/slugs") caches, one per namespace."
+	echo
+	if [ -n "$restored" ]; then
+		echo "A namespace is kept when it grew by at least $grown MB beyond what this job restored."
+		echo
+	fi
+	echo "| Cache | Restored, MB | Now, MB | Kept |"
+	echo "| :--- | ---: | ---: | :--- |"
+	sort -t "$(printf '\t')" -k3,3nr "$namespaces" | while IFS="$(printf '\t')" read -r s was now kept; do
+		echo "| \`$s\` | $was | $now | $kept |"
+	done
 	echo
 	echo "<details><summary>Each volume, the largest kept first</summary>"
 	echo
@@ -79,18 +129,23 @@ save() {
 
 keys() {
 	local skip=${1:?gives the namespaces to skip, as a JSON array}
+	local saver=${2:?names the job restoring}
 	local skipped=() newest
 	while IFS= read -r namespace; do
 		skipped+=("$(slug "$namespace")")
 	done < <(jq -r '.[]' <<<"$skip")
 	newest=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
 		--sort created_at --order desc --json key --jq '[.[].key]')
-	jq -r --args '
+	jq -r --arg saver "$saver" --arg reconcile "$reconcile" --args '
 		($ARGS.positional) as $skip
-		# Newest first, so the first key of each slug is its newest.
-		| reduce (.[] | split("/") | select(length == 3)) as $k ({};
-			if has($k[1]) then . else .[$k[1]] = ($k | join("/")) end)
+		# Newest first, so the first key of each slug and saver is its newest.
+		| reduce (.[] | split("/") | select(length == 3 or length == 4)) as $k ({};
+			($k[1]) as $s
+			| (if ($k | length) == 3 then $reconcile else $k[2] end) as $by
+			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
 		| with_entries(select(.key as $s | $skip | index($s) | not))
+		| map_values(.[$saver] // .[$reconcile])
+		| with_entries(select(.value))
 		| "slugs=\(keys_unsorted | tojson)", "keys=\([.[]] | tojson)"' \
 		"${skipped[@]}" <<<"$newest"
 }
@@ -100,11 +155,15 @@ save)
 	shift
 	save "$@"
 	;;
+sizes)
+	shift
+	sizes "$@"
+	;;
 keys)
 	shift
 	keys "$@"
 	;;
 *)
-	echo "usage: $0 save <dir> <out> | keys <skip>" >&2; exit 2
+	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver>" >&2; exit 2
 	;;
 esac
