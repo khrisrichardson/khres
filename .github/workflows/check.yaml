@@ -115,8 +115,9 @@ jobs:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each member of a collection, the
     # members it reaches. Each job builds what its module needs from its pinned
-    # sources, starting from the cache volumes main's reconcile last kept of
-    # the modules it uses, and the jobs run side by side. A cold job takes
+    # sources, starting from the cache volumes main last kept of the modules it
+    # uses, the job's own where it kept some, or else the reconcile's, and the
+    # jobs run side by side. A cold job takes
     # minutes, so a timeout of several times the slowest stops a hang early.
     needs: plan
     if: needs.plan.outputs.modules != '[]'
@@ -143,6 +144,7 @@ jobs:
       with:
         cache: "true"
         skip: ${{ toJSON(matrix.skip) }}
+        saver: ${{ matrix.module }}
         version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
         sha256: c5befd46d137224dead9419c346927026d5dceb7707e7a5f26d867432015d2d0 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc2f3d56ed9824c4217c7057effad7d0cc25eeaf6c210c99c786897c68d630 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -163,6 +165,17 @@ jobs:
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
         MEMBERS: ${{ toJSON(matrix.members) }}
+    # On main, a job keeps for its own later runs the namespaces its checks
+    # filled well beyond what it restored: Go's test results and race builds,
+    # which no reconcile builds, or golangci-lint's analysis. A namespace that
+    # only took a few builds more stays the reconcile's, so the caches stay
+    # within what GitHub keeps for a repository. The step summary lists each
+    # namespace's growth.
+    - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      uses: ./.github/actions/dagger/save
+      with:
+        saver: ${{ matrix.module }}
+        grown: "256"
   reconcile:
     # Fails when a generated file is not what its generator writes, from the
     # base job's commit, or with every generator without one. The nightly run

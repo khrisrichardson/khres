@@ -64,13 +64,20 @@ check covers, each with the reason and what stands in for it.
   each of the SDK's own. A check job restores the SDK's and those of the modules
   its module reaches through its clients, so one that never builds Go skips
   Go's, three quarters of the whole; the plan restores none, since its build
-  took less than restoring them. The reconcile restores and saves every
-  namespace, so the volumes of a module that is gone stay until they are deleted
-  by hand; the save step's table lists each. The engine's own cache starts
-  empty, so a job still builds each tool and image from pinned inputs, one
-  module's checks to a job. A pull request runs only the checks its change
-  reaches, a push to main those its change since main last passed reaches, and
-  the nightly run every one. A job's time is bounded only by its timeout
+  took less than restoring them. A check job on main also keeps the namespaces
+  its own checks grew by 256 MB or more, such as Go's test results and race
+  builds, which no reconcile builds, and restores those before the reconcile's:
+  a cold `go test` of `toolchains/dagger/dagger/pkg` took 417s, and 5s with its
+  results cached. The reconcile restores and saves every namespace, so the
+  volumes of a module that is gone stay until they are deleted by hand, as does
+  a job's own cache once its module is gone; the save step's table lists each. A
+  job's own cache is a full copy of its namespace, so it counts in full against
+  what GitHub keeps for a repository, which evicts the least recently used
+  beyond it. The engine's own cache starts empty, so a job still builds each
+  tool and image from pinned inputs, one module's checks to a job. A pull
+  request runs only the checks its change reaches, a push to main those its
+  change since main last passed reaches, and the nightly run every one. A job's
+  time is bounded only by its timeout
   ([decision 3](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   GitHub scopes a cache to the branch that saved it, so a pull request saves
   only for its own later runs, even with its workflow edited, and at worst

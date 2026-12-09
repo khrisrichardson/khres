@@ -62,8 +62,9 @@ hands files to the next.
   first run on a new machine builds them all. Dagger's cache makes a repeated
   run redo only what a change invalidated. A CI runner starts with none of it,
   and keeps only the engine's cache volumes, Go's build caches among them, from
-  main's last reconcile, each job those of the modules it uses. `dagger check`
-  does not choose the checks a change affects
+  main's last reconcile, each job those of the modules it uses, or its own where
+  its checks fill them beyond the reconcile's. `dagger check` does not choose
+  the checks a change affects
   ([dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325)), so
   `transform plan` chooses them from what each declares it reads
   ([decision 11](0011-a-change-runs-what-it-reaches.md)); main and a nightly run
