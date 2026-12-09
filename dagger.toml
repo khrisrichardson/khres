@@ -305,6 +305,22 @@ clients = [
   "./toolchains/rhysd/actionlint/cmd/actionlint",
 ]
 
+[modules.codeql]
+source = "toolchains/github/codeql-action/cmd/codeql"
+
+[sdks.go.scopes."toolchains/github/codeql-action/cmd/codeql"]
+is-module = true
+name = "codeql"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+
+[modules.codeql-action-validate]
+source = "toolchains/github/codeql-action/cmd/validate"
+
+[sdks.go.scopes."toolchains/github/codeql-action/cmd/validate"]
+is-module = true
+name = "codeql-action-validate"
+clients = ["./toolchains/github/codeql-action/cmd/codeql"]
+
 [modules.shellcheck]
 source = "toolchains/koalaman/shellcheck/cmd/shellcheck"
 

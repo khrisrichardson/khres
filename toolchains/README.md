@@ -182,12 +182,13 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>63 checks</summary>
+<details><summary>64 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                         | actionlint finds a problem in a GitHub Actions workflow                         |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                   | betterleaks finds a secret in a file of the workspace                           |
+| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L46)                    | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L52)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                             | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/claims`](dagger/dagger/cmd/validate/claims.go#L29)                                 | two generators claim the same of a file                                         |
@@ -259,7 +260,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN projects -->
 
-<details><summary>43 projects</summary>
+<details><summary>44 projects</summary>
 
 | Project                                                                                        | Modules                                                                                                                                                                                                     |
 | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -276,6 +277,7 @@ taplo, needs no module beyond its toolchain.
 | [`davidanson/markdownlint-cli2`](davidanson/markdownlint-cli2)                                 | [`markdownlint`](davidanson/markdownlint-cli2/cmd/markdownlint), [`markdownlint-cli2-validate`](davidanson/markdownlint-cli2/cmd/validate)                                                                  |
 | [`dexidp/dex`](dexidp/dex)                                                                     | [`dex`](dexidp/dex/cmd/dex)                                                                                                                                                                                 |
 | [`git/git`](git/git)                                                                           | [`git-validate`](git/git/cmd/validate), KRM function `git/git`                                                                                                                                              |
+| [`github/codeql-action`](github/codeql-action)                                                 | [`codeql`](github/codeql-action/cmd/codeql), [`codeql-action-validate`](github/codeql-action/cmd/validate)                                                                                                  |
 | [`golang/go`](golang/go)                                                                       | [`go-validate`](golang/go/cmd/validate), [`golang`](golang/go/cmd/golang) (bindings)                                                                                                                        |
 | [`golang/tools`](golang/tools)                                                                 | [`deadcode`](golang/tools/cmd/deadcode), [`tools-validate`](golang/tools/cmd/validate)                                                                                                                      |
 | [`golang/vuln`](golang/vuln)                                                                   | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-validate`](golang/vuln/cmd/validate)                                                                                                                   |
@@ -319,7 +321,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>73 dependencies</summary>
+<details><summary>74 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -342,6 +344,7 @@ flowchart LR
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
+  github_codeql_action[github/codeql-action] --> wolfi_dev_os[wolfi-dev/os]
   golang_go[golang/go] --> spf13_cobra[spf13/cobra]
   golang_go[golang/go] --> wolfi_dev_os[wolfi-dev/os]
   golang_tools[golang/tools] --> golang_go[golang/go]
