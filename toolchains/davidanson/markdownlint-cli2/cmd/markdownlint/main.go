@@ -92,9 +92,15 @@ func (*Markdownlint) Pinned() (string, error) {
 	return workspace.Pinned(envFile, setter)
 }
 
+// overridesFile is the overrides.json beside env.yaml, which Overrides writes
+// and Lock reads.
+const overridesFile = "overrides.json"
+
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
-// derives from env.yaml rather than from the workspace.
+// derives from env.yaml and overrides.json rather than from the rest of the
+// workspace.
 var lockFiles = workspace.Files{
+	Reads: []string{"**/" + overridesFile},
 	Writes: []workspace.Output{{
 		Kind:     workspace.Exclusive,
 		InModule: true,
@@ -105,13 +111,51 @@ var lockFiles = workspace.Files{
 // Lock writes the lockfile for the npm packages env.yaml pins.
 //
 // It writes package.json and package-lock.json, which the methods install
-// markdownlint-cli2 from.
+// markdownlint-cli2 from, with the overrides in overrides.json.
 //
-// Its stale check fails when a pin in env.yaml moved and the lock did not.
+// Its stale check fails when a pin in env.yaml, or an override, moved and the
+// lock did not.
 // +generate
 func (*Markdownlint) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+	dir, err := workspace.ModuleDir(ctx)
+	if err != nil {
+		return nil, err
+	}
+	opts := npm.NpmPackageOpts{}
+	src, overrides := lockFiles.Source(ws), pathpkg.Join(dir, overridesFile)
+	if ok, err := src.Exists(ctx, overrides); err != nil {
+		return nil, err
+	} else if ok {
+		opts.Overrides = src.File(overrides)
+	}
 	env := core.NewCurrentModule().Source().File("env.yaml")
-	return lockFiles.WithModuleDirectory(ctx, ws, npm.New().Package(env))
+	return lockFiles.WithModuleDirectory(ctx, ws, npm.New().Package(env, opts))
+}
+
+// overridesFiles is what Overrides writes, overrides.json, which follows
+// osv.dev rather than the workspace.
+var overridesFiles = workspace.Files{
+	Network: true,
+	Writes: []workspace.Output{{
+		Kind:     workspace.Exclusive,
+		InModule: true,
+		Paths:    []string{overridesFile},
+	}},
+}
+
+// Overrides writes overrides.json, the fix of each vulnerable package version.
+//
+// For each version of a package in the lock npm resolves for the packages
+// env.yaml pins that a known vulnerability affects, it writes the version that
+// fixes it, which Lock writes into package.json.
+//
+// It asks osv.dev, so it runs only when asked to, as the weekly update does.
+// +generate
+func (*Markdownlint) Overrides(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	env := core.NewCurrentModule().Source().File("env.yaml")
+	return overridesFiles.WithModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
 }
 
 // Run runs markdownlint-cli2 with the configured arguments and returns its output; it

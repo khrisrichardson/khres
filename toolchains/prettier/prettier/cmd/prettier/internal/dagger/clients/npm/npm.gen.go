@@ -98,7 +98,7 @@ func (r *Npm) UnmarshalJSON(bs []byte) error {
 // package.json does not depend on exactly what env.yaml pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
-func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:109:1)
+func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:124:1)
 	assertNotNil("source", source)
 	q := r.query.Select("install")
 	q = q.Arg("source", source)
@@ -107,12 +107,45 @@ func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// Overrides returns an overrides.json for the npm packages env, a tool module's
+// env.yaml, pins: for each version of a package in the lock npm resolves for
+// them, without overrides, that a known vulnerability affects, the smallest
+// version osv.dev knows fixes it, keyed by the vulnerable version, as in
+// {"katex@0.16.47": "0.18.2"}. Package writes it into package.json's
+// overrides, which replace only that version, wherever the lock has it.
+//
+// Its answer follows osv.dev rather than env, so a tool module's generator that
+// writes it runs only when asked to, as the weekly update does.
+func (r *Npm) Overrides(env *File) *File { // npm (../../overrides.go:39:1)
+	assertNotNil("env", env)
+	q := r.query.Select("overrides")
+	q = q.Arg("env", env)
+
+	return new(File).WithGraphQLQuery(q)
+}
+
+// NpmPackageOpts contains options for Npm.Package
+type NpmPackageOpts struct {
+	//
+	// The tool module's overrides.json, which Overrides writes: each
+	// vulnerable version of a package, as name@version, to the version that
+	// replaces it.
+	//
+	Overrides *File // npm (../../main.go:81:2)
+}
+
 // Package returns a package.json that depends on exactly the npm packages env,
-// a tool module's env.yaml, pins, and the package-lock.json npm resolves for
-// them, without installing anything.
-func (r *Npm) Package(env *File) *Directory { // npm (../../main.go:72:1)
+// a tool module's env.yaml, pins, with the overrides of overrides, and the
+// package-lock.json npm resolves for them, without installing anything.
+func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:72:1)
 	assertNotNil("env", env)
 	q := r.query.Select("package")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `overrides` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Overrides) {
+			q = q.Arg("overrides", opts[i].Overrides)
+		}
+	}
 	q = q.Arg("env", env)
 
 	return new(Directory).WithGraphQLQuery(q)

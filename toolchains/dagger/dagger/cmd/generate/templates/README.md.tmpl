@@ -9,7 +9,10 @@ matches its pinned digest
 {{- else if eq .Install "npm"}} from the npm package
 [`{{.Npm}}`](https://www.npmjs.com/package/{{.Npm}}), with `npm ci` from the
 `package.json` and `package-lock.json` its `{{.Name}}/lock` generator writes
-for every npm package `env.yaml` pins
+for every npm package `env.yaml` pins. Its `{{.Name}}/overrides` generator,
+which the weekly update runs, writes `overrides.json`: each version in the lock
+that a vulnerability osv.dev knows affects, to the version that fixes it, which
+the lock then installs instead
 {{- else if .Branch}} by building it from its repository's `{{.Branch}}` branch, at the
 commit pinned in [`cmd/{{base .Dir}}/env.yaml`](cmd/{{base .Dir}}/env.yaml), which
 [a Transformer](krm/transformers/khres.dev/git/git/resources.yaml) moves to the

@@ -104,6 +104,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Npm).Install(&parent, ctx, source, bin)
+		case "Overrides":
+			var parent Npm
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var env *core.File
+			if inputArgs["env"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+				}
+			}
+			return (*Npm).Overrides(&parent, ctx, env)
 		case "Package":
 			var parent Npm
 			err = json.Unmarshal(parentJSON, &parent)
@@ -117,7 +131,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
 				}
 			}
-			return (*Npm).Package(&parent, ctx, env)
+			var overrides *core.File
+			if inputArgs["overrides"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["overrides"]), &overrides)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg overrides", err))
+				}
+			}
+			return (*Npm).Package(&parent, ctx, env, overrides)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

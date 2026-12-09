@@ -45,7 +45,8 @@ var functions = []functionSpec{
 	{Name: "npm", Receiver: "Npm", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "container", Receiver: "Npm", FnName: "Container", Args: map[string]argumentSpec{}},
 	{Name: "install", Receiver: "Npm", FnName: "Install", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "bin": {Required: true, Default: "", Encoding: "string"}}},
-	{Name: "package", Receiver: "Npm", FnName: "Package", Args: map[string]argumentSpec{"env": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "overrides", Receiver: "Npm", FnName: "Overrides", Args: map[string]argumentSpec{"env": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "package", Receiver: "Npm", FnName: "Package", Args: map[string]argumentSpec{"env": {Required: false, Default: "", Encoding: "string"}, "overrides": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

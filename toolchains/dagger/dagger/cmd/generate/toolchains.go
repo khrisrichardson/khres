@@ -140,8 +140,9 @@ const projectReadme = "../../README.md"
 // dependency updates move; and, for a project without one, a README saying what
 // the tool is and how the module installs it. It leaves alone env.yaml, which
 // Toolchain writes and the pin transformers keep current, and an npm CLI's
-// package.json and package-lock.json, which its module's Lock writes. Its stale
-// check fails when a module has drifted from its templates.
+// package.json and package-lock.json, which its module's Lock writes, and
+// overrides.json, which its Overrides writes. Its stale check fails when a
+// module has drifted from its templates.
 // +generate
 func (*DaggerGenerate) Toolchains(
 	ctx context.Context, ws *dagger.Workspace,

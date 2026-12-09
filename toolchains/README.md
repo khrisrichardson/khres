@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>61 checks</summary>
+<details><summary>63 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -230,19 +230,21 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>27 generators</summary>
+<details><summary>29 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L77)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L88)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L52)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
-| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L146)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
+| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L147)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L63)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L50) | pins each transformer's example package to its built digest                                                                        |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L40)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
-| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L112)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
-| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L112)                                    | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L119)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L154)            | writes overrides.json, the fix of each vulnerable package version                                                                  |
+| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L119)                                    | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L154)                               | writes overrides.json, the fix of each vulnerable package version                                                                  |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L85)                  | caps each Kubernetes Transformer, and the images following it, at what Talos supports                                              |
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L55)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L60)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
