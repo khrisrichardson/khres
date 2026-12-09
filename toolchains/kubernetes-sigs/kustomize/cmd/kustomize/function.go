@@ -359,7 +359,10 @@ func checkPublish(
 }
 
 // Publish pushes the function's container image to address, such as
-// ttl.sh/khres-git-git:1h, and returns its reference by digest. Given a
+// ttl.sh/khres-git-git:1h, and returns its reference by digest. A release tag,
+// such as v0.2.0, is written once: when it already names the image, as on a
+// rerun of a release, nothing is pushed, and when it names another image,
+// Publish fails rather than move it. Given a
 // cosign key, or an OIDC identity token for keyless signing, such as GitHub
 // Actions issues, it also signs the image's digest and attaches three signed
 // attestations: its SBOM, in SPDX; its CBOM, in CycloneDX, the cryptography
@@ -419,20 +422,10 @@ func (f *KrmFunction) Publish(
 	if err != nil {
 		return "", err
 	}
-	if registryPassword != nil {
-		ctr = ctr.WithRegistryAuth(address, registryUsername, registryPassword)
-	}
-	published, err := ctr.Publish(ctx, address,
-		dagger.ContainerPublishOpts{SourceDateEpoch: sourceDateEpoch})
+	ref, err := f.push(ctx, runtime, ctr, address, registryUsername, registryPassword)
 	if err != nil {
 		return "", err
 	}
-	// Sign the digest, not the tag, which can move.
-	digest, err := imgname.NewDigest(published)
-	if err != nil {
-		return "", fmt.Errorf("published %q is not an image by digest: %w", published, err)
-	}
-	ref := digest.Context().Digest(digest.DigestStr()).String()
 	if signingKey == nil && identityToken == nil {
 		return ref, nil
 	}
@@ -480,6 +473,37 @@ func (f *KrmFunction) Publish(
 		return "", err
 	}
 	return ref, nil
+}
+
+// push pushes ctr, the function's image, to address, and returns its reference
+// by digest, unless address's tag is a release tag that already names it, as
+// written finds; a release tag that names another image fails.
+func (f *KrmFunction) push(
+	ctx context.Context, runtime, ctr *dagger.Container, address, registryUsername string,
+	registryPassword *dagger.Secret,
+) (string, error) {
+	want, err := f.Digest(ctx, runtime)
+	if err != nil {
+		return "", err
+	}
+	ref, err := written(ctx, address, want, registryUsername, registryPassword)
+	if err != nil || ref != "" {
+		return ref, err
+	}
+	if registryPassword != nil {
+		ctr = ctr.WithRegistryAuth(address, registryUsername, registryPassword)
+	}
+	published, err := ctr.Publish(ctx, address,
+		dagger.ContainerPublishOpts{SourceDateEpoch: sourceDateEpoch})
+	if err != nil {
+		return "", err
+	}
+	// Sign the digest, not the tag, which can move.
+	digest, err := imgname.NewDigest(published)
+	if err != nil {
+		return "", fmt.Errorf("published %q is not an image by digest: %w", published, err)
+	}
+	return digest.Context().Digest(digest.DigestStr()).String(), nil
 }
 
 // Exec runs the function through kustomize fn run, for functions that speak the
