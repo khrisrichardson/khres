@@ -59,6 +59,9 @@ var goMod []byte
 // sdkModule is the module path of the Dagger Go SDK.
 const sdkModule = "dagger.io/dagger"
 
+// goModFile is the name of a Go module's manifest.
+const goModFile = "go.mod"
+
 // workspaceModule is the module of the workspace library a module reads its
 // pins with.
 const workspaceModule = "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg"
@@ -601,7 +604,7 @@ func newestRelease(tags []string) (string, error) {
 // module returns the directory of the nearest go.mod at or above pkg in tree.
 func module(ctx context.Context, tree *dagger.Directory, pkg string) (string, error) {
 	for dir := path.Clean(pkg); ; dir = path.Dir(dir) {
-		found, err := tree.Exists(ctx, path.Join(dir, "go.mod"))
+		found, err := tree.Exists(ctx, path.Join(dir, goModFile))
 		if err != nil {
 			return "", fmt.Errorf("look for go.mod in %s: %w", dir, err)
 		}
@@ -616,7 +619,7 @@ func module(ctx context.Context, tree *dagger.Directory, pkg string) (string, er
 
 // sdk returns the go directive and dagger.io/dagger version of this module.
 func sdk() (goVersion, sdkVersion string, err error) {
-	f, err := modfile.ParseLax("go.mod", goMod, nil)
+	f, err := modfile.ParseLax(goModFile, goMod, nil)
 	if err != nil {
 		return "", "", fmt.Errorf("parse go.mod: %w", err)
 	}
@@ -631,13 +634,8 @@ func sdk() (goVersion, sdkVersion string, err error) {
 	return "", "", errors.New("go.mod does not require " + sdkModule)
 }
 
-// withModule adds go.mod and go.sum to dir, the module's files. go mod tidy -e
-// records the dependencies of the hand-written files and tolerates the SDK
-// packages that `dagger generate --generator=go-sdk/generate` adds later. It
-// runs in the module's place in the workspace base, outside any go.work, as
-// Dagger builds it, so the workspace modules its go.mod replaces with a
-// directory are there. withReplaces writes its replaces, from what it
-// requires before tidying and again after.
+// withModule adds go.mod and go.sum to dir, the files of t's module, from the
+// go.mod its template renders, as withGoMod writes them.
 func withModule(
 	ctx context.Context, base, dir *dagger.Directory, t *toolchain,
 ) (*dagger.Directory, error) {
@@ -645,30 +643,43 @@ func withModule(
 	if err != nil {
 		return nil, err
 	}
+	return withGoMod(ctx, base, dir, t.Dir, mod)
+}
+
+// withGoMod adds go.mod and go.sum to dir, the files of the module at at in
+// base, starting from mod. go mod tidy -e records the dependencies of the
+// hand-written files and tolerates the SDK packages that `dagger generate
+// --generator=go-sdk/generate` adds later. It runs in the module's place in the
+// workspace base, outside any go.work, as Dagger builds it, so the workspace
+// modules its go.mod replaces with a directory are there. withReplaces writes
+// its replaces, from what it requires before tidying and again after.
+func withGoMod(
+	ctx context.Context, base, dir *dagger.Directory, at, mod string,
+) (*dagger.Directory, error) {
 	mods, err := workspace.GoModContents(ctx, base)
 	if err != nil {
 		return nil, err
 	}
-	if mod, err = withReplaces(mods, t.Dir, mod); err != nil {
+	if mod, err = withReplaces(mods, at, mod); err != nil {
 		return nil, err
 	}
-	source := base.WithDirectory(t.Dir, dir.WithNewFile("go.mod", mod))
+	source := base.WithDirectory(at, dir.WithNewFile(goModFile, mod))
 	tidied := gotool.New(gotool.GolangOpts{Source: source}).
-		WithWorkDir(t.Dir).
+		WithWorkDir(at).
 		WithEnv("GOWORK", "off").
 		Mod().
 		Tidy().
 		WithExec([]string{"-e"}).
 		Directory().
-		Directory(t.Dir)
-	if mod, err = tidied.File("go.mod").Contents(ctx); err != nil {
-		return nil, fmt.Errorf("tidy %s: %w", t.Dir, err)
+		Directory(at)
+	if mod, err = tidied.File(goModFile).Contents(ctx); err != nil {
+		return nil, fmt.Errorf("tidy %s: %w", at, err)
 	}
-	if mod, err = withReplaces(mods, t.Dir, mod); err != nil {
+	if mod, err = withReplaces(mods, at, mod); err != nil {
 		return nil, err
 	}
 	return dir.
-		WithNewFile("go.mod", mod).
+		WithNewFile(goModFile, mod).
 		WithFile("go.sum", tidied.File("go.sum")), nil
 }
 

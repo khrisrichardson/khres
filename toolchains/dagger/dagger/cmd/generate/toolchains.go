@@ -115,7 +115,7 @@ var toolchainsFiles = workspace.Files{
 		},
 		{
 			Kind: workspace.Shared, Beside: "**/" + record.File,
-			Paths: []string{moduleManifest, "go.mod", "go.sum", projectReadme},
+			Paths: []string{moduleManifest, goModFile, "go.sum", projectReadme},
 			Part:  workspace.Seed(),
 		},
 	},
@@ -200,7 +200,7 @@ func withStart(
 		}
 		src = src.WithNewFile(path.Join(t.Dir, moduleManifest), contents)
 	}
-	if ok, err = has("go.mod"); err != nil {
+	if ok, err = has(goModFile); err != nil {
 		return nil, err
 	}
 	if !ok {
