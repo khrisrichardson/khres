@@ -1,0 +1,44 @@
+# CodeQL analyzes the Go code and the workflows for security flaws, as data
+# flows a linter's pattern does not follow, and reports them to code scanning.
+# It runs on each pull request, so a flaw shows before it merges, on each push
+# to main, and weekly, as its queries grow. Each Go module builds from the
+# checkout alone, since the code Dagger generates for it is committed.
+name: codeql
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+  - cron: "41 7 * * 1"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # To upload the analysis to code scanning.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - language: go
+          build-mode: autobuild
+        - language: actions
+          build-mode: none
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+    - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # kpt-set: github/codeql-action/init@${https://github.com/github/codeql-action.git?ref/hash/string}
+      with:
+        languages: ${{ matrix.language }}
+        build-mode: ${{ matrix.build-mode }}
+    - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # kpt-set: github/codeql-action/analyze@${https://github.com/github/codeql-action.git?ref/hash/string}
+      with:
+        category: /language:${{ matrix.language }}

@@ -1,0 +1,17 @@
+# Dependabot opens a pull request for a dependency with a known
+# vulnerability, and for nothing else: a limit of 0 stops its version updates,
+# since upgrade.yaml moves every pin and requirement, weekly, with the files
+# they reach. A security update moves go.mod and go.sum alone, so its pull
+# request fails the stale checks until a reconcile on its branch catches up.
+version: 2
+updates:
+- package-ecosystem: gomod
+  directories: ["/**"]
+  schedule:
+    interval: weekly
+  open-pull-requests-limit: 0
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+  open-pull-requests-limit: 0
