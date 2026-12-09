@@ -1,0 +1,47 @@
+# Contributing
+
+Bug reports, questions and changes are welcome. A vulnerability is the
+exception: report it privately, as [SECURITY.md](SECURITY.md) says, not in an
+issue or a pull request.
+
+## Reporting a bug
+
+Open an [issue](https://github.com/khrisrichardson/khres/issues). Say what you
+ran, such as a check or generator by the name `dagger check -l` or
+`dagger generate -l` gives it, the commit and the Dagger CLI release you ran it
+with, what you expected, and what happened, with its output. Issues are public,
+and closed ones stay searchable.
+
+## Proposing a change
+
+Open an issue first for a new feature, a new toolchain, or a change to one of
+the [decisions](docs/decisions), so the design is agreed before the code is
+written. A bug fix or a documentation change can go straight to a pull request.
+
+## What a change needs
+
+- **Tests.** New or changed behavior comes with tests in the same pull request:
+  Go tests beside the code they test, in `*_test.go` files, which
+  `go-validate/modules/test` runs, with the race detector, for every Go module
+  the change reaches. A change to a generator's output is covered by its stale
+  check, which fails when the committed files differ from what the generator
+  writes.
+- **A passing `dagger check`.** CI runs every check the change reaches on each
+  pull request, as
+  [decision 11](docs/decisions/0011-a-change-runs-what-it-reaches.md) describes;
+  run them locally first, as [Getting started](README.md#getting-started) shows.
+  Among them are golangci-lint, govulncheck, Grype, the secret scan and the
+  stale checks of the generators; CodeQL also analyzes each pull request.
+- **Generated files left to their generators.** A file a generator writes says
+  so at its top, and names the template or source to edit instead. Edit that,
+  then run the generator, as `dagger generate --generator=<name> -y`.
+- **Decisions kept current.** A change that alters a decision rewrites its
+  record in [docs/decisions](docs/decisions), so every record describes the
+  workspace as it is.
+- **Commits that pass `conform-validate/commits`,** which checks them against
+  [.conform.yaml](.conform.yaml): a
+  [conventional](https://www.conventionalcommits.org) header in the imperative
+  mood and lower case, of at most 89 characters and a description of at most 72,
+  a body, US spelling, and a [DCO](https://developercertificate.org) sign-off,
+  which `git commit -s` adds. `main` accepts only signed commits, and a pull
+  request merges as one squashed commit.
