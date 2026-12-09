@@ -409,6 +409,13 @@ is-module = true
 name = "conform-validate"
 clients = ["./toolchains/siderolabs/conform/cmd/conform"]
 
+[modules.release]
+source = "toolchains/conventional-commits/conventionalcommits.org/cmd/release"
+
+[sdks.go.scopes."toolchains/conventional-commits/conventionalcommits.org/cmd/release"]
+is-module = true
+name = "release"
+
 [modules.npm]
 source = "toolchains/npm/cli/cmd/npm"
 

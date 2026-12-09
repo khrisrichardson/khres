@@ -21,5 +21,6 @@ marked at its top with the one that replaced it.
 - [11. A change runs what it reaches](0011-a-change-runs-what-it-reaches.md)
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
 - [13. A check holds what it reads](0013-a-check-holds-what-it-reads.md)
+- [14. Releases are cut weekly, from the commits](0014-releases-are-cut-weekly-from-the-commits.md)
 
 <!-- END decisions -->
