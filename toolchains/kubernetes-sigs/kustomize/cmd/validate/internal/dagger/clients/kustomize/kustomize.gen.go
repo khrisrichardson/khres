@@ -134,7 +134,7 @@ func (r *Kustomize) Fn() *KustomizeFn { // kustomize (../../commands.gen.go:273:
 }
 
 // Function returns the pin transformer named name, such as git/git.
-func (r *Kustomize) Function(ws *Workspace, name string) *KustomizeKrmFunction { // kustomize (../../functions.go:74:1)
+func (r *Kustomize) Function(ws *Workspace, name string) *KustomizeKrmFunction { // kustomize (../../functions.go:69:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("function")
 	q = q.Arg("ws", ws)
@@ -146,14 +146,15 @@ func (r *Kustomize) Function(ws *Workspace, name string) *KustomizeKrmFunction {
 	}
 }
 
-// Functions returns the pin transformers in source, the workspace's files that
-// pintransformers.Reads names, in the order they run.
+// Functions returns the pin transformers in source, in the order they run.
+// source holds at least the files pintransformers.Reads names, and the Go
+// modules of each toolchain they find and of what its go.mod replaces.
 //
 // A pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its
 // KRM function in cmd/transform. It is built with the modules its go.mod replaces,
 // and runs on the static runtime. Each runs after the functions its module depends on,
 // so their pins are current when it reads them, then by name.
-func (r *Kustomize) Functions(ctx context.Context, source *Directory) ([]KustomizeKrmFunction, error) { // kustomize (../../functions.go:37:1)
+func (r *Kustomize) Functions(ctx context.Context, source *Directory) ([]KustomizeKrmFunction, error) { // kustomize (../../functions.go:32:1)
 	assertNotNil("source", source)
 	q := r.query.Select("functions")
 	q = q.Arg("source", source)
@@ -315,29 +316,29 @@ type KustomizePublishAllOpts struct {
 	//
 	// A cosign private key to sign the images with.
 	//
-	SigningKey *Secret // kustomize (../../functions.go:219:2)
+	SigningKey *Secret // kustomize (../../functions.go:214:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../functions.go:222:2)
+	SigningPassword *Secret // kustomize (../../functions.go:217:2)
 	//
 	// An OIDC identity token to sign the images keyless with.
 	//
-	IdentityToken *Secret // kustomize (../../functions.go:225:2)
+	IdentityToken *Secret // kustomize (../../functions.go:220:2)
 	//
 	// The user to push the images and their signatures as.
 	//
-	RegistryUsername string // kustomize (../../functions.go:228:2)
+	RegistryUsername string // kustomize (../../functions.go:223:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../functions.go:231:2)
+	RegistryPassword *Secret // kustomize (../../functions.go:226:2)
 	//
 	// The version to give the workspace's modules the functions are built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../functions.go:236:2)
+	Version string // kustomize (../../functions.go:231:2)
 }
 
 // PublishAll pushes every pin transformer's image to registry, as
@@ -345,7 +346,7 @@ type KustomizePublishAllOpts struct {
 // Given a cosign key or an OIDC identity token, it also signs each image and
 // attaches the three signed attestations Publish does, SBOM, CBOM and VEX,
 // unless, as Publish finds, the image already carries them.
-func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:210:1)
+func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:205:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("publishAll")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -1479,24 +1480,24 @@ type KustomizeKrmFunctionChangesOpts struct {
 	//
 	// SSH private key for private git remotes.
 	//
-	SSHPrivateKey *Secret // kustomize (../../functions.go:172:2)
+	SSHPrivateKey *Secret // kustomize (../../functions.go:167:2)
 	//
 	// Docker config file for private registries.
 	//
-	DockerConfig *File // kustomize (../../functions.go:175:2)
+	DockerConfig *File // kustomize (../../functions.go:170:2)
 	//
 	// npm token for private packages.
 	//
-	NpmToken *Secret // kustomize (../../functions.go:178:2)
+	NpmToken *Secret // kustomize (../../functions.go:173:2)
 	//
 	// GitHub token, for a function that reads GitHub's API.
 	//
-	GitHubToken *Secret // kustomize (../../functions.go:181:2)
+	GitHubToken *Secret // kustomize (../../functions.go:176:2)
 }
 
 // Changes runs the function over source, with the credentials it may need, and
 // returns what it changed.
-func (r *KustomizeKrmFunction) Changes(source *Directory, opts ...KustomizeKrmFunctionChangesOpts) *Changeset { // kustomize (../../functions.go:166:1)
+func (r *KustomizeKrmFunction) Changes(source *Directory, opts ...KustomizeKrmFunctionChangesOpts) *Changeset { // kustomize (../../functions.go:161:1)
 	assertNotNil("source", source)
 	q := r.query.Select("changes")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -1657,7 +1658,7 @@ func (r *KustomizeKrmFunction) UnmarshalJSON(bs []byte) error {
 }
 
 // ImageName is the function's image repository name, such as khres-git-git.
-func (r *KustomizeKrmFunction) ImageName(ctx context.Context) (string, error) { // kustomize (../../functions.go:201:1)
+func (r *KustomizeKrmFunction) ImageName(ctx context.Context) (string, error) { // kustomize (../../functions.go:196:1)
 	if r.imageName != nil {
 		return *r.imageName, nil
 	}

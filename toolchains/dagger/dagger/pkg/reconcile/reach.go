@@ -23,9 +23,13 @@ import (
 
 // Reached is what a change reaches of a reconcile, found before anything runs.
 type Reached struct {
-	// Generators are the generators the change wakes itself, sorted. What
-	// they write may wake more.
+	// Generators are the generators the change wakes itself, sorted, but
+	// those that run only with the network, as a reconcile without it leaves
+	// them. What they write may wake more.
 	Generators []string
+	// Why holds, for each of Generators, the paths of the change that woke it,
+	// sorted: those among what it reads, or of its code.
+	Why map[string][]string
 	// Modules are the directories of the modules whose code the change
 	// reaches, sorted: the modules whose SDK code is generated again.
 	Modules []string
@@ -73,7 +77,25 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 	if err != nil {
 		return Reached{}, err
 	}
-	r := Reached{Generators: woken(pending), Of: len(code)}
+	r := Reached{Of: len(code), Why: map[string][]string{}}
+	for _, name := range woken(pending) {
+		g := gens[name]
+		if g.files.Network {
+			continue
+		}
+		paths, pathsErr := l.changed(ctx, change.Filter(core.ChangesetFilterOpts{
+			Include: slices.Concat(g.files.Read(), g.code),
+		}))
+		if pathsErr != nil {
+			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
+		}
+		// A directory added is listed as well as the files in it; the
+		// files say more.
+		paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "/") })
+		slices.Sort(paths)
+		r.Generators = append(r.Generators, name)
+		r.Why[name] = paths
+	}
 	for dir, paths := range byModule {
 		if len(paths) > 0 {
 			r.Modules = append(r.Modules, dir)
@@ -200,11 +222,28 @@ func (r Reached) String() string {
 		}
 		fmt.Fprintf(&b, "\n<details><summary>%s</summary>\n\n", list.what)
 		for _, name := range list.names {
-			fmt.Fprintf(&b, "- `%s`\n", name)
+			fmt.Fprintf(&b, "- `%s`%s\n", name, by(r.Why[name]))
 		}
 		b.WriteString("\n</details>\n")
 	}
 	return b.String()
+}
+
+// shownPaths is how many of the paths that woke a generator its line names.
+const shownPaths = 3
+
+// by returns what woke a generator, for its line: the first shownPaths of
+// paths, and how many more, or nothing for no paths.
+func by(paths []string) string {
+	if len(paths) == 0 {
+		return ""
+	}
+	shown := paths[:min(len(paths), shownPaths)]
+	s := ", by `" + strings.Join(shown, "`, `") + "`"
+	if more := len(paths) - len(shown); more > 0 {
+		s += fmt.Sprintf(" and %d more", more)
+	}
+	return s
 }
 
 // plural returns noun, with an s unless n is 1.

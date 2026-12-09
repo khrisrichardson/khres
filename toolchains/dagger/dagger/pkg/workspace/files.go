@@ -59,6 +59,33 @@ var AllFiles = []string{"**"}
 // files and modules, and the files they embed.
 var GoPackages = []string{GoSources, GoMods, GoSums, GoEmbeds}
 
+// GoPackagesBelow returns the patterns of what loading the Go packages below
+// dirs reads: GoPackages, rooted at each, with the patterns of embedded that
+// lie below one.
+func GoPackagesBelow(dirs, embedded []string) []string {
+	var out []string
+	for _, dir := range dirs {
+		for _, p := range []string{GoSources, GoMods, GoSums} {
+			out = append(out, Below(dir, p))
+		}
+		for _, e := range embedded {
+			if dir == "." || strings.HasPrefix(e, dir+"/") {
+				out = append(out, e)
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// Below returns pattern, a pattern from the workspace's root, rooted at dir.
+func Below(dir, pattern string) string {
+	if dir == "." {
+		return pattern
+	}
+	return path.Join(dir, pattern)
+}
+
 const (
 	// GoSources are the workspace's Go files.
 	GoSources = "**/*.go"

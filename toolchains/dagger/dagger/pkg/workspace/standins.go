@@ -35,6 +35,12 @@ const TalosFleets = "talos:fleets"
 // lines.
 const PinnedFiles = "kpt:pins"
 
+// PinTransformers stands, among the patterns a Files reads, for what the
+// workspace's pin transformers are built from: the Go packages of each
+// toolchain with a Transformer API and a KRM function, and of the directories
+// its go.mod replaces, with what they embed.
+const PinTransformers = "kustomize:pin-transformers"
+
 // ShellScripts stands, among the patterns a Files reads, for the workspace's
 // shell scripts, as shfmt -f finds them: by a shell's extension, or by a
 // shebang that names one.
