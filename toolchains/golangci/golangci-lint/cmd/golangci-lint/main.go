@@ -3,8 +3,8 @@
 // with a cache volume and one method per subcommand. It takes golangci-lint
 // from Wolfi's package, at the version pinned in env.yaml, rebuilds it with
 // this repository's own linters and Go toolchain, and runs it there, with a
-// cache volume for its analysis cache, one per build, so nothing but dagger is
-// needed on the host.
+// cache volume for its analysis cache, one per release, set of linters and
+// configuration, so nothing but dagger is needed on the host.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -12,7 +12,9 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/hex"
 	"fmt"
 	pathpkg "path"
 	"strings"
@@ -99,14 +101,17 @@ func New(
 		WithWorkdir("/build").
 		WithExec([]string{binName, "custom"}).
 		File("/build/out/golangci-lint")
-	// The analysis cache is one per build: golangci-lint keys what it caches
-	// on the packages it lints, not on its linters' code, so a cache a build
-	// with other linters filled would report what those found.
-	digest, err := bin.Digest(ctx)
+	// The analysis cache is one per release, set of linters and configuration:
+	// a cache that a build with other linters filled replayed their findings.
+	// It is named for what the build is made from, not for the binary, since
+	// golangci-lint custom stamps the time it ran into the binary: each rebuild
+	// would start an empty cache, and on a fresh engine, such as CI's, every
+	// run rebuilds.
+	key, err := buildKey(ctx, stock, linters, config)
 	if err != nil {
-		return nil, fmt.Errorf("golangci-lint custom: %w", err)
+		return nil, err
 	}
-	cache := core.NewCacheVolume(binName + "-" + strings.TrimPrefix(digest, "sha256:"))
+	cache := core.NewCacheVolume(binName + "-" + key)
 
 	ctr := gotool.New().Ctr().
 		WithFile("/usr/local/bin/"+binName, bin).
@@ -117,6 +122,27 @@ func New(
 	}
 
 	return &GolangciLint{Ctr: ctr}, nil
+}
+
+// buildKey returns a hex digest of what golangci-lint custom builds from: the
+// stock binary, the linters and the build's configuration.
+func buildKey(
+	ctx context.Context, stock *core.File, linters *core.Directory, config string,
+) (string, error) {
+	stockDigest, err := stock.Digest(ctx)
+	if err != nil {
+		return "", fmt.Errorf("golangci-lint: %w", err)
+	}
+	lintersDigest, err := linters.Digest(ctx)
+	if err != nil {
+		return "", fmt.Errorf("linters: %w", err)
+	}
+	h := sha256.New()
+	for _, part := range []string{stockDigest, lintersDigest, config} {
+		h.Write([]byte(part))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 // Pinned returns the version of Wolfi's golangci-lint package pinned in
