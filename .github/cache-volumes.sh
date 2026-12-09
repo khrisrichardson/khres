@@ -22,6 +22,14 @@
 #   cache-volumes.sh sizes <dir>
 #     prints each namespace's slug and the MB save would keep of it.
 #
+#   cache-volumes.sh prune
+#     deletes each cache main kept that a newer one of the same namespace and
+#     saver supersedes, which no job restores again, and prints, in Markdown,
+#     how many it deleted and what main keeps. GitHub evicts the least recently
+#     used caches beyond what it keeps for a repository, and a job's own cache
+#     is used only when the job runs, so without this a run of pushes that
+#     reach other jobs would evict it before the superseded copies.
+#
 #   cache-volumes.sh keys <skip> <saver>
 #     prints, as $GITHUB_OUTPUT lines, the slugs and the keys of the newest
 #     cache main kept for each namespace, but those of skip, a JSON array of
@@ -150,6 +158,30 @@ keys() {
 		"${skipped[@]}" <<<"$newest"
 }
 
+prune() {
+	local caches stale gone=0 freed=0 id size
+	caches=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
+		--sort created_at --order desc --json id,key,sizeInBytes)
+	# Newest first, so every cache after the first of its slug and saver is
+	# superseded.
+	stale=$(jq -r --arg reconcile "$reconcile" '
+		reduce (.[] | . as $c | .key | split("/") | select(length == 3 or length == 4)
+			| [.[1], (if length == 3 then $reconcile else .[2] end)] as $by
+			| {by: ($by | join("/")), id: $c.id, size: $c.sizeInBytes}) as $c
+			({seen: {}, stale: []};
+			if .seen[$c.by] then .stale += [$c] else .seen[$c.by] = true end)
+		| .stale[] | "\(.id) \(.size)"' <<<"$caches")
+	while read -r id size; do
+		[ -n "$id" ] || continue
+		gh cache delete "$id" >/dev/null
+		gone=$((gone + 1))
+		freed=$((freed + size))
+	done <<<"$stale"
+	echo "**Cache pruning:** deleted $gone superseded caches of main, $((freed / 1048576)) MB;" \
+		"main keeps $(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
+			--json sizeInBytes --jq 'map(.sizeInBytes) | add // 0 | . / 1048576 | floor') MB."
+}
+
 case ${1:-} in
 save)
 	shift
@@ -163,7 +195,10 @@ keys)
 	shift
 	keys "$@"
 	;;
+prune)
+	prune
+	;;
 *)
-	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver>" >&2; exit 2
+	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver> | prune" >&2; exit 2
 	;;
 esac
