@@ -28,6 +28,7 @@ jobs:
     outputs:
       version: ${{ steps.plan.outputs.version }}
       notes: ${{ steps.plan.outputs.notes }}
+      previous: ${{ steps.plan.outputs.previous }}
     steps:
     # The commit is the one the run is on, never one a step finds, so the job
     # runs only code main already holds. A commit whose checks failed, or are
@@ -71,9 +72,11 @@ jobs:
           exit 0
         fi
         notes=$(bash .github/retry.sh dagger call release plan notes)
+        previous=$(bash .github/retry.sh dagger call release plan previous)
         delimiter=notes-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
         {
           echo "version=$version"
+          echo "previous=$previous"
           echo "notes<<$delimiter"
           echo "$notes"
           echo "$delimiter"
@@ -126,11 +129,17 @@ jobs:
         REPO: ${{ github.repository }}
         VERSION: ${{ needs.plan.outputs.version }}
         NOTES: ${{ needs.plan.outputs.notes }}
+        PREVIOUS: ${{ needs.plan.outputs.previous }}
+        SERVER: ${{ github.server_url }}
         SHA: ${{ github.sha }}
         ASSETS: ${{ runner.temp }}/assets
       run: |
         {
           echo "$NOTES"
+          if [ -n "$PREVIOUS" ]; then
+            printf '\nThe previous release is [%s](%s/%s/releases/tag/%s).\n' \
+              "$PREVIOUS" "$SERVER" "$REPO" "$PREVIOUS"
+          fi
           printf '\n## Images\n\nEach signed and attested by publish.yaml from %s:\n\n' "$SHA"
           # A backtick, from an octal escape: one in a single-quoted string
           # reads as a command substitution that never runs.

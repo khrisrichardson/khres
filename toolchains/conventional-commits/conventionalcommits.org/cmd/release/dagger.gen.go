@@ -60,21 +60,24 @@ func (r *Release) UnmarshalJSON(bs []byte) error {
 
 func (r Plan) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Version string
-		Notes   string
-		Commit  string
+		Version  string
+		Notes    string
+		Commit   string
+		Previous string
 	}
 	concrete.Version = r.Version
 	concrete.Notes = r.Notes
 	concrete.Commit = r.Commit
+	concrete.Previous = r.Previous
 	return json.Marshal(&concrete)
 }
 
 func (r *Plan) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Version string
-		Notes   string
-		Commit  string
+		Version  string
+		Notes    string
+		Commit   string
+		Previous string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -83,6 +86,7 @@ func (r *Plan) UnmarshalJSON(bs []byte) error {
 	r.Version = concrete.Version
 	r.Notes = concrete.Notes
 	r.Commit = concrete.Commit
+	r.Previous = concrete.Previous
 	return nil
 }
 

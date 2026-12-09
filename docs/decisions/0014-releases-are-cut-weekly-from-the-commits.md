@@ -27,9 +27,19 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
 - **Its version.** Semantic versioning from `v0.1.0`: a breaking change moves
   the major version, or the minor while the major is 0; a feature the minor; a
   fix or a performance change the patch.
-- **Its notes.** A section for each kind of change, each entry a commit's scope
-  and description, then the first paragraph of its body: the pull request's own
-  summary, not a log.
+- **Its notes.** A line of counts, then a section for each kind of change, laid
+  out as Talos's release notes are. Breaking changes are listed whole, each with
+  the first paragraph of its body, the pull request's own summary. The other
+  sections group their commits by the area of the workspace most of their paths
+  lie in: toolchains and services, libraries, pin transformers, checks,
+  generators, writers, CI and releases, clusters, docs. A module's kind is the
+  last word of its name, as `daggerkind` reads it, and tests, generated files
+  and `go.mod`/`go.sum` count only when nothing else changed. Each group is
+  collapsed unless it holds three or fewer, and each entry names the toolchain
+  it changes, as `<org>/<project>`, then the commit's description and hash,
+  which GitHub links. The contributors close the notes, authors and co-authors
+  by name, and a mention in a commit's prose is put in a code span, so the notes
+  credit and notify nobody they do not mean to.
 - **Its images.** Only a release publishes: `publish.yaml` builds the commit's
   images, signs and attests them, and tags each with the version. A push to main
   checks, and publishes nothing.
@@ -51,6 +61,9 @@ images are built from, so a week whose only change is the upgrade is released.
 - **Releases only when asked.** Its best case is the fewest releases, each
   chosen. A fix can then sit unreleased until someone remembers, which a user
   waiting on it cannot see.
+- **One flat list per section.** Its best case is notes that need no rule to
+  read. Most releases hold dozens of changes across several dozen toolchains,
+  and a flat list gives a reader no way to skip to the part they use.
 - **Notes written by hand.** Their best case is prose shaped for the release.
   Each pull request's summary is already prose, and written when the change was
   understood best; a second account of it costs time each week and can drift
@@ -64,17 +77,20 @@ images are built from, so a week whose only change is the upgrade is released.
   checks have built them from that commit, and the build is reproducible, so the
   digests match what was checked; a failure in publishing itself, such as a
   registry outage, shows only then, and delays the release.
-- **The notes are as good as the commit bodies.** A pull request whose first
-  paragraph says little gives an entry that says little; the commit check does
-  not judge prose.
+- **The notes are as good as the commit headers.** A header that says little
+  gives an entry that says little; the commit check does not judge prose.
+- **A commit that spans areas is listed under one,** the one most of its files
+  lie in: a commit that adds a whole toolchain, its pin transformer among it, is
+  listed with the toolchains.
 - **Every upgrade is released,** even a week that moved only a tool's patch
   version, since the commit cannot tell a fix that matters from one that does
   not.
 
 ## Evidence
 
-- `release plan` over main's 109 commits up to `eb70dbb` gives `v0.1.0`, with 96
-  entries under Features and Fixes, and leaves out the documentation and chores.
+- `release plan` over the 113 commits that `v0.1.0` released gives 83 features,
+  15 fixes and 1 performance change in 8 areas, the largest 40 toolchain
+  features, collapsed, and leaves out the documentation and chores.
 - `gh attestation download` reads the provenance of each of the six images
   main's `e6e5878` published, by the name and digest `publish.yaml` returns.
 
