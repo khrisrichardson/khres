@@ -73,8 +73,12 @@ check covers, each with the reason and what stands in for it.
   a job's own cache once its module is gone; the save step's table lists each. A
   job's own cache is a full copy of its namespace, so it counts in full against
   what GitHub keeps for a repository, which evicts the least recently used
-  beyond it. The engine's own cache starts empty, so a job still builds each
-  tool and image from pinned inputs, one module's checks to a job. A pull
+  beyond it; after each run on main, a job that alone may delete caches deletes
+  those a newer one of the same namespace and job supersedes, so what is kept is
+  the newest of each, and a job that runs seldom keeps its own. A run that lists
+  the caches while another prunes them may find one gone, and starts that
+  namespace cold. The engine's own cache starts empty, so a job still builds
+  each tool and image from pinned inputs, one module's checks to a job. A pull
   request runs only the checks its change reaches, a push to main those its
   change since main last passed reaches, and the nightly run every one. A job's
   time is bounded only by its timeout

@@ -222,6 +222,30 @@ jobs:
     # reconcile in the order every other run takes.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !matrix.reverse
       uses: ./.github/actions/dagger/save
+  prune:
+    # On main, once every job that keeps cache volumes is done, deletes the
+    # caches newer ones supersede, so that what GitHub keeps for the repository
+    # holds each namespace's newest of each job, and evicts none of them first.
+    # It alone may delete caches: a pull request runs the other jobs, and with
+    # this permission could delete main's. It runs only main's own script, from
+    # main's checkout.
+    needs: [check, reconcile]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To delete superseded caches.
+      actions: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        sparse-checkout: .github/cache-volumes.sh
+        sparse-checkout-cone-mode: false
+    - env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash .github/cache-volumes.sh prune >>"$GITHUB_STEP_SUMMARY"
   gate:
     # The one status a branch rule requires: every job above passed or had
     # nothing to run. The run's summary gets where its time went: the job it
