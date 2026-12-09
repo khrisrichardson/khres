@@ -45,6 +45,12 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   checks, and publishes nothing.
 - **Its assets.** Each image's SLSA provenance, as `publish.yaml` signed it, and
   the notes name each image by digest.
+- **Its tags are written once.** The release is immutable, as the repository's
+  setting makes every release, so its Git tag and assets cannot change, and a
+  ruleset forbids moving or deleting any `v*` tag. The registry has no such
+  setting, so `Publish` reads which image a release tag already names before it
+  pushes: the image this build gives, as on a rerun, is not pushed again, and
+  any other fails rather than move the tag.
 
 The weekly upgrade's commit is a `fix(deps)`, since what it moves is what the
 images are built from, so a week whose only change is the upgrade is released.
