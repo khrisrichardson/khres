@@ -15,6 +15,8 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Directory = core.Directory
+type GitCommit = core.GitCommit
 type GitRefLogOpts = core.GitRefLogOpts
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID

@@ -19,10 +19,13 @@ import (
 // First is the version of the first release.
 const First = "v0.1.0"
 
-// Commit is a commit: its hash and its whole message.
+// Commit is a commit: its hash, its whole message, its author's name and the
+// paths it changes.
 type Commit struct {
 	SHA     string
 	Message string
+	Author  string
+	Paths   []string
 }
 
 // Change is what a commit says it changes, read from its Conventional Commits
@@ -41,7 +44,19 @@ type Change struct {
 	Summary string
 	// Breaking is true for a header marked with ! or a BREAKING CHANGE footer.
 	Breaking bool
+	// Area is the area of the workspace the change lies in, as Layout.Place
+	// finds it from the commit's paths, and Project the toolchain or cluster
+	// it changes, as <org>/<project>, or "".
+	Area, Project string
 }
+
+// The types of change that move the version, besides a breaking change of any
+// type.
+const (
+	feat = "feat"
+	fix  = "fix"
+	perf = "perf"
+)
 
 // header is a Conventional Commits header: a type, an optional scope in
 // parentheses, an optional !, a colon and a description.
@@ -101,9 +116,9 @@ func bumpOf(c *Change) bump {
 	switch {
 	case c.Breaking:
 		return major
-	case c.Type == "feat":
+	case c.Type == feat:
 		return minor
-	case c.Type == "fix" || c.Type == "perf":
+	case c.Type == fix || c.Type == perf:
 		return patch
 	}
 	return none
@@ -141,66 +156,4 @@ func Next(last string, changes []Change) (version string, due bool, err error) {
 		return fmt.Sprintf("v%d.%d.0", maj, mnr+1), true, nil
 	}
 	return fmt.Sprintf("v%d.%d.%d", maj, mnr, pat+1), true, nil
-}
-
-// sections are the notes' sections, in order: a breaking change goes under the
-// first, whatever its type.
-var sections = []struct {
-	title string
-	has   func(Change) bool
-}{
-	{"Breaking changes", func(c Change) bool { return c.Breaking }},
-	{"Features", func(c Change) bool { return !c.Breaking && c.Type == "feat" }},
-	{"Fixes", func(c Change) bool { return !c.Breaking && c.Type == "fix" }},
-	{"Performance", func(c Change) bool { return !c.Breaking && c.Type == "perf" }},
-}
-
-// Notes returns the release notes of changes, newest first as a log lists them:
-// a section for each kind of change that moves the version, each entry the
-// change's scope and description, then its summary. Changes that move nothing,
-// such as documentation, are left out.
-func Notes(changes []Change) string {
-	var b strings.Builder
-	for _, s := range sections {
-		var entries []string
-		for _, c := range changes {
-			if !s.has(c) {
-				continue
-			}
-			entry := "- " + c.Description
-			if c.Scope != "" {
-				entry = "- **" + c.Scope + ":** " + c.Description
-			}
-			if c.Summary != "" {
-				entry += "\n\n  " + c.Summary
-			}
-			entries = append(entries, entry)
-		}
-		if len(entries) == 0 {
-			continue
-		}
-		if b.Len() > 0 {
-			b.WriteString("\n")
-		}
-		b.WriteString("## " + s.title + "\n\n" + strings.Join(entries, "\n\n") + "\n")
-	}
-	return b.String()
-}
-
-// Plan returns the version and notes of the release commits make after last,
-// the newest release's version, or "" for none, and false when no release is
-// due. A commit whose header is not a Conventional Commits header, such as a
-// merge, moves nothing and is left out of the notes.
-func Plan(last string, commits []Commit) (version, notes string, due bool, err error) {
-	var changes []Change
-	for _, c := range commits {
-		if change, ok := Parse(c); ok {
-			changes = append(changes, change)
-		}
-	}
-	version, due, err = Next(last, changes)
-	if err != nil || !due {
-		return "", "", false, err
-	}
-	return version, Notes(changes), true, nil
 }

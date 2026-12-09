@@ -45,18 +45,19 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Release", description: "Release plans the workspace's releases from its history.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("Release", description: "Release plans the workspace's releases from its history.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("Plan", typeDef.withObject("Plan"))
-            .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe workspace's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers.")
-            .withSourceMap(sourceMap("main.go", 46, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 46, 43))
+            .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe workspace's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers, their authors and the paths they change.")
+            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 49, 43))
         )
         .withConstructor(function("", typeDef.withObject("Release"))),
-      typeDef.withObject("Plan", description: "Plan is the release HEAD makes after the newest release.", sourceMap: sourceMap("main.go", 32, 6))
-        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the release's semantic version, or \"\" when no commit since\nthe newest release calls for one.", sourceMap: sourceMap("main.go", 35, 2))
-        .withField("Notes", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Notes are the release's notes, in Markdown, or \"\" when none is due.", sourceMap: sourceMap("main.go", 37, 2))
-        .withField("Commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Commit is HEAD's hash, the commit the release tags.", sourceMap: sourceMap("main.go", 39, 2))
+      typeDef.withObject("Plan", description: "Plan is the release HEAD makes after the newest release.", sourceMap: sourceMap("main.go", 33, 6))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the release's semantic version, or \"\" when no commit since\nthe newest release calls for one.", sourceMap: sourceMap("main.go", 36, 2))
+        .withField("Notes", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Notes are the release's notes, in Markdown, or \"\" when none is due.", sourceMap: sourceMap("main.go", 38, 2))
+        .withField("Commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Commit is HEAD's hash, the commit the release tags.", sourceMap: sourceMap("main.go", 40, 2))
+        .withField("Previous", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Previous is the newest release's version, or \"\" when there is none.", sourceMap: sourceMap("main.go", 42, 2))
     ]
   }
 
