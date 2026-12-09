@@ -67,23 +67,38 @@ func (*Npm) Container() (*dagger.Container, error) {
 }
 
 // Package returns a package.json that depends on exactly the npm packages env,
-// a tool module's env.yaml, pins, and the package-lock.json npm resolves for
-// them, without installing anything.
+// a tool module's env.yaml, pins, with the overrides of overrides, and the
+// package-lock.json npm resolves for them, without installing anything.
 func (m *Npm) Package(
 	ctx context.Context,
 	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
 	// setters name the packages.
 	env *dagger.File,
+	// The tool module's overrides.json, which Overrides writes: each
+	// vulnerable version of a package, as name@version, to the version that
+	// replaces it.
+	// +optional
+	overrides *dagger.File,
 ) (*dagger.Directory, error) {
 	pins, err := npmPins(ctx, env)
 	if err != nil {
 		return nil, err
 	}
-	manifest, err := json.MarshalIndent(map[string]any{
+	fields := map[string]any{
 		"private":      true,
 		"description":  "the npm packages its module's env.yaml pins",
 		"dependencies": pins,
-	}, "", "  ")
+	}
+	if overrides != nil {
+		var replaced map[string]string
+		if replaced, err = readOverrides(ctx, overrides); err != nil {
+			return nil, err
+		}
+		if len(replaced) > 0 {
+			fields["overrides"] = replaced
+		}
+	}
+	manifest, err := json.MarshalIndent(fields, "", "  ")
 	if err != nil {
 		return nil, err
 	}

@@ -49,19 +49,26 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs prettier and fails when it exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 126, 1))
+            .withSourceMap(sourceMap("main.go", 170, 1))
         )
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs prettier with the configured arguments and returns the source\nas prettier left it.")
-            .withSourceMap(sourceMap("main.go", 133, 1))
+            .withSourceMap(sourceMap("main.go", 177, 1))
         )
         .withFunction(
           function("Lock", typeDef.withObject("Changeset"))
-            .withDescription("Lock writes the lockfile for the npm packages env.yaml pins.\n\nIt writes package.json and package-lock.json, which the methods install\nprettier from.\n\nIts stale check fails when a pin in env.yaml moved and the lock did not.")
-            .withSourceMap(sourceMap("main.go", 112, 1))
+            .withDescription("Lock writes the lockfile for the npm packages env.yaml pins.\n\nIt writes package.json and package-lock.json, which the methods install\nprettier from, with the overrides in overrides.json.\n\nIts stale check fails when a pin in env.yaml, or an override, moved and the\nlock did not.")
+            .withSourceMap(sourceMap("main.go", 119, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 112, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 119, 44))
+        )
+        .withFunction(
+          function("Overrides", typeDef.withObject("Changeset"))
+            .withDescription("Overrides writes overrides.json, the fix of each vulnerable package version.\n\nFor each version of a package in the lock npm resolves for the packages\nenv.yaml pins that a known vulnerability affects, it writes the version that\nfixes it, which Lock writes into package.json.\n\nIt asks osv.dev, so it runs only when asked to, as the weekly update does.")
+            .withSourceMap(sourceMap("main.go", 154, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 155, 23))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -71,12 +78,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs prettier with the configured arguments and returns its output; it\nfails when prettier exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 119, 1))
+            .withSourceMap(sourceMap("main.go", 163, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where prettier would run.")
-            .withSourceMap(sourceMap("main.go", 140, 1))
+            .withSourceMap(sourceMap("main.go", 184, 1))
         )
         .withConstructor(
           function("", typeDef.withObject("Prettier"))

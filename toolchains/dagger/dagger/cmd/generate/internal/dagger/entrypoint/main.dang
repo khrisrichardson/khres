@@ -90,10 +90,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Toolchains", typeDef.withObject("Changeset"))
-            .withDescription("Toolchains writes each toolchain module from its toolchain.yaml and the current templates.\n\nToolchain records each module in toolchain.yaml, so a change to the templates\nreaches every module written from them, not only the next one. It rewrites\nthe files the templates own: the Go sources, .gitignore, and a\n.gitattributes that marks each of them khres-written-by, for a reviewer. A\nnew module also gets what it starts from, which others own once written: a\ndagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which\ndependency updates move; and, for a project without one, a README saying what\nthe tool is and how the module installs it. It leaves alone env.yaml, which\nToolchain writes and the pin transformers keep current, and an npm CLI's\npackage.json and package-lock.json, which its module's Lock writes. Its stale\ncheck fails when a module has drifted from its templates.")
-            .withSourceMap(sourceMap("toolchains.go", 146, 1))
+            .withDescription("Toolchains writes each toolchain module from its toolchain.yaml and the current templates.\n\nToolchain records each module in toolchain.yaml, so a change to the templates\nreaches every module written from them, not only the next one. It rewrites\nthe files the templates own: the Go sources, .gitignore, and a\n.gitattributes that marks each of them khres-written-by, for a reviewer. A\nnew module also gets what it starts from, which others own once written: a\ndagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which\ndependency updates move; and, for a project without one, a README saying what\nthe tool is and how the module installs it. It leaves alone env.yaml, which\nToolchain writes and the pin transformers keep current, and an npm CLI's\npackage.json and package-lock.json, which its module's Lock writes, and\noverrides.json, which its Overrides writes. Its stale check fails when a\nmodule has drifted from its templates.")
+            .withSourceMap(sourceMap("toolchains.go", 147, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("toolchains.go", 147, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("toolchains.go", 148, 23))
         )
         .withConstructor(function("", typeDef.withObject("DaggerGenerate")))
     ]

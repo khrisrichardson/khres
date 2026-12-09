@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/selfsigned/*.go", "dagger/dagger/pkg/selfsigned/*.h", "dagger/dagger/pkg/selfsigned/*.s", "dagger/dagger/pkg/selfsigned/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "google/osv.dev/pkg/go.mod", "google/osv.dev/pkg/osv/*.go", "google/osv.dev/pkg/osv/*.h", "google/osv.dev/pkg/osv/*.s", "google/osv.dev/pkg/osv/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -54,15 +54,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Install", typeDef.withObject("Container"))
             .withDescription("Install installs the packages of a tool module's source, from the package.json\nand package-lock.json Package wrote beside its env.yaml, and returns the image\nwith bin, an executable one of them provides, as its entrypoint. It fails when\npackage.json does not depend on exactly what env.yaml pins, since the lock\nwould install something else, and when an installed package's registry\nsignature or provenance does not verify.")
-            .withSourceMap(sourceMap("main.go", 109, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 112, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 114, 2))
+            .withSourceMap(sourceMap("main.go", 124, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 127, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 129, 2))
+        )
+        .withFunction(
+          function("Overrides", typeDef.withObject("File"))
+            .withDescription("Overrides returns an overrides.json for the npm packages env, a tool module's\nenv.yaml, pins: for each version of a package in the lock npm resolves for\nthem, without overrides, that a known vulnerability affects, the smallest\nversion osv.dev knows fixes it, keyed by the vulnerable version, as in\n{\"katex@0.16.47\": \"0.18.2\"}. Package writes it into package.json's\noverrides, which replace only that version, wherever the lock has it.\n\nIts answer follows osv.dev rather than env, so a tool module's generator that\nwrites it runs only when asked to, as the weekly update does.")
+            .withSourceMap(sourceMap("overrides.go", 39, 1))
+            .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("overrides.go", 43, 2))
         )
         .withFunction(
           function("Package", typeDef.withObject("Directory"))
-            .withDescription("Package returns a package.json that depends on exactly the npm packages env,\na tool module's env.yaml, pins, and the package-lock.json npm resolves for\nthem, without installing anything.")
+            .withDescription("Package returns a package.json that depends on exactly the npm packages env,\na tool module's env.yaml, pins, with the overrides of overrides, and the\npackage-lock.json npm resolves for them, without installing anything.")
             .withSourceMap(sourceMap("main.go", 72, 1))
             .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("main.go", 76, 2))
+            .withArg("overrides", typeDef.withObject("File").withOptional(true), description: "The tool module's overrides.json, which Overrides writes: each\nvulnerable version of a package, as name@version, to the version that\nreplaces it.", sourceMap: sourceMap("main.go", 81, 2))
         )
         .withConstructor(function("", typeDef.withObject("Npm")))
     ]

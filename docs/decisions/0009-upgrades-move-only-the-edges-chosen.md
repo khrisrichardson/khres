@@ -32,6 +32,16 @@ smallest move that clears it, not the newest release. A fix osv.dev names as an
 untagged commit waits for the first tagged release at or above it. The held
 edges stay where they are.
 
+An npm tool's lock takes the same two steps. Its direct edges are the packages
+its `env.yaml` pins, which the pin transformers move to their newest releases.
+Each version in the lock that a vulnerability osv.dev knows affects is then
+replaced by the smallest version that fixes it. The tool's `overrides`
+generator, which runs with the weekly update, writes those replacements to
+`overrides.json`, each keyed by the vulnerable version alone, and `lock` writes
+them into `package.json`'s `overrides`. The generator reads the lock npm
+resolves without overrides, so a replacement lasts only while the version it
+replaces would otherwise be installed.
+
 ## Alternatives
 
 - **`go get -u ./...`**, every edge to its newest. Its best case is the freshest
@@ -57,6 +67,10 @@ edges stay where they are.
   indirect requirement moved that way runs at a version its direct dependency
   was not released with; the fix is the smallest that clears the vulnerability,
   and the checks build and test every module against it.
+- **An npm override can install a version outside the range its dependent
+  declares,** as KaTeX 0.18.2 is installed for `micromark-extension-math`, which
+  asks for `^0.16.0`. npm installs it without complaint, and the tool's checks
+  run against the result.
 - **A held edge is a decision to stay behind.** The Talos port keeps Talos's
   versions of the libraries it ports, so it carries any defect Talos carries, as
   a Talos node does; that is the point of the port (decision 7).
@@ -69,6 +83,10 @@ edges stay where they are.
 - govulncheck, in its default scan and in `-scan module`, reports nothing for
   `golang.org/x/net` v0.61.0, which syft's go.mod requires and osv.dev lists two
   vulnerabilities in: none of the 40 modules syft's packages load is it.
+- osv.dev lists one vulnerability in the 90 packages of markdownlint-cli2's
+  lock: KaTeX 0.16.47, fixed in 0.18.2, which `micromark-extension-math` brings
+  in with `^0.16.0`. Its newest release still asks for `^0.16.0`, so no move of
+  a direct edge clears it.
 - The `replace` block `talos-transform/port` writes carries the reason the
   replaces check asks of every `replace`, so the held versions explain
   themselves where they are written.
