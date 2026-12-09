@@ -6,9 +6,10 @@
 # each week's run replaces the branch, so the pull request always holds the
 # newest change, and a week in which nothing moved closes it. The pull request
 # runs check.yaml as any other does. It is opened as a GitHub App, since GitHub
-# runs no workflow for a pull request the workflow's own token opens; the App
-# asks only to write the repository's contents, its workflows among them, and
-# its pull requests.
+# runs no workflow for a pull request the workflow's own token opens, and its
+# commit is made as the App, through GitHub's API, which signs it; the App asks
+# only to write the repository's contents, its workflows among them, and its
+# pull requests.
 name: upgrade
 on:
   schedule:
@@ -37,8 +38,8 @@ jobs:
         permission-workflows: write
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
-        # The token stays out of the checkout Dagger reads; the push below
-        # gives it to git alone.
+        # The token stays out of the checkout Dagger reads; push-signed.sh
+        # below gives it to the API alone.
         persist-credentials: false
         # The whole history: Dagger reads a workspace's Git checkout only from
         # a clone that is not shallow.
@@ -74,8 +75,10 @@ jobs:
           fi
           exit 0
         fi
-        # The App commits as its bot user, so the commit links to the App, and
-        # signs it off, since .conform.yaml asks every commit for a DCO.
+        # The App commits as its bot user, and signs it off, since
+        # .conform.yaml asks every commit for a DCO. A runner has no key to
+        # sign the commit with, so push-signed.sh points the branch at a copy
+        # GitHub's API makes as the App, which GitHub signs.
         id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
         git switch -C upgrades
         git add -A
@@ -85,8 +88,7 @@ jobs:
           -m "$(awk '/failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
             END { for (i = 0; i < n; i++) print line[i] }' "$RUNNER_TEMP/reconcile.log" |
             grep -E ': (changed the workspace|failed)' | sed 's/^.*| //')"
-        gh auth setup-git
-        git push --force origin upgrades
+        bash .github/push-signed.sh upgrades
         # A Markdown code fence, from octal escapes: backticks in a single-quoted
         # string read as a command substitution that never runs.
         fence=$(printf '\140\140\140')
