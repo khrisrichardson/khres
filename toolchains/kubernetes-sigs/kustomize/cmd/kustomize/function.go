@@ -149,12 +149,18 @@ func (f *KrmFunction) runtimeOr(runtime *dagger.Container) *dagger.Container {
 // The binary's timestamps are fixed to sourceDateEpoch: otherwise the layer
 // records when the file was built, and two builds of the same binary give two
 // images. The image's creation time is fixed where it is exported.
-func image(runtime *dagger.Container, execPath string, bin *dagger.File) *dagger.Container {
-	return runtime.
+func image(
+	runtime *dagger.Container, execPath string, bin *dagger.File, labels []label,
+) *dagger.Container {
+	ctr := runtime.
 		WithFile(execPath, bin.WithTimestamps(sourceDateEpoch)).
 		WithWorkdir("/").
 		WithEntrypoint([]string{execPath}).
 		WithDefaultArgs([]string{})
+	for _, l := range labels {
+		ctr = ctr.WithLabel(l.key, l.value)
+	}
+	return ctr
 }
 
 // Reproducible fails unless the function builds reproducibly: its ordinary
@@ -170,6 +176,10 @@ func (f *KrmFunction) Reproducible(
 	runtime *dagger.Container,
 ) error {
 	runtime = f.runtimeOr(runtime)
+	labels, err := f.labels(ctx)
+	if err != nil {
+		return err
+	}
 	var binaries, images [2]string
 	builds := [2]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}}
 	for i, b := range builds {
@@ -181,7 +191,7 @@ func (f *KrmFunction) Reproducible(
 		if binaries[i], err = bin.Digest(ctx); err != nil {
 			return fmt.Errorf("%s build: %w", build, err)
 		}
-		tarball := image(runtime, f.Paths.ExecPath, bin).AsTarball(
+		tarball := image(runtime, f.Paths.ExecPath, bin, labels).AsTarball(
 			dagger.ContainerAsTarballOpts{SourceDateEpoch: sourceDateEpoch})
 		if images[i], err = tarball.Digest(ctx); err != nil {
 			return fmt.Errorf("%s build image: %w", build, err)
@@ -254,8 +264,10 @@ func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, e
 
 // Container returns runtime with the function as its entrypoint and no arguments: a KRM
 // container function image, which kustomize and kpt run with a ResourceList on its stdin.
-// runtime is the container the function runs in, with any tools it calls.
+// runtime is the container the function runs in, with any tools it calls. The image
+// carries the OCI annotations labels reads from the repository, as its labels.
 func (f *KrmFunction) Container(
+	ctx context.Context,
 	// The container to run the function in.
 	// +optional
 	runtime *dagger.Container,
@@ -265,7 +277,11 @@ func (f *KrmFunction) Container(
 	if err != nil {
 		return nil, err
 	}
-	return image(runtime, f.Paths.ExecPath, bin), nil
+	labels, err := f.labels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return image(runtime, f.Paths.ExecPath, bin, labels), nil
 }
 
 // StaticRuntime returns a runtime for a function that is a static Go binary
@@ -297,7 +313,7 @@ func (f *KrmFunction) Digest(
 	runtime *dagger.Container,
 ) (string, error) {
 	runtime = f.runtimeOr(runtime)
-	ctr, err := f.Container(runtime)
+	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return "", err
 	}
@@ -332,7 +348,7 @@ func (f *KrmFunction) SBOM(
 	version string,
 ) (*dagger.File, error) {
 	runtime = f.runtimeOr(runtime)
-	ctr, err := f.Container(runtime)
+	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return nil, err
 	}
@@ -418,7 +434,7 @@ func (f *KrmFunction) Publish(
 		version); err != nil {
 		return "", err
 	}
-	ctr, err := f.Container(runtime)
+	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return "", err
 	}

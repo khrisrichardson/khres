@@ -744,7 +744,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg runtime", err))
 				}
 			}
-			return (*KrmFunction).Container(&parent, runtime)
+			return (*KrmFunction).Container(&parent, ctx, runtime)
 		case "Digest":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
