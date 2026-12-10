@@ -89,8 +89,12 @@ var Discoveries = []Discovery{
 	{
 		StandsIn: workspace.PinTransformers,
 		From:     pintransformers.Reads,
-		Within:   []string{workspace.ProjectDir(workspace.GoSources)},
-		Find:     pinTransformerFiles,
+		Within: []string{
+			workspace.ProjectDir(workspace.GoSources),
+			workspace.ProjectDir(workspace.GoMods),
+			workspace.ProjectDir(workspace.DaggerModuleConfigs),
+		},
+		Find: pinTransformerFiles,
 	},
 }
 
@@ -117,8 +121,12 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 	if err != nil {
 		return nil, err
 	}
+	layout, err := workspace.GoLayoutOf(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
 	slices.Sort(built)
-	return workspace.GoPackagesBelow(slices.Compact(built), embedded), nil
+	return workspace.GoPackagesBelow(slices.Compact(built), embedded, layout), nil
 }
 
 // builtWith returns root and the directories its go.mod replaces, when the

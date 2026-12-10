@@ -99,7 +99,10 @@ read the network, in both orders.
   not by one to the files a discovery reads only within what it finds: finding a
   pin transformer's embedded files reads every toolchain's Go sources, but only
   a change to the go.mod, Transformer API or function that makes a toolchain
-  one, or to the modules it is built from, wakes what builds them.
+  one, or to the modules it is built from, wakes what builds them. A Go module's
+  files stop where a Dagger module below it starts: a Dagger module is a Go
+  module of its own, which nothing built from the module above reads, as a
+  toolchain's Dagger module is none of what its pin transformer is built from.
 - **A declaration that misses a read passes a change it should have failed**, on
   a pull request and on main alike, since the plan never reaches the check. The
   nightly run, which runs every check, shows it within a day.

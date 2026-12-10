@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,23 +60,88 @@ var AllFiles = []string{"**"}
 // files and modules, and the files they embed.
 var GoPackages = []string{GoSources, GoMods, GoSums, GoEmbeds}
 
-// GoPackagesBelow returns the patterns of what loading the Go packages below
-// dirs reads: GoPackages, rooted at each, with the patterns of embedded that
-// lie below one.
-func GoPackagesBelow(dirs, embedded []string) []string {
+// A GoLayout is where a workspace's Go code lies: the directories of its Go
+// modules, of those that are Dagger modules, and of its Go packages, each
+// sorted.
+type GoLayout struct {
+	Modules       []string
+	DaggerModules []string
+	Packages      []string
+}
+
+// DaggerModuleConfigs are the workspace's Dagger modules' own configuration.
+const DaggerModuleConfigs = "**/dagger-module.toml"
+
+// GoLayoutOf returns where the Go code of src lies, from its go.mod files, its
+// Dagger modules' configuration and its Go files.
+func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
+	var l GoLayout
+	for _, d := range []struct {
+		pattern string
+		dirs    *[]string
+	}{
+		{GoMods, &l.Modules}, {DaggerModuleConfigs, &l.DaggerModules}, {GoSources, &l.Packages},
+	} {
+		files, err := src.Glob(ctx, d.pattern)
+		if err != nil {
+			return GoLayout{}, fmt.Errorf("find %s: %w", d.pattern, err)
+		}
+		for _, f := range files {
+			*d.dirs = append(*d.dirs, path.Dir(f))
+		}
+		slices.Sort(*d.dirs)
+		*d.dirs = slices.Compact(*d.dirs)
+	}
+	return l, nil
+}
+
+// GoPackagesBelow returns the patterns of what loading the Go packages of the
+// module at each of dirs reads, as layout lays them out: GoPackages, rooted at
+// each, with the patterns of embedded that lie below one. A Dagger module
+// below a module is a Go module of its own, which nothing built from the
+// module above reads, so a module that holds one reads none of its files: it
+// reads the go.mod and go.sum of each other module from it down, its own
+// among them, and the Go files of each other package, by directory.
+func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 	var out []string
 	for _, dir := range dirs {
-		for _, p := range []string{GoSources, GoMods, GoSums} {
-			out = append(out, Below(dir, p))
+		nested := slices.DeleteFunc(slices.Clone(layout.DaggerModules), func(m string) bool {
+			return m == dir || !under(m, dir)
+		})
+		inside := func(p string) bool {
+			below := func(n string) bool { return under(p, n) }
+			return under(p, dir) && !slices.ContainsFunc(nested, below)
+		}
+		if len(nested) == 0 {
+			for _, p := range []string{GoSources, GoMods, GoSums} {
+				out = append(out, Below(dir, p))
+			}
+		} else {
+			for _, mod := range layout.Modules {
+				if inside(mod) {
+					out = append(out, Below(mod, "go.mod"), Below(mod, "go.sum"))
+				}
+			}
+			for _, pkg := range layout.Packages {
+				if inside(pkg) {
+					out = append(out, Below(pkg, "*.go"))
+				}
+			}
 		}
 		for _, e := range embedded {
-			if dir == "." || strings.HasPrefix(e, dir+"/") {
+			if inside(e) {
 				out = append(out, e)
 			}
 		}
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
+}
+
+// under reports whether p, a path or pattern from the workspace's root, lies
+// below dir, or is dir.
+func under(p, dir string) bool {
+	return dir == "." || p == dir || strings.HasPrefix(p, dir+"/")
 }
 
 // Below returns pattern, a pattern from the workspace's root, rooted at dir.
