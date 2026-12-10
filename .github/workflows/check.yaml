@@ -1,7 +1,8 @@
 # CI runs the checks a change reaches, by Dagger, and holds every generated
 # file to what its generator writes. A pull request runs the checks what it
 # changed reaches, and reconciles from its base; a push to main does the same
-# from main's last commit that passed. The nightly run runs every check and
+# from main's last commit that passed, unless a pull request's run that passed
+# already checked its tree from that commit. The nightly run runs every check and
 # every generator, in both orders, so a check a declaration misses, or a result
 # the order decides, shows within a day. A
 # value with a kpt-set comment is written, never edited: the comment names
@@ -36,6 +37,9 @@ jobs:
     # for a push to main, the commit of main's last successful run, as
     # checks-base.sh finds it. Empty, for every check and every generator, on
     # the nightly run and when main has no commit that passed to start from.
+    # On a push to main, also the pull request's run that checked the same tree
+    # from the same commit, as checks-reuse.sh finds it: the run then stands
+    # on that run's checks and reconcile, and checks nothing again.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -44,6 +48,7 @@ jobs:
       actions: read
     outputs:
       base: ${{ steps.base.outputs.base }}
+      reused: ${{ steps.reused.outputs.reused }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
@@ -61,6 +66,17 @@ jobs:
         *) base= ;;
         esac
         echo "base=$base" >>"$GITHUB_OUTPUT"
+    - id: reused
+      if: github.event_name == 'push'
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        BASE: ${{ steps.base.outputs.base }}
+      run: |
+        reused=$(sh .github/checks-reuse.sh)
+        echo "reused=$reused" >>"$GITHUB_OUTPUT"
+        if [ -n "$reused" ]; then
+          echo "Checks nothing again: $reused checked this tree from $BASE." >>"$GITHUB_STEP_SUMMARY"
+        fi
   plan:
     # The checks the change reaches, by module, from what each declares it
     # reads and the files it is built from: transform plan asks the engine.
@@ -69,6 +85,7 @@ jobs:
     # and a module with no time yet before them. The order changes only when
     # a job starts, never which checks run.
     needs: base
+    if: needs.base.outputs.reused == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -185,6 +202,7 @@ jobs:
     # generators settle where the order decides fails. The run's summary gets
     # the reconcile's log: each generator it ran, and how long it took.
     needs: base
+    if: needs.base.outputs.reused == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -279,3 +297,20 @@ jobs:
         fi
       env:
         FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+    # A pull request's run that passed names what it checked, the commit it
+    # checked from and the tree, for main's run to find by checks-reuse.sh.
+    - name: checked
+      if: github.event_name == 'pull_request' && needs.base.outputs.base != ''
+      env:
+        BASE: ${{ needs.base.outputs.base }}
+      run: |
+        tree=$(git rev-parse 'HEAD^{tree}')
+        echo "CHECKED=checked-$BASE-$tree" >>"$GITHUB_ENV"
+        echo "$tree" >"$RUNNER_TEMP/checked"
+    - if: github.event_name == 'pull_request' && needs.base.outputs.base != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
+      with:
+        name: ${{ env.CHECKED }}
+        path: ${{ runner.temp }}/checked
+        if-no-files-found: error
+        retention-days: 14
