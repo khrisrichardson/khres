@@ -3,7 +3,7 @@ module github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg
 go 1.27.4
 
 require (
-	dagger.io/dagger v1.0.0-beta.31
+	dagger.io/dagger v1.0.0-beta.32
 	go.yaml.in/yaml/v3 v3.0.6
 )
 

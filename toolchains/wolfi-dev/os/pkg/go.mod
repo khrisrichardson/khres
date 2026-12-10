@@ -5,7 +5,7 @@ go 1.27.4
 require github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 
 require (
-	dagger.io/dagger v1.0.0-beta.31 // indirect
+	dagger.io/dagger v1.0.0-beta.32 // indirect
 	github.com/99designs/gqlgen v0.17.94 // indirect
 	github.com/Khan/genqlient v0.8.1 // indirect
 	github.com/adrg/xdg v0.5.3 // indirect
