@@ -25,8 +25,9 @@ import (
 	"dagger.io/dagger/core"
 )
 
-// cobraGenerator is the generator name Commands writes in the generated file's header.
-const cobraGenerator = "toolchains/spf13/cobra/cmd/generate"
+// cobraGenerator is the generator Commands names in the generated file's header,
+// as module/function, as a check names it.
+const cobraGenerator = "cobra-generate/commands"
 
 // parentField is the field of a namespace type that holds its parent module.
 const parentField = "M"
@@ -81,9 +82,9 @@ func (*CobraGenerate) Render(
 	// One entry per subcommand: its verbs separated by spaces, a tab, then its
 	// one-line help, e.g. "analyze github\tAnalyze a GitHub token".
 	commands []string,
-	// The generator named in the file header.
+	// The generator named in the file header, as module/function.
 	// +optional
-	// +default="toolchains/spf13/cobra/cmd/generate"
+	// +default="cobra-generate/render"
 	generator string,
 ) (*dagger.File, error) {
 	cmds := make([]command, 0, len(commands))

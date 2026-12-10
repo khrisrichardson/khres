@@ -40,14 +40,14 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("KingpinGenerate", description: "KingpinGenerate walks kingpin CLIs and renders their Dagger command bindings.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("KingpinGenerate", description: "KingpinGenerate walks kingpin CLIs and renders their Dagger command bindings.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("Commands", typeDef.withObject("File"))
             .withDescription("Commands reads a kingpin CLI's command tree and returns commands.gen.go.\n\nExample:\n\n\tdagger call commands --ctr=ghcr.io/trufflesecurity/trufflehog:v3.100.1 \\\n\t  --bin=trufflehog --type-name=Trufflehog export --path=commands.gen.go")
-            .withSourceMap(sourceMap("main.go", 30, 1))
-            .withArg("ctr", typeDef.withObject("Container"), description: "Container with the CLI on its PATH, usually the tool's pinned image.", sourceMap: sourceMap("main.go", 33, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 35, 2))
-            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 37, 2))
+            .withSourceMap(sourceMap("main.go", 31, 1))
+            .withArg("ctr", typeDef.withObject("Container"), description: "Container with the CLI on its PATH, usually the tool's pinned image.", sourceMap: sourceMap("main.go", 34, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 36, 2))
+            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 38, 2))
         )
         .withConstructor(function("", typeDef.withObject("KingpinGenerate")))
     ]

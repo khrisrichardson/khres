@@ -19,6 +19,10 @@ import (
 // bindingsFile is the file Bindings writes.
 const bindingsFile = "commands.gen.go"
 
+// bindingsGenerator is the generator the file's header names: Bindings, as
+// module/function, as a check names it.
+const bindingsGenerator = "golang/bindings"
+
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned go rather than from the workspace.
 var bindingsFiles = workspace.Files{
@@ -40,13 +44,8 @@ func (m *Golang) Bindings(
 	if err != nil {
 		return nil, err
 	}
-	// The file header names this module as its generator.
-	generator, err := workspace.ModuleDir(ctx)
-	if err != nil {
-		return nil, err
-	}
 	file := cobragenerate.New().Render(goBinary, "Golang", commands,
-		cobragenerate.CobraGenerateRenderOpts{Generator: generator})
+		cobragenerate.CobraGenerateRenderOpts{Generator: bindingsGenerator})
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }
 

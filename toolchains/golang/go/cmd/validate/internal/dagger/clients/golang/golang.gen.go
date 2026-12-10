@@ -44,7 +44,7 @@ func (r *Golang) WithGraphQLQuery(q *querybuilder.Selection) *Golang {
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Golang) Bindings(ws *Workspace) *Changeset { // golang (../../bindings.go:35:1)
+func (r *Golang) Bindings(ws *Workspace) *Changeset { // golang (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

@@ -10,7 +10,7 @@ import (
 )
 
 // CobraGenerate walks Cobra CLIs and renders their Dagger command bindings.
-type CobraGenerate struct { // cobra-generate (../../main.go:35:6)
+type CobraGenerate struct { // cobra-generate (../../main.go:36:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -36,7 +36,7 @@ type CobraGenerateCommandsOpts struct {
 	//
 	//
 	// Default: 3
-	Depth int // cobra-generate (../../main.go:64:2)
+	Depth int // cobra-generate (../../main.go:65:2)
 }
 
 // Commands walks a Cobra CLI and returns commands.gen.go for its Dagger module.
@@ -45,7 +45,7 @@ type CobraGenerateCommandsOpts struct {
 //
 //	dagger call commands --ctr=registry.k8s.io/kustomize/kustomize:v5.8.3 \
 //	  --bin=kustomize --type=Kustomize export --path=commands.gen.go
-func (r *CobraGenerate) Commands(ctr *Container, bin string, typeName string, opts ...CobraGenerateCommandsOpts) *File { // cobra-generate (../../main.go:51:1)
+func (r *CobraGenerate) Commands(ctr *Container, bin string, typeName string, opts ...CobraGenerateCommandsOpts) *File { // cobra-generate (../../main.go:52:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("commands")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -119,17 +119,17 @@ func (r *CobraGenerate) UnmarshalJSON(bs []byte) error {
 // CobraGenerateRenderOpts contains options for CobraGenerate.Render
 type CobraGenerateRenderOpts struct {
 	//
-	// The generator named in the file header.
+	// The generator named in the file header, as module/function.
 	//
 	//
-	// Default: "toolchains/spf13/cobra/cmd/generate"
-	Generator string // cobra-generate (../../main.go:87:2)
+	// Default: "cobra-generate/render"
+	Generator string // cobra-generate (../../main.go:88:2)
 }
 
 // Render returns commands.gen.go for a CLI whose command tree was walked
 // elsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator
 // shares one template.
-func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:76:1)
+func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:77:1)
 	q := r.query.Select("render")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `generator` optional argument

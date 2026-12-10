@@ -40,24 +40,24 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("CobraGenerate", description: "CobraGenerate walks Cobra CLIs and renders their Dagger command bindings.", sourceMap: sourceMap("main.go", 35, 6))
+      typeDef.withObject("CobraGenerate", description: "CobraGenerate walks Cobra CLIs and renders their Dagger command bindings.", sourceMap: sourceMap("main.go", 36, 6))
         .withFunction(
           function("Commands", typeDef.withObject("File"))
             .withDescription("Commands walks a Cobra CLI and returns commands.gen.go for its Dagger module.\n\nExample:\n\n\tdagger call commands --ctr=registry.k8s.io/kustomize/kustomize:v5.8.3 \\\n\t  --bin=kustomize --type=Kustomize export --path=commands.gen.go")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("ctr", typeDef.withObject("Container"), description: "Container with the CLI on its PATH, usually the tool's pinned image.", sourceMap: sourceMap("main.go", 54, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"kustomize\".", sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Kustomize\". Methods hang off *Type, and each\nreturns *{Type}Command built by New{Type}Command(m, verb), which the module\ndefines by hand.", sourceMap: sourceMap("main.go", 60, 2))
-            .withArg("depth", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many verbs deep to walk, e.g. 3 for \"kustomize edit add resource\".", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 64, 2))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("ctr", typeDef.withObject("Container"), description: "Container with the CLI on its PATH, usually the tool's pinned image.", sourceMap: sourceMap("main.go", 55, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"kustomize\".", sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Kustomize\". Methods hang off *Type, and each\nreturns *{Type}Command built by New{Type}Command(m, verb), which the module\ndefines by hand.", sourceMap: sourceMap("main.go", 61, 2))
+            .withArg("depth", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many verbs deep to walk, e.g. 3 for \"kustomize edit add resource\".", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 65, 2))
         )
         .withFunction(
           function("Render", typeDef.withObject("File"))
             .withDescription("Render returns commands.gen.go for a CLI whose command tree was walked\nelsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator\nshares one template.")
-            .withSourceMap(sourceMap("main.go", 76, 1))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 78, 2))
-            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 80, 2))
-            .withArg("commands", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "One entry per subcommand: its verbs separated by spaces, a tab, then its\none-line help, e.g. \"analyze github\\tAnalyze a GitHub token\".", sourceMap: sourceMap("main.go", 83, 2))
-            .withArg("generator", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The generator named in the file header.", defaultValue: ("\"toolchains/spf13/cobra/cmd/generate\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 87, 2))
+            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 79, 2))
+            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 81, 2))
+            .withArg("commands", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "One entry per subcommand: its verbs separated by spaces, a tab, then its\none-line help, e.g. \"analyze github\\tAnalyze a GitHub token\".", sourceMap: sourceMap("main.go", 84, 2))
+            .withArg("generator", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The generator named in the file header, as module/function.", defaultValue: ("\"cobra-generate/render\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 88, 2))
         )
         .withConstructor(function("", typeDef.withObject("CobraGenerate")))
     ]

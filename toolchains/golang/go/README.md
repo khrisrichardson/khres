@@ -49,7 +49,7 @@ points at a directory, and which come with its dependencies.
 | [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L78)            | fails when a test fails in the Go module                   |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L29)            | fails when a replace directive in any go.mod has no reason |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L35) | regenerates commands.gen.go from the pinned go             |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L39) | regenerates commands.gen.go from the pinned go             |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
