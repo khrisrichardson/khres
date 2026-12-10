@@ -89,6 +89,10 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 	if err != nil {
 		return nil, err
 	}
+	layout, err := workspace.GoLayoutOf(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
 	replaces := make(map[string][]string, len(mods))
 	for _, m := range mods {
 		file := path.Join(m.Path, "go.mod")
@@ -102,7 +106,7 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 	}
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
-		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded)
+		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
 	}
 	return out, nil
 }
