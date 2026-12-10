@@ -23,6 +23,7 @@ type ContainerWithNewFileOpts = core.ContainerWithNewFileOpts
 type Directory = core.Directory
 type DirectorySearchOpts = core.DirectorySearchOpts
 type File = core.File
+type GitRefLogOpts = core.GitRefLogOpts
 type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret

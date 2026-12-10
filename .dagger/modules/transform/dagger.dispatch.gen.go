@@ -55,6 +55,7 @@ var functions = []functionSpec{
 	{Name: "replaces", Receiver: "Transform", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "tidy", Receiver: "Transform", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "update", Receiver: "Transform", FnName: "Update", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "wakes", Receiver: "Transform", FnName: "Wakes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "since": {Required: true, Default: "", Encoding: "string"}, "until": {Required: false, Default: "", Encoding: "string"}, "durations": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

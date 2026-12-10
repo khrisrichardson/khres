@@ -83,16 +83,10 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 		if g.files.Network {
 			continue
 		}
-		paths, pathsErr := l.changed(ctx, change.Filter(core.ChangesetFilterOpts{
-			Include: slices.Concat(g.files.Read(), g.code),
-		}))
+		paths, pathsErr := l.paths(ctx, change, slices.Concat(g.files.Read(), g.code))
 		if pathsErr != nil {
 			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}
-		// A directory added is listed as well as the files in it; the
-		// files say more.
-		paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "/") })
-		slices.Sort(paths)
 		r.Generators = append(r.Generators, name)
 		r.Why[name] = paths
 	}

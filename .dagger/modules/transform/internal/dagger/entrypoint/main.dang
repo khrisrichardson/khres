@@ -137,6 +137,15 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 198, 47))
         )
+        .withFunction(
+          function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Wakes returns, in Markdown, what the commits of HEAD's history after since,\nup to until when given, woke, each commit's change against its first parent, as the workspace\ndeclares its generators and checks now: for each generator and check, how\nmany of the commits woke it, and the paths that woke it most often. It\nanswers what wakes too often, and through what, from the history alone. With\ndurations, the seconds each module's check job took, as a JSON object such\nas .github/checks-durations.sh prints, it adds the minutes of CI each\nmodule's check job took over those commits.")
+            .withSourceMap(sourceMap("reconcile.go", 256, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 258, 2))
+            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("reconcile.go", 260, 2))
+            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("reconcile.go", 263, 2))
+            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each module's check job took, by module, as JSON.", sourceMap: sourceMap("reconcile.go", 266, 2))
+        )
         .withConstructor(
           function("", typeDef.withObject("Transform"))
             .withDescription("New takes the credentials the transformers may need.")
