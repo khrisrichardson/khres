@@ -323,6 +323,41 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Update(&parent, ctx, ws)
+		case "Wakes":
+			var parent Transform
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			var durations string
+			if inputArgs["durations"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["durations"]), &durations)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg durations", err))
+				}
+			}
+			return (*Transform).Wakes(&parent, ctx, ws, since, until, durations)
 		case "":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)

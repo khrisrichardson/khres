@@ -241,6 +241,55 @@ func (*Transform) Reach(
 	return r.String(), nil
 }
 
+// maxWakes bounds the commits Wakes replays: a history with more fails rather
+// than leaving some out of the tally.
+const maxWakes = 1000
+
+// Wakes returns, in Markdown, what the commits of HEAD's history after since,
+// up to until when given, woke, each commit's change against its first parent, as the workspace
+// declares its generators and checks now: for each generator and check, how
+// many of the commits woke it, and the paths that woke it most often. It
+// answers what wakes too often, and through what, from the history alone. With
+// durations, the seconds each module's check job took, as a JSON object such
+// as .github/checks-durations.sh prints, it adds the minutes of CI each
+// module's check job took over those commits.
+func (*Transform) Wakes(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A commit of the checkout's history: the commits after it are replayed.
+	since string,
+	// The last commit to replay, a commit of HEAD's history; HEAD when empty.
+	// +optional
+	until string,
+	// The seconds each module's check job took, by module, as JSON.
+	// +optional
+	durations string,
+) (string, error) {
+	var seconds map[string]int
+	if durations != "" {
+		if err := json.Unmarshal([]byte(durations), &seconds); err != nil {
+			return "", fmt.Errorf("read durations: %w", err)
+		}
+	}
+	head := ws.Git().Head()
+	repo := head.AsRepository()
+	if until != "" {
+		head = repo.Ref(until)
+	}
+	log, err := head.Log(ctx, core.GitRefLogOpts{Base: repo.Ref(since), Limit: maxWakes})
+	if err != nil {
+		return "", fmt.Errorf("read the history since %s: %w", since, err)
+	}
+	if len(log) >= maxWakes {
+		return "", fmt.Errorf("more than %d commits since %s", maxWakes-1, since)
+	}
+	wakes, err := reconcile.History(ctx, ws, log)
+	if err != nil {
+		return "", err
+	}
+	return reconcile.Tally(wakes, seconds), nil
+}
+
 // dimension returns the name of the dimension that selects the members of the
 // collection whose check name is, as dagger check takes it as a flag.
 func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, error) {
