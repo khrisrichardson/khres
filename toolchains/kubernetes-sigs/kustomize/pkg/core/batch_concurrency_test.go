@@ -31,11 +31,13 @@ func (s *slowCollector) CollectData(ctx context.Context) error {
 }
 
 func TestFetchAll_ContextTimeout(t *testing.T) {
-	// Create a context that times out faster than the collector finishes
+	// A context that times out long before the collector would finish: a
+	// collector that could finish within a scheduling delay of the deadline
+	// would race it, and select picks either when both are ready.
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
 
-	slow := &slowCollector{duration: 100 * time.Millisecond}
+	slow := &slowCollector{duration: time.Hour}
 	err := FetchAll(ctx, []DataCollector{slow})
 
 	require.ErrorIs(t, err, context.DeadlineExceeded)
