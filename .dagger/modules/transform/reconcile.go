@@ -162,10 +162,11 @@ func generatorRuns(log string) []generatorRun {
 // module's order, and its members: for each check of a collection's members
 // that the change reaches only some members of, the check, the dimension that
 // selects members, and their keys, to run as dagger check <check>
-// --<dimension>=<key>..., and the namespaces of the cache volumes its job has
-// no use for, of the modules it does not reach through its clients. A change
-// reaches a check as it wakes a generator:
-// through what the check declares it reads, or the files it is built from.
+// --<dimension>=<key>..., the namespaces of the cache volumes its job has no
+// use for, of the modules it does not reach through its clients, and those
+// its job keeps for its own later runs, of the module and its own clients. A
+// change reaches a check as it wakes a generator: through what the check
+// declares it reads, or the files it is built from.
 // With no base, it returns every check.
 func (*Transform) Plan(
 	ctx context.Context,
@@ -192,6 +193,7 @@ func (*Transform) Plan(
 		Checks  []string  `json:"checks"`
 		Members []members `json:"members"`
 		Skip    []string  `json:"skip"`
+		Keep    []string  `json:"keep"`
 	}
 	config, err := workspace.Files{Reads: []string{workspace.Config}}.Source(ws).
 		File(workspace.Config).Contents(ctx)
@@ -206,7 +208,13 @@ func (*Transform) Plan(
 			if serr != nil {
 				return "", serr
 			}
-			out = append(out, module{Module: m, Checks: []string{}, Members: []members{}, Skip: skip})
+			keep, kerr := kept(m, config)
+			if kerr != nil {
+				return "", kerr
+			}
+			out = append(out, module{
+				Module: m, Checks: []string{}, Members: []members{}, Skip: skip, Keep: keep,
+			})
 		}
 		last := &out[len(out)-1]
 		if p.Members == nil {
