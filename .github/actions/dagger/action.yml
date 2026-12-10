@@ -19,6 +19,11 @@
 # it. Only check.yaml sets it: publish.yaml builds what it publishes from
 # nothing a run before it left. A composite action cannot repeat a step, so
 # each namespace restores in a slot of its own, as many as dagger/save keeps.
+#
+# With cache set, it also starts from the engine's image as a run before it
+# kept it, under its digest, and runs it only when Docker, having loaded it,
+# knows it by that digest; else it pulls it, and keeps it for the jobs after
+# it. It logs how long the load or the pull took, so that the two compare.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -91,6 +96,18 @@ runs:
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[7] }}.tar
       key: ${{ fromJSON(steps.keys.outputs.keys)[7] }}
+  - if: inputs.cache == 'true'
+    id: image
+    shell: bash
+    env:
+      ENGINE: ${{ inputs.engine }}
+    run: echo "key=dagger-engine-image/${ENGINE##*@sha256:}" >>"$GITHUB_OUTPUT"
+  - if: steps.image.outputs.key
+    id: image-cache
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-engine-image.tar
+      key: ${{ steps.image.outputs.key }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
@@ -126,7 +143,32 @@ runs:
         mount=(-v "$volumes:/var/lib/dagger-cache-volumes")
         flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
       fi
+      image=$RUNNER_TEMP/dagger-engine-image.tar
+      if [ -f "$image" ]; then
+        start=$SECONDS
+        docker load -q -i "$image" >/dev/null
+        rm -f "$image"
+        if docker image inspect "$ENGINE" >/dev/null 2>&1; then
+          echo "Loaded the engine image from the cache in $((SECONDS - start))s"
+        else
+          echo "::warning::Docker loaded the engine image but not by its digest, so it pulls it"
+        fi
+      fi
+      if ! docker image inspect "$ENGINE" >/dev/null 2>&1; then
+        start=$SECONDS
+        docker pull -q "$ENGINE" >/dev/null
+        echo "Pulled the engine image in $((SECONDS - start))s"
+        if [ "$CACHE" = true ]; then
+          docker save --platform linux/amd64 -o "$image" "$ENGINE" ||
+            echo "::warning::Docker could not save the engine image, so no cache keeps it"
+        fi
+      fi
       docker run -d --name dagger-engine --privileged \
         -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"
+  - if: steps.image.outputs.key && steps.image-cache.outputs.cache-hit != 'true'
+    uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-engine-image.tar
+      key: ${{ steps.image.outputs.key }}
