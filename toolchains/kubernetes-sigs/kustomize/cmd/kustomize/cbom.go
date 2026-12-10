@@ -48,7 +48,7 @@ func (f *KrmFunction) CBOM(
 	if err != nil {
 		return nil, err
 	}
-	ctr, err := f.Container(runtime)
+	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return nil, err
 	}
