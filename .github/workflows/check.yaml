@@ -184,17 +184,20 @@ jobs:
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
         MEMBERS: ${{ toJSON(matrix.members) }}
-    # On main, a job keeps for its own later runs the namespaces its checks
-    # filled well beyond what it restored: Go's test results and race builds,
-    # which no reconcile builds, or golangci-lint's analysis. A namespace that
-    # only took a few builds more stays the reconcile's, so the caches stay
-    # within what GitHub keeps for a repository. The step summary lists each
-    # namespace's growth.
+    # On main, a job keeps for its own later runs the namespaces of its
+    # module and its own clients that its checks filled well beyond what it
+    # restored: Go's test results and race builds, which no reconcile builds,
+    # or golangci-lint's analysis. A namespace that only took a few builds
+    # more, or that is a client's of a client, such as Go's builds under
+    # golangci-lint, stays the reconcile's, so the caches stay within what
+    # GitHub keeps for a repository. The step summary lists each namespace's
+    # growth.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       uses: ./.github/actions/dagger/save
       with:
         saver: ${{ matrix.module }}
         grown: "256"
+        keep: ${{ toJSON(matrix.keep) }}
   reconcile:
     # Fails when a generated file is not what its generator writes, from the
     # base job's commit, or with every generator without one. The nightly run

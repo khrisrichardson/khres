@@ -8,16 +8,17 @@
 # whose own checks fill a namespace, as go-validate fills Go's build cache
 # with its race builds and test results.
 #
-#   cache-volumes.sh save <dir> <out> [<restored> <grown>]
+#   cache-volumes.sh save <dir> <out> [<restored> <grown> [<keep>]]
 #     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar for each
 #     namespace, keeping each file's owner and time, the slugs to <out>/slugs,
 #     and, in Markdown, what each holds and how much of it is kept. A volume is
 #     kept whole, but of a Go module cache, one that holds cache/download, only
 #     its meta.json and the modules it downloaded: Go extracts the rest from
 #     them, offline, and the extracted sources are most of its size. With
-#     restored, what sizes printed when the job started, it writes only the namespaces that grew by at least grown
-#     MB beyond that. It runs as root, since a container that is not root may
-#     own what it wrote.
+#     restored, what sizes printed when the job started, it writes only the
+#     namespaces that grew by at least grown MB beyond that, and with keep, a
+#     JSON array of namespaces, only those of keep. It runs as root, since a
+#     container that is not root may own what it wrote.
 #
 #   cache-volumes.sh sizes <dir>
 #     prints each namespace's slug and the MB save would keep of it.
@@ -85,8 +86,15 @@ sizes() {
 
 save() {
 	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
-	local restored=${3:-} grown=${4:-0}
+	local restored=${3:-} grown=${4:-0} keep=${5:-}
 	local parent lists rows namespaces
+	local -A keeps=()
+	local own
+	if [ -n "$keep" ]; then
+		while IFS= read -r own; do
+			keeps[$(slug "$own")]=1
+		done < <(jq -r '.[]' <<<"$keep")
+	fi
 	parent=$(dirname "$dir")
 	lists=$(mktemp -d)
 	rows=$(mktemp)
@@ -103,6 +111,12 @@ save() {
 		if [ -n "$restored" ]; then
 			was=$(awk -v s="$s" '$1 == s { print $2 }' "$restored" 2>/dev/null)
 			was=${was:-0}
+		fi
+		if [ -n "$keep" ] && [ -z "${keeps[$s]:-}" ]; then
+			printf '%s\t%s\t%s\tno, not its own\n' "$s" "$was" "$now" >>"$namespaces"
+			continue
+		fi
+		if [ -n "$restored" ]; then
 			if [ $((now - was)) -lt "$grown" ]; then
 				printf '%s\t%s\t%s\tno\n' "$s" "$was" "$now" >>"$namespaces"
 				continue
@@ -114,6 +128,10 @@ save() {
 	done
 	echo "**Cache volumes:** kept $(mb "$out") MB, before compression, of $(mb "$dir") MB, as $(wc -l <"$out/slugs") caches, one per namespace."
 	echo
+	if [ -n "$keep" ]; then
+		echo "A namespace is kept only when it is of the job's module or of its own clients."
+		echo
+	fi
 	if [ -n "$restored" ]; then
 		echo "A namespace is kept when it grew by at least $grown MB beyond what this job restored."
 		echo

@@ -43,9 +43,50 @@ func skipped(name, config string) ([]string, error) {
 	out := []string{}
 	for n, d := range modules {
 		if !reached[d] {
-			out = append(out, "mod("+n+d+")")
+			out = append(out, namespace(n, d))
 		}
 	}
 	slices.Sort(out)
 	return out, nil
+}
+
+// kept returns the namespaces of the cache volumes that the check job of the
+// module named name keeps for its own later runs, as config, the workspace's
+// dagger.toml, records the modules: that module's and those of its own
+// clients, the tools its checks drive, such as Go's test results or
+// golangci-lint's analysis, which no reconcile fills. What a client of its
+// clients fills, such as Go's builds under golangci-lint, a reconcile fills
+// too, so a job keeps none of it: the caches stay within what GitHub keeps
+// for a repository.
+func kept(name, config string) ([]string, error) {
+	modules, err := daggertoml.Modules(config)
+	if err != nil {
+		return nil, err
+	}
+	clients, err := daggertoml.Clients(config)
+	if err != nil {
+		return nil, err
+	}
+	dir, ok := modules[name]
+	if !ok {
+		return nil, fmt.Errorf("dagger.toml records no module %s", name)
+	}
+	own := map[string]bool{dir: true}
+	for _, c := range clients[dir] {
+		own[c] = true
+	}
+	out := []string{}
+	for n, d := range modules {
+		if own[d] {
+			out = append(out, namespace(n, d))
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+// namespace returns the namespace of the cache volumes the module named name,
+// at dir, mounts.
+func namespace(name, dir string) string {
+	return "mod(" + name + dir + ")"
 }

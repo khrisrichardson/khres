@@ -2,8 +2,9 @@
 # every later job to start from, under the name of the job that saved them,
 # saver: the reconcile's for every job, and a check job's for its own later
 # runs. With grown, it keeps only the namespaces that grew by at least that
-# many MB beyond what the job restored, those its own checks fill. It stops the engine, so that no volume is in
-# use, and saves, by cache-volumes.sh, one cache per namespace: the volumes of
+# many MB beyond what the job restored, those its own checks fill, and with
+# keep, only those of keep. It stops the engine, so that no volume is in use,
+# and saves, by cache-volumes.sh, one cache per namespace: the volumes of
 # the module that mounts them, or of the SDK, each whole, but of a Go module
 # cache only the modules it downloaded, from which Go extracts the rest. A job
 # then restores only the namespaces of the modules it uses. Each save is a new
@@ -23,6 +24,9 @@ inputs:
   grown:
     description: Keep only the namespaces that grew by at least this many MB, when set
     default: ""
+  keep:
+    description: Keep only these namespaces, as a JSON array, when set
+    default: ""
 runs:
   using: composite
   steps:
@@ -33,11 +37,12 @@ runs:
       OUT: ${{ runner.temp }}/dagger-cache
       SLOTS: "8"
       GROWN: ${{ inputs.grown }}
+      KEEP: ${{ inputs.keep }}
     run: |
       docker stop --time 300 dagger-engine >/dev/null
       restored=()
       if [ -n "$GROWN" ]; then
-        restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN")
+        restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN" "$KEEP")
       fi
       sudo bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
       if [ "$(wc -l <"$OUT/slugs")" -gt "$SLOTS" ]; then
