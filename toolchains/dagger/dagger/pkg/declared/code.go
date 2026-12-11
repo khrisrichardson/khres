@@ -83,7 +83,7 @@ func codeOf(
 		if err != nil {
 			return nil, fmt.Errorf("read %s of %s: %w", manifest, dir, err)
 		}
-		includes, err := included(dir, contents)
+		includes, err := Included(dir, contents)
 		if err != nil {
 			return nil, err
 		}
@@ -152,10 +152,10 @@ func entrypoint(dir, contents string) (string, error) {
 	return path.Join(dir, m.Entrypoint.Source, "**"), nil
 }
 
-// included returns the patterns the manifest contents, in dir, includes,
+// Included returns the patterns the manifest contents, in dir, includes,
 // relative to the workspace's root. An excluding pattern, with a leading !,
 // is left out, so what a module is built from is never less than its code.
-func included(dir, contents string) ([]string, error) {
+func Included(dir, contents string) ([]string, error) {
 	var m struct {
 		Include []string `toml:"include"`
 	}

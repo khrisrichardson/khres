@@ -11,7 +11,7 @@ import (
 // A module's code is its own Go source and manifests, the files it embeds,
 // and what its manifest includes, joined to the workspace's root.
 func TestCode(t *testing.T) {
-	includes, err := included(xDir, `name = "x"
+	includes, err := Included(xDir, `name = "x"
 include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_test.go"]
 `)
 	if err != nil {
@@ -30,10 +30,10 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 
 // A manifest may include nothing outside the workspace.
 func TestIncludedRefuses(t *testing.T) {
-	if _, err := included(xDir, `include = ["../../../a"]`); err == nil {
+	if _, err := Included(xDir, `include = ["../../../a"]`); err == nil {
 		t.Error("included took a file outside the workspace")
 	}
-	if _, err := included(xDir, `include = [`); err == nil {
+	if _, err := Included(xDir, `include = [`); err == nil {
 		t.Error("included parsed a malformed manifest")
 	}
 }

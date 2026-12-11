@@ -131,6 +131,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 280, 45))
         )
         .withFunction(
+          function("Triggers", typeDef.withObject("Changeset"))
+            .withDescription("Triggers writes the pull_request paths of each workflow that filters on them.\n\nSuch a workflow runs a module with dagger call, so what it tests is the\nmodule, the modules it calls as clients, theirs in turn, and the directory\neach --source names. Its paths are the workflow itself, dagger.toml, each of\nthose modules' directories and what its dagger-module.toml includes from\nelsewhere, and each --source directory: a change to the code a module is\nbuilt from, even a shared package, runs the workflow, and no list of those\nis kept by hand.\n\nIts stale check fails when a workflow's paths are not those.")
+            .withSourceMap(sourceMap("triggers.go", 54, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("triggers.go", 54, 49))
+        )
+        .withFunction(
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nIt then moves any requirement that a known vulnerability still affects, one\nthe code reaches or not, to the smallest version that fixes it. dagger.lock\nholds what Dagger resolves for itself, such as the Go SDK's version, so it\nmoves in the same reviewed change as the modules.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)

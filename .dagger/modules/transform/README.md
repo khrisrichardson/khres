@@ -6,7 +6,7 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 
 <!-- BEGIN generators -->
 
-<details><summary>8 generators</summary>
+<details><summary>9 generators</summary>
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
@@ -17,6 +17,7 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 | [`transform/pins`](main.go#L90)         | brings every pinned version in the workspace up to date                  |
 | [`transform/replaces`](replaces.go#L35) | writes each go.mod's replaces of the workspace's own modules             |
 | [`transform/tidy`](main.go#L280)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/triggers`](triggers.go#L54) | writes the pull_request paths of each workflow that filters on them      |
 | [`transform/update`](main.go#L198)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
