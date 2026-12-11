@@ -15,8 +15,9 @@ import (
 	cobragenerate "dagger/kingpin-generate/internal/dagger/clients/cobra-generate"
 )
 
-// kingpinGenerator is the header name for files this module writes.
-const kingpinGenerator = "toolchains/alecthomas/kingpin/cmd/generate"
+// kingpinGenerator is the generator Commands names in the generated file's
+// header, as module/function, as a check names it.
+const kingpinGenerator = "kingpin-generate/commands"
 
 // KingpinGenerate walks kingpin CLIs and renders their Dagger command bindings.
 type KingpinGenerate struct{}

@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
             .withDescription("Bindings regenerates commands.gen.go from the pinned go.\n\nOne method per subcommand. Its stale check fails when the pin moved and the\nbindings were not regenerated.")
-            .withSourceMap(sourceMap("bindings.go", 35, 1))
+            .withSourceMap(sourceMap("bindings.go", 39, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("bindings.go", 37, 2))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("bindings.go", 41, 2))
         )
         .withFunction(
           function("Bug", typeDef.withObject("GolangCommand"))
