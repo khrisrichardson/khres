@@ -382,7 +382,7 @@ dagger generate -l                            # list the generators
 dagger generate --no-apply                    # show what they would change
 dagger generate -y                            # apply every change
 dagger generate --generator=transform/docs -y # apply one, by name
-dagger call transform reconcile -y            # run what the uncommitted changes reach
+dagger call transform reconcile -y            # run what local changes reach
 ```
 
 The [toolchains README](toolchains#checks) lists every toolchain's checks and

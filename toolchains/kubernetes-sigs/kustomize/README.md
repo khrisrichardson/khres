@@ -268,7 +268,8 @@ image, as a `pkg:oci` purl by digest, and the image's repository is the author.
 `publish-all` takes the same signing flags:
 
 ```bash
-dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h \
+dagger call kustomize function --name=git/git \
+	publish --address=ttl.sh/khres-git-git:1h \
 	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
 ```
 
@@ -278,12 +279,15 @@ signature with the public key. Each attestation is verified the same way, by its
 type:
 
 ```bash
-dagger call cosign --source=. verify-attestation \
-	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,$REF stdout
-dagger call cosign --source=. verify-attestation \
-	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,$REF stdout
-dagger call cosign --source=. verify-attestation \
-	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,$REF stdout
+dagger call cosign --source=. verify-attestation with-exec \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,$REF \
+	stdout
+dagger call cosign --source=. verify-attestation with-exec \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,$REF \
+	stdout
+dagger call cosign --source=. verify-attestation with-exec \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,$REF \
+	stdout
 ```
 
 A keyless signature, as a CI job makes with GitHub's OIDC token, is recorded in
@@ -293,9 +297,9 @@ publishes gives the identity of that workflow, whichever workflow calls it. For
 an image `REF` published from the repository `$OWNER/$REPO`:
 
 ```bash
-dagger call cosign verify with-exec \
-	--args=--certificate-oidc-issuer,https://token.actions.githubusercontent.com,--certificate-identity,https://github.com/$OWNER/$REPO/.github/workflows/publish.yaml@refs/heads/main,$REF \
-	stdout
+args=--certificate-oidc-issuer,https://token.actions.githubusercontent.com
+args=$args,--certificate-identity,https://github.com/$OWNER/$REPO/.github/workflows/publish.yaml@refs/heads/main
+dagger call cosign verify with-exec --args="$args,$REF" stdout
 ```
 
 ## Running it

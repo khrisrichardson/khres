@@ -40,18 +40,25 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Markdown,\nrelative links included, with markdownlint-cli2."
+    "Package main is a Dagger module that checks the workspace's Markdown,\nrelative links included, with markdownlint-cli2, and the width of its shell\nblocks."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint.", sourceMap: sourceMap("main.go", 18, 6))
+      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,\nand the width of its shell blocks.", sourceMap: sourceMap("main.go", 20, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when markdownlint reports a problem in a Markdown file.\n\nIts rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier\nalready decides, so the two never disagree: Prettier owns the layout, and\nmarkdownlint the structure, such as heading levels, link fragments and\nfenced code without a language.")
-            .withSourceMap(sourceMap("main.go", 31, 1))
+            .withSourceMap(sourceMap("main.go", 33, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 31, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 33, 60))
+        )
+        .withFunction(
+          function("ShellWidth", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("ShellWidth fails when a shell block in hand-written Markdown has a line past Prettier's width.\n\nshfmt, which formats those blocks, keeps a script's lines as written and\nnever wraps one, so a long command runs off the page a reader sees it on.\nThe width is Prettier's printWidth, so code and prose share one. As\nmarkdownlint's line-length rule allows, a line with no space past the width,\nsuch as one long URL, passes, since no line break can shorten it; any other\nbreaks with a backslash.")
+            .withSourceMap(sourceMap("width.go", 44, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("width.go", 44, 66))
         )
         .withConstructor(function("", typeDef.withObject("MarkdownlintCli2Validate")))
     ]

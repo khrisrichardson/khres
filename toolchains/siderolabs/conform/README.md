@@ -13,7 +13,8 @@
 no release without a pre-release, so the tag is given:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/conform --pkg=cmd/conform --tag=v0.1.0-alpha.33 -y
+dagger call dagger-generate toolchain --repo=github.com/siderolabs/conform \
+	--pkg=cmd/conform --tag=v0.1.0-alpha.33 -y
 ```
 
 The module builds `conform` with the workspace's Go toolchain and runs it in the

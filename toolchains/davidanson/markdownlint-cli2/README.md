@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                       | Path                                   | What it is                                                                                                            |
-| :--------------------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| `markdownlint`               | [`cmd/markdownlint`](cmd/markdownlint) | A Dagger module for markdownlint-cli2, the Markdown linter, from the npm package markdownlint-cli2 pinned in env.yaml |
-| `markdownlint-cli2-validate` | [`cmd/validate`](cmd/validate)         | A Dagger module that checks the workspace's Markdown, relative links included, with markdownlint-cli2                 |
+| Module                       | Path                                   | What it is                                                                                                                               |
+| :--------------------------- | :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `markdownlint`               | [`cmd/markdownlint`](cmd/markdownlint) | A Dagger module for markdownlint-cli2, the Markdown linter, from the npm package markdownlint-cli2 pinned in env.yaml                    |
+| `markdownlint-cli2-validate` | [`cmd/validate`](cmd/validate)         | A Dagger module that checks the workspace's Markdown, relative links included, with markdownlint-cli2, and the width of its shell blocks |
 
 <!-- END modules -->
 
@@ -34,13 +34,14 @@ dagger call markdownlint --source=. --args=:README.md run
 
 <!-- BEGIN running -->
 
-| Command                                                                                  | What it does                                                      |
-| :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
-| [`dagger call markdownlint --help`](cmd/markdownlint)                                    | lists the functions of `markdownlint`                             |
-| [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                          | lists the functions of `markdownlint-cli2-validate`               |
-| [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L31)               | fails when markdownlint reports a problem in a Markdown file      |
-| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L119)      | writes the lockfile for the npm packages env.yaml pins            |
-| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L154) | writes overrides.json, the fix of each vulnerable package version |
+| Command                                                                                  | What it does                                                                       |
+| :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| [`dagger call markdownlint --help`](cmd/markdownlint)                                    | lists the functions of `markdownlint`                                              |
+| [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                          | lists the functions of `markdownlint-cli2-validate`                                |
+| [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L33)               | fails when markdownlint reports a problem in a Markdown file                       |
+| [`dagger check markdownlint-cli2-validate/shell-width`](cmd/validate/width.go#L44)       | fails when a shell block in hand-written Markdown has a line past Prettier's width |
+| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L119)      | writes the lockfile for the npm packages env.yaml pins                             |
+| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L154) | writes overrides.json, the fix of each vulnerable package version                  |
 
 | Pin                                                              | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |

@@ -1,5 +1,6 @@
 // Package main is a Dagger module that checks the workspace's Markdown,
-// relative links included, with markdownlint-cli2.
+// relative links included, with markdownlint-cli2, and the width of its shell
+// blocks.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -14,7 +15,8 @@ import (
 	"dagger/markdownlint-cli2-validate/internal/dagger/clients/markdownlint"
 )
 
-// MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint.
+// MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,
+// and the width of its shell blocks.
 type MarkdownlintCli2Validate struct{}
 
 // lintFiles is what Lint reads: every file, since a relative link may name any,

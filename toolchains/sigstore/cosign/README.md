@@ -23,7 +23,8 @@ checks keys with nothing but `dagger` on the host:
 
 ```bash
 dagger call cosign ctr \
-	with-secret-variable --name=COSIGN_PASSWORD --secret=env://COSIGN_PASSWORD \
+	with-secret-variable --name=COSIGN_PASSWORD \
+	--secret=env://COSIGN_PASSWORD \
 	with-workdir --path=/keys \
 	with-exec --args=generate-key-pair --use-entrypoint \
 	directory --path=/keys export --path=.

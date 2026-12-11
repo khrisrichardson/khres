@@ -72,9 +72,12 @@ records. It writes only into READMEs that exist, so
 uncommitted changes:
 
 ```bash
-dagger call transform reconcile -y           # what the changes reach
-dagger call transform reconcile --all -y     # every generator
-dagger call transform reconcile --network -y # and those that read the network, such as the pins
+# what the changes reach
+dagger call transform reconcile -y
+# every generator
+dagger call transform reconcile --all -y
+# and those that read the network, such as the pins
+dagger call transform reconcile --network -y
 ```
 
 The changes wake each generator that reads what they changed, or whose code they
@@ -93,7 +96,10 @@ push to main, from main's last commit that passed:
 
 ```bash
 base=$(git merge-base origin/main HEAD)
-dagger call transform plan --base="$base"        # the checks the change reaches, by module
-dagger call transform reconciled --base="$base"  # fails when a generated file is out of date
-dagger call transform reconciled --all --reverse # every generator, ties broken the other way
+# the checks the change reaches, by module
+dagger call transform plan --base="$base"
+# fails when a generated file is out of date
+dagger call transform reconciled --base="$base"
+# every generator, ties broken the other way
+dagger call transform reconciled --all --reverse
 ```

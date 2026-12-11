@@ -163,6 +163,10 @@ const (
 	Config = "dagger.toml"
 )
 
+// ShellBlockLanguages are the languages a fenced block of Markdown names when
+// it holds a shell script.
+var ShellBlockLanguages = []string{"bash", "sh", "shell"}
+
 // GoModFiles are each Go module's go.mod and go.sum.
 var GoModFiles = []string{GoMods, GoSums}
 

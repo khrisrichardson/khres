@@ -49,7 +49,8 @@ What the module gets:
   that already has a README keeps it.
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/example/tool --pkg=cmd/tool -y
+dagger call dagger-generate toolchain --repo=github.com/example/tool \
+	--pkg=cmd/tool -y
 ```
 
 `toolchain` writes two files: the module's `toolchain.yaml`, what it was asked
