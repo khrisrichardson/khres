@@ -4,7 +4,8 @@
 # from main's last commit that passed, unless a pull request's run that passed
 # already checked its tree from that commit. The nightly run runs every check and
 # every generator, in both orders, so a check a declaration misses, or a result
-# the order decides, shows within a day. A
+# the order decides, shows within a day, as does a vulnerability published since;
+# when a check that reads the network fails, it starts upgrade.yaml. A
 # value with a kpt-set comment is written, never edited: the comment names
 # where it comes from. Actions are pinned to commits, which transform/pins
 # keeps at their newest release; ${dagger.toml} is the engine release
@@ -94,6 +95,7 @@ jobs:
       actions: read
     outputs:
       modules: ${{ steps.modules.outputs.modules }}
+      network: ${{ steps.network.outputs.modules }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
@@ -120,6 +122,14 @@ jobs:
           durations={}
         fi
         echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
+    # The nightly run's modules with a check that reads the network, for the
+    # upgrade job: transform plan --network finds them from what each check
+    # declares, so no list here names them.
+    - id: network
+      if: github.event_name == 'schedule'
+      run: |
+        network=$(bash .github/retry.sh dagger call transform plan --network)
+        echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
     # What the reconcile job will run, told before it runs, in the run's
     # summary: the generators the change wakes, and the modules whose SDK code
     # it generates again, with the directory that reaches the most. It only
@@ -245,6 +255,40 @@ jobs:
     # reconcile in the order every other run takes.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !matrix.reverse
       uses: ./.github/actions/dagger/save
+  upgrade:
+    # On the nightly run, when a module's job with a check that reads the
+    # network failed, such as a vulnerability check that a fix published
+    # since now fails, starts upgrade.yaml at once rather than on its weekly
+    # day. The upgrade's pull request runs these checks again against the
+    # pins it moved, so its result says whether moving them was the fix; a
+    # finding no release fixes yet, or one in a binary its own project must
+    # rebuild, stays red there. The upgrade replaces its one branch and pull
+    # request each run, so a night that starts it again changes nothing else.
+    needs: [plan, check]
+    if: always() && github.event_name == 'schedule' && needs.check.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # To read this run's jobs and start upgrade.yaml.
+      actions: write
+    steps:
+    - env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        RUN: ${{ github.run_id }}
+        ATTEMPT: ${{ github.run_attempt }}
+        NETWORK: ${{ needs.plan.outputs.network }}
+      run: |
+        failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
+          --jq '.jobs[] | select(.conclusion == "failure") | .name')
+        while read -r module; do
+          if grep -qxF "check ($module)" <<<"$failed"; then
+            gh workflow run upgrade.yaml -R "$REPO"
+            echo "check ($module) reads the network and failed, so upgrade.yaml started" >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        done < <(jq -r '.[]' <<<"${NETWORK:-[]}")
+        echo "No job with a check that reads the network failed" >>"$GITHUB_STEP_SUMMARY"
   prune:
     # On main, once every job that keeps cache volumes is done, deletes the
     # caches newer ones supersede, so that what GitHub keeps for the repository

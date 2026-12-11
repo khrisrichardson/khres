@@ -43,17 +43,24 @@ func TestVerdict(t *testing.T) {
 		acc   []accepted
 		want  []string
 	}{
-		"clean":            {},
-		"unfixed accepted": {found: []finding{unfixed}, acc: []accepted{{tool, go2, why}}},
+		"nothing reached": {},
+		"unfixed accepted": {
+			found: []finding{unfixed}, acc: []accepted{{Binary: tool, ID: go2, Reason: why}},
+		},
+		// A crate's entry is Crates', not a binary's that no longer reaches it.
+		"crate entry":      {acc: []accepted{{Crate: tool, IDs: []string{go9}, Reason: why}}},
 		"unfixed unlisted": {found: []finding{unfixed}, want: []string{"accept it"}},
 		"fixable":          {found: []finding{fixable}, want: []string{"tagged release fixes"}},
 		"fixable accepted": {
-			found: []finding{fixable}, acc: []accepted{{tool, go1, why}},
+			found: []finding{fixable}, acc: []accepted{{Binary: tool, ID: go1, Reason: why}},
 			want: []string{"now fixes it"},
 		},
-		"stale entry": {acc: []accepted{{tool, go9, why}}, want: []string{"no longer reaches"}},
+		"stale entry": {
+			acc:  []accepted{{Binary: tool, ID: go9, Reason: why}},
+			want: []string{"no longer reaches"},
+		},
 		"empty reason": {
-			found: []finding{unfixed}, acc: []accepted{{tool, go2, " "}},
+			found: []finding{unfixed}, acc: []accepted{{Binary: tool, ID: go2, Reason: " "}},
 			want: []string{"no reason"},
 		},
 	}
@@ -100,5 +107,27 @@ func TestSections(t *testing.T) {
 	fixed := finding{"b", go9, true}
 	if d := dedupe(append(got, fixed)); d[len(d)-1] != fixed {
 		t.Errorf("dedupe = %+v, want GO-9 fixed once any copy is", d)
+	}
+}
+
+// acceptedTable gives a binary's entry one row per vulnerability, and a
+// crate's one row whose IDs are folded under their count.
+func TestAcceptedTable(t *testing.T) {
+	got := acceptedTable([]accepted{
+		{Binary: tool, ID: go1, Reason: why},
+		{Crate: "taplo-cli", IDs: []string{"RUSTSEC-1", "RUSTSEC-2"}, Reason: "multi\n line"},
+	})
+	for _, want := range []string{
+		"| binary `tool` | [GO-1](https://pkg.go.dev/vuln/GO-1) | why |",
+		"| crate `taplo-cli` | <details><summary>2 vulnerabilities</summary>" +
+			"[RUSTSEC-1](https://osv.dev/vulnerability/RUSTSEC-1) " +
+			"[RUSTSEC-2](https://osv.dev/vulnerability/RUSTSEC-2)</details> | multi line |",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("acceptedTable =\n%s\nwant a row %q", got, want)
+		}
+	}
+	if !strings.Contains(acceptedTable(nil), "| none | | |") {
+		t.Error("acceptedTable(nil) has no none row")
 	}
 }

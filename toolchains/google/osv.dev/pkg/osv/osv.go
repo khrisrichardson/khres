@@ -3,9 +3,12 @@
 
 // Package osv finds the known vulnerabilities of package versions in osv.dev,
 // the database osv-scanner reads, and so the one OpenSSF Scorecard counts, and
-// the smallest version of each package that fixes them. It reads a range of
-// versions as semantic versions, which is how osv.dev orders those of Go
-// modules and npm packages. It imports nothing of Dagger.
+// the smallest version of each package that fixes them. Known finds them in
+// any ecosystem osv.dev knows, since osv.dev itself decides which versions a
+// vulnerability affects, and FixedAt adds the versions each record says fix
+// it, for the caller to order. Fixes orders versions here, as semantic
+// versions, which is how osv.dev orders those of Go modules, npm packages and
+// crates, so it takes only those. It imports nothing of Dagger.
 package osv
 
 import (
@@ -19,6 +22,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 
 	"golang.org/x/mod/semver"
 )
@@ -29,9 +33,20 @@ const (
 	Go = "Go"
 	// Npm is the ecosystem of npm packages.
 	Npm = "npm"
+	// CratesIO is the ecosystem of Rust crates, named as crates.io names them.
+	CratesIO = "crates.io"
+	// Wolfi is the ecosystem of Wolfi's packages, named as its os repository
+	// names them, at versions such as 1.2.3-r4.
+	Wolfi = "Wolfi"
+	// GitHubActions is the ecosystem of GitHub Actions, named owner/repo.
+	GitHubActions = "GitHub Actions"
 )
 
-// API is osv.dev's API, which Fixes queries.
+// semantic are the ecosystems whose versions osv.dev orders as semantic
+// versions, as Fix orders them.
+var semantic = []string{Go, Npm, CratesIO}
+
+// API is osv.dev's API, which Known and Fixes query.
 const API = "https://api.osv.dev/v1"
 
 // batchSize is the most queries one querybatch request takes.
@@ -50,13 +65,12 @@ type Package struct {
 	Version   string
 }
 
-// Fixes returns, for each of pkgs that a known vulnerability affects, the
-// smallest version above its own that none of the vulnerabilities affecting it
-// affects, as osv.dev writes it, without a leading v. A package left out has no
-// known vulnerability, or one that no version fixes, which no move clears. It
-// sends one querybatch request per 1,000 packages, then reads each
-// vulnerability found once, with client.
-func Fixes(ctx context.Context, client *http.Client, pkgs []Package) (map[Package]string, error) {
+// Known returns, for each of pkgs that a known vulnerability affects, the IDs
+// of the vulnerabilities affecting it, as osv.dev decides by the version order
+// of the package's ecosystem, in any ecosystem it knows. A package left out has
+// no known vulnerability. It sends one querybatch request per 1,000 packages,
+// with client, and reads no vulnerability's record.
+func Known(ctx context.Context, client *http.Client, pkgs []Package) (map[Package][]string, error) {
 	if client == nil {
 		return nil, errors.New("osv: no HTTP client")
 	}
@@ -64,25 +78,154 @@ func Fixes(ctx context.Context, client *http.Client, pkgs []Package) (map[Packag
 	if err != nil {
 		return nil, err
 	}
-	vulns := map[string]*Vulnerability{}
-	fixes := map[Package]string{}
+	known := map[Package][]string{}
 	for i, p := range pkgs {
-		var affecting []*Vulnerability
-		for _, id := range ids[i] {
-			v, ok := vulns[id]
-			if !ok {
-				if v, err = vulnerability(ctx, client, id); err != nil {
-					return nil, err
-				}
-				vulns[id] = v
-			}
-			affecting = append(affecting, v)
+		if len(ids[i]) > 0 {
+			known[p] = slices.Compact(slices.Sorted(slices.Values(append(known[p], ids[i]...))))
 		}
-		if fix, ok := Fix(p, affecting); ok {
+	}
+	return known, nil
+}
+
+// Fixes returns, for each of pkgs that a known vulnerability affects, the
+// smallest version above its own that none of the vulnerabilities affecting it
+// affects, as osv.dev writes it, without a leading v. A package left out has no
+// known vulnerability, or one that no version fixes, which no move clears. It
+// sends one querybatch request per 1,000 packages, then reads each
+// vulnerability found once, with client. A package of an ecosystem whose
+// versions are not semantic versions, such as Wolfi's, fails: its fix would be
+// chosen in the wrong order.
+func Fixes(ctx context.Context, client *http.Client, pkgs []Package) (map[Package]string, error) {
+	if client == nil {
+		return nil, errors.New("osv: no HTTP client")
+	}
+	for _, p := range pkgs {
+		if !slices.Contains(semantic, p.Ecosystem) {
+			return nil, fmt.Errorf("osv: %s %s: Fixes orders only the versions of %s; Known finds "+
+				"the vulnerabilities of %s", p.Ecosystem, p.Name, strings.Join(semantic, ", "), p.Ecosystem)
+		}
+	}
+	affecting, err := records(ctx, client, pkgs)
+	if err != nil {
+		return nil, err
+	}
+	fixes := map[Package]string{}
+	for p, vulns := range affecting {
+		if fix, ok := Fix(p, vulns); ok {
 			fixes[p] = fix
 		}
 	}
 	return fixes, nil
+}
+
+// FixedAt returns, for each of pkgs that a known vulnerability affects, the
+// ID of each vulnerability affecting it, with the versions its record says
+// fix the package, as osv.dev writes them, in any ecosystem osv.dev knows. An
+// ID with no versions has no fix yet. The versions are sorted as strings, not
+// as versions: osv.dev orders them by the package's ecosystem, as the caller
+// must, since Fix orders only semantic versions. It sends one querybatch
+// request per 1,000 packages, then reads each vulnerability found once, with
+// client.
+func FixedAt(ctx context.Context, client *http.Client, pkgs []Package) (
+	map[Package]map[string][]string, error,
+) {
+	if client == nil {
+		return nil, errors.New("osv: no HTTP client")
+	}
+	affecting, err := records(ctx, client, pkgs)
+	if err != nil {
+		return nil, err
+	}
+	fixed := map[Package]map[string][]string{}
+	for p, vulns := range affecting {
+		byID := map[string][]string{}
+		for _, v := range vulns {
+			byID[v.ID] = v.fixedAt(p)
+		}
+		fixed[p] = byID
+	}
+	return fixed, nil
+}
+
+// readers bounds how many records records reads at once: enough that a few
+// hundred take seconds, not minutes, and few enough to stay polite to osv.dev.
+const readers = 8
+
+// records returns, for each of pkgs that a known vulnerability affects, the
+// records of the vulnerabilities affecting it, reading each one once, up to
+// readers at a time. The first read that fails stops the rest.
+func records(ctx context.Context, client *http.Client, pkgs []Package) (
+	map[Package][]*Vulnerability, error,
+) {
+	ids, err := query(ctx, client, pkgs)
+	if err != nil {
+		return nil, err
+	}
+	var unique []string
+	for _, found := range ids {
+		unique = append(unique, found...)
+	}
+	unique = slices.Compact(slices.Sorted(slices.Values(unique)))
+	vulns, err := read(ctx, client, unique)
+	if err != nil {
+		return nil, err
+	}
+	affecting := map[Package][]*Vulnerability{}
+	for i, p := range pkgs {
+		if len(ids[i]) == 0 || affecting[p] != nil {
+			continue
+		}
+		for _, id := range ids[i] {
+			affecting[p] = append(affecting[p], vulns[id])
+		}
+	}
+	return affecting, nil
+}
+
+// read returns osv.dev's record of each of ids, reading up to readers at once.
+func read(ctx context.Context, client *http.Client, ids []string) (
+	map[string]*Vulnerability, error,
+) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	got := make([]*Vulnerability, len(ids))
+	errs := make([]error, len(ids))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range min(readers, len(ids)) {
+		wg.Go(func() {
+			for i := range next {
+				if got[i], errs[i] = vulnerability(ctx, client, ids[i]); errs[i] != nil {
+					cancel()
+				}
+			}
+		})
+	}
+feed:
+	for i := range ids {
+		select {
+		case next <- i:
+		case <-ctx.Done():
+			break feed
+		}
+	}
+	close(next)
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return nil, err
+		}
+	}
+	// No read failed, so only the caller's context can have ended, leaving
+	// some never read.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	vulns := make(map[string]*Vulnerability, len(ids))
+	for i, id := range ids {
+		vulns[id] = got[i]
+	}
+	return vulns, nil
 }
 
 // Fix returns the smallest version of p above its own that none of vulns
@@ -141,6 +284,25 @@ func anyAffects(p Package, version string, vulns []*Vulnerability) bool {
 type Vulnerability struct {
 	ID       string     `json:"id"`
 	Affected []Affected `json:"affected"`
+}
+
+// fixedAt returns the versions v's ranges say fix p's package, sorted as
+// strings, once each.
+func (v *Vulnerability) fixedAt(p Package) []string {
+	var versions []string
+	for _, a := range v.Affected {
+		if !a.names(p) {
+			continue
+		}
+		for _, r := range a.Ranges {
+			for _, e := range r.Events {
+				if e.Fixed != "" {
+					versions = append(versions, e.Fixed)
+				}
+			}
+		}
+	}
+	return slices.Compact(slices.Sorted(slices.Values(versions)))
 }
 
 // Affected is a package a vulnerability affects, and the ranges of its

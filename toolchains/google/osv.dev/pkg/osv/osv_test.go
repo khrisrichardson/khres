@@ -6,10 +6,13 @@ package osv
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -19,6 +22,11 @@ const (
 	// netFix the version that fixes them.
 	netVersion = "v0.61.0"
 	netFix     = "0.62.0"
+	// batchPath is the path of osv.dev's batch query.
+	batchPath = "/v1/querybatch"
+	// curlName and wolfiVersion name a Wolfi package.
+	curlName     = "curl"
+	wolfiVersion = "1.2.3-r4"
 )
 
 // semverRange returns a SEMVER range of events, each "+v" for introduced, "-v"
@@ -125,7 +133,7 @@ func TestFixes(t *testing.T) {
 		reads[req.Method+" "+req.URL.Path]++
 		var body string
 		switch req.URL.Path {
-		case "/v1/querybatch":
+		case batchPath:
 			var in struct {
 				Queries []struct {
 					Version string `json:"version"`
@@ -158,11 +166,148 @@ func TestFixes(t *testing.T) {
 	if !maps.Equal(got, want) {
 		t.Errorf("Fixes = %v, want %v", got, want)
 	}
-	wantReads := map[string]int{"POST /v1/querybatch": 1, "GET /v1/vulns/GO-1": 1}
+	wantReads := map[string]int{"POST " + batchPath: 1, "GET /v1/vulns/GO-1": 1}
 	if !maps.Equal(reads, wantReads) {
 		t.Errorf("requests = %v, want %v", reads, wantReads)
 	}
 	if _, err := Fixes(context.Background(), nil, nil); err == nil {
 		t.Error("Fixes with no client succeeded")
+	}
+}
+
+// Known asks osv.dev once, in any ecosystem, and reads no record: osv.dev
+// decides which versions are affected. Each affected package lists each ID
+// once, in order, and an unaffected one is left out.
+func TestKnown(t *testing.T) {
+	var paths []string
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		paths = append(paths, req.Method+" "+req.URL.Path)
+		var in struct {
+			Queries []struct {
+				Package struct {
+					Ecosystem string `json:"ecosystem"`
+				} `json:"package"`
+				Version string `json:"version"`
+			} `json:"queries"`
+		}
+		if err := json.NewDecoder(req.Body).Decode(&in); err != nil {
+			t.Fatal(err)
+		}
+		if len(in.Queries) != 2 || in.Queries[0].Package.Ecosystem != Wolfi ||
+			in.Queries[0].Version != wolfiVersion {
+			t.Errorf("queries = %+v", in.Queries)
+		}
+		body := `{"results":[{"vulns":[{"id":"CGA-2"},{"id":"CGA-1"},{"id":"CGA-2"}]},{}]}`
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	curl := Package{Ecosystem: Wolfi, Name: curlName, Version: wolfiVersion}
+	clean := Package{Ecosystem: CratesIO, Name: "taplo-cli", Version: "0.10.0"}
+	got, err := Known(context.Background(), client, []Package{curl, clean})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !slices.Equal(got[curl], []string{"CGA-1", "CGA-2"}) {
+		t.Errorf("Known = %v", got)
+	}
+	if want := []string{"POST " + batchPath}; !slices.Equal(paths, want) {
+		t.Errorf("requests = %v, want %v", paths, want)
+	}
+	if _, err := Known(context.Background(), nil, nil); err == nil {
+		t.Error("Known with no client succeeded")
+	}
+}
+
+// FixedAt returns each affecting vulnerability's fixed versions of the
+// package itself, as written, and none for one with no fix yet: a range of
+// another ecosystem or package is not the package's.
+func TestFixedAt(t *testing.T) {
+	const node = "nodejs-26"
+	records := map[string]string{
+		"/v1/vulns/CGA-1": `{"id":"CGA-1","affected":[` +
+			`{"package":{"ecosystem":"Chainguard","name":"nodejs-26"},` +
+			`"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"26.16.0-r0"}]}]},` +
+			`{"package":{"ecosystem":"Wolfi","name":"nodejs-26"},` +
+			`"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"},{"fixed":"26.15.0-r0"}]}]}]}`,
+		"/v1/vulns/CGA-2": `{"id":"CGA-2","affected":[` +
+			`{"package":{"ecosystem":"Wolfi","name":"nodejs-26"},` +
+			`"ranges":[{"type":"ECOSYSTEM","events":[{"introduced":"0"}]}]}]}`,
+	}
+	// The records are read concurrently, so the requests are recorded under a
+	// lock and compared in sorted order.
+	var mu sync.Mutex
+	var paths []string
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		mu.Lock()
+		paths = append(paths, req.Method+" "+req.URL.Path)
+		mu.Unlock()
+		body, ok := records[req.URL.Path]
+		if req.URL.Path == batchPath {
+			body, ok = `{"results":[{"vulns":[{"id":"CGA-1"},{"id":"CGA-2"}]},{}]}`, true
+		}
+		if !ok {
+			return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	nodejs := Package{Ecosystem: Wolfi, Name: node, Version: "26.14.0-r0"}
+	curl := Package{Ecosystem: Wolfi, Name: curlName, Version: "8.23.0-r5"}
+	got, err := FixedAt(context.Background(), client, []Package{nodejs, curl})
+	if err != nil {
+		t.Fatal(err)
+	}
+	unfixed, listed := got[nodejs]["CGA-2"]
+	if len(got) != 1 || len(got[nodejs]) != 2 ||
+		!slices.Equal(got[nodejs]["CGA-1"], []string{"26.15.0-r0"}) || !listed || len(unfixed) != 0 {
+		t.Errorf("FixedAt = %v", got)
+	}
+	want := []string{"GET /v1/vulns/CGA-1", "GET /v1/vulns/CGA-2", "POST " + batchPath}
+	slices.Sort(paths)
+	if !slices.Equal(paths, want) {
+		t.Errorf("requests = %v, want %v", paths, want)
+	}
+	if _, err := FixedAt(context.Background(), nil, nil); err == nil {
+		t.Error("FixedAt with no client succeeded")
+	}
+}
+
+// A record that cannot be read fails the whole answer, rather than leaving a
+// vulnerability out of it.
+func TestFixedAtFailedRead(t *testing.T) {
+	var ids strings.Builder
+	for i := range 3 * readers {
+		if i > 0 {
+			ids.WriteString(",")
+		}
+		fmt.Fprintf(&ids, `{"id":"CGA-%d"}`, i)
+	}
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Path == batchPath {
+			body := `{"results":[{"vulns":[` + ids.String() + `]}]}`
+			return &http.Response{
+				StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)),
+			}, nil
+		}
+		return &http.Response{StatusCode: http.StatusInternalServerError, Body: http.NoBody}, nil
+	})}
+	pkg := Package{Ecosystem: Wolfi, Name: curlName, Version: "8.23.0-r5"}
+	if got, err := FixedAt(context.Background(), client, []Package{pkg}); err == nil {
+		t.Errorf("FixedAt = %v, want an error", got)
+	}
+}
+
+// Fixes refuses an ecosystem whose versions it cannot order, before it asks
+// osv.dev anything.
+func TestFixesRefusesUnorderedEcosystem(t *testing.T) {
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		t.Errorf("unexpected %s %s", req.Method, req.URL)
+		return nil, io.EOF
+	})}
+	wolfi := Package{Ecosystem: Wolfi, Name: curlName, Version: wolfiVersion}
+	if _, err := Fixes(context.Background(), client, []Package{wolfi}); err == nil {
+		t.Error("Fixes took a Wolfi package")
 	}
 }

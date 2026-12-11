@@ -31,8 +31,10 @@ import (
 	"dagger/vuln-validate/internal/dagger/clients/wolfi"
 )
 
-// acceptedFile lists the reachable vulnerabilities of prebuilt binaries that no tagged
-// release fixes yet, with why each is accepted. The README's table is generated from it.
+// acceptedFile lists the vulnerabilities accepted, with why: the reachable ones of
+// prebuilt binaries that no tagged release fixes yet, which Binaries reads, and those of
+// a crate's locked dependencies that no release of the crate locks a fix for, which
+// Crates reads. The README's table is generated from it.
 const acceptedFile = "toolchains/golang/vuln/accepted.yaml"
 
 // binariesFiles is what Binaries reads: the accepted vulnerabilities, the pins
@@ -255,8 +257,9 @@ func (*VulnValidate) Accepted(ctx context.Context, source *dagger.Directory) (st
 	return acceptedTable(list), nil
 }
 
-// readAccepted returns the entries of acceptedFile in src, in the file's order. Binaries
-// and Accepted both read the committed list through it, so they agree on its content.
+// readAccepted returns the entries of acceptedFile in src, in the file's order. Binaries,
+// Crates and Accepted all read the committed list through it, so they agree on its
+// content.
 func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error) {
 	contents, err := src.File(acceptedFile).Contents(ctx)
 	if err != nil {
@@ -272,10 +275,22 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 // acceptedTable renders accepted vulnerabilities as a Markdown table.
 func acceptedTable(list []accepted) string {
 	var b strings.Builder
-	b.WriteString("| Binary | Vulnerability | Why it is accepted |\n| :--- | :--- | :--- |\n")
+	b.WriteString("| Pin | Vulnerabilities | Why they are accepted |\n| :--- | :--- | :--- |\n")
 	for _, a := range list {
-		fmt.Fprintf(&b, "| `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
-			a.Binary, a.ID, a.ID, strings.Join(strings.Fields(a.Reason), " "))
+		reason := strings.Join(strings.Fields(a.Reason), " ")
+		// A crate's IDs are folded in a <details> element that counts them, as
+		// the workspace's long tables are, on one line, as a table cell needs.
+		if a.Crate != "" {
+			links := make([]string, len(a.IDs))
+			for i, id := range a.IDs {
+				links[i] = fmt.Sprintf("[%s](https://osv.dev/vulnerability/%s)", id, id)
+			}
+			fmt.Fprintf(&b, "| crate `%s` | <details><summary>%d vulnerabilities</summary>"+
+				"%s</details> | %s |\n", a.Crate, len(a.IDs), strings.Join(links, " "), reason)
+			continue
+		}
+		fmt.Fprintf(&b, "| binary `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
+			a.Binary, a.ID, a.ID, reason)
 	}
 	if len(list) == 0 {
 		b.WriteString("| none | | |\n")
@@ -288,11 +303,14 @@ type acceptedList struct {
 	Accepted []accepted `yaml:"accepted"`
 }
 
-// accepted is one reachable vulnerability of a binary that is accepted, and why.
+// accepted is a vulnerability accepted, and why: one a binary reaches, by
+// Binary and ID, or those a crate's locked dependencies have, by Crate and IDs.
 type accepted struct {
-	Binary string `yaml:"binary"`
-	ID     string `yaml:"id"`
-	Reason string `yaml:"reason"`
+	Binary string   `yaml:"binary,omitempty"`
+	ID     string   `yaml:"id,omitempty"`
+	Crate  string   `yaml:"crate,omitempty"`
+	IDs    []string `yaml:"ids,omitempty"`
+	Reason string   `yaml:"reason"`
 }
 
 // finding is a vulnerability a binary reaches, and whether a tagged release fixes it.
@@ -331,8 +349,9 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 // verdict fails on every finding that is not accepted, every accepted finding a tagged
 // release now fixes, every accepted entry no finding matches, and every entry with no
 // reason.
-func verdict(found []finding, acc []accepted) error {
+func verdict(found []finding, all []accepted) error {
 	key := func(bin, id string) string { return bin + " " + id }
+	acc := slices.DeleteFunc(slices.Clone(all), func(a accepted) bool { return a.Binary == "" })
 	listed := map[string]accepted{}
 	var errs []error
 	for _, a := range acc {
