@@ -67,6 +67,10 @@ func NewGitEngine(t *v1alpha1.Transformer, idx *krm.Index) *GitEngine {
 
 	internalStatus := &version.Status[*provider.GitMetadata]{}
 
+	// A branch's head moves on purpose, and that move is the update, so a
+	// Transformer that tracks one never fails on it.
+	mutable := t.Spec.MutableTags || t.Spec.GitRepository.Ref.Type == "branch"
+
 	return &GitEngine{
 		Config:    t,
 		FilterRe:  filterRe,
@@ -77,7 +81,7 @@ func NewGitEngine(t *v1alpha1.Transformer, idx *krm.Index) *GitEngine {
 			Selectors:       slices.Clone(t.Spec.Targets),
 			Paths:           t.Spec.Paths,
 			NameFn:          nameFn,
-			MutableTags:     t.Spec.MutableTags,
+			MutableTags:     mutable,
 			TagSuffixes:     v1alpha1.TagSuffixes,
 			ContentSuffixes: v1alpha1.ContentSuffixes,
 			// Nil for a pinned ref, which CollectData resolves itself.

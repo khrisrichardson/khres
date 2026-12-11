@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 
+	"golang.org/x/mod/module"
+
 	"github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg/osv"
 )
 
@@ -58,6 +60,33 @@ func TestFirstRelease(t *testing.T) {
 	} {
 		if got := firstRelease(c.versions, fix); got != c.want {
 			t.Errorf("firstRelease(%v) = %q, want %q", c.versions, got, c.want)
+		}
+	}
+}
+
+// TestRequiresBelow checks that a fix moves a requirement only while go.mod
+// requires it below the fix: once another fix's release has raised it, as
+// golang.org/x/net v0.64.0 raises golang.org/x/crypto to v0.60.0, its own
+// smaller fix would move it back down, and so would move x/net down too.
+func TestRequiresBelow(t *testing.T) {
+	gomod := func(crypto string) []byte {
+		return []byte("module x\n\ngo 1.27.4\n\nrequire (\n" +
+			"\tgolang.org/x/crypto " + crypto + "\n\tgolang.org/x/net v0.64.0\n)\n")
+	}
+	crypto := module.Version{Path: "golang.org/x/crypto", Version: "v0.59.0"}
+	for _, c := range []struct {
+		contents []byte
+		fix      module.Version
+		want     bool
+	}{
+		{gomod("v0.50.0"), crypto, true},
+		{gomod("v0.59.0"), crypto, false},
+		{gomod("v0.60.0"), crypto, false},
+		{gomod("v0.50.0"), module.Version{Path: "golang.org/x/mod", Version: "v0.43.0"}, false},
+	} {
+		got, err := requiresBelow("go.mod", c.contents, c.fix)
+		if err != nil || got != c.want {
+			t.Errorf("requiresBelow(%s) with\n%s= %v, %v; want %v", c.fix, c.contents, got, err, c.want)
 		}
 	}
 }

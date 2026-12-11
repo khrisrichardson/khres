@@ -146,7 +146,8 @@ image pinned by tag and digest, keeps what it named when it was pinned. When the
 tag names something else later, the run fails and names both, since the tag no
 longer names what was reviewed. A Transformer of `git/git`, `cli/cli` or
 `google/go-containerregistry` with `mutableTags: true` follows a tag its
-publisher moves on purpose.
+publisher moves on purpose, as a `git/git` Transformer that tracks a branch
+follows its head.
 
 ### Fields every Transformer shares
 

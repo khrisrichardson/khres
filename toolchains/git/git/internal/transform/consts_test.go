@@ -9,4 +9,7 @@ const (
 	invalidHost = "example.invalid"
 	tagNightly  = "nightly"
 	pathVersion = "data.version"
+	// refBranch and refTag are the Git reference types a Transformer tracks.
+	refBranch = "branch"
+	refTag    = "tag"
 )
