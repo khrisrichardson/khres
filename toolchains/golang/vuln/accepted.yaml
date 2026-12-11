@@ -22,6 +22,18 @@ accepted:
     In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed
     version: a malformed archive makes it panic. The images syft catalogs here are built
     on Wolfi and hold no .deb archives.
+- binary: grype
+  id: GO-2026-7043
+  reason: |-
+    In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed
+    version: an archive member with a negative size makes it panic. The images grype
+    scans here are built on Wolfi and hold no .deb archives.
+- binary: syft
+  id: GO-2026-7043
+  reason: |-
+    In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed
+    version: an archive member with a negative size makes it panic. The images syft
+    catalogs here are built on Wolfi and hold no .deb archives.
 - binary: talosctl-linux-amd64
   id: GO-2026-5932
   reason: |-
