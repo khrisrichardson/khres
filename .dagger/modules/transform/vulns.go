@@ -33,12 +33,18 @@ const proxy = "https://proxy.golang.org"
 const proxyLimit = 1 << 20
 
 // vulnFix moves, in every Go module, each requirement that a known
-// vulnerability affects to the smallest version that fixes it, whether the
-// module's code reaches the vulnerability or not: osv.dev, which OpenSSF
+// vulnerability affects to at least the smallest version that fixes it, whether
+// the module's code reaches the vulnerability or not: osv.dev, which OpenSSF
 // Scorecard counts, lists every requirement go.mod names. A fix osv.dev names
 // as an untagged commit moves to the first tagged release at or above it, and
 // waits for one. A requirement go.mod replaces, such as a workspace module or a
 // library a port holds, and the Dagger SDK, are held, and do not move.
+//
+// Each fix is a floor, not a pin. One fix's release may require a newer
+// version of another fixed requirement, as golang.org/x/net v0.64.0 requires
+// golang.org/x/crypto v0.60.0 where v0.59.0 fixes x/crypto, so go get runs once
+// per requirement, and only while go.mod still requires it below its fix. go
+// get then only upgrades, and no fix moves another back down.
 func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	mods, err := workspace.GoModules(ctx, source)
 	if err != nil {
@@ -52,7 +58,7 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 	if err != nil {
 		return nil, err
 	}
-	gets := map[string][]string{}
+	gets := map[string][]module.Version{}
 	releases := map[osv.Package]string{}
 	for _, m := range mods {
 		for _, p := range requires[m.Path] {
@@ -68,22 +74,51 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 				releases[p] = v
 			}
 			if v != "" {
-				gets[m.Path] = append(gets[m.Path], p.Name+"@"+v)
+				gets[m.Path] = append(gets[m.Path], module.Version{Path: p.Name, Version: v})
 			}
 		}
 	}
 	return workspace.EachChange(ctx, source, mods,
-		func(_ context.Context, t workspace.GoModule) (*dagger.Changeset, error) {
-			args := gets[t.Path]
-			if len(args) == 0 {
-				return source.Changes(source), nil
-			}
+		func(ctx context.Context, t workspace.GoModule) (*dagger.Changeset, error) {
 			goIn := func(dir *dagger.Directory) *gotool.Golang {
 				return gotool.New(gotool.GolangOpts{Source: dir}).WithWorkDir(t.Path)
 			}
-			fixed := goIn(source).Get().WithExec(args).Directory()
+			file := path.Join(t.Path, "go.mod")
+			fixed, moved := source, false
+			for _, fix := range gets[t.Path] {
+				contents, err := fixed.File(file).Contents(ctx)
+				if err != nil {
+					return nil, fmt.Errorf("read %s: %w", file, err)
+				}
+				below, err := requiresBelow(file, []byte(contents), fix)
+				if err != nil {
+					return nil, err
+				}
+				if below {
+					fixed = goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
+					moved = true
+				}
+			}
+			if !moved {
+				return source.Changes(source), nil
+			}
 			return goIn(fixed).Mod().Tidy().Directory().Changes(source), nil
 		})
+}
+
+// requiresBelow reports whether file, a go.mod with contents, requires fix's
+// module at a version below fix's.
+func requiresBelow(file string, contents []byte, fix module.Version) (bool, error) {
+	f, err := modfile.Parse(file, contents, nil)
+	if err != nil {
+		return false, fmt.Errorf("parse %s: %w", file, err)
+	}
+	for _, r := range f.Require {
+		if r.Mod.Path == fix.Path {
+			return semver.Compare(r.Mod.Version, fix.Version) < 0, nil
+		}
+	}
+	return false, nil
 }
 
 // movableIn returns the requirements a vulnerability fix may move in each of

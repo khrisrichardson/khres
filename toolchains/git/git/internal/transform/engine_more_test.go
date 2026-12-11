@@ -56,7 +56,7 @@ func pinnedTransformer(name string) *v1alpha1.Transformer {
 	gt.Name = "pinned"
 	gt.Spec.GitRepository = &v1alpha1.GitRepository{
 		URL: testRepoURL,
-		Ref: &v1alpha1.GitRef{Type: "tag", Name: name},
+		Ref: &v1alpha1.GitRef{Type: refTag, Name: name},
 	}
 	return gt
 }
@@ -91,6 +91,30 @@ func TestNewGitEngine_CopiesTargets(t *testing.T) {
 
 	assert.Equal(t, gt.Spec.Targets, e.Base.Selectors)
 	assert.Equal(t, []string{pathVersion}, e.Base.Paths)
+}
+
+// A Transformer that tracks a branch lets its pin's commit change, since the head
+// moving is the update; one that tracks a tag does so only when it says its tags
+// move on purpose.
+func TestNewGitEngine_BranchMoves(t *testing.T) {
+	for _, c := range []struct {
+		ref     string
+		mutable bool
+		want    bool
+	}{
+		{refBranch, false, true},
+		{refTag, false, false},
+		{"commit", false, false},
+		{refTag, true, true},
+	} {
+		gt := v1alpha1.NewVirtualTransformer(testRepoURL)
+		gt.Spec.GitRepository = &v1alpha1.GitRepository{Ref: &v1alpha1.GitRef{Type: c.ref, Name: "main"}}
+		gt.Spec.MutableTags = c.mutable
+
+		e := transform.NewGitEngine(gt, krm.NewIndex(nil))
+
+		assert.Equal(t, c.want, e.Base.MutableTags, "ref type %s, mutableTags %v", c.ref, c.mutable)
+	}
 }
 
 // An invalid filter fails the run: without it the engine would track every tag.
@@ -243,7 +267,7 @@ func TestGitEngine_Versions(t *testing.T) {
 	t.Run("non-semver winner reports its raw name", func(t *testing.T) {
 		gt := &v1alpha1.Transformer{}
 		gt.Name = testRepoURL
-		gt.Spec.GitRepository = &v1alpha1.GitRepository{Ref: &v1alpha1.GitRef{Type: "branch"}}
+		gt.Spec.GitRepository = &v1alpha1.GitRepository{Ref: &v1alpha1.GitRef{Type: refBranch}}
 		gt.Spec.Filter = &version.Filter{RegExp: &version.RegExp{Expr: `^release/`}}
 		gt.Spec.Policy = &version.Policy{Alphabetical: &version.Alphabetical{}}
 		e := engineWithRefs(t, gt,
@@ -306,7 +330,7 @@ func TestGitEngine_PinnedBranchIsApplied(t *testing.T) {
 	gt.Name = "pinned"
 	gt.Spec.GitRepository = &v1alpha1.GitRepository{
 		URL: r.URL(),
-		Ref: &v1alpha1.GitRef{Type: "branch", Name: "master"},
+		Ref: &v1alpha1.GitRef{Type: refBranch, Name: "master"},
 	}
 	gt.Spec.Paths = []string{pathVersion}
 

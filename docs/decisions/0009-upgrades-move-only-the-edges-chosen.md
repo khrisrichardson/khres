@@ -28,9 +28,12 @@ what the direct ones declare. Two edges are held:
 Then every requirement of each module, direct or indirect, that a vulnerability
 [osv.dev](https://osv.dev) knows still affects moves to the smallest version
 that fixes it, whether the module's code reaches the vulnerability or not: the
-smallest move that clears it, not the newest release. A fix osv.dev names as an
-untagged commit waits for the first tagged release at or above it. The held
-edges stay where they are.
+smallest move that clears it, not the newest release. The fix is a floor, not a
+pin: another fix's release may require a newer version, as `golang.org/x/net`
+v0.64.0 requires `golang.org/x/crypto` v0.60.0 where v0.59.0 fixes x/crypto, so
+a requirement already at or past its fix stays where it is. A fix osv.dev names
+as an untagged commit waits for the first tagged release at or above it. The
+held edges stay where they are.
 
 An npm tool's lock takes the same two steps. Its direct edges are the packages
 its `env.yaml` pins, which the pin transformers move to their newest releases.
