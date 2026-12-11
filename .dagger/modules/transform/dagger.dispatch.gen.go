@@ -54,6 +54,7 @@ var functions = []functionSpec{
 	{Name: "reconciled", Receiver: "Transform", FnName: "Reconciled", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "all": {Required: false, Default: "", Encoding: "json"}, "reverse": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "replaces", Receiver: "Transform", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "tidy", Receiver: "Transform", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "triggers", Receiver: "Transform", FnName: "Triggers", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "update", Receiver: "Transform", FnName: "Update", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "wakes", Receiver: "Transform", FnName: "Wakes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "since": {Required: true, Default: "", Encoding: "string"}, "until": {Required: false, Default: "", Encoding: "string"}, "durations": {Required: false, Default: "", Encoding: "string"}}},
 }

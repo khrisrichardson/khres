@@ -5,20 +5,37 @@
 # EULA is accepted, by the name and email in the OMNI_EULA_NAME and
 # OMNI_EULA_EMAIL secrets; without them, as on a fork's pull request, the job
 # says so and runs nothing. Pins follow check.yaml's. It runs on a pull
-# request that changes what it tests, and nightly on main, which also catches
-# a merge whose tree its pull request's run did not test, as when main moved
-# first. A push to main runs it no more: nothing waits on it, and its pull
-# request's run most often tested the same tree.
+# request that changes what it tests, the paths transform/triggers derives
+# from the omni module's code and clients, and nightly on main, which also
+# catches a merge whose tree its pull request's run did not test, as when main
+# moved first. A push to main runs it no more: nothing waits on it, and its
+# pull request's run most often tested the same tree.
 name: omni
 on:
   pull_request:
     paths:
     - .github/workflows/omni.yaml
-    - clusters/**
-    - toolchains/siderolabs/omni/**
-    - toolchains/siderolabs/talemu/**
-    - toolchains/dexidp/dex/**
     - dagger.toml
+    - clusters/**
+    - toolchains/dagger/dagger/pkg/go.mod
+    - toolchains/dagger/dagger/pkg/selfsigned/*
+    - toolchains/dagger/dagger/pkg/workspace/*
+    - toolchains/dexidp/dex/cmd/dex/**
+    - toolchains/golang/go/cmd/golang/**
+    - toolchains/kptdev/krm-functions-catalog/pkg/go.mod
+    - toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*
+    - toolchains/kptdev/krm-functions-catalog/pkg/setters/*
+    - toolchains/siderolabs/omni/cmd/omni/**
+    - toolchains/siderolabs/omni/cmd/omnictl/**
+    - toolchains/siderolabs/omni/pkg/clustertemplate/*
+    - toolchains/siderolabs/omni/pkg/go.mod
+    - toolchains/siderolabs/talemu/cmd/talemu/**
+    - toolchains/spf13/cobra/cmd/generate/**
+    - toolchains/wolfi-dev/os/cmd/wolfi/**
+    - toolchains/wolfi-dev/os/pkg/go.mod
+    - toolchains/wolfi-dev/os/pkg/wolfios/*
+    - toolchains/yaml/go-yaml/pkg/go.mod
+    - toolchains/yaml/go-yaml/pkg/inplace/*
   schedule:
   - cron: "47 6 * * *"
   workflow_dispatch:
