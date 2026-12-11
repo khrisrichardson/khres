@@ -156,9 +156,9 @@ so the host needs Docker, or another container runtime Dagger supports. Then,
 from a clone:
 
 ```bash
-dagger check -l                          # list every check
-dagger check                             # run them all
-dagger check golangci-lint-validate/lint # run one
+dagger check -l                                  # list every check
+dagger check                                     # run them all
+dagger check golangci-lint-validate/modules/lint # run one
 ```
 
 A check or generator is named `<module>/<function>`, as `dagger check -l` and
@@ -181,9 +181,8 @@ and their library. Each passes `go test` with a Go toolchain alone: the KRM
 library, [`kubernetes-sigs/kustomize`](toolchains/kubernetes-sigs/kustomize);
 the setters library both it and the Dagger modules read pins with,
 [`kptdev/krm-functions-catalog/pkg`](toolchains/kptdev/krm-functions-catalog/pkg);
-the CBOM library, [`golang/go/pkg`](toolchains/golang/go/pkg);
-[`sigstore/cosign/pkg`](toolchains/sigstore/cosign/pkg); the `daggerdoc` and
-`daggerkind` linters, in
+the CBOM library, [`golang/go/pkg`](toolchains/golang/go/pkg); the `daggerdoc`
+and `daggerkind` linters, in
 [`golangci-lint/linters`](toolchains/golangci/golangci-lint/cmd/golangci-lint/linters);
 and every [pin transformer](toolchains#pin-transformer) built on the KRM
 library:
@@ -212,14 +211,15 @@ that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
   `cargo install --locked`, Go modules by `go.sum`. `transform/pins` moves the
   pins; nothing floats between runs, and `cosign-validate/signatures` fails on
   an image or release asset pinned by tag alone.
-- `kustomize-validate/reproducible` builds every KRM function image twice from
-  scratch, sharing no cache, and fails unless the binaries and the images are
-  identical. So a published image can be rebuilt from its source and compared.
+- `kustomize-validate/reproducible` builds every KRM function image as it
+  ordinarily builds and again from scratch, sharing no cache, and fails unless
+  the binaries and the images are identical. So a published image can be rebuilt
+  from its source and compared.
 - What is published is consumed by digest. The example package pins the
   `git/git` function's image by the digest its source builds, and
   `kustomize-transform/examples/stale` fails when the two differ. CI publishes
-  every function's image to ghcr.io on each push to main, signed keyless as its
-  workflow, so the example runs without anything built.
+  every function's image to ghcr.io with each weekly release, signed keyless as
+  its workflow, so the example runs without anything built.
 - Talos machine configuration is rendered from typed documents and patches, not
   edited: `talos-transform/render/stale` fails when a rendered node differs from
   what its sources render.
@@ -275,9 +275,9 @@ that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
   are accepted with a reason, in
   [`accepted.yaml`](toolchains/golang/vuln/accepted.yaml), whose table
   [`golang/vuln`](toolchains/golang/vuln) shows.
-- `vuln-validate/vulnerabilities` and `golangci-lint-validate/lint`, whose
-  linters include gosec, run on every Go module, and `go-validate/replaces`
-  fails on a `replace` without its reason.
+- `vuln-validate/vulnerabilities` and `golangci-lint-validate/modules/lint`,
+  whose linters include gosec, run on every Go module, and
+  `go-validate/replaces` fails on a `replace` without its reason.
 - `betterleaks-validate/secrets` fails on a secret in any file Git would commit,
   printing where it is with the secret redacted.
 

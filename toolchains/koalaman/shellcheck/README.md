@@ -13,12 +13,13 @@
 by extension or by a shebang that names a shell.
 
 ShellCheck is installed from a release asset no signature vouches for. It is
-written in Haskell, so `dagger-generate`, which writes modules for Go CLIs,
-cannot write this one, and every way it installs a tool is closed: Wolfi
-packages neither ShellCheck nor a Haskell compiler to build it from source, and
-ShellCheck signs none of its releases. So the module is written by hand, and
-installs the release asset by its pinned digest, the one GitHub records for it,
-which [`cli/cli`](../../cli/cli) keeps current with an asset pattern:
+written in Haskell, so `dagger-generate`, which writes modules for Go CLIs and
+npm packages, cannot write this one, and every way it installs a tool is closed:
+Wolfi packages neither ShellCheck nor a Haskell compiler to build it from
+source, and ShellCheck signs none of its releases. So the module is written by
+hand, and installs the release asset by its pinned digest, the one GitHub
+records for it, which [`cli/cli`](../../cli/cli) keeps current with an asset
+pattern:
 
 ```yaml
 GITHUB_COM_KOALAMAN_SHELLCHECK_RELEASES_LATEST_DOWNLOAD_SHELLCHECK_LINUX_X86_64_TAR_GZ: v0.12.0@sha256:11b36723… # kpt-set: ${https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz}

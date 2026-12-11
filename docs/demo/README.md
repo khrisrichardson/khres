@@ -7,9 +7,10 @@ and how to run it.
 ## 1. Generate a toolchain for a CLI
 
 `dagger-generate` writes a toolchain module for a CLI from its repository, and
-the reconcile does the rest: `dagger-generate/config` records the module in
-`dagger.toml`, `go-sdk/generate` writes its generated code, and, for a cobra or
-kingpin CLI, its bindings generator writes one method per subcommand:
+the reconcile does the rest: `dagger-generate/toolchains` writes the module from
+its record, `dagger-generate/config` records it in `dagger.toml`,
+`go-sdk/generate` writes its generated code, and, for a cobra or kingpin CLI,
+its bindings generator writes one method per subcommand:
 
 ```bash
 dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos --pkg=cmd/talosctl -y
@@ -116,8 +117,8 @@ the workspace installs are scanned.
 
 [`.github/workflows`](../../.github/workflows) runs the checks a change reaches,
 the cluster boot among them, one module's checks to a job, and publishes the
-images once every check passes on `main`. `omni.yaml` creates the Omni cluster
-nightly.
+images with each weekly release of a commit whose checks passed. `omni.yaml`
+creates the Omni cluster nightly.
 
 ## 8. Fuzzing
 
@@ -135,8 +136,8 @@ properties, not just the absence of panics:
 
 <!-- END fuzz -->
 
-`go-validate/test` runs their seed inputs with every other test. To fuzz one,
-through the golang module:
+`go-validate/modules/test` runs their seed inputs with every other test. To fuzz
+one, through the golang module:
 
 ```bash
 dagger call golang --source=. with-work-dir --path=toolchains/git/git test \

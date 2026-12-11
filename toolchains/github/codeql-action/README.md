@@ -19,10 +19,10 @@ and rule.
 CodeQL is installed from the Actions-only bundle `codeql-action` releases as
 `codeql-bundle-v<version>`: the CLI and the Actions queries, 97 MB against the
 whole bundle's 560 MB. CodeQL is not open source, so Wolfi does not package it,
-and `dagger-generate`, which writes modules for Go CLIs, cannot write this one.
-The module is written by hand and installs the asset by its pinned digest, which
-[`cli/cli`](../../cli/cli) keeps current. A `Transformer` in
-[`krm/transformers`](krm/transformers/khres.dev/cli/cli/resources.yaml) makes
+and `dagger-generate`, which writes modules for Go CLIs and npm packages, cannot
+write this one. The module is written by hand and installs the asset by its
+pinned digest, which [`cli/cli`](../../cli/cli) keeps current. A `Transformer`
+in [`krm/transformers`](krm/transformers/khres.dev/cli/cli/resources.yaml) makes
 the pin follow the highest `codeql-bundle-v*` tag rather than the repository's
 latest release, which is the action's own:
 

@@ -116,9 +116,9 @@ step that runs [`.github/actions/dagger`](../../../.github/actions/dagger) takes
 all three as inputs:
 
 ```yaml
-version: v1.0.0-beta.31 # kpt-set: ${dagger.toml}
-sha256: c5befd46… # kpt-set: ${dagger.toml@linux/amd64}
-engine: registry.dagger.io/engine:v1.0.0-beta.31@sha256:3bfc… # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
+sha256: ca856b5e… # kpt-set: ${dagger.toml@linux/amd64}
+engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a6… # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
 ```
 
 A step whose inputs lack those setters fails the generator, since a value

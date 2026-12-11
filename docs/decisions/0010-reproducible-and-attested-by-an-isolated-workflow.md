@@ -54,8 +54,8 @@ rebuild the image and compare.
   and sharing no cache, beside the cached one everything else uses. It is among
   the most expensive checks in the workspace, and the price of the property. A
   pull request runs it only when it changes what the functions are built from
-  ([11](0011-a-change-runs-what-it-reaches.md)); main and the nightly run run it
-  always.
+  ([11](0011-a-change-runs-what-it-reaches.md)), a push to main when its change
+  since main last passed does, and the nightly run always.
 - **GitHub is part of the trust root**: its OIDC tokens, its attestation
   service, and its hosted runners as the build platform. Verifying names the
   workflow, `gh attestation verify --signer-workflow`, and a consumer who does
@@ -77,5 +77,5 @@ rebuild the image and compare.
 - Dagger, or the build, can produce provenance from a platform the build cannot
   influence without GitHub, such as a separate signing service; the second job
   would then move there.
-- The cost of the triple build outweighs what it protects, such as when no one
-  consumes the images; the check would then run on publish only.
+- The cost of the second, from-scratch build outweighs what it protects, such as
+  when no one consumes the images; the check would then run on publish only.

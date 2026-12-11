@@ -25,9 +25,11 @@ every run, by every module, each with its own idea of the signer.
   any pin no rule names a signer, or a reason to skip, for.
 - **The node's own code.** The check runs a port of the pinned Talos release's
   verifier, its verification order and every verification call, so it accepts
-  exactly the images a node would. The libraries the port reaches stay at the
-  versions that Talos release builds with, and move only when the Talos pin
-  moves.
+  exactly the images a node would. The libraries that decide what the port
+  accepts, those from the publishers of the modules it imports directly, stay at
+  the versions that Talos release builds with, and move only when the Talos pin
+  moves. General libraries it also reaches, such as grpc or golang.org/x, keep
+  their own versions and fixes.
 - **Once per digest.** Each immutable digest is verified once per run against
   each distinct rule that governs it, with Sigstore's trusted root fetched once,
   as a node keeps it. Installs then verify only the pinned digest.
@@ -51,8 +53,8 @@ every run, by every module, each with its own idea of the signer.
   last compared with, and `talos-validate/ports` fails with Talos's change to
   them until the mark names the pinned release. The file keeps Talos's MPL-2.0
   license.
-- **Held libraries.** The port's dependencies stay at Talos's versions, so it
-  carries whatever defects they carry, as a node does.
+- **Held libraries.** The libraries that decide what the port accepts stay at
+  Talos's versions, so it carries whatever defects they carry, as a node does.
 - **Two policy files** where one might seem enough: the nodes' rules can name
   only what nodes pull, and a node must not be told to allow the workspace's
   tools.

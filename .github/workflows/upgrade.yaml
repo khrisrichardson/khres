@@ -63,8 +63,9 @@ jobs:
     - run: bash .github/retry.sh dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
       shell: bash
       env:
-        # transform/pins reads it for the cli/cli transformer: the workflow's
-        # own token, which reads, not the App's, which writes.
+        # transform/pins reads it for the transformers that call GitHub, cli/cli
+        # and git/git: the workflow's own token, which reads, not the App's,
+        # which writes.
         GITHUB_TOKEN: ${{ github.token }}
         NO_COLOR: "1"
     - env:

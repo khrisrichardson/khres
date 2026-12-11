@@ -36,8 +36,9 @@ generators without a stale check, and a reconcile runs them only with
 each week, keeping one pull request of what moved.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
-settings in [`dagger.toml`](../../../dagger.toml) name it, for the `cli/cli`
-transformer, which nothing else reads it for.
+settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers
+that call GitHub: `cli/cli` for its releases, and `git/git` to authenticate to
+github.com remotes.
 
 `transform/format` runs gofumpt, then `golangci-lint fmt`, on every hand-written
 Go file, taplo on every hand-written TOML file, `shfmt -w` on every shell

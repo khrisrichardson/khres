@@ -28,18 +28,18 @@ check covers, each with the reason and what stands in for it.
 
 <!-- BEGIN sources -->
 
-| Tool                                                                     | Why it is built from source                                                                                                                                   |
-| :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`betterleaks`](../toolchains/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                                                               |
-| [`buf`](../toolchains/bufbuild/buf/cmd/buf)                              | it signs with minisign                                                                                                                                        |
-| [`cbomkit-theia`](../toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                                                      |
-| [`conform`](../toolchains/siderolabs/conform/cmd/conform)                | its releases carry checksum files alone, unsigned                                                                                                             |
-| [`deadcode`](../toolchains/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                                                            |
-| [`importvet`](../toolchains/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                                                                   |
-| [`omnictl`](../toolchains/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                                                                  |
-| [`protolint`](../toolchains/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                                                           |
-| [`talemu`](../toolchains/siderolabs/talemu/cmd/talemu)                   | its one release predates its emulation of recent Talos versions and KubeSpan: it is built from the head of its main branch, as `transform/pins` last moved it |
-| [`zot`](../toolchains/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                                                        |
+| Tool                                                                     | Why it is built from source                                                                                                                                                                              |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`betterleaks`](../toolchains/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                                                                                                          |
+| [`buf`](../toolchains/bufbuild/buf/cmd/buf)                              | it signs with minisign                                                                                                                                                                                   |
+| [`cbomkit-theia`](../toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                                                                                                 |
+| [`conform`](../toolchains/siderolabs/conform/cmd/conform)                | its releases carry checksum files alone, unsigned                                                                                                                                                        |
+| [`deadcode`](../toolchains/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                                                                                                       |
+| [`importvet`](../toolchains/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                                                                                                              |
+| [`omnictl`](../toolchains/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                                                                                                             |
+| [`protolint`](../toolchains/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                                                                                                      |
+| [`talemu`](../toolchains/siderolabs/talemu/cmd/talemu)                   | its one release predates its emulation of recent Talos versions and KubeSpan. Omni's own integration tests run the head of its main branch, so it is built from there, as `transform/pins` last moved it |
+| [`zot`](../toolchains/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                                                                                                   |
 
 <!-- END sources -->
 
@@ -59,12 +59,13 @@ check covers, each with the reason and what stands in for it.
   says `dev`, protolint `master(latest)`, and deadcode and cbomkit-theia have no
   version command, since a build from a checkout stamps none. What runs is still
   the pinned commit, which the build checks out.
-- Four checks, and one generator, read data no pin fixes, so a commit that
+- Four checks, and two generators, read data no pin fixes, so a commit that
   passed can fail later: `grype-validate/images` and the two `vuln-validate`
   checks read vulnerability databases, which is their purpose,
   `cosign-validate/signatures` reads each pin's signatures from its registry,
-  and `dagger-generate/engine`, which every reconcile runs, resolves the engine
-  image's digest from Dagger's.
+  `dagger-generate/engine`, which every reconcile runs, resolves the engine
+  image's digest from Dagger's, and `talos-transform/schematic` reads the digest
+  Image Factory serves for each pinned installer.
 - CI keeps only an engine's cache volumes between runs: Go's build caches, the
   modules Go downloaded, and the other volumes a module mounts, as main's
   reconcile last left them, a cache for each module that mounts them and for
@@ -72,23 +73,25 @@ check covers, each with the reason and what stands in for it.
   its module reaches through its clients, so one that never builds Go skips
   Go's, three quarters of the whole; the plan restores none, since its build
   took less than restoring them. A check job on main also keeps the namespaces
-  its own checks grew by 256 MB or more, such as Go's test results and race
-  builds, which no reconcile builds, and restores those before the reconcile's:
-  a cold `go test` of `toolchains/dagger/dagger/pkg` took 417s, and 5s with its
-  results cached. The reconcile restores and saves every namespace, so the
-  volumes of a module that is gone stay until they are deleted by hand, as does
-  a job's own cache once its module is gone; the save step's table lists each. A
-  job's own cache is a full copy of its namespace, so it counts in full against
-  what GitHub keeps for a repository, which evicts the least recently used
-  beyond it; after each run on main, a job that alone may delete caches deletes
-  those a newer one of the same namespace and job supersedes, so what is kept is
-  the newest of each, and a job that runs seldom keeps its own. A run that lists
-  the caches while another prunes them may find one gone, and starts that
-  namespace cold. The engine's own cache starts empty, so a job still builds
-  each tool and image from pinned inputs, one module's checks to a job. A pull
-  request runs only the checks its change reaches, a push to main those its
-  change since main last passed reaches, and the nightly run every one. A job's
-  time is bounded only by its timeout
+  of its own module and its clients that its checks grew by 256 MB or more, such
+  as Go's test results and race builds, which no reconcile builds, and restores
+  those before the reconcile's: a cold `go test` of
+  `toolchains/dagger/dagger/pkg` took 417s, and 5s with its results cached. The
+  reconcile restores and saves every namespace, so the volumes of a module that
+  is gone stay until they are deleted by hand, as does a job's own cache once
+  its module is gone; the save step's table lists each. A job's own cache is a
+  full copy of its namespace, so it counts in full against what GitHub keeps for
+  a repository, which evicts the least recently used beyond it; after each run
+  on main, a job that alone may delete caches deletes those a newer one of the
+  same namespace and job supersedes, so what is kept is the newest of each, and
+  a job that runs seldom keeps its own. A run that lists the caches while
+  another prunes them may find one gone, and starts that namespace cold. The
+  engine's own cache starts empty, so a job still builds each tool and image
+  from pinned inputs, one module's checks to a job. A pull request runs only the
+  checks its change reaches, a push to main those its change since main last
+  passed reaches, or none when its pull request's run already checked the same
+  tree, and the nightly run every one. A job's time is bounded only by its
+  timeout
   ([decision 3](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   GitHub scopes a cache to the branch that saved it, so a pull request saves
   only for its own later runs, even with its workflow edited, and at worst
