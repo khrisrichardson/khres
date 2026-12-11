@@ -1,7 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package krm provides helpers for building KRM functions: indexing, selection and pipelines.
+// Package krm runs a transformer as a KRM function or over a package
+// directory, and loads, indexes and selects the resources it reads.
 package krm
 
 import (

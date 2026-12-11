@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package pintransformers is what finding the workspace's pin transformers
+// Package pintransformers names what finding the workspace's pin transformers
 // reads, as the kustomize module's Functions finds them, so a check or
 // generator that runs them declares the reads it rests on rather than
 // repeating them.

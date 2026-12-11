@@ -33,19 +33,10 @@ written.
 
 <!-- BEGIN library -->
 
-<details><summary>7 library</summary>
-
-| Function                                                 | What it does                                                                                                                                                                                                                                             |
-| :------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`New(contents)`](pkg/krmignore/krmignore.go#L27)        | Returns the Matcher of a .krmignore whose contents are contents                                                                                                                                                                                          |
-| [`Names(template)`](pkg/setters/setters.go#L44)          | Returns the setters template names, each once, in the order it first names them                                                                                                                                                                          |
-| [`Render(template, values)`](pkg/setters/setters.go#L92) | Returns template with each setter replaced by its value in values, and false when values has none for a setter template names                                                                                                                            |
-| [`Template(lineComment)`](pkg/setters/setters.go#L34)    | Returns the setter template a scalar's line comment holds, and false when the comment is not a setter's                                                                                                                                                  |
-| [`Values(template, value)`](pkg/setters/setters.go#L60)  | Returns what each setter of template writes in value, read as kpt's apply-setters reads the values of the setters it is not given, so whatever writes one setter keeps the others: the value matched against the template, each setter a greedy wildcard |
-| [`Walk(node, fn)`](pkg/setters/setters.go#L179)          | Calls fn on node and then on every node under it, depth first, in the order the document holds them                                                                                                                                                      |
-| [`Write(contents, values)`](pkg/setters/setters.go#L110) | Returns contents, a YAML file, with every scalar whose template names a setter of values written from values, the template's other setters keeping what the scalar holds, in place and in the scalar's own style, and the lines it wrote                 |
-
-</details>
+| Package                          | What it does                                                                                                                                                                                                                |
+| :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/krmignore`](pkg/krmignore) | Reads a package's .krmignore as kyaml's LocalPackageReader does when a KRM function reads the package, with the gitignore matcher kyaml reads it with, so whatever looks for what the functions change skips what they skip |
+| [`pkg/setters`](pkg/setters)     | Reads and writes kpt setters: a YAML scalar's line comment, # kpt-set: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                     |
 
 <!-- END library -->
 

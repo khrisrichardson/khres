@@ -1,8 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package transform implements discovery, filtering and setter application for KRM
-// transformers.
+// Package transform resolves the version a transformer pins and writes it
+// through setters and field paths, finding setters only on an allowlist of
+// hosts.
 package transform
 
 import (

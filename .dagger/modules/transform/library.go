@@ -6,99 +6,134 @@ package main
 import (
 	"context"
 	"fmt"
-	"go/ast"
 	"go/parser"
 	"go/token"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
-// libraryFunc is an exported function of a Go library: its call, as its
-// parameters name it, its file and line, and the first sentence of its doc
-// comment, without its name.
-type libraryFunc struct {
-	name, call, file string
-	line             int
-	summary          string
-}
-
-// libraryTable returns a Markdown table of the exported functions of the Go
-// packages under dir's pkg directory, each linked from the README in dir, with
-// the first sentence of its doc comment. A function with no doc comment that
-// begins with its name fails, so the table cannot list one it cannot describe.
+// libraryTable returns a Markdown table of the Go packages under dir's pkg
+// directory, each linked from the README in dir, with the summary of its
+// package doc: what each package does, as its own doc says, so a README
+// cannot list a package it does not describe, nor miss one. A package of an
+// internal or testdata directory is left out. A package with no package doc,
+// or one that does not open with "Package <name> " and a verb, fails.
 func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
-	files, err := t.source.Glob(ctx, path.Join(dir, "pkg/*/*.go"))
+	files, err := t.source.Glob(ctx, path.Join(dir, libraryGlob))
 	if err != nil {
 		return "", fmt.Errorf("find the library of %s: %w", dir, err)
 	}
-	var funcs []libraryFunc
-	for _, file := range files {
-		if strings.HasSuffix(file, "_test.go") {
-			continue
-		}
-		contents, err := t.source.File(file).Contents(ctx)
-		if err != nil {
-			return "", fmt.Errorf("read %s: %w", file, err)
-		}
-		found, err := libraryFuncs(file, contents)
+	var pkgs []libraryPackage
+	for _, pkg := range libraryDirs(files) {
+		summary, err := t.packageSummary(ctx, pkg, files)
 		if err != nil {
 			return "", err
 		}
-		funcs = append(funcs, found...)
+		pkgs = append(pkgs, libraryPackage{dir: pkg, summary: summary})
 	}
-	if len(funcs) == 0 {
-		return "", fmt.Errorf("%s/pkg holds no exported function", dir)
+	if len(pkgs) == 0 {
+		return "", fmt.Errorf("%s/pkg holds no Go package", dir)
 	}
-	slices.SortFunc(funcs, func(a, b libraryFunc) int {
-		return strings.Compare(a.file+"\x00"+a.name, b.file+"\x00"+b.name)
-	})
-	var b strings.Builder
-	b.WriteString("| Function | What it does |\n| :--- | :--- |\n")
-	for _, f := range funcs {
-		link, err := linkTo(dir, "`"+f.call+"`", f.file, f.line)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(&b, "| %s | %s |\n", link, cell(f.summary))
-	}
-	return b.String(), nil
+	return libraryRows(dir, pkgs)
 }
 
-// libraryFuncs returns the exported top-level functions a Go file declares.
-func libraryFuncs(file, contents string) ([]libraryFunc, error) {
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, file, contents, parser.ParseComments)
+// hasLibrary reports whether the project in dir has Go packages under pkg,
+// but those of tests, of internal directories and of testdata.
+func (t *tables) hasLibrary(ctx context.Context, dir string) (bool, error) {
+	files, err := t.source.Glob(ctx, path.Join(dir, libraryGlob))
 	if err != nil {
-		return nil, err
+		return false, fmt.Errorf("find the library of %s: %w", dir, err)
 	}
-	var out []libraryFunc
-	for _, decl := range f.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Recv != nil || !fn.Name.IsExported() {
+	return len(libraryDirs(files)) > 0, nil
+}
+
+// libraryGlob is the pattern of a project's library files, from its directory.
+const libraryGlob = "pkg/**/*.go"
+
+// A libraryPackage is a Go package of a project's library: its directory, from
+// the workspace's root, and the summary of its package doc.
+type libraryPackage struct {
+	dir, summary string
+}
+
+// libraryDirs returns the directories of the Go packages files hold, sorted,
+// but those of tests, of internal directories and of testdata.
+func libraryDirs(files []string) []string {
+	var dirs []string
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") || slices.ContainsFunc(strings.Split(f, "/"),
+			func(part string) bool { return part == "internal" || part == "testdata" }) {
 			continue
 		}
-		name := fn.Name.Name
-		comment := strings.Join(strings.Fields(fn.Doc.Text()), " ")
-		rest, ok := strings.CutPrefix(comment, name+" ")
-		if !ok {
-			return nil, fmt.Errorf("%s: the doc comment of %s does not begin with its name", file, name)
-		}
-		var params []string
-		for _, field := range fn.Type.Params.List {
-			for _, n := range field.Names {
-				params = append(params, n.Name)
-			}
-		}
-		out = append(out, libraryFunc{
-			name:    name,
-			call:    name + "(" + strings.Join(params, ", ") + ")",
-			file:    file,
-			line:    fset.Position(fn.Pos()).Line,
-			summary: firstSentence(strings.ToUpper(rest[:1]) + rest[1:]),
-		})
+		dirs = append(dirs, path.Dir(f))
 	}
-	return out, nil
+	slices.Sort(dirs)
+	return slices.Compact(dirs)
+}
+
+// packageSummary returns the summary of the package doc of the Go package in
+// pkg, read from the one of files in it that holds the doc.
+func (t *tables) packageSummary(ctx context.Context, pkg string, files []string) (string, error) {
+	for _, f := range files {
+		if path.Dir(f) != pkg || strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		contents, err := t.source.File(f).Contents(ctx)
+		if err != nil {
+			return "", fmt.Errorf("read %s: %w", f, err)
+		}
+		summary, ok, err := packageDoc(f, contents)
+		if err != nil || ok {
+			return summary, err
+		}
+	}
+	return "", fmt.Errorf("the Go package in %s has no package doc", pkg)
+}
+
+// packageDoc returns the summary of the package doc the Go file named file,
+// with contents, holds, without "Package <name> " and its final period,
+// capitalized, and false when the file holds no package doc.
+func packageDoc(file, contents string) (summary string, found bool, err error) {
+	f, err := parser.ParseFile(token.NewFileSet(), file, contents,
+		parser.PackageClauseOnly|parser.ParseComments)
+	if err != nil {
+		return "", false, err
+	}
+	if f.Doc == nil {
+		return "", false, nil
+	}
+	summary = firstSentence(strings.Join(strings.Fields(f.Doc.Text()), " "))
+	opening := "Package " + f.Name.Name + " "
+	what, ok := strings.CutPrefix(summary, opening)
+	if !ok {
+		return "", false, fmt.Errorf("the package doc of %s must open with %q, not %q",
+			file, opening, summary)
+	}
+	if verb, _, _ := strings.Cut(what, " "); verb == "is" || verb == "are" {
+		return "", false, fmt.Errorf("the package doc of %s must say what the package does, "+
+			"with a verb such as reads or writes, not %q", file, summary)
+	}
+	r, size := utf8.DecodeRuneInString(what)
+	return string(unicode.ToUpper(r)) + what[size:], true, nil
+}
+
+// libraryRows returns the table of pkgs, each linked from the README in dir.
+func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
+	var b strings.Builder
+	b.WriteString("| Package | What it does |\n| :--- | :--- |\n")
+	for _, p := range pkgs {
+		rel, err := filepath.Rel(dir, p.dir)
+		if err != nil {
+			return "", err
+		}
+		rel = filepath.ToSlash(rel)
+		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", rel, rel, cell(p.summary))
+	}
+	return b.String(), nil
 }
 
 // firstSentence returns text up to the end of its first sentence, without its

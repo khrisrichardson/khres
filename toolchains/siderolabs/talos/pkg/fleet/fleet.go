@@ -1,9 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package fleet is the layout of a Talos fleet in this workspace: a directory
-// with one kustomization per node, under nodes/<role>/<node>, and each node's
-// rendered configuration, at rendered/<role>/<node>.yaml. The transformer that
+// Package fleet states the layout of a Talos fleet in this workspace: a
+// directory with one kustomization per node, under nodes/<role>/<node>, and
+// each node's rendered configuration, at rendered/<role>/<node>.yaml. The transformer that
 // renders fleets and the checks that validate and verify them all find fleets
 // here, so the layout is stated once.
 //

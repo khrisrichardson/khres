@@ -226,6 +226,18 @@ go test -v ./... -args -talos.endpoint="$ENDPOINT" \
 	-talos.controlplanes="$CONTROL_PLANES" -talos.workers="$WORKERS"
 ```
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                    | What it does                                                                                                                                                                                                                                |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`pkg/compat`](pkg/compat) | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either |
+| [`pkg/fleet`](pkg/fleet)   | States the layout of a Talos fleet in this workspace: a directory with one kustomization per node, under nodes/\<role>/\<node>, and each node's rendered configuration, at rendered/\<role>/\<node>.yaml                                    |
+| [`pkg/port`](pkg/port)     | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

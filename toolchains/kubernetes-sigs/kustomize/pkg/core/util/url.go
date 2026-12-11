@@ -1,7 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package util contains small helpers shared by the KRM function libraries.
+// Package util normalizes the repository URLs the KRM function libraries key
+// their registries and caches by, and hides their passwords for logging.
 package util
 
 import (

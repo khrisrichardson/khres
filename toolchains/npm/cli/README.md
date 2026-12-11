@@ -113,6 +113,16 @@ bearer token.
 must carry a valid npm registry signature, and a valid provenance attestation
 where it publishes one, or the install fails.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                        | What it does                                                 |
+| :----------------------------- | :----------------------------------------------------------- |
+| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

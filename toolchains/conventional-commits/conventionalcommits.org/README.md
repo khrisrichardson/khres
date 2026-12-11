@@ -26,6 +26,16 @@ dagger call release plan # the release HEAD makes, if one is due
 cd toolchains/conventional-commits/conventionalcommits.org/pkg && go test ./...
 ```
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                      | What it does                                                                                                                                                                                                          |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/release`](pkg/release) | Reads commits written as Conventional Commits, as conform-validate holds every commit of this workspace to, and decides from those since the last release whether another is due, its semantic version, and its notes |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

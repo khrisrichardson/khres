@@ -73,6 +73,16 @@ configuration and must not set anything Omni manages itself, such as the install
 image or the cluster's secrets. omnictl validates offline; nothing talks to an
 Omni instance.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                                      | What it does                                                                                                                                                                        |
+| :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/clustertemplate`](pkg/clustertemplate) | Finds and reads Omni cluster templates in this workspace, so that what makes a YAML file a template, and what a template holds, is stated once, here, for every check of a template |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

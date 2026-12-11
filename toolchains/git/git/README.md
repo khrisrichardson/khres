@@ -12,12 +12,11 @@
 references of a Git repository, picks the newest one that matches a filter and
 policy, and writes it into YAML through `# kpt-set` setters and field paths.
 
-| Path                                   | What it is                                                                                                |
-| :------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)         | The `Transformer` API and its CRD                                                                         |
-| [`cmd/transform`](cmd/transform)       | The KRM function                                                                                          |
-| [`pkg/transform`](pkg/transform)       | `ResolveVersion` and `Ceiling`, which a transformer with a `gitRef` uses to cap its versions at a Git tag |
-| [`examples/package`](examples/package) | A package whose pin the published image rewrites in place, as a container function                        |
+| Path                                   | What it is                                                                         |
+| :------------------------------------- | :--------------------------------------------------------------------------------- |
+| [`api/v1alpha1`](api/v1alpha1)         | The `Transformer` API and its CRD                                                  |
+| [`cmd/transform`](cmd/transform)       | The KRM function                                                                   |
+| [`examples/package`](examples/package) | A package whose pin the published image rewrites in place, as a container function |
 
 ## How a run works
 
@@ -146,6 +145,16 @@ other pins stay on the newest stable one.
 Any field can be left out, and a pinned `ref.name` skips the filter and policy.
 Beyond its schema, a Transformer is checked with rules the schema cannot
 express, such as one policy at most.
+
+## Library
+
+<!-- BEGIN library -->
+
+| Package                          | What it does                                                                                                              |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| [`pkg/transform`](pkg/transform) | Resolves the version a Git transformer pins, and caps the versions of a transformer with a gitRef at the Git tag it names |
+
+<!-- END library -->
 
 ## Running it
 

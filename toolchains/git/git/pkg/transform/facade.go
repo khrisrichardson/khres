@@ -1,7 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package transform is the public entry point for resolving Git transformers.
+// Package transform resolves the version a Git transformer pins, and caps the
+// versions of a transformer with a gitRef at the Git tag it names.
 package transform
 
 import (

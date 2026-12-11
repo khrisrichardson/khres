@@ -50,6 +50,8 @@ const (
 	runningEnd   = "<!-- END running -->"
 	modulesBegin = "<!-- BEGIN modules -->"
 	modulesEnd   = "<!-- END modules -->"
+	libraryBegin = "<!-- BEGIN library -->"
+	libraryEnd   = "<!-- END library -->"
 )
 
 // runningHeading is a README's Running it heading, at any level.
@@ -72,6 +74,17 @@ func withRunningSection(contents string) string {
 	return contents + "\n## Running it\n\n" + markers
 }
 
+// withLibrarySection returns contents, a project README without a library
+// table, with the markers of one for Docs to fill, in a Library section of
+// their own before its Running it heading, or at its end.
+func withLibrarySection(contents string) string {
+	section := "## Library\n\n" + libraryBegin + "\n" + libraryEnd + "\n"
+	if loc := runningHeading.FindStringIndex(contents); loc != nil {
+		return contents[:loc[0]] + section + "\n" + contents[loc[0]:]
+	}
+	return strings.TrimRight(contents, "\n") + "\n\n" + section
+}
+
 // withModulesSection returns contents, a project README without a modules
 // table, with the markers of one for Docs to fill, under its title.
 func withModulesSection(contents string) string {
@@ -92,7 +105,10 @@ func withModulesSection(contents string) string {
 // when it is missing: each module, with what the summary of its package doc
 // says it is. It holds a running table too, which Docs appends when it is
 // missing: the commands that run the project, and the pins it installs from,
-// with where each comes from, read from the form of its setter.
+// with where each comes from, read from the form of its setter. A project
+// with Go packages under pkg holds a library table, which Docs adds in a
+// Library section before its running table when it is missing: each package,
+// with what the summary of its package doc says it does.
 //
 // Each row is the first line of a function's doc comment, the summary Dagger
 // shows in dagger check -l and dagger generate -l, so the tables cannot drift
@@ -205,6 +221,13 @@ func (t *tables) write(ctx context.Context, file string) (contents, written stri
 		}
 		if len(modules) > 0 && !strings.Contains(written, modulesBegin) {
 			written = withModulesSection(written)
+		}
+		library, libErr := t.hasLibrary(ctx, path.Dir(file))
+		if libErr != nil {
+			return "", "", libErr
+		}
+		if library && !strings.Contains(written, libraryBegin) {
+			written = withLibrarySection(written)
 		}
 	}
 	for _, m := range marker.FindAllStringSubmatch(written, -1) {
@@ -332,7 +355,7 @@ func (t *tables) specs() map[string]tableSpec {
 		"checks":         {t.checksTable, t.byDirective(checkDirective)},
 		"generators":     {t.generatorsTable, t.byDirective(generateDirective)},
 		"fuzz":           {build: t.fuzzTable},
-		"library":        {t.libraryTable, byRows},
+		"library":        {build: t.libraryTable},
 		sourcesName:      {build: t.sourcesTable},
 		"vulnerabilities": {build: anywhere(func(ctx context.Context) (string, error) {
 			return vulnvalidate.New().Accepted(ctx, t.source)
