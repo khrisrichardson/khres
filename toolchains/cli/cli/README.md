@@ -3,11 +3,10 @@
 `cli/cli` is a KRM function that keeps GitHub release asset pins at a release's
 tag and the asset's digest.
 
-| Path                             | What it is                                                                                                          |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD                                                                                   |
-| [`cmd/transform`](cmd/transform) | The KRM function                                                                                                    |
-| [`pkg/releases`](pkg/releases)   | A Go package that reads a repository's releases and their asset digests from GitHub's REST API, for `cmd/transform` |
+| Path                             | What it is                        |
+| :------------------------------- | :-------------------------------- |
+| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD |
+| [`cmd/transform`](cmd/transform) | The KRM function                  |
 
 It is named for the GitHub CLI's repository.
 
@@ -90,6 +89,16 @@ A setter that names GitHub releases in any other form fails the run.
 
 The transformer pins a release asset's tag and digest, and nothing more. It does
 not check who signed the asset, or whether the asset is good enough to install.
+
+## Library
+
+<!-- BEGIN library -->
+
+| Package                        | What it does                                    |
+| :----------------------------- | :---------------------------------------------- |
+| [`pkg/releases`](pkg/releases) | Reads GitHub releases through GitHub's REST API |
+
+<!-- END library -->
 
 ## Running it
 

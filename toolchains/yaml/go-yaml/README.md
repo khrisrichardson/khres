@@ -12,14 +12,9 @@ writes a Kubernetes constraint with it. It imports nothing of Dagger.
 
 <!-- BEGIN library -->
 
-<details><summary>2 library</summary>
-
-| Function                                          | What it does                                                                                                                                 |
-| :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`Replace(text, rs)`](pkg/inplace/inplace.go#L47) | Returns text with each replacement made in place, so the rest of the text, layout and comments included, stays as written                    |
-| [`Scalar(node)`](pkg/inplace/inplace.go#L22)      | Returns node, a scalar, as a YAML encoder writes it in its style and tag, without its comments, and false when that takes more than one line |
-
-</details>
+| Package                      | What it does                                                                                                                                                                                                |
+| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/inplace`](pkg/inplace) | Edits YAML in its own text: it replaces a scalar where the parser read it, rendered as the encoder writes it in the scalar's style, so the rest of the file, layout and comments included, stays as written |
 
 <!-- END library -->
 

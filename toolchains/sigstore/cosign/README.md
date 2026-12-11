@@ -107,6 +107,17 @@ a keyless signature by the rule's signer. With no rule for the repository, it
 fails and names the bundle's signer: the rule to add, once that is the signer
 the project says it is. An install then needs only the pinned digest.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                        | What it does                                                                                                                                                                                                               |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/policy`](pkg/policy)     | Reads who may sign each image and GitHub release asset the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image |
+| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                          |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

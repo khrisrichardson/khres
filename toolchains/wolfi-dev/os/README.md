@@ -54,6 +54,16 @@ Grype finds no vulnerability with a fix in `wolfi-base`, where Alpine's newest
 image has some. Wolfi is glibc-based, so Go's race detector, which needs cgo,
 works on it, and Node.js runs in its first support tier.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                      | What it does                                                                                                                                                     |
+| :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/wolfios`](pkg/wolfios) | Reads the Wolfi packages a module pins: the setters of its env.yaml that name a package of Wolfi's os repository, as ${<https://packages.wolfi.dev/os?name=git}> |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

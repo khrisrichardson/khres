@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package core provides concurrent data collection for KRM functions, and the HTTP reads they
-// collect with.
+// Package core collects what KRM functions read concurrently, over HTTP reads
+// that retry with backoff.
 package core
 
 import (

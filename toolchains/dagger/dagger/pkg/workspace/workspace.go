@@ -1,10 +1,10 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package workspace is what this workspace's Dagger modules share about the
-// workspace itself: which files are its sources, which of those a generator
-// writes, which directories are Go modules, with a way to run a step in each at
-// once, and how its pins and their setters are read and written.
+// Package workspace tells this workspace's Dagger modules what they share
+// about the workspace itself: which files are its sources, which of those a
+// generator writes, which directories are Go modules, with a way to run a step
+// in each at once, and how its pins and their setters are read and written.
 //
 // It is a plain Go package, not a Dagger module, so a function can pass it a
 // callback. Its types are the core API's, which every module's unified client

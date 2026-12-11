@@ -11,7 +11,7 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/crds`](main.go#L254)        | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L107)        | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L123)        | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L315)         | runs go fix in every Go module                                           |
 | [`transform/format`](main.go#L124)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L90)         | brings every pinned version in the workspace up to date                  |
@@ -59,12 +59,12 @@ the same reconcile.
 `transform/crds` runs `go generate`, with the pinned controller-gen on the
 `PATH`, in each package that has a `//go:generate controller-gen` directive.
 
-`transform/docs` writes each project README's tables of its modules and of the
-commands that run them, between `BEGIN` and `END` markers, adding both pairs to
-a README that lacks them, and draws the dependency graph of
-`toolchains/README.md` from the clients `dagger.toml` records. It writes only
-into READMEs that exist, so `dagger-validate/project-readmes` fails on a project
-with none.
+`transform/docs` writes each project README's tables of its modules, of the Go
+packages of its `pkg` directory, and of the commands that run them, between
+`BEGIN` and `END` markers, adding each pair to a README that lacks it, and draws
+the dependency graph of `toolchains/README.md` from the clients `dagger.toml`
+records. It writes only into READMEs that exist, so
+`dagger-validate/project-readmes` fails on a project with none.
 
 ## Reconciling
 

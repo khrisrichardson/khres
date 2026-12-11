@@ -39,6 +39,17 @@ the CBOM, and a test fails when a Go release adds one.
 imports are a command's own, from its main module and any module a replace
 points at a directory, and which come with its dependencies.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                    | What it does                                                                                                                                                                                                                 |
+| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/cbom`](pkg/cbom)     | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it |
+| [`pkg/golist`](pkg/golist) | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                  |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

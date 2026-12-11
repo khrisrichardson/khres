@@ -70,6 +70,16 @@ The table below is generated from that list:
 
 <!-- END vulnerabilities -->
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                        | What it does                                                                                                             |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

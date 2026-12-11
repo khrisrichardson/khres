@@ -1,7 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package version defines the filter, policy and status types used to select versions.
+// Package version holds the filter and policy API every Transformer shares,
+// with its defaults and validation, and the status of the version it selects.
 package version
 
 // Order constants for selection policies.

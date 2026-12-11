@@ -1,7 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package policy selects a single version from a list of candidates.
+// Package policy selects one version from a list of candidates, in SemVer,
+// numerical or alphabetical order.
 package policy
 
 import (

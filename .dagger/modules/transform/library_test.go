@@ -8,43 +8,73 @@ import (
 	"testing"
 )
 
-func TestLibraryFuncs(t *testing.T) {
-	const src = `package workspace
+// A library lists each package once, in order, but not its tests, nor
+// packages under internal or testdata.
+func TestLibraryDirs(t *testing.T) {
+	got := libraryDirs([]string{
+		"p/pkg/b/b.go", "p/pkg/a/a.go", "p/pkg/a/doc.go", "p/pkg/a/a_test.go",
+		"p/pkg/a/sub/s.go", "p/pkg/internal/i/i.go", "p/pkg/c/testdata/src/x/x.go",
+		"p/pkg/t/only_test.go",
+	})
+	want := []string{"p/pkg/a", "p/pkg/a/sub", "p/pkg/b"}
+	if !slices.Equal(got, want) {
+		t.Errorf("libraryDirs = %q, want %q", got, want)
+	}
+}
 
-// Sources returns the workspace's files: everything but .git. It reads them lazily.
-func Sources(ws *core.Workspace) *core.Directory { return nil }
+// A package's summary is the first sentence of its doc, without its opening,
+// capitalized; a file without a doc holds none, and a doc that does not open
+// with the package's name and a verb fails.
+func TestPackageDoc(t *testing.T) {
+	const osvFile = "osv.go"
+	const doc = "// Package osv finds the known vulnerabilities of package versions,\n" +
+		"// e.g. Go modules. It batches its queries.\npackage osv\n"
+	got, ok, err := packageDoc(osvFile, doc)
+	if err != nil || !ok {
+		t.Fatalf("packageDoc = %q, %v, %v", got, ok, err)
+	}
+	if want := "Finds the known vulnerabilities of package versions, e.g. Go modules"; got != want {
+		t.Errorf("packageDoc = %q, want %q", got, want)
+	}
+	if _, ok, err := packageDoc("fix.go", "package osv\n"); ok || err != nil {
+		t.Errorf("packageDoc of a file without a doc = %v, %v", ok, err)
+	}
+	if _, _, err := packageDoc(osvFile, "// Finds things.\npackage osv\n"); err == nil {
+		t.Error("packageDoc accepted a doc that does not open with the package's name")
+	}
+	if _, _, err := packageDoc(osvFile, "// Package osv is a client.\npackage osv\n"); err == nil {
+		t.Error("packageDoc accepted a doc that says what the package is, not what it does")
+	}
+}
 
-// SetterValues reads values, e.g. a tag.
-func SetterValues(template, value string) (map[string]string, bool) { return nil, false }
-
-// unexported is left out.
-func unexported() {}
-
-// Method is left out.
-func (p *Pin) Method() {}
-`
-	got, err := libraryFuncs("pkg/workspace/workspace.go", src)
+// Each row links to its package from the README's directory.
+func TestLibraryRows(t *testing.T) {
+	got, err := libraryRows("toolchains/a/b", []libraryPackage{
+		{dir: "toolchains/a/b/pkg/x", summary: "Reads `x.yaml`"},
+		{dir: "toolchains/a/b/pkg/x/y", summary: "Writes y"},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []libraryFunc{
-		{
-			name: "Sources", call: "Sources(ws)", file: "pkg/workspace/workspace.go", line: 4,
-			summary: "Returns the workspace's files: everything but .git",
-		},
-		{
-			name: "SetterValues", call: "SetterValues(template, value)",
-			file: "pkg/workspace/workspace.go", line: 7,
-			summary: "Reads values, e.g. a tag",
-		},
+	want := "| Package | What it does |\n| :--- | :--- |\n" +
+		"| [`pkg/x`](pkg/x) | Reads `x.yaml` |\n" +
+		"| [`pkg/x/y`](pkg/x/y) | Writes y |\n"
+	if got != want {
+		t.Errorf("libraryRows =\n%s\nwant\n%s", got, want)
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("libraryFuncs = %+v\nwant %+v", got, want)
-	}
+}
 
-	const undocumented = "package p\n\n// does things.\nfunc Undocumented() {}\n"
-	if _, err := libraryFuncs("p.go", undocumented); err == nil {
-		t.Error("libraryFuncs accepted a doc comment that does not begin with the name")
+// The Library section goes before the Running it heading, or at the end.
+func TestWithLibrarySection(t *testing.T) {
+	const prose, running = "# p\n\nProse.\n\n", "## Running it\n\nRun.\n"
+	section := "## Library\n\n" + libraryBegin + "\n" + libraryEnd + "\n"
+	for in, want := range map[string]string{
+		prose + running:   prose + section + "\n" + running,
+		"# p\n\nProse.\n": prose + section,
+	} {
+		if got := withLibrarySection(in); got != want {
+			t.Errorf("withLibrarySection(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
