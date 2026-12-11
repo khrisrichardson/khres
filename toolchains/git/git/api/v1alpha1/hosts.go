@@ -8,7 +8,6 @@ var Hosts = []string{
 	"git.savannah.gnu.org",
 	"github.com",
 	"gitlab.com",
-	"forge.khres.dev",
 	"gitlab.labs.nic.cz",
 	"salsa.debian.org",
 }
