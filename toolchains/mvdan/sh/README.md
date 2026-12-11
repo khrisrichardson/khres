@@ -27,6 +27,6 @@ dagger call shfmt --source=. --args=-d,scripts/example.sh check
 
 | Pin                                        | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=shfmt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.15.0-r0` |
+| `https://packages.wolfi.dev/os?name=shfmt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.15.0-r1` |
 
 <!-- END running -->

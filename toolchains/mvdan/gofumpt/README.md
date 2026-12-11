@@ -29,6 +29,6 @@ dagger call gofumpt --source=https://github.com/example/project --args=-l,. chec
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=gofumpt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.12.0-r4` |
+| `https://packages.wolfi.dev/os?name=gofumpt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.12.0-r5` |
 
 <!-- END running -->

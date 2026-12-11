@@ -54,6 +54,6 @@ points at a directory, and which come with its dependencies.
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
 | `https://packages.wolfi.dev/os?name=git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
-| `https://packages.wolfi.dev/os?name=go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.4-r0` |
+| `https://packages.wolfi.dev/os?name=go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.5-r0` |
 
 <!-- END running -->

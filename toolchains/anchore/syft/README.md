@@ -24,6 +24,6 @@ itself.
 
 | Pin                                       | Pinned by               | Verified by                                    | Value       |
 | :---------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=syft` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.57.2-r0` |
+| `https://packages.wolfi.dev/os?name=syft` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.57.2-r2` |
 
 <!-- END running -->

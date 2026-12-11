@@ -29,6 +29,6 @@ since it loads packages.
 
 | Pin                                   | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/golang/tools.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.53.0@sha1:611c7a41af35fc968bbb59e3b70933d90a04624c` |
+| `https://github.com/golang/tools.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.54.0@sha1:840f0b128bba02bc898c33841327542134e2b421` |
 
 <!-- END running -->

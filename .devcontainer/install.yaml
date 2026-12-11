@@ -8,7 +8,7 @@ DAGGER_TOML_LINUX_ARM64: 0df8f23f40218a8b3f475a7c439af0e40dfe6cddbbb129b02e0b97e
 # What an editor's server and the Dagger CLI need: a shell, Git, the C++
 # runtime, and the Docker CLI, which Dagger reaches its engine through.
 PACKAGES_WOLFI_DEV_OS_NAME_BASH: 5.3-r15 # kpt-set: ${https://packages.wolfi.dev/os?name=bash}
-PACKAGES_WOLFI_DEV_OS_NAME_CURL: 8.23.0-r5 # kpt-set: ${https://packages.wolfi.dev/os?name=curl}
-PACKAGES_WOLFI_DEV_OS_NAME_DOCKER_CLI: 29.10.1-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=docker-cli}
+PACKAGES_WOLFI_DEV_OS_NAME_CURL: 8.24.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=curl}
+PACKAGES_WOLFI_DEV_OS_NAME_DOCKER_CLI: 29.10.2-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=docker-cli}
 PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r4 # kpt-set: ${https://packages.wolfi.dev/os?name=git}
 PACKAGES_WOLFI_DEV_OS_NAME_LIBSTDC: 16.2.0-r5 # kpt-set: ${https://packages.wolfi.dev/os?name=libstdc++}

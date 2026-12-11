@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	dagger.io/dagger v1.0.0-beta.32
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 )
 
 require (

@@ -6,9 +6,9 @@
 kind: Cluster
 name: khres
 kubernetes:
-  version: v1.37.3 # kpt-set: ${https://github.com/kubernetes/kubernetes.git}
+  version: v1.37.4 # kpt-set: ${https://github.com/kubernetes/kubernetes.git}
 talos:
-  version: v1.14.7 # kpt-set: ${https://github.com/siderolabs/talos.git}
+  version: v1.14.8 # kpt-set: ${https://github.com/siderolabs/talos.git}
 patches:
 - file: patches/cluster/time-sync.yaml
 - file: patches/cluster/kubespan.yaml
