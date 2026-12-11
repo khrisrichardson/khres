@@ -167,19 +167,30 @@ func generatorRuns(log string) []generatorRun {
 // its job keeps for its own later runs, of the module and its own clients. A
 // change reaches a check as it wakes a generator: through what the check
 // declares it reads, or the files it is built from.
-// With no base, it returns every check.
+// With no base, it returns every check. With network, it returns instead the
+// checks whose verdict follows the network, as their Files declare, for a run
+// on a schedule to find what changed with no change here.
 func (*Transform) Plan(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base.
 	// +optional
 	base string,
+	// Return the checks whose verdict follows the network, ignoring base.
+	// +optional
+	network bool,
 ) (string, error) {
-	var change *dagger.Changeset
-	if base != "" {
-		change = reconcile.Since(ws, base)
+	var planned []reconcile.Planned
+	var err error
+	if network {
+		planned, err = reconcile.Network(ctx, ws)
+	} else {
+		var change *dagger.Changeset
+		if base != "" {
+			change = reconcile.Since(ws, base)
+		}
+		planned, err = reconcile.Checks(ctx, ws, change, base == "")
 	}
-	planned, err := reconcile.Checks(ctx, ws, change, base == "")
 	if err != nil {
 		return "", err
 	}

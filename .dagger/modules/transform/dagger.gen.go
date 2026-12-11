@@ -182,7 +182,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg base", err))
 				}
 			}
-			return (*Transform).Plan(&parent, ctx, ws, base)
+			var network bool
+			if inputArgs["network"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["network"]), &network)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg network", err))
+				}
+			}
+			return (*Transform).Plan(&parent, ctx, ws, base, network)
 		case "Reach":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)

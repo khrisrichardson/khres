@@ -1,5 +1,6 @@
-// Package main is a Dagger module that checks the workspace's Go code and every
-// prebuilt tool binary for known vulnerabilities with govulncheck.
+// Package main is a Dagger module that checks the workspace's Go code, every
+// prebuilt tool binary, and every pinned Wolfi package and crate for known
+// vulnerabilities, with govulncheck and through osv.dev.
 package main
 
 // Copyright 2026 Khris Richardson

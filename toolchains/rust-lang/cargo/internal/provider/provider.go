@@ -22,7 +22,7 @@ import (
 
 const (
 	// DefaultIndex is the sparse index of crates.io, the one cargo reads.
-	DefaultIndex = "https://index.crates.io"
+	DefaultIndex = v1alpha1.Index
 	// maxIndexFile caps a crate's index file, one line per published version.
 	maxIndexFile = 64 << 20
 	// timeout bounds one index request.
@@ -71,7 +71,7 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + Path(c.Name)
+	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(c.Name)
 	body, _, err := core.Get(ctx, x.Client, target, http.Header{"User-Agent": {userAgent}},
 		maxIndexFile)
 	if errors.Is(err, core.ErrNotFound) {
@@ -101,20 +101,4 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 		return nil, errors.New("crates.io index: " + c.Name + " has no versions that are not yanked")
 	}
 	return out, nil
-}
-
-// Path is the path of a crate's file in a sparse index, as cargo computes it from the
-// lower-cased name: 1/a, 2/ab, 3/a/abc, and ab/cd/abcd for longer names.
-func Path(name string) string {
-	n := strings.ToLower(name)
-	switch len(n) {
-	case 0:
-		return ""
-	case 1, 2:
-		return fmt.Sprintf("%d/%s", len(n), n)
-	case 3:
-		return "3/" + n[:1] + "/" + n
-	default:
-		return n[:2] + "/" + n[2:4] + "/" + n
-	}
 }

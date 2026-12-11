@@ -28,7 +28,7 @@ func New() *VulnValidate {
 }
 
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
-type VulnValidate struct { // vuln-validate (../../main.go:19:6)
+type VulnValidate struct { // vuln-validate (../../main.go:20:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -52,7 +52,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // table, in the file's order, for the README. It reads the committed list in
 // source, the workspace's files, never a scan, so the table changes only when
 // the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:250:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:252:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -76,9 +76,33 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // only an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
 // reaches it, so the list never outlives its findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:58:1)
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:60:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
+// Crates fails when a pinned crate locks a dependency that a later version fixes.
+//
+// A known vulnerability in such a dependency fails unless accepted.yaml accepts it
+// for that crate.
+//
+// cargo install --locked builds a crate with exactly the dependencies the
+// Cargo.lock published in it locks, so those are what each pinned crate runs.
+// Crates reads that Cargo.lock from the .crate file crates.io serves, checked
+// against the SHA-256 in the crates.io index, and asks osv.dev, in one query,
+// which vulnerabilities affect each locked version. One no version fixes yet,
+// such as a notice that a crate is unmaintained, does not fail. One a later
+// version fixes can only clear when the crate's own release locks that version,
+// so the pin moves to such a release, or accepted.yaml accepts the crate's
+// vulnerabilities by ID, with a reason. An accepted list fails once it names an
+// ID the crate's dependencies no longer have, so it never outlives its findings,
+// and a new ID fails until it is added.
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:60:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
 
 	return new(Check).WithGraphQLQuery(q)
@@ -139,10 +163,28 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
+//
+// It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
+// package version a YAML file pins, as Chainguard's advisories for Wolfi tell
+// it, and reads each one's record for the versions that fix it, in Wolfi's
+// version order. One that a later version fixes fails until the pin moves,
+// which the weekly upgrade does, or a run of it by hand does at once. One that
+// no version fixes yet, which Chainguard marks pending an upstream fix, does
+// not fail, since no move clears it; Binaries holds the Go binaries among the
+// package's files to what they reach.
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("packages")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Vulnerabilities fails when Go code reaches a known vulnerability.
 //
 // govulncheck reports only the vulnerabilities a module's code actually reaches.
-func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate (../../main.go:30:1)
+func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate (../../main.go:31:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("vulnerabilities")
 	q = q.Arg("ws", ws)

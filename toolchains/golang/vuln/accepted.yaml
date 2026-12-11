@@ -1,8 +1,16 @@
-# Reachable vulnerabilities in the prebuilt binaries this workspace pins, the Go
-# binaries of Wolfi packages and GitHub release assets, named as their files are,
-# that no tagged release fixes yet. vuln-validate/binaries fails on any other
-# finding, on an entry a tagged release now fixes, and on an entry no binary
-# reaches any more.
+# Vulnerabilities in what this workspace pins that it accepts, each with why.
+#
+# A binary's: reachable vulnerabilities in the prebuilt binaries this workspace
+# pins, the Go binaries of Wolfi packages and GitHub release assets, named as
+# their files are, that no tagged release fixes yet. vuln-validate/binaries fails
+# on any other finding, on an entry a tagged release now fixes, and on an entry
+# no binary reaches any more.
+#
+# A crate's: the vulnerabilities, by ID, of the dependencies the Cargo.lock
+# published in a pinned crate locks, which later versions of those dependencies
+# fix but no release of the crate locks yet. vuln-validate/crates fails on any
+# other such vulnerability, and on a listed ID the crate's dependencies no
+# longer have.
 accepted:
 - binary: cosign
   id: GO-2026-6225
@@ -46,3 +54,67 @@ accepted:
     In golang.org/x/crypto/openpgp, deprecated as unsafe by design, and fixed only in an
     untagged x/crypto commit that no release carries yet. talosctl built here with the
     workspace's Go from the same release reaches it too.
+- crate: taplo-cli
+  ids:
+  - GHSA-434x-w66g-qw3r
+  - GHSA-4fcv-w3qc-ppgg
+  - GHSA-4p46-pwfr-66x6
+  - GHSA-82j2-j2ch-gfr8
+  - GHSA-8c75-8mhr-p7r9
+  - GHSA-965h-392x-2mh5
+  - GHSA-c8m5-c952-6cm4
+  - GHSA-ghm9-cr32-g9qj
+  - GHSA-h2v8-394m-p7vv
+  - GHSA-h97m-ww89-6jmq
+  - GHSA-hppc-g8h3-xhp3
+  - GHSA-phqj-4mhp-q6mq
+  - GHSA-pqf5-4pqq-29f5
+  - GHSA-r6v5-fh4h-64xc
+  - GHSA-rhfx-m35p-ff5j
+  - GHSA-rpmj-rpgj-qmpm
+  - GHSA-rr8g-9fpq-6wmg
+  - GHSA-w44r-93j7-qv28
+  - GHSA-xgp8-3hg3-c2mh
+  - GHSA-xmgf-hq76-4vx2
+  - GHSA-xp3w-r5p5-63rr
+  - GHSA-xv59-967r-8726
+  - GHSA-xwfj-jgwm-7wp5
+  - RUSTSEC-2024-0421
+  - RUSTSEC-2025-0004
+  - RUSTSEC-2025-0009
+  - RUSTSEC-2025-0022
+  - RUSTSEC-2025-0023
+  - RUSTSEC-2025-0055
+  - RUSTSEC-2026-0002
+  - RUSTSEC-2026-0007
+  - RUSTSEC-2026-0009
+  - RUSTSEC-2026-0098
+  - RUSTSEC-2026-0099
+  - RUSTSEC-2026-0104
+  - RUSTSEC-2026-0190
+  - RUSTSEC-2026-0204
+  - RUSTSEC-2026-0253
+  - RUSTSEC-2026-0258
+  - RUSTSEC-2026-0346
+  - RUSTSEC-2026-0349
+  - RUSTSEC-2026-0381
+  - RUSTSEC-2026-0382
+  - RUSTSEC-2026-0386
+  - RUSTSEC-2026-0463
+  - RUSTSEC-2026-0473
+  - RUSTSEC-2026-0474
+  - RUSTSEC-2026-0475
+  - RUSTSEC-2026-0476
+  - RUSTSEC-2026-0477
+  - RUSTSEC-2026-0478
+  - RUSTSEC-2026-0479
+  - RUSTSEC-2026-0592
+  - RUSTSEC-2026-0650
+  - RUSTSEC-2026-0659
+  reason: |-
+    taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks
+    have these fixes only in later versions, so no move of the pin clears them. Most are
+    in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna,
+    url), which taplo uses only to fetch schemas, for taplo lint and its language
+    server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads
+    only the local .taplo.toml: it fetches nothing.

@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>64 checks</summary>
+<details><summary>66 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -219,8 +219,10 @@ taplo, needs no module beyond its toolchain.
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L37)                                 | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L36)                           | talosctl or the boot image is not the clusters' newest Talos                    |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L49)                                | deadcode finds a function that nothing reaches                                  |
-| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L58)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
-| [`vuln-validate/vulnerabilities`](golang/vuln/cmd/validate/main.go#L30)                              | Go code reaches a known vulnerability                                           |
+| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L60)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
+| [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L60)                                     | a pinned crate locks a dependency that a later version fixes                    |
+| [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L41)                                 | a pinned Wolfi package has a vulnerability a later version fixes                |
+| [`vuln-validate/vulnerabilities`](golang/vuln/cmd/validate/main.go#L31)                              | Go code reaches a known vulnerability                                           |
 | `<generator>/stale`                                                                                  | a generator would change a committed file                                       |
 
 </details>

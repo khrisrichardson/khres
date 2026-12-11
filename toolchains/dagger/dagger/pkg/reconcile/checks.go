@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/members"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -188,6 +189,32 @@ func (l *live) paths(
 	paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "/") })
 	slices.Sort(paths)
 	return paths, nil
+}
+
+// Network returns the checks of ws whose verdict follows the network, those
+// whose declared Files say Network, such as one that reads a vulnerability
+// database, sorted: what they report changes with no change here, so a run on
+// a schedule, not a change, is what finds it changed.
+func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
+	l := &live{ws: ws}
+	checks, err := declared.Checks(ctx, l.source(), ws.Artifacts())
+	if err != nil {
+		return nil, err
+	}
+	return whole(networkChecks(checks)), nil
+}
+
+// networkChecks returns the names of the checks whose Files say Network,
+// sorted.
+func networkChecks(checks ownership.Generators) []string {
+	var names []string
+	for name, f := range checks {
+		if f.Network {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // whole returns each check of names, every member included.

@@ -13,6 +13,13 @@ import (
 // CrateHost is the host of the crate pages a setter names.
 const CrateHost = "crates.io"
 
+// Index is the sparse index of crates.io, the one cargo reads.
+const Index = "https://index.crates.io"
+
+// Downloads is where crates.io serves each version of a crate, as a .crate file
+// that IndexPath's line for the version gives the SHA-256 of.
+const Downloads = "https://static.crates.io/crates"
+
 // maxNameLength is the longest crate name crates.io accepts.
 const maxNameLength = 64
 
@@ -59,4 +66,36 @@ func ValidName(name string) bool {
 		}
 	}
 	return true
+}
+
+// IndexPath is the path of a crate's file in a sparse index, as cargo computes it
+// from the lower-cased name: 1/a, 2/ab, 3/a/abc, and ab/cd/abcd for longer names.
+func IndexPath(name string) string {
+	n := strings.ToLower(name)
+	switch len(n) {
+	case 0:
+		return ""
+	case 1, 2:
+		return fmt.Sprintf("%d/%s", len(n), n)
+	case 3:
+		return "3/" + n[:1] + "/" + n
+	default:
+		return n[:2] + "/" + n[2:4] + "/" + n
+	}
+}
+
+// DownloadURL is the address of the .crate file of version of the crate name.
+func DownloadURL(name, version string) string {
+	return Downloads + "/" + name + "/" + name + "-" + version + ".crate"
+}
+
+// IsSetter reports whether setter pins the version of a crate: a crate page on
+// CrateHost, as NameFromURL reads it, with no ? suffix. A suffixed setter, as
+// ?name or a ?semver/ part, pins only part of what the bare one does.
+func IsSetter(setter string) bool {
+	if strings.Contains(setter, "?") {
+		return false
+	}
+	_, err := NameFromURL(setter)
+	return err == nil
 }

@@ -95,3 +95,39 @@ func TestLoadFunctionConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestIndexPath(t *testing.T) {
+	for name, want := range map[string]string{
+		"a":         "1/a",
+		"ab":        "2/ab",
+		"abc":       "3/a/abc",
+		"taplo-cli": "ta/pl/taplo-cli",
+		"Inflector": "in/fl/inflector",
+	} {
+		if got := IndexPath(name); got != want {
+			t.Errorf("IndexPath(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestDownloadURL(t *testing.T) {
+	const want = "https://static.crates.io/crates/taplo-cli/taplo-cli-0.10.0.crate"
+	if got := DownloadURL("taplo-cli", "0.10.0"); got != want {
+		t.Errorf("DownloadURL = %q, want %q", got, want)
+	}
+}
+
+// IsSetter takes a crate page's bare setter, not a suffixed one or another host's.
+func TestIsSetter(t *testing.T) {
+	for setter, want := range map[string]bool{
+		"https://crates.io/crates/taplo-cli":                   true,
+		"https://crates.io/crates/taplo-cli?semver/minor":      false,
+		"https://crates.io/crates/taplo-cli?name":              false,
+		"https://index.crates.io/ta/pl/taplo-cli":              false,
+		"https://github.com/tamasfe/taplo.git?ref/hash/string": false,
+	} {
+		if got := IsSetter(setter); got != want {
+			t.Errorf("IsSetter(%q) = %v, want %v", setter, got, want)
+		}
+	}
+}

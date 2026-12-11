@@ -30,20 +30,6 @@ func index(t *testing.T, files map[string]string) (*httptest.Server, *http.Heade
 	return srv, &seen
 }
 
-func TestPath(t *testing.T) {
-	for name, want := range map[string]string{
-		"a":         "1/a",
-		"ab":        "2/ab",
-		"abc":       "3/a/abc",
-		"taplo-cli": "ta/pl/taplo-cli",
-		"Inflector": "in/fl/inflector",
-	} {
-		if got := Path(name); got != want {
-			t.Errorf("Path(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
 func TestListSkipsYanked(t *testing.T) {
 	const file = `{"name":"taplo-cli","vers":"0.9.3","yanked":false}
 {"name":"taplo-cli","vers":"0.10.0","yanked":false}

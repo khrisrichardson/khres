@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "615c5452d4e56e16eddbe493c9031f8de80b54f1fa33447ba5639b8562de1d30",
-    "vuln-validate.gen.go": "6b18cb0972e561775ced4ded99ab32a85eb9e4689bda5612dc94495bc083558b"
+    "vuln-validate.gen.go": "beefee6ab22bd7c452f1b3872e76ea2e4d834b0309c7f3f2f61f011457d134e9"
   }
 }
