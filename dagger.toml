@@ -1,8 +1,8 @@
-# The Go SDK, from a fork: v1.10.0 with one change, which mounts Go cache
+# The Go SDK, from a fork: v1.13.0 with one change, which mounts Go cache
 # volumes around the go build of every module built without dagger/go
 # (dagger/go-sdk#122). Decision 12 says when it returns to dagger/go-sdk.
 [modules.go-sdk]
-source = "github.com/khrisrichardson/go-sdk@ca1a24eab72f7f8123a816179ddb3ecf0916d50d"
+source = "github.com/khrisrichardson/go-sdk@cec6dd9899f3a796241015cc494cd7467c0def32"
 
 # Every Go module of the workspace: the generated entrypoint, with unified
 # client bindings, targeting this Dagger release. Each module's process is
