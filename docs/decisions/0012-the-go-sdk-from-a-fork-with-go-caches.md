@@ -19,7 +19,7 @@ these modules' `go.mod` files name (dagger/go#114).
 ## Decision
 
 The Go SDK comes from `khrisrichardson/go-sdk`, pinned in `dagger.toml` by
-commit: v1.10.0 with one change, which mounts the cache volumes around the build
+commit: v1.13.0 with one change, which mounts the cache volumes around the build
 of every module built without dagger/go, whatever its target
 (dagger/go-sdk#122). Modules keep `daggerGo = false`. The change is the one
 proposed upstream, in dagger/go-sdk#123, so the fork is dropped, not maintained,
@@ -37,9 +37,10 @@ once a release carries it.
 
 ## Costs
 
-- **The SDK stops moving.** The weekly upgrade moves `dagger.lock`, but a source
-  pinned by commit names no newer release, so a new go-sdk release reaches here
-  only when the fork is rebased onto it or dropped.
+- **The SDK moves by hand.** The weekly upgrade moves `dagger.lock`, but a
+  source pinned by commit names no newer release, so a new go-sdk release
+  reaches here only when the fork's one change is replayed onto it, on a branch
+  of its own, and the pin names the new commit, or when the fork is dropped.
 - **A fork to trust.** The pin names a commit of a fork, not a release of the
   SDK; its one change is reviewed here, and the rest is the release.
 
