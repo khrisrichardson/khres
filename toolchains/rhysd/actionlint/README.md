@@ -34,6 +34,6 @@ step fails the check.
 
 | Pin                                             | Pinned by               | Verified by                                    | Value        |
 | :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=actionlint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.7.12-r13` |
+| `https://packages.wolfi.dev/os?name=actionlint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.7.12-r14` |
 
 <!-- END running -->

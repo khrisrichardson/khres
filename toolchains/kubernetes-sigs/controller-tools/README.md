@@ -27,6 +27,6 @@ dagger generate --generator=transform/crds -y
 
 | Pin                                                 | Pinned by               | Verified by                                    | Value       |
 | :-------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=controller-gen` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.23.0-r2` |
+| `https://packages.wolfi.dev/os?name=controller-gen` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.23.0-r3` |
 
 <!-- END running -->

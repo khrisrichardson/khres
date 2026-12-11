@@ -120,6 +120,6 @@ the project says it is. An install then needs only the pinned digest.
 
 | Pin                                           | Pinned by               | Verified by                                    | Value      |
 | :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
-| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.6-r0` |
+| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.6-r2` |
 
 <!-- END running -->

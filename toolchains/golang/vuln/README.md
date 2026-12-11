@@ -59,6 +59,6 @@ table below is generated from that list:
 
 | Pin                                              | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=govulncheck` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.10.0-r1` |
+| `https://packages.wolfi.dev/os?name=govulncheck` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.11.0-r0` |
 
 <!-- END running -->

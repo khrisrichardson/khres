@@ -30,6 +30,6 @@ interface, so the exec runs with root capabilities.
 
 | Pin                                        | Pinned by                      | Verified by                                   | Value                                                |
 | :----------------------------------------- | :----------------------------- | :-------------------------------------------- | :--------------------------------------------------- |
-| `https://github.com/siderolabs/talemu.git` | `git/git`, a branch, by commit | the commit it names, which a build checks out | `main@sha1:c6f858875dbb16f7768f6446ae0f1f43ce4aa6aa` |
+| `https://github.com/siderolabs/talemu.git` | `git/git`, a branch, by commit | the commit it names, which a build checks out | `main@sha1:389d2e44f7e1b27086394a3824ec65c4e7897d10` |
 
 <!-- END running -->

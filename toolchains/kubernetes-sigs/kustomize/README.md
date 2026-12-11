@@ -308,6 +308,6 @@ dagger call cosign verify with-exec \
 
 | Pin                                            | Pinned by               | Verified by                                    | Value      |
 | :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
-| `https://packages.wolfi.dev/os?name=kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r3` |
+| `https://packages.wolfi.dev/os?name=kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r4` |
 
 <!-- END running -->
