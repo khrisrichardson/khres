@@ -34,7 +34,9 @@ another repository's configuration runs without them:
   opens with its package doc, which Dagger shows as the module's description,
   and the license header follows the package clause.
 - `daggerkind`: a Dagger module keeps the contract of its kind, the last word of
-  its name, as [the toolchains README](../../README.md#contracts) gives them.
+  its name, as [the toolchains README](../../README.md#contracts) gives them,
+  and a check or generator of any module reads the workspace only through the
+  `workspace.Files` it declares.
 
 ## Running it
 

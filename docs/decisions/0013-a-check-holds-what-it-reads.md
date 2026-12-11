@@ -5,8 +5,8 @@
 Decision 11 plans by check: a change reaches a check or it doesn't, and a check
 that is reached runs whole. Most checks are small, so whole is cheap. Two are
 not. `golangci-lint-validate/lint` and `go-validate/test` each go through every
-Go module of the workspace, 78 of them, for any change to any Go file, and they
-set how long a pull request waits: 831 s and 567 s on pull request 5.
+Go module of the workspace, 78 of them then, for any change to any Go file, and
+they set how long a pull request waits: 831 s and 567 s on pull request 5.
 
 Nothing inside a check knows the change. A check receives the whole workspace
 and narrows it to what it declares, so it can't tell which of its modules a
@@ -27,10 +27,12 @@ change touched. Two ways are known to tell it:
 A check holds what it reads, and work done once per unit is a collection with
 one member per unit.
 
-- **A check's object is made from its declaration.** The source a check reads is
-  `discover.Resolved` of its declaration, given to the object that holds the
-  check, not read from a `Workspace` the check function takes. Two workspaces
-  that agree on what a check reads make the same check.
+- **A member's object is made from its declaration.** The source a collection's
+  member reads is `discover.Resolved` of its declaration, given to the object
+  that holds its check, not read from a `Workspace` the check function takes.
+  Two workspaces that agree on what a member reads make the same check. A check
+  that is not a member still takes the `Workspace` and resolves its declaration
+  itself.
 - **Per-unit work is a collection.** golangci-lint and `go test` become one
   member per Go module, keyed by the module's path (`+collection`, `+keys`,
   `+get`). A member holds its module and the workspace modules its `go.mod`
@@ -56,8 +58,8 @@ one member per unit.
   check that reads the history is reached by every change, under the plan and
   under #15325 alike, and it narrows itself where neither can see it.
 - **One generated check function per module.** Its best case is that it needs no
-  collections. It means 78 functions for each tool, whose names change as
-  modules come and go, which is what a collection's keys already do.
+  collections. It means a function per Go module for each tool, whose names
+  change as modules come and go, which is what a collection's keys already do.
 - **Blocking only findings on lines the change adds**, as autotroph's
   golangci-lint gate does. It complements this decision rather than replacing
   it, and buys little while main lints clean. It stays open.
@@ -66,8 +68,8 @@ one member per unit.
 
 - **A change to a shared module still reaches most members.** A member holds the
   modules it replaces, so a change to `toolchains/dagger/dagger/pkg` reaches
-  every module that builds on it, about 56. The narrowing helps most where it is
-  least needed, an edit in one leaf module.
+  every module that builds on it, three in four of them. The narrowing helps
+  most where it is least needed, an edit in one leaf module.
 - **A member is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
   nightly run, as a declaration that misses a read does under decision 11.

@@ -15,14 +15,14 @@ same way, whether a generator wrote it or a person did. The
 [`daggerkind`](golangci/golangci-lint#the-workspaces-linters) linter checks what
 the code can show.
 
-| Kind            | Module                                                               | Contract                                          |
-| :-------------- | :------------------------------------------------------------------- | :------------------------------------------------ |
-| Toolchain       | `<tool>`, in `cmd/<tool>`                                            | [The tool, at a pinned version](#toolchain)       |
-| Service         | `<server>`, in `cmd/<server>`                                        | [A server other modules bind](#service)           |
-| Check           | `<project>-validate`, in `cmd/validate`                              | [Fails when the workspace breaks a rule](#check)  |
-| Generator       | `<project>-transform`, in `cmd/transform` or `cmd/transform/.dagger` | [Brings files up to date](#generator)             |
-| Writer          | `<project>-generate`, in `cmd/generate`                              | [Writes code for other modules](#writer)          |
-| Pin transformer | none: `api/v1alpha1` and `cmd/transform`                             | [Keeps one kind of pin current](#pin-transformer) |
+| Kind            | Module                                                            | Contract                                          |
+| :-------------- | :---------------------------------------------------------------- | :------------------------------------------------ |
+| Toolchain       | `<tool>`, in `cmd/<tool>`                                         | [The tool, at a pinned version](#toolchain)       |
+| Service         | `<server>`, in `cmd/<server>`                                     | [A server other modules bind](#service)           |
+| Check           | `<repo>-validate`, in `cmd/validate`                              | [Fails when the workspace breaks a rule](#check)  |
+| Generator       | `<repo>-transform`, in `cmd/transform` or `cmd/transform/.dagger` | [Brings files up to date](#generator)             |
+| Writer          | `<repo>-generate`, in `cmd/generate`                              | [Writes code for other modules](#writer)          |
+| Pin transformer | none: `api/v1alpha1` and `cmd/transform`                          | [Keeps one kind of pin current](#pin-transformer) |
 
 A kind is named for what Dagger calls its functions, a check or a generator, and
 a module for what it does to the workspace: a `-transform` module's generators
@@ -45,7 +45,7 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
   only the generator that fixes it.
 - Its generators write only its own directory: the `<tool>/bindings` generator
   of a Cobra or kingpin CLI, which regenerates its methods from the tool's help,
-  and the `<tool>/lock` generator of an npm CLI.
+  and the `<tool>/lock` and `<tool>/overrides` generators of an npm CLI.
 
 ### Service
 

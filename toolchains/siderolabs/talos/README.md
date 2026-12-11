@@ -19,7 +19,8 @@ Besides its modules:
 [`dagger-generate`](../../dagger/dagger) wrote the `talosctl` module:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos --pkg=cmd/talosctl -y
+dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
+	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 ```
 
 The module installs `talosctl` from the Talos release asset pinned by tag and
@@ -72,9 +73,9 @@ Omni does not check that the Talos version supports the Kubernetes version;
 
 `patches` holds the configuration to the current standard. Talos 1.14 deprecates
 nearly every field of the v1alpha1 config in favour of typed documents, such as
-`TimeSyncConfig` or `KubeletConfig`, but does not warn about a deprecated field,
-even with `--strict`. So every patch must be one typed document, with an
-`apiVersion` and a `kind`, which also keeps each one small.
+`TimeSyncConfig` or `KubeletConfig`, but warns about only a few of the fields it
+deprecates, even with `--strict`. So every patch must be one typed document,
+with an `apiVersion` and a `kind`, which also keeps each one small.
 
 `next` builds `talosctl` at the newest Talos tag of any kind, betas included,
 pinned in [`cmd/validate/env.yaml`](cmd/validate/env.yaml), and validates every
@@ -193,8 +194,9 @@ dagger check talos-validate/boot
 ```
 
 It takes minutes, so a pull request runs it only when it changes what it reads,
-YAML files, `.gitattributes` and the integration suite, or the modules that boot
-the clusters; main and the nightly run run it every time.
+the Omni cluster templates and the patches they name, `.gitattributes` and the
+integration suite, or the modules that boot the clusters. A push to main runs it
+when its change since main last passed does, and the nightly run every time.
 
 ### The integration suite
 

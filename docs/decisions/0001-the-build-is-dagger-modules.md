@@ -67,8 +67,9 @@ hands files to the next.
   the checks a change affects
   ([dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325)), so
   `transform plan` chooses them from what each declares it reads
-  ([decision 11](0011-a-change-runs-what-it-reaches.md)); main and a nightly run
-  run every one.
+  ([decision 11](0011-a-change-runs-what-it-reaches.md)). A push to main runs
+  those its change since main last passed reaches, or none when its pull
+  request's run already checked the same tree, and a nightly run runs every one.
 
 ## Evidence
 

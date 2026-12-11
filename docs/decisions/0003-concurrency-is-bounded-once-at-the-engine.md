@@ -15,9 +15,11 @@ every check runs starves a check that runs alone.
 The engine is the one bound. It runs with `--oci-max-parallelism num-cpu`, so it
 runs at most as many containers at once as the machine has CPUs, and queues the
 rest, across every check of a run. `workspace.Each` and `workspace.EachChange`,
-the library every module uses to run a step in each Go module, start every
-module's step at once and bound nothing themselves. They also report every
-module's failure, each prefixed with its module, sorted, not just the first.
+the library a check or generator uses to run a step in each Go module, start
+every module's step at once and bound nothing themselves; test and lint instead
+run each Go module as a check of its own, under the same bound. They also report
+every module's failure, each prefixed with its module, sorted, not just the
+first.
 
 ## Alternatives
 
