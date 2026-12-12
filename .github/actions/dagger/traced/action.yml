@@ -6,7 +6,8 @@
 # and keeps the summary, a row of the table the run's summary gets, as an
 # artifact named traced- and the job. The spans themselves never leave the
 # runner: a span's name can hold a command's arguments, and the summary keeps
-# a name up to its first space or parenthesis.
+# a name up to its first space or parenthesis. A job that ran untraced, its
+# collector never started, gets no summary.
 name: dagger/traced
 description: Summarize where the job's dagger commands spent their time
 inputs:
@@ -21,13 +22,18 @@ runs:
     env:
       JOB: ${{ inputs.job }}
     run: |
+      if ! docker inspect otel-collector >/dev/null 2>&1; then
+        echo "::notice::no collector ran, so the job has no trace to summarize"
+        exit 0
+      fi
       docker stop otel-collector >/dev/null
       slug=$(tr -c 'A-Za-z0-9-' '-' <<<"$JOB" | sed 's/-*$//')
       mkdir -p "$RUNNER_TEMP/traced"
       cd "$GITHUB_WORKSPACE/toolchains/open-telemetry/opentelemetry-collector"
       go run ./cmd/traced -job "$JOB" "$RUNNER_TEMP/dagger-spans/spans.jsonl" >"$RUNNER_TEMP/traced/$slug.json"
       echo "slug=$slug" >>"$GITHUB_OUTPUT"
-  - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
+  - if: steps.summary.outputs.slug != ''
+    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
     with:
       name: traced-${{ steps.summary.outputs.slug }}
       path: ${{ runner.temp }}/traced/${{ steps.summary.outputs.slug }}.json
