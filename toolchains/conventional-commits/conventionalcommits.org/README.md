@@ -12,8 +12,7 @@
 [Conventional Commits](https://www.conventionalcommits.org), as
 `conform-validate/commits` holds every commit here to, and decides from those
 since the last release whether another is due, its semantic version, and its
-notes. It imports nothing of Dagger, and reads no repository: its caller gives
-it the commits.
+notes. It reads no repository: its caller gives it the commits.
 
 The `release` module, [`cmd/release`](cmd/release), gives it the workspace's
 history through Dagger's Git API, and `release.yaml` cuts the release it plans
@@ -30,9 +29,18 @@ cd toolchains/conventional-commits/conventionalcommits.org/pkg && go test ./...
 
 <!-- BEGIN library -->
 
-| Package                      | What it does                                                                                                                                                                                                          |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pkg/release`](pkg/release) | Reads commits written as Conventional Commits, as conform-validate holds every commit of this workspace to, and decides from those since the last release whether another is due, its semantic version, and its notes |
+| Package                      | What it does                                                                                                                                                                                                          | Plain Go |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/release`](pkg/release) | Reads commits written as Conventional Commits, as conform-validate holds every commit of this workspace to, and decides from those since the last release whether another is due, its semantic version, and its notes | yes      |
+
+<details><summary>pkg/release</summary>
+
+Package release reads commits written as Conventional Commits, as
+conform-validate holds every commit of this workspace to, and decides from those
+since the last release whether another is due, its semantic version, and its
+notes. It reads no repository: its caller gives it the commits.
+
+</details>
 
 <!-- END library -->
 

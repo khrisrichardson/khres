@@ -22,6 +22,10 @@
 // What a binary decides at run time, such as an AES key's size or which TLS
 // cipher suites a connection negotiates, has no symbol of its own, so the
 // CBOM names the algorithm without it.
+//
+// A package of a cryptography module that the table does not classify fails
+// the CBOM, which would otherwise be wrong without saying so, and a test fails
+// when a Go release adds one.
 package cbom
 
 import (

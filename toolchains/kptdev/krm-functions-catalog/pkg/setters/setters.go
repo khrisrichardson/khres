@@ -5,7 +5,6 @@
 // # kpt-set: <template>, whose template is the value with each part a setter
 // writes as ${setter}, as kpt's apply-setters function reads them. One library
 // reads and writes them, so every caller agrees on what a value's setters hold.
-// It imports nothing of Dagger.
 package setters
 
 import (

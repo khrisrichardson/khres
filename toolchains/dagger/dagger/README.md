@@ -179,31 +179,123 @@ install:
     main: ./cmd/deadcode
 ```
 
-## The workspace library
-
-[`pkg/workspace`](pkg/workspace) is a plain Go package that the workspace's
-Dagger modules import, as the KRM functions import
-[`kubernetes-sigs/kustomize/pkg`](../../kubernetes-sigs/kustomize/pkg). Dagger
-modules cannot pass a callback to each other, but a Go package can take one. It
-holds what every check and generator needs to agree on, as its doc comments say,
-and reads and writes setters with the
-[setters library](../../kptdev/krm-functions-catalog), which the KRM library
-reads them with too. The packages of `pkg`, with what each does:
+## Library
 
 <!-- BEGIN library -->
 
-| Package                            | What it does                                                                                                                                                                                                                                                                          |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`pkg/daggername`](pkg/daggername) | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                            |
-| [`pkg/daggertoml`](pkg/daggertoml) | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          |
-| [`pkg/declared`](pkg/declared)     | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            |
-| [`pkg/discover`](pkg/discover)     | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               |
-| [`pkg/members`](pkg/members)       | Finds the members of a collection a workspace.Files declares a check for each member of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each member                                                                              |
-| [`pkg/ownership`](pkg/ownership)   | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     |
-| [`pkg/reconcile`](pkg/reconcile)   | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      |
-| [`pkg/selfsigned`](pkg/selfsigned) | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      |
-| [`pkg/toolchain`](pkg/toolchain)   | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  |
-| [`pkg/workspace`](pkg/workspace)   | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written |
+| Package                            | What it does                                                                                                                                                                                                                                                                          | Plain Go |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/daggername`](pkg/daggername) | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                            | yes      |
+| [`pkg/daggertoml`](pkg/daggertoml) | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | no       |
+| [`pkg/declared`](pkg/declared)     | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
+| [`pkg/discover`](pkg/discover)     | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
+| [`pkg/members`](pkg/members)       | Finds the members of a collection a workspace.Files declares a check for each member of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each member                                                                              | no       |
+| [`pkg/ownership`](pkg/ownership)   | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
+| [`pkg/reconcile`](pkg/reconcile)   | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
+| [`pkg/selfsigned`](pkg/selfsigned) | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      | yes      |
+| [`pkg/toolchain`](pkg/toolchain)   | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
+| [`pkg/workspace`](pkg/workspace)   | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written | no       |
+
+<details><summary>pkg/daggername</summary>
+
+Package daggername derives the names Dagger gives a module's parts from the
+module's own name.
+
+It is its own package, apart from workspace, so only a module that derives a
+name requires the case-conversion library Dagger derives it with.
+
+</details>
+
+<details><summary>pkg/declared</summary>
+
+Package declared finds what each generator of the workspace declares it reads
+and writes: the workspace.Files each module's source declares, and, for the
+generator of the Go SDK, which is Dagger's, GoSDK.
+
+It is its own package, apart from workspace, since it reads dagger.toml, which
+daggertoml reads with the workspace package.
+
+</details>
+
+<details><summary>pkg/discover</summary>
+
+Package discover finds what each of workspace's stand-ins stands for: the files
+Go packages embed, the files kustomizations reference, the files of the Go
+modules, the cluster templates, the Talos fleets, the pinned YAML files and the
+shell scripts. Resolved reads the workspace through a Files with what it finds
+in place of each stand-in the Files reads.
+
+It rests on workspace and on the packages that parse each kind: Talos's fleets,
+Omni's cluster templates, kustomize's kustomizations and pin transformers, and
+krmignore. The declarations in workspace need none of them.
+
+</details>
+
+<details><summary>pkg/members</summary>
+
+Package members finds the members of a collection a workspace.Files declares a
+check for each member of, such as the Go modules of the workspace or their
+tests, and resolves the sources of the root and of each member.
+
+It rests on workspace and discover.
+
+</details>
+
+<details><summary>pkg/ownership</summary>
+
+Package ownership holds the generators of a workspace to what each declares it
+writes: what a generator changes beyond its declared outputs, and which files,
+or parts of files, two generators both claim to write.
+
+It rests on workspace.
+
+</details>
+
+<details><summary>pkg/reconcile</summary>
+
+Package reconcile brings what generators write up to date with a change to the
+workspace, as COSI's controllers reconcile resources: a change wakes each
+generator that reads what it changed, or whose code it changed; the changes
+those make wake the next, until no generator changes anything.
+
+The generators declare what they read and write, in the workspace.Files package
+declared finds, so the order they run in follows from the declarations rather
+than from a list: a generator that writes a file another reads, or is built
+from, runs first, since the other's output depends on it. Generators of which
+none writes for another run at once, each against the workspace as it stands,
+and their changes apply in turn; should two change the same file, the later runs
+again on the result, so a reconcile settles where running them one at a time
+would.
+
+A generator that fails, as one may on a workspace another has yet to bring up to
+date, runs again when a change wakes it, as a controller is queued again; the
+reconcile fails only for a generator whose last run failed. A change a
+generator's declaration does not allow fails it at once.
+
+</details>
+
+<details><summary>pkg/toolchain</summary>
+
+Package toolchain reads and writes the record of how dagger-generate wrote a
+toolchain module, its toolchain.yaml, and says which command-line framework a
+CLI reads its commands with. dagger-generate writes a module from its record,
+which keeps what dagger-generate resolved, so that whether it still holds at the
+version env.yaml pins can be checked again.
+
+</details>
+
+<details><summary>pkg/workspace</summary>
+
+Package workspace tells this workspace's Dagger modules what they share about
+the workspace itself: which files are its sources, which of those a generator
+writes, which directories are Go modules, with a way to run a step in each at
+once, and how its pins and their setters are read and written.
+
+It is a Go package, not a Dagger module, so a function can pass it a callback.
+Its types are the core API's, which every module's unified client bindings
+alias.
+
+</details>
 
 <!-- END library -->
 

@@ -4,6 +4,7 @@
 package golist
 
 import (
+	"maps"
 	"slices"
 	"testing"
 )
@@ -37,5 +38,39 @@ func TestOwnImports(t *testing.T) {
 	}
 	if _, err := OwnImports("{"); err == nil {
 		t.Error("OwnImports of a truncated object: want an error")
+	}
+}
+
+// A main module's package reaches a prefix through any package it depends on,
+// or by lying under it, as a test variant reaches what its test imports; a
+// package of another module is not answered, and a path that only shares a
+// prefix's first letters does not match.
+func TestReaches(t *testing.T) {
+	const list = `{"ImportPath": "dagger.io/dagger",
+	"Module": {"Path": "dagger.io/dagger"}}
+{"ImportPath": "example.com/m/plain",
+	"Module": {"Path": "example.com/m", "Main": true},
+	"Deps": ["daggerish/x", "strings"]}
+{"ImportPath": "example.com/m/client",
+	"Module": {"Path": "example.com/m", "Main": true},
+	"Deps": ["dagger.io/dagger", "strings"]}
+{"ImportPath": "example.com/m/plain [example.com/m/plain.test]",
+	"Module": {"Path": "example.com/m", "Main": true},
+	"Deps": ["dagger.io/dagger", "example.com/m/client"]}
+`
+	got, err := Reaches(list, "dagger.io", "dagger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{
+		"example.com/m/plain":                            false,
+		"example.com/m/client":                           true,
+		"example.com/m/plain [example.com/m/plain.test]": true,
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("Reaches = %v, want %v", got, want)
+	}
+	if _, err := Reaches("{", "dagger"); err == nil {
+		t.Error("Reaches of a truncated object: want an error")
 	}
 }

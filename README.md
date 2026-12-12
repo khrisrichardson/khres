@@ -175,17 +175,35 @@ Dagger CLI of that release and starts the engine CI pins beside it.
 
 ### Without Dagger
 
-Much of the logic is plain Go, in modules that import nothing of Dagger, as the
-[importvet rules](toolchains/siderolabs/importvet) enforce for the KRM functions
-and their library. Each passes `go test` with a Go toolchain alone: the KRM
-library, [`kubernetes-sigs/kustomize`](toolchains/kubernetes-sigs/kustomize);
-the setters library both it and the Dagger modules read pins with,
-[`kptdev/krm-functions-catalog/pkg`](toolchains/kptdev/krm-functions-catalog/pkg);
-the CBOM library, [`golang/go/pkg`](toolchains/golang/go/pkg); the `daggerdoc`
-and `daggerkind` linters, in
-[`golangci-lint/linters`](toolchains/golangci/golangci-lint/cmd/golangci-lint/linters);
-and every [pin transformer](toolchains#pin-transformer) built on the KRM
-library:
+Much of the logic is plain Go, in modules that depend on none of Dagger's code,
+as the [importvet rules](toolchains/siderolabs/importvet) enforce for the KRM
+functions and their library. Each builds and tests with a Go toolchain alone, as
+`go list` finds them:
+
+<!-- BEGIN plaingo -->
+
+| Go module                                                                                                                    |
+| :--------------------------------------------------------------------------------------------------------------------------- |
+| [`toolchains/alpinelinux/apk-tools`](toolchains/alpinelinux/apk-tools)                                                       |
+| [`toolchains/cli/cli`](toolchains/cli/cli)                                                                                   |
+| [`toolchains/conventional-commits/conventionalcommits.org/pkg`](toolchains/conventional-commits/conventionalcommits.org/pkg) |
+| [`toolchains/git/git`](toolchains/git/git)                                                                                   |
+| [`toolchains/golang/go/pkg`](toolchains/golang/go/pkg)                                                                       |
+| [`toolchains/golang/vuln/pkg`](toolchains/golang/vuln/pkg)                                                                   |
+| [`toolchains/golangci/golangci-lint/cmd/golangci-lint/linters`](toolchains/golangci/golangci-lint/cmd/golangci-lint/linters) |
+| [`toolchains/google/go-containerregistry`](toolchains/google/go-containerregistry)                                           |
+| [`toolchains/google/osv.dev/pkg`](toolchains/google/osv.dev/pkg)                                                             |
+| [`toolchains/kptdev/krm-functions-catalog/pkg`](toolchains/kptdev/krm-functions-catalog/pkg)                                 |
+| [`toolchains/kubernetes-sigs/kustomize`](toolchains/kubernetes-sigs/kustomize)                                               |
+| [`toolchains/npm/cli`](toolchains/npm/cli)                                                                                   |
+| [`toolchains/rust-lang/cargo`](toolchains/rust-lang/cargo)                                                                   |
+| [`toolchains/siderolabs/talos/internal/integration`](toolchains/siderolabs/talos/internal/integration)                       |
+| [`toolchains/yaml/go-yaml/pkg`](toolchains/yaml/go-yaml/pkg)                                                                 |
+
+<!-- END plaingo -->
+
+A [pin transformer](toolchains#pin-transformer), with the KRM library it is
+built on:
 
 ```bash
 cd toolchains/git/git && go test ./...

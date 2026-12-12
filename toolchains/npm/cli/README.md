@@ -117,9 +117,18 @@ where it publishes one, or the install fails.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                 |
-| :----------------------------- | :----------------------------------------------------------- |
-| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry |
+| Package                        | What it does                                                 | Plain Go |
+| :----------------------------- | :----------------------------------------------------------- | :------- |
+| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry | yes      |
+
+<details><summary>pkg/registry</summary>
+
+Package registry reads an npm package's install metadata from an npm registry.
+
+It is a Go package, not a Dagger module, so Go code that decides from a
+package's versions reads them in process, with no Dagger call.
+
+</details>
 
 <!-- END library -->
 

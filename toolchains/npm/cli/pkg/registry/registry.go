@@ -4,7 +4,7 @@
 // Package registry reads an npm package's install metadata from an npm
 // registry.
 //
-// It is a plain Go package, not a Dagger module, so Go code that decides from
+// It is a Go package, not a Dagger module, so Go code that decides from
 // a package's versions reads them in process, with no Dagger call.
 package registry
 

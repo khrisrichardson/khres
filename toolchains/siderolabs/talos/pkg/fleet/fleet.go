@@ -7,7 +7,7 @@
 // renders fleets and the checks that validate and verify them all find fleets
 // here, so the layout is stated once.
 //
-// It is a plain Go package, not a Dagger module, like the workspace package of
+// It is a Go package, not a Dagger module, like the workspace package of
 // toolchains/dagger/dagger/pkg. Its types are the core API's, which every
 // module's unified client bindings alias.
 package fleet

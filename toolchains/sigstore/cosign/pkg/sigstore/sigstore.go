@@ -5,7 +5,11 @@
 // from the bundle published beside it, as a GitHub release publishes one beside
 // each asset.
 //
-// It is a plain Go package, not a Dagger module, so every module that reads a
+// It finds the bundle under the suffixes projects use, and says whether its
+// signer is a GitHub Actions workflow of the project, run for the release's
+// tag: a release the project's own CI signed.
+//
+// It is a Go package, not a Dagger module, so every module that reads a
 // bundle shares one reading of it.
 package sigstore
 

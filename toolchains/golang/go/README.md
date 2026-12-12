@@ -21,33 +21,55 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 	with-exec --args=./... stdout
 ```
 
-## The CBOM library
-
-[`pkg/cbom`](pkg/cbom) is a plain Go package that writes a cryptography bill of
-materials of a Go executable: every algorithm and protocol it can run, as
-CycloneDX 1.6 `cryptographic-asset` components, each linked to the Go module
-that provides it. It reads the binary, as `govulncheck -mode binary` does,
-because the linker keeps only the functions a program can reach. A table maps
-the packages, types and generic instantiations of Go's `crypto` packages, and of
-the other modules that implement cryptography, to what they implement. The
-instantiations name their type arguments, so an ECDSA over P-256 is told from
-one over P-384. A package of one of those modules that no rule classifies fails
-the CBOM, and a test fails when a Go release adds one.
-
-## The go list library
-
-[`pkg/golist`](pkg/golist) reads what `go list -deps -json` prints: which
-imports are a command's own, from its main module and any module a replace
-points at a directory, and which come with its dependencies.
-
 ## Library
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                                                                                 |
-| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pkg/cbom`](pkg/cbom)     | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it |
-| [`pkg/golist`](pkg/golist) | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                  |
+| Package                    | What it does                                                                                                                                                                                                                 | Plain Go |
+| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/cbom`](pkg/cbom)     | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it | yes      |
+| [`pkg/golist`](pkg/golist) | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                  | yes      |
+
+<details><summary>pkg/cbom</summary>
+
+Package cbom writes a cryptography bill of materials (CBOM) of a Go executable:
+the cryptographic algorithms and protocols it can run, as CycloneDX 1.6
+cryptographic-asset components, each provided by the Go module that implements
+it.
+
+It reads the executable, not its source. Go's linker keeps only the functions a
+program can reach, so a function in the binary's symbol table is one it can run,
+and a table maps the packages, types and generic instantiations that implement
+cryptography to what they implement. A generic instantiation names its type
+arguments, which is how an ECDSA over P-256 is told from one over P-384. The
+linker keeps every method of a type that is converted to an interface whose
+method of the same name is called, so what it keeps can be more than what a
+program calls. So does Go's FIPS 140-3 module, whose packages each register a
+self-test of their algorithm, which runs when FIPS 140-3 mode is on. A thin
+wrapper whose functions are all inlined leaves no symbol, but the package it
+wraps keeps the algorithm's own code, such as a block function or assembly,
+which is not inlined.
+
+What a binary decides at run time, such as an AES key's size or which TLS cipher
+suites a connection negotiates, has no symbol of its own, so the CBOM names the
+algorithm without it.
+
+A package of a cryptography module that the table does not classify fails the
+CBOM, which would otherwise be wrong without saying so, and a test fails when a
+Go release adds one.
+
+</details>
+
+<details><summary>pkg/golist</summary>
+
+Package golist reads the output of go list -json: one JSON object per package,
+as the go command writes it.
+
+It tells which imports are a command's own, from its main module and any module
+a replace points at a directory, and which come with its dependencies, and which
+of a module's packages depend on a given one.
+
+</details>
 
 <!-- END library -->
 

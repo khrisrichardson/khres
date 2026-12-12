@@ -8,7 +8,10 @@
 // vulnerability affects, and FixedAt adds the versions each record says fix
 // it, for the caller to order. Fixes orders versions here, as semantic
 // versions, which is how osv.dev orders those of Go modules, npm packages and
-// crates, so it takes only those. It imports nothing of Dagger.
+// crates, so it takes only those.
+//
+// It asks osv.dev in one batch query per 1,000 packages and reads each
+// vulnerability found once, with the HTTP client its caller gives it.
 package osv
 
 import (

@@ -6,7 +6,7 @@
 // ${https://packages.wolfi.dev/os?name=git}. A module installs what they pin, on
 // the pinned Wolfi image, so a package is named once, in its setter.
 //
-// It is a plain Go package, not a Dagger module, so every module that installs
+// It is a Go package, not a Dagger module, so every module that installs
 // Wolfi packages reads them the same way.
 package wolfios
 

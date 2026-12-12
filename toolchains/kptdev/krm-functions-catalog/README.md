@@ -17,10 +17,10 @@ reads it:
 image: example.com/app:v1.2.0@sha256:5f3a # kpt-set: example.com/app:${example.com/app}@${example.com/app@digest}
 ```
 
-[`pkg/setters`](pkg/setters) reads and writes them, in plain Go that imports
-nothing of Dagger, so a KRM function and a Dagger module that read setters
-through it cannot disagree on what a value's setters hold. A value matches its
-template only whole, with every setter writing something.
+[`pkg/setters`](pkg/setters) reads and writes them, so a KRM function and a
+Dagger module that read setters through it cannot disagree on what a value's
+setters hold. A value matches its template only whole, with every setter writing
+something.
 
 [`pkg/krmignore`](pkg/krmignore) reads a package's `.krmignore`, kpt's file for
 what of a package a KRM function leaves alone, with the gitignore matcher kyaml
@@ -33,10 +33,19 @@ written.
 
 <!-- BEGIN library -->
 
-| Package                          | What it does                                                                                                                                                                                                                |
-| :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pkg/krmignore`](pkg/krmignore) | Reads a package's .krmignore as kyaml's LocalPackageReader does when a KRM function reads the package, with the gitignore matcher kyaml reads it with, so whatever looks for what the functions change skips what they skip |
-| [`pkg/setters`](pkg/setters)     | Reads and writes kpt setters: a YAML scalar's line comment, # kpt-set: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                     |
+| Package                          | What it does                                                                                                                                                                                                                | Plain Go |
+| :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/krmignore`](pkg/krmignore) | Reads a package's .krmignore as kyaml's LocalPackageReader does when a KRM function reads the package, with the gitignore matcher kyaml reads it with, so whatever looks for what the functions change skips what they skip | yes      |
+| [`pkg/setters`](pkg/setters)     | Reads and writes kpt setters: a YAML scalar's line comment, # kpt-set: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                     | yes      |
+
+<details><summary>pkg/setters</summary>
+
+Package setters reads and writes kpt setters: a YAML scalar's line comment, #
+kpt-set: \<template>, whose template is the value with each part a setter writes
+as ${setter}, as kpt's apply-setters function reads them. One library reads and
+writes them, so every caller agrees on what a value's setters hold.
+
+</details>
 
 <!-- END library -->
 
