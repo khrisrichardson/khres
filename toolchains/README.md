@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>66 checks</summary>
+<details><summary>67 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -208,7 +208,8 @@ taplo, needs no module beyond its toolchain.
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)   | a kpt-set setter writes two values                                              |
 | [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L80)                     | a kustomization does not build, or nothing builds it                            |
 | [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L37)              | a KRM function image does not build reproducibly                                |
-| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L31)           | markdownlint reports a problem in a Markdown file                               |
+| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L33)           | markdownlint reports a problem in a Markdown file                               |
+| [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L44)   | a shell block in hand-written Markdown has a line past Prettier's width         |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                | an Omni cluster template breaks Omni's rules                                    |
 | [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L34)                        | ShellCheck finds a problem in a hand-written shell script                       |
 | [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                   | an Omni cluster template's cluster does not boot and pass the integration suite |

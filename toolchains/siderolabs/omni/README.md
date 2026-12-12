@@ -17,7 +17,8 @@ Besides its modules:
 [`dagger-generate`](../../dagger/dagger) wrote the `omnictl` module:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/omni --pkg=cmd/omnictl -y
+dagger call dagger-generate toolchain --repo=github.com/siderolabs/omni \
+	--pkg=cmd/omnictl -y
 ```
 
 The module builds `omnictl` with the workspace's Go toolchain and runs it in the
@@ -37,7 +38,8 @@ service account with the Admin role, which `omnictl` signs in as, trusting that
 certificate alone:
 
 ```bash
-dagger call omni --eula-name="$OMNI_EULA_NAME" --eula-email=env://OMNI_EULA_EMAIL \
+dagger call omni --eula-name="$OMNI_EULA_NAME" \
+	--eula-email=env://OMNI_EULA_EMAIL \
 	omnictl with-exec --use-entrypoint --args=get,machines stdout
 ```
 
@@ -51,7 +53,8 @@ than as a service, so the join token talemu needs, which the script reads from
 Omni, stays in that one process:
 
 ```bash
-dagger call omni --eula-name="$OMNI_EULA_NAME" --eula-email=env://OMNI_EULA_EMAIL \
+dagger call omni --eula-name="$OMNI_EULA_NAME" \
+	--eula-email=env://OMNI_EULA_EMAIL \
 	cluster --source=. --template=cluster.yaml
 ```
 

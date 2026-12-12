@@ -13,7 +13,8 @@ its record, `dagger-generate/config` records it in `dagger.toml`,
 its bindings generator writes one method per subcommand:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos --pkg=cmd/talosctl -y
+dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
+	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 dagger call transform reconcile -y
 
 dagger call talosctl version with-exec --args=--client stdout
@@ -23,8 +24,8 @@ A CLI with no subcommands takes `--framework=flag`, and a formatter that exits
 zero when it has findings takes `--silent-when-clean`:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. --name=gofumpt \
-	--framework=flag --silent-when-clean -y
+dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. \
+	--name=gofumpt --framework=flag --silent-when-clean -y
 dagger call transform reconcile -y
 ```
 
@@ -104,7 +105,8 @@ signatures are checked as a node checks them.
 ## 6. Minimal images, scanned, signed, with SBOMs and CBOMs
 
 ```bash
-dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h \
+dagger call kustomize function --name=git/git \
+	publish --address=ttl.sh/khres-git-git:1h \
 	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
 ```
 
@@ -140,6 +142,7 @@ properties, not just the absence of panics:
 one, through the golang module:
 
 ```bash
-dagger call golang --source=. with-work-dir --path=toolchains/git/git test \
-	with-exec --args=./internal/transform,-run,^$,-fuzz,^FuzzPrefixedTagVersion$,-fuzztime,2m stdout
+dagger call golang --source=. \
+	with-work-dir --path=toolchains/git/git/internal/transform test \
+	with-exec --args=.,-run,^$,-fuzz,PrefixedTagVersion,-fuzztime,2m stdout
 ```

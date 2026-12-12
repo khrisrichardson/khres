@@ -17,7 +17,8 @@ Its `build-version` reads the Go that built a binary, from the build information
 Go embeds in it.
 
 ```bash
-dagger call golang --source=. with-work-dir --path=path/to/module test with-exec --args=./... stdout
+dagger call golang --source=. with-work-dir --path=path/to/module test \
+	with-exec --args=./... stdout
 ```
 
 ## The CBOM library

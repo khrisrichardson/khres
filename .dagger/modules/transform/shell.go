@@ -17,7 +17,7 @@ import (
 
 // shellBlock is a fenced shell block in Markdown, without its fence's indent:
 // its opening fence, its script, and its closing fence.
-var shellBlock = fencedBlock("bash", "sh", "shell")
+var shellBlock = fencedBlock(workspace.ShellBlockLanguages...)
 
 // shellBlocksDir is where the shell blocks of Markdown files are staged, one
 // file per block under each Markdown file's path, for shfmt to format.

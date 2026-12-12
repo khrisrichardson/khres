@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "markdownlintCli2Validate", Receiver: "MarkdownlintCli2Validate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "MarkdownlintCli2Validate", FnName: "Lint", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "shellWidth", Receiver: "MarkdownlintCli2Validate", FnName: "ShellWidth", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {
