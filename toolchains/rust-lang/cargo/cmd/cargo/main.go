@@ -29,6 +29,8 @@ var envFile []byte
 const (
 	// tool is cargo's executable.
 	tool = "cargo"
+	// target is cargo's build directory.
+	target = "/root/.cargo/target"
 	// out is the root cargo install installs into.
 	out = "/out"
 )
@@ -37,7 +39,9 @@ const (
 type Cargo struct{}
 
 // Container returns the pinned Rust toolchain on the Wolfi build-base layer,
-// with cargo as its entrypoint and a shared registry cache.
+// with cargo as its entrypoint, and its registry and build directories in
+// cache volumes, so a build the engine's cache misses recompiles only what
+// changed since the volumes last filled.
 func (*Cargo) Container() (*dagger.Container, error) {
 	packages, err := wolfios.Packages(envFile)
 	if err != nil {
@@ -47,6 +51,10 @@ func (*Cargo) Container() (*dagger.Container, error) {
 	return wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: packages}).
 		// cargo locks its registry cache itself, so the volume is not locked.
 		WithMountedCache("/root/.cargo/registry", core.NewCacheVolume("cargo-registry")).
+		// cargo locks its build directory too, and cargo install keeps what it
+		// built there when CARGO_TARGET_DIR names it.
+		WithMountedCache(target, core.NewCacheVolume("cargo-target")).
+		WithEnvVariable("CARGO_TARGET_DIR", target).
 		WithEntrypoint([]string{tool}), nil
 }
 

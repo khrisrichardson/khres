@@ -90,12 +90,13 @@ be written.
 ## cargo
 
 `cargo` runs on the pinned Rust toolchain, `rust-1.100`, on the wolfi module's
-build-base layer, which crates whose build scripts compile C need, with a shared
-registry cache. Its `install` function runs
-`cargo install --locked --version =<version> <crate>`: the exact version, since
-cargo reads a bare version as `^version`, built with exactly the dependencies
-the `Cargo.lock` published in the crate pins, and checked against the checksum
-in the index:
+build-base layer, which crates whose build scripts compile C need, with its
+registry and build directories in shared cache volumes, so a build the engine's
+cache misses recompiles only what changed since the volumes last filled. Its
+`install` function runs `cargo install --locked --version =<version> <crate>`:
+the exact version, since cargo reads a bare version as `^version`, built with
+exactly the dependencies the `Cargo.lock` published in the crate pins, and
+checked against the checksum in the index:
 
 ```bash
 dagger call cargo install --crate=taplo-cli --version=0.10.0 --bin=taplo export --path=taplo
