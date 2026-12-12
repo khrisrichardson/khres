@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, formatting, go fix's rewrites, Go\nmodule updates and workspace replaces, CRDs and README reference tables.", sourceMap: sourceMap("main.go", 32, 6))
+      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, formatting, go fix's rewrites, Go\nmodule updates and workspace replaces, CRDs and README reference tables.", sourceMap: sourceMap("main.go", 33, 6))
         .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
             .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
-            .withSourceMap(sourceMap("main.go", 254, 1))
+            .withSourceMap(sourceMap("main.go", 273, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 254, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 273, 45))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -63,24 +63,24 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
             .withDescription("Fix runs go fix in every Go module.\n\ngo fix rewrites code to the idioms the module's go directive allows, such as\nmaps.Copy for a loop that copies a map, keeping what the code does.\n\nIts stale check fails when go fix would still rewrite a Go file.")
-            .withSourceMap(sourceMap("main.go", 315, 1))
+            .withSourceMap(sourceMap("main.go", 334, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 315, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 334, 44))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
             .withDescription("Format runs every formatter: Go, TOML, shell, YAML and Markdown.\n\ngofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,\ngofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell\nscripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks\nand on every YAML file, then Prettier. Each formats files no other touches,\nso they run at once. Its stale check fails when a committed file is\nunformatted.")
-            .withSourceMap(sourceMap("main.go", 124, 1))
+            .withSourceMap(sourceMap("main.go", 143, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 124, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 143, 47))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
-            .withDescription("Pins brings every pinned version in the workspace up to date.\n\nIt runs every pin transformer the workspace has, as the kustomize module finds\nthem, each on the output of the one before and after those its module depends\non, so Git tags come first. A transformer with no setter to update changes\nnothing.")
+            .withDescription("Pins brings every pinned version in the workspace up to date.\n\nIt runs every pin transformer the workspace has, as the kustomize module finds\nthem, each on the output of the one before and after those its module depends\non, so Git tags come first. A transformer with no setter to update changes\nnothing. A pin moved to an image or GitHub release asset that its signature\nrule rejects, such as a release published unsigned, stays where it was, and\nPins says so on standard error; the next run tries again.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 90, 1))
+            .withSourceMap(sourceMap("main.go", 93, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 90, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 93, 47))
         )
         .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -126,9 +126,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
-            .withSourceMap(sourceMap("main.go", 280, 1))
+            .withSourceMap(sourceMap("main.go", 299, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 280, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 299, 45))
         )
         .withFunction(
           function("Triggers", typeDef.withObject("Changeset"))
@@ -141,9 +141,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nIt then moves any requirement that a known vulnerability still affects, one\nthe code reaches or not, to the smallest version that fixes it. dagger.lock\nholds what Dagger resolves for itself, such as the Go SDK's version, so it\nmoves in the same reviewed change as the modules.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 198, 1))
+            .withSourceMap(sourceMap("main.go", 217, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 198, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 217, 47))
         )
         .withFunction(
           function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -157,11 +157,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withConstructor(
           function("", typeDef.withObject("Transform"))
             .withDescription("New takes the credentials the transformers may need.")
-            .withSourceMap(sourceMap("main.go", 47, 1))
-            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 50, 2))
-            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 53, 2))
-            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 60, 2))
+            .withSourceMap(sourceMap("main.go", 48, 1))
+            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 51, 2))
+            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 54, 2))
+            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 61, 2))
         )
     ]
   }

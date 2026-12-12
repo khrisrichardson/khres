@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"sync"
 
@@ -84,7 +85,9 @@ var pinsFiles = workspace.Files{
 // It runs every pin transformer the workspace has, as the kustomize module finds
 // them, each on the output of the one before and after those its module depends
 // on, so Git tags come first. A transformer with no setter to update changes
-// nothing.
+// nothing. A pin moved to an image or GitHub release asset that its signature
+// rule rejects, such as a release published unsigned, stays where it was, and
+// Pins says so on standard error; the next run tries again.
 // +generate
 // +cache="session"
 func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
@@ -109,7 +112,23 @@ func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Cha
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 	}
-	return src.Changes(source), nil
+	return holdRejected(ctx, source, src)
+}
+
+// holdRejected returns what the pin transformers changed of source, pinned,
+// with each pin whose new release its signature rule rejects held, as hold
+// holds it, saying on standard error why each is held.
+func holdRejected(
+	ctx context.Context, source, pinned *dagger.Directory,
+) (*dagger.Changeset, error) {
+	held, lines, err := hold(ctx, source, pinned)
+	if err != nil {
+		return nil, err
+	}
+	for _, line := range lines {
+		fmt.Fprintln(os.Stderr, line)
+	}
+	return held.Changes(source), nil
 }
 
 // Format runs every formatter: Go, TOML, shell, YAML and Markdown.

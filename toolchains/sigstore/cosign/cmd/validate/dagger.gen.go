@@ -58,6 +58,30 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r UnverifiedPin) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Setter string
+		Reason string
+	}
+	concrete.Setter = r.Setter
+	concrete.Reason = r.Reason
+	return json.Marshal(&concrete)
+}
+
+func (r *UnverifiedPin) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Setter string
+		Reason string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Setter = concrete.Setter
+	r.Reason = concrete.Reason
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
@@ -65,6 +89,9 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "CosignValidate", "cosignValidate":
 			parentName = "CosignValidate"
+			fnName = ""
+		case "UnverifiedPin", "unverifiedPin":
+			parentName = "UnverifiedPin"
 			fnName = ""
 		}
 	}
@@ -90,6 +117,37 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*CosignValidate).Signatures(&parent, ctx, ws)
+		case "Unverified":
+			var parent CosignValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var names []string
+			if inputArgs["names"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["names"]), &names)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg names", err))
+				}
+			}
+			return (*CosignValidate).Unverified(&parent, ctx, source, names)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "UnverifiedPin":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &UnverifiedPin{}, nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

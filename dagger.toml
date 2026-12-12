@@ -136,6 +136,7 @@ clients = [
   "./toolchains/mvdan/gofumpt/cmd/gofumpt",
   "./toolchains/mvdan/sh/cmd/shfmt",
   "./toolchains/prettier/prettier/cmd/prettier",
+  "./toolchains/sigstore/cosign/cmd/validate",
   "./toolchains/tamasfe/taplo/cmd/taplo",
 ]
 
