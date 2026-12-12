@@ -35,11 +35,12 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   generators, writers, CI and releases, clusters, docs, and the rest of the
   workspace. A module's kind is the last word of its name, as `daggerkind` reads
   it, and tests, generated files and `go.mod`/`go.sum` count only when nothing
-  else changed. Each group is collapsed unless it holds three or fewer, and each
-  entry names the toolchain it changes, as `<org>/<project>`, then the commit's
-  description and hash, which GitHub links. The contributors close the notes,
-  authors and co-authors by name, and a mention in a commit's prose is put in a
-  code span, so the notes credit and notify nobody they do not mean to.
+  else changed. Every group is collapsed under its area and count, so the notes
+  open as an outline of where the release changed things, and each entry names
+  the toolchain it changes, as `<org>/<project>`, then the commit's description
+  and hash, which GitHub links. The contributors close the notes, authors and
+  co-authors by name, and a mention in a commit's prose is put in a code span,
+  so the notes credit and notify nobody they do not mean to.
 - **Its images.** Only a release publishes: `publish.yaml` builds the commit's
   images, signs and attests them, and tags each with the version. A push to main
   checks, and publishes nothing.
