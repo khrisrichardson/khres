@@ -28,11 +28,24 @@ own is its source, and how it picks a version from it:
 flowchart LR
     setter["a setter or Transformer<br/>names a repository"] --> refs["list its references<br/>with go-git"]
     refs --> pinned{"ref.name<br/>pinned?"}
-    pinned -->|yes| write
+    pinned -->|"a tag or commit"| write
+    pinned -->|"a branch"| walk["its newest commit<br/>by the cutoff"]
     pinned -->|no| filter["SemVer filter, or versions<br/>read from tag names"]
     filter --> policy["policy"]
-    policy --> write["write the tag, a part of it,<br/>or its commit"]
+    policy --> floor["the newest one<br/>published by the cutoff"]
+    walk --> write
+    floor --> write["write the tag, a part of it,<br/>or its commit"]
 ```
+
+Under the [release-age floor](../../kubernetes-sigs/kustomize#how-a-run-works),
+a tag's publication time is its GitHub release's, for a github.com repository
+that publishes one. Otherwise it is the annotated tag's tagger time, or the
+commit's committer time for a lightweight tag, each read with a one-commit
+fetch. A pinned branch moves to the newest commit along its first parents
+committed by the cutoff; the run fetches the branch's history only when its head
+is newer. Whoever tags or commits writes their own time, so a Git time can be
+forged: only a GitHub release's time is GitHub's own. A tag or commit pinned by
+name, and a Transformer with `mutableTags: true`, do not wait.
 
 ## Setters
 

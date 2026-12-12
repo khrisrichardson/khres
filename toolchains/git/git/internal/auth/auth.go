@@ -56,6 +56,12 @@ func ResolveGitAuth(ctx context.Context, gitURL string) transport.AuthMethod {
 	return DefaultSSHAuth()
 }
 
+// GitHubToken returns the token ResolveGitAuth would send to github.com, "" when
+// there is none, for GitHub's REST API.
+func GitHubToken() string {
+	return cmp.Or(githubToken(hostGitHub), os.Getenv("GIT_TOKEN"))
+}
+
 // DefaultSSHAuth returns SSH auth from the local agent, else from a default key in ~/.ssh,
 // else nil.
 func DefaultSSHAuth() transport.AuthMethod {

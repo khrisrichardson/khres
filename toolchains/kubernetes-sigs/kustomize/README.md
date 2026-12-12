@@ -161,11 +161,11 @@ RFC 3339 time in `KHRES_RELEASED_BEFORE`, which `transform/pins` sets. The
 engine walks the candidates in the order its pick ranks them and takes the first
 published by then, asking each source's publication time only of the candidates
 it reaches: an APK's build time, a GitHub release's or a crate's publication
-time, an npm version's time, an image's created time. A target already pinned at
-a newer version keeps it, and a source with nothing old enough keeps every pin
-and reports it held. A version whose source records no time qualifies, as does a
-tag its publisher moves on purpose, which keeps no older build to wait on. A
-`git/git` source lists references alone, with no times, so its pins do not wait.
+time, an npm version's time, an image's created time, a Git tag's or commit's
+time. A target already pinned at a newer version keeps it, and a source with
+nothing old enough keeps every pin and reports it held. A version whose source
+records no time qualifies, as does a tag its publisher moves on purpose, which
+keeps no older build to wait on.
 
 ### Fields every Transformer shares
 

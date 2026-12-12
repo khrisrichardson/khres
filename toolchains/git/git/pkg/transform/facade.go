@@ -40,15 +40,25 @@ func Exists(ctx context.Context, url string) bool {
 func ResolveVersion(
 	ctx context.Context, gt *v1alpha1.Transformer,
 ) (resolved, latest string, err error) {
-	engine := transform.NewGitEngine(gt, krm.NewIndex(nil))
-	if collectErr := engine.CollectData(ctx); collectErr != nil {
-		return "", "", collectErr
-	}
-	if resolveErr := engine.Base.Resolve(engine.FilterRe); resolveErr != nil {
-		return "", "", resolveErr
+	engine, err := resolve(ctx, gt)
+	if err != nil {
+		return "", "", err
 	}
 	resolved, latest = engine.Versions()
 	return resolved, latest, nil
+}
+
+// resolve returns an engine for gt with its version resolved. One the release-age floor
+// holds fails: it has no version to give.
+func resolve(ctx context.Context, gt *v1alpha1.Transformer) (*transform.GitEngine, error) {
+	engine := transform.NewGitEngine(gt, krm.NewIndex(nil))
+	if err := engine.CollectData(ctx); err != nil {
+		return nil, err
+	}
+	if engine.Base.Status.Held {
+		return nil, fmt.Errorf("%s: %w", gt.Spec.GitRepository.URL, ktransform.ErrNoneOldEnough)
+	}
+	return engine, nil
 }
 
 // ErrNoGitRef is what Ceiling returns for an empty ref, which sets no cap.
@@ -104,11 +114,8 @@ func FileAt(ctx context.Context, idx *krm.Index, ref, path string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
-	engine := transform.NewGitEngine(gt, krm.NewIndex(nil))
-	if err = engine.CollectData(ctx); err != nil {
-		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
-	}
-	if err = engine.Base.Resolve(engine.FilterRe); err != nil {
+	engine, err := resolve(ctx, gt)
+	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
 	}
 	resolved := engine.Base.Status.Resolved.Data.Ref

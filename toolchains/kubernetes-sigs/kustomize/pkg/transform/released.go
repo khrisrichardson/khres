@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -21,8 +20,8 @@ import (
 const ReleasedBeforeEnv = "KHRES_RELEASED_BEFORE"
 
 // releasedBefore returns the cutoff ReleasedBeforeEnv holds, the zero time when
-// it is unset. It is read once a process.
-var releasedBefore = sync.OnceValues(func() (time.Time, error) {
+// it is unset.
+var releasedBefore = func() (time.Time, error) {
 	v := os.Getenv(ReleasedBeforeEnv)
 	if v == "" {
 		return time.Time{}, nil
@@ -32,49 +31,78 @@ var releasedBefore = sync.OnceValues(func() (time.Time, error) {
 		return time.Time{}, fmt.Errorf("%s: %w", ReleasedBeforeEnv, err)
 	}
 	return t, nil
-})
+}
 
-// errNoneOldEnough is what oldEnough returns when every selectable candidate
-// was released after the cutoff.
-var errNoneOldEnough = errors.New("every selectable version was published after the cutoff")
+// ErrNoneOldEnough is what OldEnough returns when every selectable candidate was
+// published after the cutoff.
+var ErrNoneOldEnough = errors.New("every selectable version was published after the cutoff")
 
-// oldEnough returns winner when it was released by the cutoff and, when it was
-// not, the candidate choose would pick next, until one was; errNoneOldEnough
-// when none was. Each release after the cutoff that it passes over is recorded
-// in Base.Young, so a pin already at one keeps it. A candidate whose release time is unknown,
-// the zero time, qualifies: its source cannot say how new it is.
+// ReleasedBefore returns the release-age floor's cutoff, the zero time when it is
+// unset, as ReleasedBeforeEnv holds it.
+func ReleasedBefore() (time.Time, error) { return releasedBefore() }
+
+// oldEnough is OldEnough for e, with its pick and its Released.
 func (e *ListEngine[M]) oldEnough(
 	ctx context.Context, candidates []M, winner *version.Version[M],
 ) (*version.Version[M], error) {
-	if e.Released == nil || winner == nil {
+	if e.Released == nil {
 		return winner, nil
+	}
+	choose := func(c []M) (*version.Version[M], error) {
+		w, _, err := e.choose(c)
+		return w, err
+	}
+	return OldEnough(ctx, e.Base, candidates, winner, choose, e.Released)
+}
+
+// OldEnough returns winner when released says it was published by the cutoff and,
+// when it was not, the candidate choose picks next, until one was;
+// ErrNoneOldEnough when none was. Each candidate published after the cutoff that it
+// passes over is recorded in base.Young, so a pin already at one keeps it. A
+// candidate whose publication time is unknown, the zero time, qualifies: its
+// source cannot say how new it is. Without a cutoff it returns winner.
+func OldEnough[M any](
+	ctx context.Context, base *BaseEngine[M], candidates []M, winner *version.Version[M],
+	choose func([]M) (*version.Version[M], error),
+	released func(context.Context, M) (time.Time, error),
+) (*version.Version[M], error) {
+	if winner == nil {
+		return nil, nil //nolint:nilnil // no winner to hold to the floor: the caller's to report
 	}
 	cutoff, err := releasedBefore()
 	if err != nil || cutoff.IsZero() {
 		return winner, err
 	}
 	for winner != nil {
-		released, err := e.Released(ctx, winner.Data)
+		at, err := released(ctx, winner.Data)
 		if err != nil {
 			return nil, fmt.Errorf("release time of %s: %w", winner.Value, err)
 		}
-		if !released.After(cutoff) {
+		if !at.After(cutoff) {
 			return winner, nil
 		}
-		if e.Base.Young == nil {
-			e.Base.Young = map[string]time.Time{}
-		}
-		e.Base.Young[winner.Value] = released
-		name := winner.Value
+		base.Pass(winner.Value, at)
+		// By the candidate's own name: a winner's value may be what its setters write,
+		// such as the version a prefixed tag carries.
+		name := base.NameFn(winner.Data)
 		candidates = slices.DeleteFunc(slices.Clone(candidates), func(m M) bool {
-			return e.Base.NameFn(m) == name
+			return base.NameFn(m) == name
 		})
 		if len(candidates) == 0 {
-			return nil, errNoneOldEnough
+			return nil, ErrNoneOldEnough
 		}
-		if winner, _, err = e.choose(candidates); err != nil {
+		if winner, err = choose(candidates); err != nil {
 			return nil, err
 		}
 	}
-	return nil, errNoneOldEnough
+	return nil, ErrNoneOldEnough
+}
+
+// Pass records that the release-age floor passed over the version named name,
+// published at at, so a target already pinned at it keeps it.
+func (e *BaseEngine[T]) Pass(name string, at time.Time) {
+	if e.Young == nil {
+		e.Young = map[string]time.Time{}
+	}
+	e.Young[name] = at
 }
