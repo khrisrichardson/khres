@@ -100,8 +100,26 @@ jobs:
     # and NO_COLOR keeps Dagger's colors out of it; a named bash adds pipefail, so
     # a failed reconcile fails the step. retry.sh runs it again after a failure on
     # the network, as it does wolfi base-changes below; the commit lists what the
-    # last attempt ran.
-    - run: bash .github/retry.sh dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile.log"
+    # last attempt of each pass ran.
+    #
+    # A reconcile runs in one Dagger session, and its modules are those the
+    # session loaded, so a pin it moves in a toolchain's env.yaml, such as Go's,
+    # moves the toolchain only for the next session: the run that moved Go's pin
+    # left the go directives behind it (#59, #70). So the reconcile runs again,
+    # each time in a new session, until a pass leaves the checkout as it found
+    # it. A pass after the last that moved anything changes nothing, and costs
+    # the network generators' runs.
+    - run: |
+        state() { git add -A && git write-tree; }
+        for pass in 1 2 3; do
+          before=$(state)
+          bash .github/retry.sh dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile-$pass.log"
+          if [ "$(state)" = "$before" ]; then
+            echo "Pass $pass moved nothing"
+            exit 0
+          fi
+        done
+        echo "::warning::transform reconcile --network still moved files on pass 3"
       shell: bash
       env:
         # transform/pins reads it for the transformers that call GitHub, cli/cli
@@ -132,8 +150,9 @@ jobs:
           commit -q --signoff -m "fix(deps): move what the network moved" \
           -m "The week's upgrade: the pins whose sources published new releases, the Go modules' direct requirements, and what a known vulnerability affects, moved to its fix." \
           -m "transform reconcile --network, which ran these generators:" \
-          -m "$(awk '/failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
-            END { for (i = 0; i < n; i++) print line[i] }' "$RUNNER_TEMP/reconcile.log" |
+          -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
+            FNR == 1 { flush() } /failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
+            END { flush() }' "$RUNNER_TEMP"/reconcile-*.log |
             grep -E ': (changed the workspace|failed)' | sed 's/^.*| //')"
         bash .github/push-signed.sh upgrades
         # A Markdown code fence, from octal escapes: backticks in a single-quoted
