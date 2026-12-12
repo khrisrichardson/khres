@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -577,10 +578,23 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 
 // projectsTable returns a Markdown table of the projects under toolchains/, each
 // linked to its README from dir, the directory of the README that holds it,
-// with the modules it holds, each marked when it has bindings, and its KRM
-// function, which the kustomize module finds, as it does to build and run them.
+// with what it holds: its modules, each marked when it has bindings, its KRM
+// function, which the kustomize module finds, as it does to build and run them,
+// and the Go packages of its library and its plain commands, each linked.
 func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) {
 	dirs, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"))
+	if err != nil {
+		return "", err
+	}
+	goFiles, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+libraryGlob))
+	if err != nil {
+		return "", err
+	}
+	mains, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+commandGlob))
+	if err != nil {
+		return "", err
+	}
+	moduleDirs, err := t.moduleDirs(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -597,22 +611,25 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 		return "", err
 	}
 	var b strings.Builder
-	b.WriteString("| Project | Modules |\n| :--- | :--- |\n")
+	b.WriteString("| Project | Holds |\n| :--- | :--- |\n")
 	slices.Sort(dirs)
 	for _, d := range dirs {
 		project := strings.TrimSuffix(d, "/")
-		names := slices.Clone(byProject[project])
-		for i, m := range names {
-			if names[i], err = t.moduleLink(ctx, dir, "`"+m+"`", m); err != nil {
-				return "", err
-			}
-			if bindings[m] {
-				names[i] += " " + bindingsMark
-			}
+		names, err := t.moduleCells(ctx, dir, byProject[project], bindings)
+		if err != nil {
+			return "", err
 		}
 		name, _ := workspace.Project(project)
-		if slices.Contains(functions, name) {
+		function := slices.Contains(functions, name)
+		if function {
 			names = append(names, "KRM function `"+name+"`")
+		}
+		for _, part := range plainParts(project, goFiles, mains, moduleDirs, function) {
+			l, linkErr := linkTo(dir, "`"+strings.TrimPrefix(part, project+"/")+"`", part, 0)
+			if linkErr != nil {
+				return "", linkErr
+			}
+			names = append(names, l)
 		}
 		link, relErr := filepath.Rel(dir, project)
 		if relErr != nil {
@@ -621,6 +638,62 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", name, filepath.ToSlash(link), strings.Join(names, ", "))
 	}
 	return b.String(), nil
+}
+
+// moduleCells returns modules, each linked from a README in dir to its
+// directory and marked when bindings holds it.
+func (t *tables) moduleCells(
+	ctx context.Context, dir string, modules []string, bindings map[string]bool,
+) ([]string, error) {
+	cells := make([]string, 0, len(modules))
+	for _, m := range modules {
+		cell, err := t.moduleLink(ctx, dir, "`"+m+"`", m)
+		if err != nil {
+			return nil, err
+		}
+		if bindings[m] {
+			cell += " " + bindingsMark
+		}
+		cells = append(cells, cell)
+	}
+	return cells, nil
+}
+
+// commandGlob is the pattern of the main files of a project's commands, from
+// its directory.
+const commandGlob = "cmd/*/main.go"
+
+// plainParts returns the directories of what the project in project holds
+// besides its modules and its KRM function: the Go packages of its library,
+// found among goFiles, then its plain commands, the directories of mains that
+// neither hold a module of moduleDirs, as kustomize's cmd/transform holds one
+// in .dagger, nor lie in one, nor are, when it has one, its KRM function's.
+func plainParts(
+	project string, goFiles, mains []string, moduleDirs map[string]string, function bool,
+) []string {
+	inProject := func(f string) bool { return strings.HasPrefix(f, project+"/") }
+	var files []string
+	for _, f := range goFiles {
+		if inProject(f) {
+			files = append(files, f)
+		}
+	}
+	parts := libraryDirs(files)
+	modules := slices.Collect(maps.Values(moduleDirs))
+	var commands []string
+	for _, f := range mains {
+		d := path.Dir(f)
+		module := slices.ContainsFunc(modules, func(m string) bool {
+			return m == d || strings.HasPrefix(m, d+"/") || strings.HasPrefix(d, m+"/")
+		})
+		if !inProject(f) || module ||
+			function && d == path.Join(project, pintransformers.Function) {
+			continue
+		}
+		commands = append(commands, d)
+	}
+	slices.Sort(commands)
+	return append(parts, commands...)
 }
 
 // runnable returns what of the project in dir runs: its modules, and whether
