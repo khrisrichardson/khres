@@ -167,6 +167,13 @@ nothing old enough keeps every pin and reports it held. A version whose source
 records no time qualifies, as does a tag its publisher moves on purpose, which
 keeps no older build to wait on.
 
+A pin of a Wolfi or Alpine package, an npm package or a crate may move past the
+floor to fix a vulnerability. When osv.dev knows a vulnerability of the floor's
+pick that the newest release does not have, the pin moves to the oldest younger
+release that has none the newest does not, and the run reports it. A
+vulnerability the newest release still has is one no move clears, so it neither
+starts a move nor stops one.
+
 ### Fields every Transformer shares
 
 Every pin transformer's `spec` has these fields, from [`version`](pkg/version)

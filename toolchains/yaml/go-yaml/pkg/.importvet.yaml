@@ -10,6 +10,8 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
+  regexp: ^github\.com/khrisrichardson/khres/toolchains/google/osv\.dev/pkg(/|$)
+- action: allow
   regexp: ^github\.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg(/|$)
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize(/|$)

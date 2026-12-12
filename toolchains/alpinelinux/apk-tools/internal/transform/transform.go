@@ -16,6 +16,8 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/internal/provider"
 	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
+	"github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg/osv"
+	khcore "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -76,6 +78,7 @@ func New(
 	e.Released = func(_ context.Context, m *provider.ApkMetadata) (time.Time, error) {
 		return m.Built, nil
 	}
+	e.Vulnerable = vulnerable(t.Spec.ApkRepository)
 	return e
 }
 
@@ -125,4 +128,29 @@ func isApkStable(v string) bool {
 		!strings.Contains(low, "_alpha") &&
 		!strings.Contains(low, "_beta") &&
 		!strings.Contains(low, "_pre")
+}
+
+// alpineRelease matches an Alpine Linux release branch, such as v3.23, the
+// branches osv.dev has an ecosystem for.
+var alpineRelease = regexp.MustCompile(`^v\d+\.\d+$`)
+
+// vulnerable returns the ListEngine Vulnerable of r's package, as osv.dev knows
+// its vulnerabilities, or nil for an Alpine branch osv.dev has no ecosystem for,
+// such as edge.
+func vulnerable(
+	r *v1alpha1.ApkRepository,
+) func(ctx context.Context, versions []string) (map[string][]string, error) {
+	var ecosystem string
+	switch {
+	case v1alpha1.IsWolfi(r):
+		ecosystem = osv.Wolfi
+	case alpineRelease.MatchString(r.Branch):
+		ecosystem = osv.Alpine(r.Branch)
+	default:
+		return nil
+	}
+	name := r.Name
+	return func(ctx context.Context, versions []string) (map[string][]string, error) {
+		return osv.Versions(ctx, khcore.RetryClient, ecosystem, name, versions)
+	}
 }

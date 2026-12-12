@@ -13,6 +13,8 @@ import (
 	"github.com/Masterminds/semver/v3"
 
 	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
+	"github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg/osv"
+	khcore "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -80,6 +82,10 @@ func New(
 	e.Pick = pickWinner
 	e.Released = func(_ context.Context, m *provider.Metadata) (time.Time, error) {
 		return m.Published, nil
+	}
+	pkg := t.Spec.NpmPackage.Name
+	e.Vulnerable = func(ctx context.Context, versions []string) (map[string][]string, error) {
+		return osv.Versions(ctx, khcore.RetryClient, osv.Npm, pkg, versions)
 	}
 	return e
 }

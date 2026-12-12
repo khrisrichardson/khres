@@ -54,6 +54,11 @@ type ListEngine[M any] struct {
 	// ReleasedBeforeEnv. It is asked only of the candidates the pick reaches, so
 	// it may read the network.
 	Released func(ctx context.Context, candidate M) (time.Time, error)
+	// Vulnerable, when set, returns the IDs of the known vulnerabilities of each
+	// of versions, by version, leaving out those with none. With it, a winner the
+	// release-age floor picked that has a vulnerability a younger version fixes
+	// moves past the floor to the oldest version that fixes it.
+	Vulnerable func(ctx context.Context, versions []string) (map[string][]string, error)
 
 	// filterErr records an invalid filter expression, which CollectData reports.
 	filterErr error

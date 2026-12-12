@@ -127,9 +127,9 @@ func TestOldEnough_NoFloor(t *testing.T) {
 	assert.Equal(t, ver120, e.Base.Status.Resolved.Value)
 
 	withCutoff(t, cutoff)
-	e = floorEngine([]string{ver110, "1.3.0"}, released)
+	e = floorEngine([]string{ver110, ver130}, released)
 	require.NoError(t, e.CollectData(t.Context()))
-	assert.Equal(t, "1.3.0", e.Base.Status.Resolved.Value, "1.3.0 has no known time")
+	assert.Equal(t, ver130, e.Base.Status.Resolved.Value, "1.3.0 has no known time")
 }
 
 // A publication time that cannot be read fails the run.
@@ -159,4 +159,72 @@ func TestKeeps_EverySetterForm(t *testing.T) {
 	}
 	other := yaml.MustParse("v: " + ver120 + " # kpt-set: ${https://example.invalid/b}\n")
 	assert.False(t, e.keeps(pinnedScalars(other)), "another engine's setter")
+}
+
+// vulnerable returns a Vulnerable that reports known, by version.
+func vulnerable(
+	known map[string][]string,
+) func(context.Context, []string) (map[string][]string, error) {
+	return func(_ context.Context, versions []string) (map[string][]string, error) {
+		out := map[string][]string{}
+		for _, v := range versions {
+			if ids := known[v]; ids != nil {
+				out[v] = ids
+			}
+		}
+		return out, nil
+	}
+}
+
+// pastFloorReleased has two versions after the cutoff, so the exception has an
+// oldest one to choose.
+var pastFloorReleased = map[string]time.Time{
+	ver110: cutoff.AddDate(0, 0, -1),
+	ver120: cutoff.AddDate(0, 0, 1),
+	ver130: cutoff.AddDate(0, 0, 2),
+}
+
+// A winner with a vulnerability a younger version fixes moves past the floor to
+// the oldest version that fixes it, with a warning that names it; a vulnerability
+// the newest version still has is no reason to move, nor one to stay.
+func TestPastFloor(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		known map[string][]string
+		want  string
+	}{
+		{"no vulnerability", nil, ver110},
+		{"fixed in the oldest young", map[string][]string{ver110: {"A"}}, ver120},
+		{"fixed only in the newest", map[string][]string{ver110: {"A"}, ver120: {"A"}}, ver130},
+		{"unfixed everywhere", map[string][]string{ver110: {"A"}, ver120: {"A"}, ver130: {"A"}}, ver110},
+		{"unfixed beside a fix", map[string][]string{
+			ver110: {"A", "B"}, ver120: {"B"}, ver130: {"B"},
+		}, ver120},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			withCutoff(t, cutoff)
+			e := floorEngine([]string{ver110, ver120, ver130}, pastFloorReleased)
+			e.Vulnerable = vulnerable(c.known)
+			require.NoError(t, e.CollectData(t.Context()))
+			assert.Equal(t, c.want, e.Base.Status.Resolved.Value)
+			if c.want != ver110 {
+				require.Len(t, e.Results(), 1)
+				assert.Contains(t, e.Results()[0].Message, c.want+" skips the release-age floor")
+			}
+		})
+	}
+}
+
+// A target pinned at a vulnerable version the floor passed over moves to the
+// fixing one; one pinned at a newer version keeps it.
+func TestPastFloor_YoungPins(t *testing.T) {
+	withCutoff(t, cutoff)
+	for pin, want := range map[string]string{ver120: ver130, ver130: ver130} {
+		e := floorEngine([]string{ver110, ver120, ver130}, pastFloorReleased)
+		e.Vulnerable = vulnerable(map[string][]string{ver110: {"A"}, ver120: {"A"}})
+		require.NoError(t, e.CollectData(t.Context()))
+		item := pinnedAt(pin)
+		apply(t, e, item)
+		assert.Equal(t, want, valueOf(t, item), pin)
+	}
 }
