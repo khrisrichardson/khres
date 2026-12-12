@@ -11,6 +11,11 @@
 # only to write the repository's contents, its workflows among them, and its
 # pull requests.
 #
+# A push to main can leave the pull request in conflict with it, as when a merge
+# changes a file the week's change regenerated. Then the run replaces the branch
+# at once, from the new main, rather than waiting for the week; a push that
+# leaves it mergeable, or finds none open, runs nothing.
+#
 # Its commit is a fix of the dependencies, fix(deps), since what it moves is
 # what the published images are built from, so release.yaml's next weekly
 # release carries it.
@@ -19,13 +24,49 @@ on:
   schedule:
   - cron: "37 5 * * 1"
   workflow_dispatch:
+  push:
+    branches: [main]
 # One run at a time: two would push the same branch.
 concurrency:
   group: ${{ github.workflow }}
 permissions:
   contents: read
 jobs:
+  conflicts:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # To read whether the pull request merges.
+      pull-requests: read
+    outputs:
+      conflicting: ${{ steps.mergeable.outputs.conflicting }}
+    steps:
+    # GitHub works out whether a pull request merges after the push that moves
+    # its base, and says UNKNOWN until it has, so the step asks again until it
+    # knows. Nothing open is no conflict.
+    - id: mergeable
+      name: Find whether the upgrade's pull request conflicts with main
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        for _ in $(seq 20); do
+          state=$(gh pr list --head upgrades --state open --json mergeable --jq '.[0].mergeable // "NONE"')
+          [ "$state" != UNKNOWN ] && break
+          sleep 15
+        done
+        echo "The upgrade's pull request: $state"
+        if [ "$state" = UNKNOWN ]; then
+          echo "GitHub has not said whether the upgrade's pull request merges" >&2
+          exit 1
+        fi
+        echo "conflicting=$([ "$state" = CONFLICTING ] && echo true || echo false)" >>"$GITHUB_OUTPUT"
   upgrade:
+    needs: conflicts
+    # conflicts runs only on a push, and a job whose need was skipped is
+    # skipped too, unless its condition says otherwise.
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.conflicts.outputs.conflicting == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
