@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -29,16 +30,28 @@ const (
 	outcomeHit = "hit"
 	outcomeRan = "executed"
 	percent    = 100
-	// wholeJob is the share of a job's time from which a span name's own time
-	// tells only that the job was running, so a summary leaves the name out.
-	wholeJob = 0.9
+	// cpuKeys are the attributes by which the engine says how much CPU time,
+	// in microseconds, the cgroup of a process it ran used: in user and in
+	// system mode.
+	cpuUserKey   = "wcprof.usage.exec_cgroup.cpu_user_us"
+	cpuSystemKey = "wcprof.usage.exec_cgroup.cpu_system_us"
+	// execPrefix starts the name a process's time is listed under, before the
+	// call that ran it.
+	execPrefix = "exec "
 )
+
+// callName matches the name of a span of a call to a field of a type, such as
+// Importvet.run, behind the module that serves it, as in golang:Query.golang,
+// and captures the call.
+var callName = regexp.MustCompile(`^(?:[\w-]+:)?([A-Z]\w*\.\w+)$`)
 
 // header is the head of the table of the summaries' rows.
 const header = "**Traced:** where each job's Dagger commands spent their time. A span " +
 	"name's time is the wall-clock time a span of it ran while none of its children did, " +
-	"so the names that lead are where the time went. Cached is the share of the engine's " +
-	"operations it took from its cache.\n\n" +
+	"so the names that lead are where the time went; a span that waits on another's work " +
+	"has none, and a process's, listed as exec and the call that ran it, is at most the " +
+	"CPU time it used. Cached is the share of the engine's operations it took from its " +
+	"cache: a job's engine starts with none, so only work the job repeats can be.\n\n" +
 	"| Job | Traced | Cached | Most time of their own |\n" +
 	"| :--- | ---: | ---: | :--- |"
 
@@ -47,10 +60,15 @@ type Span struct {
 	// ID and Parent identify the span and the span it ran under, Name is its
 	// name up to its first space or parenthesis, Start and End its times in
 	// nanoseconds since the epoch, and Outcome how the engine's cache answered
-	// it, when it says.
+	// it, when it says. Metered says the span is of a process the engine
+	// measured, and CPU is the CPU time its cgroup used, in nanoseconds. Links
+	// is how many other spans it links to.
 	ID, Parent, Name string
 	Start, End       int64
 	Outcome          string
+	Metered          bool
+	CPU              int64
+	Links            int
 }
 
 // otlpSpans is a line of a collector's file of spans, as much as Read reads
@@ -58,21 +76,28 @@ type Span struct {
 type otlpSpans struct {
 	ResourceSpans []struct {
 		ScopeSpans []struct {
-			Spans []struct {
-				SpanID       string `json:"spanId"`
-				ParentSpanID string `json:"parentSpanId"`
-				Name         string `json:"name"`
-				Start        string `json:"startTimeUnixNano"`
-				End          string `json:"endTimeUnixNano"`
-				Attributes   []struct {
-					Key   string `json:"key"`
-					Value struct {
-						StringValue string `json:"stringValue"`
-					} `json:"value"`
-				} `json:"attributes"`
-			} `json:"spans"`
+			Spans []otlpSpan `json:"spans"`
 		} `json:"scopeSpans"`
 	} `json:"resourceSpans"`
+}
+
+// otlpSpan is a span of a collector's file, as much as Read reads of it.
+type otlpSpan struct {
+	SpanID       string `json:"spanId"`
+	ParentSpanID string `json:"parentSpanId"`
+	Name         string `json:"name"`
+	Start        string `json:"startTimeUnixNano"`
+	End          string `json:"endTimeUnixNano"`
+	Attributes   []struct {
+		Key   string `json:"key"`
+		Value struct {
+			StringValue string `json:"stringValue"`
+			// IntValue is a number, or, as OTLP's JSON spells one of 64
+			// bits, a string.
+			IntValue json.RawMessage `json:"intValue"`
+		} `json:"value"`
+	} `json:"attributes"`
+	Links []json.RawMessage `json:"links"`
 }
 
 // Read reads a collector's file of spans. A client can send a span again as
@@ -91,18 +116,10 @@ func Read(r io.Reader) ([]Span, error) {
 		}
 		for _, rs := range line.ResourceSpans {
 			for _, ss := range rs.ScopeSpans {
-				for _, s := range ss.Spans {
-					read := Span{ID: s.SpanID, Parent: s.ParentSpanID, Name: spanName(s.Name)}
-					if read.Start, err = strconv.ParseInt(s.Start, 10, 64); err != nil {
-						return nil, fmt.Errorf("span %s: start: %w", s.SpanID, err)
-					}
-					if read.End, err = strconv.ParseInt(s.End, 10, 64); err != nil {
-						return nil, fmt.Errorf("span %s: end: %w", s.SpanID, err)
-					}
-					for _, a := range s.Attributes {
-						if a.Key == outcomeKey {
-							read.Outcome = a.Value.StringValue
-						}
+				for i := range ss.Spans {
+					read, err := readSpan(&ss.Spans[i])
+					if err != nil {
+						return nil, err
 					}
 					if old, ok := byID[read.ID]; !ok || read.End >= old.End {
 						byID[read.ID] = read
@@ -117,6 +134,34 @@ func Read(r io.Reader) ([]Span, error) {
 	}
 	slices.SortFunc(spans, func(a, b Span) int { return cmp.Compare(a.ID, b.ID) })
 	return spans, nil
+}
+
+// readSpan returns what a summary reads of s.
+func readSpan(s *otlpSpan) (Span, error) {
+	read := Span{
+		ID: s.SpanID, Parent: s.ParentSpanID, Name: spanName(s.Name), Links: len(s.Links),
+	}
+	var err error
+	if read.Start, err = strconv.ParseInt(s.Start, 10, 64); err != nil {
+		return Span{}, fmt.Errorf("span %s: start: %w", s.SpanID, err)
+	}
+	if read.End, err = strconv.ParseInt(s.End, 10, 64); err != nil {
+		return Span{}, fmt.Errorf("span %s: end: %w", s.SpanID, err)
+	}
+	for _, a := range s.Attributes {
+		switch a.Key {
+		case outcomeKey:
+			read.Outcome = a.Value.StringValue
+		case cpuUserKey, cpuSystemKey:
+			us, err := strconv.ParseInt(strings.Trim(string(a.Value.IntValue), `"`), 10, 64)
+			if err != nil {
+				return Span{}, fmt.Errorf("span %s: %s: %w", s.SpanID, a.Key, err)
+			}
+			read.Metered = true
+			read.CPU += us * int64(time.Microsecond)
+		}
+	}
+	return read, nil
 }
 
 // spanName is a span's name up to its first space or parenthesis: the call or
@@ -189,11 +234,19 @@ type Name struct {
 // the span names with the most time of their own: the wall-clock time a span
 // of that name ran while none of its children did, each instant counted once
 // however many of its spans overlap. Spans that only wrap others have little,
-// so the names that lead are where the time went. A name whose own time is
-// nearly all of the job's is left out: a process that runs as long as the job,
-// waiting on calls traced under another parent, tells only that the job ran.
-// Row is the job's line of a Markdown table, under Header, the same for
-// every job.
+// so the names that lead are where the time went. Two kinds of span wait
+// rather than work, so they have none of their own:
+//
+//   - A span with no children that links to others, as one waiting on a
+//     result another computes does.
+//   - A process the engine ran, beyond the CPU time its cgroup used. A module
+//     function's process waits on calls traced under another parent, and uses
+//     next to none. A process's time is listed under exec and the call that
+//     ran it, such as exec Importvet.run, the process's name alone telling
+//     nothing of what it ran.
+//
+// Row is the job's line of a Markdown table, under Header, the same for every
+// job.
 type Summary struct {
 	Job     string  `json:"job"`
 	Seconds float64 `json:"seconds"`
@@ -206,15 +259,22 @@ type Summary struct {
 
 // Summarize returns job's summary of spans.
 func Summarize(job string, spans []Span) Summary {
+	byID := make(map[string]*Span, len(spans))
 	children := map[string][]interval{}
-	for _, s := range spans {
+	for i := range spans {
+		s := &spans[i]
+		byID[s.ID] = s
 		children[s.Parent] = append(children[s.Parent], interval{s.Start, s.End})
 	}
 	out := Summary{Job: job, Top: []Name{}, Header: header}
 	var roots []interval
 	own := map[string][]interval{}
 	count := map[string]int{}
-	for _, s := range spans {
+	// processes are the own time of the spans of each metered process, by its
+	// span's ID, to be cut to its CPU time.
+	processes := map[string][]interval{}
+	for i := range spans {
+		s := &spans[i]
 		switch s.Outcome {
 		case outcomeHit:
 			out.Hit++
@@ -224,13 +284,27 @@ func Summarize(job string, spans []Span) Summary {
 		if s.Parent == "" {
 			roots = append(roots, interval{s.Start, s.End})
 		}
-		own[s.Name] = append(own[s.Name], uncovered(interval{s.Start, s.End}, children[s.ID])...)
+		gaps := uncovered(interval{s.Start, s.End}, children[s.ID])
+		if p := process(byID, s); p != nil {
+			processes[p.ID] = append(processes[p.ID], gaps...)
+			continue
+		}
+		if s.Links > 0 && len(children[s.ID]) == 0 {
+			continue
+		}
+		own[s.Name] = append(own[s.Name], gaps...)
 		count[s.Name]++
+	}
+	for id, gaps := range processes {
+		p := byID[id]
+		name := execPrefix + caller(byID, p)
+		own[name] = append(own[name], atMost(gaps, p.CPU)...)
+		count[name]++
 	}
 	out.Seconds = covered(roots).Seconds()
 	for name, intervals := range own {
-		n := Name{name, count[name], covered(intervals).Seconds()}
-		if n.Seconds < wholeJob*out.Seconds {
+		// A name with no time of its own says nothing of where the time went.
+		if n := (Name{name, count[name], covered(intervals).Seconds()}); n.Seconds > 0 {
 			out.Top = append(out.Top, n)
 		}
 	}
@@ -240,6 +314,54 @@ func Summarize(job string, spans []Span) Summary {
 	out.Top = out.Top[:min(len(out.Top), names)]
 	out.Row = out.row()
 	return out
+}
+
+// process returns the span of the metered process s is of: s itself, or its
+// parent, as the engine's span of a process's run holds the measure and its
+// child the process; nil for a span of none.
+func process(byID map[string]*Span, s *Span) *Span {
+	if s.Metered {
+		return s
+	}
+	if p := byID[s.Parent]; p != nil && p.Metered {
+		return p
+	}
+	return nil
+}
+
+// caller returns the call that ran the process p: the nearest call to a
+// field of a type above the call that made p, such as Importvet.run above
+// Container.withExec, or, for a module function's own process, the function.
+func caller(byID map[string]*Span, p *Span) string {
+	made := byID[p.Parent]
+	if made == nil {
+		return ""
+	}
+	for s := byID[made.Parent]; s != nil; s = byID[s.Parent] {
+		if m := callName.FindStringSubmatch(s.Name); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+// atMost returns gaps cut to at most limit nanoseconds in all, each shortened
+// by the same share.
+func atMost(gaps []interval, limit int64) []interval {
+	var total int64
+	for _, g := range gaps {
+		total += g.end - g.start
+	}
+	if total <= limit {
+		return gaps
+	}
+	// A share, as a product of two times in nanoseconds can overflow.
+	share := float64(limit) / float64(total)
+	cut := make([]interval, 0, len(gaps))
+	for _, g := range gaps {
+		cut = append(cut, interval{g.start, g.start + int64(float64(g.end-g.start)*share)})
+	}
+	return cut
 }
 
 // row returns the summary's row of the table under Header.
