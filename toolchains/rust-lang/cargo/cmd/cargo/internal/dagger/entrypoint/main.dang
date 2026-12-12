@@ -45,19 +45,19 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Cargo", description: "Cargo runs cargo on the pinned Wolfi image.", sourceMap: sourceMap("main.go", 37, 6))
+      typeDef.withObject("Cargo", description: "Cargo runs cargo on the pinned Wolfi image.", sourceMap: sourceMap("main.go", 39, 6))
         .withFunction(
           function("Container", typeDef.withObject("Container"))
-            .withDescription("Container returns the pinned Rust toolchain on the Wolfi build-base layer,\nwith cargo as its entrypoint and a shared registry cache.")
-            .withSourceMap(sourceMap("main.go", 41, 1))
+            .withDescription("Container returns the pinned Rust toolchain on the Wolfi build-base layer,\nwith cargo as its entrypoint, and its registry and build directories in\ncache volumes, so a build the engine's cache misses recompiles only what\nchanged since the volumes last filled.")
+            .withSourceMap(sourceMap("main.go", 45, 1))
         )
         .withFunction(
           function("Install", typeDef.withObject("File"))
             .withDescription("Install builds crate at exactly version from crates.io with cargo install\n--locked, and returns its executable bin. cargo verifies the crate against\nthe checksum in the index.")
-            .withSourceMap(sourceMap("main.go", 56, 1))
-            .withArg("crate", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The crate, such as taplo-cli.", sourceMap: sourceMap("main.go", 58, 2))
-            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Its exact version: cargo install would read a bare version as ^version.", sourceMap: sourceMap("main.go", 60, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to return.", sourceMap: sourceMap("main.go", 62, 2))
+            .withSourceMap(sourceMap("main.go", 64, 1))
+            .withArg("crate", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The crate, such as taplo-cli.", sourceMap: sourceMap("main.go", 66, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Its exact version: cargo install would read a bare version as ^version.", sourceMap: sourceMap("main.go", 68, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to return.", sourceMap: sourceMap("main.go", 70, 2))
         )
         .withConstructor(function("", typeDef.withObject("Cargo")))
     ]
