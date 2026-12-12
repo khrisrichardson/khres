@@ -95,6 +95,11 @@ a rule must name the signer, or skip an unsigned image with a comment saying
 why. `wolfi-base`, the base of the toolchains, must be signed by Chainguard's
 release workflow.
 
+`cosign-validate`'s `unverified` function asks the same question of a workspace
+as it would be, for the setters it is given: which of their values pin an image
+or a release asset that its rule rejects, and why. A value whose template writes
+an image around its setters counts against each setter it names.
+
 A GitHub release asset is held to the same policy, matched by its repository,
 `github.com/<owner>/<repo>`. The check fetches the Sigstore bundle the release
 publishes beside the asset (`.sigstore.json` or `.bundle`), unpinned, since it

@@ -53,7 +53,17 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 53, 56))
         )
-        .withConstructor(function("", typeDef.withObject("CosignValidate")))
+        .withFunction(
+          function("Unverified", typeDef.withListOf(typeDef.withObject("UnverifiedPin")))
+            .withDescription("Unverified returns the setters, of those named, whose values in source pin\nan image or a GitHub release asset that the first rule governing it rejects,\nas Signatures verifies it. A pin transformer asks before it moves a pin, so\nthat a release its rule rejects, such as one published unsigned, is not\npinned. A value whose template writes an image around its setters, as\nregistry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}\ndoes, counts against each setter it names.")
+            .withSourceMap(sourceMap("hold.go", 36, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's pins and the policy files, as they would be.", sourceMap: sourceMap("hold.go", 39, 2))
+            .withArg("names", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The setters to verify the values of.", sourceMap: sourceMap("hold.go", 41, 2))
+        )
+        .withConstructor(function("", typeDef.withObject("CosignValidate"))),
+      typeDef.withObject("UnverifiedPin", description: "UnverifiedPin is a setter whose value pins an image or a GitHub release\nasset that the rule governing it rejects.", sourceMap: sourceMap("hold.go", 22, 6))
+        .withField("Setter", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Setter is the setter, between ${ and }.", sourceMap: sourceMap("hold.go", 24, 2))
+        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason is why the rule rejects what it pins.", sourceMap: sourceMap("hold.go", 26, 2))
     ]
   }
 

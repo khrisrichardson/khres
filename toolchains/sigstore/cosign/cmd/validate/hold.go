@@ -1,0 +1,142 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"strings"
+
+	release "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/policy"
+
+	"dagger/cosign-validate/internal/dagger"
+)
+
+// UnverifiedPin is a setter whose value pins an image or a GitHub release
+// asset that the rule governing it rejects.
+type UnverifiedPin struct {
+	// Setter is the setter, between ${ and }.
+	Setter string
+	// Reason is why the rule rejects what it pins.
+	Reason string
+}
+
+// Unverified returns the setters, of those named, whose values in source pin
+// an image or a GitHub release asset that the first rule governing it rejects,
+// as Signatures verifies it. A pin transformer asks before it moves a pin, so
+// that a release its rule rejects, such as one published unsigned, is not
+// pinned. A value whose template writes an image around its setters, as
+// registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
+// does, counts against each setter it names.
+func (*CosignValidate) Unverified(
+	ctx context.Context,
+	// The workspace's pins and the policy files, as they would be.
+	source *dagger.Directory,
+	// The setters to verify the values of.
+	names []string,
+) ([]UnverifiedPin, error) {
+	files, err := policy.Files(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	rules, err := policy.Read(files, func(file string) (string, error) {
+		return source.File(file).Contents(ctx)
+	})
+	if err != nil {
+		return nil, err
+	}
+	pins, err := workspace.Pins(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	found, err := candidates(pins, names)
+	if err != nil {
+		return nil, err
+	}
+	v := newVerifier()
+	reasons := map[string]string{}
+	for _, c := range found {
+		var err error
+		if c.asset != nil {
+			err = v.release(ctx, rules, c.asset)
+		} else {
+			err = v.pinned(ctx, rules, c.image, []string{c.ref})
+		}
+		if err == nil {
+			continue
+		}
+		for _, s := range c.setters {
+			if _, seen := reasons[s]; !seen {
+				reasons[s] = err.Error()
+			}
+		}
+	}
+	out := make([]UnverifiedPin, 0, len(reasons))
+	for _, s := range slices.Sorted(maps.Keys(reasons)) {
+		out = append(out, UnverifiedPin{Setter: s, Reason: reasons[s]})
+	}
+	return out, nil
+}
+
+// candidate is an image reference or a release asset a value pins, with the
+// setters, of those asked about, that write it.
+type candidate struct {
+	image, ref string
+	asset      *release.Asset
+	setters    []string
+}
+
+// candidates returns what the values of pins pin for the setters names: each
+// image reference by digest whose template names one of them, once, and each
+// release asset a setter of names pins, with the setters beside it, such as
+// its ?asset setter, that say which file it is.
+func candidates(pins []workspace.Pin, names []string) ([]candidate, error) {
+	var out []candidate
+	refs := map[string]int{}
+	for i := range pins {
+		named := slices.DeleteFunc(setters.Names(pins[i].Template), func(s string) bool {
+			return !slices.Contains(names, s)
+		})
+		if len(named) == 0 {
+			continue
+		}
+		image, ref, ok := policy.Image(&pins[i])
+		if !ok || ref == "" {
+			continue
+		}
+		if j, seen := refs[ref]; seen {
+			for _, s := range named {
+				if !slices.Contains(out[j].setters, s) {
+					out[j].setters = append(out[j].setters, s)
+				}
+			}
+			continue
+		}
+		refs[ref] = len(out)
+		out = append(out, candidate{image: image, ref: ref, setters: named})
+	}
+	for _, name := range names {
+		pinned := map[string]string{}
+		for i := range pins {
+			if pins[i].Setter == name || strings.HasPrefix(pins[i].Setter, name+"?asset") {
+				pinned[pins[i].Setter] = pins[i].Pinned()
+			}
+		}
+		if _, ok := pinned[name]; !ok {
+			continue
+		}
+		assets, err := release.PinnedAssets(pinned)
+		if err != nil {
+			return nil, err
+		}
+		for i := range assets {
+			out = append(out, candidate{asset: &assets[i], setters: []string{name}})
+		}
+	}
+	return out, nil
+}

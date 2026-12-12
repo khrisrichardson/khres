@@ -52,13 +52,19 @@ var signaturesFiles = workspace.Files{
 // +check
 func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
 	src := signaturesFiles.Source(ws)
-	v := &verifier{
+	v := newVerifier()
+	return errors.Join(v.pins(ctx, src), v.nodes(ctx, src))
+}
+
+// newVerifier returns a verifier that fetches Sigstore's trusted root once,
+// when it first needs it.
+func newVerifier() *verifier {
+	return &verifier{
 		trusted: sync.OnceValues(func() (root.TrustedMaterial, error) {
 			return root.FetchTrustedRoot()
 		}),
 		checked: map[verified]error{},
 	}
-	return errors.Join(v.pins(ctx, src), v.nodes(ctx, src))
 }
 
 // verifier verifies references against rules, each pair once.

@@ -168,6 +168,13 @@ jobs:
           body=$(printf '%s\n\nThe packages wolfi-base moved:\n\n%s\n%s\n%s\n' \
             "$body" "$fence" "${packages:-none}" "$fence")
         fi
+        # transform/pins keeps a pin where it was when its rule rejects the new
+        # release, and prints a line saying so, so nothing is held unseen.
+        held=$(sed -n 's/^.*| held /held /p' "$RUNNER_TEMP"/reconcile-*.log | sort -u)
+        if [ -n "$held" ]; then
+          body=$(printf '%s\n\nThe pins held where they were, since their rules reject the new release:\n\n%s\n%s\n%s\n' \
+            "$body" "$fence" "$held" "$fence")
+        fi
         if [ -n "$open" ]; then
           gh pr edit "$open" --body "$body"
         else
