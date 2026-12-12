@@ -38,7 +38,9 @@ func recordOf(t *toolchain, pkg, name string) *record.Record {
 	}
 	switch t.Install {
 	case installSource:
-		r.Install.Source = &record.SourceInstall{Module: t.Module, Main: t.Pkg, Branch: t.Branch}
+		r.Install.Source = &record.SourceInstall{
+			Module: t.Module, Main: t.Pkg, Branch: t.Branch, Floors: t.Floors, Files: t.Files,
+		}
 	case installWolfi:
 		r.Install.Wolfi = &record.WolfiInstall{Apk: t.Apk, BinPath: t.BinPath}
 	case installNpm:
@@ -83,7 +85,7 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	switch {
 	case r.Install.Source != nil:
 		s := r.Install.Source
-		t.Module, t.Pkg, t.Branch = s.Module, s.Main, s.Branch
+		t.Module, t.Pkg, t.Branch, t.Floors, t.Files = s.Module, s.Main, s.Branch, s.Floors, s.Files
 	case r.Install.Wolfi != nil:
 		w := r.Install.Wolfi
 		t.Apk, t.BinPath = w.Apk, w.BinPath

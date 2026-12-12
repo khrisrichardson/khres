@@ -75,3 +75,20 @@ func TestOwners(t *testing.T) {
 		t.Errorf("owners error = %v", err)
 	}
 }
+
+func TestWiderSource(t *testing.T) {
+	const (
+		tag, commit = "`git/git`", "`git/git`, by commit"
+		a, b        = "`a/a`", "`b/b`"
+	)
+	for _, c := range [][3]string{
+		{tag, commit, commit},
+		{commit, tag, commit},
+		{b, a, a},
+		{a, b, a},
+	} {
+		if got := widerSource(c[0], c[1]); got != c[2] {
+			t.Errorf("widerSource(%q, %q) = %q, want %q", c[0], c[1], got, c[2])
+		}
+	}
+}

@@ -1,12 +1,13 @@
-// Package main is a Dagger module for talosctl, the Talos Linux CLI, from the
-// siderolabs/talos signed release assets pinned in env.yaml, with one method
-// per subcommand.
+// Package main is a Dagger module for talosctl, the Talos Linux CLI, built from
+// source at the commit of the tag pinned in env.yaml, with one method per
+// subcommand.
 //
-// It downloads talosctl from the siderolabs/talos release pinned in env.yaml, for the
-// engine's platform, and installs it only once it matches its pinned sha256
-// digest.
+// It builds talosctl from
+// https://github.com/siderolabs/talos
+// at the commit of the tag pinned in env.yaml, with this repository's own Go
+// toolchain.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
-// host. Bindings regenerates commands.gen.go for that release.
+// host. Bindings regenerates commands.gen.go for that tag.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -16,18 +17,17 @@ package main
 // toolchains/dagger/dagger/cmd/generate; edit the template, not this file.
 
 import (
-	"context"
 	_ "embed"
 	"errors"
-	"fmt"
-	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
 	"dagger/talosctl/internal/dagger"
+	gotool "dagger/talosctl/internal/dagger/clients/golang"
 	"dagger/talosctl/internal/dagger/clients/wolfi"
 )
 
@@ -35,11 +35,15 @@ import (
 var envFile []byte
 
 const (
-	// releases is where siderolabs/talos publishes its release assets.
-	releases = "https://github.com/siderolabs/talos/releases/download/"
-	// assetSetter, with the architecture, is the setter of the pinned release's
-	// tag and the asset's digest, tag@sha256:<hex>, in env.yaml.
-	assetSetter = "https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-"
+	// repo is the git repository talosctl is built from.
+	repo = "https://github.com/siderolabs/talos"
+	// setter is the setter of the tag of repo to build, and of the commit it
+	// names, tag@sha1:<hex>, in env.yaml.
+	setter = "https://github.com/siderolabs/talos.git"
+	// module is the directory of repo whose go.mod talosctl is built in.
+	module = "."
+	// pkg is the main package of talosctl, relative to module.
+	pkg = "./cmd/talosctl"
 	// bin is where talosctl is installed.
 	bin = "/usr/local/bin/talosctl"
 	// mount is where a source directory is mounted.
@@ -52,10 +56,9 @@ type Talosctl struct {
 	Ctr *dagger.Container
 }
 
-// New installs talosctl at the release pinned in env.yaml, with source
+// New builds talosctl at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
 func New(
-	ctx context.Context,
 	// A directory for talosctl to work in.
 	// +optional
 	source *dagger.Directory,
@@ -65,21 +68,33 @@ func New(
 		return nil, err
 	}
 
-	platform, err := core.DefaultPlatform(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("resolve default platform: %w", err)
-	}
-	arch, ok := strings.CutPrefix(string(platform), "linux/")
-	if !ok || (arch != "amd64" && arch != "arm64") {
-		return nil, fmt.Errorf("talosctl is pinned for linux/amd64 and linux/arm64, not %s", platform)
-	}
-	tag, digest, err := workspace.PinnedDigest(envFile, assetSetter+arch)
+	tag, commit, err := workspace.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
-	// The engine refuses a download whose content does not match its pinned digest.
-	file := core.HTTP(releases+tag+"/talosctl-linux-"+arch,
-		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
+
+	// The commit, not the tag: a tag can be moved, and the git pin transformer
+	// writes the commit a moved tag names, so the move shows in review.
+	src := core.Git(repo).Commit(commit).Tree()
+	// What the project's own build writes for its code to embed, from
+	// toolchain.yaml.
+	src = src.WithNewFile("pkg/machinery/gendata/data/sha",
+		toolchain.SourceFile("{commit:8}", tag, commit))
+	src = src.WithNewFile("pkg/machinery/gendata/data/tag",
+		toolchain.SourceFile("{tag}", tag, commit))
+	src = src.WithNewFile("pkg/machinery/gendata/data/username",
+		toolchain.SourceFile("siderolabs", tag, commit))
+	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()
+	// The least version of each Go module the build takes, from toolchain.yaml:
+	// such as the release that fixes a known vulnerability the pinned go.mod
+	// still requires.
+	build = build.WithExec([]string{
+		"go", "get",
+		"golang.org/x/net@v0.64.0",
+	})
+	file := build.
+		WithExec([]string{"go", "build", "-o", "/out/talosctl", pkg}).
+		File("/out/talosctl")
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
 		WithFile(bin, file).
@@ -108,11 +123,10 @@ func wolfiPackages() ([]string, error) {
 	return packages, nil
 }
 
-// Pinned returns the release of talosctl pinned in env.yaml, for a
+// Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Talosctl) Pinned() (string, error) {
-	// Every platform's asset is from the same release.
-	tag, _, err := workspace.PinnedDigest(envFile, assetSetter+"amd64")
+	tag, _, err := workspace.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}

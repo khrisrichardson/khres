@@ -162,7 +162,12 @@ The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form
 each hold only the fields that apply to them: a depth only for a command tree,
 and a package and binary path only for a Wolfi install. So a record cannot hold
-a field its form ignores, and a record that names two forms, or none, fails:
+a field its form ignores, and a record that names two forms, or none, fails. A
+source install can also raise a Go module the build requires to a least version,
+with `floors`, such as to the release that fixes a known vulnerability, and
+write the files the project's own build writes for its code to embed, with
+`files`, in which `{tag}`, `{commit}` and `{commit:8}` stand for the pinned tag
+and the commit it names:
 
 ```yaml
 cli:
@@ -331,6 +336,6 @@ the path from the name.
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L77)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L88)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L52)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L147) | writes each toolchain module from its toolchain.yaml and the current templates |
+| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L149) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

@@ -102,6 +102,14 @@ type SourceInstall struct {
 	Module string `yaml:"module"`
 	Main   string `yaml:"main"`
 	Branch string `yaml:"branch,omitempty"`
+	// Floors raises each Go module the build requires, by its path, to at
+	// least the version given, as go get does, such as to the release that
+	// fixes a known vulnerability the pinned go.mod still requires.
+	Floors map[string]string `yaml:"floors,omitempty"`
+	// Files writes each file, by its path from the repository's root, before
+	// the build: what the project's own build writes for its code to embed,
+	// such as its version. Their contents are expanded by SourceFile.
+	Files map[string]string `yaml:"files,omitempty"`
 }
 
 // NpmInstall is a CLI published as an npm package: the package, whose

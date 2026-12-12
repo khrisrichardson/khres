@@ -14,12 +14,12 @@ type TalosctlOpts struct {
 	//
 	// A directory for talosctl to work in.
 	//
-	Source *Directory // talosctl (../../main.go:61:2)
+	Source *Directory // talosctl (../../main.go:64:2)
 }
 
-// New installs talosctl at the release pinned in env.yaml, with source
+// New builds talosctl at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:57:1)
+func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:61:1)
 	q := r.query.Select("talosctl")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -37,14 +37,14 @@ func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../ma
 // New calls Talosctl on the default connection.
 // Use Connect(connection).Talosctl to call it on an explicit connection.
 //
-// New installs talosctl at the release pinned in env.yaml, with source
+// New builds talosctl at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
 func New(opts ...TalosctlOpts) *Talosctl {
 	return Connect().Talosctl(opts...)
 }
 
 // Talosctl runs talosctl in a container.
-type Talosctl struct { // talosctl (../../main.go:50:6)
+type Talosctl struct { // talosctl (../../main.go:54:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -85,7 +85,7 @@ func (r *Talosctl) ApplyConfig() *TalosctlCommand { // talosctl (../../commands.
 
 // Binary returns talosctl itself, for another module to install in its own
 // container.
-func (r *Talosctl) Binary() *File { // talosctl (../../main.go:96:1)
+func (r *Talosctl) Binary() *File { // talosctl (../../main.go:111:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -178,7 +178,7 @@ func (r *Talosctl) Copy() *TalosctlCommand { // talosctl (../../commands.gen.go:
 }
 
 // The container with talosctl as its entrypoint.
-func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:52:2)
+func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:56:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -474,9 +474,9 @@ func (r *Talosctl) Pcap() *TalosctlCommand { // talosctl (../../commands.gen.go:
 	}
 }
 
-// Pinned returns the release of talosctl pinned in env.yaml, for a
+// Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:113:1)
+func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:128:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -621,7 +621,7 @@ func (r *Talosctl) Support() *TalosctlCommand { // talosctl (../../commands.gen.
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:135:1)
+func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:149:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -704,7 +704,7 @@ func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:467
 }
 
 // WithCtr returns a Talosctl running in ctr.
-func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:123:1)
+func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:137:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -716,7 +716,7 @@ func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.g
 }
 
 // WithExec runs talosctl with args and returns the Talosctl left after it.
-func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:128:1)
+func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:142:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
