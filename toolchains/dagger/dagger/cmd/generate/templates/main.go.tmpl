@@ -22,7 +22,7 @@ import (
 	"strings"
 {{- end}}
 
-{{if .Files}}	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+{{if and (eq .Install "source") .Files}}	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 {{end}}	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 {{if ne .Install "wolfi"}}

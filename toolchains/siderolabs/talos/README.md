@@ -23,14 +23,16 @@ dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
 	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 ```
 
-The module builds `talosctl` from source, at the commit of the Talos tag pinned
-in [`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml), and runs it in the pinned
-Wolfi image. The release binary reaches vulnerabilities that `golang.org/x/net`
-v0.64.0 fixes, which no Talos release builds with yet, so the build raises that
-requirement first, as its [`toolchain.yaml`](cmd/talosctl/toolchain.yaml)
-records. The record also writes the files Talos's own build writes for
-`talosctl` to embed: its tag, its commit, and the registry user of the default
-installer image.
+The module installs `talosctl` from the Talos release that
+[`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml) pins, and runs it in the pinned
+Wolfi image. `dagger-generate/installs` chooses how. Talos signs its release
+assets, so the module installs them while their binary reaches no vulnerability
+that a tagged release fixes. While it reaches one, the module builds `talosctl`
+from source at the tag's commit, raising the modules that fix it, as its
+[`toolchain.yaml`](cmd/talosctl/toolchain.yaml) records, and `env.yaml` says
+why. The record also names the files Talos's own build writes for `talosctl` to
+embed: its tag, its commit, and the registry user of the default installer
+image.
 
 ## talos-validate
 

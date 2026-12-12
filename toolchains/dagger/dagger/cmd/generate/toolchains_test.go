@@ -31,7 +31,7 @@ func TestRecordRoundTrip(t *testing.T) {
 			default:
 				first = renderable(t, framework, framework == frameworkFlag, install)
 			}
-			out, err := record.Marshal(recordOf(first, pkg, name))
+			out, err := record.Marshal(recordOf(first, pkg, name, true))
 			if err != nil {
 				t.Fatal(err)
 			}

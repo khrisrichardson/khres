@@ -316,14 +316,21 @@ const (
 	cleanup
 	workspaceReplaces
 	seed
+	pinLines
 )
 
-// Normalizes reports whether p is a normalizer's claim, Layout or Tidy: all of
-// a file that no other output owns, which yields to every other claim, and
-// which several generators may hold, since what a normalizer writes follows
-// from what the owners of the rest chose.
+// Normalizes reports whether p is a normalizer's claim, Layout, Tidy or
+// PinLines: all of a file that no other output owns, which yields to every
+// other claim, and which several generators may hold, since what a normalizer
+// writes follows from what the owners of the rest chose.
 func (p Part) Normalizes() bool {
-	return p.kind == layout || p.kind == tidy
+	return p.kind == layout || p.kind == tidy || p.kind == pinLines
+}
+
+// ChoosesPins reports whether p is PinLines, whose holder decides which pins a
+// file holds, though not the value of one it keeps.
+func (p Part) ChoosesPins() bool {
+	return p.kind == pinLines
 }
 
 // SourceSetters is the values of the setters that name a source, such as
@@ -374,6 +381,15 @@ func GoReplaces() Part {
 	return Part{kind: goReplaces}
 }
 
+// PinLines is which pins a file holds: the lines that name a source's setter,
+// with the comments above them, as Tidy is which requirements a go.mod holds.
+// It is a normalizer's claim, and its holder may add a pin or drop one, as
+// the form a toolchain module installs its CLI in calls for, but not change
+// the value of one it keeps, which SourceSetters owns.
+func PinLines() Part {
+	return Part{kind: pinLines}
+}
+
 // Tidy is all of a go.mod and go.sum that go mod tidy derives from the rest:
 // indirect requirements and checksums. It is a normalizer's claim, as Layout
 // is, so every generator that tidies a module may hold it.
@@ -420,7 +436,7 @@ func (p Part) String() string {
 		sourceSetters: "SourceSetters", fileSetters: "FileSetters", regions: "Regions",
 		field: "Field", layout: "Layout", goRequires: "GoRequires", goReplaces: "GoReplaces",
 		tidy: "Tidy", tomlKeys: "TOMLKeys", cleanup: "Cleanup",
-		workspaceReplaces: "Replaces", seed: "Seed",
+		workspaceReplaces: "Replaces", seed: "Seed", pinLines: "PinLines",
 	}[p.kind]
 	return name + "(" + strings.Join(p.args, ", ") + ")"
 }
@@ -465,7 +481,7 @@ func (p Part) Mask(contents string) (Masked, error) {
 		return maskTOMLKeys(contents, p.args)
 	case workspaceReplaces:
 		return maskWorkspaceReplaces(contents)
-	case layout, tidy, cleanup, seed:
+	case layout, tidy, cleanup, seed, pinLines:
 	}
 	return Masked{Text: contents}, nil
 }
@@ -796,9 +812,10 @@ func indent(line string) int {
 // Keeps reports whether a normalizer's change, from was to is, the values of p
 // in a file, leaves them to their owner: every one as it was, but for a
 // requirement a go.mod gains or loses as its imports do, which tidying
-// derives. Of one in both, the version is its owner's.
-func (p Part) Keeps(was, is []Value) bool {
-	if p.kind != goRequires {
+// derives, and, when the normalizer chooses pins, as PinLines does, a source
+// setter a file gains or loses. Of one in both, the value is its owner's.
+func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
+	if p.kind != goRequires && (!choosesPins || p.kind != sourceSetters) {
 		return slices.Equal(was, is)
 	}
 	for _, w := range was {
@@ -842,7 +859,7 @@ func (p Part) Owns() string {
 		return "TOML key"
 	case workspaceReplaces:
 		return "workspace replace"
-	case layout, tidy, cleanup, seed:
+	case layout, tidy, cleanup, seed, pinLines:
 	}
 	return p.String()
 }

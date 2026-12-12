@@ -18,6 +18,7 @@ import (
 type Changeset = core.Changeset
 type Directory = core.Directory
 type DirectorySearchOpts = core.DirectorySearchOpts
+type File = core.File
 type GitRepository = core.GitRepository
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type HTTPOpts = core.HTTPOpts

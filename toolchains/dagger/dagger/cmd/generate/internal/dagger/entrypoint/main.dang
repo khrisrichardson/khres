@@ -61,6 +61,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("engine.go", 89, 23))
         )
         .withFunction(
+          function("Installs", typeDef.withObject("Changeset"))
+            .withDescription("Installs chooses again how each toolchain module installs its CLI.\n\nToolchain chooses a module's form once, when it writes it: the first that\nqualifies of a Wolfi package of the pinned release, a signed GitHub release\nasset, and a build from source. What qualifies changes: Wolfi packages a\nrelease, a project starts signing, or a prebuilt binary turns out to reach\na known vulnerability. So Installs chooses again, at the release env.yaml\npins, for each module whose form was chosen rather than asked for by name,\nand adds a test: a Wolfi package or release asset whose binary reaches a\nvulnerability that a tagged release fixes does not qualify, as\nvuln-validate's fixes finds them. A build from source then raises each\nmodule that fix names to its fixed version, as the record's floors, and\nenv.yaml says why above its pin. Once the prebuilt form qualifies again it\ncomes first, so the module goes back to it, and the floors and the reason\ngo with the source pin. It writes the record's install form, which\nToolchains writes the module from, and the CLI's pins in env.yaml, which\nthe pin transformers keep current from then on.")
+            .withSourceMap(sourceMap("installs.go", 76, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("installs.go", 77, 23))
+        )
+        .withFunction(
           function("Modules", typeDef.withObject("Changeset"))
             .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory with a dagger-module.toml. The SDK writes no go.mod\nfor a module inside another Go module, as many of the workspace's are, so\nModules writes one: it requires the SDK and each workspace module the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module that\nToolchains writes from a toolchain.yaml starts from what Toolchains writes.\nIts stale check fails when a hand-written module has no go.mod.")
             .withSourceMap(sourceMap("modules.go", 52, 1))
@@ -91,9 +98,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Toolchains", typeDef.withObject("Changeset"))
             .withDescription("Toolchains writes each toolchain module from its toolchain.yaml and the current templates.\n\nToolchain records each module in toolchain.yaml, so a change to the templates\nreaches every module written from them, not only the next one. It rewrites\nthe files the templates own: the Go sources, .gitignore, and a\n.gitattributes that marks each of them khres-written-by, for a reviewer. A\nnew module also gets what it starts from, which others own once written: a\ndagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which\ndependency updates move; and, for a project without one, a README saying what\nthe tool is and how the module installs it. It leaves alone env.yaml, which\nToolchain writes and the pin transformers keep current, and an npm CLI's\npackage.json and package-lock.json, which its module's Lock writes, and\noverrides.json, which its Overrides writes. Its stale check fails when a\nmodule has drifted from its templates.")
-            .withSourceMap(sourceMap("toolchains.go", 149, 1))
+            .withSourceMap(sourceMap("toolchains.go", 157, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("toolchains.go", 150, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("toolchains.go", 158, 23))
         )
         .withConstructor(function("", typeDef.withObject("DaggerGenerate")))
     ]

@@ -48,9 +48,9 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("Wolfi", description: "Wolfi provides a pinned Wolfi base container.", sourceMap: sourceMap("main.go", 30, 6))
         .withFunction(
           function("Apk", typeDef.withObject("Apk"))
-            .withDescription("Apk installs Wolfi's current package name in the pinned image and returns\nit, with no version when Wolfi has no such package. It reads apk's installed\ndatabase with apko's parser, so it runs nothing in the image to list it.")
-            .withSourceMap(sourceMap("apk.go", 43, 1))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("apk.go", 43, 42))
+            .withDescription("Apk installs Wolfi's current package name in the pinned image and returns\nit, with no version when Wolfi has no such package, or when apk installs\nanother package that provides the name. It reads apk's installed\ndatabase with apko's parser, so it runs nothing in the image to list it.")
+            .withSourceMap(sourceMap("apk.go", 45, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("apk.go", 45, 42))
         )
         .withFunction(
           function("BaseChanges", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -75,12 +75,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("File", typeDef.withObject("File"))
             .withDescription("File returns the file the package installs at path.")
-            .withSourceMap(sourceMap("apk.go", 97, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("apk.go", 97, 20))
+            .withSourceMap(sourceMap("apk.go", 100, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("apk.go", 100, 20))
         )
         .withField("Name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The package's name, such as cosign-3.", sourceMap: sourceMap("apk.go", 25, 2))
-        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The version installed, as apk lists it, such as 3.0.2-r1, or empty when\nWolfi has no package of that name.", sourceMap: sourceMap("apk.go", 28, 2))
-        .withField("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The paths of the files the package installs, from the root, such as\n/usr/bin/cosign.", sourceMap: sourceMap("apk.go", 31, 2))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The version installed, as apk lists it, such as 3.0.2-r1, or empty when\nWolfi has no package of that name, as when only another package provides\nit, as cosign-3 provides cosign.", sourceMap: sourceMap("apk.go", 29, 2))
+        .withField("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The paths of the files the package installs, from the root, such as\n/usr/bin/cosign.", sourceMap: sourceMap("apk.go", 32, 2))
     ]
   }
 

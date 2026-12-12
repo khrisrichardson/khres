@@ -8,6 +8,6 @@ framework:
   cobra:
     depth: 3
 install:
-  source:
-    module: .
-    main: ./cmd/buf
+  wolfi:
+    apk: buf
+    binPath: /usr/bin/buf

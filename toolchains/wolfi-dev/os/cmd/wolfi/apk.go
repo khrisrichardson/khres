@@ -24,7 +24,8 @@ type Apk struct {
 	// The package's name, such as cosign-3.
 	Name string
 	// The version installed, as apk lists it, such as 3.0.2-r1, or empty when
-	// Wolfi has no package of that name.
+	// Wolfi has no package of that name, as when only another package provides
+	// it, as cosign-3 provides cosign.
 	Version string
 	// The paths of the files the package installs, from the root, such as
 	// /usr/bin/cosign.
@@ -38,7 +39,8 @@ type Apk struct {
 const installedDB = "/lib/apk/db/installed"
 
 // Apk installs Wolfi's current package name in the pinned image and returns
-// it, with no version when Wolfi has no such package. It reads apk's installed
+// it, with no version when Wolfi has no such package, or when apk installs
+// another package that provides the name. It reads apk's installed
 // database with apko's parser, so it runs nothing in the image to list it.
 func (m *Wolfi) Apk(ctx context.Context, name string) (*Apk, error) {
 	ctr, err := m.Container(ctx, []string{name})
@@ -74,7 +76,8 @@ func noSuchPackage(stderr, name string) bool {
 }
 
 // parseApk returns the package name as db, apk's installed database,
-// describes it, installed in ctr.
+// describes it, installed in ctr, with no version when db lists no package of
+// that name: apk installed another that provides it.
 func parseApk(name, db string, ctr *dagger.Container) (*Apk, error) {
 	installed, err := apk.ParseInstalled(strings.NewReader(db))
 	if err != nil {
@@ -82,7 +85,7 @@ func parseApk(name, db string, ctr *dagger.Container) (*Apk, error) {
 	}
 	i := slices.IndexFunc(installed, func(p *apk.InstalledPackage) bool { return p.Name == name })
 	if i < 0 {
-		return nil, fmt.Errorf("%s lists no installed version of %s", installedDB, name)
+		return &Apk{Name: name}, nil
 	}
 	a := &Apk{Name: name, Version: installed[i].Version, Ctr: ctr}
 	for j := range installed[i].Files {

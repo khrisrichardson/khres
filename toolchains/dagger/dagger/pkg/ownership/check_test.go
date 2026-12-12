@@ -368,3 +368,32 @@ func TestBeyondDeclared(t *testing.T) {
 		t.Errorf("beyondDeclared = %v, want %v", got, want)
 	}
 }
+
+// A generator that chooses which pins an env.yaml holds may add a pin or drop
+// one, with its comment, but not move one it keeps; a formatter may do
+// neither.
+func TestPinLines(t *testing.T) {
+	const (
+		source = "# Built from source: why.\n" +
+			"GITHUB_COM_EXAMPLE_WIDGET_GIT: v1.0.0@sha1:0123 # kpt-set: " +
+			"${https://github.com/example/widget.git}@sha1:" +
+			"${https://github.com/example/widget.git?ref/hash/string}\n"
+		runtime = "GIT: 2.52.0-r0 # kpt-set: ${apk://wolfi/git}\n"
+		release = "GITHUB_COM_EXAMPLE_WIDGET_WIDGET_LINUX_AMD64: v1.0.0@sha256:4567 # kpt-set: " +
+			"${https://github.com/example/widget/releases/latest/download/widget-linux-amd64}\n"
+	)
+	before := source + runtime
+	paths := []string{"**/env.yaml"}
+	pins := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.SourceSetters()}}
+	installs := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.PinLines()}}
+	format := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.Layout()}}
+	others := map[string][]workspace.Output{"pins": pins}
+	checkChanges(t, "env.yaml", before, []change{
+		{"installs switches the form", release + runtime, installs, others, true},
+		{
+			"installs moves a pin it keeps", source + strings.Replace(runtime, "r0", "r1", 1),
+			installs, others, false,
+		},
+		{"a formatter drops a pin", runtime, format, others, false},
+	})
+}

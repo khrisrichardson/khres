@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>69 checks</summary>
+<details><summary>70 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -234,15 +234,16 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>31 generators</summary>
+<details><summary>32 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
 | [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L46)                          | drops from policy.yaml every rule that governs nothing                                                                             |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L77)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L88)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
+| [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L76)                          | chooses again how each toolchain module installs its CLI                                                                           |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L52)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
-| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L149)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
+| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L157)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L63)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L50) | pins each transformer's example package to its built digest                                                                        |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L40)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
@@ -339,13 +340,13 @@ flowchart LR
   betterleaks_betterleaks[betterleaks/betterleaks] --> golang_go[golang/go]
   betterleaks_betterleaks[betterleaks/betterleaks] --> spf13_cobra[spf13/cobra]
   betterleaks_betterleaks[betterleaks/betterleaks] --> wolfi_dev_os[wolfi-dev/os]
-  bufbuild_buf[bufbuild/buf] --> golang_go[golang/go]
   bufbuild_buf[bufbuild/buf] --> spf13_cobra[spf13/cobra]
   bufbuild_buf[bufbuild/buf] --> wolfi_dev_os[wolfi-dev/os]
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> golang_go[golang/go]
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> spf13_cobra[spf13/cobra]
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> wolfi_dev_os[wolfi-dev/os]
   dagger_dagger[dagger/dagger] --> golang_go[golang/go]
+  dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]

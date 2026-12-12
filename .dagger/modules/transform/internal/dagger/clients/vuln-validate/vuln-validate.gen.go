@@ -110,6 +110,45 @@ func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../cr
 	return new(Check).WithGraphQLQuery(q)
 }
 
+// Fixes returns the vulnerabilities binary, a Go executable, reaches that a
+// tagged release fixes, each with the module and version that fix it, as
+// Binaries reads a pinned binary: from its symbol table, with govulncheck. A
+// binary built with that version of each module, and of Go, reaches none of
+// them.
+func (r *VulnValidate) Fixes(ctx context.Context, binary *File) ([]VulnValidateFix, error) { // vuln-validate (../../fixes.go:35:1)
+	assertNotNil("binary", binary)
+	q := r.query.Select("fixes")
+	q = q.Arg("binary", binary)
+
+	q = q.Select("id")
+
+	type fixes struct {
+		Id ID
+	}
+
+	convert := func(fields []fixes) []VulnValidateFix {
+		out := []VulnValidateFix{}
+
+		for i := range fields {
+			val := VulnValidateFix{id: &fields[i].Id}
+			val.query = selectNode(q.Root(), fields[i].Id, "VulnValidateFix")
+			out = append(out, val)
+		}
+
+		return out
+	}
+	var response []fixes
+
+	q = q.Bind(&response)
+
+	err := q.Execute(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return convert(response), nil
+}
+
 // A unique identifier for this VulnValidate.
 func (r *VulnValidate) ID(ctx context.Context) (ID, error) {
 	if r.id != nil {
@@ -218,5 +257,127 @@ func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate 
 // AsNode returns this VulnValidate as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *VulnValidate) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// Fix is a vulnerability a binary reaches that a tagged release fixes: its ID,
+// as Vulnerability, and the module and version that fix it. One in Go's standard library names
+// the module stdlib and a Go release, such as v1.27.5.
+type VulnValidateFix struct { // vuln-validate (../../fixes.go:24:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id            *ID
+	module        *string
+	version       *string
+	vulnerability *string
+}
+
+func (r *VulnValidateFix) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidateFix {
+	return &VulnValidateFix{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// A unique identifier for this VulnValidateFix.
+func (r *VulnValidateFix) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *VulnValidateFix) XXX_GraphQLType() string {
+	return "VulnValidateFix"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *VulnValidateFix) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *VulnValidateFix) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *VulnValidateFix) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *VulnValidateFix) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = VulnValidateFix{query: selectNode(Connect().QueryBuilder(), id, "VulnValidateFix")}
+	return nil
+}
+
+func (r *VulnValidateFix) Module(ctx context.Context) (string, error) { // vuln-validate (../../fixes.go:26:2)
+	if r.module != nil {
+		return *r.module, nil
+	}
+	q := r.query.Select("module")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+func (r *VulnValidateFix) Version(ctx context.Context) (string, error) { // vuln-validate (../../fixes.go:27:2)
+	if r.version != nil {
+		return *r.version, nil
+	}
+	q := r.query.Select("version")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+func (r *VulnValidateFix) Vulnerability(ctx context.Context) (string, error) { // vuln-validate (../../fixes.go:25:2)
+	if r.vulnerability != nil {
+		return *r.vulnerability, nil
+	}
+	q := r.query.Select("vulnerability")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// AsNode returns this VulnValidateFix as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *VulnValidateFix) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
