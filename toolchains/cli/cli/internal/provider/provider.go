@@ -35,7 +35,8 @@ type Metadata struct {
 	// Asset is the name of the matching asset.
 	Asset string
 	// Digest is the sha256 digest GitHub computed of the asset, sha256:<hex>.
-	Digest string
+	Digest    string // Published is when the release was published.
+	Published time.Time
 }
 
 // GetMetadata returns the setter values keyed by suffix; each key starts with its
@@ -114,7 +115,10 @@ func match(rel releases.Release, pattern string) (m *Metadata, ok bool, err erro
 		if m != nil {
 			return nil, false, fmt.Errorf("assets %s and %s both match %s", m.Asset, a.Name, pattern)
 		}
-		m = &Metadata{Tag: rel.TagName, Prerelease: rel.Prerelease, Asset: a.Name, Digest: a.Digest}
+		m = &Metadata{
+			Tag: rel.TagName, Prerelease: rel.Prerelease, Asset: a.Name, Digest: a.Digest,
+			Published: rel.PublishedAt,
+		}
 	}
 	return m, m != nil && releases.ValidDigest(m.Digest), nil
 }

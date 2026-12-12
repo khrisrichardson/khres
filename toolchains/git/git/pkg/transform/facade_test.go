@@ -161,3 +161,19 @@ func TestCap(t *testing.T) {
 		ctx, candidates)
 	require.Error(t, err)
 }
+
+// FileAt reads a file at the commit of the tag the repository resolves to, its
+// highest, annotated or not, and fails for a path that commit lacks.
+func TestFileAt(t *testing.T) {
+	r := gittest.New(t)
+	r.AnnotatedTag("v1.0.0", r.Commit("one"))
+	r.LightweightTag("v2.0.0", r.Commit("two"))
+	r.Commit("unreleased")
+
+	got, err := transform.FileAt(t.Context(), nil, r.URL(), "file.txt")
+	require.NoError(t, err)
+	assert.Equal(t, "two", string(got))
+
+	_, err = transform.FileAt(t.Context(), nil, r.URL(), "missing.json")
+	assert.ErrorContains(t, err, "missing.json at v2.0.0")
+}

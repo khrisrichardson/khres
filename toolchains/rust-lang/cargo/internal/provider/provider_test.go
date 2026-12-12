@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/rust-lang/cargo/api/v1alpha1"
 )
@@ -32,7 +33,7 @@ func index(t *testing.T, files map[string]string) (*httptest.Server, *http.Heade
 
 func TestListSkipsYanked(t *testing.T) {
 	const file = `{"name":"taplo-cli","vers":"0.9.3","yanked":false}
-{"name":"taplo-cli","vers":"0.10.0","yanked":false}
+{"name":"taplo-cli","vers":"0.10.0","yanked":false,"pubtime":"2025-05-23T02:55:51Z"}
 {"name":"taplo-cli","vers":"0.10.1","yanked":true}
 `
 	srv, seen := index(t, map[string]string{"/ta/pl/taplo-cli": file})
@@ -46,6 +47,11 @@ func TestListSkipsYanked(t *testing.T) {
 	}
 	if want := []string{"0.9.3", "0.10.0"}; !slices.Equal(versions, want) {
 		t.Errorf("versions = %v, want %v, without the yanked one", versions, want)
+	}
+	// A line with a publication time gives it; an older line without one, none.
+	if want := time.Date(2025, 5, 23, 2, 55, 51, 0, time.UTC); !got[0].Published.IsZero() ||
+		!got[1].Published.Equal(want) {
+		t.Errorf("published = %s, %s; want none, then %s", got[0].Published, got[1].Published, want)
 	}
 	if got := seen.Get("User-Agent"); got != userAgent {
 		t.Errorf("User-Agent = %q", got)

@@ -8,6 +8,8 @@ const (
 	tagV100 = "v1.0.0"
 	tagV110 = "v1.1.0"
 	refV1   = "v1"
+	ver100  = "1.0.0"
+	ver110  = "1.1.0"
 	ver120  = "1.2.0"
 
 	pathDataA = "data.a"

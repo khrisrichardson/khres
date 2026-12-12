@@ -72,6 +72,30 @@ spec:
                     - expr
                     type: object
                 type: object
+              follows:
+                description: |-
+                  Follows makes the pin the release that a file of a Git repository names at the
+                  commit its pin resolves to, such as the CodeQL bundle that a codeql-action
+                  release adopts. The pin then waits for the release-age floor only as the pin it
+                  follows does.
+                properties:
+                  file:
+                    description: File is the path of a JSON file in that repository.
+                    type: string
+                  gitRef:
+                    description: |-
+                      GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved
+                      commit the file is read at.
+                    type: string
+                  key:
+                    description: Key is the top-level key of the file whose value
+                      is the release's tag.
+                    type: string
+                required:
+                - file
+                - gitRef
+                - key
+                type: object
               githubRelease:
                 description: GitHubRelease is the release asset to read versions of.
                 properties:

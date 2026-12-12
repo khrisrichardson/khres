@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"chainguard.dev/apko/pkg/apk/apk"
 
@@ -72,6 +73,9 @@ func New(
 	}
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, upstreamVersion)
 	e.Pick = pickWinner
+	e.Released = func(_ context.Context, m *provider.ApkMetadata) (time.Time, error) {
+		return m.Built, nil
+	}
 	return e
 }
 

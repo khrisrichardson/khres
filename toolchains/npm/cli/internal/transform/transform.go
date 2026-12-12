@@ -8,6 +8,7 @@ import (
 	"context"
 	"regexp"
 	"slices"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 
@@ -77,6 +78,9 @@ func New(
 	}
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, name)
 	e.Pick = pickWinner
+	e.Released = func(_ context.Context, m *provider.Metadata) (time.Time, error) {
+		return m.Published, nil
+	}
 	return e
 }
 

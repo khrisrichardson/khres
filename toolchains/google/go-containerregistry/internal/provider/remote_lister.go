@@ -5,10 +5,13 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/crane"
+	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
 	"k8s.io/klog/v2"
 
 	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
@@ -53,4 +56,25 @@ func (*RemoteLister) Digest(
 		return "", fmt.Errorf("resolve the digest of %s: %w", img, err)
 	}
 	return digest, nil
+}
+
+// amd64 is the platform whose config Created reads from a multi-platform tag.
+var amd64 = &ggcrv1.Platform{OS: "linux", Architecture: "amd64"}
+
+// Created returns when the given tag of the image was built, as its config, the
+// linux/amd64 one for a multi-platform tag, records it.
+func (*RemoteLister) Created(
+	ctx context.Context, cfg *v1alpha1.OciRepository, tag string,
+) (time.Time, error) {
+	img := cfg.Name + ":" + tag
+	klog.V(2).InfoS("reading OCI created time", "img", img)
+	raw, err := crane.Config(img, append(options(ctx), crane.WithPlatform(amd64))...)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read the config of %s: %w", img, err)
+	}
+	var config ggcrv1.ConfigFile
+	if err := json.Unmarshal(raw, &config); err != nil {
+		return time.Time{}, fmt.Errorf("read the config of %s: %w", img, err)
+	}
+	return config.Created.Time, nil
 }

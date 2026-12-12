@@ -35,6 +35,9 @@ const (
 type Metadata struct {
 	Name    string
 	Version string
+	// Published is when the version was published, the zero time when the index
+	// does not say, as for one published before it recorded the time.
+	Published time.Time
 }
 
 // GetMetadata returns the setter values keyed by suffix; each key starts with its
@@ -64,6 +67,8 @@ type entry struct {
 	Version string `json:"vers"`
 	// Yanked reports a version its owners withdrew; cargo never selects one.
 	Yanked bool `json:"yanked"`
+	// Pubtime is when the version was published, absent from older lines.
+	Pubtime time.Time `json:"pubtime"`
 }
 
 // List returns every version of crate c the index has, except yanked ones.
@@ -92,7 +97,7 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 		if e.Yanked {
 			continue
 		}
-		out = append(out, &Metadata{Name: e.Name, Version: e.Version})
+		out = append(out, &Metadata{Name: e.Name, Version: e.Version, Published: e.Pubtime})
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("crates.io index: %s: %w", c.Name, err)

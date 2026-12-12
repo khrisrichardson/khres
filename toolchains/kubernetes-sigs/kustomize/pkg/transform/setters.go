@@ -42,6 +42,9 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 		// Compare the serialized YAML before and after to detect a change.
 		original := node.MustString()
 		pinned := pinnedScalars(node)
+		if e.keeps(pinned) {
+			continue
+		}
 
 		_, err := as.Filter([]*yaml.RNode{node})
 		if err != nil {

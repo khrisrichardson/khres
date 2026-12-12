@@ -23,8 +23,9 @@ and `dagger-generate`, which writes modules for Go CLIs and npm packages, cannot
 write this one. The module is written by hand and installs the asset by its
 pinned digest, which [`cli/cli`](../../cli/cli) keeps current. A `Transformer`
 in [`krm/transformers`](krm/transformers/khres.dev/cli/cli/resources.yaml) makes
-the pin follow the highest `codeql-bundle-v*` tag rather than the repository's
-latest release, which is the action's own:
+the pin follow the bundle that the `codeql-action` release the workflows pin
+adopts, as its `src/defaults.json` names it, rather than the repository's latest
+release, which is the action's own:
 
 ```yaml
 GITHUB_COM_GITHUB_CODEQL_ACTION_RELEASES_LATEST_DOWNLOAD_CODEQL_BUNDLE_ACTIONS_LINUX64_TAR_ZST: codeql-bundle-v2.27.6@sha256:3cbe676d… # kpt-set: ${https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst}
@@ -36,11 +37,9 @@ all that fixes its bytes. The rule for it in
 [`policy.yaml`](../../sigstore/cosign/policy.yaml) skips signature verification
 and says so.
 
-The pull request's scan runs the bundle that the `codeql-action` it pins adopts;
-this check runs the newest bundle. Each bundle so far was released the day its
-adopting action release was, or the day before, and the weekly upgrade moves
-both pins the same Monday. In a week when they differ, the check runs newer or
-older queries than the scan does.
+So this check runs the bundle the pull request's scan runs, with the same
+queries. The bundle waits for the release-age floor only as the action's pin
+does.
 
 The bundle is built for `linux/amd64` alone, so on an engine for any other
 platform the check fails and says so.

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
 )
@@ -61,7 +62,8 @@ func TestList(t *testing.T) {
 		first: `[` +
 			`{"tag_name":"v1.15.0","draft":true,"assets":[` + amd64 + digestA + `"}]},` +
 			`{"tag_name":"v1.15.0-beta.1","prerelease":true,"assets":[` + amd64 + digestA + `"}]},` +
-			`{"tag_name":"v1.14.7","assets":[` + amd64 + digestB + `"},` + arm64 + digestA + `"}]}]`,
+			`{"tag_name":"v1.14.7","published_at":"2026-12-09T10:08:22Z","assets":[` +
+			amd64 + digestB + `"},` + arm64 + digestA + `"}]}]`,
 		second: `[` +
 			`{"tag_name":"v1.14.6","assets":[{"name":"tool-linux-amd64","digest":null}]},` +
 			`{"tag_name":"v1.14.5","assets":[` +
@@ -79,6 +81,9 @@ func TestList(t *testing.T) {
 		got[1].Tag != "v1.14.7" || got[1].Digest != digestB || got[1].Asset != r.Asset ||
 		got[2].Tag != "v1.14.4" {
 		t.Errorf("List = %+v, want v1.15.0-beta.1, v1.14.7 with its amd64 digest, v1.14.4", got)
+	}
+	if want := time.Date(2026, 12, 9, 10, 8, 22, 0, time.UTC); !got[1].Published.Equal(want) {
+		t.Errorf("v1.14.7 published %s, want %s", got[1].Published, want)
 	}
 	if m := got[1].GetMetadata(); m[":tag"] != "v1.14.7" || m["@digest"] != digestB {
 		t.Errorf("GetMetadata = %v", m)

@@ -6,6 +6,7 @@ package transform
 import (
 	"fmt"
 	"regexp"
+	"time"
 
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
@@ -66,6 +67,11 @@ type BaseEngine[T any] struct {
 	// Status holds the candidates and the resolved and latest versions.
 	Status *version.Status[T]
 
+	// Young holds, by name, when each candidate the release-age floor passed over
+	// was published. A target already pinned at one keeps it: moving it to the older
+	// winner would undo a pin that was set by hand.
+	Young map[string]time.Time
+
 	// results are the framework results reported for the ResourceList.
 	results []*framework.Result
 }
@@ -75,6 +81,11 @@ type BaseEngine[T any] struct {
 func (e *BaseEngine[T]) Process(items []*yaml.RNode, re *regexp.Regexp) error {
 	targets := e.Index.SelectTargets(e.Selectors, items)
 	if len(targets) == 0 {
+		return nil
+	}
+
+	if e.Status != nil && e.Status.Held {
+		e.reportHeld()
 		return nil
 	}
 
@@ -176,6 +187,18 @@ func (e *BaseEngine[T]) setterNames() []string {
 // Results returns the results recorded so far.
 func (e *BaseEngine[T]) Results() []*framework.Result {
 	return e.results
+}
+
+// reportHeld records that the pins stay, since every selectable version was published
+// after the release-age floor's cutoff.
+func (e *BaseEngine[T]) reportHeld() {
+	newest := ""
+	if e.Status.Latest != nil {
+		newest = e.Status.Latest.Value
+	}
+	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, was published %s, "+
+		"after the release-age floor's cutoff", e.Name, newest,
+		e.Young[newest].UTC().Format(time.DateOnly)), framework.Warning, nil)
 }
 
 // reportChange records that node was updated to winner, as a warning if a newer version exists.

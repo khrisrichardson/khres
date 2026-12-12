@@ -17,6 +17,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"time"
 
 	"dagger.io/dagger/core"
 
@@ -87,7 +88,9 @@ var pinsFiles = workspace.Files{
 // on, so Git tags come first. A transformer with no setter to update changes
 // nothing. A pin moved to an image or GitHub release asset that its signature
 // rule rejects, such as a release published unsigned, stays where it was, and
-// Pins says so on standard error; the next run tries again.
+// Pins says so on standard error; the next run tries again. A pin moves only to
+// a release published at least releaseAge before the day it runs: see
+// releasedBefore.
 // +generate
 // +cache="session"
 func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
@@ -103,16 +106,32 @@ func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Cha
 			return nil, err
 		}
 		changes := f.Changes(src, kustomize.KustomizeKrmFunctionChangesOpts{
-			SSHPrivateKey: t.SSHPrivateKey,
-			DockerConfig:  t.DockerConfig,
-			NpmToken:      t.NpmToken,
-			GitHubToken:   t.GitHubToken,
+			SSHPrivateKey:  t.SSHPrivateKey,
+			DockerConfig:   t.DockerConfig,
+			NpmToken:       t.NpmToken,
+			GitHubToken:    t.GitHubToken,
+			ReleasedBefore: releasedBefore(time.Now()),
 		})
 		if src, err = apply(ctx, src, changes); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 	}
 	return holdRejected(ctx, source, src)
+}
+
+// releaseAge is the release-age floor: how long a release must have been
+// published before a pin moves to it. A compromised release is usually found
+// and pulled within days, so the floor keeps one out of the weekly upgrade.
+const releaseAge = 3 * day
+
+// day is how long a day is, which the release-age floor's cutoff is rounded to.
+const day = 24 * time.Hour
+
+// releasedBefore returns the release-age floor's cutoff for a run at now, as
+// RFC 3339: releaseAge before the start of now's day, in UTC, so every run of
+// one day passes the pin transformers the same cutoff.
+func releasedBefore(now time.Time) string {
+	return now.UTC().Truncate(day).Add(-releaseAge).Format(time.RFC3339)
 }
 
 // holdRejected returns what the pin transformers changed of source, pinned,

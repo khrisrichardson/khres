@@ -65,23 +65,23 @@ over the output of the one before.
 ```mermaid
 flowchart LR
     ws[("workspace")]
-    ws --> cli_cli
     ws --> git_git
     subgraph pins["the pin transformers, in order"]
         direction LR
-        cli_cli["cli/cli<br/>GitHub release assets"]
         git_git["git/git<br/>Git tags and branches"]
         alpinelinux_apk_tools["alpinelinux/apk-tools<br/>Alpine and Wolfi packages"]
+        cli_cli["cli/cli<br/>GitHub release assets"]
         google_go_containerregistry["google/go-containerregistry<br/>image tags and digests"]
         npm_cli["npm/cli<br/>npm packages"]
         rust_lang_cargo["rust-lang/cargo<br/>crates"]
         git_git --> alpinelinux_apk_tools
+        git_git --> cli_cli
         git_git --> google_go_containerregistry
         git_git --> npm_cli
         git_git --> rust_lang_cargo
     end
-    cli_cli --> cs
     alpinelinux_apk_tools --> cs
+    cli_cli --> cs
     google_go_containerregistry --> cs
     npm_cli --> cs
     rust_lang_cargo --> cs
@@ -155,6 +155,17 @@ longer names what was reviewed. A Transformer of `git/git`, `cli/cli` or
 `google/go-containerregistry` with `mutableTags: true` follows a tag its
 publisher moves on purpose, as a `git/git` Transformer that tracks a branch
 follows its head.
+
+A pin moves only to a release published by the release-age floor's cutoff, an
+RFC 3339 time in `KHRES_RELEASED_BEFORE`, which `transform/pins` sets. The
+engine walks the candidates in the order its pick ranks them and takes the first
+published by then, asking each source's publication time only of the candidates
+it reaches: an APK's build time, a GitHub release's or a crate's publication
+time, an npm version's time, an image's created time. A target already pinned at
+a newer version keeps it, and a source with nothing old enough keeps every pin
+and reports it held. A version whose source records no time qualifies, as does a
+tag its publisher moves on purpose, which keeps no older build to wait on. A
+`git/git` source lists references alone, with no times, so its pins do not wait.
 
 ### Fields every Transformer shares
 

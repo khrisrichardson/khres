@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/npm/cli/pkg/registry"
@@ -32,6 +33,9 @@ func serve(t *testing.T, docs map[string]string) (*httptest.Server, *http.Header
 	return srv, &seen
 }
 
+// tagged is the version the latest dist-tag names in the test document.
+const tagged = "0.24.2"
+
 func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
 	srv, seen := serve(t, map[string]string{"/markdownlint-cli2": `{
 		"dist-tags": {"latest": "0.24.2", "next": "0.25.0-beta.1"},
@@ -40,7 +44,8 @@ func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
 			"0.24.2": {},
 			"0.25.0-beta.1": {},
 			"0.20.0": {"deprecated": "use a newer version"}
-		}}`})
+		},
+		"time": {"created": "2021-01-01T00:00:00.000Z", "0.24.2": "2026-11-20T07:01:43.333Z"}}`})
 	r := &Registry{registry.Registry{URL: srv.URL, Token: "secret"}}
 
 	got, err := r.List(context.Background(), &v1alpha1.NpmPackage{Name: "markdownlint-cli2"})
@@ -56,13 +61,20 @@ func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
 		}
 	}
 	slices.Sort(versions)
-	if want := []string{"0.24.1", "0.24.2", "0.25.0-beta.1"}; !slices.Equal(versions, want) {
+	if want := []string{"0.24.1", tagged, "0.25.0-beta.1"}; !slices.Equal(versions, want) {
 		t.Errorf("versions = %v, want %v, without the deprecated one", versions, want)
 	}
-	if latest != "0.24.2" {
+	if latest != tagged {
 		t.Errorf("latest = %q, want 0.24.2", latest)
 	}
-	if got, want := seen.Get("Accept"), "application/vnd.npm.install-v1+json"; got != want {
+	want := time.Date(2026, 11, 20, 7, 1, 43, 333000000, time.UTC)
+	for _, m := range got {
+		if published := m.Published; (m.Version == tagged) != published.Equal(want) ||
+			m.Version != tagged && !published.IsZero() {
+			t.Errorf("%s published %s; only 0.24.2 has a time, %s", m.Version, published, want)
+		}
+	}
+	if got, want := seen.Get("Accept"), "application/json"; got != want {
 		t.Errorf("Accept = %q, want %q", got, want)
 	}
 	if got := seen.Get("Authorization"); got != "Bearer secret" {

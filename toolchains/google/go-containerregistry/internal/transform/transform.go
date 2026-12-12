@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 
 	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
@@ -86,6 +87,13 @@ func New(
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, name)
 	e.Resolved = func(ctx context.Context, winner *provider.OciMetadata) error {
 		return fetchDigest(ctx, lister, t.Spec.OciRepository, winner)
+	}
+	// A tag its publisher moves on purpose, such as latest, keeps no older build
+	// to wait on, so it moves as published.
+	if dater, ok := lister.(provider.Dater); ok && !t.Spec.MutableTags {
+		e.Released = func(ctx context.Context, m *provider.OciMetadata) (time.Time, error) {
+			return dater.Created(ctx, t.Spec.OciRepository, m.Tag)
+		}
 	}
 	return e
 }
