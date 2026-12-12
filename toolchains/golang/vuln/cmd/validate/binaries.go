@@ -54,7 +54,8 @@ var binariesFiles = workspace.Files{
 // in a tagged release fails: the binary must be updated or built here instead. One that
 // only an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
-// reaches it, so the list never outlives its findings.
+// reaches it, until vuln-transform/accepted drops it, so the list never outlives its
+// findings.
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
@@ -66,14 +67,23 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
-	targets, err := pinnedTargets(ctx, src)
+	found, err := binaryFindings(ctx, src)
 	if err != nil {
 		return err
 	}
-	if len(targets) == 0 {
-		return errors.New("no Wolfi package or release asset is pinned; the search must be wrong")
-	}
+	return verdict(found, acc)
+}
 
+// binaryFindings returns what govulncheck finds each prebuilt binary src pins
+// reaching, one finding per binary and vulnerability.
+func binaryFindings(ctx context.Context, src *dagger.Directory) ([]finding, error) {
+	targets, err := pinnedTargets(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	if len(targets) == 0 {
+		return nil, errors.New("no Wolfi package or release asset is pinned; the search must be wrong")
+	}
 	scanner := govulncheck.New().Ctr()
 	var found []finding
 	for _, t := range targets {
@@ -83,15 +93,15 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 			WithExec([]string{"sh", "-c", scan}).
 			Stdout(ctx)
 		if err != nil {
-			return fmt.Errorf("scan %s: %w", t.name, err)
+			return nil, fmt.Errorf("scan %s: %w", t.name, err)
 		}
 		fs, err := sections(out)
 		if err != nil {
-			return fmt.Errorf("scan %s: %w", t.name, err)
+			return nil, fmt.Errorf("scan %s: %w", t.name, err)
 		}
 		found = append(found, fs...)
 	}
-	return verdict(dedupe(found), acc)
+	return dedupe(found), nil
 }
 
 // scan runs govulncheck on every Go binary among the listed paths, under a ### line

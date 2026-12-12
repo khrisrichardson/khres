@@ -66,32 +66,42 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
-	pins, err := workspace.Pins(ctx, src)
+	found, err := pinnedCrateFindings(ctx, src)
 	if err != nil {
 		return err
+	}
+	return cratesVerdict(found, acc)
+}
+
+// pinnedCrateFindings returns the vulnerabilities a later version fixes in the
+// dependencies each crate src pins locks.
+func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]crateFinding, error) {
+	pins, err := workspace.Pins(ctx, src)
+	if err != nil {
+		return nil, err
 	}
 	crates, err := pinnedCrates(pins)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(crates) == 0 {
-		return errors.New("no crate is pinned; the search must be wrong")
+		return nil, errors.New("no crate is pinned; the search must be wrong")
 	}
 	locked := map[pinnedCrate][]osv.Package{}
 	var all []osv.Package
 	for _, c := range crates {
 		lock, lockErr := cargoLock(ctx, khcore.RetryClient, c)
 		if lockErr != nil {
-			return fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
+			return nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
 		locked[c] = lock
 		all = append(all, lock...)
 	}
 	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, all)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return cratesVerdict(crateFindings(crates, locked, fixed), acc)
+	return crateFindings(crates, locked, fixed), nil
 }
 
 // pinnedCrate is a version of a crate a YAML file pins.

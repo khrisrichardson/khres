@@ -182,7 +182,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>67 checks</summary>
+<details><summary>69 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -220,7 +220,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L37)                                 | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L36)                           | talosctl or the boot image is not the clusters' newest Talos                    |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L49)                                | deadcode finds a function that nothing reaches                                  |
-| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L60)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
+| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L61)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L60)                                     | a pinned crate locks a dependency that a later version fixes                    |
 | [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L41)                                 | a pinned Wolfi package has a vulnerability a later version fixes                |
 | [`vuln-validate/vulnerabilities`](golang/vuln/cmd/validate/main.go#L31)                              | Go code reaches a known vulnerability                                           |
@@ -234,10 +234,11 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>29 generators</summary>
+<details><summary>31 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
+| [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L46)                          | drops from policy.yaml every rule that governs nothing                                                                             |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L77)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L88)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L52)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
@@ -253,6 +254,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L55)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L60)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L67)                    | writes each Image Factory schematic's ID into its images' setters                                                                  |
+| [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L40)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
 | `<toolchain>/bindings`                                                                            | regenerates a toolchain's `commands.gen.go` from its pinned version, for each module marked (bindings) under [Projects](#projects) |
 
 </details>
@@ -283,7 +285,7 @@ taplo, needs no module beyond its toolchain.
 | [`github/codeql-action`](github/codeql-action)                                                 | [`codeql`](github/codeql-action/cmd/codeql), [`codeql-action-validate`](github/codeql-action/cmd/validate)                                                                                                  |
 | [`golang/go`](golang/go)                                                                       | [`go-validate`](golang/go/cmd/validate), [`golang`](golang/go/cmd/golang) (bindings)                                                                                                                        |
 | [`golang/tools`](golang/tools)                                                                 | [`deadcode`](golang/tools/cmd/deadcode), [`tools-validate`](golang/tools/cmd/validate)                                                                                                                      |
-| [`golang/vuln`](golang/vuln)                                                                   | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-validate`](golang/vuln/cmd/validate)                                                                                                                   |
+| [`golang/vuln`](golang/vuln)                                                                   | [`govulncheck`](golang/vuln/cmd/govulncheck), [`vuln-transform`](golang/vuln/cmd/transform), [`vuln-validate`](golang/vuln/cmd/validate)                                                                    |
 | [`golangci/golangci-lint`](golangci/golangci-lint)                                             | [`golangci-lint`](golangci/golangci-lint/cmd/golangci-lint) (bindings), [`golangci-lint-validate`](golangci/golangci-lint/cmd/validate)                                                                     |
 | [`google/go-containerregistry`](google/go-containerregistry)                                   | KRM function `google/go-containerregistry`                                                                                                                                                                  |
 | [`google/osv.dev`](google/osv.dev)                                                             |                                                                                                                                                                                                             |
@@ -305,7 +307,7 @@ taplo, needs no module beyond its toolchain.
 | [`siderolabs/omni`](siderolabs/omni)                                                           | [`omni`](siderolabs/omni/cmd/omni), [`omni-validate`](siderolabs/omni/cmd/validate), [`omnictl`](siderolabs/omni/cmd/omnictl) (bindings)                                                                    |
 | [`siderolabs/talemu`](siderolabs/talemu)                                                       | [`talemu`](siderolabs/talemu/cmd/talemu) (bindings)                                                                                                                                                         |
 | [`siderolabs/talos`](siderolabs/talos)                                                         | [`talos`](siderolabs/talos/cmd/talos), [`talos-transform`](siderolabs/talos/cmd/transform), [`talos-validate`](siderolabs/talos/cmd/validate), [`talosctl`](siderolabs/talos/cmd/talosctl) (bindings)       |
-| [`sigstore/cosign`](sigstore/cosign)                                                           | [`cosign`](sigstore/cosign/cmd/cosign) (bindings), [`cosign-validate`](sigstore/cosign/cmd/validate)                                                                                                        |
+| [`sigstore/cosign`](sigstore/cosign)                                                           | [`cosign`](sigstore/cosign/cmd/cosign) (bindings), [`cosign-transform`](sigstore/cosign/cmd/transform), [`cosign-validate`](sigstore/cosign/cmd/validate)                                                   |
 | [`spf13/cobra`](spf13/cobra)                                                                   | [`cobra-generate`](spf13/cobra/cmd/generate)                                                                                                                                                                |
 | [`tamasfe/taplo`](tamasfe/taplo)                                                               | [`taplo`](tamasfe/taplo/cmd/taplo)                                                                                                                                                                          |
 | [`wolfi-dev/os`](wolfi-dev/os)                                                                 | [`wolfi`](wolfi-dev/os/cmd/wolfi)                                                                                                                                                                           |

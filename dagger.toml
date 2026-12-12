@@ -634,3 +634,18 @@ source = "toolchains/git/git/cmd/validate"
 [sdks.go.scopes."toolchains/git/git/cmd/validate"]
 is-module = true
 name = "git-validate"
+
+[modules.vuln-transform]
+source = "toolchains/golang/vuln/cmd/transform"
+
+[sdks.go.scopes."toolchains/golang/vuln/cmd/transform"]
+is-module = true
+name = "vuln-transform"
+clients = ["./toolchains/golang/vuln/cmd/validate"]
+
+[modules.cosign-transform]
+source = "toolchains/sigstore/cosign/cmd/transform"
+
+[sdks.go.scopes."toolchains/sigstore/cosign/cmd/transform"]
+is-module = true
+name = "cosign-transform"

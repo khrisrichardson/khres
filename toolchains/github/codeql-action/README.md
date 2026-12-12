@@ -62,7 +62,7 @@ dagger call codeql --source=. with-exec --args=version ctr stdout
 
 | Pin                                                                                                      | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
-| `https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst` | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L42) | `codeql-bundle-v2.27.6@sha256:3cbe676d1ed731d0befbdc9fb6637c8957e8e3ac389adbc3d75a6cb9f2cc20cc` |
+| `https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst` | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L44) | `codeql-bundle-v2.27.6@sha256:3cbe676d1ed731d0befbdc9fb6637c8957e8e3ac389adbc3d75a6cb9f2cc20cc` |
 | `https://packages.wolfi.dev/os?name=zstd`                                                                | `alpinelinux/apk-tools` | its repository's signing key, which apk checks                      | `1.6.0-r0`                                                                                      |
 
 <!-- END running -->

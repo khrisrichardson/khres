@@ -162,6 +162,14 @@ func (i *Install) Name() (string, error) {
 	return set[0], nil
 }
 
+// Chosen reports whether i's form was chosen among the forms that qualify,
+// so that it may be chosen again when they change: every install of a Go CLI
+// but a build from a branch, which no release replaces. An npm CLI's form is
+// only ever asked for by name.
+func (i *Install) Chosen() bool {
+	return i.Npm == nil && (i.Source == nil || i.Source.Branch == "")
+}
+
 // Parse parses a record. A field it does not know is an error, so a record in
 // another shape fails rather than reading as empty.
 func Parse(contents string) (*Record, error) {
