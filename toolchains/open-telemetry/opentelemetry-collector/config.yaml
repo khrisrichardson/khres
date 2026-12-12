@@ -1,0 +1,37 @@
+# An OpenTelemetry collector configuration that writes the spans it receives
+# over OTLP/HTTP, on port 4318, to /spans/spans.jsonl, one JSON object of
+# resource spans per line. Of a span's attributes it keeps only how Dagger's
+# engine cache answered it, dagger.io/cache.outcome, which cuts the file to
+# about a third. Logs and metrics are dropped. A span's name can still hold a
+# command's arguments, so the file is for the machine that wrote it.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  transform:
+    error_mode: ignore
+    trace_statements:
+    - keep_keys(resource.attributes, [])
+    - keep_keys(scope.attributes, [])
+    - keep_keys(span.attributes, ["dagger.io/cache.outcome"])
+exporters:
+  file:
+    path: /spans/spans.jsonl
+  nop: {}
+service:
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform]
+      exporters: [file]
+    logs:
+      receivers: [otlp]
+      exporters: [nop]
+    metrics:
+      receivers: [otlp]
+      exporters: [nop]

@@ -111,6 +111,7 @@ jobs:
         version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
         sha256: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a679df84de06ab841a92a4255580e6b1262538a8b684b3087b4c483ee3 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
     - id: modules
       env:
         BASE: ${{ needs.base.outputs.base }}
@@ -140,6 +141,12 @@ jobs:
       env:
         BASE: ${{ needs.base.outputs.base }}
       run: bash .github/retry.sh dagger call transform reach --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
+    # Where the job's dagger commands spent their time, for the gate's summary.
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: plan
   check:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each member of a collection, the
@@ -177,6 +184,7 @@ jobs:
         version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
         sha256: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a679df84de06ab841a92a4255580e6b1262538a8b684b3087b4c483ee3 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
     - name: check
       run: |
         status=0
@@ -194,6 +202,11 @@ jobs:
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
         MEMBERS: ${{ toJSON(matrix.members) }}
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: check (${{ matrix.module }})
     # On main, a job keeps for its own later runs the namespaces of its
     # module and its own clients that its checks filled well beyond what it
     # restored: Go's test results and race builds, which no reconcile builds,
@@ -242,6 +255,7 @@ jobs:
         version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
         sha256: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a679df84de06ab841a92a4255580e6b1262538a8b684b3087b4c483ee3 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
     - name: reconcile
       run: |
         if [ -n "$BASE" ]; then
@@ -252,6 +266,11 @@ jobs:
       env:
         BASE: ${{ needs.base.outputs.base }}
         REVERSE: ${{ matrix.reverse }}
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: reconcile (${{ matrix.reverse }})
     # The reconcile builds the most of what every job builds, so its engine's
     # cache volumes are what every job starts from: kept from main, after a
     # reconcile in the order every other run takes.
@@ -321,8 +340,10 @@ jobs:
   gate:
     # The one status a branch rule requires: every job above passed or had
     # nothing to run. The run's summary gets where its time went: the job it
-    # waited for last, the slow leg to shorten, and every job's time. That
-    # only reports, so it fails nothing.
+    # waited for last, the slow leg to shorten, and every job's time, then,
+    # within each job's dagger commands, the span names that ran longest on
+    # their own and the share of operations the engine took from its cache.
+    # That only reports, so it fails nothing.
     if: always()
     needs: [base, plan, check, reconcile]
     runs-on: ubuntu-24.04
@@ -341,6 +362,20 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: sh .github/run-times.sh >>"$GITHUB_STEP_SUMMARY"
+    # Each job's row of where its dagger commands spent their time, which
+    # dagger/traced kept, the slowest job first.
+    - id: traced
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # kpt-set: actions/download-artifact@${https://github.com/actions/download-artifact.git?ref/hash/string}
+      with:
+        pattern: traced-*
+        merge-multiple: true
+        path: ${{ runner.temp }}/traced
+    - if: steps.traced.outcome == 'success'
+      continue-on-error: true
+      run: |
+        jq -rs 'if length > 0 then (.[0].header, (sort_by(-.seconds) | .[].row)) else empty end' \
+          "$RUNNER_TEMP"/traced/*.json >>"$GITHUB_STEP_SUMMARY"
     - name: gate
       run: |
         if [ "$FAILED" = true ]; then

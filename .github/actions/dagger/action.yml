@@ -19,6 +19,12 @@
 # it. Only check.yaml sets it: publish.yaml builds what it publishes from
 # nothing a run before it left. A composite action cannot repeat a step, so
 # each namespace restores in a slot of its own, as many as dagger/save keeps.
+#
+# With trace set, it also starts an OpenTelemetry collector, as the
+# collector's config.yaml under toolchains/open-telemetry/opentelemetry-collector
+# configures it, and points the Dagger CLI at it, so every dagger command of the
+# job writes its spans to $RUNNER_TEMP/dagger-spans/spans.jsonl, which stays on
+# the runner.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -40,6 +46,9 @@ inputs:
   saver:
     description: The job whose own caches to restore first, as dagger/save names it
     default: reconcile
+  trace:
+    description: Write the spans of the job's dagger commands to a file on the runner, when true
+    default: "false"
 runs:
   using: composite
   steps:
@@ -134,3 +143,17 @@ runs:
         -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"
+  - if: inputs.trace == 'true'
+    shell: bash
+    env:
+      GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83 # kpt-set: ${ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector?name:tag@digest}
+    run: |
+      spans=$RUNNER_TEMP/dagger-spans
+      mkdir -p "$spans"
+      # The collector runs as a user of its own.
+      chmod 777 "$spans"
+      docker run -d --name otel-collector -p 127.0.0.1:4318:4318 \
+        -v "$GITHUB_WORKSPACE/toolchains/open-telemetry/opentelemetry-collector/config.yaml:/etc/otelcol/config.yaml:ro" \
+        -v "$spans:/spans" "$GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST" --config /etc/otelcol/config.yaml
+      echo "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318" >>"$GITHUB_ENV"
+      echo "OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf" >>"$GITHUB_ENV"
