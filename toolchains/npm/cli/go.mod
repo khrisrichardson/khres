@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/toolchains/npm/cli
 
-go 1.27.4
+go 1.27.5
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.

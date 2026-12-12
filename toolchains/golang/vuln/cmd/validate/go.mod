@@ -1,6 +1,6 @@
 module dagger/vuln-validate
 
-go 1.27.4
+go 1.27.5
 
 require (
 	chainguard.dev/apko v1.5.15
