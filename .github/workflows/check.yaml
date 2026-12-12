@@ -374,8 +374,13 @@ jobs:
     - if: steps.traced.outcome == 'success'
       continue-on-error: true
       run: |
-        jq -rs 'if length > 0 then (.[0].header, (sort_by(-.seconds) | .[].row)) else empty end' \
-          "$RUNNER_TEMP"/traced/*.json >>"$GITHUB_STEP_SUMMARY"
+        # A run that reuses an earlier run's results traces no job, so has no
+        # summaries, and the table is left out.
+        shopt -s nullglob
+        summaries=("$RUNNER_TEMP"/traced/*.json)
+        if [ "${#summaries[@]}" -gt 0 ]; then
+          jq -rs '.[0].header, (sort_by(-.seconds) | .[].row)' "${summaries[@]}" >>"$GITHUB_STEP_SUMMARY"
+        fi
     - name: gate
       run: |
         if [ "$FAILED" = true ]; then
