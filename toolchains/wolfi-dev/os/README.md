@@ -87,7 +87,7 @@ packages reads them the same way.
 
 | Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L15) | `latest@sha256:bfabb3bc945076de490603cd5bd0592c5cc1ae32b5f98450816754a08bd0ab3b` |
+| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L17) | `latest@sha256:bfabb3bc945076de490603cd5bd0592c5cc1ae32b5f98450816754a08bd0ab3b` |
 | `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
 
 <!-- END running -->

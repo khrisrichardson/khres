@@ -1,0 +1,52 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+
+	"dagger/vuln-transform/internal/dagger"
+	vulnvalidate "dagger/vuln-transform/internal/dagger/clients/vuln-validate"
+)
+
+// acceptedFile is the list of accepted vulnerabilities vuln-validate reads.
+const acceptedFile = "toolchains/golang/vuln/accepted.yaml"
+
+// acceptedFiles is what Accepted reads: the pins, which name the binaries and
+// crates, and the vulnerability databases, which change with no change here;
+// and what it writes: the entries of accepted.yaml.
+var acceptedFiles = workspace.Files{
+	Reads: []string{workspace.PinnedFiles},
+	Writes: []workspace.Output{{
+		Kind: workspace.Shared, Paths: []string{acceptedFile}, Part: workspace.Field("accepted"),
+	}},
+	Network: true,
+}
+
+// Accepted drops from accepted.yaml what no longer needs accepting.
+//
+// vuln-validate's Pruned scans what the workspace pins as its binaries and
+// crates checks do, and drops a binary's entry once no binary reaches its
+// vulnerability or a tagged release fixes it, and a crate's ID once its
+// locked dependencies no longer have it. Those checks fail on such an entry;
+// the networked reconcile of the weekly upgrade runs this, so the list never
+// outlives its findings. It never adds an entry: accepting a vulnerability
+// takes a person, and a reason.
+// +generate
+func (*VulnTransform) Accepted(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	src, err := discover.Resolved(ctx, ws, acceptedFiles)
+	if err != nil {
+		return nil, err
+	}
+	pruned, err := vulnvalidate.New().Pruned(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	return src.WithNewFile(acceptedFile, pruned).Changes(src), nil
+}

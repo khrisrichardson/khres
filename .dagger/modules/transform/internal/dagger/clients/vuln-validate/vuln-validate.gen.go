@@ -37,6 +37,7 @@ type VulnValidate struct { // vuln-validate (../../main.go:20:6)
 
 	accepted *string
 	id       *ID
+	pruned   *string
 }
 
 func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate {
@@ -52,7 +53,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // table, in the file's order, for the README. It reads the committed list in
 // source, the workspace's files, never a scan, so the table changes only when
 // the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:252:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:262:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -75,8 +76,9 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // in a tagged release fails: the binary must be updated or built here instead. One that
 // only an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
-// reaches it, so the list never outlives its findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:60:1)
+// reaches it, until vuln-transform/accepted drops it, so the list never outlives its
+// findings.
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:61:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -179,6 +181,27 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 	q = q.Arg("ws", ws)
 
 	return new(Check).WithGraphQLQuery(q)
+}
+
+// Pruned returns accepted.yaml, as source holds it, without what no longer
+// holds: a binary's entry once no pinned binary reaches its vulnerability, or
+// a tagged release fixes it, and a crate's ID once its locked dependencies no
+// longer have it, with the crate's entry once none is left. It reads the same
+// scans Binaries and Crates do, so the three agree. It only drops: an entry is
+// added by a person, with its reason. A file it drops nothing from comes back
+// as it was.
+func (r *VulnValidate) Pruned(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../prune.go:24:1)
+	assertNotNil("source", source)
+	if r.pruned != nil {
+		return *r.pruned, nil
+	}
+	q := r.query.Select("pruned")
+	q = q.Arg("source", source)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // Vulnerabilities fails when Go code reaches a known vulnerability.

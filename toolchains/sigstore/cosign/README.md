@@ -2,10 +2,11 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                |
-| :---------------- | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cosign`          | [`cmd/cosign`](cmd/cosign)     | A Dagger module for cosign, which signs and verifies container images, from the Wolfi package cosign-3 pinned in env.yaml, with one method per subcommand |
-| `cosign-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks signatures with cosign's verification code                                                                                    |
+| Module             | Path                             | What it is                                                                                                                                                |
+| :----------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cosign`           | [`cmd/cosign`](cmd/cosign)       | A Dagger module for cosign, which signs and verifies container images, from the Wolfi package cosign-3 pinned in env.yaml, with one method per subcommand |
+| `cosign-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that keeps the signature policy cosign-validate enforces to what the workspace pins                                                       |
+| `cosign-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks signatures with cosign's verification code                                                                                    |
 
 <!-- END modules -->
 
@@ -108,6 +109,15 @@ a keyless signature by the rule's signer. With no rule for the repository, it
 fails and names the bundle's signer: the rule to add, once that is the signer
 the project says it is. An install then needs only the pinned digest.
 
+`cosign-transform/policy` keeps `policy.yaml` to what it governs. It drops a
+rule, with the comment above it, once it is the first rule to match no pin,
+either because nothing it matches is pinned or because an earlier rule takes
+each pin it would match. Its stale check fails on such a rule. One rule may
+govern no pin and stay: the rule for the GitHub release of a toolchain module
+whose install form was chosen among those that qualify, as talosctl's is while
+it is built from source. That CLI goes back to its release once one qualifies,
+and who must sign the release is declared here, never read from its signature.
+
 ## Library
 
 <!-- BEGIN library -->
@@ -148,12 +158,14 @@ shares one reading of it.
 
 <!-- BEGIN running -->
 
-| Command                                                                        | What it does                                                        |
-| :----------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call cosign --help`](cmd/cosign)                                      | lists the functions of `cosign`                                     |
-| [`dagger call cosign-validate --help`](cmd/validate)                           | lists the functions of `cosign-validate`                            |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L53)          | fails when a pin or a node's image is not signed by whom it must be |
-| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L38) | regenerates commands.gen.go from the pinned cosign                  |
+| Command                                                                                 | What it does                                                        |
+| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                     |
+| [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                           |
+| [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L53)                   | fails when a pin or a node's image is not signed by whom it must be |
+| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L46) | drops from policy.yaml every rule that governs nothing              |
+| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L38)          | regenerates commands.gen.go from the pinned cosign                  |
 
 | Pin                                           | Pinned by               | Verified by                                    | Value      |
 | :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |

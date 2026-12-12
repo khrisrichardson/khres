@@ -47,7 +47,7 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 
 | Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
 | :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
-| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L36) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
-| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L36) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L38) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
+| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L38) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
 
 <!-- END running -->

@@ -6,7 +6,9 @@
 # needs a rule here that skips it, with a comment saying why. A release asset
 # is matched by its repository, github.com/<owner>/<repo>, and verified from the
 # Sigstore bundle the release publishes beside it. Installs then check only the
-# pinned digest.
+# pinned digest. cosign-transform/policy drops a rule that governs no pin, with
+# its comment, unless it governs the release of a toolchain module whose install
+# form was chosen, which may go back to that release.
 apiVersion: v1alpha1
 kind: ImageVerificationConfig
 rules:

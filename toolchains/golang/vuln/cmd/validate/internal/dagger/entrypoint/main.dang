@@ -49,16 +49,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities accepted.yaml accepts as a Markdown\ntable, in the file's order, for the README. It reads the committed list in\nsource, the workspace's files, never a scan, so the table changes only when\nthe list does.")
-            .withSourceMap(sourceMap("binaries.go", 252, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 252, 52))
+            .withSourceMap(sourceMap("binaries.go", 262, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 262, 52))
         )
         .withFunction(
           function("Binaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Binaries fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability.\n\nIt finds the binaries from the pins themselves: every Go binary in every Wolfi package a\nYAML file pins, and every GitHub release asset one pins. Each was built with whatever Go\nand dependencies its packager chose, so govulncheck -mode binary reads each one: its\nsymbol table shows which vulnerable functions it can reach. A vulnerability with a fix\nin a tagged release fails: the binary must be updated or built here instead. One that\nonly an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,\nwith a reason. An accepted one fails once a tagged release fixes it, or once no binary\nreaches it, so the list never outlives its findings.")
+            .withDescription("Binaries fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability.\n\nIt finds the binaries from the pins themselves: every Go binary in every Wolfi package a\nYAML file pins, and every GitHub release asset one pins. Each was built with whatever Go\nand dependencies its packager chose, so govulncheck -mode binary reads each one: its\nsymbol table shows which vulnerable functions it can reach. A vulnerability with a fix\nin a tagged release fails: the binary must be updated or built here instead. One that\nonly an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,\nwith a reason. An accepted one fails once a tagged release fixes it, or once no binary\nreaches it, until vuln-transform/accepted drops it, so the list never outlives its\nfindings.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("binaries.go", 60, 1))
+            .withSourceMap(sourceMap("binaries.go", 61, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 60, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 61, 52))
         )
         .withFunction(
           function("Crates", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -75,6 +75,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("packages.go", 41, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("packages.go", 41, 52))
+        )
+        .withFunction(
+          function("Pruned", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Pruned returns accepted.yaml, as source holds it, without what no longer\nholds: a binary's entry once no pinned binary reaches its vulnerability, or\na tagged release fixes it, and a crate's ID once its locked dependencies no\nlonger have it, with the crate's entry once none is left. It reads the same\nscans Binaries and Crates do, so the three agree. It only drops: an entry is\nadded by a person, with its reason. A file it drops nothing from comes back\nas it was.")
+            .withSourceMap(sourceMap("prune.go", 24, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 24, 50))
         )
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

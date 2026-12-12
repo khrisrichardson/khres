@@ -1,0 +1,136 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/policy"
+
+	"dagger/cosign-transform/internal/dagger"
+)
+
+// policyFiles is what Policy reads: the pins, the other
+// ImageVerificationConfigs, .gitattributes, which says which files are
+// generated, and the toolchain modules' records; and what it writes: the rules
+// of policy.yaml.
+var policyFiles = workspace.Files{
+	Reads: slices.Concat(workspace.PinFiles,
+		[]string{workspace.Attributes, "**/" + toolchain.File}),
+	Writes: []workspace.Output{{
+		Kind: workspace.Shared, Paths: []string{policy.File}, Part: workspace.Field("rules"),
+	}},
+}
+
+// Policy drops from policy.yaml every rule that governs nothing.
+//
+// A rule governs a pin when it is the first rule to match the image, or the
+// repository of the GitHub release asset, that the pin names: policy.yaml's
+// rules first, then those of every other ImageVerificationConfig the
+// workspace holds, as cosign-validate/signatures holds each pin to one. A rule
+// no pin leads to stays only while it would govern the GitHub release of a
+// toolchain module whose install form was chosen: a CLI built from source
+// today goes back to its release once one qualifies, and who must sign that
+// release is declared here, never inferred from its signature. Every other
+// rule goes, with the comment above it, so the file never outlives what it
+// governs. Its stale check fails on a rule that governs nothing.
+// +generate
+func (*CosignTransform) Policy(
+	ctx context.Context, ws *dagger.Workspace,
+) (*dagger.Changeset, error) {
+	src, err := discover.Resolved(ctx, ws, policyFiles)
+	if err != nil {
+		return nil, err
+	}
+	read := func(file string) (string, error) { return src.File(file).Contents(ctx) }
+	files, err := policy.Files(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	rules, err := policy.Read(files, read)
+	if err != nil {
+		return nil, err
+	}
+	pins, err := workspace.Pins(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	refs, err := pinnedRefs(pins)
+	if err != nil {
+		return nil, err
+	}
+	releases, err := chosenReleases(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	governing := policy.Governing(rules, append(refs, releases...))
+	contents, err := read(policy.File)
+	if err != nil {
+		return nil, err
+	}
+	pruned, _, err := policy.Prune(contents, func(r policy.Rule) bool {
+		return slices.ContainsFunc(governing, func(g policy.Rule) bool {
+			return g.File == policy.File && g.Line == r.Line
+		})
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", policy.File, err)
+	}
+	return src.WithNewFile(policy.File, pruned).Changes(src), nil
+}
+
+// pinnedRefs returns what a rule is matched against for each pin of pins: each
+// reference by digest an image is pinned to, or the image itself when it is
+// pinned by none, and the repository of each GitHub release asset.
+func pinnedRefs(pins []workspace.Pin) ([]string, error) {
+	images := policy.ImageRefs(pins)
+	var refs []string
+	for _, image := range slices.Sorted(maps.Keys(images)) {
+		if len(images[image]) == 0 {
+			refs = append(refs, image)
+		}
+		refs = append(refs, images[image]...)
+	}
+	assets, err := policy.ReleaseAssets(pins)
+	if err != nil {
+		return nil, err
+	}
+	for i := range assets {
+		refs = append(refs, assets[i].Repository())
+	}
+	return refs, nil
+}
+
+// chosenReleases returns the GitHub release repository, github.com/owner/repo,
+// of every toolchain module in src whose install form was chosen, as its
+// record says, so may be chosen again.
+func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error) {
+	files, err := src.Glob(ctx, "**/"+toolchain.File)
+	if err != nil {
+		return nil, err
+	}
+	var repos []string
+	for _, file := range files {
+		contents, err := src.File(file).Contents(ctx)
+		if err != nil {
+			return nil, err
+		}
+		r, err := toolchain.Parse(contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+		if repo := strings.TrimPrefix(r.CLI.Repo, "https://"); r.Install.Chosen() &&
+			strings.HasPrefix(repo, "github.com/") {
+			repos = append(repos, repo)
+		}
+	}
+	return repos, nil
+}
