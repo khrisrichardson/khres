@@ -8,4 +8,12 @@ framework:
   cobra:
     depth: 3
 install:
-  release: {}
+  source:
+    module: .
+    main: ./cmd/talosctl
+    floors:
+      golang.org/x/net: v0.64.0
+    files:
+      pkg/machinery/gendata/data/sha: '{commit:8}'
+      pkg/machinery/gendata/data/tag: '{tag}'
+      pkg/machinery/gendata/data/username: siderolabs

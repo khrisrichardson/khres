@@ -137,7 +137,7 @@ main.go.tmpl and flag.go.tmpl:
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- else -}}
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	{{if .Files}}tag{{else}}_{{end}}, commit, err := workspace.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
@@ -148,12 +148,39 @@ main.go.tmpl and flag.go.tmpl:
 	// The commit, not the tag: a tag can be moved, and the git pin transformer
 	// writes the commit a moved tag names, so the move shows in review.
 {{- end}}
+{{- if or .Files .Floors}}
+	src := core.Git(repo).Commit(commit).Tree()
+{{- if .Files}}
+	// What the project's own build writes for its code to embed, from
+	// toolchain.yaml.
+{{- range $path, $contents := .Files}}
+	src = src.WithNewFile({{printf "%q" $path}},
+		toolchain.SourceFile({{printf "%q" $contents}}, tag, commit))
+{{- end}}
+{{- end}}
+	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()
+{{- if .Floors}}
+	// The least version of each Go module the build takes, from toolchain.yaml:
+	// such as the release that fixes a known vulnerability the pinned go.mod
+	// still requires.
+	build = build.WithExec([]string{
+		"go", "get",
+{{- range $mod, $version := .Floors}}
+		{{printf "%q" (print $mod "@" $version)}},
+{{- end}}
+	})
+{{- end}}
+	file := build.
+		WithExec([]string{"go", "build", "-o", "/out/{{.Bin}}", pkg}).
+		File("/out/{{.Bin}}")
+{{- else}}
 	file := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
 		WithWorkDir(module).
 		Build().
 		WithExec([]string{"-o", "/out/{{.Bin}}", pkg}).
 		Container().
 		File("/out/{{.Bin}}")
+{{- end}}
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
 		WithFile(bin, file).

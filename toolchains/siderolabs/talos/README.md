@@ -7,7 +7,7 @@
 | `talos`           | [`cmd/talos`](cmd/talos)         | A Dagger module that boots Talos Linux nodes as Dagger services, with nothing but Dagger on the host                                                                                  |
 | `talos-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that renders Talos fleets, trees of Talos machine configuration documents composed with kustomize, one overlay per node, and keeps them in step with the pinned Talos |
 | `talos-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's Talos machine configuration with talosctl                                                                                                 |
-| `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, from the siderolabs/talos signed release assets pinned in env.yaml, with one method per subcommand                                 |
+| `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand                                      |
 
 <!-- END modules -->
 
@@ -23,13 +23,14 @@ dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
 	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 ```
 
-The module installs `talosctl` from the Talos release asset pinned by tag and
-digest in [`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml), and runs it in the
-pinned Wolfi image.
-[`cosign-validate/signatures`](../../sigstore/cosign#every-pin) verifies the
-asset's Sigstore bundle against the Talos CI workflow
-[`policy.yaml`](../../sigstore/cosign/policy.yaml) names, so the binary is the
-one Talos CI built, not merely the one GitHub served.
+The module builds `talosctl` from source, at the commit of the Talos tag pinned
+in [`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml), and runs it in the pinned
+Wolfi image. The release binary reaches vulnerabilities that `golang.org/x/net`
+v0.64.0 fixes, which no Talos release builds with yet, so the build raises that
+requirement first, as its [`toolchain.yaml`](cmd/talosctl/toolchain.yaml)
+records. The record also writes the files Talos's own build writes for
+`talosctl` to embed: its tag, its commit, and the registry user of the default
+installer image.
 
 ## talos-validate
 
@@ -304,11 +305,10 @@ with what those files hold at a newer release.
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L67)   | writes each Image Factory schematic's ID into its images' setters                          |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L38)             | regenerates commands.gen.go from the pinned talosctl                                       |
 
-| Pin                                                                                 | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
-| :---------------------------------------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/siderolabs/talos`                                                          | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.8@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5` |
-| `https://github.com/siderolabs/talos.git?next`                                      | `git/git`                     | the commit it names, which a build checks out                                                                  | `v1.15.0-rc.0`                                                                    |
-| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L21)                            | `v1.14.8@sha256:cb13f4841d9c41763bf5e95a8a069bfac5d5e914bb99d4d0f3d53ce3b63a7ece` |
-| `https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L21)                            | `v1.14.8@sha256:8ccbb38dce92262f72f1f520b19c64c1f74cae9f21e3419f86aaf170cb0083b0` |
+| Pin                                            | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
+| :--------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/talos`                     | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.8@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5` |
+| `https://github.com/siderolabs/talos.git?next` | `git/git`                     | the commit it names, which a build checks out                                                                  | `v1.15.0-rc.0`                                                                    |
+| `https://github.com/siderolabs/talos.git`      | `git/git`, by commit          | the commit it names, which a build checks out                                                                  | `v1.14.8@sha1:e3d06c54ff647f9d532478881b710e6d02f25853`                           |
 
 <!-- END running -->

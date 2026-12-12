@@ -272,6 +272,17 @@ func (s pinSources) row(p *workspace.Pin) (setter, from, pinned string, ok bool)
 	return bare, from, p.Value, true
 }
 
+// widerSource returns whichever of a and b says more of how a setter is
+// pinned, so a setter pinned by a tag in one file and by tag@sha1:<commit> in
+// another shows the commit, however the workspace is read: the longer, as
+// each qualifier row adds lengthens it, and of two as long, the first sorted.
+func widerSource(a, b string) string {
+	if len(b) > len(a) || len(b) == len(a) && b < a {
+		return b
+	}
+	return a
+}
+
 // allPinsTable returns a Markdown table of every pin of the workspace, one row per
 // pin, as pinRow reads it, as Talos's release notes list every image a release uses: what it
 // pins, where it comes from, the value, and the files that hold it, linked
@@ -306,6 +317,7 @@ func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
 			r = &row{from: from, verified: verified}
 			bySetter[setter] = r
 		}
+		r.from = widerSource(r.from, from)
 		if !slices.Contains(r.pinned, value) {
 			r.pinned = append(r.pinned, value)
 		}

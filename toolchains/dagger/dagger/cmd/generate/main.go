@@ -114,6 +114,8 @@ type toolchain struct {
 	Commit string            // the commit Ref names, which a source build checks out
 	Module string            // directory of the go.mod the CLI belongs to, e.g. "."
 	Pkg    string            // main package relative to Module, e.g. "./cmd/widget"
+	Floors map[string]string // a source build's least version of each Go module
+	Files  map[string]string // the files a source build writes first, by path
 	Dir    string            // where the module goes in this repository
 	Go     string            // go directive, e.g. "1.27.4"
 	SDK    string            // dagger.io/dagger version, e.g. "v1.0.0-beta.31"

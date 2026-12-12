@@ -22,7 +22,8 @@ import (
 	"strings"
 {{- end}}
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+{{if .Files}}	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+{{end}}	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 {{if ne .Install "wolfi"}}
 	"dagger.io/dagger/core"
