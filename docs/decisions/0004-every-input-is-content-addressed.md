@@ -26,7 +26,11 @@ Every input a run uses is fixed by the commit, by content.
   build behind it.
 - **A moved tag fails.** When a pinned tag names another digest or commit than
   the one pinned, resolving it fails the run and names both, unless the pin is
-  declared mutable, as `wolfi-base`'s `latest` must be.
+  declared mutable, as `wolfi-base`'s `latest` must be. A GitHub Action is
+  pinned by its commit alone, so before moving it the run checks that a tag
+  naming a full version, such as `v4.2.2`, still names the pinned commit: a
+  release leaves it tagged, and a tag moved off it leaves it untagged, whatever
+  floating tag such as `v4` stays behind.
 - **Checksums committed, not fetched.** A downloaded archive is verified against
   a SHA-256 committed here, not against a checksum downloaded beside it, which
   whoever can replace the archive can replace too.

@@ -9,9 +9,11 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/go-git/go-git/v5/plumbing"
 
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
@@ -28,8 +30,11 @@ import (
 
 var _ ktransform.Engine = (*GitEngine)(nil)
 
-// refTypeBranch is the v1alpha1.GitRef.Type of a branch.
-const refTypeBranch = "branch"
+// Reference types of v1alpha1.GitRef.Type other than the default, tag.
+const (
+	refTypeBranch = "branch"
+	refTypeCommit = "commit"
+)
 
 // GitEngine coordinates Git-specific data collection and KRM mutation.
 type GitEngine struct {
@@ -138,6 +143,7 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 	}
 
 	listed := candidates
+	e.Base.Tagged = taggedCommits(spec.Ref.Type, rfs)
 	candidates = ktransform.FilterCandidates(
 		candidates,
 		func(m *provider.GitMetadata) string { return m.Ref.Name().Short() },
@@ -310,3 +316,42 @@ func semverString(v *version.Version[*provider.GitMetadata]) string {
 	}
 	return v.Value
 }
+
+// taggedCommits returns whether one of a tag pin's refs, its tags listed with
+// their commits peeled, names a commit, by its object ID or an abbreviation of
+// it. Only the most specific tags count: those that end in a full version, when
+// the repository has any. A floating tag such as v4, which shares its commit
+// with v4.2.2, would otherwise still name the commit after v4.2.2 moved off it.
+// A value that is not an object ID, or is Git's null object ID, is a
+// placeholder: it names no commit for a tag to have left. A branch or commit
+// pin's refs are not all tags, so it returns nil for those.
+func taggedCommits(refType string, tags []*plumbing.Reference) func(string) bool {
+	if refType == refTypeBranch || refType == refTypeCommit {
+		return nil
+	}
+	var commits, full []string
+	for _, t := range tags {
+		commits = append(commits, t.Hash().String())
+		if fullVersion.MatchString(t.Name().Short()) {
+			full = append(full, t.Hash().String())
+		}
+	}
+	if len(full) > 0 {
+		commits = full
+	}
+	return func(commit string) bool {
+		if !objectID.MatchString(commit) || strings.Trim(commit, "0") == "" {
+			return true
+		}
+		return slices.ContainsFunc(commits, func(c string) bool {
+			return strings.HasPrefix(c, commit)
+		})
+	}
+}
+
+// fullVersion matches a tag that ends in a full version, major, minor and
+// patch, as v4.2.2, helm-chart-4.12.0 and v1.2.3-rc.1 do and v4 does not.
+var fullVersion = regexp.MustCompile(`\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]*)?$`)
+
+// objectID matches a commit's object ID, whole or abbreviated as Git allows.
+var objectID = regexp.MustCompile(`^[0-9a-f]{4,64}$`)

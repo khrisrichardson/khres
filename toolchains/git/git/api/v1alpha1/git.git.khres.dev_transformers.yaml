@@ -105,7 +105,9 @@ spec:
                   MutableTags lets a pinned tag name another commit than the one pinned, for a tag
                   its publisher moves on purpose. Without it, a tag that names
                   another commit than when it was pinned fails the run, since it no longer
-                  names what was reviewed; a new tag is an update as usual.
+                  names what was reviewed; a new tag is an update as usual. A pin that holds
+                  only the commit fails when no tag naming a full version names that commit
+                  any more.
                 type: boolean
               paths:
                 description: |-

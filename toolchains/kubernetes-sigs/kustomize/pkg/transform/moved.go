@@ -73,6 +73,10 @@ func tagOf(ref string) string {
 // what it names: a tag its publisher moved to another digest or commit since it
 // was pinned. Such a tag no longer names what was reviewed, so the engine fails
 // rather than write it, unless its Transformer says its tags move on purpose.
+// A pin that holds content but no tag, as a GitHub Action's commit does, cannot
+// say which tag it followed, so the engine asks whether any tag still names
+// the content it is about to replace: a release leaves the old commit tagged,
+// but a tag moved off it leaves it untagged.
 func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
 	if e.MutableTags {
 		return nil
@@ -92,10 +96,18 @@ func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
 		for _, name := range e.setterNames() {
 			oldTag, oldContent := e.pinOf(name, old)
 			newTag, newContent := e.pinOf(name, now)
-			if oldTag != "" && oldContent != "" && oldTag == newTag && oldContent != newContent {
+			if oldContent == "" || oldContent == newContent {
+				continue
+			}
+			if oldTag != "" && oldTag == newTag {
 				return fmt.Errorf("%s: tag %s moved from %s to %s; review the change "+
 					"and pin it by hand, or set mutableTags on a Transformer whose tags move on purpose",
 					name, oldTag, oldContent, newContent)
+			}
+			if oldTag == "" && e.Tagged != nil && !e.Tagged(oldContent) {
+				return fmt.Errorf("%s: no tag names %s any more, so a tag was moved off it or "+
+					"deleted; review the change to %s and pin it by hand, or set mutableTags on a "+
+					"Transformer whose tags move on purpose", name, oldContent, newContent)
 			}
 		}
 	}

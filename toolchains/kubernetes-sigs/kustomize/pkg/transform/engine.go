@@ -65,6 +65,11 @@ type BaseEngine[T any] struct {
 	// writes both, is compared without them.
 	TagSuffixes, ContentSuffixes []string
 
+	// Tagged reports false for content, a digest or a commit, that no tag
+	// names any more, for a pin that holds content but no tag, as a GitHub
+	// Action's commit does. Nil when the engine cannot tell. See movedTag.
+	Tagged func(content string) bool
+
 	// Status holds the candidates and the resolved and latest versions.
 	Status *version.Status[T]
 

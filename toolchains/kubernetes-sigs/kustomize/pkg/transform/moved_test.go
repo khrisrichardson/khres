@@ -4,6 +4,7 @@
 package transform
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -51,6 +52,18 @@ func TestApplySetters_MovedTag(t *testing.T) {
 			}},
 		}
 	}
+	// A pin that holds only a commit, as a GitHub Action's does.
+	commitPin := func(commit string) string {
+		return "  pin: " + commit + " # kpt-set: ${" + repo + "?ref/hash/string}\n"
+	}
+	commitEngine := func(commit string, mutable bool, tagged func(string) bool) *BaseEngine[metaRef] {
+		e := gitEngine("v1.1.0", commit, mutable)
+		e.Tagged = tagged
+		return e
+	}
+	taggedAt := func(commits ...string) func(string) bool {
+		return func(c string) bool { return slices.Contains(commits, c) }
+	}
 	namedPin := func(suffix, value string) string {
 		return "  pin: " + value + " # kpt-set: ${" + image + suffix + "}\n"
 	}
@@ -97,6 +110,34 @@ func TestApplySetters_MovedTag(t *testing.T) {
 				return err
 			},
 			pin: gitPin("v1.0.0", was), want: "v1.1.0@sha1:" + now,
+		},
+		"a tag moved off a pinned commit": {
+			apply: func(n *yaml.RNode) error {
+				_, err := commitEngine(now, false, taggedAt(now)).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: commitPin(was), failure: "no tag names " + was + " any more",
+		},
+		"a new tag, pinned by its commit": {
+			apply: func(n *yaml.RNode) error {
+				_, err := commitEngine(now, false, taggedAt(was, now)).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: commitPin(was), want: now,
+		},
+		"a pinned commit whose tags move on purpose": {
+			apply: func(n *yaml.RNode) error {
+				_, err := commitEngine(now, true, taggedAt(now)).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: commitPin(was), want: now,
+		},
+		"a pinned commit whose tags the engine cannot list": {
+			apply: func(n *yaml.RNode) error {
+				_, err := commitEngine(now, false, nil).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin: commitPin(was), want: now,
 		},
 		"an image tag moved": {
 			apply: func(n *yaml.RNode) error {
