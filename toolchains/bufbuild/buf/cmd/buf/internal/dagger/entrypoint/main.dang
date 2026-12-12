@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for buf, which lints, formats and generates\nProtocol Buffers and detects breaking changes, built from source at the\ncommit of the tag pinned in env.yaml, with one method per subcommand.\n\nIt builds buf from\nhttps://github.com/bufbuild/buf\nat the commit of the tag pinned in env.yaml, with this repository's own Go\ntoolchain.\nIt runs in the pinned Wolfi image, so nothing but dagger is needed on the\nhost. Bindings regenerates commands.gen.go for that tag."
+    "Package main is a Dagger module for buf, which lints, formats and generates\nProtocol Buffers and detects breaking changes, from the Wolfi package buf\npinned in env.yaml, with one method per subcommand.\n\nIt installs buf from Wolfi's buf package, at the version pinned in\nenv.yaml.\nIt runs in the pinned Wolfi image, so nothing but dagger is needed on the\nhost. Bindings regenerates commands.gen.go for that version."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Buf", description: "Buf runs buf in a container.", sourceMap: sourceMap("main.go", 53, 6))
+      typeDef.withObject("Buf", description: "Buf runs buf in a container.", sourceMap: sourceMap("main.go", 41, 6))
         .withFunction(
           function("Beta", typeDef.withObject("Beta"))
             .withDescription("Beta returns the \"buf beta\" subcommands.")
@@ -54,7 +54,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns buf itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 96, 1))
+            .withSourceMap(sourceMap("main.go", 69, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -125,8 +125,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the tag of buf pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 113, 1))
+            .withDescription("Pinned returns the version of buf pinned in env.yaml, for a\nmodule that must build against the same one.")
+            .withSourceMap(sourceMap("main.go", 82, 1))
         )
         .withFunction(
           function("Plugin", typeDef.withObject("Plugin"))
@@ -156,26 +156,26 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withSourceMap(sourceMap("main.go", 99, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Buf"))
             .withDescription("WithCtr returns a Buf running in ctr.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 122, 21))
+            .withSourceMap(sourceMap("main.go", 87, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 87, 21))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Buf"))
             .withDescription("WithExec runs buf with args and returns the Buf left after it.")
-            .withSourceMap(sourceMap("main.go", 127, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 127, 24))
+            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 92, 24))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with buf as its entrypoint.", sourceMap: sourceMap("main.go", 55, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with buf as its entrypoint.", sourceMap: sourceMap("main.go", 43, 2))
         .withConstructor(
           function("", typeDef.withObject("Buf"))
-            .withDescription("New builds buf at the tag pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for buf to work in.", sourceMap: sourceMap("main.go", 63, 2))
+            .withDescription("New installs buf at the version pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
+            .withSourceMap(sourceMap("main.go", 48, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for buf to work in.", sourceMap: sourceMap("main.go", 51, 2))
         ),
       typeDef.withObject("Beta", description: "Beta groups the \"buf beta\" subcommands.", sourceMap: sourceMap("commands.gen.go", 8, 6))
         .withFunction(

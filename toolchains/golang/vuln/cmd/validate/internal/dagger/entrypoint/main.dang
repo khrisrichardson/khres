@@ -69,6 +69,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("crates.go", 60, 50))
         )
         .withFunction(
+          function("Fixes", typeDef.withListOf(typeDef.withObject("Fix")))
+            .withDescription("Fixes returns the vulnerabilities binary, a Go executable, reaches that a\ntagged release fixes, each with the module and version that fix it, as\nBinaries reads a pinned binary: from its symbol table, with govulncheck. A\nbinary built with that version of each module, and of Go, reaches none of\nthem.")
+            .withSourceMap(sourceMap("fixes.go", 35, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 35, 49))
+        )
+        .withFunction(
           function("Packages", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.\n\nIt asks osv.dev, in one query, which vulnerabilities affect each Wolfi\npackage version a YAML file pins, as Chainguard's advisories for Wolfi tell\nit, and reads each one's record for the versions that fix it, in Wolfi's\nversion order. One that a later version fixes fails until the pin moves,\nwhich the weekly upgrade does, or a run of it by hand does at once. One that\nno version fixes yet, which Chainguard marks pending an upstream fix, does\nnot fail, since no move clears it; Binaries holds the Go binaries among the\npackage's files to what they reach.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
@@ -90,7 +96,11 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 31, 59))
         )
-        .withConstructor(function("", typeDef.withObject("VulnValidate")))
+        .withConstructor(function("", typeDef.withObject("VulnValidate"))),
+      typeDef.withObject("Fix", description: "Fix is a vulnerability a binary reaches that a tagged release fixes: its ID,\nas Vulnerability, and the module and version that fix it. One in Go's standard library names\nthe module stdlib and a Go release, such as v1.27.5.", sourceMap: sourceMap("fixes.go", 24, 6))
+        .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 25, 2))
+        .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 26, 2))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2))
     ]
   }
 

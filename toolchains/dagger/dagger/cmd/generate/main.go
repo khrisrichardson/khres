@@ -287,7 +287,7 @@ func (*DaggerGenerate) Toolchain(
 	if err != nil {
 		return nil, err
 	}
-	out, err := withRecord(base, t, recordOf(t, pkg, name))
+	out, err := withRecord(base, t, recordOf(t, pkg, name, install != installAuto))
 	if err != nil {
 		return nil, err
 	}

@@ -49,9 +49,10 @@ func (r *Wolfi) WithGraphQLQuery(q *querybuilder.Selection) *Wolfi {
 }
 
 // Apk installs Wolfi's current package name in the pinned image and returns
-// it, with no version when Wolfi has no such package. It reads apk's installed
+// it, with no version when Wolfi has no such package, or when apk installs
+// another package that provides the name. It reads apk's installed
 // database with apko's parser, so it runs nothing in the image to list it.
-func (r *Wolfi) Apk(name string) *WolfiApk { // wolfi (../../apk.go:43:1)
+func (r *Wolfi) Apk(name string) *WolfiApk { // wolfi (../../apk.go:45:1)
 	q := r.query.Select("apk")
 	q = q.Arg("name", name)
 
@@ -205,7 +206,7 @@ func (r *WolfiApk) WithGraphQLQuery(q *querybuilder.Selection) *WolfiApk {
 }
 
 // File returns the file the package installs at path.
-func (r *WolfiApk) File(path string) *File { // wolfi (../../apk.go:97:1)
+func (r *WolfiApk) File(path string) *File { // wolfi (../../apk.go:100:1)
 	q := r.query.Select("file")
 	q = q.Arg("path", path)
 
@@ -214,7 +215,7 @@ func (r *WolfiApk) File(path string) *File { // wolfi (../../apk.go:97:1)
 
 // The paths of the files the package installs, from the root, such as
 // /usr/bin/cosign.
-func (r *WolfiApk) Files(ctx context.Context) ([]string, error) { // wolfi (../../apk.go:31:2)
+func (r *WolfiApk) Files(ctx context.Context) ([]string, error) { // wolfi (../../apk.go:32:2)
 	q := r.query.Select("files")
 
 	var response []string
@@ -292,8 +293,9 @@ func (r *WolfiApk) Name(ctx context.Context) (string, error) { // wolfi (../../a
 }
 
 // The version installed, as apk lists it, such as 3.0.2-r1, or empty when
-// Wolfi has no package of that name.
-func (r *WolfiApk) Version(ctx context.Context) (string, error) { // wolfi (../../apk.go:28:2)
+// Wolfi has no package of that name, as when only another package provides
+// it, as cosign-3 provides cosign.
+func (r *WolfiApk) Version(ctx context.Context) (string, error) { // wolfi (../../apk.go:29:2)
 	if r.version != nil {
 		return *r.version, nil
 	}

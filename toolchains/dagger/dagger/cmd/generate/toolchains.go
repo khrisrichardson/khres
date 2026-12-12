@@ -20,12 +20,14 @@ import (
 	"dagger/dagger-generate/internal/dagger"
 )
 
-// recordOf returns how t was written, from Toolchain's arguments.
-func recordOf(t *toolchain, pkg, name string) *record.Record {
+// recordOf returns how t was written, from Toolchain's arguments, its install
+// form named when it was asked for by name.
+func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 	r := &record.Record{CLI: record.CLI{
 		Repo: strings.TrimPrefix(t.Repo, "https://"), Pkg: pkg, Name: name, About: t.About,
-		Env: t.Env,
+		Env: t.Env, Files: t.Files,
 	}}
+	r.Install.Named = named
 	switch t.Framework {
 	case frameworkFlag:
 		r.Framework.Flag = &record.FlagCLI{
@@ -39,7 +41,7 @@ func recordOf(t *toolchain, pkg, name string) *record.Record {
 	switch t.Install {
 	case installSource:
 		r.Install.Source = &record.SourceInstall{
-			Module: t.Module, Main: t.Pkg, Branch: t.Branch, Floors: t.Floors, Files: t.Files,
+			Module: t.Module, Main: t.Pkg, Branch: t.Branch, Floors: t.Floors,
 		}
 	case installWolfi:
 		r.Install.Wolfi = &record.WolfiInstall{Apk: t.Apk, BinPath: t.BinPath}
@@ -66,7 +68,8 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	if err != nil {
 		return nil, err
 	}
-	t.About, t.Env, t.Framework, t.Install = r.CLI.About, r.CLI.Env, framework, install
+	t.About, t.Env, t.Files = r.CLI.About, r.CLI.Env, r.CLI.Files
+	t.Framework, t.Install = framework, install
 	switch {
 	case r.Framework.Flag != nil:
 		f := r.Framework.Flag
@@ -85,7 +88,7 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	switch {
 	case r.Install.Source != nil:
 		s := r.Install.Source
-		t.Module, t.Pkg, t.Branch, t.Floors, t.Files = s.Module, s.Main, s.Branch, s.Floors, s.Files
+		t.Module, t.Pkg, t.Branch, t.Floors = s.Module, s.Main, s.Branch, s.Floors
 	case r.Install.Wolfi != nil:
 		w := r.Install.Wolfi
 		t.Apk, t.BinPath = w.Apk, w.BinPath
@@ -99,17 +102,22 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 
 // toolchainsFiles is what Toolchains reads, each module's record and, to tidy a
 // new module, the Go packages it builds with, and writes: the files the
-// templates own, beside each record; those a new module starts from, which
-// others own once written; and the bindings generator's output in a flag CLI,
-// which has none, so it removes it.
+// templates own, beside each record; the record's layout, as it marshals the
+// record again, whose install form Installs owns; those a new module starts
+// from, which others own once written; and the bindings generator's output in
+// a flag CLI, which has none, so it removes it.
 var toolchainsFiles = workspace.Files{
 	Reads: workspace.GoPackages,
 	Writes: []workspace.Output{
 		{
 			Kind: workspace.Exclusive, Beside: "**/" + record.File,
 			Paths: []string{
-				record.File, attributesFile, ".gitignore", "main.go", "command.go", "bindings.go",
+				attributesFile, ".gitignore", "main.go", "command.go", "bindings.go",
 			},
+		},
+		{
+			Kind: workspace.Shared, Beside: "**/" + record.File,
+			Paths: []string{record.File}, Part: workspace.Layout(),
 		},
 		{
 			Kind: workspace.Shared, Beside: "**/" + record.File,

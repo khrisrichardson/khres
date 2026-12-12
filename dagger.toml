@@ -183,6 +183,7 @@ is-module = true
 name = "dagger-generate"
 clients = [
   "./toolchains/golang/go/cmd/golang",
+  "./toolchains/golang/vuln/cmd/validate",
   "./toolchains/tamasfe/taplo/cmd/taplo",
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
@@ -542,7 +543,6 @@ source = "toolchains/bufbuild/buf/cmd/buf"
 is-module = true
 name = "buf"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
   "./toolchains/spf13/cobra/cmd/generate",
   "./toolchains/wolfi-dev/os/cmd/wolfi",
 ]
