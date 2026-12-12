@@ -4,7 +4,7 @@
 // Package krmignore reads a package's .krmignore as kyaml's LocalPackageReader
 // does when a KRM function reads the package, with the gitignore matcher kyaml
 // reads it with, so whatever looks for what the functions change skips what
-// they skip. It imports nothing of Dagger.
+// they skip.
 package krmignore
 
 import (

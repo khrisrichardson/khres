@@ -1,21 +1,26 @@
 # google/osv.dev
 
-[`pkg/osv`](pkg/osv) asks [osv.dev](https://osv.dev), the vulnerability database
-osv-scanner reads and OpenSSF Scorecard counts, which known vulnerabilities
-affect a list of package versions, and finds the smallest version of each
-package that fixes all of them. It sends one batch query per 1,000 packages and
-reads each vulnerability found once. The weekly update moves each Go requirement
-a vulnerability affects with it, whether the code reaches the vulnerability or
-not, as
-[decision 9](../../../docs/decisions/0009-upgrades-move-only-the-edges-chosen.md)
-says. It imports nothing of Dagger, and takes the HTTP client to send with from
-its caller.
-
 <!-- BEGIN library -->
 
-| Package              | What it does                                                                                                                                                                                      |
-| :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`pkg/osv`](pkg/osv) | Finds the known vulnerabilities of package versions in osv.dev, the database osv-scanner reads, and so the one OpenSSF Scorecard counts, and the smallest version of each package that fixes them |
+| Package              | What it does                                                                                                                                                                                      | Plain Go |
+| :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/osv`](pkg/osv) | Finds the known vulnerabilities of package versions in osv.dev, the database osv-scanner reads, and so the one OpenSSF Scorecard counts, and the smallest version of each package that fixes them | yes      |
+
+<details><summary>pkg/osv</summary>
+
+Package osv finds the known vulnerabilities of package versions in osv.dev, the
+database osv-scanner reads, and so the one OpenSSF Scorecard counts, and the
+smallest version of each package that fixes them. Known finds them in any
+ecosystem osv.dev knows, since osv.dev itself decides which versions a
+vulnerability affects, and FixedAt adds the versions each record says fix it,
+for the caller to order. Fixes orders versions here, as semantic versions, which
+is how osv.dev orders those of Go modules, npm packages and crates, so it takes
+only those.
+
+It asks osv.dev in one batch query per 1,000 packages and reads each
+vulnerability found once, with the HTTP client its caller gives it.
+
+</details>
 
 <!-- END library -->
 

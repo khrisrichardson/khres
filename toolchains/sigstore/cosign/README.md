@@ -11,11 +11,6 @@
 
 [`dagger-generate`](../../dagger/dagger) wrote the `cosign` module.
 
-[`pkg/sigstore`](pkg/sigstore) reads a Sigstore bundle: who signed an artifact
-keyless, from the bundle published beside it, under the suffixes projects use,
-and whether that signer is a GitHub Actions workflow of the project, run for the
-release's tag.
-
 Its `sign-image` signs an image by digest, with a key or keyless with an OIDC
 identity token, and attaches an SPDX SBOM, a CycloneDX bill of materials, such
 as a CBOM, and an OpenVEX document as signed attestations. It also makes and
@@ -112,10 +107,35 @@ the project says it is. An install then needs only the pinned digest.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                                                                                               |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pkg/policy`](pkg/policy)     | Reads who may sign each image and GitHub release asset the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image |
-| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                          |
+| Package                        | What it does                                                                                                                                                                                                               | Plain Go |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/policy`](pkg/policy)     | Reads who may sign each image and GitHub release asset the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
+| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                          | yes      |
+
+<details><summary>pkg/policy</summary>
+
+Package policy reads who may sign each image and GitHub release asset the
+workspace pins, from rules in the format of Talos's ImageVerificationConfig, and
+matches each pin to the rule that governs it, as a Talos node matches an image.
+A check that verifies each pin against that rule and the READMEs' pins tables
+that name its signer share one reading, so the two cannot disagree.
+
+</details>
+
+<details><summary>pkg/sigstore</summary>
+
+Package sigstore reads Sigstore bundles: who signed an artifact, keyless, from
+the bundle published beside it, as a GitHub release publishes one beside each
+asset.
+
+It finds the bundle under the suffixes projects use, and says whether its signer
+is a GitHub Actions workflow of the project, run for the release's tag: a
+release the project's own CI signed.
+
+It is a Go package, not a Dagger module, so every module that reads a bundle
+shares one reading of it.
+
+</details>
 
 <!-- END library -->
 

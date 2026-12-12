@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"go/doc/comment"
 	"go/parser"
 	"go/token"
 	"path"
@@ -19,9 +20,14 @@ import (
 // libraryTable returns a Markdown table of the Go packages under dir's pkg
 // directory, each linked from the README in dir, with the summary of its
 // package doc: what each package does, as its own doc says, so a README
-// cannot list a package it does not describe, nor miss one. A package of an
-// internal or testdata directory is left out. A package with no package doc,
-// or one that does not open with "Package <name> " and a verb, fails.
+// cannot list a package it does not describe, nor miss one, and whether it is
+// plain Go, depending on none of Dagger's code. Below the table,
+// each package doc that says more than its summary is folded whole in a
+// <details> element, as go doc shows it, so the README explains a package only
+// in its own words.
+// A package of an internal or testdata directory is left out. A package with
+// no package doc, or one that does not open with "Package <name> " and a verb,
+// fails.
 func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 	files, err := t.source.Glob(ctx, path.Join(dir, libraryGlob))
 	if err != nil {
@@ -29,11 +35,14 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 	}
 	var pkgs []libraryPackage
 	for _, pkg := range libraryDirs(files) {
-		summary, err := t.packageSummary(ctx, pkg, files)
+		p, err := t.packageSummary(ctx, pkg, files)
 		if err != nil {
 			return "", err
 		}
-		pkgs = append(pkgs, libraryPackage{dir: pkg, summary: summary})
+		if p.plainGo, err = t.plainGo(ctx, pkg); err != nil {
+			return "", err
+		}
+		pkgs = append(pkgs, p)
 	}
 	if len(pkgs) == 0 {
 		return "", fmt.Errorf("%s/pkg holds no Go package", dir)
@@ -55,9 +64,12 @@ func (t *tables) hasLibrary(ctx context.Context, dir string) (bool, error) {
 const libraryGlob = "pkg/**/*.go"
 
 // A libraryPackage is a Go package of a project's library: its directory, from
-// the workspace's root, and the summary of its package doc.
+// the workspace's root, the summary of its package doc, the whole doc, in
+// Markdown, empty when the summary is all of it, and whether it depends on
+// none of Dagger's code.
 type libraryPackage struct {
-	dir, summary string
+	dir, summary, body string
+	plainGo            bool
 }
 
 // libraryDirs returns the directories of the Go packages files hold, sorted,
@@ -75,65 +87,106 @@ func libraryDirs(files []string) []string {
 	return slices.Compact(dirs)
 }
 
-// packageSummary returns the summary of the package doc of the Go package in
-// pkg, read from the one of files in it that holds the doc.
-func (t *tables) packageSummary(ctx context.Context, pkg string, files []string) (string, error) {
+// packageSummary returns the Go package in pkg with its package doc, read from
+// the one of files in it that holds the doc.
+func (t *tables) packageSummary(
+	ctx context.Context, pkg string, files []string,
+) (libraryPackage, error) {
 	for _, f := range files {
 		if path.Dir(f) != pkg || strings.HasSuffix(f, "_test.go") {
 			continue
 		}
 		contents, err := t.source.File(f).Contents(ctx)
 		if err != nil {
-			return "", fmt.Errorf("read %s: %w", f, err)
+			return libraryPackage{}, fmt.Errorf("read %s: %w", f, err)
 		}
-		summary, ok, err := packageDoc(f, contents)
+		summary, body, ok, err := packageDoc(f, contents)
 		if err != nil || ok {
-			return summary, err
+			return libraryPackage{dir: pkg, summary: summary, body: body}, err
 		}
 	}
-	return "", fmt.Errorf("the Go package in %s has no package doc", pkg)
+	return libraryPackage{}, fmt.Errorf("the Go package in %s has no package doc", pkg)
 }
 
 // packageDoc returns the summary of the package doc the Go file named file,
 // with contents, holds, without "Package <name> " and its final period,
-// capitalized, and false when the file holds no package doc.
-func packageDoc(file, contents string) (summary string, found bool, err error) {
+// capitalized; the whole doc, rendered in Markdown as go/doc/comment renders
+// it, empty when the summary is all of it; and false when the file holds no
+// package doc.
+func packageDoc(file, contents string) (summary, body string, found bool, err error) {
 	f, err := parser.ParseFile(token.NewFileSet(), file, contents,
 		parser.PackageClauseOnly|parser.ParseComments)
 	if err != nil {
-		return "", false, err
+		return "", "", false, err
 	}
 	if f.Doc == nil {
-		return "", false, nil
+		return "", "", false, nil
 	}
-	summary = firstSentence(strings.Join(strings.Fields(f.Doc.Text()), " "))
+	text := f.Doc.Text()
+	summary = firstSentence(strings.Join(strings.Fields(text), " "))
 	opening := "Package " + f.Name.Name + " "
 	what, ok := strings.CutPrefix(summary, opening)
 	if !ok {
-		return "", false, fmt.Errorf("the package doc of %s must open with %q, not %q",
+		return "", "", false, fmt.Errorf("the package doc of %s must open with %q, not %q",
 			file, opening, summary)
 	}
 	if verb, _, _ := strings.Cut(what, " "); verb == "is" || verb == "are" {
-		return "", false, fmt.Errorf("the package doc of %s must say what the package does, "+
+		return "", "", false, fmt.Errorf("the package doc of %s must say what the package does, "+
 			"with a verb such as reads or writes, not %q", file, summary)
 	}
 	r, size := utf8.DecodeRuneInString(what)
-	return string(unicode.ToUpper(r)) + what[size:], true, nil
+	return string(unicode.ToUpper(r)) + what[size:], docBody(text), true, nil
 }
 
-// libraryRows returns the table of pkgs, each linked from the README in dir.
-func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
+// docBody returns a doc comment's text in Markdown, as go/doc/comment renders
+// it: paragraphs, lists and code blocks as the comment writes them, but each
+// code block fenced, as markdownlint holds a README's code blocks to be. A doc
+// link, which names a symbol only go doc resolves, stays as written. It is
+// empty when the first sentence is all of the text, which the summary already
+// says.
+func docBody(text string) string {
+	if strings.TrimSpace(text[sentenceEnd(strings.ReplaceAll(text, "\n", " ")):]) == "" {
+		return ""
+	}
+	var p comment.Parser
+	doc := p.Parse(text)
+	printer := comment.Printer{DocLinkURL: func(*comment.DocLink) string { return "" }}
 	var b strings.Builder
-	b.WriteString("| Package | What it does |\n| :--- | :--- |\n")
+	for i, block := range doc.Content {
+		if i > 0 {
+			b.WriteString("\n")
+		}
+		if code, ok := block.(*comment.Code); ok {
+			b.WriteString("```text\n" + code.Text + "```\n")
+			continue
+		}
+		b.Write(printer.Markdown(&comment.Doc{Content: []comment.Block{block}, Links: doc.Links}))
+	}
+	return b.String()
+}
+
+// libraryRows returns the table of pkgs, each linked from the README in dir,
+// and, below it, each package doc that says more than its summary, folded
+// under the package's path.
+func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
+	var b, bodies strings.Builder
+	b.WriteString("| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n")
 	for _, p := range pkgs {
 		rel, err := filepath.Rel(dir, p.dir)
 		if err != nil {
 			return "", err
 		}
 		rel = filepath.ToSlash(rel)
-		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", rel, rel, cell(p.summary))
+		plain := "no"
+		if p.plainGo {
+			plain = "yes"
+		}
+		fmt.Fprintf(&b, "| [`%s`](%s) | %s | %s |\n", rel, rel, cell(p.summary), plain)
+		if p.body != "" {
+			bodies.WriteString("\n" + collapse(p.body, rel))
+		}
 	}
-	return b.String(), nil
+	return b.String() + bodies.String(), nil
 }
 
 // firstSentence returns text up to the end of its first sentence, without its
@@ -142,18 +195,25 @@ func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
 // no sentence. A period inside a word, as in a file name, ends none either.
 // Every summary in the docs tables is taken this way.
 func firstSentence(text string) string {
+	end := sentenceEnd(text)
+	if end < len(text) || strings.HasSuffix(text, ".") {
+		return text[:end-1]
+	}
+	return text
+}
+
+// sentenceEnd returns the index just past the period that ends text's first
+// sentence, as firstSentence finds it, or len(text) when no period ends one.
+func sentenceEnd(text string) int {
 	for i := range len(text) {
 		if text[i] != '.' {
 			continue
 		}
-		if i+1 == len(text) {
-			return text[:i]
-		}
-		if text[i+1] == ' ' && !abbreviation(text[:i+1]) {
-			return text[:i]
+		if i+1 == len(text) || text[i+1] == ' ' && !abbreviation(text[:i+1]) {
+			return i + 1
 		}
 	}
-	return strings.TrimSuffix(text, ".")
+	return len(text)
 }
 
 // abbreviations end with a period that ends no sentence.

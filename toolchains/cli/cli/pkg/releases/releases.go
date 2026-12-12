@@ -3,7 +3,7 @@
 
 // Package releases reads GitHub releases through GitHub's REST API.
 //
-// It is a plain Go package, not a Dagger module, so the cli/cli transformer
+// It is a Go package, not a Dagger module, so the cli/cli transformer
 // reads releases in process, with no CLI in its image, and any other Go code
 // that decides from a project's releases needs no Dagger call to read them.
 package releases

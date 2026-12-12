@@ -94,9 +94,19 @@ not check who signed the asset, or whether the asset is good enough to install.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                    |
-| :----------------------------- | :---------------------------------------------- |
-| [`pkg/releases`](pkg/releases) | Reads GitHub releases through GitHub's REST API |
+| Package                        | What it does                                    | Plain Go |
+| :----------------------------- | :---------------------------------------------- | :------- |
+| [`pkg/releases`](pkg/releases) | Reads GitHub releases through GitHub's REST API | yes      |
+
+<details><summary>pkg/releases</summary>
+
+Package releases reads GitHub releases through GitHub's REST API.
+
+It is a Go package, not a Dagger module, so the cli/cli transformer reads
+releases in process, with no CLI in its image, and any other Go code that
+decides from a project's releases needs no Dagger call to read them.
+
+</details>
 
 <!-- END library -->
 

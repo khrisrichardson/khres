@@ -58,9 +58,22 @@ works on it, and Node.js runs in its first support tier.
 
 <!-- BEGIN library -->
 
-| Package                      | What it does                                                                                                                                                     |
-| :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`pkg/wolfios`](pkg/wolfios) | Reads the Wolfi packages a module pins: the setters of its env.yaml that name a package of Wolfi's os repository, as ${<https://packages.wolfi.dev/os?name=git}> |
+| Package                      | What it does                                                                                                                                                     | Plain Go |
+| :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/wolfios`](pkg/wolfios) | Reads the Wolfi packages a module pins: the setters of its env.yaml that name a package of Wolfi's os repository, as ${<https://packages.wolfi.dev/os?name=git}> | no       |
+
+<details><summary>pkg/wolfios</summary>
+
+Package wolfios reads the Wolfi packages a module pins: the setters of its
+env.yaml that name a package of Wolfi's os repository, as
+${[https://packages.wolfi.dev/os?name=git](https://packages.wolfi.dev/os?name=git)}.
+A module installs what they pin, on the pinned Wolfi image, so a package is
+named once, in its setter.
+
+It is a Go package, not a Dagger module, so every module that installs Wolfi
+packages reads them the same way.
+
+</details>
 
 <!-- END library -->
 

@@ -3,8 +3,7 @@
 
 // Package inplace edits YAML in its own text: it replaces a scalar where the
 // parser read it, rendered as the encoder writes it in the scalar's style, so the
-// rest of the file, layout and comments included, stays as written. It imports
-// nothing of Dagger.
+// rest of the file, layout and comments included, stays as written.
 package inplace
 
 import (

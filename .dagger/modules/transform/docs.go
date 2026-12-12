@@ -185,6 +185,11 @@ type tables struct {
 	// fields are the rows of each pin transformer's fields table, by its
 	// project's directory.
 	fields once[map[string][]string]
+	// goMods are the workspace's Go modules.
+	goMods once[[]workspace.GoModule]
+	// daggerReach is whether each package of a Go module depends on Dagger's
+	// code, by the module's directory.
+	daggerReach onceBy[string, map[string]bool]
 }
 
 // krmFunctions returns the names of the KRM functions the kustomize module
@@ -356,6 +361,7 @@ func (t *tables) specs() map[string]tableSpec {
 		"generators":     {t.generatorsTable, t.byDirective(generateDirective)},
 		"fuzz":           {build: t.fuzzTable},
 		"library":        {build: t.libraryTable},
+		"plaingo":        {build: t.plainGoTable},
 		sourcesName:      {build: t.sourcesTable},
 		"vulnerabilities": {build: anywhere(func(ctx context.Context) (string, error) {
 			return vulnvalidate.New().Accepted(ctx, t.source)

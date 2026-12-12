@@ -4,8 +4,7 @@
 // Package release reads commits written as Conventional Commits, as
 // conform-validate holds every commit of this workspace to, and decides from
 // those since the last release whether another is due, its semantic version,
-// and its notes. It imports nothing of Dagger, and reads no repository: its
-// caller gives it the commits.
+// and its notes. It reads no repository: its caller gives it the commits.
 package release
 
 import (

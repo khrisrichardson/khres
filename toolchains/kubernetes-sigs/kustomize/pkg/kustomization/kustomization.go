@@ -3,8 +3,7 @@
 
 // Package kustomization reads what a kustomization names of other files and
 // directories, as kustomize reads it, so whatever follows a kustomization's
-// references, a check or a transformer, finds the same ones. It imports nothing
-// of Dagger.
+// references, a check or a transformer, finds the same ones.
 package kustomization
 
 import (

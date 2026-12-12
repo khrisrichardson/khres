@@ -6,7 +6,7 @@
 // generator writes, which directories are Go modules, with a way to run a step
 // in each at once, and how its pins and their setters are read and written.
 //
-// It is a plain Go package, not a Dagger module, so a function can pass it a
+// It is a Go package, not a Dagger module, so a function can pass it a
 // callback. Its types are the core API's, which every module's unified client
 // bindings alias.
 package workspace

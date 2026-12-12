@@ -150,9 +150,9 @@ express, such as one policy at most.
 
 <!-- BEGIN library -->
 
-| Package                          | What it does                                                                                                              |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
-| [`pkg/transform`](pkg/transform) | Resolves the version a Git transformer pins, and caps the versions of a transformer with a gitRef at the Git tag it names |
+| Package                          | What it does                                                                                                              | Plain Go |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/transform`](pkg/transform) | Resolves the version a Git transformer pins, and caps the versions of a transformer with a gitRef at the Git tag it names | yes      |
 
 <!-- END library -->
 

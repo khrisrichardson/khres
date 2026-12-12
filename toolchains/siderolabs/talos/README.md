@@ -230,11 +230,54 @@ go test -v ./... -args -talos.endpoint="$ENDPOINT" \
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                                                                                                |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`pkg/compat`](pkg/compat) | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either |
-| [`pkg/fleet`](pkg/fleet)   | States the layout of a Talos fleet in this workspace: a directory with one kustomization per node, under nodes/\<role>/\<node>, and each node's rendered configuration, at rendered/\<role>/\<node>.yaml                                    |
-| [`pkg/port`](pkg/port)     | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        |
+| Package                    | What it does                                                                                                                                                                                                                                | Plain Go |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/compat`](pkg/compat) | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either | yes      |
+| [`pkg/fleet`](pkg/fleet)   | States the layout of a Talos fleet in this workspace: a directory with one kustomization per node, under nodes/\<role>/\<node>, and each node's rendered configuration, at rendered/\<role>/\<node>.yaml                                    | no       |
+| [`pkg/port`](pkg/port)     | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
+
+<details><summary>pkg/compat</summary>
+
+Package compat asks a Talos release which Kubernetes versions it supports, with
+Talos's own compatibility package, and which images a node of it runs at the
+Kubernetes version, with Talos's own configuration generator, so nothing here
+restates either.
+
+Each question is a small program built inside Talos's machinery module at the
+Talos tag in question, the module that holds the answer for that release.
+
+</details>
+
+<details><summary>pkg/fleet</summary>
+
+Package fleet states the layout of a Talos fleet in this workspace: a directory
+with one kustomization per node, under nodes/\<role>/\<node>, and each node's
+rendered configuration, at rendered/\<role>/\<node>.yaml. The transformer that
+renders fleets and the checks that validate and verify them all find fleets
+here, so the layout is stated once.
+
+It is a Go package, not a Dagger module, like the workspace package of
+toolchains/dagger/dagger/pkg. Its types are the core API's, which every module's
+unified client bindings alias.
+
+</details>
+
+<details><summary>pkg/port</summary>
+
+Package port reads the marks of the Go files that port Talos code.
+
+A port's mark names the Talos release it was last compared with, and the Talos
+files it ports, one to a line below it:
+
+```text
+//khres:ports github.com/siderolabs/talos@v1.14.7
+// internal/pkg/containers/image/verify/verify.go
+```
+
+The release is a review's record: it moves when someone has compared the port
+with what those files hold at a newer release.
+
+</details>
 
 <!-- END library -->
 

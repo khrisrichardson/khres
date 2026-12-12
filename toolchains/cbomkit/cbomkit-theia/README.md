@@ -12,10 +12,9 @@ cbomkit-theia publishes no release binaries and Wolfi does not package it, so it
 is built here.
 
 Its `dir` command reads an image's filesystem, with a CBOM such as the one the
-[CBOM library](../../golang/go#the-cbom-library) reads from a binary given as
-`--bom`. cbomkit-theia keeps those components and adds what it finds in the
-files: the certificates of the CA bundle, with their keys and signature
-algorithms.
+[CBOM library](../../golang/go/pkg/cbom) reads from a binary given as `--bom`.
+cbomkit-theia keeps those components and adds what it finds in the files: the
+certificates of the CA bundle, with their keys and signature algorithms.
 
 ## Running it
 
