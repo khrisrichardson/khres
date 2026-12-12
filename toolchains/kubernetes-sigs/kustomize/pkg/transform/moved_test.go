@@ -24,6 +24,9 @@ func TestApplySetters_MovedTag(t *testing.T) {
 	const (
 		repo  = "https://github.com/org/repo.git"
 		image = "cgr.dev/org/image"
+		// The image setter suffixes that name both the tag and its digest.
+		tagDigest     = ":tag@digest"
+		nameTagDigest = "?name:tag@digest"
 	)
 	gitPin := func(tag, commit string) string {
 		return "  pin: " + tag + "@sha1:" + commit +
@@ -45,6 +48,24 @@ func TestApplySetters_MovedTag(t *testing.T) {
 			Status: &version.Status[metaRef]{Resolved: &version.Version[metaRef]{
 				Value: tag,
 				Data:  metaRef{name: tag, meta: map[string]string{"?ref/hash/string": commit}},
+			}},
+		}
+	}
+	namedPin := func(suffix, value string) string {
+		return "  pin: " + value + " # kpt-set: ${" + image + suffix + "}\n"
+	}
+	namedEngine := func(tag, digest string) *BaseEngine[metaRef] {
+		return &BaseEngine[metaRef]{
+			Name: image,
+			// As the go-containerregistry transformer declares them.
+			TagSuffixes:     []string{":tag", tagDigest, "?name:tag", nameTagDigest},
+			ContentSuffixes: []string{"@digest", tagDigest, "?name@digest", nameTagDigest},
+			Status: &version.Status[metaRef]{Resolved: &version.Version[metaRef]{
+				Value: tag,
+				Data: metaRef{name: tag, meta: map[string]string{
+					nameTagDigest: image + ":" + tag + "@sha256:" + digest,
+					tagDigest:     tag + "@sha256:" + digest,
+				}},
 			}},
 		}
 	}
@@ -84,6 +105,30 @@ func TestApplySetters_MovedTag(t *testing.T) {
 			},
 			pin: imagePin("v1", oldDigest), failure: "tag v1 moved",
 		},
+		"an image tag moved, pinned with its name": {
+			apply: func(n *yaml.RNode) error {
+				_, err := namedEngine("v1", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin:     namedPin(nameTagDigest, image+":v1@sha256:"+oldDigest),
+			failure: "tag v1 moved from sha256:" + oldDigest + " to sha256:" + newDigest,
+		},
+		"an image tag moved, pinned as tag@digest": {
+			apply: func(n *yaml.RNode) error {
+				_, err := namedEngine("v1", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin:     namedPin(tagDigest, "v1@sha256:"+oldDigest),
+			failure: "tag v1 moved",
+		},
+		"a new image tag, pinned with its name": {
+			apply: func(n *yaml.RNode) error {
+				_, err := namedEngine("v2", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+				return err
+			},
+			pin:  namedPin(nameTagDigest, image+":v1@sha256:"+oldDigest),
+			want: image + ":v2@sha256:" + newDigest,
+		},
 		"an image tag that moves on purpose": {
 			apply: func(n *yaml.RNode) error {
 				_, err := imageEngine("latest", newDigest, true).ApplySetters([]*yaml.RNode{n}, nil)
@@ -104,5 +149,19 @@ func TestApplySetters_MovedTag(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, dataField(t, node, "pin"))
 		})
+	}
+}
+
+// A tag follows the last colon that follows the last slash, so a registry's
+// port is not taken for one.
+func TestTagOf(t *testing.T) {
+	for ref, want := range map[string]string{
+		"v1.2.3":                    "v1.2.3",
+		"refs/tags/v1.2.3":          "refs/tags/v1.2.3",
+		"cgr.dev/org/image:v1":      "v1",
+		"registry:5000/org/image":   "registry:5000/org/image",
+		"registry:5000/org/img:2.0": "2.0",
+	} {
+		assert.Equal(t, want, tagOf(ref), ref)
 	}
 }

@@ -23,9 +23,10 @@ const (
 )
 
 var (
-	// TagSuffixes are the suffixes whose values name the tag.
-	TagSuffixes = []string{SuffixTag}
+	// TagSuffixes are the suffixes whose values name the tag, after the image's
+	// name or not.
+	TagSuffixes = []string{SuffixTag, SuffixTagDigest, SuffixNameTag, SuffixNameTagDigest}
 	// ContentSuffixes are the suffixes whose values name what the tag names, its
 	// digest, so a tag moved to another digest keeps the one and changes the other.
-	ContentSuffixes = []string{SuffixDigest}
+	ContentSuffixes = []string{SuffixDigest, SuffixTagDigest, SuffixNameDigest, SuffixNameTagDigest}
 )
