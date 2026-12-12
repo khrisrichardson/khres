@@ -114,7 +114,7 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	}
 	e.Base.Status.Latest = latest
 	switch winner, err = e.oldEnough(ctx, candidates, winner); {
-	case errors.Is(err, errNoneOldEnough):
+	case errors.Is(err, ErrNoneOldEnough):
 		e.Base.Status.Held = true
 		return nil
 	case err != nil:

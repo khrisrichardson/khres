@@ -5,9 +5,11 @@ package transform
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 
@@ -26,6 +28,9 @@ import (
 
 var _ ktransform.Engine = (*GitEngine)(nil)
 
+// refTypeBranch is the v1alpha1.GitRef.Type of a branch.
+const refTypeBranch = "branch"
+
 // GitEngine coordinates Git-specific data collection and KRM mutation.
 type GitEngine struct {
 	// Base is the generic mutation engine, parameterized with Git metadata so
@@ -37,6 +42,9 @@ type GitEngine struct {
 
 	// Lister lists the remote's references; tests may inject a mock.
 	Lister provider.Lister
+
+	// Dater dates them, for the release-age floor; tests may inject a mock.
+	Dater provider.Dater
 
 	// FilterRe is the compiled Spec.Filter.RegExp. It pre-filters candidates in
 	// CollectData and is passed to BaseEngine.Process so FormatVersion can derive
@@ -69,7 +77,7 @@ func NewGitEngine(t *v1alpha1.Transformer, idx *krm.Index) *GitEngine {
 
 	// A branch's head moves on purpose, and that move is the update, so a
 	// Transformer that tracks one never fails on it.
-	mutable := t.Spec.MutableTags || t.Spec.GitRepository.Ref.Type == "branch"
+	mutable := t.Spec.MutableTags || t.Spec.GitRepository.Ref.Type == refTypeBranch
 
 	return &GitEngine{
 		Config:    t,
@@ -98,16 +106,24 @@ func (e *GitEngine) Default() error {
 
 // CollectData implements core.DataCollector. A repository that cannot be listed, or whose
 // references select no version, fails, whether or not a file names it, since skipping it
-// would leave its pins looking current.
+// would leave its pins looking current. Under the release-age floor, a pin moves to the
+// newest version published by its cutoff, and a branch's to the newest commit on it
+// committed by then; one with none is held. A tag or commit pinned by name is not held
+// to the floor, since its name says which one, nor is a tag its publisher moves on
+// purpose.
 func (e *GitEngine) CollectData(ctx context.Context) error {
 	spec := e.Config.Spec.GitRepository
 	if e.filterErr != nil {
 		return fmt.Errorf("%s: %w", spec.URL, e.filterErr)
 	}
 
-	if e.Lister == nil {
-		e.Lister = &provider.RemoteLister{
-			Auth: auth.ResolveGitAuth(ctx, spec.URL),
+	if e.Lister == nil || e.Dater == nil {
+		a := auth.ResolveGitAuth(ctx, spec.URL)
+		if e.Lister == nil {
+			e.Lister = &provider.RemoteLister{Auth: a}
+		}
+		if e.Dater == nil {
+			e.Dater = &provider.RemoteDater{URL: spec.URL, Auth: a, Token: auth.GitHubToken()}
 		}
 	}
 
@@ -132,23 +148,7 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 	// An explicit ref name pins the result to that branch, tag or commit hash, whatever the
 	// policy, which could not order a branch name or a hash.
 	if spec.Ref != nil && spec.Ref.Name != "" {
-		i := slices.IndexFunc(candidates, func(m *provider.GitMetadata) bool {
-			return m.Ref.Name().Short() == spec.Ref.Name || m.Ref.Hash().String() == spec.Ref.Name
-		})
-		if i < 0 {
-			return fmt.Errorf("explicit pin %q not found in repository %s", spec.Ref.Name, spec.URL)
-		}
-		klog.V(2).InfoS("resolved explicit pin", "url", spec.URL, "ref", spec.Ref.Name)
-
-		pinned := candidates[i]
-		// SemVer is set only when the ref name parses as one, as for a pinned tag.
-		sv, _ := semver.NewVersion(pinned.Ref.Name().Short())
-		resolved := &version.Version[*provider.GitMetadata]{
-			Value: spec.Ref.Name, SemVer: sv, Data: pinned,
-		}
-		e.Base.Status.Candidates = []*provider.GitMetadata{pinned}
-		e.Base.Status.Resolved, e.Base.Status.Latest = resolved, resolved
-		return nil
+		return e.collectPinned(ctx, candidates)
 	}
 
 	// A repository whose tags all carry a prefix or a date, such as "helm-chart-4.12.0" or
@@ -165,12 +165,111 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 				"tag", resolved.Data.Ref.Name().Short(), "version", resolved.SemVer.Original())
 			e.Base.Status.Candidates = listed
 			e.Base.Status.Resolved, e.Base.Status.Latest = resolved, latest
-			return nil
+			constraints := e.Config.Spec.Policy.SemVer.Constraints
+			return e.oldEnough(ctx, listed, func(c []*provider.GitMetadata) (
+				*version.Version[*provider.GitMetadata], error,
+			) {
+				w, _, err := resolveFromTagNames(c, constraints)
+				return w, err
+			})
 		}
 	}
 
 	e.Base.Status.Candidates = candidates
-	return e.Base.Resolve(e.FilterRe)
+	if err := e.Base.Resolve(e.FilterRe); err != nil {
+		return err
+	}
+	return e.oldEnough(ctx, candidates, func(c []*provider.GitMetadata) (
+		*version.Version[*provider.GitMetadata], error,
+	) {
+		w, _, err := e.Base.SelectionPolicy.Apply(c, e.FilterRe)
+		return w, err
+	})
+}
+
+// collectPinned resolves the reference the Transformer pins by name among candidates, a
+// branch held to the release-age floor.
+func (e *GitEngine) collectPinned(ctx context.Context, candidates []*provider.GitMetadata) error {
+	spec := e.Config.Spec.GitRepository
+	i := slices.IndexFunc(candidates, func(m *provider.GitMetadata) bool {
+		return m.Ref.Name().Short() == spec.Ref.Name || m.Ref.Hash().String() == spec.Ref.Name
+	})
+	if i < 0 {
+		return fmt.Errorf("explicit pin %q not found in repository %s", spec.Ref.Name, spec.URL)
+	}
+	klog.V(2).InfoS("resolved explicit pin", "url", spec.URL, "ref", spec.Ref.Name)
+
+	pinned := candidates[i]
+	// SemVer is set only when the ref name parses as one, as for a pinned tag.
+	sv, _ := semver.NewVersion(pinned.Ref.Name().Short())
+	resolved := &version.Version[*provider.GitMetadata]{
+		Value: spec.Ref.Name, SemVer: sv, Data: pinned,
+	}
+	e.Base.Status.Candidates = []*provider.GitMetadata{pinned}
+	e.Base.Status.Resolved, e.Base.Status.Latest = resolved, resolved
+	if spec.Ref.Type == refTypeBranch {
+		return e.branchBefore(ctx)
+	}
+	return nil
+}
+
+// oldEnough holds the resolved version to the release-age floor: it moves it to the
+// newest candidate choose picks that was published by the cutoff, or holds the pins
+// when none was.
+func (e *GitEngine) oldEnough(
+	ctx context.Context, candidates []*provider.GitMetadata,
+	choose func([]*provider.GitMetadata) (*version.Version[*provider.GitMetadata], error),
+) error {
+	if e.Config.Spec.MutableTags {
+		return nil // a tag its publisher moves on purpose keeps no older commit to wait on
+	}
+	released := func(ctx context.Context, m *provider.GitMetadata) (time.Time, error) {
+		return e.Dater.Released(ctx, m.Ref)
+	}
+	winner, err := ktransform.OldEnough(
+		ctx, e.Base, candidates, e.Base.Status.Resolved, choose, released)
+	return e.settle(winner, err)
+}
+
+// branchBefore holds the pinned branch to the release-age floor: it moves the pin to the
+// newest commit on it, along its first parents, committed by the cutoff, under the
+// branch's name. Each commit it passes over is recorded as the floor passed over it, so a
+// pin already at one keeps it.
+func (e *GitEngine) branchBefore(ctx context.Context) error {
+	cutoff, err := ktransform.ReleasedBefore()
+	if err != nil || cutoff.IsZero() {
+		return err
+	}
+	head := e.Base.Status.Resolved
+	ref, passed, err := e.Dater.Before(ctx, head.Data.Ref, cutoff)
+	for hash, at := range passed {
+		e.Base.Pass(hash, at)
+	}
+	if errors.Is(err, ktransform.ErrNoneOldEnough) {
+		// The held report dates the newest version by its name.
+		e.Base.Pass(head.Value, passed[head.Data.Ref.Hash().String()])
+	}
+	var winner *version.Version[*provider.GitMetadata]
+	if err == nil {
+		winner = &version.Version[*provider.GitMetadata]{
+			Value: head.Value, SemVer: head.SemVer, Data: &provider.GitMetadata{Ref: ref},
+		}
+	}
+	return e.settle(winner, err)
+}
+
+// settle records the floor's winner as the resolved version, or holds the pins when
+// err is ktransform.ErrNoneOldEnough.
+func (e *GitEngine) settle(winner *version.Version[*provider.GitMetadata], err error) error {
+	switch {
+	case errors.Is(err, ktransform.ErrNoneOldEnough):
+		e.Base.Status.Resolved, e.Base.Status.Held = nil, true
+		return nil
+	case err != nil:
+		return fmt.Errorf("%s: %w", e.Config.Spec.GitRepository.URL, err)
+	}
+	e.Base.Status.Resolved = winner
+	return nil
 }
 
 // Apply implements ktransform.Engine: it writes the resolved version into the resources the

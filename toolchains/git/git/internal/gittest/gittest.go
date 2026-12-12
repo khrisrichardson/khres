@@ -71,12 +71,20 @@ func signature() *object.Signature {
 // Commit writes a file with content and commits it, returning the commit hash.
 func (r *Repo) Commit(content string) plumbing.Hash {
 	r.t.Helper()
+	return r.CommitAt(content, signature().When)
+}
+
+// CommitAt is Commit, committed at when.
+func (r *Repo) CommitAt(content string, when time.Time) plumbing.Hash {
+	r.t.Helper()
 	wt, err := r.repo.Worktree()
 	require.NoError(r.t, err)
 	require.NoError(r.t, os.WriteFile(filepath.Join(r.dir, "file.txt"), []byte(content), fileMode))
 	_, err = wt.Add("file.txt")
 	require.NoError(r.t, err)
-	hash, err := wt.Commit(content, &gogit.CommitOptions{Author: signature()})
+	sig := signature()
+	sig.When = when
+	hash, err := wt.Commit(content, &gogit.CommitOptions{Author: sig})
 	require.NoError(r.t, err)
 	return hash
 }
@@ -91,9 +99,17 @@ func (r *Repo) LightweightTag(name string, hash plumbing.Hash) {
 // AnnotatedTag creates an annotated tag on hash and returns the tag object's hash.
 func (r *Repo) AnnotatedTag(name string, hash plumbing.Hash) plumbing.Hash {
 	r.t.Helper()
+	return r.AnnotatedTagAt(name, hash, signature().When)
+}
+
+// AnnotatedTagAt is AnnotatedTag, tagged at when.
+func (r *Repo) AnnotatedTagAt(name string, hash plumbing.Hash, when time.Time) plumbing.Hash {
+	r.t.Helper()
+	tagger := signature()
+	tagger.When = when
 	ref, err := r.repo.CreateTag(name, hash, &gogit.CreateTagOptions{
 		Message: "release " + name,
-		Tagger:  signature(),
+		Tagger:  tagger,
 	})
 	require.NoError(r.t, err)
 	return ref.Hash()

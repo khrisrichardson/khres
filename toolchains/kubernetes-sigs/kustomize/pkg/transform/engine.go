@@ -67,9 +67,10 @@ type BaseEngine[T any] struct {
 	// Status holds the candidates and the resolved and latest versions.
 	Status *version.Status[T]
 
-	// Young holds, by name, when each candidate the release-age floor passed over
-	// was published. A target already pinned at one keeps it: moving it to the older
-	// winner would undo a pin that was set by hand.
+	// Young holds, by name, or by hash for a branch's commits, when each candidate
+	// the release-age floor passed over was published. A target already pinned at
+	// one keeps it: moving it to the older winner would undo a pin that was set by
+	// hand.
 	Young map[string]time.Time
 
 	// results are the framework results reported for the ResourceList.
