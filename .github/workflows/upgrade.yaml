@@ -169,8 +169,11 @@ jobs:
             "$body" "$fence" "${packages:-none}" "$fence")
         fi
         # transform/pins keeps a pin where it was when its rule rejects the new
-        # release, and prints a line saying so, so nothing is held unseen.
-        held=$(sed -n 's/^.*| held /held /p' "$RUNNER_TEMP"/reconcile-*.log | sort -u)
+        # release, and prints a line saying so, so nothing is held unseen. The
+        # pattern asks for the end of Dagger's prefix and the line's whole shape,
+        # "] | held <setter> at <old>: ", since the log also echoes the files a
+        # reconcile reads, this workflow and its own pattern among them (#70).
+        held=$(sed -n 's/^.*\] | held \([^ ]* at [^ ]*: \)/held \1/p' "$RUNNER_TEMP"/reconcile-*.log | sort -u)
         if [ -n "$held" ]; then
           body=$(printf '%s\n\nThe pins held where they were, since their rules reject the new release:\n\n%s\n%s\n%s\n' \
             "$body" "$fence" "$held" "$fence")
