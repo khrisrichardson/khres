@@ -1,6 +1,6 @@
 module dagger/codeql
 
-go 1.27.4
+go 1.27.5
 
 require (
 	dagger.io/dagger v1.0.0-beta.32

@@ -11,7 +11,7 @@ type Entrypoint implements ModuleEntrypoint {
     # Platform is its own scalar; a template is how Dang turns one into text.
     let target = `${platform}`.split("/")
     container
-      .from("golang:1.27.4-alpine")
+      .from("golang:1.27.5-alpine")
       .withMountedCache("/go/pkg/mod", cacheVolume("go-sdk-v2-mod"))
       .withMountedCache("/root/.cache/go-build", cacheVolume("go-sdk-v2-build"))
       .withMountedDirectory("/workspace", currentModule.contextDirectory)

@@ -157,6 +157,6 @@ shares one reading of it.
 
 | Pin                                           | Pinned by               | Verified by                                    | Value      |
 | :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
-| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.6-r2` |
+| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.6-r3` |
 
 <!-- END running -->
