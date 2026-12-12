@@ -59,9 +59,10 @@ type BaseEngine[T any] struct {
 
 	// TagSuffixes and ContentSuffixes are the setter suffixes, after Name, whose
 	// values name a version's tag and what that tag names, a digest or a commit,
-	// as the transformer's API declares them. movedTag compares the two to find a
-	// tag its publisher moved; the bare setter, which holds tag@content when the
-	// engine writes both, is compared without them.
+	// as the transformer's API declares them; a suffix whose value holds both,
+	// tag@content, is in both. movedTag compares the two to find a tag its
+	// publisher moved; the bare setter, which holds tag@content when the engine
+	// writes both, is compared without them.
 	TagSuffixes, ContentSuffixes []string
 
 	// Status holds the candidates and the resolved and latest versions.

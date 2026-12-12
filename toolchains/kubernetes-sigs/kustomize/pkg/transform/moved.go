@@ -30,25 +30,43 @@ func pinnedScalars(node *yaml.RNode) map[*yaml.Node][2]string {
 
 // pinOf returns the tag and the content, a digest or a commit, that the setters
 // of the source name hold in values, each "" when no setter names it. A setter
-// named name alone holds the tag, or tag@digest when the engine writes both.
+// named name alone holds the tag, or tag@digest when the engine writes both. A
+// suffix can name both, as ?name:tag@digest does, and a value can lead with the
+// source's name, as registry/repo:tag does.
 func (e *BaseEngine[T]) pinOf(name string, values map[string]string) (tag, content string) {
 	for setter, v := range values {
 		suffix, ok := strings.CutPrefix(setter, name)
-		switch {
-		case !ok:
-		case suffix == "":
-			if t, d, both := strings.Cut(v, "@"); both {
-				tag, content = t, d
-			} else {
-				tag = v
+		if !ok {
+			continue
+		}
+		head, tail, both := strings.Cut(v, "@")
+		if suffix == "" {
+			tag = head
+			if both {
+				content = tail
 			}
-		case slices.Contains(e.TagSuffixes, suffix):
-			tag = v
-		case slices.Contains(e.ContentSuffixes, suffix):
+			continue
+		}
+		if slices.Contains(e.TagSuffixes, suffix) {
+			tag = tagOf(head)
+		}
+		if slices.Contains(e.ContentSuffixes, suffix) {
 			content = v
+			if both {
+				content = tail
+			}
 		}
 	}
 	return tag, content
+}
+
+// tagOf returns the tag ref names: what follows its last colon when that colon
+// follows its last slash, as in registry:5000/repo:tag, or else ref itself.
+func tagOf(ref string) string {
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		return ref[i+1:]
+	}
+	return ref
 }
 
 // movedTag returns an error when a scalar's setters keep their tag and change
