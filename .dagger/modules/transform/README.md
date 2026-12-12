@@ -10,15 +10,15 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L273)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L292)        | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L123)        | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L334)         | runs go fix in every Go module                                           |
-| [`transform/format`](main.go#L143)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L93)         | brings every pinned version in the workspace up to date                  |
+| [`transform/fix`](main.go#L353)         | runs go fix in every Go module                                           |
+| [`transform/format`](main.go#L162)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L96)         | brings every pinned version in the workspace up to date                  |
 | [`transform/replaces`](replaces.go#L35) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L299)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/tidy`](main.go#L318)        | runs go mod tidy in every Go module that is not a Dagger module          |
 | [`transform/triggers`](triggers.go#L54) | writes the pull_request paths of each workflow that filters on them      |
-| [`transform/update`](main.go#L217)      | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/update`](main.go#L236)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -36,6 +36,12 @@ signature check's own verification, about each pin it moved, writes each
 rejected one back, with the setters of its digest and asset name, and prints
 `held <setter> at <version>: <reason>`. The next run asks again, so the pin
 moves once its release passes.
+
+A pin moves only to a release published at least three days before the day
+`transform/pins` runs: a compromised release is usually found and pulled within
+days, so the floor keeps one out of the weekly upgrade. Each pin transformer
+gets the cutoff and moves its pin to the newest release published by then, as
+the [kustomize module](../../../toolchains/kubernetes-sigs/kustomize) describes.
 
 `transform/pins` and `transform/update` read the network, so their output
 changes over time without any change to the repository. They are the two

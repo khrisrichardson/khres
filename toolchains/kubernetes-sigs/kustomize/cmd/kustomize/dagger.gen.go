@@ -716,7 +716,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
 				}
 			}
-			return (*KrmFunction).Changes(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken)
+			var releasedBefore string
+			if inputArgs["releasedBefore"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["releasedBefore"]), &releasedBefore)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releasedBefore", err))
+				}
+			}
+			return (*KrmFunction).Changes(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore)
 		case "Claims":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)

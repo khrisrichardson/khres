@@ -11,10 +11,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/registry"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
@@ -141,5 +143,30 @@ func TestRemoteListerRegistryErrors(t *testing.T) {
 	if _, err = (&RemoteLister{}).List(ctx, missing); err == nil ||
 		!strings.HasPrefix(err.Error(), "list the tags of ") {
 		t.Errorf("missing repo: err = %v, want a listing failure", err)
+	}
+}
+
+// Created reads when a tag's image was built from its config.
+func TestRemoteListerCreated(t *testing.T) {
+	repo := startRegistry(t)
+	built := time.Date(2026, 12, 9, 10, 8, 22, 0, time.UTC)
+	img, err := random.Image(layerBytes, 1)
+	if err != nil {
+		t.Fatalf("random image: %v", err)
+	}
+	if img, err = mutate.CreatedAt(img, ggcrv1.Time{Time: built}); err != nil {
+		t.Fatalf("set created: %v", err)
+	}
+	ref, err := name.ParseReference(repo + ":v1")
+	if err != nil {
+		t.Fatalf("parse ref: %v", err)
+	}
+	if err = remote.Write(ref, img); err != nil {
+		t.Fatalf("push %s: %v", ref, err)
+	}
+	got, err := (&RemoteLister{}).Created(context.Background(),
+		&v1alpha1.OciRepository{Name: repo}, "v1")
+	if err != nil || !got.Equal(built) {
+		t.Errorf("Created = %s, %v; want %s", got, err, built)
 	}
 }

@@ -5,8 +5,10 @@ package transform
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
@@ -46,6 +48,12 @@ type ListEngine[M any] struct {
 	// Resolved, when set, runs on the winner before it is written, as for a value
 	// that needs more than the listing, such as an image's digest.
 	Resolved func(ctx context.Context, winner M) error
+	// Released, when set, returns when a candidate was published, the zero time
+	// when its source cannot say. With it, the winner is the one among the
+	// candidates published by the release-age floor's cutoff: see
+	// ReleasedBeforeEnv. It is asked only of the candidates the pick reaches, so
+	// it may read the network.
+	Released func(ctx context.Context, candidate M) (time.Time, error)
 
 	// filterErr records an invalid filter expression, which CollectData reports.
 	filterErr error
@@ -77,7 +85,8 @@ func (e *ListEngine[M]) Default() error {
 
 // CollectData implements core.DataCollector. A source that cannot be listed, or
 // whose versions select no winner, fails, since skipping it would leave its pins
-// looking current.
+// looking current. One whose every selectable version was published after the
+// release-age floor's cutoff is held: its pins stay as they are.
 func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	if e.filterErr != nil {
 		return fmt.Errorf("%s: %w", e.Name, e.filterErr)
@@ -94,35 +103,51 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	}
 	e.Base.Status.Candidates = candidates
 
-	switch selector := policy.New(e.Policy, e.Base.NameFn); {
-	case selector != nil:
-		winner, latest, err := selector.Apply(candidates, e.FilterRe)
-		if err != nil {
-			return fmt.Errorf("%s: %w", e.Name, err)
-		}
-		e.Base.Status.Resolved, e.Base.Status.Latest = winner, latest
-	case e.Pick != nil:
-		if winner, newest, ok := e.Pick(candidates); ok {
-			e.Base.Status.Resolved = e.versionOf(winner)
-			e.Base.Status.Latest = e.versionOf(newest)
-		}
-	default:
-		if err := e.Base.Resolve(e.FilterRe); err != nil {
-			return fmt.Errorf("%s: %w", e.Name, err)
-		}
+	winner, latest, err := e.choose(candidates)
+	if err != nil {
+		return fmt.Errorf("%s: %w", e.Name, err)
 	}
-
 	// Nothing resolved leaves the pin as it is, looking current while it goes stale,
 	// so it fails the run, as an unreadable source does.
-	if e.Base.Status.Resolved == nil {
+	if winner == nil {
 		return fmt.Errorf("%s: no version of %d candidates is selectable", e.Name, len(candidates))
 	}
+	e.Base.Status.Latest = latest
+	switch winner, err = e.oldEnough(ctx, candidates, winner); {
+	case errors.Is(err, errNoneOldEnough):
+		e.Base.Status.Held = true
+		return nil
+	case err != nil:
+		return fmt.Errorf("%s: %w", e.Name, err)
+	}
+	e.Base.Status.Resolved = winner
 	if e.Resolved != nil {
 		if err := e.Resolved(ctx, e.Base.Status.Resolved.Data); err != nil {
 			return fmt.Errorf("%s: %w", e.Name, err)
 		}
 	}
 	return nil
+}
+
+// choose returns the winner among candidates, by the Transformer's policy or,
+// without one, the source's own pick or the default policy, and the newest of
+// them; a nil winner when none is selectable.
+func (e *ListEngine[M]) choose(candidates []M) (winner, latest *version.Version[M], err error) {
+	switch selector := policy.New(e.Policy, e.Base.NameFn); {
+	case selector != nil:
+		return selector.Apply(candidates, e.FilterRe)
+	case e.Pick != nil:
+		if w, newest, ok := e.Pick(candidates); ok {
+			return e.versionOf(w), e.versionOf(newest), nil
+		}
+		return nil, nil, nil
+	case e.Base.SelectionPolicy == nil:
+		return nil, nil, fmt.Errorf("%s: no selection policy", e.Name)
+	case len(candidates) == 0:
+		return nil, nil, fmt.Errorf("%s: no candidate versions", e.Name)
+	default:
+		return e.Base.SelectionPolicy.Apply(candidates, e.FilterRe)
+	}
 }
 
 // versionOf returns m as a selected version, with its SemVer parts for the setters

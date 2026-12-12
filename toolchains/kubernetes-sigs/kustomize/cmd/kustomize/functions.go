@@ -17,6 +17,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 
 	"dagger/kustomize/internal/dagger"
 )
@@ -174,8 +175,15 @@ func (f *KrmFunction) Changes(
 	// GitHub token, for a function that reads GitHub's API.
 	// +optional
 	githubToken *dagger.Secret,
+	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
+	// release published by then. Empty, every release qualifies.
+	// +optional
+	releasedBefore string,
 ) (*dagger.Changeset, error) {
 	runtime := f.runtimeOr(nil)
+	if releasedBefore != "" {
+		runtime = runtime.WithEnvVariable(transform.ReleasedBeforeEnv, releasedBefore)
+	}
 	if sshPrivateKey != nil {
 		runtime = runtime.WithMountedSecret("/root/.ssh/id_rsa", sshPrivateKey,
 			dagger.ContainerWithMountedSecretOpts{Mode: 0o600})

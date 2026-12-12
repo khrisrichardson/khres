@@ -83,3 +83,50 @@ func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
 	}
 	return nil
 }
+
+// keeps reports whether a target whose pinned scalars are pinned is already at a
+// version the release-age floor passed over as too new: one set by hand, which
+// moving to the older winner would undo.
+func (e *BaseEngine[T]) keeps(pinned map[*yaml.Node][2]string) bool {
+	if len(e.Young) == 0 {
+		return false
+	}
+	for _, was := range pinned {
+		values, ok := setters.Values(was[0], was[1])
+		if !ok {
+			continue
+		}
+		for setter, value := range values {
+			if !e.writes(setter) {
+				continue
+			}
+			for tag := range e.Young {
+				if namesTag(value, tag) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// writes reports whether setter is one of e's: a name it writes, or one with a
+// suffix, such as :tag, ?name:tag@digest or ?semver/major.
+func (e *BaseEngine[T]) writes(setter string) bool {
+	for _, name := range e.setterNames() {
+		if setter == name || strings.HasPrefix(setter, name+"?") ||
+			strings.HasPrefix(setter, name+":") || strings.HasPrefix(setter, name+"@") {
+			return true
+		}
+	}
+	return false
+}
+
+// namesTag reports whether a setter's value names tag, in any form a setter
+// writes it: the tag alone, tag@content, or name:tag with or without @content.
+func namesTag(value, tag string) bool {
+	if before, _, ok := strings.Cut(value, "@"); ok {
+		value = before
+	}
+	return value == tag || strings.HasSuffix(value, ":"+tag)
+}

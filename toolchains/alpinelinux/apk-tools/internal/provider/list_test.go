@@ -6,8 +6,10 @@ package provider_test
 import (
 	"context"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/alpinelinux/apk-tools/internal/provider"
@@ -92,5 +94,19 @@ func TestListWithoutPackageMatchesReturnsNothing(t *testing.T) {
 	items, err := r.List(context.Background(), wolfi("zlib", x8664))
 	if err != nil || len(items) != 0 {
 		t.Errorf("List = %v, %v; want nothing", versions(items), err)
+	}
+}
+
+// A version's build time, the index's t: field, is when it was released.
+func TestListReadsBuildTime(t *testing.T) {
+	built := time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)
+	r := providertest.Serve(t, "P:git\nV:"+current+"\nA:x86_64\nt:"+
+		strconv.FormatInt(built.Unix(), 10)+"\n\n")
+	items, err := r.List(context.Background(), wolfi(git, x8664))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || !items[0].Built.Equal(built) {
+		t.Errorf("items = %+v, want %s built at %s", items, current, built)
 	}
 }

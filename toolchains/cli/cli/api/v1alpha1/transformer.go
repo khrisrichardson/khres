@@ -74,6 +74,9 @@ func (t *Transformer) Validate() error {
 			"spec.githubRelease.asset: %q is not a file name pattern; set it%s", r.Asset, fromURL))
 	}
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
+	if f := t.Spec.Follows; f != nil && (f.GitRef == "" || f.File == "" || f.Key == "") {
+		errs = append(errs, errors.New("spec.follows: set gitRef, file and key"))
+	}
 	return errors.Join(errs...)
 }
 

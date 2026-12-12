@@ -11,6 +11,8 @@ import (
 	"fmt"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/storage/memory"
 	"k8s.io/klog/v2"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
@@ -60,14 +62,9 @@ func Ceiling(ctx context.Context, idx *krm.Index, ref string) (*semver.Version, 
 	if ref == "" {
 		return nil, ErrNoGitRef
 	}
-	gt, ok, err := transformerNamed(idx, ref)
-	switch {
-	case err != nil:
-		return nil, fmt.Errorf("gitRef %s: invalid Git Transformer: %w", ref, err)
-	case !ok && !Exists(ctx, ref):
-		return nil, fmt.Errorf("gitRef %s names no Git Transformer and no reachable repository", ref)
-	case !ok:
-		gt = v1alpha1.NewVirtualTransformer(ref)
+	gt, err := gitTransformer(ctx, idx, ref)
+	if err != nil {
+		return nil, err
 	}
 	resolved, _, err := ResolveVersion(ctx, gt)
 	if err != nil {
@@ -80,6 +77,70 @@ func Ceiling(ctx context.Context, idx *krm.Index, ref string) (*semver.Version, 
 	}
 	klog.V(2).InfoS("git ceiling active", "gitRef", ref, "ceiling", cv.String())
 	return cv, nil
+}
+
+// gitTransformer returns the Git Transformer named ref in idx or, when idx has none, a
+// virtual Transformer for ref as a repository URL.
+func gitTransformer(
+	ctx context.Context, idx *krm.Index, ref string,
+) (*v1alpha1.Transformer, error) {
+	gt, ok, err := transformerNamed(idx, ref)
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("gitRef %s: invalid Git Transformer: %w", ref, err)
+	case !ok && !Exists(ctx, ref):
+		return nil, fmt.Errorf("gitRef %s names no Git Transformer and no reachable repository", ref)
+	case !ok:
+		gt = v1alpha1.NewVirtualTransformer(ref)
+	}
+	return gt, nil
+}
+
+// FileAt returns the file at path in the repository of ref, a Git Transformer in idx or a
+// repository URL, at the commit ref resolves to, as Ceiling resolves it. It fails when the
+// reference no longer names that commit, as for a tag moved since it was listed.
+func FileAt(ctx context.Context, idx *krm.Index, ref, path string) ([]byte, error) {
+	gt, err := gitTransformer(ctx, idx, ref)
+	if err != nil {
+		return nil, err
+	}
+	engine := transform.NewGitEngine(gt, krm.NewIndex(nil))
+	if err = engine.CollectData(ctx); err != nil {
+		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
+	}
+	if err = engine.Base.Resolve(engine.FilterRe); err != nil {
+		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
+	}
+	resolved := engine.Base.Status.Resolved.Data.Ref
+	url := gt.Spec.GitRepository.URL
+	repo, err := git.CloneContext(ctx, memory.NewStorage(), nil, &git.CloneOptions{
+		URL: url, Auth: auth.ResolveGitAuth(ctx, url), ReferenceName: resolved.Name(),
+		SingleBranch: true, Depth: 1, Tags: git.NoTags,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("gitRef %s: fetch %s: %w", ref, resolved.Name().Short(), err)
+	}
+	head, err := repo.Head()
+	if err != nil {
+		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
+	}
+	commit, err := repo.CommitObject(head.Hash())
+	if err != nil {
+		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
+	}
+	if commit.Hash != resolved.Hash() {
+		return nil, fmt.Errorf("gitRef %s: %s names %s, not %s, which it was listed at",
+			ref, resolved.Name().Short(), commit.Hash, resolved.Hash())
+	}
+	file, err := commit.File(path)
+	if err != nil {
+		return nil, fmt.Errorf("gitRef %s: %s at %s: %w", ref, path, resolved.Name().Short(), err)
+	}
+	contents, err := file.Contents()
+	if err != nil {
+		return nil, fmt.Errorf("gitRef %s: %s: %w", ref, path, err)
+	}
+	return []byte(contents), nil
 }
 
 // Cap returns the ktransform.ListEngine Cap of a resource whose gitRef is ref: it keeps the

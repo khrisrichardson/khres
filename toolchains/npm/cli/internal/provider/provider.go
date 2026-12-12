@@ -6,6 +6,7 @@ package provider
 
 import (
 	"context"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/npm/cli/pkg/registry"
@@ -17,6 +18,9 @@ type Metadata struct {
 	Version string
 	// Latest reports whether the package's latest dist-tag names this version.
 	Latest bool
+	// Published is when the version was published, the zero time when the
+	// registry does not say.
+	Published time.Time
 }
 
 // GetMetadata returns the setter values keyed by suffix; each key starts with its
@@ -50,7 +54,9 @@ func (r *Registry) List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadat
 		if info.Deprecated != "" {
 			continue
 		}
-		out = append(out, &Metadata{Name: p.Name, Version: v, Latest: v == latest})
+		out = append(out, &Metadata{
+			Name: p.Name, Version: v, Latest: v == latest, Published: doc.Time[v],
+		})
 	}
 	return out, nil
 }

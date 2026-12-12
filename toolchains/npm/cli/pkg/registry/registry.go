@@ -30,9 +30,11 @@ import (
 const (
 	// Default is npm's public registry.
 	Default = "https://registry.npmjs.org"
-	// abbreviated asks the registry for the install metadata npm itself reads:
-	// the versions, their deprecations and executables, and the dist-tags.
-	abbreviated = "application/vnd.npm.install-v1+json"
+	// full asks the registry for the whole package document: beside the install
+	// metadata npm itself reads, the versions, their deprecations and executables
+	// and the dist-tags, it has when each version was published, which the
+	// abbreviated document leaves out.
+	full = "application/json"
 	// maxDocument caps a package document, which for a large package runs to
 	// megabytes.
 	maxDocument = 64 << 20
@@ -52,12 +54,15 @@ type Registry struct {
 	Client *http.Client
 }
 
-// Document is the part of a package's install metadata that is read.
+// Document is the part of a package's document that is read.
 type Document struct {
 	// DistTags maps each dist-tag, such as latest, to the version it names.
 	DistTags map[string]string `json:"dist-tags"`
 	// Versions holds each published version.
 	Versions map[string]Version `json:"versions"`
+	// Time maps each version to when it was published, beside the document's
+	// created and modified times.
+	Time map[string]time.Time `json:"time"`
 }
 
 // Version is one published version of a package.
@@ -75,7 +80,7 @@ func (r *Registry) url() string {
 		Default)
 }
 
-// Document reads the install metadata of package name from the registry.
+// Document reads the document of package name from the registry.
 func (r *Registry) Document(ctx context.Context, name string) (*Document, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -83,7 +88,7 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 	// A scoped name keeps its @ and encodes its /, as npm requests it.
 	target := strings.TrimSuffix(r.url(), "/") + "/" +
 		strings.Replace(url.PathEscape(name), "%40", "@", 1)
-	header := http.Header{"Accept": {abbreviated}}
+	header := http.Header{"Accept": {full}}
 	if token := cmp.Or(r.Token, os.Getenv("NPM_TOKEN")); token != "" {
 		header.Set("Authorization", "Bearer "+token)
 	}

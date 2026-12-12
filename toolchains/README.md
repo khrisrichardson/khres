@@ -109,9 +109,9 @@ comment says:
 
 <!-- BEGIN transformers -->
 
-- [`cli/cli`](cli/cli): GitHub release assets
 - [`git/git`](git/git): Git tags and branches
 - [`alpinelinux/apk-tools`](alpinelinux/apk-tools): Alpine and Wolfi packages
+- [`cli/cli`](cli/cli): GitHub release assets
 - [`google/go-containerregistry`](google/go-containerregistry): image tags and
   digests
 - [`npm/cli`](npm/cli): npm packages

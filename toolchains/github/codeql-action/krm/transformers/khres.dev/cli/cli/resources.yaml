@@ -1,7 +1,8 @@
 # The CodeQL bundle is released as codeql-action's codeql-bundle-v<version>
-# tags, beside the action's own v<version> releases, so its pin follows the
-# highest bundle tag rather than the highest release, which is the action's.
-# The weekly upgrade moves this pin and the action's on the same Monday.
+# tags, beside the action's own v<version> releases. Its pin follows the bundle
+# that the codeql-action release the workflows pin adopts, as its
+# src/defaults.json names it, so this check runs the queries the pull request's
+# scan does.
 apiVersion: cli.cli.khres.dev/v1alpha1
 kind: Transformer
 metadata:
@@ -12,3 +13,7 @@ spec:
       expr: ^codeql-bundle-v(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$
   policy:
     semver: {}
+  follows:
+    gitRef: https://github.com/github/codeql-action.git
+    file: src/defaults.json
+    key: bundleVersion

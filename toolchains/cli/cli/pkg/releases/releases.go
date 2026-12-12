@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
 )
@@ -33,6 +34,8 @@ type Release struct {
 	Draft      bool    `json:"draft"`
 	Prerelease bool    `json:"prerelease"`
 	Assets     []Asset `json:"assets"`
+	// PublishedAt is when the release was published, the zero time for a draft.
+	PublishedAt time.Time `json:"published_at"`
 }
 
 // Asset is a file a release publishes, with the digest GitHub computed for it,

@@ -6,6 +6,7 @@ package provider
 
 import (
 	"context"
+	"time"
 
 	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
 )
@@ -14,4 +15,11 @@ import (
 type Lister interface {
 	List(ctx context.Context, cfg *v1alpha1.OciRepository) ([]*OciMetadata, error)
 	Digest(ctx context.Context, cfg *v1alpha1.OciRepository, tag string) (string, error)
+}
+
+// Dater is a Lister that also reads when an image was built: the created time
+// its linux/amd64 config records, the zero time when it records none, as an
+// image built reproducibly may not.
+type Dater interface {
+	Created(ctx context.Context, cfg *v1alpha1.OciRepository, tag string) (time.Time, error)
 }

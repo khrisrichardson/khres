@@ -13,4 +13,8 @@ type Status[T any] struct {
 
 	// Candidates are the versions fetched from the provider; they are not serialized.
 	Candidates []T `json:"-" yaml:"-"`
+
+	// Held is set when every selectable version was published after the release-age
+	// floor's cutoff, so the pins stay as they are and Resolved is nil.
+	Held bool `json:"held,omitempty" yaml:"held,omitempty"`
 }

@@ -8,6 +8,7 @@ import (
 	"context"
 	"regexp"
 	"slices"
+	"time"
 
 	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
@@ -73,6 +74,9 @@ func New(
 	}
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, name)
 	e.Pick = pickWinner
+	e.Released = func(_ context.Context, m *provider.Metadata) (time.Time, error) {
+		return m.Published, nil
+	}
 	return e
 }
 

@@ -124,6 +124,7 @@ func (l *RemoteLister) List(
 				Branch:  cfg.Branch,
 				Name:    cfg.Name,
 				Repo:    cfg.Repo,
+				Built:   p.BuildTime,
 			})
 		}
 	}

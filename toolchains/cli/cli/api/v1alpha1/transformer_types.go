@@ -62,4 +62,22 @@ type TransformerSpec struct {
 	// names what was reviewed; a new tag is an update as usual.
 	// +optional
 	MutableTags bool `json:"mutableTags,omitempty" yaml:"mutableTags,omitempty"`
+
+	// Follows makes the pin the release that a file of a Git repository names at the
+	// commit its pin resolves to, such as the CodeQL bundle that a codeql-action
+	// release adopts. The pin then waits for the release-age floor only as the pin it
+	// follows does.
+	// +optional
+	Follows *Follows `json:"follows,omitempty" yaml:"follows,omitempty"`
+}
+
+// Follows names the file whose value is the release a pin follows.
+type Follows struct {
+	// GitRef is the name of a Git Transformer, or a Git repository URL, whose resolved
+	// commit the file is read at.
+	GitRef string `json:"gitRef" yaml:"gitRef"`
+	// File is the path of a JSON file in that repository.
+	File string `json:"file" yaml:"file"`
+	// Key is the top-level key of the file whose value is the release's tag.
+	Key string `json:"key" yaml:"key"`
 }
