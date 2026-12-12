@@ -115,7 +115,7 @@ func TestSections(t *testing.T) {
 func TestAcceptedTable(t *testing.T) {
 	got := acceptedTable([]accepted{
 		{Binary: tool, ID: go1, Reason: why},
-		{Crate: "taplo-cli", IDs: []string{"RUSTSEC-1", "RUSTSEC-2"}, Reason: "multi\n line"},
+		{Crate: taplo, IDs: []string{"RUSTSEC-1", "RUSTSEC-2"}, Reason: "multi\n line"},
 	})
 	for _, want := range []string{
 		"| binary `tool` | [GO-1](https://pkg.go.dev/vuln/GO-1) | why |",

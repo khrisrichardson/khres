@@ -11,6 +11,9 @@
 # fix but no release of the crate locks yet. vuln-validate/crates fails on any
 # other such vulnerability, and on a listed ID the crate's dependencies no
 # longer have.
+#
+# vuln-transform/accepted drops an entry, or a crate's ID, once it no longer
+# holds, in the weekly upgrade. It never adds one.
 accepted:
 - binary: cosign
   id: GO-2026-6225

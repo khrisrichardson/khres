@@ -132,6 +132,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*VulnValidate).Packages(&parent, ctx, ws)
+		case "Pruned":
+			var parent VulnValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			return (*VulnValidate).Pruned(&parent, ctx, source)
 		case "Vulnerabilities":
 			var parent VulnValidate
 			err = json.Unmarshal(parentJSON, &parent)
