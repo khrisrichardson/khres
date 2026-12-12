@@ -108,18 +108,22 @@ runs:
         volumes=$RUNNER_TEMP/dagger-cache-volumes
         mkdir -p "$volumes"
         restored=0
+        # When the job started, from which dagger/save tells the Go build
+        # cache entries its builds used.
+        date +%s >"$RUNNER_TEMP/dagger-cache-started"
         for tar in "$RUNNER_TEMP"/dagger-cache/*.tar; do
           [ -f "$tar" ] || continue
           # As root, keeping each file's owner, since a container that is not
-          # root may own what it wrote to a volume, and its time, by which Go
-          # trims the build cache entries it has not used for days.
+          # root may own what it wrote to a volume, and its time, by which
+          # dagger/save tells the Go build cache entries the job's builds used.
           sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
           rm -f "$tar"
           restored=$((restored + 1))
         done
         sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
         if [ "$restored" -gt 0 ]; then
-          echo "Started from $(sudo du -s --block-size=1M "$volumes" | cut -f1) MB of cache volumes, of $restored namespaces"
+          # What a cache keeps is all a restore unpacks, so the sizes sum to it.
+          echo "Started from $(awk '{ n += $2 } END { print n + 0 }' "$RUNNER_TEMP/dagger-cache-restored") MB of cache volumes, of $restored namespaces"
         else
           echo "No cache volumes to restore: the engine starts cold"
         fi

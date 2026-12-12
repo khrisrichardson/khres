@@ -208,6 +208,8 @@ jobs:
         saver: ${{ matrix.module }}
         grown: "256"
         keep: ${{ toJSON(matrix.keep) }}
+        # The nightly run builds all of main, so what it used is main's cache.
+        trim: ${{ github.event_name == 'schedule' }}
   reconcile:
     # Fails when a generated file is not what its generator writes, from the
     # base job's commit, or with every generator without one. The nightly run
@@ -255,6 +257,9 @@ jobs:
     # reconcile in the order every other run takes.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !matrix.reverse
       uses: ./.github/actions/dagger/save
+      with:
+        # The nightly run reconciles all of main, so what it used is main's cache.
+        trim: ${{ github.event_name == 'schedule' }}
   upgrade:
     # On the nightly run, when a module's job with a check that reads the
     # network failed, such as a vulnerability check that a fix published

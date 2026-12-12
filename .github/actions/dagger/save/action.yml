@@ -9,10 +9,13 @@
 # cache only the modules it downloaded, from which Go extracts the rest. A job
 # then restores only the namespaces of the modules it uses. Each save is a new
 # cache, newest first for the next restore: GitHub never replaces one, and a
-# fuller cache must reach the jobs after it. Go trims the build cache entries
-# it has not used for days, and the summary lists every volume's size, so what
-# grows shows. A pull request only reads main's caches, so none of its own
-# reaches main. A composite action cannot repeat a step, so each namespace
+# fuller cache must reach the jobs after it. With trim, for a run that builds
+# all of main, it keeps of a Go build cache only the entries the job used: the
+# cache for main as it stands, where Go keeps five days of builds, older mains'
+# among them, so a job downloads and unpacks less. A run that builds only what
+# a change reaches adds to it. The summary lists what each Go build cache kept,
+# and every volume's size, so what grows shows. A pull request only reads
+# main's caches, so none of its own reaches main. A composite action cannot repeat a step, so each namespace
 # saves in a slot of its own, and the step before them fails when there are
 # more namespaces than slots.
 name: dagger/save
@@ -27,6 +30,9 @@ inputs:
   keep:
     description: Keep only these namespaces, as a JSON array, when set
     default: ""
+  trim:
+    description: Keep of each Go build cache only the entries the job used, when true, for a run that builds all of main
+    default: "false"
 runs:
   using: composite
   steps:
@@ -38,13 +44,15 @@ runs:
       SLOTS: "8"
       GROWN: ${{ inputs.grown }}
       KEEP: ${{ inputs.keep }}
+      STARTED_FILE: ${{ runner.temp }}/dagger-cache-started
+      TRIM: ${{ inputs.trim }}
     run: |
       docker stop --time 300 dagger-engine >/dev/null
       restored=()
       if [ -n "$GROWN" ]; then
         restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN" "$KEEP")
       fi
-      sudo bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
+      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
       if [ "$(wc -l <"$OUT/slugs")" -gt "$SLOTS" ]; then
         echo "::error::$(wc -l <"$OUT/slugs") namespaces of cache volumes, but $SLOTS slots: add slots to dagger/save and dagger"
         exit 1

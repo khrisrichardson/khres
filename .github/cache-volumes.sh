@@ -17,8 +17,13 @@
 #     them, offline, and the extracted sources are most of its size. With
 #     restored, what sizes printed when the job started, it writes only the
 #     namespaces that grew by at least grown MB beyond that, and with keep, a
-#     JSON array of namespaces, only those of keep. It runs as root, since a
-#     container that is not root may own what it wrote.
+#     JSON array of namespaces, only those of keep. With TRIM=true, for a run
+#     that builds all of main, it keeps of a Go build cache only the entries
+#     the job used, since the Unix time in the file STARTED_FILE names: the
+#     cache for main as it stands, where Go keeps five days of builds, older
+#     mains' among them. A run that builds only what a change reaches keeps
+#     every entry, so its builds add to the cache until the next full run. It
+#     runs as root, since a container that is not root may own what it wrote.
 #
 #   cache-volumes.sh sizes <dir>
 #     prints each namespace's slug and the MB save would keep of it.
@@ -51,6 +56,27 @@ slug() {
 
 mb() { du -s --block-size=1M "$@" | awk '{ n += $1 } END { print n + 0 }'; }
 
+# gocache reports whether the volume vol holds a Go build cache, by the README
+# Go writes in one.
+gocache() {
+	grep -qs 'Go build system' "$1/fs/README"
+}
+
+# trim deletes, of the Go build cache in the volume vol, every entry no build of
+# the job used, since started, a Unix time, and prints the MB it keeps and the
+# MB there were, tab separated. Go marks an entry used, by its time, at most
+# once an hour, so an entry marked in the hour before the job may be one it
+# used, and stays.
+trim() {
+	local vol=$1 started=$2 entries
+	entries=$(mktemp)
+	find "$vol/fs" -mindepth 2 -maxdepth 2 -type f -name '*-[ad]' -printf '%T@\t%s\t%p\n' >"$entries"
+	awk -F '\t' -v since=$((started - 3600)) '
+		{ all += $2; if ($1 >= since) kept += $2; else print $3 > "/dev/stderr" }
+		END { m = 1048576; printf "%d\t%d\n", kept / m, all / m }' "$entries" 2> >(xargs -r -d '\n' rm -f)
+	rm -f "$entries"
+}
+
 # volumes prints, of each volume of the --cache-volumes-dir dir, a line of the
 # MB kept of it, its MB, its namespace's slug and its namespace and key, and
 # writes to lists/<slug> what of it a cache keeps, relative to dir's parent.
@@ -60,18 +86,20 @@ volumes() {
 	for vol in "$dir"/v1/volumes/*/; do
 		[ -f "$vol/meta.json" ] || continue
 		vol=${vol%/}
-		local rel=$base/${vol#"$dir"/} namespace key s kept
+		local rel=$base/${vol#"$dir"/} namespace key s kept all
 		namespace=$(jq -r '.identity.namespace' "$vol/meta.json")
 		key=$(jq -r '.identity.key' "$vol/meta.json")
 		s=$(slug "$namespace")
+		all=$(mb "$vol")
+		# A whole volume is walked once: it is all kept.
 		if [ -d "$vol/fs/cache/download" ]; then
 			printf '%s\n%s\n' "$rel/meta.json" "$rel/fs/cache/download" >>"$lists/$s"
 			kept=$(mb "$vol/meta.json" "$vol/fs/cache/download")
 		else
 			printf '%s\n' "$rel" >>"$lists/$s"
-			kept=$(mb "$vol")
+			kept=$all
 		fi
-		printf '%s\t%s\t%s\t%s\n' "$kept" "$(mb "$vol")" "$s" "$namespace $key"
+		printf '%s\t%s\t%s\t%s\n' "$kept" "$all" "$s" "$namespace $key"
 	done
 }
 
@@ -87,6 +115,12 @@ sizes() {
 save() {
 	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
 	local restored=${3:-} grown=${4:-0} keep=${5:-}
+	# With TRIM, when the job started, which the dagger action records: the
+	# entries a build used since are this job's.
+	local started=
+	if [ "${TRIM:-false}" = true ]; then
+		started=$(cat "${STARTED_FILE:?names the file that holds when the job started}")
+	fi
 	local parent lists rows namespaces
 	local -A keeps=()
 	local own
@@ -99,7 +133,9 @@ save() {
 	lists=$(mktemp -d)
 	rows=$(mktemp)
 	namespaces=$(mktemp)
-	trap 'rm -rf "$lists" "$rows" "$namespaces"' RETURN
+	local trimmed
+	trimmed=$(mktemp)
+	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed"' RETURN
 	mkdir -p "$out"
 	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
@@ -122,6 +158,13 @@ save() {
 				continue
 			fi
 		fi
+		local rel vol
+		while IFS= read -r rel; do
+			vol=$parent/$rel
+			if [ -n "$started" ] && [ -d "$vol" ] && gocache "$vol"; then
+				printf '%s\t%s\n' "$s" "$(trim "$vol" "$started")" >>"$trimmed"
+			fi
+		done <"$list"
 		tar -C "$parent" --numeric-owner -cpf "$out/$s.tar" -T "$list"
 		echo "$s" >>"$out/slugs"
 		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
@@ -142,6 +185,17 @@ save() {
 		echo "| \`$s\` | $was | $now | $kept |"
 	done
 	echo
+	if [ -s "$trimmed" ]; then
+		echo "Of each Go build cache, the MB of the entries this run's builds used, the"
+		echo "cache for main as it stands, which alone are kept, of the MB restored and grown:"
+		echo
+		echo "| Cache | Kept | Of |"
+		echo "| :--- | ---: | ---: |"
+		while IFS="$(printf '\t')" read -r s kept all; do
+			echo "| \`$s\` | $kept | $all |"
+		done <"$trimmed"
+		echo
+	fi
 	echo "<details><summary>Each volume, the largest kept first</summary>"
 	echo
 	echo "| Volume | Cache | Kept, MB | Of, MB |"
