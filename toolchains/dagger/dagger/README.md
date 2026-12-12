@@ -142,8 +142,8 @@ resolved from them that only the network can say again, such as the Wolfi
 package's binary path. `dagger-generate/toolchains` writes every recorded module
 from it and the current templates, so a template change reaches every module,
 not only the next one. It writes what the templates own for good, the Go sources
-and `.gitignore`, `toolchain.yaml` itself, rewritten from the same record, and a
-`.gitattributes` that marks each of those files
+and `.gitignore`, the layout of `toolchain.yaml` itself, rewritten from the same
+record, and a `.gitattributes` that marks each of those files
 `khres-written-by=dagger-generate/toolchains`, so a reviewer can tell them from
 the module's hand-written files. A new module also gets what it starts from,
 where it is missing: a `dagger-module.toml`, which the SDK fills in, a tidied
@@ -164,10 +164,24 @@ each hold only the fields that apply to them: a depth only for a command tree,
 and a package and binary path only for a Wolfi install. So a record cannot hold
 a field its form ignores, and a record that names two forms, or none, fails. A
 source install can also raise a Go module the build requires to a least version,
-with `floors`, such as to the release that fixes a known vulnerability, and
-write the files the project's own build writes for its code to embed, with
-`files`, in which `{tag}`, `{commit}` and `{commit:8}` stand for the pinned tag
-and the commit it names:
+with `floors`. The CLI can name the files the project's own build writes for its
+code to embed, with `files`, in which `{tag}`, `{commit}` and `{commit:8}` stand
+for the pinned tag and the commit it names. A build from source writes them
+first, and they stay in the record while the CLI installs from a release.
+
+The form `toolchain` chooses can go stale too. `dagger-generate/installs` reads
+the network, so the weekly upgrade's reconcile runs it. It chooses the form
+again at the release `env.yaml` pins, for each module whose record doesn't mark
+the form `named`. `toolchain` marks it so when it is asked for a form by
+`--install`. Installs holds a prebuilt form to one more test: a Wolfi package or
+release asset whose binary reaches a vulnerability that a tagged release fixes
+doesn't qualify, as `vuln-validate`'s `fixes` finds them. The module then builds
+from source, with `floors` raising each module those fixes name, and `env.yaml`
+says why above its pin. Once the prebuilt form qualifies again it comes first,
+so the module goes back to it, and the floors and the reason go with the source
+pin. Installs owns the record's `install` field and which pins `env.yaml` holds,
+as `workspace.PinLines` grants: it may add or drop a pin, but the pin
+transformers own the value of every pin it keeps:
 
 ```yaml
 cli:
@@ -335,7 +349,8 @@ the path from the name.
 | [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under toolchains has no README                            |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L77)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L88)          | pins every Dagger CLI and engine the workspace names to one release            |
+| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L76)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L52)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L149) | writes each toolchain module from its toolchain.yaml and the current templates |
+| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L157) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

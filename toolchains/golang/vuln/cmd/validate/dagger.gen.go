@@ -58,17 +58,58 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Fix) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Vulnerability string
+		Module        string
+		Version       string
+	}
+	concrete.Vulnerability = r.Vulnerability
+	concrete.Module = r.Module
+	concrete.Version = r.Version
+	return json.Marshal(&concrete)
+}
+
+func (r *Fix) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Vulnerability string
+		Module        string
+		Version       string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Vulnerability = concrete.Vulnerability
+	r.Module = concrete.Module
+	r.Version = concrete.Version
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "Fix", "fix":
+			parentName = "Fix"
+			fnName = ""
 		case "VulnValidate", "vulnValidate":
 			parentName = "VulnValidate"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "Fix":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Fix{}, nil
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "VulnValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -118,6 +159,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*VulnValidate).Crates(&parent, ctx, ws)
+		case "Fixes":
+			var parent VulnValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var binary *core.File
+			if inputArgs["binary"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["binary"]), &binary)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg binary", err))
+				}
+			}
+			return (*VulnValidate).Fixes(&parent, ctx, binary)
 		case "Packages":
 			var parent VulnValidate
 			err = json.Unmarshal(parentJSON, &parent)

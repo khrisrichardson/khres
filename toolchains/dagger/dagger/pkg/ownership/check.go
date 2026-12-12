@@ -159,6 +159,9 @@ func checkChange(
 	before, after string,
 ) error {
 	if slices.ContainsFunc(outputs, func(o workspace.Output) bool { return o.Part.Normalizes() }) {
+		choosesPins := slices.ContainsFunc(outputs, func(o workspace.Output) bool {
+			return o.Part.ChoosesPins()
+		})
 		for _, name := range sortedKeys(others) {
 			for _, o := range others[name] {
 				if o.Kind == workspace.Exclusive {
@@ -172,7 +175,7 @@ func checkChange(
 				if err != nil {
 					return fmt.Errorf("%s after %s: %w", file, generator, err)
 				}
-				if !o.Part.Keeps(was.Values, is.Values) {
+				if !o.Part.Keeps(was.Values, is.Values, choosesPins) {
 					return fmt.Errorf("%s changes %s of %s, which %s owns",
 						generator, o.Part, file, name)
 				}

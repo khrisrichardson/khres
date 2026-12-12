@@ -23,8 +23,10 @@ func TestParseApk(t *testing.T) {
 	if !slices.Equal(a.Files, want) {
 		t.Errorf("Files = %v, want %v, the package's files without its directories", a.Files, want)
 	}
-	if _, err := parseApk("git", db, nil); err == nil {
-		t.Error("parseApk read a version of a package the database does not list")
+	// apk add cosign installs cosign-3, which provides it: no package is
+	// named cosign.
+	if p, err := parseApk("cosign", db, nil); err != nil || p.Version != "" {
+		t.Errorf("parseApk(cosign) = %+v, %v, want no version", p, err)
 	}
 }
 

@@ -166,6 +166,7 @@ var builtins = map[string]any{
 	"GoRequires":    workspace.GoRequires,
 	"GoReplaces":    workspace.GoReplaces,
 	"Tidy":          workspace.Tidy,
+	"PinLines":      workspace.PinLines,
 	"TOMLKeys":      workspace.TOMLKeys,
 	"Cleanup":       workspace.Cleanup,
 	"Seed":          workspace.Seed,

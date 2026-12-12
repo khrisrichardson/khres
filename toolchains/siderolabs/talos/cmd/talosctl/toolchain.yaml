@@ -4,6 +4,10 @@ cli:
   repo: github.com/siderolabs/talos
   pkg: cmd/talosctl
   about: the Talos Linux CLI
+  files:
+    pkg/machinery/gendata/data/sha: '{commit:8}'
+    pkg/machinery/gendata/data/tag: '{tag}'
+    pkg/machinery/gendata/data/username: siderolabs
 framework:
   cobra:
     depth: 3
@@ -13,7 +17,3 @@ install:
     main: ./cmd/talosctl
     floors:
       golang.org/x/net: v0.64.0
-    files:
-      pkg/machinery/gendata/data/sha: '{commit:8}'
-      pkg/machinery/gendata/data/tag: '{tag}'
-      pkg/machinery/gendata/data/username: siderolabs

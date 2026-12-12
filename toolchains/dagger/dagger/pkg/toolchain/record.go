@@ -46,14 +46,20 @@ type Record struct {
 }
 
 // CLI is the command a module wraps: its repository, the package of its main,
-// the module's name where it is not the package's, what the CLI is, and the
-// environment it runs with.
+// the module's name where it is not the package's, what the CLI is, the
+// environment it runs with, and the files a build of it from source writes.
 type CLI struct {
 	Repo  string            `yaml:"repo"`
 	Pkg   string            `yaml:"pkg"`
 	Name  string            `yaml:"name,omitempty"`
 	About string            `yaml:"about,omitempty"`
 	Env   map[string]string `yaml:"env,omitempty"`
+	// Files writes each file, by its path from the repository's root, before
+	// a build from source: what the project's own build writes for its code
+	// to embed, such as its version. Their contents are expanded by
+	// SourceFile. They belong to the CLI, not to a form, so they stay while
+	// it installs from a release, for when it is built from source again.
+	Files map[string]string `yaml:"files,omitempty"`
 }
 
 // Framework is the framework a CLI reads its commands with: exactly one of its
@@ -80,12 +86,17 @@ type FlagCLI struct {
 	SilentWhenClean bool `yaml:"silentWhenClean,omitempty"`
 }
 
-// Install is how the module gets the CLI: exactly one of its fields is set.
+// Install is how the module gets the CLI: exactly one of its forms is set,
+// and Named says whether it was asked for by name.
 type Install struct {
 	Wolfi   *WolfiInstall  `yaml:"wolfi,omitempty"`
 	Release *struct{}      `yaml:"release,omitempty"`
 	Source  *SourceInstall `yaml:"source,omitempty"`
 	Npm     *NpmInstall    `yaml:"npm,omitempty"`
+	// Named is whether dagger-generate toolchain was asked for the form by
+	// name, rather than choosing the first that qualifies, so that the form
+	// is never chosen again.
+	Named bool `yaml:"named,omitempty"`
 }
 
 // WolfiInstall is a CLI from a Wolfi package: the package, and where it puts
@@ -103,13 +114,10 @@ type SourceInstall struct {
 	Main   string `yaml:"main"`
 	Branch string `yaml:"branch,omitempty"`
 	// Floors raises each Go module the build requires, by its path, to at
-	// least the version given, as go get does, such as to the release that
-	// fixes a known vulnerability the pinned go.mod still requires.
+	// least the version given, as go get does: the release that fixes each
+	// known vulnerability the release binary reaches, as dagger-generate/installs
+	// writes them when it chooses a build from source for that reason.
 	Floors map[string]string `yaml:"floors,omitempty"`
-	// Files writes each file, by its path from the repository's root, before
-	// the build: what the project's own build writes for its code to embed,
-	// such as its version. Their contents are expanded by SourceFile.
-	Files map[string]string `yaml:"files,omitempty"`
 }
 
 // NpmInstall is a CLI published as an npm package: the package, whose
@@ -164,10 +172,10 @@ func (i *Install) Name() (string, error) {
 
 // Chosen reports whether i's form was chosen among the forms that qualify,
 // so that it may be chosen again when they change: every install of a Go CLI
-// but a build from a branch, which no release replaces. An npm CLI's form is
-// only ever asked for by name.
+// whose form was not asked for by name, but a build from a branch, which no
+// release replaces. An npm CLI's form is only ever asked for by name.
 func (i *Install) Chosen() bool {
-	return i.Npm == nil && (i.Source == nil || i.Source.Branch == "")
+	return !i.Named && i.Npm == nil && (i.Source == nil || i.Source.Branch == "")
 }
 
 // Parse parses a record. A field it does not know is an error, so a record in
