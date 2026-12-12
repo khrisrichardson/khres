@@ -219,6 +219,24 @@ func TestKnown(t *testing.T) {
 	}
 }
 
+// TestVersions keys Known's answer by version, leaving out a clean one.
+func TestVersions(t *testing.T) {
+	client := &http.Client{Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+		body := `{"results":[{"vulns":[{"id":"CGA-1"}]},{}]}`
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	got, err := Versions(context.Background(), client, Wolfi, curlName,
+		[]string{wolfiVersion, "1.2.3-r5"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !slices.Equal(got[wolfiVersion], []string{"CGA-1"}) {
+		t.Errorf("Versions = %v", got)
+	}
+}
+
 // FixedAt returns each affecting vulnerability's fixed versions of the
 // package itself, as written, and none for one with no fix yet: a range of
 // another ecosystem or package is not the package's.

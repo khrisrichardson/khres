@@ -9,7 +9,10 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"time"
+
+	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
 )
@@ -41,18 +44,80 @@ var ErrNoneOldEnough = errors.New("every selectable version was published after 
 // unset, as ReleasedBeforeEnv holds it.
 func ReleasedBefore() (time.Time, error) { return releasedBefore() }
 
-// oldEnough is OldEnough for e, with its pick and its Released.
+// oldEnough is OldEnough for e, with its pick and its Released, and then, when
+// the winner is vulnerable, pastFloor.
 func (e *ListEngine[M]) oldEnough(
 	ctx context.Context, candidates []M, winner *version.Version[M],
 ) (*version.Version[M], error) {
 	if e.Released == nil {
 		return winner, nil
 	}
-	choose := func(c []M) (*version.Version[M], error) {
-		w, _, err := e.choose(c)
-		return w, err
+	cutoff, err := releasedBefore()
+	if err != nil {
+		return nil, err
 	}
-	return OldEnough(ctx, e.Base, candidates, winner, choose, e.Released)
+	choose := func(c []M) (*version.Version[M], error) {
+		w, _, chooseErr := e.choose(c)
+		return w, chooseErr
+	}
+	// The candidates OldEnough passes over, newest first, as its pick ranks them.
+	var young []M
+	released := func(ctx context.Context, m M) (time.Time, error) {
+		at, releasedErr := e.Released(ctx, m)
+		if releasedErr == nil && !cutoff.IsZero() && at.After(cutoff) {
+			young = append(young, m)
+		}
+		return at, releasedErr
+	}
+	if winner, err = OldEnough(ctx, e.Base, candidates, winner, choose, released); err != nil {
+		return nil, err
+	}
+	if e.Vulnerable == nil || len(young) == 0 {
+		return winner, nil
+	}
+	return e.pastFloor(ctx, winner, young)
+}
+
+// pastFloor returns the oldest of young, the candidates the floor passed over,
+// newest first, when winner has a known vulnerability that the newest of them
+// does not, and that one has none the newest does not; otherwise winner. A
+// vulnerability the newest release still has is one no move clears, so it
+// neither starts a move nor stops one.
+func (e *ListEngine[M]) pastFloor(
+	ctx context.Context, winner *version.Version[M], young []M,
+) (*version.Version[M], error) {
+	names := make([]string, 0, len(young)+1)
+	for _, m := range young {
+		names = append(names, e.Base.NameFn(m))
+	}
+	pick := e.Base.NameFn(winner.Data)
+	known, err := e.Vulnerable(ctx, append(names, pick))
+	if err != nil {
+		return nil, fmt.Errorf("known vulnerabilities: %w", err)
+	}
+	fixedBy := func(name string) []string {
+		return slices.DeleteFunc(slices.Clone(known[name]), func(id string) bool {
+			return slices.Contains(known[names[0]], id)
+		})
+	}
+	fixes := fixedBy(pick)
+	if len(fixes) == 0 {
+		return winner, nil
+	}
+	for i, y := range slices.Backward(young) {
+		if len(fixedBy(names[i])) > 0 {
+			continue
+		}
+		e.Base.RecordResult(fmt.Sprintf("[%s] %s skips the release-age floor: %s, the newest "+
+			"version published by its cutoff, has %s, which %s fixes", e.Base.Name, names[i], pick,
+			strings.Join(fixes, ", "), names[i]), framework.Warning, nil)
+		// A target pinned at it, or at an older one the floor passed over, moves too.
+		for _, name := range names[i:] {
+			delete(e.Base.Young, name)
+		}
+		return e.versionOf(y), nil
+	}
+	return winner, nil
 }
 
 // OldEnough returns winner when released says it was published by the cutoff and,

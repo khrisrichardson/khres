@@ -137,6 +137,7 @@ replace (
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry => ../../../../google/go-containerregistry
+	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg => ../../../../google/osv.dev/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/toolchains/npm/cli => ../../../../npm/cli

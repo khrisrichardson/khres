@@ -6,6 +6,7 @@ require (
 	chainguard.dev/apko v1.5.15
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/khrisrichardson/khres/toolchains/git/git v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	k8s.io/apimachinery v0.37.4
 	k8s.io/klog/v2 v2.140.0
@@ -96,6 +97,7 @@ require (
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.60.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
@@ -123,6 +125,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../git/git
+	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg => ../../google/osv.dev/pkg
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../yaml/go-yaml/pkg

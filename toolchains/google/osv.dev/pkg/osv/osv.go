@@ -45,6 +45,12 @@ const (
 	GitHubActions = "GitHub Actions"
 )
 
+// Alpine returns the ecosystem of the Alpine Linux release branch, such as
+// Alpine:v3.23 for v3.23, whose packages are named as its aports name them.
+func Alpine(branch string) string {
+	return "Alpine:" + branch
+}
+
 // semantic are the ecosystems whose versions osv.dev orders as semantic
 // versions, as Fix orders them.
 var semantic = []string{Go, Npm, CratesIO}
@@ -88,6 +94,27 @@ func Known(ctx context.Context, client *http.Client, pkgs []Package) (map[Packag
 		}
 	}
 	return known, nil
+}
+
+// Versions returns, for each of versions of the package name in ecosystem that a
+// known vulnerability affects, the IDs of the vulnerabilities affecting it, by
+// version, as Known finds them. A version left out has no known vulnerability.
+func Versions(
+	ctx context.Context, client *http.Client, ecosystem, name string, versions []string,
+) (map[string][]string, error) {
+	pkgs := make([]Package, len(versions))
+	for i, v := range versions {
+		pkgs[i] = Package{Ecosystem: ecosystem, Name: name, Version: v}
+	}
+	known, err := Known(ctx, client, pkgs)
+	if err != nil {
+		return nil, err
+	}
+	byVersion := make(map[string][]string, len(known))
+	for p, ids := range known {
+		byVersion[p.Version] = ids
+	}
+	return byVersion, nil
 }
 
 // Fixes returns, for each of pkgs that a known vulnerability affects, the
