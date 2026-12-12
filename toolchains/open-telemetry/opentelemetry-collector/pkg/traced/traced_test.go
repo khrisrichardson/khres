@@ -17,6 +17,12 @@ const (
 	artifacts = "Workspace.artifacts"
 	root      = "root"
 	wrap      = "wrap"
+	withExec  = "Container.withExec"
+	execRun   = "exec.run"
+	post      = "POST"
+	postID    = "post"
+	fnID      = "fn"
+	callID    = "call"
 )
 
 // Overlapping intervals count once; disjoint ones add up.
@@ -76,14 +82,19 @@ func TestSpanName(t *testing.T) {
 	}
 }
 
-// A second copy of a span, which the CLI sends as it ends, replaces the first,
-// and only the cache outcome is read of its attributes.
+// A second copy of a span, which the CLI sends as it ends, replaces the first;
+// of its attributes only the cache outcome and the CPU time are read, the
+// time's numbers spelled as strings or not; and its links are counted.
 func TestReadSpans(t *testing.T) {
 	const file = `{"resourceSpans":[{"scopeSpans":[{"spans":[` +
 		`{"spanId":"r","name":"dagger call x","startTimeUnixNano":"0","endTimeUnixNano":"50"},` +
 		`{"spanId":"a","parentSpanId":"r","name":"Host.directory(path: \"/x\")",` +
 		`"startTimeUnixNano":"10","endTimeUnixNano":"20",` +
-		`"attributes":[{"key":"dagger.io/cache.outcome","value":{"stringValue":"hit"}}]}]}]}]}
+		`"attributes":[{"key":"dagger.io/cache.outcome","value":{"stringValue":"hit"}}]},` +
+		`{"spanId":"e","parentSpanId":"r","name":"exec.run",` +
+		`"startTimeUnixNano":"20","endTimeUnixNano":"40","links":[{"spanId":"a"}],` +
+		`"attributes":[{"key":"wcprof.usage.exec_cgroup.cpu_user_us","value":{"intValue":"3"}},` +
+		`{"key":"wcprof.usage.exec_cgroup.cpu_system_us","value":{"intValue":2}}]}]}]}]}
 {"resourceSpans":[{"scopeSpans":[{"spans":[` +
 		`{"spanId":"r","name":"dagger call x","startTimeUnixNano":"0","endTimeUnixNano":"100"}]}]}]}
 `
@@ -93,6 +104,10 @@ func TestReadSpans(t *testing.T) {
 	}
 	want := []Span{
 		{ID: "a", Parent: "r", Name: hostDir, Start: 10, End: 20, Outcome: "hit"},
+		{
+			ID: "e", Parent: "r", Name: execRun, Start: 20, End: 40,
+			Metered: true, CPU: 5 * int64(time.Microsecond), Links: 1,
+		},
 		{ID: "r", Name: cli, Start: 0, End: 100},
 	}
 	if !slices.Equal(spans, want) {
@@ -101,7 +116,7 @@ func TestReadSpans(t *testing.T) {
 }
 
 // A wrapper's time goes to the child it waits on, and a step that runs with
-// no child keeps its own.
+// no child keeps its own; a name with no time of its own is left out.
 func TestSummarize(t *testing.T) {
 	const s = int64(time.Second)
 	got := Summarize("reconcile", []Span{
@@ -117,7 +132,7 @@ func TestSummarize(t *testing.T) {
 			Outcome: outcomeHit,
 		},
 		{
-			ID: "hit", Parent: root, Name: "Container.withExec", Start: 60 * s, End: 61 * s,
+			ID: "hit", Parent: root, Name: withExec, Start: 60 * s, End: 61 * s,
 			Outcome: outcomeHit,
 		},
 	})
@@ -128,8 +143,7 @@ func TestSummarize(t *testing.T) {
 		{artifacts, 1, 40},
 		{cli, 1, 39},
 		{hostDir, 2, 20},
-		{"Container.withExec", 1, 1},
-		{"Generator.sync", 1, 0},
+		{withExec, 1, 1},
 	}
 	if !slices.Equal(got.Top, want) {
 		t.Errorf("top = %+v, want %+v", got.Top, want)
@@ -141,23 +155,66 @@ func TestSummarize(t *testing.T) {
 	}
 }
 
-// A process that runs the whole job while its calls are traced under another
-// parent is left out; the call's own time and its work's stay.
-func TestSummarizeWholeJob(t *testing.T) {
+// A span with no children that links to another waits on its work, so has
+// no time of its own; one with children keeps the time none of them covers.
+func TestSummarizeWaits(t *testing.T) {
 	const s = int64(time.Second)
-	got := Summarize("reconcile", []Span{
-		{ID: root, Name: cli, Start: 0, End: 100 * s},
-		{ID: "call", Parent: root, Name: "Transform.reconciled", Start: 1 * s, End: 100 * s},
-		{ID: "proc", Parent: root, Name: "exec.processRun", Start: 1 * s, End: 100 * s},
-		{ID: "work", Parent: "call", Name: artifacts, Start: 10 * s, End: 30 * s},
+	got := Summarize("check", []Span{
+		{ID: root, Name: cli, Start: 0, End: 30 * s},
+		{ID: "wait", Parent: root, Name: "resume", Start: 0, End: 30 * s, Links: 1},
+		{ID: postID, Parent: root, Name: post, Start: 0, End: 10 * s, Links: 1},
+		{ID: "work", Parent: postID, Name: artifacts, Start: 0, End: 5 * s},
 	})
 	want := []Name{
-		{"Transform.reconciled", 1, 79},
-		{artifacts, 1, 20},
-		{cli, 1, 1},
+		{post, 1, 5},
+		{artifacts, 1, 5},
 	}
 	if !slices.Equal(got.Top, want) {
 		t.Errorf("top = %+v, want %+v", got.Top, want)
+	}
+}
+
+// A process's time is at most the CPU time it used, listed under the call
+// that ran it: the call above the one that made it, or, for a module
+// function's own process, the function, behind the module that serves it.
+func TestSummarizeProcesses(t *testing.T) {
+	const s = int64(time.Second)
+	got := Summarize("check", []Span{
+		{ID: root, Name: cli, Start: 0, End: 100 * s},
+		// A module function's process, which waits on its calls.
+		{ID: fnID, Parent: root, Name: "importvet:Importvet.run", Start: 0, End: 100 * s},
+		{ID: callID, Parent: fnID, Name: callID, Start: 0, End: 100 * s},
+		{ID: "made", Parent: callID, Name: withExec, Start: 0, End: 100 * s},
+		{
+			ID: "run", Parent: "made", Name: execRun, Start: 0, End: 100 * s,
+			Metered: true, CPU: 1 * s,
+		},
+		{ID: "proc", Parent: "run", Name: "exec.processRun", Start: 0, End: 100 * s},
+		// A tool the function runs, which works.
+		{ID: postID, Parent: fnID, Name: post, Start: 10 * s, End: 20 * s},
+		{ID: "tool", Parent: postID, Name: withExec, Start: 10 * s, End: 20 * s},
+		{
+			ID: "toolrun", Parent: "tool", Name: execRun, Start: 10 * s, End: 20 * s,
+			Metered: true, CPU: 30 * s,
+		},
+	})
+	want := []Name{
+		{execPrefix + "Importvet.run", 2, 11},
+	}
+	if !slices.Equal(got.Top, want) {
+		t.Errorf("top = %+v, want %+v", got.Top, want)
+	}
+}
+
+// Gaps longer than the limit are each cut by the same share.
+func TestAtMost(t *testing.T) {
+	gaps := []interval{{0, 10}, {20, 50}}
+	if got := atMost(gaps, 80); !slices.Equal(got, gaps) {
+		t.Errorf("atMost(80) = %v, want %v", got, gaps)
+	}
+	want := []interval{{0, 5}, {20, 35}}
+	if got := atMost(gaps, 20); !slices.Equal(got, want) {
+		t.Errorf("atMost(20) = %v, want %v", got, want)
 	}
 }
 
