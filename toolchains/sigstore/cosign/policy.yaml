@@ -43,6 +43,14 @@ rules:
 # all that fixes its bytes; nothing says who built it.
 - image: github.com/github/codeql-action
   skip: true
+# The OpenTelemetry collector's image: signed keyless by the collector
+# releases' base-release workflow, which their release-core workflow calls for
+# a release tag. The signatures are Sigstore bundles beside the image on GHCR;
+# its copy on Docker Hub carries none.
+- image: ghcr.io/open-telemetry/opentelemetry-collector-releases/*
+  keyless:
+    issuer: https://token.actions.githubusercontent.com
+    subjectRegex: ^https://github\.com/open-telemetry/opentelemetry-collector-releases/\.github/workflows/base-release\.yaml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$
 # Dagger's engine image: Dagger signs no engine image, stable or pre-release,
 # and publishes no attestation for one, so its digest, which
 # dagger-generate/engine resolves from the release dagger.toml targets, is all

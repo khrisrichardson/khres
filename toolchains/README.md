@@ -266,7 +266,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN projects -->
 
-<details><summary>44 projects</summary>
+<details><summary>45 projects</summary>
 
 | Project                                                                                        | Modules                                                                                                                                                                                                     |
 | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -297,6 +297,7 @@ taplo, needs no module beyond its toolchain.
 | [`mvdan/gofumpt`](mvdan/gofumpt)                                                               | [`gofumpt`](mvdan/gofumpt/cmd/gofumpt)                                                                                                                                                                      |
 | [`mvdan/sh`](mvdan/sh)                                                                         | [`shfmt`](mvdan/sh/cmd/shfmt)                                                                                                                                                                               |
 | [`npm/cli`](npm/cli)                                                                           | [`npm`](npm/cli/cmd/npm), KRM function `npm/cli`                                                                                                                                                            |
+| [`open-telemetry/opentelemetry-collector`](open-telemetry/opentelemetry-collector)             |                                                                                                                                                                                                             |
 | [`prettier/prettier`](prettier/prettier)                                                       | [`prettier`](prettier/prettier/cmd/prettier)                                                                                                                                                                |
 | [`project-zot/zot`](project-zot/zot)                                                           | [`zot`](project-zot/zot/cmd/zot)                                                                                                                                                                            |
 | [`rhysd/actionlint`](rhysd/actionlint)                                                         | [`actionlint`](rhysd/actionlint/cmd/actionlint), [`actionlint-validate`](rhysd/actionlint/cmd/validate)                                                                                                     |
