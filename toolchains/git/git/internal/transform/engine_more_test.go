@@ -176,6 +176,51 @@ func TestGitEngine_CollectData_FiltersCandidates(t *testing.T) {
 	}
 }
 
+// A tag pin's engine tells whether a tag still names a commit, so a pin that
+// holds only the commit can catch a tag moved off it. Only tags that end in a
+// full version count, the filter's too, so a floating v2 left on the commit
+// v2.0.0 moved off does not hide the move; a repository with no such tags
+// counts every tag. A commit can be abbreviated, and a placeholder is no commit
+// to check. A branch names no commit by a tag.
+func TestGitEngine_CollectData_Tagged(t *testing.T) {
+	e := engineWithRefs(t, v1alpha1.NewVirtualTransformer(testRepoURL),
+		providertest.NewRef("refs/tags/v2.0.0", hashOf("a")),
+		providertest.NewRef("refs/tags/helm-chart-1.0.0", hashOf("b")),
+		providertest.NewRef("refs/tags/v2", hashOf("c")),
+	)
+	require.NoError(t, e.CollectData(context.Background()))
+	require.NotNil(t, e.Base.Tagged)
+	for commit, want := range map[string]bool{
+		hashOf("a"):     true,
+		hashOf("b"):     true,
+		hashOf("a")[:7]: true,
+		hashOf("c"):     false,
+		hashOf("d"):     false,
+		"unset":         true,
+		hashOf("0"):     true,
+		"0000000":       true,
+		"":              true,
+	} {
+		assert.Equal(t, want, e.Base.Tagged(commit), commit)
+	}
+
+	gt := v1alpha1.NewVirtualTransformer(testRepoURL)
+	gt.Spec.Policy = &version.Policy{Alphabetical: &version.Alphabetical{}}
+	gt.Spec.Filter = &version.Filter{RegExp: &version.RegExp{Expr: `^20`}}
+	e = engineWithRefs(t, gt,
+		providertest.NewRef("refs/tags/2026_06_11.a9c61ff", hashOf("a")),
+		providertest.NewRef("refs/tags/nightly", hashOf("b")),
+	)
+	require.NoError(t, e.CollectData(context.Background()))
+	assert.True(t, e.Base.Tagged(hashOf("b")), "with no full versions, every tag counts")
+
+	gt = pinnedTransformer("main")
+	gt.Spec.GitRepository.Ref.Type = refBranch
+	e = engineWithRefs(t, gt, providertest.NewRef("refs/heads/main", hashOf("a")))
+	require.NoError(t, e.CollectData(context.Background()))
+	assert.Nil(t, e.Base.Tagged)
+}
+
 func TestGitEngine_CollectData_Pin(t *testing.T) {
 	refs := []*plumbing.Reference{
 		providertest.NewRef("refs/tags/v2.0.0", hashOf("a")),
