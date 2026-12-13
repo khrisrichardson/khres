@@ -295,9 +295,10 @@ that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
   are accepted with a reason, in
   [`accepted.yaml`](toolchains/golang/vuln/accepted.yaml), whose table
   [`golang/vuln`](toolchains/golang/vuln) shows.
-- `vuln-validate/vulnerabilities` and `golangci-lint-validate/modules/lint`,
-  whose linters include gosec, run on every Go module, and
-  `go-validate/replaces` fails on a `replace` without its reason.
+- `vuln-validate/modules/vulnerabilities` and
+  `golangci-lint-validate/modules/lint`, whose linters include gosec, run on
+  every Go module, and `go-validate/replaces` fails on a `replace` without its
+  reason.
 - `betterleaks-validate/secrets` fails on a secret in any file Git would commit,
   printing where it is with the secret redacted.
 

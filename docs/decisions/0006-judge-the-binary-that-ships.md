@@ -21,7 +21,8 @@ Every judgment about vulnerabilities and cryptography is made about the binary
 that ships, read in process.
 
 - **Vulnerabilities in the workspace's own code** fail only when the code
-  reaches them: `vuln-validate/vulnerabilities` runs govulncheck in each module.
+  reaches them: `vuln-validate/modules/vulnerabilities` runs govulncheck in each
+  module, as a check of its own.
 - **Vulnerabilities in pinned prebuilt binaries**, every Go binary of every
   pinned Wolfi package and GitHub release asset, are read with
   `govulncheck -mode binary`: each was built with whatever Go and dependencies

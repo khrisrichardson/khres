@@ -204,6 +204,19 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// Modules returns the workspace's Go modules, each checked by a check of its
+// own that holds the packages its code reaches.
+func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateModules { // vuln-validate (../../main.go:33:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("modules")
+	q = q.Arg("ws", ws)
+
+	return &VulnValidateModules{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // Npm fails when an npm tool locks a package version that a later version fixes.
 //
 // A known vulnerability in such a package fails unless accepted.yaml accepts it
@@ -262,17 +275,6 @@ func (r *VulnValidate) Pruned(ctx context.Context, source *Directory) (string, e
 
 	q = q.Bind(&response)
 	return response, q.Execute(ctx)
-}
-
-// Vulnerabilities fails when Go code reaches a known vulnerability.
-//
-// govulncheck reports only the vulnerabilities a module's code actually reaches.
-func (r *VulnValidate) Vulnerabilities(ws *Workspace) *Check { // vuln-validate (../../main.go:31:1)
-	assertNotNil("ws", ws)
-	q := r.query.Select("vulnerabilities")
-	q = q.Arg("ws", ws)
-
-	return new(Check).WithGraphQLQuery(q)
 }
 
 // AsNode returns this VulnValidate as a Node.
@@ -400,5 +402,273 @@ func (r *VulnValidateFix) Vulnerability(ctx context.Context) (string, error) { /
 // AsNode returns this VulnValidateFix as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *VulnValidateFix) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// GoModule is one Go module, with the packages its code reaches. It is not
+// named Module, which is Dagger's own type.
+type VulnValidateGoModule struct { // vuln-validate (../../main.go:63:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id   *ID
+	path *string
+}
+
+func (r *VulnValidateGoModule) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidateGoModule {
+	return &VulnValidateGoModule{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// A unique identifier for this VulnValidateGoModule.
+func (r *VulnValidateGoModule) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *VulnValidateGoModule) XXX_GraphQLType() string {
+	return "VulnValidateGoModule"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *VulnValidateGoModule) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *VulnValidateGoModule) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *VulnValidateGoModule) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *VulnValidateGoModule) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = VulnValidateGoModule{query: selectNode(Connect().QueryBuilder(), id, "VulnValidateGoModule")}
+	return nil
+}
+
+// Path is the module's directory, relative to the workspace.
+func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vuln-validate (../../main.go:65:2)
+	if r.path != nil {
+		return *r.path, nil
+	}
+	q := r.query.Select("path")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Source holds the module's Go packages and those of the modules it
+// replaces.
+func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:68:2)
+	q := r.query.Select("source")
+
+	return new(Directory).WithGraphQLQuery(q)
+}
+
+// Vulnerabilities fails when the module's code reaches a known vulnerability.
+//
+// govulncheck reports only the vulnerabilities the module's code actually
+// reaches.
+func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../../main.go:77:1)
+	q := r.query.Select("vulnerabilities")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
+// AsNode returns this VulnValidateGoModule as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *VulnValidateGoModule) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// Modules are the workspace's Go modules, keyed by directory.
+type VulnValidateModules struct { // vuln-validate (../../main.go:43:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id *ID
+}
+type WithVulnValidateModulesFunc func(r *VulnValidateModules) *VulnValidateModules
+
+// With calls the provided function with current VulnValidateModules.
+//
+// This is useful for reusability and readability by not breaking the calling chain.
+func (r *VulnValidateModules) With(f WithVulnValidateModulesFunc) *VulnValidateModules {
+	return f(r)
+}
+
+func (r *VulnValidateModules) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidateModules {
+	return &VulnValidateModules{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// Module returns the Go module at path.
+func (r *VulnValidateModules) Get(key string) *VulnValidateGoModule { // vuln-validate (../../main.go:53:1)
+	q := r.query.Select("get")
+	q = q.Arg("key", key)
+
+	return &VulnValidateGoModule{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// A unique identifier for this VulnValidateModules.
+func (r *VulnValidateModules) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *VulnValidateModules) XXX_GraphQLType() string {
+	return "VulnValidateModules"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *VulnValidateModules) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *VulnValidateModules) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *VulnValidateModules) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *VulnValidateModules) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = VulnValidateModules{query: selectNode(Connect().QueryBuilder(), id, "VulnValidateModules")}
+	return nil
+}
+
+// Current keys, in author order.
+func (r *VulnValidateModules) Keys(ctx context.Context) ([]string, error) {
+	q := r.query.Select("keys")
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Items in the same order as keys.
+func (r *VulnValidateModules) List(ctx context.Context) ([]VulnValidateGoModule, error) {
+	q := r.query.Select("list")
+
+	q = q.Select("id")
+
+	type list struct {
+		Id ID
+	}
+
+	convert := func(fields []list) []VulnValidateGoModule {
+		out := []VulnValidateGoModule{}
+
+		for i := range fields {
+			val := VulnValidateGoModule{id: &fields[i].Id}
+			val.query = selectNode(q.Root(), fields[i].Id, "VulnValidateGoModule")
+			out = append(out, val)
+		}
+
+		return out
+	}
+	var response []list
+
+	q = q.Bind(&response)
+
+	err := q.Execute(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return convert(response), nil
+}
+
+// Select keys from this collection. Preserve author order.
+func (r *VulnValidateModules) Subset(keys []string) *VulnValidateModules {
+	q := r.query.Select("subset")
+	q = q.Arg("keys", keys)
+
+	return &VulnValidateModules{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// AsNode returns this VulnValidateModules as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *VulnValidateModules) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
