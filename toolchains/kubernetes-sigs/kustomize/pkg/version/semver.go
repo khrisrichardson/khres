@@ -47,15 +47,20 @@ func DefaultSemVer(filter *Filter, pol *Policy, expr string) (*Filter, *Policy) 
 	if filter == nil {
 		filter = &Filter{}
 	}
+
 	if filter.Equals == nil && filter.RegExp == nil {
 		filter.RegExp = &RegExp{Expr: expr}
 	}
+
 	if pol == nil {
 		pol = &Policy{}
 	}
+
 	if pol.Alphabetical == nil && pol.Numerical == nil && pol.SemVer == nil {
 		pol.SemVer = &SemVer{}
 	}
+
 	pol.Default()
+
 	return filter, pol
 }

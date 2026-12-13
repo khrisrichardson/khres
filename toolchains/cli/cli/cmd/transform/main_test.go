@@ -51,14 +51,18 @@ const manifest = "TOOLCTL: v1.14.6@sha256:old # kpt-set: " + setter + "\n" +
 // GitHub's releases and writes the file and the audit results back.
 func TestMainUpdatesPackage(t *testing.T) {
 	pkg := t.TempDir()
+
 	path := filepath.Join(pkg, "env.yaml")
 	if err := os.WriteFile(path, []byte(manifest), fileMode); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
+
 	results := filepath.Join(t.TempDir(), "results")
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	kind := transform.NewKind(transform.WithLister(
@@ -71,6 +75,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
+
 	for _, want := range []string{
 		"TOOLCTL: v1.14.7@" + digest + " # kpt-set:", "TOOLCTL_TAG: v1.14.7 #",
 	} {

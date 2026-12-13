@@ -40,6 +40,7 @@ func (n *Numerical[T]) Apply(
 			sorted = append(sorted, c)
 		}
 	}
+
 	if len(sorted) == 0 {
 		return nil, nil, fmt.Errorf("no numeric candidates among %d", len(candidates))
 	}
@@ -50,6 +51,7 @@ func (n *Numerical[T]) Apply(
 		if n.Order == version.OrderAsc {
 			return c
 		}
+
 		return -c // Default to DESC
 	})
 
@@ -71,10 +73,12 @@ func compareNatural(v1, v2 string) int {
 
 	for i := 0; i < len(s1) && i < len(s2); i++ {
 		n1, _ := strconv.Atoi(s1[i])
+
 		n2, _ := strconv.Atoi(s2[i])
 		if n1 != n2 {
 			return n1 - n2
 		}
 	}
+
 	return len(s1) - len(s2)
 }

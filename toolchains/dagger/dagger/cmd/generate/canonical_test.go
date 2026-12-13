@@ -32,6 +32,7 @@ clients = ["./m/z", "./m/c"]
 is-module = true
 name = "kept"
 `
+
 	want := `[modules.a]
 source = "m/a"
 # a comment that belongs to the next table
@@ -59,9 +60,11 @@ name = "kept"
 	if got, err := canonical(in); err != nil || got != want {
 		t.Errorf("canonical =\n%s, %v\nwant\n%s", got, err, want)
 	}
+
 	if got, err := canonical(want); err != nil || got != want {
 		t.Errorf("canonical is not stable:\n%s, %v", got, err)
 	}
+
 	if _, err := canonical("[modules"); err == nil {
 		t.Error("canonical took a dagger.toml that does not parse")
 	}

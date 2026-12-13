@@ -59,10 +59,12 @@ func WithoutGenerated(ctx context.Context, dir *core.Directory) (*core.Directory
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", Attributes, err)
 	}
+
 	patterns := Generated(attrs)
 	if len(patterns) == 0 {
 		return nil, errors.New(".gitattributes marks nothing linguist-generated")
 	}
+
 	return dir.Filter(core.DirectoryFilterOpts{Exclude: patterns}), nil
 }
 
@@ -73,10 +75,12 @@ func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]strin
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := authored.Glob(ctx, pattern)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", pattern, err)
 	}
+
 	return files, nil
 }
 
@@ -84,13 +88,16 @@ func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]strin
 // .yaml files and then the .yml.
 func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 	var out []string
+
 	for _, pattern := range []string{"**/*.yaml", "**/*.yml"} {
 		files, err := Authored(ctx, dir, pattern)
 		if err != nil {
 			return nil, err
 		}
+
 		out = append(out, files...)
 	}
+
 	return out, nil
 }
 
@@ -98,19 +105,23 @@ func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 // linguist-generated (set, or set to true).
 func Generated(attrs string) []string {
 	var patterns []string
+
 	scanner := bufio.NewScanner(strings.NewReader(attrs))
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
 		if len(fields) < 2 || strings.HasPrefix(fields[0], "#") {
 			continue
 		}
+
 		for _, attr := range fields[1:] {
 			if attr == "linguist-generated" || attr == "linguist-generated=true" {
 				patterns = append(patterns, fields[0])
+
 				break
 			}
 		}
 	}
+
 	return patterns
 }
 
@@ -131,6 +142,7 @@ type GoModule struct {
 // it with.
 func (m GoModule) Dagger() bool {
 	_, ok := DaggerModuleName(m.Module)
+
 	return ok
 }
 
@@ -140,19 +152,24 @@ func GoModules(ctx context.Context, src *core.Directory) ([]GoModule, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find go.mod files: %w", err)
 	}
+
 	slices.Sort(matches)
+
 	mods := make([]GoModule, 0, len(matches))
 	for _, match := range matches {
 		contents, err := src.File(match).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", match, err)
 		}
+
 		m, err := goModule(match, contents)
 		if err != nil {
 			return nil, err
 		}
+
 		mods = append(mods, m)
 	}
+
 	return mods, nil
 }
 
@@ -165,16 +182,20 @@ func goModule(file, contents string) (GoModule, error) {
 	if err != nil {
 		return GoModule{}, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	m := GoModule{Path: path.Dir(file)}
 	if f.Module != nil {
 		m.Module = f.Module.Mod.Path
 	}
+
 	if f.Go != nil {
 		m.GoVersion = f.Go.Version
 	}
+
 	for _, r := range f.Require {
 		m.Requires = append(m.Requires, r.Mod.Path)
 	}
+
 	return m, nil
 }
 
@@ -189,6 +210,7 @@ func Each(ctx context.Context, mods []GoModule, fn func(context.Context, GoModul
 	_, err := runEach(ctx, mods, func(ctx context.Context, m GoModule) (struct{}, error) {
 		return struct{}{}, fn(ctx, m)
 	})
+
 	return err
 }
 
@@ -210,6 +232,7 @@ func EachChange(
 	if err != nil {
 		return nil, err
 	}
+
 	return src.Changes(src).WithChangesets(results), nil
 }
 
@@ -229,17 +252,24 @@ func runEach[T any](
 			result, err := fn(ctx, m)
 			if err != nil {
 				mu.Lock()
+
 				errs = append(errs, fmt.Errorf("%s: %w", m.Path, err))
 				mu.Unlock()
+
 				return
 			}
+
 			results[i] = result
 		})
 	}
+
 	wg.Wait()
+
 	if len(errs) > 0 {
 		slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+
 		return nil, errors.Join(errs...)
 	}
+
 	return results, nil
 }

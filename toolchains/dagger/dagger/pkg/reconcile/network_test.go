@@ -21,6 +21,7 @@ func TestNetworkChecks(t *testing.T) {
 		"git-validate/history":   {History: true},
 		"go-validate/test":       {Reads: workspace.GoPackages},
 	})
+
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
 	if !slices.Equal(got, want) {
 		t.Errorf("networkChecks = %v, want %v", got, want)
@@ -36,6 +37,7 @@ func TestUncovered(t *testing.T) {
 		"go-validate/test":               {Reads: workspace.GoPackages},
 	}
 	uncovered(checks)
+
 	if _, ok := checks["go-validate/test"]; len(checks) != 1 || !ok {
 		t.Errorf("uncovered left %v, want go-validate/test alone", slices.Collect(maps.Keys(checks)))
 	}

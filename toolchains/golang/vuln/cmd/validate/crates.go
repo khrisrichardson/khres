@@ -62,14 +62,17 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	acc, err := readAccepted(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	found, err := pinnedCrateFindings(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	return lockVerdict(crateKind, found, acc, "move the pin to a release that locks them")
 }
 
@@ -80,27 +83,35 @@ func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFind
 	if err != nil {
 		return nil, err
 	}
+
 	crates, err := pinnedCrates(pins)
 	if err != nil {
 		return nil, err
 	}
+
 	if len(crates) == 0 {
 		return nil, errors.New("no crate is pinned; the search must be wrong")
 	}
+
 	locked := map[pinnedCrate][]osv.Package{}
+
 	var all []osv.Package
+
 	for _, c := range crates {
 		lock, lockErr := cargoLock(ctx, khcore.RetryClient, c)
 		if lockErr != nil {
 			return nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
+
 		locked[c] = lock
 		all = append(all, lock...)
 	}
+
 	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}
+
 	return crateFindings(crates, locked, fixed), nil
 }
 
@@ -113,17 +124,21 @@ type pinnedCrate struct {
 // the setters that pin a crate's whole version, as cargo's API reads them.
 func pinnedCrates(pins []workspace.Pin) ([]pinnedCrate, error) {
 	seen := map[pinnedCrate]bool{}
+
 	for i := range pins {
 		p := &pins[i]
 		if !cargo.IsSetter(p.Setter) {
 			continue
 		}
+
 		name, err := cargo.NameFromURL(p.Setter)
 		if err != nil {
 			return nil, err
 		}
+
 		seen[pinnedCrate{name: name, version: p.Pinned()}] = true
 	}
+
 	return slices.SortedFunc(maps.Keys(seen), func(a, b pinnedCrate) int {
 		return strings.Compare(a.name+" "+a.version, b.name+" "+b.version)
 	}), nil
@@ -139,21 +154,26 @@ func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.P
 	if err != nil {
 		return nil, err
 	}
+
 	sum, err := checksum(index, c.version)
 	if err != nil {
 		return nil, err
 	}
+
 	file, err := get(ctx, client, cargo.DownloadURL(c.name, c.version))
 	if err != nil {
 		return nil, err
 	}
+
 	if got := sha256.Sum256(file); hex.EncodeToString(got[:]) != sum {
 		return nil, fmt.Errorf("the .crate file's SHA-256 is %x, not the index's %s", got, sum)
 	}
+
 	lock, err := lockFile(file, c.name+"-"+c.version+"/Cargo.lock")
 	if err != nil {
 		return nil, err
 	}
+
 	return lockedPackages(lock)
 }
 
@@ -163,21 +183,27 @@ func get(ctx context.Context, client *http.Client, address string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() { _ = resp.Body.Close() }()
+
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GET %s: %s", address, resp.Status)
 	}
+
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCrate+1))
 	if err != nil {
 		return nil, err
 	}
+
 	if len(body) > maxCrate {
 		return nil, fmt.Errorf("GET %s: more than %d bytes", address, maxCrate)
 	}
+
 	return body, nil
 }
 
@@ -186,6 +212,7 @@ func get(ctx context.Context, client *http.Client, address string) ([]byte, erro
 func checksum(index []byte, version string) (string, error) {
 	sc := bufio.NewScanner(bytes.NewReader(index))
 	sc.Buffer(nil, len(index)+1)
+
 	for sc.Scan() {
 		var line struct {
 			Version  string `json:"vers"`
@@ -194,13 +221,16 @@ func checksum(index []byte, version string) (string, error) {
 		if err := json.Unmarshal(sc.Bytes(), &line); err != nil {
 			return "", fmt.Errorf("index: %w", err)
 		}
+
 		if line.Version == version {
 			return line.Checksum, nil
 		}
 	}
+
 	if err := sc.Err(); err != nil {
 		return "", err
 	}
+
 	return "", fmt.Errorf("the index has no version %s", version)
 }
 
@@ -210,6 +240,7 @@ func lockFile(crate []byte, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	tr := tar.NewReader(gz)
 	for {
 		h, err := tr.Next()
@@ -217,9 +248,11 @@ func lockFile(crate []byte, path string) ([]byte, error) {
 			return nil, fmt.Errorf(
 				"the crate publishes no %s, so cargo install --locked locks nothing", path)
 		}
+
 		if err != nil {
 			return nil, err
 		}
+
 		if h.Name == path {
 			return io.ReadAll(io.LimitReader(tr, maxCrate))
 		}
@@ -242,12 +275,15 @@ func lockedPackages(lock []byte) ([]osv.Package, error) {
 	if err := toml.Unmarshal(lock, &file); err != nil {
 		return nil, fmt.Errorf("the crate's Cargo.lock: %w", err)
 	}
+
 	var out []osv.Package
+
 	for _, p := range file.Package {
 		if p.Source == cratesRegistry || p.Source == "sparse+"+cargo.Index+"/" {
 			out = append(out, osv.Package{Ecosystem: osv.CratesIO, Name: p.Name, Version: p.Version})
 		}
 	}
+
 	return out, nil
 }
 
@@ -260,13 +296,16 @@ func crateFindings(
 	fixed map[osv.Package]map[string][]string,
 ) []lockFinding {
 	names := make([]string, 0, len(crates))
+
 	byName := map[string][]osv.Package{}
 	for _, c := range crates {
 		if _, seen := byName[c.name]; !seen {
 			names = append(names, c.name)
 		}
+
 		byName[c.name] = append(byName[c.name], locked[c]...)
 	}
+
 	return lockFindings(crateKind, names, byName, fixed)
 }
 

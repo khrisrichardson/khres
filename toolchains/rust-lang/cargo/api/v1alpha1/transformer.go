@@ -29,17 +29,21 @@ func (t *Transformer) Default() error {
 	if t.Spec.Crate == nil {
 		t.Spec.Crate = &Crate{}
 	}
+
 	p := t.Spec.Crate
 	if p.URL == "" {
 		p.URL = t.Name
 	}
+
 	if p.Name == "" {
 		if name, err := NameFromURL(p.URL); err == nil {
 			p.Name = name
 		}
 	}
+
 	t.Spec.Policy.Default()
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -47,6 +51,7 @@ func (t *Transformer) Default() error {
 // policy. It implements framework.Validator and holds the rules the schema cannot express.
 func (t *Transformer) Validate() error {
 	var errs []error
+
 	p := t.Spec.Crate
 	switch {
 	case p == nil || p.Name == "":
@@ -56,7 +61,9 @@ func (t *Transformer) Validate() error {
 		errs = append(errs, fmt.Errorf(
 			"spec.crate.name: %q is not a valid crate name", p.Name))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
+
 	return errors.Join(errs...)
 }
 

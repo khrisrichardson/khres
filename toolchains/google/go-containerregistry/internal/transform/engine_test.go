@@ -45,13 +45,16 @@ func (f *fakeLister) List(
 	f.mu.Lock()
 	f.listed++
 	f.mu.Unlock()
+
 	if f.listErr != nil {
 		return nil, f.listErr
 	}
+
 	out := make([]*provider.OciMetadata, 0, len(f.tags))
 	for _, tag := range f.tags {
 		out = append(out, &provider.OciMetadata{Tag: tag, Name: cfg.Name})
 	}
+
 	return out, nil
 }
 
@@ -61,6 +64,7 @@ func (f *fakeLister) Digest(
 	f.mu.Lock()
 	f.digestTags = append(f.digestTags, tag)
 	f.mu.Unlock()
+
 	return f.digest, f.digestErr
 }
 
@@ -84,6 +88,7 @@ func TestCollectDataPinsWinnerDigest(t *testing.T) {
 	if resolved == nil {
 		t.Fatal("no winner")
 	}
+
 	if got := e.Base.ValueFn(resolved.Data); got != ociTag3238+"@"+digestABC {
 		t.Errorf("value = %q, want %s@%s", got, ociTag3238, digestABC)
 	}
@@ -101,6 +106,7 @@ func TestCollectDataFailsWhenDigestFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "429 Too Many Requests") {
 		t.Fatalf("CollectData = %v, want the digest error", err)
 	}
+
 	if len(e.Base.Results()) != 0 {
 		t.Errorf("results = %v, want none", e.Base.Results())
 	}
@@ -143,9 +149,11 @@ func TestCollectDataFailsWhenListFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "UNAUTHORIZED") {
 		t.Fatalf("CollectData = %v, want the listing error", err)
 	}
+
 	if e.Base.Status.Resolved != nil {
 		t.Errorf("resolved = %q, want nothing", e.Base.Status.Resolved.Value)
 	}
+
 	if len(lister.digestTags) != 0 {
 		t.Errorf("digest calls = %v, want none", lister.digestTags)
 	}
@@ -164,9 +172,11 @@ func TestCollectDataNoMatchFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), imageAlpine+": "+noneSelectable) {
 		t.Fatalf("CollectData = %v, want %q naming the image", err, noneSelectable)
 	}
+
 	if len(e.Base.Status.Candidates) != 2 {
 		t.Errorf("candidates = %d, want 2", len(e.Base.Status.Candidates))
 	}
+
 	if len(lister.digestTags) != 0 {
 		t.Errorf("digest calls = %v, want none", lister.digestTags)
 	}
@@ -189,6 +199,7 @@ func TestCollectDataFiltersNonSemverTags(t *testing.T) {
 		[]string{ociTag3220, ociTag3238}) {
 		t.Errorf("candidates = %v, want [3.22.0 3.23.8]", tags)
 	}
+
 	if !slices.Equal(lister.digestTags, []string{ociTag3238}) {
 		t.Errorf("digest calls = %v, want [3.23.8]", lister.digestTags)
 	}
@@ -227,6 +238,7 @@ func TestCollectDataFailsOnInvalidFilter(t *testing.T) {
 
 func TestNewSelectors(t *testing.T) {
 	const image = "gcr.io/distroless/base"
+
 	targets := []krm.TargetSelector{{Name: "web"}, {Path: "deploy.yaml"}}
 	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: image},
@@ -237,9 +249,11 @@ func TestNewSelectors(t *testing.T) {
 	if !reflect.DeepEqual(e.Base.Selectors, targets) {
 		t.Errorf("selectors = %+v, want %+v", e.Base.Selectors, targets)
 	}
+
 	if e.Base.Name != image {
 		t.Errorf("name = %q", e.Base.Name)
 	}
+
 	if !slices.Equal(e.Base.Paths, []string{"spec.image"}) {
 		t.Errorf("paths = %v", e.Base.Paths)
 	}
@@ -256,6 +270,7 @@ func TestValueFnWithoutDigest(t *testing.T) {
 	if got := e.Base.ValueFn(&provider.OciMetadata{Tag: ociTag3238}); got != ociTag3238 {
 		t.Errorf("value = %q, want 3.23.8", got)
 	}
+
 	if got := e.Base.NameFn(&provider.OciMetadata{Tag: ociTag3238}); got != ociTag3238 {
 		t.Errorf("name = %q, want 3.23.8", got)
 	}
@@ -272,6 +287,7 @@ func TestEngineDefaultFillsConfig(t *testing.T) {
 	if err := e.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
+
 	if tr.Spec.Filter == nil || tr.Spec.Policy == nil {
 		t.Errorf("spec = %+v, want filter and policy defaulted", tr.Spec)
 	}
@@ -287,6 +303,7 @@ func TestCollectDataNoTagsFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), noneSelectable) {
 		t.Fatalf("CollectData = %v, want %q", err, noneSelectable)
 	}
+
 	if len(lister.digestTags) != 0 {
 		t.Errorf("digest calls = %v, want none", lister.digestTags)
 	}

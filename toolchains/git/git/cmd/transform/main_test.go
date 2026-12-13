@@ -50,7 +50,9 @@ data:
 `)
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	main()
@@ -59,6 +61,7 @@ data:
 	require.NoError(t, err)
 	node, err := yaml.Parse(string(out))
 	require.NoError(t, err)
+
 	data := node.GetDataMap()
 	assert.Equal(t, "v1.0.0", data["version"])
 	assert.Equal(t, c2.String(), data["sha"], "the tagged commit, not tag object %s", tagObject)

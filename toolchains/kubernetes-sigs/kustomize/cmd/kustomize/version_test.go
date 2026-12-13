@@ -26,10 +26,12 @@ func TestStampSPDX(t *testing.T) {
 	  {"name": "github.com/spf13/cobra", "versionInfo": "v1.10.2", "externalRefs": [
 	    {"referenceType": "purl", "referenceLocator": "pkg:golang/github.com/spf13/cobra@v1.10.2"}]},
 	  {"name": "github.com/other/thing", "versionInfo": "UNKNOWN"}]}`
+
 	out, err := stampSPDX([]byte(doc), []string{gitModule}, pseudo)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var d struct {
 		Packages []struct {
 			Name         string `json:"name"`
@@ -43,6 +45,7 @@ func TestStampSPDX(t *testing.T) {
 	if err := json.Unmarshal(out, &d); err != nil {
 		t.Fatal(err)
 	}
+
 	want := map[string]string{
 		gitModule:                pseudo,
 		"github.com/spf13/cobra": "v1.10.2",
@@ -53,10 +56,12 @@ func TestStampSPDX(t *testing.T) {
 			t.Errorf("%s: version %q, want %q", p.Name, p.VersionInfo, want[p.Name])
 		}
 	}
+
 	git := d.Packages[0].ExternalRefs
 	if got, want := git[1].ReferenceLocator, "pkg:golang/"+gitModule+"@"+pseudo; got != want {
 		t.Errorf("purl %q, want %q", got, want)
 	}
+
 	if got := git[0].ReferenceLocator; got != "cpe:2.3:a:khrisrichardson:git:*:*:*:*:*:*:*:*" {
 		t.Errorf("cpe changed to %q", got)
 	}
@@ -73,10 +78,12 @@ func TestStampCycloneDX(t *testing.T) {
 	  "components": [
 	    {"name": "github.com/other/thing/cmd", "version": "(devel)"},
 	    {"name": "github.com/spf13/cobra", "version": "v1.10.2"}]}`
+
 	out, err := stampCycloneDX([]byte(doc), []string{gitModule}, pseudo)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var d struct {
 		Version  json.Number `json:"version"`
 		Metadata struct {
@@ -93,12 +100,15 @@ func TestStampCycloneDX(t *testing.T) {
 	if err := json.Unmarshal(out, &d); err != nil {
 		t.Fatal(err)
 	}
+
 	if d.Version != "1" {
 		t.Errorf("document version %q, want 1", d.Version)
 	}
+
 	if c := d.Metadata.Component; c.Version != pseudo || c.BOMRef != "pkg:golang/"+main {
 		t.Errorf("main component %+v, want version %q and its bom-ref kept", c, pseudo)
 	}
+
 	for _, c := range d.Components {
 		if c.Version == pseudo {
 			t.Errorf("%s: stamped, but is no workspace module", c.Name)

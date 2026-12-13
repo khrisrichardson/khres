@@ -28,11 +28,14 @@ func (m *Shfmt) Files(
 	if err != nil {
 		return nil, fmt.Errorf("find shell scripts: %w", err)
 	}
+
 	var files []string
+
 	for line := range strings.Lines(out) {
 		if file := strings.TrimPrefix(strings.TrimSpace(line), "./"); file != "" {
 			files = append(files, file)
 		}
 	}
+
 	return files, nil
 }

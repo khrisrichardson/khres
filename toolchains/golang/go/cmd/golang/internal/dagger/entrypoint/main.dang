@@ -77,7 +77,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the container's current working directory.")
-            .withSourceMap(sourceMap("main.go", 177, 1))
+            .withSourceMap(sourceMap("main.go", 183, 1))
         )
         .withFunction(
           function("Doc", typeDef.withObject("GolangCommand"))
@@ -142,7 +142,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 182, 1))
+            .withSourceMap(sourceMap("main.go", 188, 1))
         )
         .withFunction(
           function("Test", typeDef.withObject("GolangCommand"))
@@ -167,27 +167,27 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Golang"))
             .withDescription("WithCtr replaces the container, keeping the source and working directory.")
-            .withSourceMap(sourceMap("main.go", 168, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 168, 26))
+            .withSourceMap(sourceMap("main.go", 174, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 174, 26))
         )
         .withFunction(
           function("WithEnv", typeDef.withObject("Golang"))
             .withDescription("WithEnv sets an environment variable for every command that follows.")
-            .withSourceMap(sourceMap("main.go", 159, 1))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 159, 26))
-            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 159, 32))
+            .withSourceMap(sourceMap("main.go", 165, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 165, 26))
+            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 165, 32))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Golang"))
             .withDescription("WithExec appends raw arguments to the Go toolchain entrypoint.")
-            .withSourceMap(sourceMap("main.go", 147, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 147, 27))
+            .withSourceMap(sourceMap("main.go", 152, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 152, 27))
         )
         .withFunction(
           function("WithWorkDir", typeDef.withObject("Golang"))
             .withDescription("WithWorkDir sets the working directory. A relative path is relative to the\nsource mounted at /mnt; an absolute path is used as given.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 128, 30))
+            .withSourceMap(sourceMap("main.go", 132, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 132, 30))
         )
         .withFunction(
           function("Work", typeDef.withObject("Work"))

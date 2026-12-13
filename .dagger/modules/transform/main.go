@@ -97,17 +97,22 @@ var pinsFiles = workspace.Files{
 // +cache="session"
 func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	source := pinsFiles.Source(ws)
+
 	functions, err := kustomize.New().Functions(ctx, source)
 	if err != nil {
 		return nil, fmt.Errorf("find the pin transformers: %w", err)
 	}
+
 	src := source
+
 	var results []engineResult
+
 	for _, f := range functions {
 		name, err := f.Name(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		outcome := f.Outcome(src, kustomize.KustomizeKrmFunctionOutcomeOpts{
 			SSHPrivateKey:  t.SSHPrivateKey,
 			DockerConfig:   t.DockerConfig,
@@ -118,12 +123,15 @@ func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Cha
 		if src, err = apply(ctx, src, outcome.Changes()); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
+
 		reported, err := engineResults(ctx, outcome)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
+
 		results = append(results, reported...)
 	}
+
 	return holdRejected(ctx, source, src, results)
 }
 
@@ -136,23 +144,30 @@ func engineResults(
 	if err != nil {
 		return nil, err
 	}
+
 	var out []engineResult
+
 	for i := range reported {
 		var r engineResult
 		if r.Reason, err = reported[i].Reason(ctx); err != nil {
 			return nil, err
 		}
+
 		if r.Reason == "" {
 			continue
 		}
+
 		if r.Source, err = reported[i].Source(ctx); err != nil {
 			return nil, err
 		}
+
 		if r.Detail, err = reported[i].Detail(ctx); err != nil {
 			return nil, err
 		}
+
 		out = append(out, r)
 	}
+
 	return out, nil
 }
 
@@ -182,13 +197,16 @@ func holdRejected(
 	if err != nil {
 		return nil, err
 	}
+
 	for _, r := range pinRecords(results, held, was, now) {
 		line, err := json.Marshal(r)
 		if err != nil {
 			return nil, err
 		}
+
 		fmt.Fprintln(os.Stderr, recordPrefix+string(line))
 	}
+
 	return out.Changes(source), nil
 }
 
@@ -205,10 +223,12 @@ func (*Transform) UpgradeNotes(
 	if err != nil {
 		return "", err
 	}
+
 	records, err := parseRecords(contents)
 	if err != nil {
 		return "", err
 	}
+
 	return renderRecords(records), nil
 }
 
@@ -261,10 +281,12 @@ func inTurn(
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", step.name, err)
 		}
+
 		if formatted, err = apply(ctx, formatted, changes); err != nil {
 			return nil, fmt.Errorf("%s: %w", step.name, err)
 		}
 	}
+
 	return formatted.Changes(source), nil
 }
 
@@ -276,14 +298,18 @@ func inParallel[T any](
 ) (*dagger.Changeset, error) {
 	changes := make([]*dagger.Changeset, len(items))
 	errs := make([]error, len(items))
+
 	var wg sync.WaitGroup
 	for i, item := range items {
 		wg.Go(func() { changes[i], errs[i] = fn(ctx, source, item) })
 	}
+
 	wg.Wait()
+
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+
 	return source.Changes(source).WithChangesets(changes).Sync(ctx)
 }
 
@@ -297,24 +323,30 @@ func inParallel[T any](
 // +cache="session"
 func (*Transform) Update(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	source := updateFiles.Source(ws)
+
 	changes, err := goUpdate(ctx, source)
 	if err != nil {
 		return nil, fmt.Errorf("go update: %w", err)
 	}
+
 	updated, err := apply(ctx, source, changes)
 	if err != nil {
 		return nil, fmt.Errorf("go update: %w", err)
 	}
+
 	fixes, err := vulnFix(ctx, updated)
 	if err != nil {
 		return nil, fmt.Errorf("vulnerability fixes: %w", err)
 	}
+
 	fixed, err := apply(ctx, updated, fixes)
 	if err != nil {
 		return nil, fmt.Errorf("vulnerability fixes: %w", err)
 	}
+
 	lock := updateFiles.WithUpdatedLock(ws, core.WorkspaceWithUpdatedLockOpts{NoGenerate: true}).
 		File(lockFile)
+
 	return fixed.WithFile(lockFile, lock).Changes(source), nil
 }
 
@@ -356,6 +388,7 @@ func (*Transform) Crds(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 	if err != nil {
 		return nil, err
 	}
+
 	return changes.Sync(ctx)
 }
 
@@ -382,11 +415,14 @@ func (*Transform) Tidy(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 	if err != nil {
 		return nil, err
 	}
+
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	mods = slices.DeleteFunc(mods, workspace.GoModule.Dagger)
+
 	return workspace.EachChange(ctx, src, mods,
 		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
@@ -417,10 +453,12 @@ func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (*dagger.Change
 	if err != nil {
 		return nil, err
 	}
+
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	return workspace.EachChange(ctx, src, mods,
 		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
@@ -436,5 +474,6 @@ func apply(
 	if _, err := changes.Sync(ctx); err != nil {
 		return nil, err
 	}
+
 	return dir.WithChanges(changes), nil
 }

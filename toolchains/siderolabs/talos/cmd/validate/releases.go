@@ -38,10 +38,12 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 	if err != nil {
 		return err
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	return behind(pins)
 }
 
@@ -50,31 +52,39 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 // that repository.
 func behind(pins []workspace.Pin) error {
 	newest := ""
+
 	for i := range pins {
 		if pins[i].Setter != compat.Repo+".git" {
 			continue
 		}
+
 		tag := pins[i].Tag()
 		if !semver.IsValid(tag) {
 			return fmt.Errorf("%s: %s pins %q, not a Talos release", pins[i].File, pins[i].Key, tag)
 		}
+
 		if newest == "" || semver.Compare(tag, newest) > 0 {
 			newest = tag
 		}
 	}
+
 	if newest == "" {
 		return fmt.Errorf("no pin names %s.git, the Talos release the clusters run", compat.Repo)
 	}
+
 	var errs []error
+
 	for i := range pins {
 		p := &pins[i]
 		if p.Setter != talosImage && !strings.HasPrefix(p.Setter, compat.Repo+"/releases/") {
 			continue
 		}
+
 		if tag := p.Tag(); tag != newest {
 			errs = append(errs, fmt.Errorf("%s: %s pins Talos %s, not %s, the newest the clusters pin",
 				p.File, p.Key, tag, newest))
 		}
 	}
+
 	return errors.Join(errs...)
 }

@@ -87,8 +87,11 @@ func (s *Suite) SetupSuite() {
 	if s.Cluster.Endpoint == "" {
 		s.T().Skip("no cluster to test: set -talos.endpoint")
 	}
+
 	ctx := s.T().Context()
+
 	var err error
+
 	s.controlPlanes, err = addresses(ctx, s.Cluster.ControlPlanes)
 	s.Require().NoError(err)
 	s.Require().NotEmpty(s.controlPlanes, "no control plane")
@@ -110,11 +113,14 @@ func (s *Suite) SetupSuite() {
 	// The kubeconfig exists once etcd is bootstrapped, before the cluster is
 	// healthy, so a failing health check can say what Kubernetes sees.
 	var kubeconfig []byte
+
 	s.Require().EventuallyWithT(func(c *assert.CollectT) {
 		var kubeconfigErr error
+
 		kubeconfig, kubeconfigErr = s.talos.Kubeconfig(first)
 		assert.NoError(c, kubeconfigErr)
 	}, settle, poll, "no kubeconfig")
+
 	rest, err := clientcmd.RESTConfigFromKubeConfig(kubeconfig)
 	s.Require().NoError(err)
 	s.kube, err = kubernetes.NewForConfig(rest)
@@ -137,6 +143,7 @@ func (s *Suite) bootstrap(ctx context.Context) {
 		if status.Code(err) == codes.AlreadyExists {
 			return
 		}
+
 		assert.NoError(c, err)
 	}, settle, poll, "the control plane never accepted bootstrap")
 }
@@ -157,9 +164,11 @@ func (s *Suite) health(ctx context.Context) {
 	//nolint:gosec // G204: the test's own talosctl, with the test's cluster addresses, no shell.
 	out, err := exec.CommandContext(ctx, s.Cluster.Talosctl, args...).CombinedOutput()
 	s.T().Logf("talosctl %s\n%s", strings.Join(args, " "), out)
+
 	if err != nil {
 		s.T().Log(s.diagnose(ctx))
 	}
+
 	s.Require().NoError(err, "talosctl health failed")
 }
 
@@ -168,14 +177,18 @@ func (s *Suite) health(ctx context.Context) {
 // warning events.
 func (s *Suite) diagnose(ctx context.Context) string {
 	var b strings.Builder
+
 	pods, err := s.kube.CoreV1().Pods(metav1.NamespaceSystem).List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return "list kube-system pods: " + err.Error()
 	}
+
 	b.WriteString("kube-system pods:\n")
+
 	for i := range pods.Items {
 		p := &pods.Items[i]
 		fmt.Fprintf(&b, "  %s on %q: %s %s\n", p.Name, p.Spec.NodeName, p.Status.Phase, p.Status.Message)
+
 		statuses := slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses)
 		for j := range statuses {
 			c := &statuses[j]
@@ -188,18 +201,22 @@ func (s *Suite) diagnose(ctx context.Context) string {
 			}
 		}
 	}
+
 	events, err := s.kube.CoreV1().Events(metav1.NamespaceSystem).List(ctx, metav1.ListOptions{
 		FieldSelector: "type=" + corev1.EventTypeWarning,
 	})
 	if err != nil {
 		return b.String() + "list kube-system events: " + err.Error()
 	}
+
 	b.WriteString("kube-system warnings:\n")
+
 	for i := range events.Items {
 		e := &events.Items[i]
 		fmt.Fprintf(&b, "  %s/%s %s (x%d): %s\n",
 			e.InvolvedObject.Kind, e.InvolvedObject.Name, e.Reason, e.Count, e.Message)
 	}
+
 	return b.String()
 }
 
@@ -236,6 +253,7 @@ func (s *Suite) TestVolumes() {
 			}
 		}
 	}
+
 	for _, node := range s.workers {
 		ctx := client.WithNode(s.T().Context(), node)
 		_, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, buildCache)
@@ -248,6 +266,7 @@ func (s *Suite) TestVolumes() {
 func (s *Suite) TestKubeSpanEnabled() {
 	for _, node := range s.nodes() {
 		ctx := client.WithNode(s.T().Context(), node)
+
 		cfg, err := safe.ReaderGetByID[*kubespan.Config](ctx, s.talos.COSI, kubespan.ConfigID)
 		if s.NoError(err, "node %s", node) {
 			s.True(cfg.TypedSpec().Enabled, "node %s: KubeSpan is not enabled", node)
@@ -268,17 +287,22 @@ func (s *Suite) TestKubeSpanPeersUp() {
 	nodes := s.nodes()
 	for _, node := range nodes {
 		ctx := client.WithNode(s.T().Context(), node)
+
 		_, err := safe.ReaderGetByID[*network.HardwareAddr](ctx, s.talos.COSI, network.FirstHardwareAddr)
 		if state.IsNotFoundError(err) {
 			s.T().Skipf("node %s has no physical link, so Talos does not start KubeSpan on it", node)
 		}
+
 		s.Require().NoError(err, "node %s", node)
+
 		ok := s.EventuallyWithT(func(c *assert.CollectT) {
 			peers, err := safe.ReaderListAll[*kubespan.PeerStatus](ctx, s.talos.COSI)
 			if !assert.NoError(c, err) {
 				return
 			}
+
 			assert.Equal(c, len(nodes)-1, peers.Len(), "peers")
+
 			for peer := range peers.All() {
 				assert.Equal(c, kubespan.PeerStateUp, peer.TypedSpec().State,
 					"peer %s", peer.TypedSpec().Label)
@@ -295,26 +319,32 @@ func (s *Suite) TestKubeSpanPeersUp() {
 // registry reported it, with the KubeSpan details it carries.
 func (s *Suite) kubespan(ctx context.Context) string {
 	var b strings.Builder
+
 	id, idErr := safe.ReaderGetByID[*kubespan.Identity](ctx, s.talos.COSI, kubespan.LocalIdentity)
 	if idErr != nil {
 		fmt.Fprintf(&b, "identity: %v\n", idErr)
 	} else {
 		fmt.Fprintf(&b, "identity: %s, key %s\n", id.TypedSpec().Address, id.TypedSpec().PublicKey)
 	}
+
 	link, linkErr := safe.ReaderGetByID[*network.LinkStatus](ctx, s.talos.COSI, "kubespan")
 	if linkErr != nil {
 		fmt.Fprintf(&b, "kubespan link: %v\n", linkErr)
 	} else {
 		fmt.Fprintf(&b, "kubespan link: %s\n", link.TypedSpec().OperationalState)
 	}
+
 	for _, ns := range []resource.Namespace{cluster.NamespaceName, cluster.RawNamespaceName} {
 		affiliates, err := safe.ReaderList[*cluster.Affiliate](ctx, s.talos.COSI,
 			resource.NewMetadata(ns, cluster.AffiliateType, "", resource.VersionUndefined))
 		if err != nil {
 			fmt.Fprintf(&b, "%s affiliates: %v\n", ns, err)
+
 			continue
 		}
+
 		fmt.Fprintf(&b, "%s affiliates:\n", ns)
+
 		for a := range affiliates.All() {
 			spec := a.TypedSpec()
 			fmt.Fprintf(&b, "  %s %s %v: kubespan address %v, key %q, endpoints %v\n",
@@ -322,6 +352,7 @@ func (s *Suite) kubespan(ctx context.Context) string {
 				spec.KubeSpan.Address, spec.KubeSpan.PublicKey, spec.KubeSpan.Endpoints)
 		}
 	}
+
 	return b.String()
 }
 
@@ -336,7 +367,9 @@ func (s *Suite) TestSystemPodsRunning() {
 		if !assert.NoError(c, err) {
 			return
 		}
+
 		assert.NotEmpty(c, pods.Items)
+
 		for i := range pods.Items {
 			p := &pods.Items[i]
 			assert.Equal(c, corev1.PodRunning, p.Status.Phase, "pod %s", p.Name)
@@ -351,7 +384,9 @@ func (s *Suite) TestNodesReady() {
 		if !assert.NoError(c, err) {
 			return
 		}
+
 		assert.Len(c, nodes.Items, len(s.nodes()))
+
 		for i := range nodes.Items {
 			n := &nodes.Items[i]
 			assert.True(c, ready(n), "node %s is not Ready", n.Name)
@@ -366,6 +401,7 @@ func ready(n *corev1.Node) bool {
 			return c.Status == corev1.ConditionTrue
 		}
 	}
+
 	return false
 }
 
@@ -376,16 +412,21 @@ func addresses(ctx context.Context, hosts []string) ([]string, error) {
 	for _, h := range hosts {
 		if net.ParseIP(h) != nil {
 			out = append(out, h)
+
 			continue
 		}
+
 		ips, err := net.DefaultResolver.LookupIP(ctx, "ip4", h)
 		if err != nil {
 			return nil, fmt.Errorf("resolve %s: %w", h, err)
 		}
+
 		if len(ips) == 0 {
 			return nil, errors.New("resolve " + h + ": no IPv4 address")
 		}
+
 		out = append(out, ips[0].String())
 	}
+
 	return out, nil
 }

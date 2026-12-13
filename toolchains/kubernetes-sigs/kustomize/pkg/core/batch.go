@@ -27,9 +27,11 @@ func FetchAll(ctx context.Context, collectors []DataCollector) error {
 	for _, c := range collectors {
 		g.Go(func() error {
 			klog.V(2).InfoS("fetching remote data", "collector", fmt.Sprintf("%T", c))
+
 			if err := c.Default(); err != nil {
 				return err
 			}
+
 			return c.CollectData(ctx)
 		})
 	}

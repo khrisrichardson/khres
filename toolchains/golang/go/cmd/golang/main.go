@@ -110,16 +110,20 @@ func (*Golang) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	var found []string
+
 	for _, p := range packages {
 		name, version, _ := strings.Cut(p, "=")
 		if name == goPackage || strings.HasPrefix(name, goPackage+"-") {
 			found = append(found, version)
 		}
 	}
+
 	if len(found) != 1 {
 		return "", fmt.Errorf("env.yaml pins %q: want one Go package", packages)
 	}
+
 	return found[0], nil
 }
 
@@ -140,6 +144,7 @@ func workDir(path string) string {
 	if filepath.IsAbs(path) {
 		return filepath.ToSlash(filepath.Clean(path))
 	}
+
 	return filepath.ToSlash(filepath.Join(mount, path))
 }
 
@@ -148,6 +153,7 @@ func (m *Golang) WithExec(args []string) *Golang {
 	if len(args) == 0 {
 		return m
 	}
+
 	return &Golang{
 		Ctr:     m.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}),
 		Source:  m.Source,

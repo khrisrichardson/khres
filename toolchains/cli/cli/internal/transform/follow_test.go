@@ -26,37 +26,46 @@ const defaultsFile = "defaults.json"
 // which go-git's file:// transport runs.
 func actionRepo(t *testing.T, defaults string) string {
 	t.Helper()
+
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git binary not found; go-git's file:// transport runs git-upload-pack")
 	}
+
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	dir := t.TempDir()
+
 	repo, err := gogit.PlainInit(dir, false)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if err = os.WriteFile(filepath.Join(dir, defaultsFile), []byte(defaults), 0o600); err != nil {
 		t.Fatal(err)
 	}
+
 	wt, err := repo.Worktree()
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err = wt.Add(defaultsFile); err != nil {
 		t.Fatal(err)
 	}
+
 	hash, err := wt.Commit("release", &gogit.CommitOptions{Author: &object.Signature{
 		Name: "Test", Email: "test@example.invalid", When: time.Unix(0, 0),
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err = repo.CreateTag("v4.0.0", hash, nil); err != nil {
 		t.Fatal(err)
 	}
+
 	return "file://" + dir
 }
 
@@ -68,13 +77,16 @@ func TestFollow(t *testing.T) {
 		{Tag: "codeql-bundle-v2.27.6"}, {Tag: "codeql-bundle-v2.27.7"},
 	}
 	f := &v1alpha1.Follows{GitRef: url, File: defaultsFile, Key: "bundleVersion"}
+
 	got, err := follow(nil, f)(t.Context(), candidates)
 	if err != nil || len(got) != 1 || got[0].Tag != "codeql-bundle-v2.27.6" {
 		t.Fatalf("follow = %v, %v; want codeql-bundle-v2.27.6 alone", got, err)
 	}
+
 	if _, err = follow(nil, f)(t.Context(), candidates[1:]); err == nil {
 		t.Error("follow kept a release the file does not name")
 	}
+
 	missing := &v1alpha1.Follows{GitRef: url, File: defaultsFile, Key: "cliVersion"}
 	if _, err = follow(nil, missing)(t.Context(), candidates); err == nil {
 		t.Error("follow succeeded for a key the file lacks")
@@ -85,12 +97,16 @@ func TestFollow(t *testing.T) {
 // and where; one that follows nothing reports no reason, so the newest applies.
 func TestNew_WhyFollows(t *testing.T) {
 	tr := &v1alpha1.Transformer{}
+
 	tr.Spec.GitHubRelease = &v1alpha1.GitHubRelease{URL: "https://github.com/github/codeql-action"}
 	if got := New(tr, nil, nil).Base.Why; got.Kind != "" {
 		t.Errorf("Why = %+v without follows; want none", got)
 	}
+
 	const action = "https://github.com/github/codeql-action.git"
+
 	tr.Spec.Follows = &v1alpha1.Follows{GitRef: action, File: defaultsFile, Key: "bundleVersion"}
+
 	want := ktransform.Reason{
 		Kind:   ktransform.ReasonFollows,
 		Detail: action + "'s defaults.json names it under bundleVersion",

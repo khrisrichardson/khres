@@ -33,20 +33,26 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("find the library of %s: %w", dir, err)
 	}
+
 	var pkgs []libraryPackage
+
 	for _, pkg := range libraryDirs(files) {
 		p, err := t.packageSummary(ctx, pkg, files)
 		if err != nil {
 			return "", err
 		}
+
 		if p.plainGo, err = t.plainGo(ctx, pkg); err != nil {
 			return "", err
 		}
+
 		pkgs = append(pkgs, p)
 	}
+
 	if len(pkgs) == 0 {
 		return "", fmt.Errorf("%s/pkg holds no Go package", dir)
 	}
+
 	return libraryRows(dir, pkgs)
 }
 
@@ -57,6 +63,7 @@ func (t *tables) hasLibrary(ctx context.Context, dir string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("find the library of %s: %w", dir, err)
 	}
+
 	return len(libraryDirs(files)) > 0, nil
 }
 
@@ -76,14 +83,18 @@ type libraryPackage struct {
 // but those of tests, of internal directories and of testdata.
 func libraryDirs(files []string) []string {
 	var dirs []string
+
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") || slices.ContainsFunc(strings.Split(f, "/"),
 			func(part string) bool { return part == "internal" || part == "testdata" }) {
 			continue
 		}
+
 		dirs = append(dirs, path.Dir(f))
 	}
+
 	slices.Sort(dirs)
+
 	return slices.Compact(dirs)
 }
 
@@ -96,15 +107,18 @@ func (t *tables) packageSummary(
 		if path.Dir(f) != pkg || strings.HasSuffix(f, "_test.go") {
 			continue
 		}
+
 		contents, err := t.source.File(f).Contents(ctx)
 		if err != nil {
 			return libraryPackage{}, fmt.Errorf("read %s: %w", f, err)
 		}
+
 		summary, body, ok, err := packageDoc(f, contents)
 		if err != nil || ok {
 			return libraryPackage{dir: pkg, summary: summary, body: body}, err
 		}
 	}
+
 	return libraryPackage{}, fmt.Errorf("the Go package in %s has no package doc", pkg)
 }
 
@@ -119,22 +133,28 @@ func packageDoc(file, contents string) (summary, body string, found bool, err er
 	if err != nil {
 		return "", "", false, err
 	}
+
 	if f.Doc == nil {
 		return "", "", false, nil
 	}
+
 	text := f.Doc.Text()
 	summary = firstSentence(strings.Join(strings.Fields(text), " "))
 	opening := "Package " + f.Name.Name + " "
+
 	what, ok := strings.CutPrefix(summary, opening)
 	if !ok {
 		return "", "", false, fmt.Errorf("the package doc of %s must open with %q, not %q",
 			file, opening, summary)
 	}
+
 	if verb, _, _ := strings.Cut(what, " "); verb == "is" || verb == "are" {
 		return "", "", false, fmt.Errorf("the package doc of %s must say what the package does, "+
 			"with a verb such as reads or writes, not %q", file, summary)
 	}
+
 	r, size := utf8.DecodeRuneInString(what)
+
 	return string(unicode.ToUpper(r)) + what[size:], docBody(text), true, nil
 }
 
@@ -148,20 +168,28 @@ func docBody(text string) string {
 	if strings.TrimSpace(text[sentenceEnd(strings.ReplaceAll(text, "\n", " ")):]) == "" {
 		return ""
 	}
+
 	var p comment.Parser
+
 	doc := p.Parse(text)
 	printer := comment.Printer{DocLinkURL: func(*comment.DocLink) string { return "" }}
+
 	var b strings.Builder
+
 	for i, block := range doc.Content {
 		if i > 0 {
 			b.WriteString("\n")
 		}
+
 		if code, ok := block.(*comment.Code); ok {
 			b.WriteString("```text\n" + code.Text + "```\n")
+
 			continue
 		}
+
 		b.Write(printer.Markdown(&comment.Doc{Content: []comment.Block{block}, Links: doc.Links}))
 	}
+
 	return b.String()
 }
 
@@ -171,21 +199,27 @@ func docBody(text string) string {
 func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
 	var b, bodies strings.Builder
 	b.WriteString("| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n")
+
 	for _, p := range pkgs {
 		rel, err := filepath.Rel(dir, p.dir)
 		if err != nil {
 			return "", err
 		}
+
 		rel = filepath.ToSlash(rel)
+
 		plain := "no"
 		if p.plainGo {
 			plain = "yes"
 		}
+
 		fmt.Fprintf(&b, "| [`%s`](%s) | %s | %s |\n", rel, rel, cell(p.summary), plain)
+
 		if p.body != "" {
 			bodies.WriteString("\n" + collapse(p.body, rel))
 		}
 	}
+
 	return b.String() + bodies.String(), nil
 }
 
@@ -199,6 +233,7 @@ func firstSentence(text string) string {
 	if end < len(text) || strings.HasSuffix(text, ".") {
 		return text[:end-1]
 	}
+
 	return text
 }
 
@@ -209,10 +244,12 @@ func sentenceEnd(text string) int {
 		if text[i] != '.' {
 			continue
 		}
+
 		if i+1 == len(text) || text[i+1] == ' ' && !abbreviation(text[:i+1]) {
 			return i + 1
 		}
 	}
+
 	return len(text)
 }
 
@@ -222,5 +259,6 @@ var abbreviations = []string{"e.g.", "i.e.", "cf.", "vs.", "etc."}
 // abbreviation reports whether text ends with an abbreviation, as a word.
 func abbreviation(text string) bool {
 	word := text[strings.LastIndexAny(text, " (")+1:]
+
 	return slices.Contains(abbreviations, strings.ToLower(word))
 }

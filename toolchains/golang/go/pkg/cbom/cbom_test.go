@@ -57,6 +57,7 @@ func TestRuleMatches(t *testing.T) {
 	gcm := fn("p", "(*GCM)")
 	sha := fn("p", newFunc)
 	p256 := instance("p", "nistec.P256Point")
+
 	cases := []struct {
 		r    rule
 		rest string
@@ -86,6 +87,7 @@ func TestEveryStdCryptoPackageHasARule(t *testing.T) {
 	if err != nil {
 		t.Fatalf("go list std: %v", err)
 	}
+
 	for p := range strings.FieldsSeq(string(out)) {
 		p = strings.TrimPrefix(p, "vendor/")
 		if inRoots(p) && len(rulesFor(p)) == 0 {
@@ -98,11 +100,13 @@ func TestEveryStdCryptoPackageHasARule(t *testing.T) {
 // assets, since a CBOM keys its components by name.
 func TestAssetNamesAreUnique(t *testing.T) {
 	byName := map[string]asset{}
+
 	for _, r := range rules {
 		for _, a := range r.assets {
 			if b, ok := byName[a.name]; ok && b != a {
 				t.Errorf("%s names two assets: %+v and %+v", a.name, b, a)
 			}
+
 			byName[a.name] = a
 		}
 	}
@@ -120,13 +124,16 @@ func TestFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if _, ok := got[mldsa.name]; !ok || len(got) != 1 {
 		t.Errorf("assets of ML-DSA without a parameter set = %v, want ML-DSA alone", got)
 	}
+
 	got, err = assets([]string{fips + "mldsa.Sign", fips + "mldsa.NewPrivateKey65"})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if _, ok := got[mldsa65.name]; !ok || len(got) != 1 {
 		t.Errorf("assets of ML-DSA-65 = %v, want ML-DSA-65 alone", got)
 	}
@@ -142,6 +149,7 @@ func TestNotGo(t *testing.T) {
 // it reaches, and not what it does not.
 func TestBOM(t *testing.T) {
 	const fmtPkg = "fmt"
+
 	cases := []struct {
 		name, body    string
 		imports       []string
@@ -176,29 +184,36 @@ func TestBOM(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			bom := bomOf(t, c.imports, c.body)
+
 			var names []string
+
 			for _, comp := range *bom.Components {
 				if comp.Type == cdx.ComponentTypeCryptographicAsset {
 					names = append(names, comp.Name)
 				}
 			}
+
 			if c.want == nil && len(names) > 0 {
 				t.Errorf("assets = %v, want none", names)
 			}
+
 			for _, w := range c.want {
 				if !slices.Contains(names, w) {
 					t.Errorf("assets = %v, want %s among them", names, w)
 				}
 			}
+
 			for _, w := range c.notWant {
 				if slices.Contains(names, w) {
 					t.Errorf("assets = %v, want no %s", names, w)
 				}
 			}
+
 			var out bytes.Buffer
 			if err := Write(&out, bom); err != nil {
 				t.Fatal(err)
 			}
+
 			if len(names) > 0 && !strings.Contains(out.String(), `"type": "cryptographic-asset"`) {
 				t.Error("Write lost the cryptographic-asset component type")
 			}
@@ -206,17 +221,21 @@ func TestBOM(t *testing.T) {
 	}
 }
 
-// bomOf builds a program that imports imports and runs body, for linux/amd64,
+// bomOf builds a program that imports the packages in imports and runs body, for linux/amd64,
 // and returns its CBOM.
 func bomOf(t *testing.T, imports []string, body string) *cdx.BOM {
 	t.Helper()
 	dir := t.TempDir()
+
 	var src strings.Builder
 	src.WriteString("package main\n\nimport (\n")
+
 	for _, i := range imports {
 		src.WriteString("\t\"" + i + "\"\n")
 	}
+
 	src.WriteString(")\n\nfunc main() {\n\t" + body + "\n}\n")
+
 	files := map[string]string{
 		"go.mod":  "module example.com/cbomtest\n",
 		"main.go": src.String(),
@@ -226,26 +245,33 @@ func bomOf(t *testing.T, imports []string, body string) *cdx.BOM {
 			t.Fatal(err)
 		}
 	}
+
 	bin := filepath.Join(dir, "bin")
 	//nolint:gosec // G204: bin is under t.TempDir.
 	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", bin, ".")
 	cmd.Dir = dir
+
 	cmd.Env = append(os.Environ(),
 		"GOOS=linux", "GOARCH=amd64", "CGO_ENABLED=0", "GOWORK=off", "GOFLAGS=")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
+
 	f, err := os.Open(bin) //nolint:gosec // G304: bin is under t.TempDir
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = f.Close() })
+
 	bom, err := BOM(f)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if bom.Metadata.Component.Name != "example.com/cbomtest" {
 		t.Errorf("metadata component = %q, want example.com/cbomtest", bom.Metadata.Component.Name)
 	}
+
 	return bom
 }

@@ -21,6 +21,7 @@ func TestConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var cfg struct {
 		Issuer           string `yaml:"issuer"`
 		EnablePasswordDB bool   `yaml:"enablePasswordDB"`
@@ -38,6 +39,7 @@ func TestConfig(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(out), &cfg); err != nil {
 		t.Fatal(err)
 	}
+
 	if cfg.Issuer != "http://dex:5556/dex" || cfg.Web.HTTP != "0.0.0.0:5556" {
 		t.Errorf("issuer %q, listening on %q", cfg.Issuer, cfg.Web.HTTP)
 	}
@@ -46,9 +48,11 @@ func TestConfig(t *testing.T) {
 		t.Errorf("password database enabled %v with %d users, want enabled and empty",
 			cfg.EnablePasswordDB, len(cfg.StaticPasswords))
 	}
+
 	if len(cfg.StaticClients) != 1 {
 		t.Fatalf("%d clients, want 1", len(cfg.StaticClients))
 	}
+
 	c := cfg.StaticClients[0]
 	// The secret is read from the environment, never written in the file.
 	if c.ID != "omni" || c.Secret != "" || c.SecretEnv != secretEnv ||

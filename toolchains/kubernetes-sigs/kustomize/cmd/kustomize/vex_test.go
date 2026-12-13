@@ -17,10 +17,12 @@ func TestOCIPURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const want = "pkg:oci/khres-git-git@" + vexDigest + "?repository_url=ghcr.io%2Forg%2Fkhres-git-git"
 	if got != want {
 		t.Errorf("ociPURL = %s, want %s", got, want)
 	}
+
 	if _, err := ociPURL(vexRepo + ":v1"); err == nil {
 		t.Error("ociPURL accepted an image by tag")
 	}

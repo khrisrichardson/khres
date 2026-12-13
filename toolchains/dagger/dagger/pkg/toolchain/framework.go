@@ -33,6 +33,7 @@ var frameworkImports = map[string][]string{
 // both, since imports cannot then say which one reads the commands.
 func FrameworkOf(imports []string) (string, error) {
 	var found []string
+
 	for _, framework := range []string{Cobra, Kingpin} {
 		if slices.ContainsFunc(frameworkImports[framework], func(p string) bool {
 			return slices.Contains(imports, p)
@@ -40,12 +41,14 @@ func FrameworkOf(imports []string) (string, error) {
 			found = append(found, framework)
 		}
 	}
+
 	switch len(found) {
 	case 0:
 		return Flag, nil
 	case 1:
 		return found[0], nil
 	}
+
 	return "", fmt.Errorf("its packages import both %s and %s", found[0], found[1])
 }
 
@@ -58,5 +61,6 @@ func FrameworkOfList(listJSON string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return FrameworkOf(imports)
 }

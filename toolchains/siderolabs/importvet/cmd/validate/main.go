@@ -43,23 +43,28 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 	if err != nil {
 		return err
 	}
+
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	configs, err := src.Glob(ctx, "**/"+config)
 	if err != nil {
 		return fmt.Errorf("find %s files: %w", config, err)
 	}
+
 	ruled, err := governed(configs, mods)
 	if err != nil {
 		return err
 	}
+
 	return workspace.Each(ctx, ruled, func(ctx context.Context, t workspace.GoModule) error {
 		_, err := importvet.New(importvet.ImportvetOpts{
 			Source: src,
 			Path:   t.Path,
 		}).Run(ctx)
+
 		return workspace.Explain(err)
 	})
 }
@@ -71,9 +76,12 @@ func governed(configs []string, mods []workspace.GoModule) ([]workspace.GoModule
 		ruled []workspace.GoModule
 		errs  []error
 	)
+
 	for _, c := range configs {
 		dir := pathpkg.Dir(c)
+
 		var owner *workspace.GoModule
+
 		for i := range mods {
 			m := &mods[i]
 			// The innermost module is the one whose packages the file governs.
@@ -81,13 +89,17 @@ func governed(configs []string, mods []workspace.GoModule) ([]workspace.GoModule
 				owner = m
 			}
 		}
+
 		if owner == nil {
 			errs = append(errs, fmt.Errorf("%s: in no Go module, so it governs nothing", c))
+
 			continue
 		}
+
 		if !slices.ContainsFunc(ruled, func(m workspace.GoModule) bool { return m.Path == owner.Path }) {
 			ruled = append(ruled, *owner)
 		}
 	}
+
 	return ruled, errors.Join(errs...)
 }

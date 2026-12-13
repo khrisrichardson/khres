@@ -22,6 +22,7 @@ func TestConformance(t *testing.T) {
 		Source: "ociRepository", Field: "name",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {
 			lister := &fakeLister{tags: versions, digest: "sha256:" + strings.Repeat("0", 64)}
+
 			return NewKind(WithLister(lister)), "cgr.dev/chainguard/wolfi-base"
 		},
 		Versions: []string{"1.0.0", "1.1.0"},

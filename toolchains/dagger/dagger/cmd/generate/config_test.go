@@ -31,9 +31,11 @@ clients = ["./toolchains/o/q/cmd/b"]
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(c.names) != 1 || c.names["toolchains/o/p/cmd/a"] != "a" {
 		t.Errorf("names = %v, want only the local module a", c.names)
 	}
+
 	if got := c.clients["toolchains/o/p/cmd/a"]; !slices.Equal(got, []string{clientB}) {
 		t.Errorf("clients = %v", got)
 	}
@@ -50,16 +52,20 @@ func TestPlan(t *testing.T) {
 		names:   map[string]string{moduleA: "a", moduleNew: "new"},
 		clients: map[string][]string{moduleA: {"m/b", moduleNew}},
 	}
+
 	steps, removed, added := plan(have, want)
 	if len(steps) != 3 {
 		t.Errorf("plan has %d steps, want 3: add a client, remove one, remove gone", len(steps))
 	}
+
 	if !slices.Equal(added, []string{moduleNew}) {
 		t.Errorf("added = %q, want the new module, which withRegistrations records", added)
 	}
+
 	if !slices.Equal(removed, []string{"m/a/internal/dagger/clients/stale"}) {
 		t.Errorf("removed = %q, want the removed client's directory", removed)
 	}
+
 	steps, removed, added = plan(want, want)
 	if len(steps) != 0 || len(removed) != 0 || len(added) != 0 {
 		t.Errorf("a workspace that matches gets %d steps, want none", len(steps))
@@ -82,6 +88,7 @@ func TestOwner(t *testing.T) {
 	if got := owner(modules, "t/a/cmd/b/main.go"); got != "t/a/cmd/b" {
 		t.Errorf("owner = %q, want the deepest module", got)
 	}
+
 	if got := owner(modules, "t/ab/main.go"); got != "" {
 		t.Errorf("owner = %q, want none for a sibling with a common prefix", got)
 	}

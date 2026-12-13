@@ -73,6 +73,7 @@ func DefaultSSHAuth() transport.AuthMethod {
 	if err != nil {
 		return nil
 	}
+
 	return discoverSSHAuth(currUser.HomeDir)
 }
 
@@ -90,5 +91,6 @@ func discoverSSHAuth(homeDir string) transport.AuthMethod {
 			return auth
 		}
 	}
+
 	return nil
 }

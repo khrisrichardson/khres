@@ -58,6 +58,7 @@ type heldPin struct {
 // with no result to say why, or whose results report no pin, gets none.
 func pinRecords(results []engineResult, held []heldPin, was, now map[string]string) []pinRecord {
 	var out []pinRecord
+
 	seen := map[string]bool{}
 	for _, h := range held {
 		seen[h.Setter] = true
@@ -66,25 +67,33 @@ func pinRecords(results []engineResult, held []heldPin, was, now map[string]stri
 			Reason: reasonHeldSignature, Detail: h.Reason,
 		})
 	}
+
 	for _, r := range results {
 		if r.Reason == "" || seen[r.Source] {
 			continue
 		}
+
 		setter := primarySetter(r.Source, was)
 		if setter == "" {
 			continue
 		}
+
 		rec := pinRecord{Source: r.Source, From: shown(was[setter]), Reason: r.Reason, Detail: r.Detail}
 		if r.Reason != reasonHeldFloor {
 			if now[setter] == was[setter] {
 				continue
 			}
+
 			rec.To = shown(now[setter])
 		}
+
 		seen[r.Source] = true
+
 		out = append(out, rec)
 	}
+
 	slices.SortFunc(out, func(a, b pinRecord) int { return cmp.Compare(a.Source, b.Source) })
+
 	return out
 }
 
@@ -95,12 +104,14 @@ func primarySetter(source string, values map[string]string) string {
 	if _, ok := values[source]; ok {
 		return source
 	}
+
 	var found string
 	for s := range values {
 		if samePin(source, s) && (found == "" || s < found) {
 			found = s
 		}
 	}
+
 	return found
 }
 
@@ -114,11 +125,14 @@ func shown(value string) string {
 	if commitID.MatchString(value) {
 		return value[:7]
 	}
+
 	head, _, _ := strings.Cut(value, "@")
+
 	slash := strings.LastIndex(head, "/")
 	if i := strings.LastIndex(head, ":"); slash >= 0 && i > slash {
 		return head[i+1:]
 	}
+
 	return head
 }
 
@@ -131,21 +145,26 @@ var recordLine = regexp.MustCompile(`\] \| ` + recordPrefix + `(\{.*\})\s*$`)
 // the order they first appear.
 func parseRecords(log string) ([]pinRecord, error) {
 	var out []pinRecord
+
 	seen := map[pinRecord]bool{}
+
 	for line := range strings.Lines(log) {
 		m := recordLine.FindStringSubmatch(line)
 		if m == nil {
 			continue
 		}
+
 		var r pinRecord
 		if err := json.Unmarshal([]byte(m[1]), &r); err != nil {
 			return nil, fmt.Errorf("read a pin's record %q: %w", m[1], err)
 		}
+
 		if !seen[r] {
 			seen[r] = true
 			out = append(out, r)
 		}
 	}
+
 	return out, nil
 }
 
@@ -168,10 +187,12 @@ func renderRecords(records []pinRecord) string {
 	if len(records) == 0 {
 		return ""
 	}
+
 	byReason := map[string][]pinRecord{}
 	for _, r := range records {
 		byReason[r.Reason] = append(byReason[r.Reason], r)
 	}
+
 	sections := slices.Clone(reasonSections)
 	for _, reason := range slices.Sorted(func(yield func(string) bool) {
 		for r := range byReason {
@@ -184,19 +205,24 @@ func renderRecords(records []pinRecord) string {
 	}) {
 		sections = append(sections, struct{ reason, heading string }{reason, reason})
 	}
+
 	var b strings.Builder
 	b.WriteString("Why each pin moved or held:\n")
+
 	for _, s := range sections {
 		in := byReason[s.reason]
 		if len(in) == 0 {
 			continue
 		}
+
 		fmt.Fprintf(&b, "\n**%s**\n\n%s", s.heading, tableHead)
+
 		for _, r := range in {
 			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", r.Source, releaseCell(r.From), releaseCell(r.To),
 				strings.ReplaceAll(r.Detail, "|", `\|`))
 		}
 	}
+
 	return b.String()
 }
 
@@ -208,5 +234,6 @@ func releaseCell(release string) string {
 	if release == "" {
 		return "–"
 	}
+
 	return "`" + release + "`"
 }

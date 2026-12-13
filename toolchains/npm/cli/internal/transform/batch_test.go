@@ -32,10 +32,12 @@ func TestCheckSetters(t *testing.T) {
 	for _, tt := range tests {
 		node := yaml.MustParse(tt.line)
 		_ = node.PipeE(yaml.SetAnnotation("config.kubernetes.io/path", "env.yaml"))
+
 		err := NewKind().CheckSetters([]*yaml.RNode{node})
 		if (err == nil) != tt.ok {
 			t.Errorf("%s: err = %v, want ok = %v", tt.line, err, tt.ok)
 		}
+
 		if err != nil && !strings.Contains(err.Error(), "env.yaml") {
 			t.Errorf("%s: error %q does not name the file", tt.line, err)
 		}

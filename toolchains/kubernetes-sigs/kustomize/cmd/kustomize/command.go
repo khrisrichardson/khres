@@ -58,11 +58,14 @@ type FnPaths struct {
 // module's cmd/transform.
 func transformerPaths(name string) FnPaths {
 	const cmd = "transform"
+
 	url := name
 	if parts := strings.Split(name, "/"); len(parts) >= 3 {
 		url = strings.Join(parts[:3], "/")
 	}
+
 	root := "/go/src/" + url
+
 	return FnPaths{
 		ExecPath:     root + "/cmd/" + cmd + "/" + cmd,
 		BuildContext: "cmd/" + cmd,
@@ -137,11 +140,14 @@ func readResults(ctx context.Context, ctr *dagger.Container, path string) (*Resu
 	}
 
 	summary := &ResultSummary{}
+
 	for _, r := range raw {
 		if r == nil {
 			continue
 		}
+
 		res := resultOf(r)
+
 		summary.Results = append(summary.Results, res)
 		if res.Severity == "error" {
 			summary.Errors++
@@ -163,6 +169,7 @@ func resultOf(r *framework.Result) Result {
 	if r.File != nil {
 		res.File = r.File.Path
 	}
+
 	if r.ResourceRef != nil {
 		res.URL = r.ResourceRef.Name
 	}
@@ -181,6 +188,7 @@ func resultOf(r *framework.Result) Result {
 	// Keep only the last ": "-separated part, dropping wrapped connection error prefixes.
 	if strings.Contains(res.Message, ": ") {
 		parts := strings.Split(res.Message, ": ")
+
 		last := strings.TrimSpace(parts[len(parts)-1])
 		if last != "" {
 			res.Message = last

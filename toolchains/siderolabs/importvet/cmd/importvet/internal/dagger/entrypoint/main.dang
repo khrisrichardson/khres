@@ -49,23 +49,23 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of importvet pinned in env.yaml, for a module that\nmust build against the same one.")
-            .withSourceMap(sourceMap("main.go", 103, 1))
+            .withSourceMap(sourceMap("main.go", 105, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs importvet on every package of the module and returns its output; it\nfails when importvet reports a denied import.")
-            .withSourceMap(sourceMap("main.go", 118, 1))
+            .withSourceMap(sourceMap("main.go", 121, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where importvet would run.")
-            .withSourceMap(sourceMap("main.go", 125, 1))
+            .withSourceMap(sourceMap("main.go", 128, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Importvet"))
             .withDescription("WithCtr returns an Importvet running in ctr.")
-            .withSourceMap(sourceMap("main.go", 112, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 112, 27))
+            .withSourceMap(sourceMap("main.go", 115, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 115, 27))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "Ctr is the container whose entrypoint is importvet.", sourceMap: sourceMap("main.go", 40, 2))
         .withConstructor(

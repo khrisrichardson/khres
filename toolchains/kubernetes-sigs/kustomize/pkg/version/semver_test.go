@@ -26,6 +26,7 @@ func TestSemVerExprs(t *testing.T) {
 		assert.Equal(t, want[0], short.MatchString(name), "SemVerExpr on %s", name)
 		assert.Equal(t, want[1], full.MatchString(name), "FullSemVerExpr on %s", name)
 	}
+
 	m := full.FindStringSubmatch("v1.2.3-rc.1+build5")
 	for group, want := range map[string]string{
 		"major": "1", "minor": "2", "patch": "3", "prerelease": "rc.1", "buildmetadata": "build5",

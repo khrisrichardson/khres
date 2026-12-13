@@ -10,9 +10,11 @@ func TestSecretName(t *testing.T) {
 	if a != SecretName("zot-tls-key", []byte("a")) {
 		t.Error("the same content names two secrets")
 	}
+
 	if a == SecretName("zot-tls-key", []byte("b")) {
 		t.Error("different content names one secret")
 	}
+
 	const want = "zot-tls-key-ca978112ca1bbdca"
 	if a != want {
 		t.Errorf("SecretName = %s, want %s", a, want)

@@ -32,7 +32,9 @@ type Kustomization struct {
 // Parse returns what the kustomization in contents names.
 func Parse(contents string) (Kustomization, error) {
 	var k Kustomization
+
 	err := yaml.Unmarshal([]byte(contents), &k)
+
 	return k, err
 }
 
@@ -41,12 +43,15 @@ func Parse(contents string) (Kustomization, error) {
 // to dir.
 func (k *Kustomization) Dirs(dir string) []string {
 	var dirs []string
+
 	for _, r := range slices.Concat(k.Resources, k.Components, k.Bases) {
 		if !local(r) || isYAML(r) {
 			continue
 		}
+
 		dirs = append(dirs, path.Join(dir, r))
 	}
+
 	return dirs
 }
 
@@ -55,11 +60,13 @@ func (k *Kustomization) Dirs(dir string) []string {
 // functions it runs.
 func (k *Kustomization) Plugins(dir string) []string {
 	var files []string
+
 	for _, p := range slices.Concat(k.Generators, k.Transformers, k.Validators) {
 		if local(p) && isYAML(p) {
 			files = append(files, path.Join(dir, p))
 		}
 	}
+
 	return files
 }
 
@@ -68,12 +75,14 @@ func (k *Kustomization) Plugins(dir string) []string {
 // files among its resources.
 func (k *Kustomization) Named(dir string) []string {
 	var named []string
+
 	for _, e := range slices.Concat(k.Resources, k.Components, k.Bases,
 		k.Generators, k.Transformers, k.Validators) {
 		if local(e) {
 			named = append(named, path.Join(dir, e))
 		}
 	}
+
 	return named
 }
 
@@ -88,7 +97,9 @@ func local(entry string) bool {
 		strings.Contains(entry, "//") {
 		return false
 	}
+
 	first, _, nested := strings.Cut(entry, "/")
+
 	return !nested || first == "." || first == ".." || !strings.Contains(first, ".")
 }
 

@@ -41,5 +41,6 @@ func (m *Omnictl) Bindings(
 ) (*dagger.Changeset, error) {
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Omnictl",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }

@@ -68,13 +68,16 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	if err := k.CheckSetters(rl.Items); err != nil {
 		return err
 	}
+
 	idx := krm.NewIndex(rl.Items)
 	named := map[string]Engine{}
 	engines := k.explicit(rl, idx, named)
+
 	found, err := k.discovered(rl.Items, idx, named)
 	if err != nil {
 		return err
 	}
+
 	engines = append(engines, found...)
 	if len(engines) == 0 {
 		return nil
@@ -84,15 +87,19 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	for i, e := range engines {
 		collectors[i] = e
 	}
+
 	if err := core.FetchAll(ctx, collectors); err != nil {
 		return err
 	}
+
 	for _, e := range engines {
 		if err := e.Apply(rl.Items); err != nil {
 			return err
 		}
+
 		rl.Results = append(rl.Results, e.Results()...)
 	}
+
 	return nil
 }
 
@@ -102,18 +109,22 @@ func (k *Kind) explicit(
 	rl *framework.ResourceList, idx *krm.Index, named map[string]Engine,
 ) []Engine {
 	var engines []Engine
+
 	for _, item := range rl.Items {
 		meta, _ := item.GetMeta()
 		if meta.APIVersion != k.APIVersion || meta.Kind != "Transformer" {
 			continue
 		}
+
 		e, ok := k.Explicit(rl, item, idx)
 		if !ok {
 			continue
 		}
+
 		named[meta.Name] = e
 		engines = append(engines, e)
 	}
+
 	return engines
 }
 
@@ -126,33 +137,41 @@ func (k *Kind) discovered(
 	discovery := NewDiscovery(k.Hosts, k.Signature)
 	discovery.Bound = func(setter string) bool {
 		_, ok := boundTo(setter, named)
+
 		return ok
 	}
 	sources := map[string]Engine{}
+
 	var engines []Engine
+
 	for _, item := range items {
 		node := item.YNode()
 		if node == nil {
 			continue
 		}
+
 		path := krm.Path(item)
 		for name := range namedIn(item, named) {
 			named[name].Target(path)
 		}
+
 		for _, setterURL := range discovery.ScanAST(node) {
 			e, key, err := k.Discovered(setterURL, idx)
 			if err != nil {
 				return nil, fmt.Errorf("%s: setter ${%s}: %w; write %s", path, setterURL, err, k.Form)
 			}
+
 			if known, exists := sources[key]; exists {
 				e = known
 			} else {
 				sources[key] = e
 				engines = append(engines, e)
 			}
+
 			e.Target(path)
 		}
 	}
+
 	return engines, nil
 }
 
@@ -164,15 +183,18 @@ func namedIn(item *yaml.RNode, named map[string]Engine) map[string]bool {
 	if len(named) == 0 {
 		return found
 	}
+
 	text, err := item.String()
 	if err != nil {
 		return found
 	}
+
 	for _, setter := range setters.Names(text) {
 		if name, ok := boundTo(setter, named); ok {
 			found[name] = true
 		}
 	}
+
 	return found
 }
 
@@ -187,12 +209,14 @@ func namedIn(item *yaml.RNode, named map[string]Engine) map[string]bool {
 // selector.
 func boundTo(setter string, named map[string]Engine) (string, bool) {
 	best := ""
+
 	for name := range named {
 		rest, ok := strings.CutPrefix(setter, name)
 		if ok && (rest == "" || strings.ContainsRune("?:@", rune(rest[0]))) && len(name) > len(best) {
 			best = name
 		}
 	}
+
 	return best, best != ""
 }
 
@@ -205,9 +229,11 @@ func (k *Kind) Claims(setter string) bool {
 	if k.Setter != nil && k.Setter.FindString(text) == text {
 		return true
 	}
+
 	if k.Signature == nil || k.Signature.FindString(text) != text {
 		return false
 	}
+
 	return NewDiscovery(k.Hosts, k.Signature).HostRegex.MatchString(setter)
 }
 
@@ -217,20 +243,25 @@ func (k *Kind) CheckSetters(items []*yaml.RNode) error {
 	if k.Setter == nil {
 		return nil
 	}
+
 	var errs []error
+
 	for _, item := range items {
 		text, err := item.String()
 		if err != nil {
 			return fmt.Errorf("serialize resource: %w", err)
 		}
+
 		for _, setter := range k.Setter.FindAllString(text, -1) {
 			if k.Signature.FindString(setter) == setter {
 				continue
 			}
+
 			errs = append(errs, fmt.Errorf(
 				"%s: setter %s is in a form the transformer does not read; write %s",
 				krm.Path(item), setter, k.Form))
 		}
 	}
+
 	return errors.Join(errs...)
 }

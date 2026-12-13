@@ -23,7 +23,7 @@ var TransformerCRD string
 // Transformer selects a release of a GitHub repository and writes the tag and digest of
 // one of its assets into target resources.
 type Transformer struct {
-	metav1.TypeMeta   `json:",inline" yaml:",inline"`
+	metav1.TypeMeta   `json:",inline"  yaml:",inline"`
 	metav1.ObjectMeta `json:"metadata" yaml:"metadata"`
 
 	// Spec is the desired state of the transformer.

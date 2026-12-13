@@ -15,6 +15,7 @@ func TestReconciledSummary(t *testing.T) {
 		"a/b: changed nothing, in 3s\n" +
 		"    a/b writes x, which c/d reads or is built from\n" +
 		"c/d: changed 2 files, in 1m4s\n"
+
 	got := reconciledSummary(95*time.Second+400*time.Millisecond, log)
 	for _, want := range []string{
 		"**Reconcile:** every generated file is what its generator writes, found in 1m35s.\n",

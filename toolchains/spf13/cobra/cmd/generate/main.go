@@ -68,6 +68,7 @@ func (*CobraGenerate) Commands(
 	if err := walk(ctx, ctr, bin, nil, depth, map[string]bool{}, &cmds); err != nil {
 		return nil, err
 	}
+
 	return render(bin, typeName, cobraGenerator, cmds)
 }
 
@@ -92,6 +93,7 @@ func (*CobraGenerate) Render(
 		verbs, short, _ := strings.Cut(entry, "\t")
 		cmds = append(cmds, command{Path: strings.Fields(verbs), Short: strings.TrimSpace(short)})
 	}
+
 	return render(bin, typeName, generator, cmds)
 }
 
@@ -101,6 +103,7 @@ func render(bin, typeName, generator string, cmds []command) (*dagger.File, erro
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewDirectory().WithNewFile("commands.gen.go", src).File("commands.gen.go"), nil
 }
 
@@ -108,6 +111,7 @@ func render(bin, typeName, generator string, cmds []command) (*dagger.File, erro
 func renderSource(bin, typeName, generator string, cmds []command) (string, error) {
 	// A verb with children becomes a namespace; the rest are top-level methods.
 	parents := map[string]bool{}
+
 	for _, c := range cmds {
 		if len(c.Path) > 1 {
 			parents[c.Path[0]] = true
@@ -115,7 +119,9 @@ func renderSource(bin, typeName, generator string, cmds []command) (string, erro
 	}
 
 	var leaves []command
+
 	groups := map[string][]command{}
+
 	for _, c := range cmds {
 		switch {
 		case len(c.Path) == 1 && !parents[c.Path[0]]:
@@ -134,9 +140,11 @@ func renderSource(bin, typeName, generator string, cmds []command) (string, erro
 		return strings.Compare(strings.Join(a.Path, " "), strings.Join(b.Path, " "))
 	}
 	slices.SortFunc(leaves, byPath)
+
 	names := slices.Sorted(maps.Keys(groups))
 	for _, ns := range names {
 		slices.SortFunc(groups[ns], byPath)
+
 		for _, c := range groups[ns] {
 			// Each namespace keeps its parent in the field M, which a method
 			// may not shadow.
@@ -148,6 +156,7 @@ func renderSource(bin, typeName, generator string, cmds []command) (string, erro
 	}
 
 	var buf bytes.Buffer
+
 	err := tmpl.Execute(&buf, map[string]any{
 		"Bin":       bin,
 		"Type":      typeName,
@@ -187,6 +196,7 @@ func walk(
 	}
 
 	args := append(append([]string{bin, "__complete"}, path...), "")
+
 	stdout, err := ctr.WithExec(args).Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: %w", strings.Join(args, " "), err)
@@ -195,10 +205,12 @@ func walk(
 	for verb, short := range completions(stdout) {
 		// Copy, so sibling paths never share a backing array.
 		next := append(append([]string{}, path...), verb)
+
 		key := strings.Join(next, " ")
 		if seen[key] {
 			continue
 		}
+
 		seen[key] = true
 
 		*out = append(*out, command{Path: next, Short: short})
@@ -206,6 +218,7 @@ func walk(
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -223,6 +236,7 @@ func completions(stdout string) iter.Seq2[string, string] {
 				verb == "help" || verb == "completion" {
 				continue
 			}
+
 			if !yield(verb, strings.TrimSpace(short)) {
 				return
 			}

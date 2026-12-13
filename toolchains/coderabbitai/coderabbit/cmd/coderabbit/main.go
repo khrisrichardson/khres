@@ -73,16 +73,19 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	packages, err := wolfios.Packages(envFile)
 	if err != nil {
 		return nil, err
 	}
+
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
 	}
+
 	return &Coderabbit{Ctr: ctr}, nil
 }
 
@@ -98,17 +101,22 @@ func binary(ctx context.Context) (*dagger.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
+
 	arch, ok := strings.CutPrefix(string(platform), "linux/")
+
 	archive := archives[arch]
 	if !ok || archive == "" {
 		return nil, fmt.Errorf("coderabbit is pinned for linux/amd64 and linux/arm64, not %s",
 			platform)
 	}
+
 	version, digest, err := workspace.PinnedDigest(envFile, latest+archive)
 	if err != nil {
 		return nil, err
 	}
+
 	const zip, out = "/coderabbit.zip", "/out"
+
 	return wolfi.New().Container().
 		WithFile(zip, core.HTTP(releases+version+"/"+archive, dagger.HTTPOpts{Checksum: digest})).
 		WithExec([]string{"mkdir", out}).
@@ -123,6 +131,7 @@ func (*Coderabbit) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return version, nil
 }
 
@@ -145,6 +154,7 @@ func (m *Coderabbit) Review(
 	tree := ws.Directory("/", dagger.WorkspaceDirectoryOpts{
 		Exclude: []string{".git"}, Gitignore: true,
 	}).WithDirectory(".git", ws.Git().Directory())
+
 	args := []string{"review", "--agent", "--uncommitted"}
 	if base != "" {
 		args = append(args[:2], "--base-commit", base)
@@ -152,6 +162,7 @@ func (m *Coderabbit) Review(
 	// The key reaches the CLI only through the environment, never its
 	// arguments, which a trace shows.
 	const login = `"$0" auth login --api-key "$CODERABBIT_API_KEY" >/dev/null && exec "$0" "$@"`
+
 	return m.Ctr.
 		WithMountedDirectory(mount, tree).
 		WithWorkdir(mount).

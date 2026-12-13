@@ -32,6 +32,7 @@ func Project(p string) (string, bool) {
 	if len(parts) < 3 || parts[0] != Toolchains {
 		return "", false
 	}
+
 	return parts[1] + "/" + parts[2], true
 }
 
@@ -46,6 +47,7 @@ func ProjectDir(name string) string {
 // does, or starts with one, as ./ and .dagger do.
 func LocalModule(source string) bool {
 	first, _, _ := strings.Cut(source, "/")
+
 	return !strings.Contains(first, ".") || strings.HasPrefix(first, ".")
 }
 

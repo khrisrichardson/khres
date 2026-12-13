@@ -36,18 +36,22 @@ func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Work
 	if err != nil {
 		return err
 	}
+
 	src, err = workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	if wrong := unnamed(pins); len(wrong) > 0 {
 		return fmt.Errorf("these setters name no source or file; name the source by its URL:\n%s",
 			strings.Join(wrong, "\n"))
 	}
+
 	return nil
 }
 
@@ -55,14 +59,18 @@ func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Work
 // file, with the setter.
 func unnamed(pins []workspace.Pin) []string {
 	var wrong []string
+
 	for _, p := range pins {
 		if workspace.NamesSource(p.Setter) {
 			continue
 		}
+
 		if _, ok := workspace.SetterFile(p.Setter); ok {
 			continue
 		}
+
 		wrong = append(wrong, fmt.Sprintf("%s: %s: ${%s}", p.File, p.Key, p.Setter))
 	}
+
 	return wrong
 }

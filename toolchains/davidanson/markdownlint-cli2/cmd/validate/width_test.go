@@ -23,6 +23,7 @@ func TestPrintWidth(t *testing.T) {
 			t.Errorf("printWidth(%q) = %d, %v; want %d", config, got, err, want)
 		}
 	}
+
 	if _, err := printWidth("printWidth: [\n"); err == nil {
 		t.Error("printWidth read a configuration that does not parse")
 	}
@@ -58,13 +59,16 @@ func TestWideShellLines(t *testing.T) {
 		fence,              // 21
 	}, "\n")
 	got := wideShellLines(md, 40)
+
 	lines := make([]int, 0, len(got))
 	for _, w := range got {
 		lines = append(lines, w.line)
 	}
+
 	if want := []int{6, 15, 19}; !slices.Equal(lines, want) {
 		t.Errorf("wideShellLines found lines %v, want %v", lines, want)
 	}
+
 	if got[0].width != len(long) {
 		t.Errorf("line 6 is %d wide, want %d", got[0].width, len(long))
 	}

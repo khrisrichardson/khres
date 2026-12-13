@@ -32,10 +32,12 @@ func TestPinEngine(t *testing.T) {
 	values := map[string]string{
 		versionSetter: "v1.0.0-beta.30", digestSetter: "sha256:e2", cliSetter + "linux/amd64": "e3",
 	}
+
 	got, err := pinEngine(engineWorkflow, values)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := strings.NewReplacer(
 		"engine:v0.1.0@sha256:00 #", "engine:v1.0.0-beta.30@sha256:e2 #",
 		"version: v0.1.0 #", "version: v1.0.0-beta.30 #",
@@ -62,6 +64,7 @@ func TestPinEngine(t *testing.T) {
 			t.Errorf("%s was accepted", name)
 		}
 	}
+
 	const other = "name: other\njobs: {}\n"
 	if got, err := pinEngine(other, values); err != nil || got != other {
 		t.Errorf("a workflow without the action changed: %q, %v", got, err)
@@ -72,15 +75,18 @@ func TestPinEngine(t *testing.T) {
 // the archive for the version and platform asked for will do.
 func TestCLIChecksum(t *testing.T) {
 	amd := strings.Repeat("a", 64)
+
 	checksums := strings.Repeat("c", 64) + "  dagger_v1.0.0_darwin_amd64.tar.gz\n" +
 		amd + "  dagger_v1.0.0_linux_amd64.tar.gz\n" +
 		"abc  dagger_v1.0.0_linux_arm64.tar.gz\n"
 	if got, err := cliChecksum(checksums, "v1.0.0", "linux/amd64"); err != nil || got != amd {
 		t.Errorf("cliChecksum(linux/amd64) = %q, %v, want %q", got, err, amd)
 	}
+
 	if _, err := cliChecksum(checksums, "v1.0.0", "linux/arm64"); err == nil {
 		t.Error("cliChecksum accepted a checksum that is no SHA-256")
 	}
+
 	if _, err := cliChecksum(checksums, "v2.0.0", "linux/amd64"); err == nil {
 		t.Error("cliChecksum found an archive of another version")
 	}

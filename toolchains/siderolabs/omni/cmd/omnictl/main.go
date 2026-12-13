@@ -104,6 +104,7 @@ func wolfiPackages() ([]string, error) {
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return nil, err
 	}
+
 	return packages, nil
 }
 
@@ -114,6 +115,7 @@ func (*Omnictl) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 }
 

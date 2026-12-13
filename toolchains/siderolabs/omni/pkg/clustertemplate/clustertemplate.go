@@ -35,15 +35,18 @@ type File struct {
 // order of paths.
 func Find(ctx context.Context, src *core.Directory, paths []string) ([]File, error) {
 	var templates []File
+
 	for _, f := range paths {
 		contents, err := src.File(f).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", f, err)
 		}
+
 		if IsTemplate(contents) {
 			templates = append(templates, File{Path: f, Contents: contents})
 		}
 	}
+
 	return templates, nil
 }
 
@@ -52,12 +55,14 @@ func Find(ctx context.Context, src *core.Directory, paths []string) ([]File, err
 // document is.
 func IsTemplate(contents string) bool {
 	var head document
+
 	err := yaml.NewDecoder(bytes.NewBufferString(contents)).Decode(&head)
 	if err != nil && !errors.Is(err, io.EOF) {
 		// Not every YAML file is a single mapping; such a file is not a
 		// template.
 		return false
 	}
+
 	return head.isCluster()
 }
 
@@ -95,12 +100,14 @@ type Template struct {
 // names relative to its own directory.
 func (t *Template) PatchFiles(path string) []string {
 	var out []string
+
 	patches := slices.Concat(t.Cluster, t.ControlPlane, t.Workers)
 	for i := range patches {
 		if patches[i].File != "" {
 			out = append(out, pathpkg.Join(pathpkg.Dir(path), patches[i].File))
 		}
 	}
+
 	return out
 }
 
@@ -126,36 +133,46 @@ func (d *document) isCluster() bool { return d.Kind == "Cluster" && d.APIVersion
 // Parse returns the template in contents, or ErrNotTemplate.
 func Parse(contents string) (*Template, error) {
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+
 	var t *Template
+
 	for i := 0; ; i++ {
 		var doc document
+
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
 			if t == nil {
 				return nil, ErrNotTemplate
 			}
+
 			return t, nil
 		}
+
 		if err != nil {
 			if i == 0 {
 				// Not every YAML file is a sequence of mappings; such a file
 				// is not a template.
 				return nil, ErrNotTemplate
 			}
+
 			return nil, fmt.Errorf("document %d: %w", i+1, err)
 		}
+
 		if i == 0 {
 			if !doc.isCluster() {
 				return nil, ErrNotTemplate
 			}
+
 			t = &Template{
 				Name:       doc.Name,
 				Kubernetes: doc.Kubernetes.Version,
 				Talos:      doc.Talos.Version,
 				Cluster:    doc.Patches,
 			}
+
 			continue
 		}
+
 		switch doc.Kind {
 		case "ControlPlane":
 			t.ControlPlane = append(t.ControlPlane, doc.Patches...)

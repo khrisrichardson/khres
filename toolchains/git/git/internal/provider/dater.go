@@ -64,21 +64,26 @@ func (d *RemoteDater) Released(ctx context.Context, ref *plumbing.Reference) (ti
 			}
 		}
 	}
+
 	repo, err := d.fetch(ctx, ref.Name(), 1)
 	if err != nil {
 		return time.Time{}, err
 	}
+
 	stored, err := repo.Reference(ref.Name(), false)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%s: %w", ref.Name().Short(), err)
 	}
+
 	if tag, tagErr := repo.TagObject(stored.Hash()); tagErr == nil {
 		return tag.Tagger.When, d.listedAt(ref, tag.Target)
 	}
+
 	commit, err := repo.CommitObject(stored.Hash())
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%s: %w", ref.Name().Short(), err)
 	}
+
 	return commit.Committer.When, d.listedAt(ref, commit.Hash)
 }
 
@@ -88,28 +93,34 @@ func (d *RemoteDater) Before(
 	ctx context.Context, ref *plumbing.Reference, cutoff time.Time,
 ) (*plumbing.Reference, map[string]time.Time, error) {
 	passed := map[string]time.Time{}
+
 	for _, depth := range []int{1, 0} {
 		repo, err := d.fetch(ctx, ref.Name(), depth)
 		if err != nil {
 			return nil, nil, err
 		}
+
 		commit, err := repo.CommitObject(ref.Hash())
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s at %s: %w", ref.Name().Short(), ref.Hash(), err)
 		}
+
 		for {
 			if !commit.Committer.When.After(cutoff) {
 				return plumbing.NewHashReference(ref.Name(), commit.Hash), passed, nil
 			}
+
 			passed[commit.Hash.String()] = commit.Committer.When
 			if commit.NumParents() == 0 {
 				return nil, passed, ktransform.ErrNoneOldEnough
 			}
+
 			if commit, err = commit.Parent(0); err != nil {
 				break // past a shallow fetch's history: fetch it all
 			}
 		}
 	}
+
 	return nil, passed, fmt.Errorf("%s: the history behind %s is missing",
 		ref.Name().Short(), ref.Hash())
 }
@@ -123,10 +134,12 @@ func (d *RemoteDater) fetch(
 	if err != nil {
 		return nil, err
 	}
+
 	remote, err := repo.CreateRemote(&config.RemoteConfig{Name: "origin", URLs: []string{d.URL}})
 	if err != nil {
 		return nil, err
 	}
+
 	err = remote.FetchContext(ctx, &gogit.FetchOptions{
 		RefSpecs: []config.RefSpec{config.RefSpec("+" + name + ":" + name)},
 		Depth:    depth, Auth: d.Auth, Tags: gogit.NoTags,
@@ -134,6 +147,7 @@ func (d *RemoteDater) fetch(
 	if err != nil {
 		return nil, fmt.Errorf("fetch %s: %w", name.Short(), err)
 	}
+
 	return repo, nil
 }
 
@@ -144,6 +158,7 @@ func (*RemoteDater) listedAt(ref *plumbing.Reference, commit plumbing.Hash) erro
 		return fmt.Errorf("%s names %s, not %s, which it was listed at",
 			ref.Name().Short(), commit, ref.Hash())
 	}
+
 	return nil
 }
 
@@ -154,20 +169,25 @@ func (d *RemoteDater) published(ctx context.Context, repo, tag string) (time.Tim
 	if d.Token != "" {
 		header.Set("Authorization", "Bearer "+d.Token)
 	}
+
 	address := githubAPI + "/repos/" + repo + "/releases/tags/" + url.PathEscape(tag)
+
 	body, _, err := core.Get(ctx, d.Client, address, header, maxRelease)
 	if errors.Is(err, core.ErrNotFound) {
 		return time.Time{}, nil
 	}
+
 	if err != nil {
 		return time.Time{}, err
 	}
+
 	var release struct {
 		PublishedAt time.Time `json:"published_at"`
 	}
 	if err = json.Unmarshal(body, &release); err != nil {
 		return time.Time{}, fmt.Errorf("parse %s: %w", address, err)
 	}
+
 	return release.PublishedAt, nil
 }
 
@@ -177,9 +197,11 @@ func githubRepo(rawURL string) (string, bool) {
 	if err != nil || !strings.EqualFold(u.Hostname(), "github.com") {
 		return "", false
 	}
+
 	repo := strings.TrimSuffix(strings.Trim(u.Path, "/"), ".git")
 	if strings.Count(repo, "/") != 1 {
 		return "", false
 	}
+
 	return repo, true
 }

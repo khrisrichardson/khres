@@ -23,18 +23,23 @@ func longPackages(ctx context.Context, dir *dagger.Directory) ([]string, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	mods, err := dir.Glob(ctx, "**/go.mod")
 	if err != nil {
 		return nil, err
 	}
+
 	marked := map[string]bool{}
+
 	for _, t := range tests {
 		contents, err := dir.File(t).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		marked[t] = strings.Contains(contents, shortMarker)
 	}
+
 	return long(marked, mods), nil
 }
 
@@ -43,17 +48,21 @@ func longPackages(ctx context.Context, dir *dagger.Directory) ([]string, error) 
 // one, which mods, the go.mod files under its directory, name.
 func long(marked map[string]bool, mods []string) []string {
 	nested := map[string]bool{}
+
 	for _, m := range mods {
 		if d := path.Dir(m); d != "." {
 			nested[d] = true
 		}
 	}
+
 	pkgs := map[string]bool{}
+
 	for file, ok := range marked {
 		if pkg := path.Dir(file); ok && own(pkg, nested) {
 			pkgs[pattern(pkg)] = true
 		}
 	}
+
 	return slices.Sorted(maps.Keys(pkgs))
 }
 
@@ -63,6 +72,7 @@ func pattern(pkg string) string {
 	if pkg == "." {
 		return pkg
 	}
+
 	return "./" + pkg
 }
 
@@ -74,5 +84,6 @@ func own(pkg string, nested map[string]bool) bool {
 			return false
 		}
 	}
+
 	return true
 }

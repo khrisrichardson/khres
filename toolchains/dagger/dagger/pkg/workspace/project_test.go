@@ -20,6 +20,7 @@ func TestProject(t *testing.T) {
 			t.Errorf("Project(%q) = %q, %v, want %q", p, got, ok, want)
 		}
 	}
+
 	if got := ProjectDir(project); got != "toolchains/o/r" {
 		t.Errorf("ProjectDir = %q", got)
 	}

@@ -49,33 +49,33 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs taplo with the configured arguments, usually fmt --check and a\nlist of files, and fails when it exits non-zero. taplo's own diff output is\nalways colored, so the error lists the files fmt --check would reformat\ninstead.")
-            .withSourceMap(sourceMap("main.go", 115, 1))
+            .withSourceMap(sourceMap("main.go", 117, 1))
         )
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs taplo with the configured arguments and returns the source\nas taplo left it.")
-            .withSourceMap(sourceMap("main.go", 138, 1))
+            .withSourceMap(sourceMap("main.go", 144, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of taplo pinned in env.yaml, for a module that\nmust build against the same one.")
-            .withSourceMap(sourceMap("main.go", 90, 1))
+            .withSourceMap(sourceMap("main.go", 91, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs taplo with the configured arguments and returns its output; it\nfails when taplo exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 105, 1))
+            .withSourceMap(sourceMap("main.go", 107, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where taplo would run.")
-            .withSourceMap(sourceMap("main.go", 145, 1))
+            .withSourceMap(sourceMap("main.go", 151, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Taplo"))
             .withDescription("WithCtr returns a Taplo running in ctr with the same arguments.")
-            .withSourceMap(sourceMap("main.go", 99, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 99, 25))
+            .withSourceMap(sourceMap("main.go", 101, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 101, 25))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with taplo as its entrypoint.", sourceMap: sourceMap("main.go", 52, 2))
         .withConstructor(

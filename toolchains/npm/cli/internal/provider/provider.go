@@ -48,15 +48,19 @@ func (r *Registry) List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadat
 	if err != nil {
 		return nil, err
 	}
+
 	latest := doc.DistTags["latest"]
+
 	out := make([]*Metadata, 0, len(doc.Versions))
 	for v, info := range doc.Versions {
 		if info.Deprecated != "" {
 			continue
 		}
+
 		out = append(out, &Metadata{
 			Name: p.Name, Version: v, Latest: v == latest, Published: doc.Time[v],
 		})
 	}
+
 	return out, nil
 }

@@ -98,10 +98,12 @@ func TestReadSpans(t *testing.T) {
 {"resourceSpans":[{"scopeSpans":[{"spans":[` +
 		`{"spanId":"r","name":"dagger call x","startTimeUnixNano":"0","endTimeUnixNano":"100"}]}]}]}
 `
+
 	spans, err := Read(strings.NewReader(file))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []Span{
 		{ID: "a", Parent: "r", Name: hostDir, Start: 10, End: 20, Outcome: "hit"},
 		{
@@ -119,6 +121,7 @@ func TestReadSpans(t *testing.T) {
 // no child keeps its own; a name with no time of its own is left out.
 func TestSummarize(t *testing.T) {
 	const s = int64(time.Second)
+
 	got := Summarize("reconcile", []Span{
 		{ID: root, Name: cli, Start: 0, End: 100 * s},
 		{ID: wrap, Parent: root, Name: "Generator.sync", Start: 0, End: 60 * s},
@@ -139,6 +142,7 @@ func TestSummarize(t *testing.T) {
 	if got.Seconds != 100 || got.Hit != 2 || got.Ran != 1 {
 		t.Errorf("seconds, hit, ran = %v, %d, %d, want 100, 2, 1", got.Seconds, got.Hit, got.Ran)
 	}
+
 	want := []Name{
 		{artifacts, 1, 40},
 		{cli, 1, 39},
@@ -148,6 +152,7 @@ func TestSummarize(t *testing.T) {
 	if !slices.Equal(got.Top, want) {
 		t.Errorf("top = %+v, want %+v", got.Top, want)
 	}
+
 	const row = "| `reconcile` | 1m40s | 66% | `Workspace.artifacts` 40s, `dagger` 39s, " +
 		"`Host.directory` 20s, `Container.withExec` 1s |"
 	if got.Row != row {
@@ -159,12 +164,14 @@ func TestSummarize(t *testing.T) {
 // no time of its own; one with children keeps the time none of them covers.
 func TestSummarizeWaits(t *testing.T) {
 	const s = int64(time.Second)
+
 	got := Summarize("check", []Span{
 		{ID: root, Name: cli, Start: 0, End: 30 * s},
 		{ID: "wait", Parent: root, Name: "resume", Start: 0, End: 30 * s, Links: 1},
 		{ID: postID, Parent: root, Name: post, Start: 0, End: 10 * s, Links: 1},
 		{ID: "work", Parent: postID, Name: artifacts, Start: 0, End: 5 * s},
 	})
+
 	want := []Name{
 		{post, 1, 5},
 		{artifacts, 1, 5},
@@ -179,6 +186,7 @@ func TestSummarizeWaits(t *testing.T) {
 // function's own process, the function, behind the module that serves it.
 func TestSummarizeProcesses(t *testing.T) {
 	const s = int64(time.Second)
+
 	got := Summarize("check", []Span{
 		{ID: root, Name: cli, Start: 0, End: 100 * s},
 		// A module function's process, which waits on its calls.
@@ -198,6 +206,7 @@ func TestSummarizeProcesses(t *testing.T) {
 			Metered: true, CPU: 30 * s,
 		},
 	})
+
 	want := []Name{
 		{execPrefix + "Importvet.run", 2, 11},
 	}
@@ -212,6 +221,7 @@ func TestAtMost(t *testing.T) {
 	if got := atMost(gaps, 80); !slices.Equal(got, gaps) {
 		t.Errorf("atMost(80) = %v, want %v", got, gaps)
 	}
+
 	want := []interval{{0, 5}, {20, 35}}
 	if got := atMost(gaps, 20); !slices.Equal(got, want) {
 		t.Errorf("atMost(20) = %v, want %v", got, want)

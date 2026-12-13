@@ -29,6 +29,7 @@ type roundTrip struct {
 func (rt *roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
 	rt.path = req.URL.Path
 	rt.auth = req.Header.Get("Authorization")
+
 	return &http.Response{
 		StatusCode: rt.status,
 		Status:     http.StatusText(rt.status),
@@ -44,13 +45,16 @@ func TestLatest(t *testing.T) {
 		{"name":"x-linux-amd64.sigstore.json","digest":"` + digestB + `"},
 		{"name":"x-linux-arm64","digest":"sha256:aa"},
 		{"name":"notes.txt"}]}`}
+
 	r, found, err := Latest(context.Background(), &http.Client{Transport: rt}, "o/x")
 	if err != nil || !found {
 		t.Fatalf("Latest = %v, %v", found, err)
 	}
+
 	if rt.path != "/repos/o/x/releases/latest" {
 		t.Errorf("asked for %s", rt.path)
 	}
+
 	if r.TagName != "v1.2.3" {
 		t.Errorf("TagName = %q", r.TagName)
 	}
@@ -66,6 +70,7 @@ func TestLatestNone(t *testing.T) {
 	if _, found, err := Latest(context.Background(), client, "o/x"); err != nil || found {
 		t.Errorf("Latest of a repository with no release = %v, %v", found, err)
 	}
+
 	client = &http.Client{Transport: &roundTrip{status: http.StatusForbidden}}
 	if _, _, err := Latest(context.Background(), client, "o/x"); err == nil {
 		t.Error("Latest took a 403 for an answer")
@@ -75,16 +80,20 @@ func TestLatestNone(t *testing.T) {
 func TestList(t *testing.T) {
 	rt := &roundTrip{status: http.StatusOK, body: `[{"tag_name":"v2","draft":true},
 		{"tag_name":"v1","prerelease":true}]`}
+
 	got, err := List(context.Background(), &http.Client{Transport: rt}, "o/x", "t")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(got) != 2 || !got[0].Draft || !got[1].Prerelease {
 		t.Errorf("List = %+v", got)
 	}
+
 	if rt.path != "/repos/o/x/releases" || rt.auth != "Bearer t" {
 		t.Errorf("asked for %s with %q", rt.path, rt.auth)
 	}
+
 	rt.link = `<https://example.com/next>; rel="next"`
 	if _, err := List(context.Background(), &http.Client{Transport: rt}, "o/x", "t"); err == nil {
 		t.Error("List followed a next page outside the API")

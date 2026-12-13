@@ -63,21 +63,26 @@ func parse(help string) []string {
 	}
 
 	var commands []string
+
 	lines := strings.Split(section, "\n")
 	for i, line := range lines {
 		if line == "" || line[0] == ' ' {
 			continue
 		}
+
 		verbs := commandVerbs(line)
 		if len(verbs) == 0 || verbs[0] == "help" {
 			continue
 		}
+
 		description := ""
 		if i+1 < len(lines) {
 			description = strings.TrimSpace(lines[i+1])
 		}
+
 		commands = append(commands, strings.Join(verbs, " ")+"\t"+description)
 	}
+
 	return commands
 }
 
@@ -85,11 +90,14 @@ func parse(help string) []string {
 // first flag or argument placeholder: "git [<flags>] <uri>" gives ["git"].
 func commandVerbs(line string) []string {
 	var verbs []string
+
 	for word := range strings.FieldsSeq(line) {
 		if strings.ContainsAny(word[:1], "[<-") {
 			break
 		}
+
 		verbs = append(verbs, word)
 	}
+
 	return verbs
 }

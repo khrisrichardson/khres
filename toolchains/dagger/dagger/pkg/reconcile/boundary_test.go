@@ -40,23 +40,30 @@ func TestEngineReachesNoMoreToolchains(t *testing.T) {
 	if err != nil {
 		t.Fatalf("find the engine's module: %v", err)
 	}
+
 	list := exec.CommandContext(t.Context(),
 		"go", "list", "-deps", "-test", "-f", "{{.ImportPath}}", "./...")
 	list.Dir = strings.TrimSpace(string(root))
+
 	out, err := list.Output()
 	if err != nil {
 		t.Fatalf("list what the engine reaches: %v", err)
 	}
+
 	var extra []string
+
 	for pkg := range strings.FieldsSeq(string(out)) {
 		// A test variant is listed as "p [p.test]"; Fields splits it.
 		if !strings.HasPrefix(pkg, toolchains) || pkg == engine ||
 			strings.HasPrefix(pkg, engine+"/") || slices.Contains(reachable, pkg) {
 			continue
 		}
+
 		extra = append(extra, pkg)
 	}
+
 	slices.Sort(extra)
+
 	if extra = slices.Compact(extra); len(extra) > 0 {
 		t.Errorf("the engine reaches toolchain packages beyond reachable: %q", extra)
 	}

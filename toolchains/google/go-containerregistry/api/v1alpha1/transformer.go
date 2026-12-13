@@ -28,6 +28,7 @@ func (t *Transformer) Default() error {
 	if t.Spec.OciRepository == nil {
 		t.Spec.OciRepository = &OciRepository{}
 	}
+
 	if t.Spec.OciRepository.Name == "" {
 		t.Spec.OciRepository.Name = t.Name
 	}
@@ -35,6 +36,7 @@ func (t *Transformer) Default() error {
 	t.Spec.Filter, t.Spec.Policy = version.DefaultSemVer(
 		t.Spec.Filter, t.Spec.Policy, version.FullSemVerExpr)
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -45,7 +47,9 @@ func (t *Transformer) Validate() error {
 	if t.Spec.OciRepository == nil || t.Spec.OciRepository.Name == "" {
 		errs = append(errs, errors.New("spec.ociRepository.name: must be set, or the name"))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
+
 	return errors.Join(errs...)
 }
 

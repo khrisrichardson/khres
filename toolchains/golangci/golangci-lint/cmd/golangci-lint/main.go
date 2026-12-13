@@ -71,7 +71,9 @@ func New(
 	if len(packages) != 1 {
 		return nil, fmt.Errorf("env.yaml pins %q: want golangci-lint's Wolfi package alone", packages)
 	}
+
 	_, version, _ := strings.Cut(packages[0], "=")
+
 	tag, err := wolfios.ReleaseTag(version)
 	if err != nil {
 		return nil, fmt.Errorf("env.yaml: %s: %w", packages[0], err)
@@ -86,14 +88,17 @@ func New(
 	// only load packages whose go directive is no newer than the Go it was
 	// built with.
 	linters := core.NewCurrentModule().Source().Directory("linters")
+
 	entries, err := linters.Entries(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("linters: %w", err)
 	}
+
 	config, err := customConfig(tag, entries)
 	if err != nil {
 		return nil, err
 	}
+
 	bin := gotool.New().Ctr().
 		WithFile("/usr/local/bin/"+binName, stock).
 		WithDirectory("/build/linters", linters).
@@ -111,6 +116,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	cache := core.NewCacheVolume(binName + "-" + key)
 
 	ctr := gotool.New().Ctr().
@@ -133,15 +139,18 @@ func buildKey(
 	if err != nil {
 		return "", fmt.Errorf("golangci-lint: %w", err)
 	}
+
 	lintersDigest, err := linters.Digest(ctx)
 	if err != nil {
 		return "", fmt.Errorf("linters: %w", err)
 	}
+
 	h := sha256.New()
 	for _, part := range []string{stockDigest, lintersDigest, config} {
 		h.Write([]byte(part))
 		h.Write([]byte{0})
 	}
+
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
@@ -153,6 +162,7 @@ func (*GolangciLint) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return pinned, nil
 }
 
@@ -198,23 +208,30 @@ type plugin struct {
 // are given: each directory but internal/ is a plugin's package.
 func customConfig(version string, entries []string) (string, error) {
 	c := custom{Version: version, Name: binName, Destination: "./out"}
+
 	for _, entry := range entries {
 		dir, isDir := strings.CutSuffix(entry, "/")
 		if !isDir || dir == "internal" {
 			continue
 		}
+
 		c.Plugins = append(c.Plugins, plugin{
 			Module: linters, Import: linters + "/" + dir, Path: "./linters",
 		})
 	}
+
 	var b strings.Builder
+
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
+
 	if err := enc.Encode(c); err != nil {
 		return "", fmt.Errorf("write .custom-gcl.yml: %w", err)
 	}
+
 	if err := enc.Close(); err != nil {
 		return "", fmt.Errorf("write .custom-gcl.yml: %w", err)
 	}
+
 	return b.String(), nil
 }

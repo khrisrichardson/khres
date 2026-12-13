@@ -36,8 +36,10 @@ func readPinned(file string) (string, error) { return pinned[file], nil }
 // or two own the same of it, and not otherwise.
 func TestConflicts(t *testing.T) {
 	const engineGen, two = "engine", "two"
+
 	sources := workspace.Output{Kind: workspace.Shared, Part: workspace.SourceSetters()}
 	engine := workspace.Output{Kind: workspace.Shared, Part: workspace.FileSetters(workspace.Config)}
+
 	whole := workspace.Output{Kind: workspace.Exclusive}
 	for _, tc := range []struct {
 		name   string
@@ -96,10 +98,12 @@ func TestConflicts(t *testing.T) {
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
 			err := conflicts(tc.byFile, readPinned)
+
 			var got []string
 			if err != nil {
 				got = strings.Split(err.Error(), "\n")
 			}
+
 			if strings.Join(got, "\n") != strings.Join(tc.want, "\n") {
 				t.Errorf("conflicts = %q, want %q", got, tc.want)
 			}

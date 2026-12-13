@@ -21,6 +21,7 @@ source = ".dagger/modules/mod"
 [modules.go-sdk]
 source = "github.com/dagger/go-sdk@v1.0.0"
 `)
+
 	want := map[string]string{
 		"tool": "toolchains/o/r/cmd/tool",
 		"mod":  ".dagger/modules/mod",
@@ -28,6 +29,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("Modules = %v, %v, want %v", got, err, want)
 	}
+
 	if _, err := Modules("[modules"); err == nil {
 		t.Error("Modules parsed a malformed dagger.toml")
 	}
@@ -65,6 +67,7 @@ clients = ["./toolchains/p/q/cmd/a", "./toolchains/p/q/cmd/b"]
 is-module = true
 name = "mod"
 `)
+
 	want := map[string][]string{
 		"toolchains/o/r/cmd/tool": {
 			"toolchains/p/q/cmd/a", "toolchains/p/q/cmd/b",
@@ -73,6 +76,7 @@ name = "mod"
 	if err != nil || !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("Clients = %v, %v, want %v", got, err, want)
 	}
+
 	if _, err := Clients("[sdks"); err == nil {
 		t.Error("Clients parsed a malformed dagger.toml")
 	}
@@ -90,10 +94,12 @@ module = "go-sdk"
 [sdks.go.scopes."toolchains/o/r/cmd/tool"]
 name = "tool"
 `)
+
 	want := map[string]string{"go": "go-sdk"}
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("SDKModules = %v, %v, want %v", got, err, want)
 	}
+
 	if _, err := SDKModules("[sdks"); err == nil {
 		t.Error("SDKModules parsed a malformed dagger.toml")
 	}

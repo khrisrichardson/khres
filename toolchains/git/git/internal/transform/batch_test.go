@@ -20,6 +20,7 @@ import (
 
 func TestDiscovery_Deduplication(t *testing.T) {
 	const testPath = "deploy.yaml"
+
 	manifests := []string{
 		`
 apiVersion: v1
@@ -58,6 +59,7 @@ spec:
 	d := ktransform.NewDiscovery([]string{githubHost}, nil)
 
 	foundURLs := make(map[string]bool)
+
 	for _, resources := range idx.ByPath {
 		for _, node := range resources {
 			urls := d.ScanAST(node.YNode())
@@ -73,6 +75,7 @@ spec:
 
 func TestGit_Discovery(t *testing.T) {
 	const testPath = "config.yaml"
+
 	manifest := `
 apiVersion: v1
 kind: ConfigMap
@@ -90,6 +93,7 @@ data:
 	d := ktransform.NewDiscovery([]string{githubHost}, nil)
 
 	enginesMap := make(map[string]*GitEngine)
+
 	for path, resources := range idx.ByPath {
 		for _, n := range resources {
 			urls := d.ScanAST(n.YNode())

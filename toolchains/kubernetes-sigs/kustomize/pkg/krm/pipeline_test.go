@@ -26,19 +26,23 @@ func (f funcProcessor) Process(ctx context.Context, rl *framework.ResourceList) 
 
 func writePackage(t *testing.T, files map[string]string) string {
 	t.Helper()
+
 	dir := t.TempDir()
 	for name, content := range files {
 		p := filepath.Join(dir, name)
 		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o750))
 		require.NoError(t, os.WriteFile(p, []byte(content), 0o600))
 	}
+
 	return dir
 }
 
 func readFile(t *testing.T, path string) string {
 	t.Helper()
+
 	data, err := os.ReadFile(filepath.Clean(path))
 	require.NoError(t, err)
+
 	return string(data)
 }
 
@@ -49,6 +53,7 @@ func TestExecuteStandardPipeline_WritesMutationsBack(t *testing.T) {
 
 	proc := funcProcessor(func(_ context.Context, rl *framework.ResourceList) error {
 		require.Len(t, rl.Items, 1)
+
 		return rl.Items[0].PipeE(yaml.Lookup("data"), yaml.SetField("v", yaml.NewStringRNode("2")))
 	})
 
@@ -67,6 +72,7 @@ func TestExecuteStandardPipeline_ProcessorError(t *testing.T) {
 
 	proc := funcProcessor(func(_ context.Context, rl *framework.ResourceList) error {
 		rl.Results = append(rl.Results, &framework.Result{Message: "never written"})
+
 		return errors.New("boom")
 	})
 
@@ -192,6 +198,7 @@ func TestExecuteStandardPipeline_PreservesSequenceIndent(t *testing.T) {
 		compact   = "kind: TimeSyncConfig\nntp:\n  servers:\n  - time.cloudflare.com\n"
 		untouched = "kind: KubeSpanConfig\nlist:\n  - a\n  - b\n"
 	)
+
 	pkg := writePackage(t, map[string]string{
 		"wide.yaml":      wide,
 		"compact.yaml":   compact,
@@ -206,9 +213,11 @@ func TestExecuteStandardPipeline_PreservesSequenceIndent(t *testing.T) {
 				if err != nil {
 					return err
 				}
+
 				version.YNode().Value = "v1.1.0"
 			}
 		}
+
 		return nil
 	})
 

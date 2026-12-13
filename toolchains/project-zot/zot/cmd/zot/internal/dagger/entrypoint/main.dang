@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns zot serving the OCI distribution API 1.1, referrers\nincluded, at URL, over TLS with Cert, without authentication. Bind it under\nHost.")
-            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withSourceMap(sourceMap("main.go", 93, 1))
         )
         .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under, which its certificate names.", sourceMap: sourceMap("main.go", 61, 2))
         .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the registry at, https://<host>:5000.", sourceMap: sourceMap("main.go", 63, 2))

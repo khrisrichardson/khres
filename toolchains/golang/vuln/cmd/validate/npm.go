@@ -53,14 +53,17 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	acc, err := readAccepted(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	found, err := npmFindings(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	return lockVerdict(npmKind, found, acc,
 		"run the tool's overrides generator, as the weekly upgrade does, so its lock takes the fix")
 }
@@ -72,34 +75,42 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 	if err != nil {
 		return nil, err
 	}
+
 	locks = slices.DeleteFunc(locks, func(p string) bool {
 		return strings.Contains("/"+p, "/node_modules/")
 	})
 	if len(locks) == 0 {
 		return nil, errors.New("no npm tool is locked; the search must be wrong")
 	}
+
 	slices.Sort(locks)
 	owners := make([]string, 0, len(locks))
 	locked := map[string][]osv.Package{}
+
 	var all []osv.Package
+
 	for _, lock := range locks {
 		contents, readErr := src.File(lock).Contents(ctx)
 		if readErr != nil {
 			return nil, readErr
 		}
+
 		packages, parseErr := npmPackages([]byte(contents))
 		if parseErr != nil {
 			return nil, fmt.Errorf("%s: %w", lock, parseErr)
 		}
+
 		owner := path.Dir(lock)
 		owners = append(owners, owner)
 		locked[owner] = packages
 		all = append(all, packages...)
 	}
+
 	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}
+
 	return lockFindings(npmKind, owners, locked, fixed), nil
 }
 
@@ -119,25 +130,32 @@ func npmPackages(lock []byte) ([]osv.Package, error) {
 	if err := json.Unmarshal(lock, &file); err != nil {
 		return nil, err
 	}
+
 	if file.LockfileVersion < 2 {
 		return nil, fmt.Errorf("lockfile version %d has no packages section; lock it with npm 7 or later",
 			file.LockfileVersion)
 	}
+
 	seen := map[osv.Package]bool{}
+
 	for key, p := range file.Packages {
-		i := strings.LastIndex(key, "node_modules/")
-		if i < 0 || p.Link || !strings.HasPrefix(p.Resolved, npmRegistry) || p.Version == "" {
+		_, after, ok := strings.CutLast(key, "node_modules/")
+		if !ok || p.Link || !strings.HasPrefix(p.Resolved, npmRegistry) || p.Version == "" {
 			continue
 		}
-		name := key[i+len("node_modules/"):]
+
+		name := after
 		seen[osv.Package{Ecosystem: osv.Npm, Name: name, Version: p.Version}] = true
 	}
+
 	out := make([]osv.Package, 0, len(seen))
 	for p := range seen {
 		out = append(out, p)
 	}
+
 	slices.SortFunc(out, func(a, b osv.Package) int {
 		return strings.Compare(a.Name+"@"+a.Version, b.Name+"@"+b.Version)
 	})
+
 	return out, nil
 }

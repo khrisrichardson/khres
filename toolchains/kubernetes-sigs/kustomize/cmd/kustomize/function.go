@@ -109,6 +109,7 @@ func (f *KrmFunction) build(salt string) (*dagger.File, error) {
 	root := f.Modules[0]
 
 	ctr := gotool.New().Ctr()
+
 	for _, mod := range f.Modules {
 		// Each module is mounted where it lies relative to the function's own
 		// module, so the relative replace directives between them resolve.
@@ -123,10 +124,13 @@ func (f *KrmFunction) build(salt string) (*dagger.File, error) {
 	}
 
 	args := []string{"go", "build", "-C", f.Paths.BuildContext, "-o", f.Paths.ExecPath}
+
 	if salt != "" {
 		ctr = ctr.WithEnvVariable("KHRES_REPRODUCIBILITY_BUILD", salt)
+
 		args = append(args, "-a")
 	}
+
 	return ctr.
 		WithWorkdir(f.Paths.SourceRoot).
 		WithExec(args).
@@ -142,6 +146,7 @@ func (f *KrmFunction) runtimeOr(runtime *dagger.Container) *dagger.Container {
 	case f.Runtime != nil:
 		return f.Runtime
 	}
+
 	return staticRuntime()
 }
 
@@ -160,6 +165,7 @@ func image(
 	for _, l := range labels {
 		ctr = ctr.WithLabel(l.key, l.value)
 	}
+
 	return ctr
 }
 
@@ -176,35 +182,44 @@ func (f *KrmFunction) Reproducible(
 	runtime *dagger.Container,
 ) error {
 	runtime = f.runtimeOr(runtime)
+
 	labels, err := f.labels(ctx)
 	if err != nil {
 		return err
 	}
+
 	var binaries, images [2]string
+
 	builds := [2]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}}
 	for i, b := range builds {
 		build := b.name
+
 		bin, err := f.build(b.salt)
 		if err != nil {
 			return err
 		}
+
 		if binaries[i], err = bin.Digest(ctx); err != nil {
 			return fmt.Errorf("%s build: %w", build, err)
 		}
+
 		tarball := image(runtime, f.Paths.ExecPath, bin, labels).AsTarball(
 			dagger.ContainerAsTarballOpts{SourceDateEpoch: sourceDateEpoch})
 		if images[i], err = tarball.Digest(ctx); err != nil {
 			return fmt.Errorf("%s build image: %w", build, err)
 		}
 	}
+
 	if binaries[0] != binaries[1] {
 		return fmt.Errorf("%s is not reproducible: its ordinary build gave binary %s, "+
 			"a build from scratch %s", f.Paths.ExecPath, binaries[0], binaries[1])
 	}
+
 	if images[0] != images[1] {
 		return fmt.Errorf("%s image is not reproducible: its ordinary build gave image %s, "+
 			"a build from scratch %s", f.Paths.ExecPath, images[0], images[1])
 	}
+
 	return nil
 }
 
@@ -223,6 +238,7 @@ func (f *KrmFunction) Run(
 	if err != nil {
 		return nil, err
 	}
+
 	return o.Changes, nil
 }
 
@@ -240,6 +256,7 @@ func (f *KrmFunction) runIn(
 	ctx context.Context, runtime *dagger.Container, source *dagger.Directory,
 ) (*Outcome, error) {
 	runtime = f.runtimeOr(runtime)
+
 	bin, err := f.Binary()
 	if err != nil {
 		return nil, err
@@ -255,7 +272,9 @@ func (f *KrmFunction) runIn(
 	if err != nil {
 		return nil, err
 	}
+
 	summary.Log()
+
 	if summary.Errors > 0 {
 		return nil, fmt.Errorf("%s: %d errors", f.Paths.ExecPath, summary.Errors)
 	}
@@ -270,6 +289,7 @@ func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, e
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := f.runtimeOr(nil).
 		WithFile(f.Paths.ExecPath, bin).
 		WithExec([]string{f.Paths.ExecPath, "--claims"}, dagger.ContainerWithExecOpts{
@@ -279,6 +299,7 @@ func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, e
 	if err != nil {
 		return nil, err
 	}
+
 	return strings.Fields(out), nil
 }
 
@@ -293,14 +314,17 @@ func (f *KrmFunction) Container(
 	runtime *dagger.Container,
 ) (*dagger.Container, error) {
 	runtime = f.runtimeOr(runtime)
+
 	bin, err := f.Binary()
 	if err != nil {
 		return nil, err
 	}
+
 	labels, err := f.labels(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	return image(runtime, f.Paths.ExecPath, bin, labels), nil
 }
 
@@ -315,6 +339,7 @@ func (*Kustomize) StaticRuntime() *dagger.Container {
 // staticRuntime is StaticRuntime, for the package.
 func staticRuntime() *dagger.Container {
 	const certs = "/etc/ssl/certs/ca-certificates.crt"
+
 	return core.NewContainer().
 		WithFile(certs, wolfi.New().Container().File(certs)).
 		WithDirectory("/tmp", core.NewDirectory()).
@@ -333,22 +358,28 @@ func (f *KrmFunction) Digest(
 	runtime *dagger.Container,
 ) (string, error) {
 	runtime = f.runtimeOr(runtime)
+
 	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return "", err
 	}
+
 	tarball := ctr.AsTarball(dagger.ContainerAsTarballOpts{SourceDateEpoch: sourceDateEpoch})
+
 	layout, err := ociIndex(ctx, tarball)
 	if err != nil {
 		return "", fmt.Errorf("read the image's OCI index: %w", err)
 	}
+
 	index, err := ggcrv1.ParseIndexManifest(bytes.NewReader(layout))
 	if err != nil {
 		return "", fmt.Errorf("parse the image's OCI index: %w", err)
 	}
+
 	if len(index.Manifests) != 1 {
 		return "", fmt.Errorf("the image's OCI index has %d manifests, want 1", len(index.Manifests))
 	}
+
 	return index.Manifests[0].Digest.String(), nil
 }
 
@@ -368,10 +399,12 @@ func (f *KrmFunction) SBOM(
 	version string,
 ) (*dagger.File, error) {
 	runtime = f.runtimeOr(runtime)
+
 	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return nil, err
 	}
+
 	return f.stamped(ctx, syft.New().Spdx(ctr), version, stampSPDX)
 }
 
@@ -385,12 +418,15 @@ func checkPublish(
 	if signingKey != nil && identityToken != nil {
 		return errors.New("sign with a key or keyless, not both")
 	}
+
 	if (registryUsername == "") != (registryPassword == nil) {
 		return errors.New("registry-username and registry-password go together")
 	}
+
 	if version != "" {
 		return checkVersion(version)
 	}
+
 	return nil
 }
 
@@ -450,18 +486,22 @@ func (f *KrmFunction) Publish(
 	version string,
 ) (string, error) {
 	runtime = f.runtimeOr(runtime)
+
 	if err := checkPublish(signingKey, identityToken, registryUsername, registryPassword,
 		version); err != nil {
 		return "", err
 	}
+
 	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return "", err
 	}
+
 	ref, err := f.push(ctx, runtime, ctr, address, registryUsername, registryPassword)
 	if err != nil {
 		return "", err
 	}
+
 	if signingKey == nil && identityToken == nil {
 		return ref, nil
 	}
@@ -470,10 +510,12 @@ func (f *KrmFunction) Publish(
 	if err != nil {
 		return "", err
 	}
+
 	cryptography, err := f.CBOM(ctx, runtime, version)
 	if err != nil {
 		return "", err
 	}
+
 	vex, err := f.VEX(ref)
 	if err != nil {
 		return "", err
@@ -491,10 +533,12 @@ func (f *KrmFunction) Publish(
 	if err != nil {
 		return "", err
 	}
+
 	if signed {
 		return ref, reattestVEX(ctx, ref, vex, signingKey, signingPassword, identityToken,
 			registryUsername, registryPassword)
 	}
+
 	err = cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
 		Spdx:             sbom,
 		Cyclonedx:        cryptography,
@@ -508,6 +552,7 @@ func (f *KrmFunction) Publish(
 	if err != nil {
 		return "", err
 	}
+
 	return ref, nil
 }
 
@@ -522,13 +567,16 @@ func (f *KrmFunction) push(
 	if err != nil {
 		return "", err
 	}
+
 	ref, err := written(ctx, address, want, registryUsername, registryPassword)
 	if err != nil || ref != "" {
 		return ref, err
 	}
+
 	if registryPassword != nil {
 		ctr = ctr.WithRegistryAuth(address, registryUsername, registryPassword)
 	}
+
 	published, err := ctr.Publish(ctx, address,
 		dagger.ContainerPublishOpts{SourceDateEpoch: sourceDateEpoch})
 	if err != nil {
@@ -539,6 +587,7 @@ func (f *KrmFunction) push(
 	if err != nil {
 		return "", fmt.Errorf("published %q is not an image by digest: %w", published, err)
 	}
+
 	return digest.Context().Digest(digest.DigestStr()).String(), nil
 }
 
@@ -595,29 +644,37 @@ func ociIndex(ctx context.Context, tarball *dagger.File) (index []byte, err erro
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+
 	const tarName = "image.tar"
+
 	if _, err = tarball.Export(ctx, filepath.Join(dir, tarName)); err != nil {
 		return nil, err
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
+
 	f, err := root.Open(tarName)
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() { err = errors.Join(err, f.Close()) }()
+
 	r := tar.NewReader(f)
 	for {
 		h, nextErr := r.Next()
 		if errors.Is(nextErr, io.EOF) {
 			return nil, errors.New("no index.json")
 		}
+
 		if nextErr != nil {
 			return nil, nextErr
 		}
+
 		if h.Name == "index.json" {
 			return io.ReadAll(r)
 		}

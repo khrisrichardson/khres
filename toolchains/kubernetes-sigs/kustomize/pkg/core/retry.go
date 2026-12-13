@@ -51,25 +51,32 @@ func (t *RetryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if base == nil {
 		base = http.DefaultTransport
 	}
+
 	tries := cmp.Or(t.Tries, defaultTries)
 	wait := cmp.Or(t.Wait, defaultWait)
+
 	for attempt := 1; ; attempt++ {
 		resp, err := base.RoundTrip(req)
 		if attempt >= tries || !retryable(req, resp, err) {
 			return resp, err
 		}
+
 		delay := jitter(min(wait<<(attempt-1), maxWait))
+
 		if resp != nil {
 			if after, ok := retryAfter(resp.Header.Get("Retry-After"), time.Now()); ok {
 				delay = min(after, maxWait)
 			}
+
 			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, drainLimit))
 			_ = resp.Body.Close()
 		}
+
 		timer := time.NewTimer(delay)
 		select {
 		case <-req.Context().Done():
 			timer.Stop()
+
 			return nil, req.Context().Err()
 		case <-timer.C:
 		}
@@ -79,6 +86,7 @@ func (t *RetryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 // jitter returns a random duration between half of d and d.
 func jitter(d time.Duration) time.Duration {
 	half := d / 2
+
 	return half + rand.N(d-half+1) //nolint:gosec // G404: spreads retries out; nothing to predict
 }
 
@@ -88,9 +96,11 @@ func retryable(req *http.Request, resp *http.Response, err error) bool {
 	if req.Method != http.MethodGet && req.Method != http.MethodHead {
 		return false
 	}
+
 	if err != nil {
 		return req.Context().Err() == nil
 	}
+
 	return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
 }
 
@@ -100,11 +110,14 @@ func retryAfter(value string, now time.Time) (time.Duration, bool) {
 	if value == "" {
 		return 0, false
 	}
+
 	if seconds, err := strconv.Atoi(value); err == nil {
 		return time.Duration(max(seconds, 0)) * time.Second, true
 	}
+
 	if at, err := http.ParseTime(value); err == nil {
 		return max(at.Sub(now), 0), true
 	}
+
 	return 0, false
 }

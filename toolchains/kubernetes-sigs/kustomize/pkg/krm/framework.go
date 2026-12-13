@@ -53,20 +53,25 @@ func ExecuteStandardPipeline(
 	if err != nil {
 		return err
 	}
+
 	read := slices.Clone(items)
+
 	before := make(map[*yaml.RNode]*yaml.RNode, len(items))
 	for _, item := range items {
 		before[item] = item.Copy()
 	}
+
 	rl := &framework.ResourceList{Items: items}
 	if err := p.Process(ctx, rl); err != nil {
 		return err
 	}
+
 	if cfg.ResultsDir != "" && len(rl.Results) > 0 {
 		if err := writeResults(cfg.ResultsDir, rl.Results); err != nil {
 			klog.ErrorS(err, "failed to write audit results", "dir", cfg.ResultsDir)
 		}
 	}
+
 	return writeChanged(cfg.PackagePath, read, before, rl.Items)
 }
 
@@ -76,9 +81,11 @@ func PreFlightCheck(packagePath string) error {
 		if err != nil {
 			return err
 		}
+
 		if info.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("security violation: symlink detected at %s", path)
 		}
+
 		return nil
 	})
 }
@@ -87,6 +94,7 @@ func writeResults(dir string, results framework.Results) error {
 	if err := os.MkdirAll(dir, resultsDirMode); err != nil {
 		return err
 	}
+
 	out, err := yaml.Marshal(results)
 	if err != nil {
 		return err

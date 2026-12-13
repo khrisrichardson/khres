@@ -32,13 +32,16 @@ func NameFromURL(rawURL string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if !strings.EqualFold(u.Hostname(), PackageHost) {
 		return "", fmt.Errorf("%s is not an npm package page on %s", rawURL, PackageHost)
 	}
+
 	name, ok := strings.CutPrefix(strings.TrimSuffix(u.Path, "/"), "/package/")
 	if !ok || name == "" {
 		return "", errors.New(rawURL + " has no /package/<name> path")
 	}
+
 	return name, nil
 }
 
@@ -50,8 +53,10 @@ func ValidName(name string) bool {
 		if !strings.HasPrefix(scope, "@") || len(scope) < 2 || !validPart(scope[1:]) {
 			return false
 		}
+
 		name = rest
 	}
+
 	return validPart(name) && len(name) <= 214
 }
 
@@ -59,6 +64,7 @@ func validPart(s string) bool {
 	if s == "" || s[0] == '.' || s[0] == '_' {
 		return false
 	}
+
 	for _, r := range s {
 		switch {
 		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '.', r == '_', r == '~':
@@ -66,5 +72,6 @@ func validPart(s string) bool {
 			return false
 		}
 	}
+
 	return true
 }

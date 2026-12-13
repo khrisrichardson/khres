@@ -32,6 +32,7 @@ func TestChecksum(t *testing.T) {
 	if got, err := checksum(index, "0.10.0"); err != nil || got != "bb" {
 		t.Errorf("checksum = %q, %v; want bb", got, err)
 	}
+
 	if _, err := checksum(index, "0.11.0"); err == nil {
 		t.Error("checksum found a version the index does not list")
 	}
@@ -40,24 +41,31 @@ func TestChecksum(t *testing.T) {
 // crate returns a gzipped tar archive holding files, as a .crate file does.
 func crate(t *testing.T, files map[string]string) []byte {
 	t.Helper()
+
 	var buf bytes.Buffer
+
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
+
 	for _, name := range slices.Sorted(maps.Keys(files)) {
 		h := &tar.Header{Name: name, Mode: 0o644, Size: int64(len(files[name]))}
 		if err := tw.WriteHeader(h); err != nil {
 			t.Fatal(err)
 		}
+
 		if _, err := tw.Write([]byte(files[name])); err != nil {
 			t.Fatal(err)
 		}
 	}
+
 	if err := tw.Close(); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := gz.Close(); err != nil {
 		t.Fatal(err)
 	}
+
 	return buf.Bytes()
 }
 
@@ -72,6 +80,7 @@ func TestLockFile(t *testing.T) {
 	if got, err := lockFile(file, taploLock); err != nil || string(got) != "top" {
 		t.Errorf("lockFile = %q, %v; want top", got, err)
 	}
+
 	bare := crate(t, map[string]string{"taplo-cli-0.10.0/Cargo.toml": ""})
 	if _, err := lockFile(bare, taploLock); err == nil {
 		t.Error("lockFile found a Cargo.lock in a crate that publishes none")
@@ -103,10 +112,12 @@ name = "forked"
 version = "0.1.0"
 source = "git+https://example.com/forked#abc"
 `
+
 	got, err := lockedPackages([]byte(lock))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []osv.Package{
 		{Ecosystem: osv.CratesIO, Name: openssl, Version: "0.10.66"},
 		{Ecosystem: osv.CratesIO, Name: "tokio", Version: "1.36.0"},
@@ -128,6 +139,7 @@ func TestCrateFindings(t *testing.T) {
 		adler: {"RUSTSEC-3": nil},
 	}
 	got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: {ssl, adler}}, fixed)
+
 	want := []lockFinding{{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}}
 	if !slices.Equal(got, want) {
 		t.Errorf("crateFindings = %+v, want %+v", got, want)
@@ -141,6 +153,7 @@ func TestLockVerdict(t *testing.T) {
 	f1 := lockFinding{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}
 	f2 := lockFinding{kind: crateKind, owner: taplo, id: rsec2, dependency: "tokio 1.36.0"}
 	entry := func(ids ...string) accepted { return accepted{Crate: taplo, IDs: ids, Reason: why} }
+
 	tests := map[string]struct {
 		found []lockFinding
 		acc   []accepted
@@ -174,8 +187,10 @@ func TestLockVerdict(t *testing.T) {
 				if err != nil {
 					t.Fatalf("lockVerdict = %v, want nil", err)
 				}
+
 				return
 			}
+
 			for _, w := range tt.want {
 				if err == nil || !strings.Contains(err.Error(), w) {
 					t.Errorf("lockVerdict = %v, want it to mention %q", err, w)

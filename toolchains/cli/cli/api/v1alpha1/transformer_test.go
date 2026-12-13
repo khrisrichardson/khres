@@ -32,8 +32,10 @@ func TestParseURL(t *testing.T) {
 			if err == nil {
 				t.Errorf("ParseURL(%q) = %q, %q, %q, want an error", raw, owner, repo, asset)
 			}
+
 			continue
 		}
+
 		if err != nil || [3]string{owner, repo, asset} != want {
 			t.Errorf("ParseURL(%q) = %q, %q, %q, %v, want %q", raw, owner, repo, asset, err, want)
 		}
@@ -49,6 +51,7 @@ func TestValidNames(t *testing.T) {
 			t.Errorf("ValidOwner(%q) = %v, want %v", owner, got, want)
 		}
 	}
+
 	for repo, want := range map[string]bool{
 		"tool": true, "go.mod": true, "a_b-c": true, ".": false, "..": false, "a b": false, "": false,
 	} {
@@ -56,6 +59,7 @@ func TestValidNames(t *testing.T) {
 			t.Errorf("ValidRepo(%q) = %v, want %v", repo, got, want)
 		}
 	}
+
 	for asset, want := range map[string]bool{
 		"tool-linux-amd64": true, "gosec_*_linux_amd64.tar.gz": true,
 		"a/b": false, "[": false, "": false,
@@ -70,6 +74,7 @@ func TestValidNames(t *testing.T) {
 // against the CRD schema, defaulted, then validated by Validate.
 func TestLoadFunctionConfig(t *testing.T) {
 	const header = "apiVersion: cli.cli.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n"
+
 	tests := map[string]struct {
 		doc     string
 		wantErr string
@@ -93,13 +98,16 @@ func TestLoadFunctionConfig(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			tr := &Transformer{}
+
 			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("LoadFunctionConfig() error = %v", err)
 				}
+
 				return
 			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
 			}
@@ -109,36 +117,45 @@ func TestLoadFunctionConfig(t *testing.T) {
 
 func TestPinnedAsset(t *testing.T) {
 	const setter = "https://github.com/example/tool/releases/latest/download/tool-linux-amd64"
+
 	a, ok, err := PinnedAsset(setter, "v1.14.7@sha256:82")
 	if err != nil || !ok {
 		t.Fatalf("PinnedAsset = %v, %v", ok, err)
 	}
+
 	const want = "https://github.com/example/tool/releases/download/v1.14.7/" +
 		"tool-linux-amd64"
 	if got := a.URL(); got != want {
 		t.Errorf("URL = %s, want %s", got, want)
 	}
+
 	if got := a.Repository(); got != "github.com/example/tool" {
 		t.Errorf("Repository = %s", got)
 	}
+
 	for _, partial := range []string{setter + ":tag", setter + "@digest", setter + "?asset"} {
 		if _, ok, err := PinnedAsset(partial, "v1.14.7"); ok || err != nil {
 			t.Errorf("PinnedAsset(%q) = %v, %v; want a partial pin, not an asset or an error",
 				partial, ok, err)
 		}
 	}
+
 	const image = "cgr.dev/chainguard/wolfi-base"
 	if _, ok, err := PinnedAsset(image, "latest@sha256:f4"); ok || err != nil {
 		t.Errorf("an image setter: %v, %v; want not a release asset", ok, err)
 	}
+
 	if _, _, err := PinnedAsset(setter, "v1.14.7"); err == nil {
 		t.Error("a bare setter pinned by tag alone was accepted")
 	}
 }
 
 func TestPinnedAssets(t *testing.T) {
-	const pattern = "https://github.com/o/x/releases/latest/download/x-*.linux.tar.gz"
-	const plain = "https://github.com/o/y/releases/latest/download/y-linux-amd64"
+	const (
+		pattern = "https://github.com/o/x/releases/latest/download/x-*.linux.tar.gz"
+		plain   = "https://github.com/o/y/releases/latest/download/y-linux-amd64"
+	)
+
 	assets, err := PinnedAssets(map[string]string{
 		pattern:            "v1.0.0@sha256:aa",
 		pattern + "?asset": "x-v1.0.0.linux.tar.gz",
@@ -149,6 +166,7 @@ func TestPinnedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []Asset{
 		{Owner: "o", Repo: "x", Name: "x-v1.0.0.linux.tar.gz", Tag: "v1.0.0", Digest: "sha256:aa"},
 		{Owner: "o", Repo: "y", Name: "y-linux-amd64", Tag: "v2.0.0", Digest: "sha256:bb"},
@@ -156,6 +174,7 @@ func TestPinnedAssets(t *testing.T) {
 	if !slices.Equal(assets, want) {
 		t.Errorf("PinnedAssets = %+v, want %+v", assets, want)
 	}
+
 	if _, err := PinnedAssets(map[string]string{pattern: "v1.0.0@sha256:aa"}); err == nil {
 		t.Error("PinnedAssets named a pattern's asset with no ?asset setter")
 	}

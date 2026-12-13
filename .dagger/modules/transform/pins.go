@@ -60,26 +60,32 @@ func (t *tables) readBranchPins(ctx context.Context) (map[string]bool, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find the git Transformers, %s: %w", gitTransformers, err)
 	}
+
 	branches := map[string]bool{}
+
 	for _, file := range files {
 		contents, err := t.source.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		nodes, err := (&kio.ByteReader{Reader: strings.NewReader(contents)}).Read()
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		for _, n := range nodes {
 			ref, err := n.Pipe(yaml.Lookup("spec", "gitRepository", "ref", "type"))
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
+
 			if n.GetKind() == "Transformer" && ref != nil && yaml.GetValue(ref) == "branch" {
 				branches[n.GetName()] = true
 			}
 		}
 	}
+
 	return branches, nil
 }
 
@@ -91,7 +97,9 @@ func (t *tables) versionsList(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
+
 	for _, c := range components {
 		i := slices.IndexFunc(pins, func(p workspace.Pin) bool { return c.setter.MatchString(p.Setter) })
 		if i < 0 {
@@ -99,8 +107,10 @@ func (t *tables) versionsList(ctx context.Context) (string, error) {
 				"expects of %s: if %s moved to another source, change its pattern there",
 				c.setter, c.label, c.label)
 		}
+
 		fmt.Fprintf(&b, "- %s: %s\n", c.label, version(pins[i].Tag()))
 	}
+
 	return b.String(), nil
 }
 
@@ -129,28 +139,34 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 	if err != nil {
 		return pinSources{}, err
 	}
+
 	branches, err := t.branchPins(ctx)
 	if err != nil {
 		return pinSources{}, err
 	}
+
 	transformers, err := t.pinTransformers(ctx)
 	if err != nil {
 		return pinSources{}, err
 	}
+
 	verifies := make(map[string]string, len(transformers))
 	for _, f := range transformers {
 		verifies[f.name] = f.verifies
 	}
+
 	files, err := policy.Files(ctx, t.source)
 	if err != nil {
 		return pinSources{}, err
 	}
+
 	rules, err := policy.Read(files, func(file string) (string, error) {
 		return t.source.File(file).Contents(ctx)
 	})
 	if err != nil {
 		return pinSources{}, err
 	}
+
 	return pinSources{owners: owners, branches: branches, verifies: verifies, rules: rules}, nil
 }
 
@@ -167,11 +183,14 @@ func (s pinSources) verified(dir, setter string) (string, error) {
 			return "", fmt.Errorf("no rule of %s governs %s, which cosign-validate/signatures "+
 				"also fails on", policy.File, repo)
 		}
+
 		return linkTo(dir, cell(policy.Signer(r)), r.File, r.Line)
 	}
+
 	if file, _, ok := derived(setter); ok {
 		return "its source, `" + file + "`", nil
 	}
+
 	return cell(s.verifies[s.owners[setter]]), nil
 }
 
@@ -188,20 +207,25 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	transformers, err := t.pinTransformers(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	var setters []string
+
 	for i := range pins {
 		if _, _, ok := derived(pins[i].Setter); !ok {
 			setters = append(setters, pins[i].Setter)
 		}
 	}
+
 	slices.Sort(setters)
 	setters = slices.Compact(setters)
 	claims := make([][]string, len(transformers))
 	errs := make([]error, len(transformers))
+
 	var wg sync.WaitGroup
 	for i, f := range transformers {
 		wg.Go(func() {
@@ -210,10 +234,13 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 			}
 		})
 	}
+
 	wg.Wait()
+
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+
 	return owners(setters, transformers, claims)
 }
 
@@ -224,22 +251,28 @@ func owners(
 	setters []string, transformers []pinTransformer, claims [][]string,
 ) (map[string]string, error) {
 	out := map[string]string{}
+
 	var errs []error
+
 	for i, claimed := range claims {
 		for _, s := range claimed {
 			if other, ok := out[s]; ok {
 				errs = append(errs, fmt.Errorf("both %s and %s pin ${%s}", other, transformers[i].name, s))
+
 				continue
 			}
+
 			out[s] = transformers[i].name
 		}
 	}
+
 	for _, s := range setters {
 		if _, ok := out[s]; !ok {
 			errs = append(errs, fmt.Errorf("no pin transformer pins ${%s}: name a source "+
 				"one reads, or a file a generator derives the value from", s))
 		}
 	}
+
 	return out, errors.Join(errs...)
 }
 
@@ -255,20 +288,25 @@ func (s pinSources) row(p *workspace.Pin) (setter, from, pinned string, ok bool)
 	if strings.HasSuffix(p.Setter, "?asset") {
 		return "", "", "", false
 	}
+
 	bare, ok := workspace.BareSetter(p.Template)
 	if !ok || strings.Count(p.Template, "${") == 1 {
 		return p.Setter, source(p.Setter, s.owners), p.Pinned(), true
 	}
+
 	if p.Setter != bare {
 		return "", "", "", false
 	}
+
 	from = source(bare, s.owners)
 	if s.branches[bare] {
 		from += ", a branch"
 	}
+
 	if strings.Contains(p.Template, bare+"?ref/hash/string}") {
 		from += ", by commit"
 	}
+
 	return bare, from, p.Value, true
 }
 
@@ -280,6 +318,7 @@ func widerSource(a, b string) string {
 	if len(b) > len(a) || len(b) == len(a) && b < a {
 		return b
 	}
+
 	return a
 }
 
@@ -292,66 +331,83 @@ func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	sources, err := t.pinSources(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	type row struct {
 		from     string
 		verified string
 		pinned   []string
 		files    []string
 	}
+
 	bySetter := map[string]*row{}
+
 	for i := range pins {
 		setter, from, value, ok := sources.row(&pins[i])
 		if !ok {
 			continue
 		}
+
 		r, ok := bySetter[setter]
 		if !ok {
 			verified, verErr := sources.verified(dir, setter)
 			if verErr != nil {
 				return "", verErr
 			}
+
 			r = &row{from: from, verified: verified}
 			bySetter[setter] = r
 		}
+
 		r.from = widerSource(r.from, from)
 		if !slices.Contains(r.pinned, value) {
 			r.pinned = append(r.pinned, value)
 		}
+
 		if file := pins[i].File; !slices.Contains(r.files, file) {
 			r.files = append(r.files, file)
 		}
 	}
+
 	setters := make([]string, 0, len(bySetter))
 	for s := range bySetter {
 		setters = append(setters, s)
 	}
+
 	slices.Sort(setters)
+
 	var b strings.Builder
 	b.WriteString("| Pin | Pinned by | Verified by | Value | In |\n" +
 		"| :--- | :--- | :--- | :--- | :--- |\n")
+
 	for _, s := range setters {
 		r := bySetter[s]
 		// Sorted, so the table is the same however the workspace is read.
 		slices.Sort(r.files)
 		slices.Sort(r.pinned)
+
 		links := make([]string, 0, len(r.files))
 		for _, f := range r.files {
 			l, err := linkTo(dir, "`"+f+"`", f, 0)
 			if err != nil {
 				return "", err
 			}
+
 			links = append(links, l)
 		}
+
 		pinned := make([]string, 0, len(r.pinned))
 		for _, p := range r.pinned {
 			pinned = append(pinned, "`"+p+"`")
 		}
+
 		fmt.Fprintf(&b, "| %#q | %s | %s | %s | %s |\n",
 			s, r.from, r.verified, strings.Join(pinned, ", "), strings.Join(links, ", "))
 	}
+
 	return b.String(), nil
 }

@@ -44,14 +44,17 @@ func serveGitRepo(t *testing.T, name string, tags ...string) string {
 	t.Setenv("GIT_TOKEN", "")
 
 	st := memory.NewStorage()
+
 	repo, err := gogit.Init(st, memfs.New())
 	if err != nil {
 		t.Fatalf("git init: %v", err)
 	}
+
 	wt, err := repo.Worktree()
 	if err != nil {
 		t.Fatalf("worktree: %v", err)
 	}
+
 	hash, err := wt.Commit("initial", &gogit.CommitOptions{
 		AllowEmptyCommits: true,
 		Author:            &object.Signature{Name: "test", Email: "t@example.com", When: time.Now()},
@@ -59,6 +62,7 @@ func serveGitRepo(t *testing.T, name string, tags ...string) string {
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
+
 	for _, tag := range tags {
 		if _, err = repo.CreateTag(tag, hash, nil); err != nil {
 			t.Fatalf("tag %s: %v", tag, err)
@@ -66,12 +70,16 @@ func serveGitRepo(t *testing.T, name string, tags ...string) string {
 	}
 
 	url := memGitScheme + "://repos/" + name + ".git"
+
 	ep, err := transport.NewEndpoint(url)
 	if err != nil {
 		t.Fatalf("endpoint: %v", err)
 	}
+
 	key := ep.String()
 	memGitRepos[key] = st
+
 	t.Cleanup(func() { delete(memGitRepos, key) })
+
 	return url
 }

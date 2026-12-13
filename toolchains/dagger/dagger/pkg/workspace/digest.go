@@ -28,38 +28,45 @@ func SplitDigest(value string) (tag, digest string, err error) {
 	if !ok || tag == "" {
 		return "", "", fmt.Errorf("%q is not tag@<algorithm>:<hex>", value)
 	}
+
 	algorithm, hex, ok := strings.Cut(digest, ":")
+
 	want, known := digestLengths[algorithm]
 	if !ok || !known {
 		return "", "", fmt.Errorf("%q names no sha1 or sha256 digest after its tag", value)
 	}
+
 	if len(hex) != want || strings.Trim(hex, "0123456789abcdef") != "" {
 		return "", "", fmt.Errorf("%q: a %s digest is %d lower-case hex digits", value, algorithm, want)
 	}
+
 	return tag, digest, nil
 }
 
-// PinnedDigest returns the tag and the digest, <algorithm>:<hex>, that the bare
-// setter setter pins in env, as tag@<algorithm>:<hex>, as a release asset is
+// PinnedDigest returns the tag and the digest, <algorithm>:<hex>, that setter, a
+// bare setter, pins in env, as tag@<algorithm>:<hex>, as a release asset is
 // pinned by its release and the SHA-256 of its content.
 func PinnedDigest(env []byte, setter string) (tag, digest string, err error) {
 	value, err := Pinned(env, setter)
 	if err != nil {
 		return "", "", err
 	}
+
 	if tag, digest, err = SplitDigest(value); err != nil {
 		return "", "", InEnv(fmt.Errorf("${%s}: %w", setter, err))
 	}
+
 	return tag, digest, nil
 }
 
-// PinnedCommit returns the tag and the commit that the Git setter setter pins in
+// PinnedCommit returns the tag and the commit that setter, a Git setter, pins in
 // env, the contents of a YAML file of pins such as a module's env.yaml, written
 // as ${setter}@sha1:${setter?ref/hash/string}: the tag a build is of, and the
 // object ID of the commit it checks out, without its algorithm, as git and
 // Dagger take one. It fails unless exactly one value is pinned that way.
 func PinnedCommit(env []byte, setter string) (tag, commit string, err error) {
 	var found []string
+
 	lines := bufio.NewScanner(bytes.NewReader(env))
 	for lines.Scan() {
 		pins, ok := ParsePins(lines.Text())
@@ -67,18 +74,23 @@ func PinnedCommit(env []byte, setter string) (tag, commit string, err error) {
 			found = append(found, pins[0].Value)
 		}
 	}
+
 	if lines.Err() != nil {
 		return "", "", InEnv(lines.Err())
 	}
+
 	if len(found) != 1 {
 		return "", "", InEnv(pinOnce(len(found),
 			"${"+setter+"}@sha1:${"+setter+commitSuffix+"}"))
 	}
+
 	tag, digest, err := SplitDigest(found[0])
 	if err != nil {
 		return "", "", InEnv(fmt.Errorf("${%s}: %w", setter, err))
 	}
+
 	_, commit, _ = strings.Cut(digest, ":")
+
 	return tag, commit, nil
 }
 
@@ -90,5 +102,6 @@ func isCommitTemplate(template, setter string) bool {
 			return true
 		}
 	}
+
 	return false
 }

@@ -33,40 +33,52 @@ func holding(pattern string) bool {
 // the files give.
 func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[string]string, error) {
 	out := map[string]string{}
+
 	var yamls []string
+
 	for _, file := range files {
 		if file != krmignore.File {
 			out[file] = ""
 			yamls = append(yamls, file)
+
 			continue
 		}
+
 		exists, err := dir.Exists(ctx, file)
 		if err != nil {
 			return nil, err
 		}
+
 		if !exists {
 			continue
 		}
+
 		contents, err := dir.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		out[file] = contents
 	}
+
 	if len(yamls) == 0 {
 		return out, nil
 	}
+
 	matches, err := workspace.Search(ctx, dir, pinLine, yamls...)
 	if err != nil {
 		return nil, err
 	}
+
 	for _, m := range matches {
 		lines := m.Lines
 		if !strings.HasSuffix(lines, "\n") {
 			lines += "\n"
 		}
+
 		out[m.File] += lines
 	}
+
 	return out, nil
 }
 
@@ -77,20 +89,25 @@ func Held(
 	ctx context.Context, dir *core.Directory, reads []string,
 ) (map[string]map[string]string, error) {
 	out := map[string]map[string]string{}
+
 	for _, d := range Discoveries {
 		if d.Holds == nil || !slices.Contains(reads, d.StandsIn) {
 			continue
 		}
+
 		files, err := d.Find(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
+
 		parts, err := d.Holds(ctx, dir, files)
 		if err != nil {
 			return nil, err
 		}
+
 		out[d.StandsIn] = parts
 	}
+
 	return out, nil
 }
 
@@ -103,5 +120,6 @@ func Reheld(f workspace.Files, before, after map[string]map[string]string) bool 
 			return true
 		}
 	}
+
 	return false
 }

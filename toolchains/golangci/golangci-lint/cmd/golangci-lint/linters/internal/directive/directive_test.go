@@ -15,6 +15,7 @@ func doc(lines ...string) *ast.CommentGroup {
 	for _, l := range lines {
 		g.List = append(g.List, &ast.Comment{Text: l})
 	}
+
 	return g
 }
 

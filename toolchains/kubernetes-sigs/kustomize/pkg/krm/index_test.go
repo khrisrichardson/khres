@@ -50,21 +50,25 @@ metadata:
 
 func readFixture(t *testing.T) []*yaml.RNode {
 	t.Helper()
+
 	nodes, err := (&kio.ByteReader{
 		Reader:                strings.NewReader(indexFixture),
 		OmitReaderAnnotations: true,
 	}).Read()
 	require.NoError(t, err)
 	require.Len(t, nodes, 4)
+
 	return nodes
 }
 
 func names(t *testing.T, nodes []*yaml.RNode) []string {
 	t.Helper()
+
 	out := make([]string, 0, len(nodes))
 	for _, n := range nodes {
 		out = append(out, n.GetKind()+"/"+n.GetName())
 	}
+
 	return out
 }
 

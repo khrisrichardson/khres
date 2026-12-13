@@ -69,7 +69,7 @@ func (r *Govulncheck) Ctr() *Container { // govulncheck (../../main.go:44:2)
 
 // Directory runs govulncheck with the configured arguments and returns the source
 // as govulncheck left it.
-func (r *Govulncheck) Directory() *Directory { // govulncheck (../../main.go:122:1)
+func (r *Govulncheck) Directory() *Directory { // govulncheck (../../main.go:123:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -182,7 +182,7 @@ func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulnche
 // whenever and in whichever document each was made. So a publisher attests an
 // image's VEX again only when what it states changes, as when a newly known
 // vulnerability reaches the binary, and not because the time did.
-func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *File) (bool, error) { // govulncheck (../../vex.go:67:1)
+func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *File) (bool, error) { // govulncheck (../../vex.go:70:1)
 	assertNotNil("fresh", fresh)
 	if r.restates != nil {
 		return *r.restates, nil
@@ -212,7 +212,7 @@ func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck 
 }
 
 // Terminal opens an interactive shell where govulncheck would run.
-func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:129:1)
+func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:130:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

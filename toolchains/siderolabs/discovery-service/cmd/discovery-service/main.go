@@ -61,6 +61,7 @@ func (*DiscoveryService) Service() (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewContainer().
 		From(image + ":" + ref).
 		WithExposedPort(port).

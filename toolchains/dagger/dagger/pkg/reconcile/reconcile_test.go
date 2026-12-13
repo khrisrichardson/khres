@@ -47,6 +47,7 @@ type fake struct {
 // fakeGen is a generator of the fake workspace.
 type fakeGen struct {
 	generator
+
 	do func(files map[string]string) delta
 	// fail, when set, is the generator's own failure on files, or nil; a
 	// failure that is a failed is one of its own, any other one its
@@ -62,17 +63,22 @@ func match(pattern, file string) bool {
 			if match(rest, f) {
 				return true
 			}
+
 			_, after, ok := strings.Cut(f, "/")
 			if !ok {
 				return false
 			}
+
 			f = after
 		}
 	}
+
 	if pattern == "**" {
 		return true
 	}
+
 	ok, _ := path.Match(pattern, file)
+
 	return ok
 }
 
@@ -85,16 +91,19 @@ func (f *fake) generators(context.Context) (map[string]generator, error) {
 	for name, g := range f.gens(f.files) {
 		out[name] = g.generator
 	}
+
 	return out, nil
 }
 
 func (f *fake) matching(_ context.Context, patterns []string) ([]string, error) {
 	var out []string
+
 	for _, file := range slices.Sorted(maps.Keys(f.files)) {
 		if matchesAny(patterns, file) {
 			out = append(out, file)
 		}
 	}
+
 	return out, nil
 }
 
@@ -102,6 +111,7 @@ func (f *fake) written(
 	_ context.Context, files workspace.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
 	var out []ownership.Write
+
 	for _, o := range files.Writes {
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
@@ -109,6 +119,7 @@ func (f *fake) written(
 			}
 		}
 	}
+
 	return out, nil
 }
 
@@ -116,18 +127,22 @@ func (f *fake) run(_ context.Context, name string, _ ownership.Generators) (delt
 	f.mu.Lock()
 	f.ran = append(f.ran, name)
 	f.mu.Unlock()
+
 	g := f.gens(f.files)[name]
 	if g.fail != nil {
 		if err := g.fail(maps.Clone(f.files)); err != nil {
 			return nil, err
 		}
 	}
+
 	out := delta{}
+
 	for file, contents := range g.do(maps.Clone(f.files)) {
 		if f.files[file] != contents {
 			out[file] = contents
 		}
 	}
+
 	return out, nil
 }
 
@@ -136,6 +151,7 @@ func (f *fake) digest(context.Context) (string, error) {
 	for _, file := range slices.Sorted(maps.Keys(f.files)) {
 		fmt.Fprintf(&b, "%q=%q\n", file, f.files[file])
 	}
+
 	return b.String(), nil
 }
 
@@ -155,11 +171,13 @@ func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error
 	if patterns == nil {
 		return len(d) > 0, nil
 	}
+
 	for file := range d {
 		if matchesAny(patterns, file) {
 			return true, nil
 		}
 	}
+
 	return false, nil
 }
 
@@ -179,6 +197,7 @@ func copies(from, to, suffix string) fakeGen {
 // and no other.
 func TestReconcileChain(t *testing.T) {
 	const other = "other"
+
 	f := &fake{
 		files: map[string]string{inFile: "1", "mid": "", outFile: "", other: ""},
 		gens: func(map[string]string) map[string]fakeGen {
@@ -192,6 +211,7 @@ func TestReconcileChain(t *testing.T) {
 	if err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
 		t.Fatal(err)
 	}
+
 	if f.files[outFile] != "1++" || !slices.Equal(f.ran, []string{firstGen, secondGen}) {
 		t.Errorf("out = %q after %v, want 1++ after x/first, x/second", f.files[outFile], f.ran)
 	}
@@ -208,6 +228,7 @@ func TestReconcileOrder(t *testing.T) {
 			b.do = func(files map[string]string) delta {
 				return delta{"b.out": files[inFile] + files["b/main.go"]}
 			}
+
 			return map[string]fakeGen{
 				"a/b":     b,
 				"z/coder": copies(inFile, "b/main.go", "code"),
@@ -217,6 +238,7 @@ func TestReconcileOrder(t *testing.T) {
 	if err := settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(f.ran, []string{"z/coder", "a/b"}) || f.files["b.out"] != "11code" {
 		t.Errorf("ran %v giving %q, want z/coder then a/b giving 11code", f.ran, f.files["b.out"])
 	}
@@ -226,6 +248,7 @@ func TestReconcileOrder(t *testing.T) {
 // fails only when its last run did.
 func TestReconcileRequeues(t *testing.T) {
 	const buildGen = "a/build"
+
 	for _, fixed := range []bool{true, false} {
 		f := &fake{
 			files: map[string]string{inFile: "1", "ready": "", outFile: ""},
@@ -236,8 +259,10 @@ func TestReconcileRequeues(t *testing.T) {
 					if files["ready"] != "yes" {
 						return failed{errors.New("not ready")}
 					}
+
 					return nil
 				}
+
 				ready := "yes"
 				if !fixed {
 					ready = "still no"
@@ -247,17 +272,21 @@ func TestReconcileRequeues(t *testing.T) {
 				check := copies(inFile, "ready", "")
 				check.writeOnly("ready", ready)
 				check.files.Reads = append(check.files.Reads, outFile)
+
 				return map[string]fakeGen{buildGen: build, "b/ready": check}
 			},
 		}
 		err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{})
+
 		want := []string{buildGen, "b/ready", buildGen}
 		if fixed {
 			want = append(want, "b/ready") // woken by what build wrote
 		}
+
 		if !slices.Equal(f.ran, want) {
 			t.Errorf("fixed %v: ran %v, want %v", fixed, f.ran, want)
 		}
+
 		switch {
 		case fixed && (err != nil || f.files[outFile] != copiedOnce):
 			t.Errorf("reconcile = %v giving %q, want 1+", err, f.files[outFile])
@@ -275,13 +304,16 @@ func TestReconcileDeclarationFails(t *testing.T) {
 		gens: func(map[string]string) map[string]fakeGen {
 			bad := copies(inFile, "a.out", "")
 			bad.fail = func(map[string]string) error { return errors.New("changes what it does not own") }
+
 			return map[string]fakeGen{"a/bad": bad, "b/good": copies(inFile, "b.out", "")}
 		},
 	}
+
 	err := settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "does not own") {
 		t.Errorf("reconcile = %v, want a/bad's error", err)
 	}
+
 	if _, ok := f.files["b.out"]; ok {
 		t.Error("reconcile applied b/good's change, which ran beside a/bad")
 	}
@@ -294,6 +326,7 @@ func sortedBatches(ran []string, i, j int) []string {
 	if j <= len(out) {
 		slices.Sort(out[i:j])
 	}
+
 	return out
 }
 
@@ -315,16 +348,20 @@ func TestReconcileLog(t *testing.T) {
 			}
 		},
 	}
+
 	var log strings.Builder
 	if err := settle[delta](context.Background(), f, nil, Options{All: true, Log: &log}); err != nil {
 		t.Fatal(err)
 	}
+
 	var lines []string
+
 	for line := range strings.Lines(log.String()) {
 		if !strings.HasPrefix(line, " ") {
 			lines = append(lines, line)
 		}
 	}
+
 	if len(lines) != 2 || !strings.HasPrefix(lines[0], "x/first: changed the workspace, in ") ||
 		!strings.HasPrefix(lines[1], "x/second: changed nothing, in ") {
 		t.Errorf("log = %q", log.String())
@@ -341,13 +378,16 @@ func TestReconcileNetwork(t *testing.T) {
 				gens: func(map[string]string) map[string]fakeGen {
 					pins := copies(inFile, "pins", "+")
 					pins.files.Network = true
+
 					return map[string]fakeGen{"x/pins": pins}
 				},
 			}
+
 			err := settle[delta](context.Background(), f, nil, Options{All: all, Network: network})
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			if ran := len(f.ran) == 1; ran != network {
 				t.Errorf("with All %v and Network %v, ran %v", all, network, f.ran)
 			}
@@ -366,6 +406,7 @@ func TestReconcileNeverSettles(t *testing.T) {
 			}
 		},
 	}
+
 	err := settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "still changes the workspace after") {
 		t.Errorf("reconcile = %v, want one still changing it", err)
@@ -379,6 +420,7 @@ func TestReconcileLoops(t *testing.T) {
 		g.do = func(files map[string]string) delta {
 			return delta{to: map[string]string{"0": "1", "1": "0"}[files[from]]}
 		}
+
 		return g
 	}
 	f := &fake{
@@ -387,6 +429,7 @@ func TestReconcileLoops(t *testing.T) {
 			return map[string]fakeGen{"x/flip": flip("a", "b"), "x/copy": copies("b", "a", "")}
 		},
 	}
+
 	err := settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "never settle") ||
 		!strings.Contains(err.Error(), "x/flip") || !strings.Contains(err.Error(), "x/copy") {
@@ -403,10 +446,12 @@ func TestReconcileCycle(t *testing.T) {
 			a.code = []string{"a/*.go"}
 			b := copies(inFile, "a/main.go", "")
 			b.code = []string{"b/*.go"}
+
 			return map[string]fakeGen{"a/gen": a, "b/gen": b}
 		},
 	}
 	err := settle[delta](context.Background(), f, nil, Options{All: true})
+
 	want := "a/gen writes whole b/main.go, of b/gen; b/gen writes whole a/main.go, of a/gen"
 	if err == nil || !strings.HasSuffix(err.Error(), want) {
 		t.Errorf("reconcile = %v, want the loop %s", err, want)
@@ -432,12 +477,14 @@ func shares(from, to, value string, code ...string) fakeGen {
 // together, until they settle, before what is built from either.
 func TestReconcileSharedLoop(t *testing.T) {
 	const portGen = "x/port"
+
 	f := &fake{
 		files: map[string]string{inFile: "1", "a/go.mod": "", "b/go.mod": "", "c.out": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			c := copies(inFile, "c.out", "")
 			c.code = []string{"b/go.mod"}
 			c.do = func(files map[string]string) delta { return delta{"c.out": files["b/go.mod"]} }
+
 			return map[string]fakeGen{
 				"a/after":  c,
 				portGen:    shares(inFile, "b/go.mod", "held", "a/go.mod"),
@@ -460,18 +507,21 @@ func TestReconcileSharedLoop(t *testing.T) {
 // it, whole, orders neither, and wakes the other.
 func TestReconcileSameModule(t *testing.T) {
 	const crdsGen = "m/crds"
+
 	f := &fake{
 		files: map[string]string{inFile: "1", "m/crd.yaml": "", "m/go.mod": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			crds := copies(inFile, "m/crd.yaml", "")
 			crds.code = []string{"m/*"}
 			update := shares(inFile, "m/go.mod", "latest", "m/*")
+
 			return map[string]fakeGen{crdsGen: crds, "m/update": update}
 		},
 	}
 	if err := settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{crdsGen, "m/update", crdsGen}
 	if !slices.Equal(f.ran, want) {
 		t.Errorf("ran %v, want %v", f.ran, want)
@@ -482,12 +532,14 @@ func TestReconcileSameModule(t *testing.T) {
 // whatever the names, and breaks the remaining ties by name, or the other way.
 func TestOrdered(t *testing.T) {
 	const m1, m2 = "m1", "m2"
+
 	part := func(file string) edge { return edge{File: file} }
 	after := edges{
 		"z": {m1: part("f")},
 		m1:  {m2: part("g"), "a": part("h")},
 		m2:  {m1: part("i")},
 	}
+
 	names := []string{"a", "b", m1, m2, "z"}
 	for reverse, want := range map[bool][]string{
 		false: {"b", "z", m1, m2, "a"},
@@ -514,6 +566,7 @@ func TestOrderedByData(t *testing.T) {
 		"b": {"c": whole("i")},
 		"c": {"a": part("j")},
 	}
+
 	names := []string{"a", "b", "c", "y", "z"}
 	for reverse, want := range map[bool][]string{
 		false: {"y", "z", "a", "c", "b"},
@@ -535,12 +588,14 @@ func TestReconcileRediscovers(t *testing.T) {
 			if _, ok := files["new/main.go"]; ok {
 				gens["new/gen"] = copies(inFile, "new.out", "+")
 			}
+
 			return gens
 		},
 	}
 	if err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(f.ran, []string{"x/module", "new/gen"}) || f.files["new.out"] != copiedOnce {
 		t.Errorf("ran %v giving %q, want x/module then new/gen giving 1+", f.ran, f.files["new.out"])
 	}
@@ -550,8 +605,10 @@ func TestReconcileRediscovers(t *testing.T) {
 // others write, as transform/docs reads every module, waits for them.
 func TestOrderedReaderLast(t *testing.T) {
 	const sdk, bindings, docs = "sdk", "bindings", "docs"
+
 	part := func(file string) edge { return edge{File: file} }
 	code := edges{sdk: {bindings: part("b/dagger.gen.go"), docs: part("d/dagger.gen.go")}}
+
 	data := edges{
 		bindings: {sdk: part("b/commands.gen.go"), docs: part("b/commands.gen.go")},
 		sdk:      {docs: part("b/dagger.gen.go")},
@@ -568,8 +625,10 @@ func TestOrderedReaderLast(t *testing.T) {
 // a group of them that write for each other, and the order decides within one.
 func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 	const docs, tool, other = "docs", "tool", "other"
+
 	part := func(file string) edge { return edge{File: file} }
 	gens := map[string]generator{docs: {}, tool: {}, other: {}}
+
 	order := []string{docs, tool, other}
 	for _, c := range []struct {
 		feeds   edges
@@ -589,6 +648,7 @@ func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 		for _, n := range c.pending {
 			pending[n] = true
 		}
+
 		got := batch(pending, plan{order, c.feeds}, gens, Options{})
 		if len(got) == 0 || got[0] != c.want {
 			t.Errorf("batch(%v, feeds %v) = %q, want %q first", c.pending, c.feeds, got, c.want)
@@ -599,12 +659,16 @@ func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 // Generators that run at once log to one writer, which need not be safe for
 // concurrent writes, and each line arrives whole.
 func TestLogfConcurrent(t *testing.T) {
-	var b strings.Builder
-	var wg sync.WaitGroup
+	var (
+		b  strings.Builder
+		wg sync.WaitGroup
+	)
 	for i := range 50 {
 		wg.Go(func() { logf(&b, "generator %d ran\n", i) })
 	}
+
 	wg.Wait()
+
 	if n := strings.Count(b.String(), " ran\n"); n != 50 {
 		t.Errorf("got %d whole lines, want 50:\n%s", n, b.String())
 	}

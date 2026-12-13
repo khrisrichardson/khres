@@ -81,6 +81,7 @@ data:
   a: old
   b: old
 `
+
 	t.Run("missing path fails, and creates nothing", func(t *testing.T) {
 		node := yaml.MustParse(manifest)
 		e := &BaseEngine[string]{

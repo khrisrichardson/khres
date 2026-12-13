@@ -30,10 +30,12 @@ func TestParse(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("Parse = %v, %v", ok, err)
 	}
+
 	sources := []string{"internal/a.go", "internal/b/c.go"}
 	if p.Reviewed != "v1.14.7" || !slices.Equal(p.Sources, sources) {
 		t.Errorf("Parse = %+v", p)
 	}
+
 	if _, ok, err := Parse("b.go", file("package main")); ok || err != nil {
 		t.Errorf("Parse of an unmarked file = %v, %v", ok, err)
 	}

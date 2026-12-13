@@ -70,8 +70,10 @@ func NewGitEngine(t *v1alpha1.Transformer, idx *krm.Index) *GitEngine {
 	}
 
 	// Default() sets Filter.RegExp for every transformer not pinned to a ref name.
-	var filterRe *regexp.Regexp
-	var filterErr error
+	var (
+		filterRe  *regexp.Regexp
+		filterErr error
+	)
 	if f := t.Spec.Filter; f != nil && f.RegExp != nil && f.RegExp.Expr != "" {
 		if filterRe, filterErr = regexp.Compile(f.RegExp.Expr); filterErr != nil {
 			filterErr = fmt.Errorf("invalid filter regexp %q: %w", f.RegExp.Expr, filterErr)
@@ -127,6 +129,7 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 		if e.Lister == nil {
 			e.Lister = &provider.RemoteLister{Auth: a}
 		}
+
 		if e.Dater == nil {
 			e.Dater = &provider.RemoteDater{URL: spec.URL, Auth: a, Token: auth.GitHubToken()}
 		}
@@ -166,16 +169,20 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 		if tagErr != nil {
 			return fmt.Errorf("%s: %w", spec.URL, tagErr)
 		}
+
 		if resolved != nil {
 			klog.V(2).InfoS("resolved a version from tag names", "url", spec.URL,
 				"tag", resolved.Data.Ref.Name().Short(), "version", resolved.SemVer.Original())
+
 			e.Base.Status.Candidates = listed
 			e.Base.Status.Resolved, e.Base.Status.Latest = resolved, latest
 			constraints := e.Config.Spec.Policy.SemVer.Constraints
+
 			return e.oldEnough(ctx, listed, func(c []*provider.GitMetadata) (
 				*version.Version[*provider.GitMetadata], error,
 			) {
 				w, _, err := resolveFromTagNames(c, constraints)
+
 				return w, err
 			})
 		}
@@ -185,10 +192,12 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 	if err := e.Base.Resolve(e.FilterRe); err != nil {
 		return err
 	}
+
 	return e.oldEnough(ctx, candidates, func(c []*provider.GitMetadata) (
 		*version.Version[*provider.GitMetadata], error,
 	) {
 		w, _, err := e.Base.SelectionPolicy.Apply(c, e.FilterRe)
+
 		return w, err
 	})
 }
@@ -197,12 +206,14 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 // branch held to the release-age floor.
 func (e *GitEngine) collectPinned(ctx context.Context, candidates []*provider.GitMetadata) error {
 	spec := e.Config.Spec.GitRepository
+
 	i := slices.IndexFunc(candidates, func(m *provider.GitMetadata) bool {
 		return m.Ref.Name().Short() == spec.Ref.Name || m.Ref.Hash().String() == spec.Ref.Name
 	})
 	if i < 0 {
 		return fmt.Errorf("explicit pin %q not found in repository %s", spec.Ref.Name, spec.URL)
 	}
+
 	klog.V(2).InfoS("resolved explicit pin", "url", spec.URL, "ref", spec.Ref.Name)
 
 	pinned := candidates[i]
@@ -212,10 +223,12 @@ func (e *GitEngine) collectPinned(ctx context.Context, candidates []*provider.Gi
 		Value: spec.Ref.Name, SemVer: sv, Data: pinned,
 	}
 	e.Base.Status.Candidates = []*provider.GitMetadata{pinned}
+
 	e.Base.Status.Resolved, e.Base.Status.Latest = resolved, resolved
 	if spec.Ref.Type == refTypeBranch {
 		return e.branchBefore(ctx)
 	}
+
 	return nil
 }
 
@@ -229,11 +242,13 @@ func (e *GitEngine) oldEnough(
 	if e.Config.Spec.MutableTags {
 		return nil // a tag its publisher moves on purpose keeps no older commit to wait on
 	}
+
 	released := func(ctx context.Context, m *provider.GitMetadata) (time.Time, error) {
 		return e.Dater.Released(ctx, m.Ref)
 	}
 	winner, err := ktransform.OldEnough(
 		ctx, e.Base, candidates, e.Base.Status.Resolved, choose, released)
+
 	return e.settle(winner, err)
 }
 
@@ -246,21 +261,26 @@ func (e *GitEngine) branchBefore(ctx context.Context) error {
 	if err != nil || cutoff.IsZero() {
 		return err
 	}
+
 	head := e.Base.Status.Resolved
+
 	ref, passed, err := e.Dater.Before(ctx, head.Data.Ref, cutoff)
 	for hash, at := range passed {
 		e.Base.Pass(hash, at)
 	}
+
 	if errors.Is(err, ktransform.ErrNoneOldEnough) {
 		// The held report dates the newest version by its name.
 		e.Base.Pass(head.Value, passed[head.Data.Ref.Hash().String()])
 	}
+
 	var winner *version.Version[*provider.GitMetadata]
 	if err == nil {
 		winner = &version.Version[*provider.GitMetadata]{
 			Value: head.Value, SemVer: head.SemVer, Data: &provider.GitMetadata{Ref: ref},
 		}
 	}
+
 	return e.settle(winner, err)
 }
 
@@ -270,11 +290,14 @@ func (e *GitEngine) settle(winner *version.Version[*provider.GitMetadata], err e
 	switch {
 	case errors.Is(err, ktransform.ErrNoneOldEnough):
 		e.Base.Status.Resolved, e.Base.Status.Held = nil, true
+
 		return nil
 	case err != nil:
 		return fmt.Errorf("%s: %w", e.Config.Spec.GitRepository.URL, err)
 	}
+
 	e.Base.Status.Resolved = winner
+
 	return nil
 }
 
@@ -301,9 +324,11 @@ func (e *GitEngine) Versions() (resolved, latest string) {
 	if v := e.Base.Status.Resolved; v != nil {
 		resolved = semverString(v)
 	}
+
 	if v := e.Base.Status.Latest; v != nil {
 		latest = semverString(v)
 	}
+
 	return resolved, latest
 }
 
@@ -314,6 +339,7 @@ func semverString(v *version.Version[*provider.GitMetadata]) string {
 	if v.SemVer != nil {
 		return v.SemVer.Original()
 	}
+
 	return v.Value
 }
 
@@ -329,6 +355,7 @@ func taggedCommits(refType string, tags []*plumbing.Reference) func(string) bool
 	if refType == refTypeBranch || refType == refTypeCommit {
 		return nil
 	}
+
 	var commits, full []string
 	for _, t := range tags {
 		commits = append(commits, t.Hash().String())
@@ -336,13 +363,16 @@ func taggedCommits(refType string, tags []*plumbing.Reference) func(string) bool
 			full = append(full, t.Hash().String())
 		}
 	}
+
 	if len(full) > 0 {
 		commits = full
 	}
+
 	return func(commit string) bool {
 		if !objectID.MatchString(commit) || strings.Trim(commit, "0") == "" {
 			return true
 		}
+
 		return slices.ContainsFunc(commits, func(c string) bool {
 			return strings.HasPrefix(c, commit)
 		})

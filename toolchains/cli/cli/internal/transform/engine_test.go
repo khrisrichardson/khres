@@ -17,7 +17,9 @@ func TestPickWinner(t *testing.T) {
 	rel := func(tag string, pre bool) *provider.Metadata {
 		return &provider.Metadata{Tag: tag, Prerelease: pre}
 	}
+
 	type releases = []*provider.Metadata
+
 	tests := []struct {
 		name           string
 		in             releases
@@ -54,6 +56,7 @@ func TestPickWinner(t *testing.T) {
 			}
 		})
 	}
+
 	if winner, _, ok := pickWinner(releases{rel("latest", false)}); ok || winner != nil {
 		t.Errorf("pickWinner with no SemVer tag = %v, %v; want nil, false", winner, ok)
 	}
@@ -69,6 +72,7 @@ func (f fakeLister) List(
 	for _, tag := range f {
 		out = append(out, &provider.Metadata{Tag: tag, Asset: r.Asset, Digest: "sha256:0"})
 	}
+
 	return out, nil
 }
 
@@ -92,17 +96,21 @@ func TestCollectData(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			tr := v1alpha1.NewVirtualTransformer(tool)
 			tr.Spec.Policy = tt.policy
+
 			e := New(tr, krm.NewIndex(nil), tt.lister)
 			if err := e.CollectData(context.Background()); err != nil {
 				t.Fatal(err)
 			}
+
 			var winner, newest string
 			if r := e.Base.Status.Resolved; r != nil {
 				winner = r.Value
 			}
+
 			if l := e.Base.Status.Latest; l != nil {
 				newest = l.Value
 			}
+
 			if winner != tt.winner || newest != tt.newest {
 				t.Errorf("winner, newest = %s, %s; want %s, %s", winner, newest, tt.winner, tt.newest)
 			}

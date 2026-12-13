@@ -211,7 +211,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of talosctl pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 129, 1))
         )
         .withFunction(
           function("Processes", typeDef.withObject("TalosctlCommand"))
@@ -276,7 +276,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 149, 1))
+            .withSourceMap(sourceMap("main.go", 151, 1))
         )
         .withFunction(
           function("Time", typeDef.withObject("TalosctlCommand"))
@@ -316,14 +316,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Talosctl"))
             .withDescription("WithCtr returns a Talosctl running in ctr.")
-            .withSourceMap(sourceMap("main.go", 137, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 137, 26))
+            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 139, 26))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Talosctl"))
             .withDescription("WithExec runs talosctl with args and returns the Talosctl left after it.")
-            .withSourceMap(sourceMap("main.go", 142, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 142, 29))
+            .withSourceMap(sourceMap("main.go", 144, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 144, 29))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with talosctl as its entrypoint.", sourceMap: sourceMap("main.go", 56, 2))
         .withConstructor(
@@ -341,22 +341,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the source mounted at /mnt after the subcommand has run.")
-            .withSourceMap(sourceMap("command.go", 60, 1))
+            .withSourceMap(sourceMap("command.go", 61, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the subcommand and returns its output; it fails when the command does.")
-            .withSourceMap(sourceMap("command.go", 50, 1))
+            .withSourceMap(sourceMap("command.go", 51, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 55, 1))
+            .withSourceMap(sourceMap("command.go", 56, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 65, 1))
+            .withSourceMap(sourceMap("command.go", 66, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("TalosctlCommand"))

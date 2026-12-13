@@ -31,18 +31,22 @@ var projectReadmesFiles = workspace.Files{Reads: []string{workspace.Toolchains +
 // +check
 func (*DaggerValidate) ProjectReadmes(ctx context.Context, ws *dagger.Workspace) error {
 	src := projectReadmesFiles.Source(ws)
+
 	contents, err := src.Glob(ctx, workspace.ProjectDir("*/*/*"))
 	if err != nil {
 		return err
 	}
+
 	readmes, err := src.Glob(ctx, workspace.ProjectDir("*/*/README.md"))
 	if err != nil {
 		return err
 	}
+
 	if missing := missingReadmes(contents, readmes); len(missing) > 0 {
 		return fmt.Errorf("these projects have no README.md; write one saying what the project is "+
 			"for here:\n%s", strings.Join(missing, "\n"))
 	}
+
 	return nil
 }
 
@@ -64,10 +68,12 @@ func (*DaggerValidate) ModuleNames(ctx context.Context, ws *dagger.Workspace) er
 	if err != nil {
 		return err
 	}
+
 	if wrong := misnamedModules(modules); len(wrong) > 0 {
 		return fmt.Errorf("these modules are not named for their directories:\n%s",
 			strings.Join(wrong, "\n"))
 	}
+
 	return nil
 }
 
@@ -78,6 +84,7 @@ func modules(ctx context.Context, src *core.Directory) (map[string]string, error
 	if err != nil {
 		return nil, err
 	}
+
 	return daggertoml.Modules(contents)
 }
 
@@ -85,14 +92,18 @@ func modules(ctx context.Context, src *core.Directory) (map[string]string, error
 // of paths whose README is not among readmes.
 func missingReadmes(paths, readmes []string) []string {
 	var missing []string
+
 	for _, source := range paths {
 		name, ok := workspace.Project(source)
+
 		p := workspace.ProjectDir(name)
 		if ok && !slices.Contains(readmes, p+"/README.md") && !slices.Contains(missing, p) {
 			missing = append(missing, p)
 		}
 	}
+
 	slices.Sort(missing)
+
 	return missing
 }
 
@@ -103,7 +114,9 @@ func moduleName(source string) string {
 	if !workspace.IsRole(dir) {
 		return dir
 	}
+
 	p, _ := workspace.Project(source)
+
 	return path.Base(p) + "-" + dir
 }
 
@@ -113,14 +126,18 @@ func moduleName(source string) string {
 // holding it.
 func misnamedModules(modules map[string]string) []string {
 	var wrong []string
+
 	for name, source := range modules {
 		if _, ok := workspace.Project(source); !ok {
 			continue
 		}
+
 		if want := moduleName(source); name != want {
 			wrong = append(wrong, fmt.Sprintf("%s: %s, want %s", source, name, want))
 		}
 	}
+
 	slices.Sort(wrong)
+
 	return wrong
 }

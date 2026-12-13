@@ -32,18 +32,22 @@ var lintFiles = workspace.Files{Reads: workspace.AllFiles}
 // +check
 func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
 	src := lintFiles.Source(ws)
+
 	files, err := workspace.Authored(ctx, src, "**/*.md")
 	if err != nil {
 		return err
 	}
+
 	args := make([]string, 0, len(files))
 	for _, f := range files {
 		// markdownlint-cli2 reads arguments as globs; a leading : makes one a
 		// literal path.
 		args = append(args, ":"+f)
 	}
+
 	if len(args) == 0 {
 		return nil
 	}
+
 	return markdownlint.New(markdownlint.MarkdownlintOpts{Source: src, Args: args}).Check(ctx)
 }

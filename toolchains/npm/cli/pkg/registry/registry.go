@@ -88,14 +88,17 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 	// A scoped name keeps its @ and encodes its /, as npm requests it.
 	target := strings.TrimSuffix(r.url(), "/") + "/" +
 		strings.Replace(url.PathEscape(name), "%40", "@", 1)
+
 	header := http.Header{"Accept": {full}}
 	if token := cmp.Or(r.Token, os.Getenv("NPM_TOKEN")); token != "" {
 		header.Set("Authorization", "Bearer "+token)
 	}
+
 	body, _, err := core.Get(ctx, r.Client, target, header, maxDocument)
 	if errors.Is(err, core.ErrNotFound) {
 		return nil, fmt.Errorf("npm registry: no package %s", name)
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("npm registry: %w", err)
 	}
@@ -104,9 +107,11 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 	if err := json.Unmarshal(body, &doc); err != nil {
 		return nil, fmt.Errorf("npm registry: %s: %w", name, err)
 	}
+
 	if len(doc.Versions) == 0 {
 		return nil, errors.New("npm registry: " + name + " has no versions")
 	}
+
 	return &doc, nil
 }
 
@@ -120,10 +125,12 @@ func (d *Document) Latest(bin string) (string, error) {
 	if !ok {
 		return "", errors.New("no latest version, and no version that is not deprecated")
 	}
+
 	if v := d.Versions[latest]; bin != "" && v.Bin[bin] == "" {
 		return "", fmt.Errorf("%s provides no executable %s, only %v",
 			latest, bin, slices.Sorted(maps.Keys(v.Bin)))
 	}
+
 	return latest, nil
 }
 
@@ -133,22 +140,30 @@ func (d *Document) candidate() (string, bool) {
 	if v, ok := d.Versions[tagged]; ok && v.Deprecated == "" {
 		return tagged, true
 	}
-	var stable, newest string
-	var stableV, newestV *semver.Version
+
+	var (
+		stable, newest   string
+		stableV, newestV *semver.Version
+	)
+
 	for _, name := range slices.Sorted(maps.Keys(d.Versions)) {
 		sv, err := semver.NewVersion(name)
 		if err != nil || d.Versions[name].Deprecated != "" {
 			continue
 		}
+
 		if newestV == nil || sv.GreaterThan(newestV) {
 			newest, newestV = name, sv
 		}
+
 		if sv.Prerelease() == "" && (stableV == nil || sv.GreaterThan(stableV)) {
 			stable, stableV = name, sv
 		}
 	}
+
 	if stableV != nil {
 		return stable, true
 	}
+
 	return newest, newestV != nil
 }

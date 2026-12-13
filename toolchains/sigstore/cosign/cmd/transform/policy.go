@@ -50,32 +50,41 @@ func (*CosignTransform) Policy(
 	if err != nil {
 		return nil, err
 	}
+
 	read := func(file string) (string, error) { return src.File(file).Contents(ctx) }
+
 	files, err := policy.Files(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	rules, err := policy.Read(files, read)
 	if err != nil {
 		return nil, err
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	refs, err := pinnedRefs(pins)
 	if err != nil {
 		return nil, err
 	}
+
 	releases, err := chosenReleases(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	governing := policy.Governing(rules, append(refs, releases...))
+
 	contents, err := read(policy.File)
 	if err != nil {
 		return nil, err
 	}
+
 	pruned, _, err := policy.Prune(contents, func(r policy.Rule) bool {
 		return slices.ContainsFunc(governing, func(g policy.Rule) bool {
 			return g.File == policy.File && g.Line == r.Line
@@ -84,6 +93,7 @@ func (*CosignTransform) Policy(
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", policy.File, err)
 	}
+
 	return src.WithNewFile(policy.File, pruned).Changes(src), nil
 }
 
@@ -93,20 +103,26 @@ func (*CosignTransform) Policy(
 // release directory of each CodeRabbit archive.
 func pinnedRefs(pins []workspace.Pin) ([]string, error) {
 	images := policy.ImageRefs(pins)
+
 	var refs []string
+
 	for _, image := range slices.Sorted(maps.Keys(images)) {
 		if len(images[image]) == 0 {
 			refs = append(refs, image)
 		}
+
 		refs = append(refs, images[image]...)
 	}
+
 	assets, err := policy.ReleaseAssets(pins)
 	if err != nil {
 		return nil, err
 	}
+
 	for i := range assets {
 		refs = append(refs, assets[i].Repository())
 	}
+
 	return append(refs, policy.Archives(pins)...), nil
 }
 
@@ -118,20 +134,25 @@ func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error
 	if err != nil {
 		return nil, err
 	}
+
 	var repos []string
+
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		r, err := toolchain.Parse(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		if repo := strings.TrimPrefix(r.CLI.Repo, "https://"); r.Install.Chosen() &&
 			strings.HasPrefix(repo, "github.com/") {
 			repos = append(repos, repo)
 		}
 	}
+
 	return repos, nil
 }

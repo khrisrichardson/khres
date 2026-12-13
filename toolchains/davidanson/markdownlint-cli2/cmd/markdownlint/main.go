@@ -83,6 +83,7 @@ func (m *Markdownlint) container() *dagger.Container {
 	if m.Source != nil {
 		ctr = ctr.WithMountedDirectory(mount, m.Source).WithWorkdir(pathpkg.Join(mount, m.Path))
 	}
+
 	return ctr
 }
 
@@ -123,20 +124,25 @@ func (*Markdownlint) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Ch
 	if err != nil {
 		return nil, err
 	}
+
 	opts := npm.NpmPackageOpts{}
+
 	src, overrides := lockFiles.Source(ws), pathpkg.Join(dir, overridesFile)
 	if ok, err := src.Exists(ctx, overrides); err != nil {
 		return nil, err
 	} else if ok {
 		opts.Overrides = src.File(overrides)
 	}
+
 	lock := pathpkg.Join(dir, "package-lock.json")
 	if ok, err := src.Exists(ctx, lock); err != nil {
 		return nil, err
 	} else if ok {
 		opts.Lock = src.File(lock)
 	}
+
 	env := core.NewCurrentModule().Source().File("env.yaml")
+
 	return lockFiles.WithModuleDirectory(ctx, ws, npm.New().Package(env, opts))
 }
 
@@ -163,6 +169,7 @@ func (*Markdownlint) Overrides(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	env := core.NewCurrentModule().Source().File("env.yaml")
+
 	return overridesFiles.WithModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
 }
 
@@ -177,6 +184,7 @@ func (m *Markdownlint) Run(ctx context.Context) (string, error) {
 // Check runs markdownlint-cli2 and fails when it exits non-zero.
 func (m *Markdownlint) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
+
 	return workspace.Explain(err)
 }
 

@@ -40,6 +40,7 @@ func HostAlternation(hosts []string) string {
 	for i, h := range hosts {
 		quoted[i] = regexp.QuoteMeta(h)
 	}
+
 	return strings.Join(quoted, "|")
 }
 
@@ -69,11 +70,13 @@ func NewDiscovery(hosts []string, signatureRegex *regexp.Regexp) *Discovery {
 // ScanAST returns the URLs on allowed hosts found in the comments of node and its descendants.
 func (d *Discovery) ScanAST(node *yaml.Node) []string {
 	var urls []string
+
 	setters.Walk(node, func(n *yaml.Node) {
 		for _, c := range []string{n.HeadComment, n.LineComment, n.FootComment} {
 			urls = append(urls, d.extractURLs(c)...)
 		}
 	})
+
 	return urls
 }
 
@@ -81,10 +84,12 @@ func (d *Discovery) ScanAST(node *yaml.Node) []string {
 // leaving out the setters Bound gives to an explicit Transformer.
 func (d *Discovery) extractURLs(comment string) []string {
 	var urls []string
+
 	for _, m := range d.SetterRegex.FindAllStringSubmatch(comment, -1) {
 		if len(m) < 2 {
 			continue
 		}
+
 		if d.Bound != nil && slices.ContainsFunc(setters.Names(m[0]), d.Bound) {
 			continue
 		}
@@ -93,5 +98,6 @@ func (d *Discovery) extractURLs(comment string) []string {
 			urls = append(urls, url)
 		}
 	}
+
 	return urls
 }

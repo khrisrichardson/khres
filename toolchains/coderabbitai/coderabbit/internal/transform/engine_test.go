@@ -16,15 +16,19 @@ import (
 // releases of.
 func TestCollectData(t *testing.T) {
 	tr := v1alpha1.NewVirtualTransformer(cli)
+
 	e := New(tr, krm.NewIndex(nil), fakeLister{newest})
 	if err := e.CollectData(t.Context()); err != nil {
 		t.Fatal(err)
 	}
+
 	if r := e.Base.Status.Resolved; r == nil || r.Value != newest {
 		t.Errorf("resolved %v, want %s", r, newest)
 	}
+
 	refused := v1alpha1.NewVirtualTransformer(cli)
 	refused.Spec.Policy = &version.Policy{SemVer: &version.SemVer{Constraints: "< 0.9.0"}}
+
 	e = New(refused, krm.NewIndex(nil), fakeLister{newest})
 	if err := e.CollectData(t.Context()); err == nil {
 		t.Errorf("CollectData refusing the newest release = nil, want an error; resolved %v",

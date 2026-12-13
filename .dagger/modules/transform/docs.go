@@ -65,13 +65,16 @@ var runningHeading = regexp.MustCompile(`(?m)^#+ Running it$`)
 // heading, with nothing under it yet.
 func withRunningSection(contents string) string {
 	markers := runningBegin + "\n" + runningEnd + "\n"
+
 	if loc := runningHeading.FindStringIndex(contents); loc != nil {
 		rest := strings.TrimLeft(contents[loc[1]:], "\n")
 		if rest != "" {
 			rest = "\n" + rest
 		}
+
 		return contents[:loc[1]] + "\n\n" + markers + rest
 	}
+
 	return contents + "\n## Running it\n\n" + markers
 }
 
@@ -83,6 +86,7 @@ func withLibrarySection(contents string) string {
 	if loc := runningHeading.FindStringIndex(contents); loc != nil {
 		return contents[:loc[0]] + section + "\n" + contents[loc[0]:]
 	}
+
 	return strings.TrimRight(contents, "\n") + "\n\n" + section
 }
 
@@ -90,10 +94,12 @@ func withLibrarySection(contents string) string {
 // table, with the markers of one for Docs to fill, under its title.
 func withModulesSection(contents string) string {
 	markers := modulesBegin + "\n" + modulesEnd + "\n"
+
 	title, rest, ok := strings.Cut(contents, "\n")
 	if !ok {
 		return contents + "\n\n" + markers
 	}
+
 	return title + "\n\n" + markers + "\n" + strings.TrimLeft(rest, "\n")
 }
 
@@ -123,29 +129,38 @@ func withModulesSection(contents string) string {
 // +generate
 func (*Transform) Docs(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	source := docsFiles.Source(ws)
+
 	var files []string
+
 	for _, pattern := range tabled {
 		found, err := workspace.Authored(ctx, source, pattern)
 		if err != nil {
 			return nil, err
 		}
+
 		files = append(files, found...)
 	}
+
 	t := &tables{artifacts: docsFiles.Artifacts(ws), source: source}
 	written := source
+
 	var changed []string
+
 	for _, file := range files {
 		contents, out, err := t.write(ctx, file)
 		if err != nil {
 			return nil, err
 		}
+
 		if out != contents {
 			written = written.WithNewFile(file, out)
 		}
+
 		if marker.MatchString(out) {
 			changed = append(changed, file)
 		}
 	}
+
 	if len(changed) == 0 {
 		return source.Changes(source), nil
 	}
@@ -157,6 +172,7 @@ func (*Transform) Docs(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 	for _, file := range changed {
 		written = written.WithFile(file, formatted.File(file))
 	}
+
 	return written.Changes(source), nil
 }
 
@@ -200,10 +216,12 @@ func (t *tables) krmFunctions(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	names := make([]string, 0, len(transformers))
 	for _, f := range transformers {
 		names = append(names, f.name)
 	}
+
 	return names, nil
 }
 
@@ -213,7 +231,9 @@ func (t *tables) write(ctx context.Context, file string) (contents, written stri
 	if contents, err = t.source.File(file).Contents(ctx); err != nil {
 		return "", "", fmt.Errorf("read %s: %w", file, err)
 	}
+
 	written = contents
+
 	if projectReadme.MatchString(file) {
 		// A project README gets the sections its project can fill: the
 		// running section when it has modules or a KRM function, and the
@@ -222,29 +242,36 @@ func (t *tables) write(ctx context.Context, file string) (contents, written stri
 		if runErr != nil {
 			return "", "", runErr
 		}
+
 		if (len(modules) > 0 || function) && !strings.Contains(written, runningBegin) {
 			written = withRunningSection(written)
 		}
+
 		if len(modules) > 0 && !strings.Contains(written, modulesBegin) {
 			written = withModulesSection(written)
 		}
+
 		library, libErr := t.hasLibrary(ctx, path.Dir(file))
 		if libErr != nil {
 			return "", "", libErr
 		}
+
 		if library && !strings.Contains(written, libraryBegin) {
 			written = withLibrarySection(written)
 		}
 	}
+
 	for _, m := range marker.FindAllStringSubmatch(written, -1) {
 		table, tableErr := t.table(ctx, m[1], path.Dir(file))
 		if tableErr != nil {
 			return "", "", fmt.Errorf("%s: %w", file, tableErr)
 		}
+
 		if written, err = replaceBetween(written, m[1], table); err != nil {
 			return "", "", fmt.Errorf("%s: %w", file, err)
 		}
 	}
+
 	return contents, written, nil
 }
 
@@ -261,30 +288,36 @@ const pinsName = "pins"
 // counts it.
 func (t *tables) table(ctx context.Context, name, dir string) (string, error) {
 	specs := t.specs()
+
 	spec, ok := specs[name]
 	if !ok {
 		return "", fmt.Errorf("no table is named %s; the tables are %s",
 			name, strings.Join(slices.Sorted(maps.Keys(specs)), ", "))
 	}
+
 	table, err := t.build(ctx, name, spec.build, dir)
 	if err != nil || spec.count == nil {
 		return table, err
 	}
+
 	n, err := spec.count(ctx, dir, table)
 	if err != nil {
 		return "", err
 	}
+
 	return collapse(table, fmt.Sprintf("%d %s", n, name)), nil
 }
 
 // rows returns the number of rows of table, a Markdown table, under its header.
 func rows(table string) int {
 	n := -2 // its header and the line under it
+
 	for line := range strings.Lines(table) {
 		if strings.HasPrefix(line, "|") {
 			n++
 		}
 	}
+
 	return n
 }
 
@@ -339,6 +372,7 @@ func byEdges(_ context.Context, _, table string) (int, error) {
 func (t *tables) byDirective(directive string) counter {
 	return func(ctx context.Context, dir, _ string) (int, error) {
 		found, err := t.in(ctx, dir, directive)
+
 		return len(found), err
 	}
 }
@@ -390,17 +424,21 @@ func (t *tables) in(ctx context.Context, dir, directive string) ([]entry, error)
 	if err != nil || dir == "." {
 		return all, err
 	}
+
 	dirs, err := t.moduleDirs(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	var out []entry
+
 	for _, e := range all {
 		module, _, _ := strings.Cut(e.name, "/")
 		if src, ok := dirs[module]; ok && workspace.Within(src, dir) {
 			out = append(out, e)
 		}
 	}
+
 	return out, nil
 }
 
@@ -411,19 +449,23 @@ func entries(ctx context.Context, artifacts *dagger.Artifacts, directive string)
 	if err != nil {
 		return nil, fmt.Errorf("list %s functions: %w", directive, err)
 	}
+
 	out := make([]entry, 0, len(items))
 	for _, item := range items {
 		segments, err := item.Path(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		description, err := item.Description(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		summary, _, _ := strings.Cut(strings.TrimSpace(description), "\n")
 		out = append(out, entry{name: strings.Join(segments, "/"), summary: summary})
 	}
+
 	slices.SortFunc(out, func(a, b entry) int { return strings.Compare(a.name, b.name) })
 	// Each member of a collection lists its check: the check is one entry.
 	return slices.CompactFunc(out, func(a, b entry) bool { return a.name == b.name }), nil
@@ -437,27 +479,36 @@ func (t *tables) checksTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
 	b.WriteString("| Check | Fails when |\n| :--- | :--- |\n")
+
 	stale := false
+
 	for _, c := range checks {
 		if strings.HasSuffix(c.name, "/stale") {
 			stale = true
+
 			continue
 		}
+
 		name, err := t.linked(ctx, dir, "`"+c.name+"`", c.name)
 		if err != nil {
 			return "", err
 		}
+
 		fails, err := failsWhen(c)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "| %s | %s |\n", name, cell(fails))
 	}
+
 	if stale {
 		b.WriteString("| `<generator>/stale` | a generator would change a committed file |\n")
 	}
+
 	return b.String(), nil
 }
 
@@ -470,6 +521,7 @@ func failsWhen(c entry) (string, error) {
 	if _, rest, ok := strings.Cut(s, " fails when "); ok {
 		return rest, nil
 	}
+
 	return "", fmt.Errorf("the summary of check %s does not say what makes it fail: %q",
 		c.name, c.summary)
 }
@@ -482,28 +534,37 @@ func (t *tables) generatorsTable(ctx context.Context, dir string) (string, error
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
 	b.WriteString("| Generator | What it does |\n| :--- | :--- |\n")
+
 	var bindings []string
+
 	for _, g := range generators {
 		if module, ok := strings.CutSuffix(g.name, "/bindings"); ok {
 			name, err := t.linked(ctx, dir, "`"+module+"`", g.name)
 			if err != nil {
 				return "", err
 			}
+
 			bindings = append(bindings, name)
+
 			continue
 		}
+
 		name, err := t.linked(ctx, dir, "`"+g.name+"`", g.name)
 		if err != nil {
 			return "", err
 		}
+
 		does, err := t.does(ctx, g)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "| %s | %s |\n", name, cell(does))
 	}
+
 	switch {
 	case len(bindings) == 1:
 		fmt.Fprintf(&b, "| `<toolchain>/bindings` | regenerates a toolchain's `commands.gen.go` "+
@@ -513,6 +574,7 @@ func (t *tables) generatorsTable(ctx context.Context, dir string) (string, error
 			"from its pinned version, for each module marked %s under [Projects](#projects) |\n",
 			bindingsMark)
 	}
+
 	return b.String(), nil
 }
 
@@ -526,12 +588,15 @@ func (t *tables) withBindings(ctx context.Context) (map[string]bool, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	out := map[string]bool{}
+
 	for _, g := range generators {
 		if module, ok := strings.CutSuffix(g.name, "/bindings"); ok {
 			out[module] = true
 		}
 	}
+
 	return out, nil
 }
 
@@ -540,14 +605,17 @@ func (t *tables) withBindings(ctx context.Context) (map[string]bool, error) {
 func replaceBetween(contents, name, table string) (string, error) {
 	begin := "<!-- BEGIN " + name + " -->"
 	end := "<!-- END " + name + " -->"
+
 	before, rest, ok := strings.Cut(contents, begin)
 	if !ok {
 		return "", errors.New("no " + begin + " marker")
 	}
+
 	_, after, ok := strings.Cut(rest, end)
 	if !ok {
 		return "", errors.New("no " + end + " marker")
 	}
+
 	return before + begin + "\n\n" + table + "\n" + end + after, nil
 }
 
@@ -564,15 +632,19 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 	if err != nil {
 		return nil, err
 	}
+
 	byProject := map[string][]string{}
+
 	for name, dir := range dirs {
 		if project, ok := workspace.Project(dir); ok {
 			byProject[workspace.ProjectDir(project)] = append(byProject[workspace.ProjectDir(project)], name)
 		}
 	}
+
 	for _, names := range byProject {
 		slices.Sort(names)
 	}
+
 	return byProject, nil
 }
 
@@ -586,57 +658,73 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+
 	goFiles, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+libraryGlob))
 	if err != nil {
 		return "", err
 	}
+
 	mains, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+commandGlob))
 	if err != nil {
 		return "", err
 	}
+
 	moduleDirs, err := t.moduleDirs(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	byProject, err := t.projectModules(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	functions, err := t.krmFunctions(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	bindings, err := t.withBindings(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
 	b.WriteString("| Project | Holds |\n| :--- | :--- |\n")
 	slices.Sort(dirs)
+
 	for _, d := range dirs {
 		project := strings.TrimSuffix(d, "/")
+
 		names, err := t.moduleCells(ctx, dir, byProject[project], bindings)
 		if err != nil {
 			return "", err
 		}
+
 		name, _ := workspace.Project(project)
+
 		function := slices.Contains(functions, name)
 		if function {
 			names = append(names, "KRM function `"+name+"`")
 		}
+
 		for _, part := range plainParts(project, goFiles, mains, moduleDirs, function) {
 			l, linkErr := linkTo(dir, "`"+strings.TrimPrefix(part, project+"/")+"`", part, 0)
 			if linkErr != nil {
 				return "", linkErr
 			}
+
 			names = append(names, l)
 		}
+
 		link, relErr := filepath.Rel(dir, project)
 		if relErr != nil {
 			return "", relErr
 		}
+
 		fmt.Fprintf(&b, "| [`%s`](%s) | %s |\n", name, filepath.ToSlash(link), strings.Join(names, ", "))
 	}
+
 	return b.String(), nil
 }
 
@@ -651,11 +739,14 @@ func (t *tables) moduleCells(
 		if err != nil {
 			return nil, err
 		}
+
 		if bindings[m] {
 			cell += " " + bindingsMark
 		}
+
 		cells = append(cells, cell)
 	}
+
 	return cells, nil
 }
 
@@ -672,17 +763,23 @@ func plainParts(
 	project string, goFiles, mains []string, moduleDirs map[string]string, function bool,
 ) []string {
 	inProject := func(f string) bool { return strings.HasPrefix(f, project+"/") }
+
 	var files []string
+
 	for _, f := range goFiles {
 		if inProject(f) {
 			files = append(files, f)
 		}
 	}
+
 	parts := libraryDirs(files)
 	modules := slices.Collect(maps.Values(moduleDirs))
+
 	var commands []string
+
 	for _, f := range mains {
 		d := path.Dir(f)
+
 		module := slices.ContainsFunc(modules, func(m string) bool {
 			return m == d || strings.HasPrefix(m, d+"/") || strings.HasPrefix(d, m+"/")
 		})
@@ -690,9 +787,12 @@ func plainParts(
 			function && d == path.Join(project, pintransformers.Function) {
 			continue
 		}
+
 		commands = append(commands, d)
 	}
+
 	slices.Sort(commands)
+
 	return append(parts, commands...)
 }
 
@@ -705,11 +805,14 @@ func (t *tables) runnable(
 	if err != nil {
 		return nil, false, err
 	}
+
 	functions, err := t.krmFunctions(ctx)
 	if err != nil {
 		return nil, false, err
 	}
+
 	name, _ := workspace.Project(dir)
+
 	return byProject[dir], slices.Contains(functions, name), nil
 }
 
@@ -721,13 +824,17 @@ func (t *tables) runningTables(ctx context.Context, dir string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+
 	if len(modules) == 0 && !hasFunction {
 		return "", errors.New("a running table outside a project with modules or a " +
 			"KRM function: remove its BEGIN and END running markers")
 	}
+
 	function, _ := workspace.Project(dir)
+
 	var b strings.Builder
 	b.WriteString("| Command | What it does |\n| :--- | :--- |\n")
+
 	if hasFunction {
 		call := "dagger call kustomize function --name=" + function
 		fmt.Fprintf(&b, "| `%s changes --source=.` | runs the KRM function on the workspace, "+
@@ -735,26 +842,33 @@ func (t *tables) runningTables(ctx context.Context, dir string) (string, error) 
 		fmt.Fprintf(&b, "| `%s digest` | prints the digest of the function's image, "+
 			"which its reproducible build fixes |\n", call)
 	}
+
 	for _, m := range modules {
 		command, linkErr := t.moduleLink(ctx, dir, "`dagger call "+m+" --help`", m)
 		if linkErr != nil {
 			return "", linkErr
 		}
+
 		fmt.Fprintf(&b, "| %s | lists the functions of `%s` |\n", command, m)
+
 		if rowErr := t.serviceRow(ctx, &b, dir, m); rowErr != nil {
 			return "", rowErr
 		}
 	}
+
 	if rowsErr := t.functionRows(ctx, &b, dir, modules); rowsErr != nil {
 		return "", rowsErr
 	}
+
 	pins, err := t.pinsTable(ctx, dir)
 	if err != nil {
 		return "", err
 	}
+
 	if pins != "" {
 		b.WriteString("\n" + pins)
 	}
+
 	return b.String(), nil
 }
 
@@ -765,20 +879,25 @@ func (t *tables) serviceRow(ctx context.Context, b *strings.Builder, dir, m stri
 	if err != nil {
 		return err
 	}
+
 	source, ok := dirs[m]
 	if !ok {
 		return fmt.Errorf("module %s is not in dagger.toml", m)
 	}
+
 	line, ok, err := t.serviceLine(ctx, m, source)
 	if err != nil || !ok {
 		return err
 	}
+
 	command, err := linkTo(dir, "`dagger call "+m+" service up`", path.Join(source, "main.go"), line)
 	if err != nil {
 		return err
 	}
+
 	fmt.Fprintf(b, "| %s | runs `%s` on its own, reachable from the host on the ports it "+
 		"exposes |\n", command, m)
+
 	return nil
 }
 
@@ -796,22 +915,27 @@ func (t *tables) functionRows(
 		if ofErr != nil {
 			return ofErr
 		}
+
 		for _, e := range found {
 			module, _, _ := strings.Cut(e.name, "/")
 			if !slices.Contains(modules, module) || strings.HasSuffix(e.name, "/stale") {
 				continue
 			}
+
 			command, linkErr := t.linked(ctx, dir, "`"+fmt.Sprintf(kind.command, e.name)+"`", e.name)
 			if linkErr != nil {
 				return linkErr
 			}
+
 			does, predErr := predicate(e)
 			if predErr != nil {
 				return predErr
 			}
+
 			fmt.Fprintf(b, "| %s | %s |\n", command, does)
 		}
 	}
+
 	return nil
 }
 
@@ -823,10 +947,12 @@ func (t *tables) does(ctx context.Context, g entry) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	module, _, _ := strings.Cut(g.name, "/")
 	if _, own := dirs[module]; !own {
 		return strings.TrimSuffix(g.summary, "."), nil
 	}
+
 	return predicate(g)
 }
 
@@ -836,10 +962,12 @@ func (t *tables) does(ctx context.Context, g entry) (string, error) {
 func predicate(e entry) (string, error) {
 	s := strings.TrimSuffix(e.summary, ".")
 	first, rest, ok := strings.Cut(s, " ")
+
 	name := e.name[strings.LastIndex(e.name, "/")+1:]
 	if ok && strings.EqualFold(first, strings.ReplaceAll(name, "-", "")) {
 		return rest, nil
 	}
+
 	return "", fmt.Errorf("the summary of %s does not start with its name: %q", e.name, e.summary)
 }
 
@@ -853,31 +981,42 @@ func (t *tables) pinsTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	sources, err := t.pinSources(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	seen := map[string]bool{}
+
 	var rows []string
+
 	for i := range pins {
 		if path.Base(pins[i].File) != envFile || !workspace.Within(pins[i].File, dir) {
 			continue
 		}
+
 		setter, from, value, ok := sources.row(&pins[i])
 		if !ok || seen[setter] {
 			continue
 		}
+
 		seen[setter] = true
+
 		verified, verErr := sources.verified(dir, setter)
 		if verErr != nil {
 			return "", verErr
 		}
+
 		rows = append(rows, fmt.Sprintf("| %#q | %s | %s | %#q |\n", setter, from, verified, value))
 	}
+
 	if len(rows) == 0 {
 		return "", nil
 	}
+
 	slices.Sort(rows)
+
 	return "| Pin | Pinned by | Verified by | Value |\n| :--- | :--- | :--- | :--- |\n" +
 		strings.Join(rows, ""), nil
 }
@@ -889,7 +1028,9 @@ func source(setter string, owners map[string]string) string {
 	if !ok {
 		return "`" + owners[setter] + "`"
 	}
+
 	file = "`" + file + "`"
+
 	switch part {
 	case "":
 		return "derived from " + file
@@ -912,6 +1053,8 @@ func derived(setter string) (file, part string, ok bool) {
 	if !ok {
 		return "", "", false
 	}
+
 	_, part, _ = strings.Cut(setter, "@")
+
 	return file, part, true
 }

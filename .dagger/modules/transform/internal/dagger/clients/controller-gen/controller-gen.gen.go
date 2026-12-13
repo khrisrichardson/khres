@@ -144,7 +144,7 @@ func (r *ControllerGen) Object() *ControllerGenCommand { // controller-gen (../.
 
 // Pinned returns the version of controller-gen pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:66:1)
+func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:67:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -177,7 +177,7 @@ func (r *ControllerGen) Schemapatch() *ControllerGenCommand { // controller-gen 
 }
 
 // Terminal opens an interactive /bin/sh in the container.
-func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:87:1)
+func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:89:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -194,7 +194,7 @@ func (r *ControllerGen) Webhook() *ControllerGenCommand { // controller-gen (../
 }
 
 // WithCtr returns a ControllerGen running in ctr.
-func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:75:1)
+func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:77:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -206,7 +206,7 @@ func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-g
 }
 
 // WithExec runs controller-gen with the given arguments.
-func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:80:1)
+func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:82:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

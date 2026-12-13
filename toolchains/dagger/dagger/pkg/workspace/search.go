@@ -25,17 +25,21 @@ func Search(
 	if err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
 	}
+
 	matches := make([]Match, 0, len(hits))
 	for _, h := range hits {
 		file, err := h.FilePath(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		lines, err := h.MatchedLines(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		matches = append(matches, Match{File: file, Lines: lines})
 	}
+
 	return matches, nil
 }

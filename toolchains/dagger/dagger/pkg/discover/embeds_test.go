@@ -14,10 +14,12 @@ func TestEmbeds(t *testing.T) {
 	contents := "package main\n\n//go:embed env.yaml\nvar env string\n\n" +
 		"//go:embed templates \"a b.txt\" `c\\d` all:_hidden\nvar fs embed.FS\n\n" +
 		"// go:embed not-a-directive\n//go:embedded neither\n"
+
 	got, err := embeds("m/cmd/x/main.go", contents)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{
 		"m/cmd/x/env.yaml", "m/cmd/x/env.yaml/**",
 		"m/cmd/x/templates", "m/cmd/x/templates/**",
@@ -28,6 +30,7 @@ func TestEmbeds(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("embeds = %q, want %q", got, want)
 	}
+
 	if _, err := embeds("x.go", "//go:embed \"open\n"); err == nil {
 		t.Error("an unterminated string passed")
 	}

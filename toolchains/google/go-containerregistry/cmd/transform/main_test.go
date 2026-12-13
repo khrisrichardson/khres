@@ -47,6 +47,7 @@ func (fakeLister) List(
 	for _, tag := range tags {
 		items = append(items, &provider.OciMetadata{Tag: tag, Name: cfg.Name})
 	}
+
 	return items, nil
 }
 
@@ -58,14 +59,18 @@ func (fakeLister) Digest(context.Context, *v1alpha1.OciRepository, string) (stri
 // the lister and writes the file and the audit results back.
 func TestMainUpdatesPackage(t *testing.T) {
 	pkg := t.TempDir()
+
 	path := filepath.Join(pkg, "deploy.yaml")
 	if err := os.WriteFile(path, []byte(manifest), fileMode); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
+
 	results := filepath.Join(t.TempDir(), "results")
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	if err := krm.Main(transform.NewKind(transform.WithLister(fakeLister{}))); err != nil {
@@ -76,6 +81,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
+
 	want := "image: gcr.io/distroless/base:1.4.2@" + digest + " # kpt-set:"
 	if !strings.Contains(string(got), want) {
 		t.Errorf("deploy.yaml:\n%s\nwant %q", got, want)
@@ -85,6 +91,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read results: %v", err)
 	}
+
 	if !strings.Contains(string(audit), "updated to 1.4.2") {
 		t.Errorf("results.yaml:\n%s\nwant the update recorded", audit)
 	}

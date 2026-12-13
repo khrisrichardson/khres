@@ -45,5 +45,6 @@ func New[T any](p *version.Policy, nameFn func(T) string) Selector[T] {
 			NameFn:       nameFn,
 		}
 	}
+
 	return nil
 }

@@ -82,6 +82,7 @@ func (*Talos) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return version, nil
 }
 
@@ -114,6 +115,7 @@ func (*Talos) Node(
 	if err != nil {
 		return nil, err
 	}
+
 	plain, err := config.Plaintext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the machine config: %w", err)
@@ -123,10 +125,12 @@ func (*Talos) Node(
 		base64.StdEncoding.EncodeToString([]byte(plain)))
 
 	ctr := core.NewContainer().From(image + ":" + ref)
+
 	init, err := ctr.Entrypoint(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the image's entrypoint: %w", err)
 	}
+
 	ctr = ctr.
 		WithFile(userdataBin, userdata()).
 		WithEntrypoint(append([]string{userdataBin}, init...)).
@@ -136,9 +140,11 @@ func (*Talos) Node(
 	for _, dir := range tmpfs {
 		ctr = ctr.WithMountedTemp(dir)
 	}
+
 	for _, dir := range kept {
 		ctr = ctr.WithMountedTemp(dir)
 	}
+
 	ctr = ctr.WithExposedPort(apidPort)
 	for _, p := range later {
 		ctr = ctr.WithExposedPort(p.port, dagger.ContainerWithExposedPortOpts{
@@ -146,6 +152,7 @@ func (*Talos) Node(
 			ExperimentalSkipHealthcheck: true,
 		})
 	}
+
 	return &Node{Ctr: ctr}, nil
 }
 
@@ -172,6 +179,7 @@ func (n *Node) Service() *dagger.Service {
 // binary, since the Talos image has no C library.
 func userdata() *dagger.File {
 	const out = "/out/userdata"
+
 	return gotool.New(gotool.GolangOpts{Source: core.NewCurrentModule().Source()}).Ctr().
 		WithExec([]string{"go", "build", "-o", out, "./userdata"}).
 		File(out)

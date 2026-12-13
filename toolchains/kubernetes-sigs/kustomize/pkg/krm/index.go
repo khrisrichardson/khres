@@ -44,6 +44,7 @@ func NewIndex(items []*yaml.RNode) *Index {
 		meta, err := item.GetMeta()
 		if err != nil {
 			klog.V(verbosityDebug).InfoS("skipping indexing for malformed resource", "error", err)
+
 			continue
 		}
 
@@ -62,6 +63,7 @@ func NewIndex(items []*yaml.RNode) *Index {
 			idx.ByPath[path] = append(idx.ByPath[path], item)
 		}
 	}
+
 	return idx
 }
 
@@ -71,6 +73,7 @@ func (idx *Index) SelectTargets(
 	selectors []TargetSelector, allItems []*yaml.RNode,
 ) []*yaml.RNode {
 	var matched []*yaml.RNode
+
 	seen := make(map[*yaml.RNode]bool)
 
 	for i := range selectors {
@@ -82,6 +85,7 @@ func (idx *Index) SelectTargets(
 			}
 		}
 	}
+
 	return matched
 }
 
@@ -106,6 +110,7 @@ func (idx *Index) candidates(ts *TargetSelector, allItems []*yaml.RNode) []*yaml
 func (idx *Index) Get(apiVersion, kind, name string) (*yaml.RNode, bool) {
 	key := fmt.Sprintf("%s/%s/%s", apiVersion, kind, name)
 	node, ok := idx.ByGVKName[key]
+
 	return node, ok
 }
 
@@ -124,5 +129,6 @@ func (idx *Index) FindByPath(path string) []*yaml.RNode {
 // orchestrators write.
 func Path(node *yaml.RNode) string {
 	path, _, _ := kioutil.GetFileAnnotations(node)
+
 	return path
 }

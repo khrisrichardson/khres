@@ -47,14 +47,18 @@ func (m *Wolfi) Apk(ctx context.Context, name string) (*Apk, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	db, err := ctr.File(installedDB).Contents(ctx)
+
 	var execErr *dagger.ExecError
 	if errors.As(err, &execErr) && noSuchPackage(execErr.Stderr, name) {
 		return &Apk{Name: name}, nil
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	return parseApk(name, db, ctr)
 }
 
@@ -72,6 +76,7 @@ func noSuchPackage(stderr, name string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -83,16 +88,19 @@ func parseApk(name, db string, ctr *dagger.Container) (*Apk, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", installedDB, err)
 	}
+
 	i := slices.IndexFunc(installed, func(p *apk.InstalledPackage) bool { return p.Name == name })
 	if i < 0 {
 		return &Apk{Name: name}, nil
 	}
+
 	a := &Apk{Name: name, Version: installed[i].Version, Ctr: ctr}
 	for j := range installed[i].Files {
 		if f := &installed[i].Files[j]; f.Typeflag != tar.TypeDir {
 			a.Files = append(a.Files, "/"+f.Name)
 		}
 	}
+
 	return a, nil
 }
 

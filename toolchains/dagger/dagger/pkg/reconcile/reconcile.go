@@ -108,21 +108,26 @@ func settle[C any](ctx context.Context, s state[C], start C, opts Options) error
 	if err != nil {
 		return err
 	}
+
 	for {
 		names := batch(r.pending, r.plan, r.gens, opts)
 		if len(names) == 0 {
 			return failing(r.failures, r.gens)
 		}
+
 		for _, name := range names {
 			delete(r.pending, name)
 		}
+
 		applied, err := r.take(ctx, runAll(ctx, s, names, declarations(r.gens)))
 		if err != nil {
 			return err
 		}
+
 		if len(applied) == 0 {
 			continue
 		}
+
 		if err := r.follow(ctx, applied); err != nil {
 			return err
 		}
@@ -154,12 +159,15 @@ type reconciler[C any] struct {
 // generator too.
 func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reconciler[C], error) {
 	began := time.Now()
+
 	gens, p, err := discoverGenerators(ctx, s, opts.Reverse, opts.Log)
 	if err != nil {
 		return nil, err
 	}
+
 	logStepf(opts.Log, began, "found %d generators, in this order: %s",
 		len(gens), strings.Join(p.order, ", "))
+
 	r := &reconciler[C]{
 		s: s, opts: opts, gens: gens, plan: p, pending: map[string]bool{},
 		runs: map[string]int{}, seen: map[string]int{}, failures: map[string]error{},
@@ -170,9 +178,11 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 		}
 	} else {
 		began = time.Now()
+
 		if err := wake(ctx, s, start, gens, "", r.pending); err != nil {
 			return nil, err
 		}
+
 		logStepf(opts.Log, began, "found what the change wakes: %s", strings.Join(woken(r.pending), ", "))
 	}
 	// No change wakes a network generator: its sources change, not the
@@ -184,6 +194,7 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 			}
 		}
 	}
+
 	return r, nil
 }
 
@@ -195,44 +206,61 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 // for a generator that still changes the workspace after maxRuns runs that
 // changed it.
 func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result[C], error) {
-	var applied []result[C]
-	var touched []string
+	var (
+		applied []result[C]
+		touched []string
+	)
+
 	for _, res := range results {
 		if f, ok := errors.AsType[failed](res.err); ok {
 			r.failures[res.name] = f.err
 			logRun(r.opts.Log, res.name, res.began,
 				"failed, to run again when a change wakes it: "+f.err.Error())
+
 			continue
 		}
+
 		if res.err != nil {
 			logRun(r.opts.Log, res.name, res.began, "failed: "+res.err.Error())
+
 			return nil, res.err
 		}
+
 		delete(r.failures, res.name)
+
 		changed, err := r.s.changed(ctx, res.change)
 		if err != nil {
 			return nil, err
 		}
+
 		if len(changed) == 0 {
 			logRun(r.opts.Log, res.name, res.began, "changed nothing")
+
 			continue
 		}
+
 		if slices.ContainsFunc(changed, func(f string) bool { return slices.Contains(touched, f) }) {
 			r.pending[res.name] = true
 			logRun(r.opts.Log, res.name, res.began,
 				"changed a file another beside it changed, to run again on the result")
+
 			continue
 		}
+
 		logRun(r.opts.Log, res.name, res.began, "changed the workspace")
+
 		r.runs[res.name]++
 		if r.runs[res.name] > maxRuns {
 			return nil, fmt.Errorf("%s still changes the workspace after %d runs that changed it",
 				res.name, maxRuns)
 		}
+
 		r.s.apply(res.change)
+
 		touched = append(touched, changed...)
 		applied = append(applied, res)
 	}
+
 	return applied, nil
 }
 
@@ -241,26 +269,36 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 // when the workspace and the generators pending are as they were before.
 func (r *reconciler[C]) follow(ctx context.Context, applied []result[C]) error {
 	began := time.Now()
+
 	var err error
+
 	r.gens, r.plan, err = rediscover(ctx, r.s, applied, r.gens, r.plan, r.pending, r.opts.Reverse)
 	if err != nil {
 		return err
 	}
+
 	logStepf(r.opts.Log, began, "looked for new generators")
+
 	for _, res := range applied {
 		began = time.Now()
+
 		if err := wake(ctx, r.s, res.change, r.gens, res.name, r.pending); err != nil {
 			return err
 		}
+
 		logStepf(r.opts.Log, began, "found what %s's change wakes: %s",
 			res.name, strings.Join(woken(r.pending), ", "))
 		r.ran = append(r.ran, res.name)
 	}
+
 	began = time.Now()
+
 	if err := repeats(ctx, r.s, r.pending, r.seen, r.ran); err != nil {
 		return err
 	}
+
 	logStepf(r.opts.Log, began, "checked the workspace has not been here before")
+
 	return nil
 }
 
@@ -279,6 +317,7 @@ func runAll[C any](
 	ctx context.Context, s state[C], names []string, gens ownership.Generators,
 ) []result[C] {
 	out := make([]result[C], len(names))
+
 	var wg sync.WaitGroup
 	for i, name := range names {
 		wg.Go(func() {
@@ -287,7 +326,9 @@ func runAll[C any](
 			out[i] = result[C]{name: name, began: began, change: c, err: err}
 		})
 	}
+
 	wg.Wait()
+
 	return out
 }
 
@@ -305,8 +346,10 @@ func logf(log io.Writer, format string, args ...any) {
 	if log == nil {
 		return
 	}
+
 	logMu.Lock()
 	defer logMu.Unlock()
+
 	_, _ = fmt.Fprintf(log, format, args...)
 }
 
@@ -325,12 +368,15 @@ func logStepf(log io.Writer, began time.Time, format string, args ...any) {
 // woken returns the generators pending, by name.
 func woken(pending map[string]bool) []string {
 	var out []string
+
 	for name, p := range pending {
 		if p {
 			out = append(out, name)
 		}
 	}
+
 	slices.Sort(out)
+
 	return out
 }
 
@@ -338,11 +384,13 @@ func woken(pending map[string]bool) []string {
 // those failures holds, failed.
 func failing(failures map[string]error, gens map[string]generator) error {
 	var errs []error
+
 	for _, name := range slices.Sorted(maps.Keys(failures)) {
 		if _, ok := gens[name]; ok {
 			errs = append(errs, fmt.Errorf("%s: %w", name, failures[name]))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -357,19 +405,25 @@ func repeats[C any](
 	if err != nil {
 		return err
 	}
+
 	var left []string
+
 	for n, p := range pending {
 		if p {
 			left = append(left, n)
 		}
 	}
+
 	slices.Sort(left)
+
 	key := digest + "\x00" + strings.Join(left, "\x00")
 	if at, ok := seen[key]; ok {
 		return fmt.Errorf("the generators never settle: after %s, the workspace and the "+
 			"generators left to run are as they were before", strings.Join(ran[at:], ", then "))
 	}
+
 	seen[key] = len(ran)
+
 	return nil
 }
 
@@ -379,6 +433,7 @@ func declarations(gens map[string]generator) ownership.Generators {
 	for name, g := range gens {
 		out[name] = g.files
 	}
+
 	return out
 }
 
@@ -393,14 +448,17 @@ func declarations(gens map[string]generator) ownership.Generators {
 // or beside it.
 func batch(pending map[string]bool, p plan, gens map[string]generator, opts Options) []string {
 	var runnable []string
+
 	for _, name := range p.order {
 		if pending[name] && (opts.Network || !gens[name].files.Network) {
 			runnable = append(runnable, name)
 		}
 	}
+
 	feeds := p.feeds.within(runnable)
 	group := groupIndex(components(runnable, feeds))
 	fed := map[int]bool{}
+
 	for a, bs := range feeds {
 		for b := range bs {
 			if group[a] != group[b] {
@@ -408,15 +466,20 @@ func batch(pending map[string]bool, p plan, gens map[string]generator, opts Opti
 			}
 		}
 	}
+
 	var out []string
+
 	taken, modules := map[int]bool{}, map[string]bool{}
+
 	for _, name := range runnable {
 		module, _, _ := strings.Cut(name, "/")
 		if g := group[name]; !fed[g] && !taken[g] && !modules[module] {
 			taken[g], modules[module] = true, true
+
 			out = append(out, name)
 		}
 	}
+
 	return out
 }
 
@@ -427,13 +490,16 @@ func wake[C any](
 	gens map[string]generator, by string, pending map[string]bool,
 ) error {
 	var names []string
+
 	for _, name := range slices.Sorted(maps.Keys(gens)) {
 		if name != by && !pending[name] {
 			names = append(names, name)
 		}
 	}
+
 	reached := make([]bool, len(names))
 	errs := make([]error, len(names))
+
 	var wg sync.WaitGroup
 	for i, name := range names {
 		wg.Go(func() {
@@ -441,13 +507,17 @@ func wake[C any](
 			reached[i], errs[i] = s.reaches(ctx, c, slices.Concat(g.files.Read(), g.code))
 		})
 	}
+
 	wg.Wait()
+
 	if err := errors.Join(errs...); err != nil {
 		return err
 	}
+
 	for i, name := range names {
 		pending[name] = reached[i]
 	}
+
 	return nil
 }
 
@@ -463,27 +533,33 @@ func rediscover[C any](
 		if err != nil {
 			return nil, plan{}, err
 		}
+
 		if declares = d; declares {
 			break
 		}
 	}
+
 	if !declares {
 		return gens, p, nil
 	}
+
 	found, foundPlan, err := discoverGenerators(ctx, s, reverse, nil)
 	if err != nil {
 		return nil, plan{}, err
 	}
+
 	for name := range found {
 		if _, ok := gens[name]; !ok {
 			pending[name] = true
 		}
 	}
+
 	for name := range pending {
 		if _, ok := found[name]; !ok {
 			delete(pending, name)
 		}
 	}
+
 	return found, foundPlan, nil
 }
 
@@ -504,17 +580,22 @@ func discoverGenerators[C any](
 	if err != nil {
 		return nil, plan{}, err
 	}
+
 	code, data, err := derive(ctx, s, gens)
 	if err != nil {
 		return nil, plan{}, err
 	}
+
 	names := slices.Sorted(maps.Keys(gens))
+
 	order, err := ordered(names, code, data, reverse)
 	if err != nil {
 		return nil, plan{}, err
 	}
+
 	feeds := code.union(data)
 	logGroups(log, names, feeds)
+
 	return gens, plan{order, feeds}, nil
 }
 
@@ -524,11 +605,14 @@ func logGroups(log io.Writer, names []string, after edges) {
 	if log == nil {
 		return
 	}
+
 	for _, g := range components(names, after.within(names)) {
 		if len(g) < 2 {
 			continue
 		}
+
 		logf(log, "  these run together until they settle: %s\n", strings.Join(g, ", "))
+
 		for _, a := range g {
 			for _, b := range slices.Sorted(maps.Keys(after[a])) {
 				if slices.Contains(g, b) {
@@ -553,6 +637,7 @@ func (e edges) add(a, b string, w edge) {
 	if e[a] == nil {
 		e[a] = map[string]edge{}
 	}
+
 	if old, ok := e[a][b]; !ok || (w.Whole && !old.Whole) {
 		e[a][b] = w
 	}
@@ -561,6 +646,7 @@ func (e edges) add(a, b string, w edge) {
 // within returns the edges of e between names.
 func (e edges) within(names []string) edges {
 	out := edges{}
+
 	for _, a := range names {
 		for b, w := range e[a] {
 			if slices.Contains(names, b) {
@@ -568,6 +654,7 @@ func (e edges) within(names []string) edges {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -575,6 +662,7 @@ func (e edges) within(names []string) edges {
 // for any other.
 func (e edges) union(f edges) edges {
 	out := edges{}
+
 	for _, g := range []edges{e, f} {
 		for a, bs := range g {
 			for b, w := range bs {
@@ -582,6 +670,7 @@ func (e edges) union(f edges) edges {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -599,15 +688,19 @@ func derive[C any](
 	ctx context.Context, s state[C], gens map[string]generator,
 ) (code, data edges, err error) {
 	names := slices.Sorted(maps.Keys(gens))
+
 	codeFiles, codeKey, err := filesOf(ctx, s, gens, func(g generator) []string { return g.code })
 	if err != nil {
 		return nil, nil, err
 	}
+
 	readFiles, _, err := filesOf(ctx, s, gens, func(g generator) []string { return g.files.Reads })
 	if err != nil {
 		return nil, nil, err
 	}
+
 	code, data = edges{}, edges{}
+
 	for _, a := range names {
 		written, err := s.written(ctx, gens[a].files, func(f string) bool {
 			return slices.ContainsFunc(names, func(b string) bool {
@@ -617,20 +710,24 @@ func derive[C any](
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", a, err)
 		}
+
 		for _, w := range written {
 			for _, b := range names {
 				if a == b {
 					continue
 				}
+
 				if codeKey[a] != codeKey[b] && codeFiles[b][w.File] {
 					code.add(a, b, w)
 				}
+
 				if readFiles[b][w.File] {
 					data.add(a, b, w)
 				}
 			}
 		}
 	}
+
 	return code, data, nil
 }
 
@@ -642,23 +739,29 @@ func filesOf[C any](
 	files = map[string]map[string]bool{}
 	keys = map[string]string{}
 	byKey := map[string]map[string]bool{}
+
 	for name, g := range gens {
 		p := patterns(g)
+
 		key := strings.Join(p, "\x00")
 		if _, ok := byKey[key]; !ok {
 			byKey[key] = map[string]bool{}
+
 			if len(p) > 0 {
 				var matched []string
 				if matched, err = s.matching(ctx, p); err != nil {
 					return nil, nil, err
 				}
+
 				for _, f := range matched {
 					byKey[key][f] = true
 				}
 			}
 		}
+
 		files[name], keys[name] = byKey[key], key
 	}
+
 	return files, keys, nil
 }
 
@@ -678,11 +781,13 @@ func ordered(names []string, code, data edges, reverse bool) ([]string, error) {
 	if reverse {
 		cmp = func(a, b string) int { return strings.Compare(b, a) }
 	}
+
 	for _, g := range components(names, code) {
 		if err := wholeLoop(g, code); err != nil {
 			return nil, err
 		}
 	}
+
 	return layered(names, code.union(data), []edges{code}, data, cmp), nil
 }
 
@@ -695,37 +800,47 @@ func layered(
 	names []string, layer edges, rest []edges, prefer edges, cmp func(a, b string) int,
 ) []string {
 	after := layer.within(names)
+
 	groups := components(names, after)
 	for i, g := range groups {
 		slices.SortFunc(g, cmp)
+
 		if len(g) > 1 && len(rest) > 0 {
 			groups[i] = layered(g, rest[0], rest[1:], prefer, cmp)
 		}
 	}
+
 	before, follows := dependencies(groups, after)
 	first := func(g []string) string { return slices.MinFunc(g, cmp) }
 	done := map[string]bool{}
+
 	var ready []int
+
 	for i := range groups {
 		if before[i] == 0 {
 			ready = append(ready, i)
 		}
 	}
+
 	var order []string
+
 	for len(ready) > 0 {
 		slices.SortFunc(ready, func(a, b int) int {
 			if d := waiting(names, done, prefer, groups[a]) -
 				waiting(names, done, prefer, groups[b]); d != 0 {
 				return d
 			}
+
 			return cmp(first(groups[a]), first(groups[b]))
 		})
 		g := ready[0]
 		ready = ready[1:]
+
 		order = append(order, groups[g]...)
 		for _, n := range groups[g] {
 			done[n] = true
 		}
+
 		for h := range follows[g] {
 			before[h]--
 			if before[h] == 0 {
@@ -733,17 +848,20 @@ func layered(
 			}
 		}
 	}
+
 	return order
 }
 
 // groupIndex returns, for each name of groups, the index of its group.
 func groupIndex(groups [][]string) map[string]int {
 	out := map[string]int{}
+
 	for i, g := range groups {
 		for _, n := range g {
 			out[n] = i
 		}
 	}
+
 	return out
 }
 
@@ -753,21 +871,25 @@ func dependencies(groups [][]string, after edges) (before []int, follows []map[i
 	group := groupIndex(groups)
 	before = make([]int, len(groups))
 	follows = make([]map[int]bool, len(groups))
+
 	for a, bs := range after {
 		for b := range bs {
 			ga, gb := group[a], group[b]
 			if ga == gb {
 				continue
 			}
+
 			if follows[ga] == nil {
 				follows[ga] = map[int]bool{}
 			}
+
 			if !follows[ga][gb] {
 				follows[ga][gb] = true
 				before[gb]++
 			}
 		}
 	}
+
 	return before, follows
 }
 
@@ -775,16 +897,19 @@ func dependencies(groups [][]string, after edges) (before []int, follows []map[i
 // that are not done: how much of what is yet to run feeds g.
 func waiting(names []string, done map[string]bool, prefer edges, g []string) int {
 	n := 0
+
 	for _, a := range names {
 		if done[a] || slices.Contains(g, a) {
 			continue
 		}
+
 		for b := range prefer[a] {
 			if slices.Contains(g, b) {
 				n++
 			}
 		}
 	}
+
 	return n
 }
 
@@ -793,12 +918,17 @@ func waiting(names []string, done map[string]bool, prefer edges, g []string) int
 func components(names []string, after edges) [][]string {
 	index, low := map[string]int{}, map[string]int{}
 	onStack := map[string]bool{}
-	var stack []string
-	var groups [][]string
-	var visit func(n string)
+
+	var (
+		stack  []string
+		groups [][]string
+		visit  func(n string)
+	)
+
 	visit = func(n string) {
 		index[n], low[n] = len(index), len(index)
 		stack = append(stack, n)
+
 		onStack[n] = true
 		for _, b := range slices.Sorted(maps.Keys(after[n])) {
 			if _, seen := index[b]; !seen {
@@ -808,19 +938,24 @@ func components(names []string, after edges) [][]string {
 				low[n] = min(low[n], index[b])
 			}
 		}
+
 		if low[n] != index[n] {
 			return
 		}
+
 		var g []string
+
 		for {
 			m := stack[len(stack)-1]
 			stack = stack[:len(stack)-1]
 			onStack[m] = false
+
 			g = append(g, m)
 			if m == n {
 				break
 			}
 		}
+
 		slices.Sort(g)
 		groups = append(groups, g)
 	}
@@ -829,6 +964,7 @@ func components(names []string, after edges) [][]string {
 			visit(n)
 		}
 	}
+
 	return groups
 }
 
@@ -841,34 +977,43 @@ func wholeLoop(g []string, after edges) error {
 			if !e.Whole || !slices.Contains(g, b) {
 				continue
 			}
+
 			loop := append([]string{a}, route(b, a, g, after)...)
+
 			steps := make([]string, 0, len(loop)-1)
 			for i, n := range loop[:len(loop)-1] {
 				w := after[n][loop[i+1]]
+
 				how := "writes"
 				if w.Whole {
 					how = "writes whole"
 				}
+
 				steps = append(steps, fmt.Sprintf("%s %s %s, of %s", n, how, w.File, loop[i+1]))
 			}
+
 			return errors.New("these generators are each built from what another writes " +
 				"whole, so they settle in no order: " + strings.Join(steps, "; "))
 		}
 	}
+
 	return nil
 }
 
-// route returns the shortest way from one to to within g through after, from
-// and to included.
+// route returns the shortest way from node one to node to within g through
+// after, both ends included.
 func route(from, to string, g []string, after edges) []string {
 	prev := map[string]string{from: ""}
+
 	queue := []string{from}
 	for len(queue) > 0 {
 		n := queue[0]
 		queue = queue[1:]
+
 		if n == to {
 			break
 		}
+
 		for _, b := range slices.Sorted(maps.Keys(after[n])) {
 			if _, seen := prev[b]; !seen && slices.Contains(g, b) {
 				prev[b] = n
@@ -876,10 +1021,13 @@ func route(from, to string, g []string, after edges) []string {
 			}
 		}
 	}
+
 	var out []string
 	for n := to; n != ""; n = prev[n] {
 		out = append(out, n)
 	}
+
 	slices.Reverse(out)
+
 	return out
 }

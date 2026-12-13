@@ -78,13 +78,16 @@ spec:
 	k := NewKind(WithHosts(nil))
 
 	var engines []*GitEngine
+
 	for _, item := range items {
 		e, ok := k.Explicit(rl, item, idx)
 		if !ok {
 			continue
 		}
+
 		ge, isGit := e.(*GitEngine)
 		require.True(t, isGit)
+
 		engines = append(engines, ge)
 	}
 
@@ -106,10 +109,12 @@ spec:
 
 func TestKind_Discovered(t *testing.T) {
 	const raw = "https://example.invalid/org/repo.git/charts/foo"
+
 	e, key, err := NewKind(WithHosts(nil)).Discovered(raw, krm.NewIndex(nil))
 
 	require.NoError(t, err)
 	assert.Equal(t, raw, key, "registered under the setter URL, subpath included")
+
 	ge, isGit := e.(*GitEngine)
 	require.True(t, isGit)
 	assert.Equal(t, raw, ge.Base.Name)
@@ -122,6 +127,7 @@ func TestKind_Discovered(t *testing.T) {
 
 func TestNewVirtualEngine(t *testing.T) {
 	const base = "https://example.invalid/org/repo.git"
+
 	idx := krm.NewIndex(nil)
 
 	t.Run("plain url keeps the default SemVer filter", func(t *testing.T) {

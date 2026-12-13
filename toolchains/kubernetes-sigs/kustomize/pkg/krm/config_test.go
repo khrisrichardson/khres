@@ -25,6 +25,7 @@ func (c *checked) Validate() error {
 	if c.Value == "" {
 		return errors.New("value: must be set")
 	}
+
 	return nil
 }
 

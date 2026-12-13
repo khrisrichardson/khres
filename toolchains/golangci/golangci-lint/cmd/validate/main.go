@@ -33,6 +33,7 @@ func (*GolangciLintValidate) Modules(ctx context.Context, ws *dagger.Workspace) 
 	if err != nil {
 		return nil, err
 	}
+
 	return &Modules{Paths: paths, Root: root}, nil
 }
 
@@ -53,6 +54,7 @@ func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return &GoModule{Path: path, Source: source}, nil
 }
 
@@ -75,5 +77,6 @@ func (m *GoModule) Lint(ctx context.Context) error {
 		Source: m.Source,
 		Path:   m.Path,
 	}).Run().Stdout(ctx)
+
 	return workspace.Explain(err)
 }

@@ -86,6 +86,7 @@ func New(
 			return nil, err
 		}
 	}
+
 	return &ImageFactory{
 		Host:       host,
 		URL:        fmt.Sprintf("http://%s:%d", host, port),
@@ -104,19 +105,24 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	reg := zot.New(zot.ZotOpts{Host: registry})
+
 	regURL, err := reg.URL(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	cert, err := reg.Cert(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	regAddr, err := url.Parse(regURL)
 	if err != nil {
 		return nil, fmt.Errorf("parse zot's URL: %w", err)
 	}
+
 	cfg, err := config(m.URL, regAddr.Host)
 	if err != nil {
 		return nil, err
@@ -127,6 +133,7 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewContainer().
 		From(image+":"+ref).
 		WithNewFile(configFile, cfg).
@@ -151,8 +158,10 @@ func config(externalURL, registryAddr string) (string, error) {
 		if repository != "" {
 			r["repository"] = repository
 		}
+
 		return r
 	}
+
 	b, err := yaml.Marshal(map[string]any{
 		"http": map[string]any{"externalURL": externalURL},
 		"artifacts": map[string]any{
@@ -167,6 +176,7 @@ func config(externalURL, registryAddr string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("marshal config: %w", err)
 	}
+
 	return string(b), nil
 }
 
@@ -177,14 +187,17 @@ func newSigningKey() (*dagger.Secret, error) {
 	if err != nil {
 		return nil, fmt.Errorf("generate signing key: %w", err)
 	}
+
 	der, err := x509.MarshalECPrivateKey(key)
 	if err != nil {
 		return nil, fmt.Errorf("marshal signing key: %w", err)
 	}
+
 	pub, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	if err != nil {
 		return nil, fmt.Errorf("marshal public key: %w", err)
 	}
+
 	return workspace.Secret("image-factory-signing-key", pub,
 		string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der}))), nil
 }

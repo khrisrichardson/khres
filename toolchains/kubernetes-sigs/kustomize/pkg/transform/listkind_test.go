@@ -33,6 +33,7 @@ func (t *listTransformer) Default() error {
 	if t.Source == "" {
 		t.Source = t.Metadata.Name
 	}
+
 	return nil
 }
 
@@ -41,6 +42,7 @@ func (t *listTransformer) Validate() error {
 	if t.Source == "https://example.invalid/" {
 		return errors.New("spec.source: names no package")
 	}
+
 	return nil
 }
 
@@ -57,6 +59,7 @@ func testListKind() *Kind {
 		Virtual: func(setterURL string) *listTransformer {
 			t := &listTransformer{}
 			t.Metadata.Name = setterURL
+
 			return t
 		},
 	})
@@ -69,6 +72,7 @@ func TestNewListKind_Explicit(t *testing.T) {
 		"metadata:\n  name: pinned\nsource: https://example.invalid/a\n")
 	e, ok := testListKind().Explicit(&framework.ResourceList{}, item, krm.NewIndex(nil))
 	require.True(t, ok)
+
 	le, isList := e.(*ListEngine[string])
 	require.True(t, isList, "got %T", e)
 	assert.Equal(t, []string{"pinned"}, le.Base.Setters)
@@ -84,6 +88,7 @@ func TestNewListKind_Discovered(t *testing.T) {
 	e, key, err := k.Discovered("https://example.invalid/a", krm.NewIndex(nil))
 	require.NoError(t, err)
 	assert.Equal(t, "https://example.invalid/a", key)
+
 	le, isList := e.(*ListEngine[string])
 	require.True(t, isList, "got %T", e)
 	assert.Empty(t, le.Base.Selectors)

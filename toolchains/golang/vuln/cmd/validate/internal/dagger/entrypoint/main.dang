@@ -55,8 +55,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities accepted.yaml accepts as a Markdown\ntable, in the file's order, for the README. It reads the committed list in\nsource, the workspace's files, never a scan, so the table changes only when\nthe list does.")
-            .withSourceMap(sourceMap("binaries.go", 262, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 262, 52))
+            .withSourceMap(sourceMap("binaries.go", 303, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("binaries.go", 303, 52))
         )
         .withFunction(
           function("Binaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -113,28 +113,28 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 25, 2))
         .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 26, 2))
         .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2)),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 43, 6))
+      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 44, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 53, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 53, 47))
+            .withSourceMap(sourceMap("main.go", 54, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 54, 47))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 46, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 47, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 48, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 63, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 49, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 65, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Vulnerabilities fails when the module's code reaches a known vulnerability.\n\ngovulncheck reports only the vulnerabilities the module's code actually\nreaches.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withSourceMap(sourceMap("main.go", 79, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 65, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 68, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 67, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 70, 2))
     ]
   }
 

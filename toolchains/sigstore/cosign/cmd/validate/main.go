@@ -53,6 +53,7 @@ var signaturesFiles = workspace.Files{
 func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
 	src := signaturesFiles.Source(ws)
 	v := newVerifier()
+
 	return errors.Join(v.pins(ctx, src), v.nodes(ctx, src))
 }
 
@@ -88,9 +89,11 @@ func key(r policy.Rule, ref string) verified {
 		k.keyless = true
 		k.issuer, k.subject, k.subjectRegex = r.Keyless.Issuer, r.Keyless.Subject, r.Keyless.SubjectRegex
 	}
+
 	if r.PublicKey != nil {
 		k.publicKey, k.pubKey = true, r.PublicKey.Certificate
 	}
+
 	return k
 }
 
@@ -100,8 +103,10 @@ func (v *verifier) image(ctx context.Context, r policy.Rule, ref string) error {
 	if err, seen := v.checked[k]; seen {
 		return err
 	}
+
 	err := applyRule(ctx, r, ref, v.trusted)
 	v.checked[k] = err
+
 	return err
 }
 
@@ -117,26 +122,32 @@ func (v *verifier) nodes(ctx context.Context, src *dagger.Directory) error {
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for _, n := range nodes {
 		contents, err := src.File(n).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", n, err)
 		}
+
 		rules, images, err := policy.Parse(contents)
 		if err != nil {
 			return fmt.Errorf("%s: %w", n, err)
 		}
+
 		for _, image := range images {
 			r, ok := policy.Match(rules, image)
 			if !ok {
 				continue
 			}
+
 			if err := v.image(ctx, r, image); err != nil {
 				errs = append(errs, fmt.Errorf("%s: %s: %w", n, image, err))
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -150,12 +161,15 @@ func applyRule(
 	case r.Deny:
 		return fmt.Errorf("denied by the rule for %s", r.Image)
 	}
+
 	co, err := checkOpts(r, trusted)
 	if err != nil {
 		return fmt.Errorf("the rule for %s: %w", r.Image, err)
 	}
+
 	if _, err := verifyImage(ctx, image, co); err != nil {
 		return fmt.Errorf("the rule for %s: %w", r.Image, err)
 	}
+
 	return nil
 }

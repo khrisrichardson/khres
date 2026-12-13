@@ -120,7 +120,7 @@ func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:46:2)
 
 // Directory runs shfmt with the configured arguments and returns the source
 // as shfmt left it.
-func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:128:1)
+func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:130:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -225,7 +225,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:135:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:137:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

@@ -28,6 +28,7 @@ func (s *stubProcessor) Process(_ context.Context, rl *framework.ResourceList) e
 		Severity: framework.Info,
 		File:     &framework.File{Path: fileCM},
 	})
+
 	return nil
 }
 
@@ -35,6 +36,7 @@ func TestExecuteStandardPipeline_AuditReporting(t *testing.T) {
 	tmpDir := t.TempDir()
 	pkgDir := filepath.Join(tmpDir, "pkg")
 	resultsDir := filepath.Join(tmpDir, "results")
+
 	require.NoError(t, os.MkdirAll(pkgDir, 0o750))
 
 	// Create a dummy input file

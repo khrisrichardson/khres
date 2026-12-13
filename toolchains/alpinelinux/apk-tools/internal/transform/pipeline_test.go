@@ -18,19 +18,23 @@ import (
 // writePackage writes files into a new package directory and returns it.
 func writePackage(t *testing.T, files map[string]string) string {
 	t.Helper()
+
 	dir := t.TempDir()
 	for name, content := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
+
 	return dir
 }
 
 // runPipeline runs the transformer over the package at dir as the KRM entrypoint does.
 func runPipeline(t *testing.T, l provider.Lister, dir, resultsDir string) {
 	t.Helper()
+
 	cfg := krm.StandardRunnerConfig{PackagePath: dir, ResultsDir: resultsDir}
+
 	kind := NewKind(WithLister(l))
 	if err := krm.ExecuteStandardPipeline(context.Background(), cfg, kind); err != nil {
 		t.Fatalf("ExecuteStandardPipeline: %v", err)
@@ -39,10 +43,12 @@ func runPipeline(t *testing.T, l provider.Lister, dir, resultsDir string) {
 
 func readString(t *testing.T, path string) string {
 	t.Helper()
+
 	b, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return string(b)
 }
 
@@ -62,9 +68,11 @@ func TestPipelineUpdatesPackageFilesAndWritesResults(t *testing.T) {
 	if !strings.Contains(pins, "version: 2.47.2-r0 # kpt-set: ${"+pkgGit+"}") {
 		t.Errorf("pins.yaml was not updated with its setter kept:\n%s", pins)
 	}
+
 	if strings.Contains(pins, "config.kubernetes.io/path") {
 		t.Errorf("pins.yaml kept the internal path annotation:\n%s", pins)
 	}
+
 	if got := readString(t, filepath.Join(results, "results.yaml")); !strings.Contains(
 		got, "updated to 2.47.2-r0") || !strings.Contains(got, "pins.yaml") {
 		t.Errorf("results.yaml does not report the update:\n%s", got)
@@ -82,6 +90,7 @@ func TestPipelineLeavesPackageWithoutPinsAlone(t *testing.T) {
 	if got := readString(t, filepath.Join(dir, "plain.yaml")); got != plain {
 		t.Errorf("plain.yaml changed:\n%s", got)
 	}
+
 	if _, err := os.Stat(filepath.Join(results, "results.yaml")); !os.IsNotExist(err) {
 		t.Errorf("results.yaml written with nothing to report (stat err %v)", err)
 	}
@@ -93,13 +102,16 @@ func TestPipelineFailsWhenIndexIsUntrusted(t *testing.T) {
 	r := providertest.ServeUntrusted(t, providertest.Index(apkRelease, pkgGit))
 
 	const setter = "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git"
+
 	pkg := writePackage(t, map[string]string{"pins.yaml": configMap(setter)})
 	cfg := krm.StandardRunnerConfig{PackagePath: pkg}
+
 	err := krm.ExecuteStandardPipeline(context.Background(), cfg, NewKind(WithLister(r)))
 	if err == nil || !strings.Contains(err.Error(), "signature verification failed") {
 		t.Fatalf("ExecuteStandardPipeline error = %v, "+
 			"want one saying the index signature did not verify", err)
 	}
+
 	pin := "version: " + oldPin + " # kpt-set: ${" + setter + "}"
 	if got := readString(t, filepath.Join(pkg, "pins.yaml")); !strings.Contains(got, pin) {
 		t.Errorf("pins.yaml lost its pin %q:\n%s", pin, got)

@@ -55,6 +55,7 @@ func TestParse(t *testing.T) {
 func TestNext(t *testing.T) {
 	feature, bug := Change{Type: feat}, Change{Type: fix}
 	perf, docs := Change{Type: "perf"}, Change{Type: "docs"}
+
 	breaking := Change{Type: fix, Breaking: true}
 	for _, c := range []struct {
 		last    string
@@ -77,6 +78,7 @@ func TestNext(t *testing.T) {
 				c.last, c.changes, got, due, err, c.want, c.due)
 		}
 	}
+
 	for _, bad := range []string{"v1.0.0-rc.1", "1.0.0", "latest"} {
 		if _, _, err := Next(bad, []Change{bug}); err == nil {
 			t.Errorf("Next(%q) succeeded", bad)
@@ -92,6 +94,7 @@ func TestNext(t *testing.T) {
 // Commits left out.
 func TestPlan(t *testing.T) {
 	const conform = "toolchains/siderolabs/conform/cmd/validate/main.go"
+
 	commits := []Commit{
 		{Message: "docs: say how to contribute\n\nWhy.\n\n" + signOff, Author: "A"},
 		{
@@ -111,10 +114,12 @@ func TestPlan(t *testing.T) {
 		},
 		{Message: "Merge branch 'a'", Author: "D"},
 	}
+
 	version, notes, due, err := Plan("v0.1.0", commits, Layout{})
 	if err != nil || !due || version != "v0.2.0" {
 		t.Fatalf("Plan = %q, %v, %v, want v0.2.0, true", version, due, err)
 	}
+
 	want := `1 breaking change, 3 features and 1 fix.
 
 ## Breaking changes
@@ -156,6 +161,7 @@ func TestPlan(t *testing.T) {
 	if notes != want {
 		t.Errorf("notes =\n%s\nwant\n%s", notes, want)
 	}
+
 	if _, _, due, err := Plan("v0.1.0", commits[:1], Layout{}); due || err != nil {
 		t.Errorf("Plan of docs alone = %v, %v, want no release", due, err)
 	}

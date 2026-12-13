@@ -59,7 +59,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs shfmt with the configured arguments and returns the source\nas shfmt left it.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 130, 1))
         )
         .withFunction(
           function("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
@@ -80,7 +80,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where shfmt would run.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withSourceMap(sourceMap("main.go", 137, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Shfmt"))

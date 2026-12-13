@@ -111,6 +111,7 @@ func (m *Actionlint) Run(ctx context.Context) (string, error) {
 // Check runs actionlint and fails when it exits non-zero.
 func (m *Actionlint) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
+
 	return workspace.Explain(err)
 }
 

@@ -17,6 +17,7 @@ func TestMissingReadmes(t *testing.T) {
 		internal = ".dagger/modules/mod"
 		lib      = "toolchains/example/lib"
 	)
+
 	tests := []struct {
 		name    string
 		paths   []string
@@ -49,6 +50,7 @@ func TestMisnamedModules(t *testing.T) {
 		proj = "toolchains/o/r/cmd/"
 		qfn  = "toolchains/p/q/cmd/transform/.dagger"
 	)
+
 	tests := []struct {
 		name    string
 		modules map[string]string

@@ -54,6 +54,7 @@ patches:
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if got.Name != "khres" || got.Kubernetes != "v1.37.3" || got.Talos != "v1.14.7" ||
 		len(got.Cluster) != 1 || got.Cluster[0].File != "patches/cluster/time-sync.yaml" ||
 		len(got.ControlPlane) != 0 ||
@@ -61,6 +62,7 @@ patches:
 		!got.MachinePatches || !slices.Equal(got.Machines, []string{"a", "b"}) {
 		t.Errorf("Parse = %+v", got)
 	}
+
 	for _, other := range []string{
 		"apiVersion: v1\nkind: Cluster\n",
 		"kind: ConfigMap\n",

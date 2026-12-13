@@ -30,6 +30,7 @@ func TestGet(t *testing.T) {
 		}
 	}))
 	t.Cleanup(srv.Close)
+
 	ctx := context.Background()
 	header := http.Header{"Accept": {accept}}
 
@@ -37,14 +38,17 @@ func TestGet(t *testing.T) {
 	if err != nil || string(body) != accept || respHeader.Get("Link") != "next" {
 		t.Errorf("Get = %q, %v, %v", body, respHeader, err)
 	}
+
 	_, _, err = Get(ctx, nil, srv.URL+"/ok", header, int64(len(accept))-1)
 	if err == nil || !strings.Contains(err.Error(), "larger than") {
 		t.Errorf("Get of a body over its limit = %v", err)
 	}
+
 	_, _, err = Get(ctx, srv.Client(), srv.URL+"/missing", nil, 1)
 	if !errors.Is(err, ErrNotFound) {
 		t.Errorf("Get of a 404 = %v, want ErrNotFound", err)
 	}
+
 	_, _, err = Get(ctx, srv.Client(), srv.URL+"/forbidden", nil, 1)
 	if err == nil || errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), "403") {
 		t.Errorf("Get of a 403 = %v", err)

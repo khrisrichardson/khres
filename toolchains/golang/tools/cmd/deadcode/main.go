@@ -120,6 +120,7 @@ func wolfiPackages() ([]string, error) {
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return nil, err
 	}
+
 	return packages, nil
 }
 
@@ -130,6 +131,7 @@ func (*Deadcode) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 }
 
@@ -154,9 +156,11 @@ func (m *Deadcode) Check(ctx context.Context) error {
 	if err != nil {
 		return workspace.Explain(err)
 	}
+
 	if strings.TrimSpace(out) != "" {
 		return fmt.Errorf("deadcode found issues:\n%s", out)
 	}
+
 	return nil
 }
 

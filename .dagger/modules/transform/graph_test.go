@@ -22,10 +22,12 @@ clients = ["./toolchains/sigstore/cosign/cmd/cosign", "./toolchains/wolfi-dev/os
 [sdks.go.scopes.".dagger/modules/transform"]
 clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 `
+
 	edges, err := projectEdges(config)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []projectEdge{{"sigstore/cosign", "wolfi-dev/os"}}
 	if !slices.Equal(edges, want) {
 		t.Errorf("projectEdges() = %v, want %v", edges, want)
@@ -34,11 +36,13 @@ clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
 
 func TestMermaid(t *testing.T) {
 	got := mermaid([]projectEdge{{"sigstore/cosign", "wolfi-dev/os"}})
+
 	want := "```mermaid\nflowchart LR\n" +
 		"  sigstore_cosign[sigstore/cosign] --> wolfi_dev_os[wolfi-dev/os]\n```\n"
 	if got != want {
 		t.Errorf("mermaid() =\n%s\nwant\n%s", got, want)
 	}
+
 	if n := edgeCount(got); n != 1 {
 		t.Errorf("edgeCount() = %d, want 1", n)
 	}
@@ -51,6 +55,7 @@ func TestOrder(t *testing.T) {
 		{name: "git/git", pins: "Git tags"},
 		{name: "npm/cli", after: []string{"git/git"}, pins: "npm packages"},
 	})
+
 	want := "```mermaid\nflowchart LR\n" +
 		"    ws[(\"workspace\")]\n" +
 		"    ws --> git_git\n" +

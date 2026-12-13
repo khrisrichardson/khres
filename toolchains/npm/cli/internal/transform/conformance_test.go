@@ -23,6 +23,7 @@ func TestConformance(t *testing.T) {
 			if len(versions) > 0 {
 				latest = versions[len(versions)-1]
 			}
+
 			return NewKind(WithLister(fakeLister{versions, latest})),
 				"https://www.npmjs.com/package/widget"
 		},

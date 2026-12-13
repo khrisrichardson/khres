@@ -63,14 +63,17 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	acc, err := readAccepted(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	found, err := binaryFindings(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	return verdict(found, acc)
 }
 
@@ -81,11 +84,15 @@ func binaryFindings(ctx context.Context, src *dagger.Directory) ([]finding, erro
 	if err != nil {
 		return nil, err
 	}
+
 	if len(targets) == 0 {
 		return nil, errors.New("no Wolfi package or release asset is pinned; the search must be wrong")
 	}
+
 	scanner := govulncheck.New().Ctr()
+
 	var found []finding
+
 	for _, t := range targets {
 		out, err := scanner.
 			WithMountedDirectory("/target", t.root).
@@ -95,12 +102,15 @@ func binaryFindings(ctx context.Context, src *dagger.Directory) ([]finding, erro
 		if err != nil {
 			return nil, fmt.Errorf("scan %s: %w", t.name, err)
 		}
+
 		fs, err := sections(out)
 		if err != nil {
 			return nil, fmt.Errorf("scan %s: %w", t.name, err)
 		}
+
 		found = append(found, fs...)
 	}
+
 	return dedupe(found), nil
 }
 
@@ -133,7 +143,9 @@ func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error)
 	if err != nil {
 		return nil, err
 	}
+
 	packages, pinned := map[string]string{}, map[string]string{}
+
 	for i := range pins {
 		p := &pins[i]
 		if wolfios.IsSetter(p.Setter) {
@@ -141,9 +153,12 @@ func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error)
 			if perr != nil {
 				return nil, perr
 			}
+
 			packages[name+"="+p.Pinned()] = name
+
 			continue
 		}
+
 		pinned[p.Setter] = p.Pinned()
 	}
 	// The bare setter pins tag@digest; its suffixed forms pin less, and add
@@ -152,6 +167,7 @@ func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error)
 	if err != nil {
 		return nil, err
 	}
+
 	assets := map[string]release.Asset{}
 	for _, a := range released {
 		assets[a.URL()] = a
@@ -160,16 +176,20 @@ func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error)
 	targets := make([]target, 0, len(packages)+len(assets))
 	for _, pin := range slices.Sorted(maps.Keys(packages)) {
 		ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: []string{pin}})
+
 		db, err := ctr.File(installedDB).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("install %s: %w", pin, err)
 		}
+
 		paths, err := packageFiles(db, packages[pin])
 		if err != nil {
 			return nil, fmt.Errorf("list the files of %s: %w", pin, err)
 		}
+
 		targets = append(targets, target{name: pin, root: ctr.Rootfs(), paths: paths})
 	}
+
 	for _, url := range slices.Sorted(maps.Keys(assets)) {
 		a := assets[url]
 		file := core.HTTP(url, dagger.HTTPOpts{Checksum: a.Digest, Permissions: 0o755})
@@ -179,6 +199,7 @@ func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error)
 			paths: []string{a.Name},
 		})
 	}
+
 	return targets, nil
 }
 
@@ -193,65 +214,85 @@ func packageFiles(db, name string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	i := slices.IndexFunc(installed, func(p *apko.InstalledPackage) bool { return p.Name == name })
 	if i < 0 {
 		return nil, fmt.Errorf("%s is not installed", name)
 	}
+
 	var paths []string
+
 	for j := range installed[i].Files {
 		if f := &installed[i].Files[j]; f.Typeflag != tar.TypeDir {
 			paths = append(paths, f.Name)
 		}
 	}
+
 	return paths, nil
 }
 
 // sections returns the findings of each ### section of the scan's output.
 func sections(out string) ([]finding, error) {
-	var found []finding
-	var name string
-	var body strings.Builder
+	var (
+		found []finding
+		name  string
+		body  strings.Builder
+	)
+
 	flush := func() error {
 		if name == "" {
 			return nil
 		}
+
 		fs, err := findings(name, strings.NewReader(body.String()))
 		found = append(found, fs...)
+
 		body.Reset()
+
 		return err
 	}
 	sc := bufio.NewScanner(strings.NewReader(out))
 	sc.Buffer(nil, len(out)+1)
+
 	for sc.Scan() {
 		if n, ok := strings.CutPrefix(sc.Text(), "### "); ok {
 			if err := flush(); err != nil {
 				return nil, err
 			}
+
 			name = n
+
 			continue
 		}
+
 		body.WriteString(sc.Text() + "\n")
 	}
+
 	if err := flush(); err != nil {
 		return nil, err
 	}
+
 	return found, sc.Err()
 }
 
 // dedupe keeps one finding per binary and vulnerability, fixed when any copy is.
 func dedupe(found []finding) []finding {
 	byKey := map[string]finding{}
+
 	for _, f := range found {
 		k := f.binary + " " + f.id
 		if prev, ok := byKey[k]; ok {
 			f.fixed = f.fixed || prev.fixed
 		}
+
 		byKey[k] = f
 	}
+
 	out := make([]finding, 0, len(byKey))
 	for _, k := range slices.Sorted(maps.Keys(byKey)) {
 		out = append(out, byKey[k])
 	}
+
 	return out
 }
 
@@ -264,6 +305,7 @@ func (*VulnValidate) Accepted(ctx context.Context, source *dagger.Directory) (st
 	if err != nil {
 		return "", err
 	}
+
 	return acceptedTable(list), nil
 }
 
@@ -275,10 +317,12 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", acceptedFile, err)
 	}
+
 	var list acceptedList
 	if err := yaml.Unmarshal([]byte(contents), &list); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", acceptedFile, err)
 	}
+
 	return list.Accepted, nil
 }
 
@@ -286,6 +330,7 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 func acceptedTable(list []accepted) string {
 	var b strings.Builder
 	b.WriteString("| Pin | Vulnerabilities | Why they are accepted |\n| :--- | :--- | :--- |\n")
+
 	for _, a := range list {
 		reason := strings.Join(strings.Fields(a.Reason), " ")
 		// A crate's or npm tool's IDs are folded in a <details> element that
@@ -296,16 +341,21 @@ func acceptedTable(list []accepted) string {
 			for i, id := range a.IDs {
 				links[i] = fmt.Sprintf("[%s](https://osv.dev/vulnerability/%s)", id, id)
 			}
+
 			fmt.Fprintf(&b, "| %s `%s` | <details><summary>%d vulnerabilities</summary>"+
 				"%s</details> | %s |\n", kind, owner, len(a.IDs), strings.Join(links, " "), reason)
+
 			continue
 		}
+
 		fmt.Fprintf(&b, "| binary `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
 			a.Binary, a.ID, a.ID, reason)
 	}
+
 	if len(list) == 0 {
 		b.WriteString("| none | | |\n")
 	}
+
 	return b.String()
 }
 
@@ -339,22 +389,28 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	byID := map[string]*finding{}
+
 	for _, f := range found {
 		if !f.Reached() {
 			continue
 		}
+
 		v, ok := byID[f.OSV]
 		if !ok {
 			v = &finding{binary: bin, id: f.OSV}
 			byID[f.OSV] = v
 		}
+
 		v.fixed = v.fixed || f.Tagged()
 	}
+
 	out := make([]finding, 0, len(byID))
 	for _, id := range slices.Sorted(maps.Keys(byID)) {
 		out = append(out, *byID[id])
 	}
+
 	return out, nil
 }
 
@@ -365,17 +421,23 @@ func verdict(found []finding, all []accepted) error {
 	key := func(bin, id string) string { return bin + " " + id }
 	acc := slices.DeleteFunc(slices.Clone(all), func(a accepted) bool { return a.Binary == "" })
 	listed := map[string]accepted{}
+
 	var errs []error
+
 	for _, a := range acc {
 		if strings.TrimSpace(a.Reason) == "" {
 			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", acceptedFile, a.Binary, a.ID))
 		}
+
 		listed[key(a.Binary, a.ID)] = a
 	}
+
 	seen := map[string]bool{}
+
 	for _, f := range found {
 		k := key(f.binary, f.id)
 		seen[k] = true
+
 		_, ok := listed[k]
 		switch {
 		case f.fixed && ok:
@@ -392,11 +454,13 @@ func verdict(found []finding, all []accepted) error {
 				f.binary, f.id, acceptedFile))
 		}
 	}
+
 	for _, a := range acc {
 		if !seen[key(a.Binary, a.ID)] {
 			errs = append(errs, fmt.Errorf("%s: %s no longer reaches %s; drop the entry",
 				acceptedFile, a.Binary, a.ID))
 		}
 	}
+
 	return errors.Join(errs...)
 }

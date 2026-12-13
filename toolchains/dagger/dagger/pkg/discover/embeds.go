@@ -30,6 +30,7 @@ func Embedded(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)
 	}
+
 	var (
 		mu   sync.Mutex
 		out  []string
@@ -41,26 +42,36 @@ func Embedded(ctx context.Context, dir *core.Directory) ([]string, error) {
 			file, err := r.FilePath(ctx)
 			if err != nil {
 				errs[i] = err
+
 				return
 			}
+
 			contents, err := dir.File(file).Contents(ctx)
 			if err != nil {
 				errs[i] = fmt.Errorf("read %s: %w", file, err)
+
 				return
 			}
+
 			patterns, err := embeds(file, contents)
+
 			mu.Lock()
 			defer mu.Unlock()
+
 			out, errs[i] = append(out, patterns...), err
 		})
 	}
+
 	wg.Wait()
+
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
 		}
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -69,20 +80,24 @@ func Embedded(ctx context.Context, dir *core.Directory) ([]string, error) {
 // everything below it.
 func embeds(file, contents string) ([]string, error) {
 	var out []string
+
 	for n, line := range strings.Split(contents, "\n") {
 		args, ok := strings.CutPrefix(strings.TrimSpace(line), embedDirective)
 		if !ok || args != "" && args[0] != ' ' && args[0] != '\t' {
 			continue
 		}
+
 		patterns, err := embedArgs(args)
 		if err != nil {
 			return nil, fmt.Errorf("%s:%d: %w", file, n+1, err)
 		}
+
 		for _, p := range patterns {
 			p = path.Join(path.Dir(file), strings.TrimPrefix(p, "all:"))
 			out = append(out, p, p+"/**")
 		}
 	}
+
 	return out, nil
 }
 
@@ -90,27 +105,34 @@ func embeds(file, contents string) ([]string, error) {
 // bare, or a Go string literal, quoted or raw, as go build reads them.
 func embedArgs(args string) ([]string, error) {
 	var out []string
+
 	for args = strings.TrimSpace(args); args != ""; args = strings.TrimSpace(args) {
 		var arg string
+
 		switch args[0] {
 		case '"', '`':
 			quoted, err := strconv.QuotedPrefix(args)
 			if err != nil {
 				return nil, fmt.Errorf("%s %s: %w", embedDirective, args, err)
 			}
+
 			lit, err := strconv.Unquote(quoted)
 			if err != nil {
 				return nil, fmt.Errorf("%s %s: %w", embedDirective, args, err)
 			}
+
 			arg, args = lit, args[len(quoted):]
 		default:
 			end := strings.IndexAny(args, " \t")
 			if end < 0 {
 				end = len(args)
 			}
+
 			arg, args = args[:end], args[end:]
 		}
+
 		out = append(out, arg)
 	}
+
 	return out, nil
 }

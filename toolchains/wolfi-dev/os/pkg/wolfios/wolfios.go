@@ -46,21 +46,26 @@ func Package(setter string) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("${%s} pins no Wolfi package", setter)
 	}
+
 	query, _, _ = strings.Cut(query, "?")
 	for field := range strings.SplitSeq(query, "&") {
 		key, value, _ := strings.Cut(field, "=")
 		if key != "name" {
 			continue
 		}
+
 		name, err := url.PathUnescape(value)
 		if err != nil {
 			return "", fmt.Errorf("${%s}: %w", setter, err)
 		}
+
 		if name == "" {
 			break
 		}
+
 		return name, nil
 	}
+
 	return "", fmt.Errorf("${%s} names no package", setter)
 }
 
@@ -75,6 +80,7 @@ func ReleaseTag(version string) (string, error) {
 	}) {
 		return "", fmt.Errorf("%q is not a Wolfi package version, such as 2.15.0-r3", version)
 	}
+
 	return "v" + release, nil
 }
 
@@ -95,6 +101,7 @@ var ErrNoPackages = errors.New("pins no Wolfi package")
 // Its error names the module's env.yaml.
 func Packages(env []byte) ([]string, error) {
 	packages, err := pinnedPackages(env)
+
 	return packages, workspace.InEnv(err)
 }
 
@@ -104,15 +111,19 @@ func pinnedPackages(env []byte) ([]string, error) {
 		if !IsSetter(setter) {
 			return "", false, nil
 		}
+
 		name, err := Package(setter)
+
 		return name, true, err
 	}, ErrNoPackages)
 	if err != nil {
 		return nil, err
 	}
+
 	packages := make([]string, 0, len(pins))
 	for _, name := range slices.Sorted(maps.Keys(pins)) {
 		packages = append(packages, name+"="+pins[name])
 	}
+
 	return packages, nil
 }

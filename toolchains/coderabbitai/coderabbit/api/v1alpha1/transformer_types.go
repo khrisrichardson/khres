@@ -23,7 +23,7 @@ var TransformerCRD string
 // Transformer selects a release of the CodeRabbit CLI and writes its version and
 // the digest of one of its archives into target resources.
 type Transformer struct {
-	metav1.TypeMeta   `json:",inline" yaml:",inline"`
+	metav1.TypeMeta   `json:",inline"  yaml:",inline"`
 	metav1.ObjectMeta `json:"metadata" yaml:"metadata"`
 
 	// Spec is the desired state of the transformer.

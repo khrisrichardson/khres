@@ -23,7 +23,7 @@ var TransformerCRD string
 // Transformer resolves the newest matching tag of an OCI image, with its digest, and writes
 // it into target resources.
 type Transformer struct {
-	metav1.TypeMeta   `json:",inline" yaml:",inline"`
+	metav1.TypeMeta   `json:",inline"  yaml:",inline"`
 	metav1.ObjectMeta `json:"metadata" yaml:"metadata"`
 
 	// Spec is the desired state of the transformer.

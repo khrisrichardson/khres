@@ -27,23 +27,31 @@ func (t *tables) decisionsList(ctx context.Context, dir string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+
 	slices.Sort(files)
+
 	var b strings.Builder
+
 	for _, f := range files {
 		file := path.Join(decisionsDir, f)
+
 		contents, err := t.source.File(file).Contents(ctx)
 		if err != nil {
 			return "", err
 		}
+
 		m := decisionTitle.FindStringSubmatch(contents)
 		if m == nil {
 			return "", fmt.Errorf("%s has no heading such as # 1. Title", file)
 		}
+
 		rel, err := filepath.Rel(dir, file)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "- [%s. %s](%s)\n", m[1], m[2], filepath.ToSlash(rel))
 	}
+
 	return b.String(), nil
 }

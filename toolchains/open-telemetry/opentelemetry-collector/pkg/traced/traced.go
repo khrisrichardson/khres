@@ -105,15 +105,19 @@ type otlpSpan struct {
 func Read(r io.Reader) ([]Span, error) {
 	byID := map[string]Span{}
 	dec := json.NewDecoder(r)
+
 	for {
 		var line otlpSpans
+
 		err := dec.Decode(&line)
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("read the spans: %w", err)
 		}
+
 		for _, rs := range line.ResourceSpans {
 			for _, ss := range rs.ScopeSpans {
 				for i := range ss.Spans {
@@ -121,6 +125,7 @@ func Read(r io.Reader) ([]Span, error) {
 					if err != nil {
 						return nil, err
 					}
+
 					if old, ok := byID[read.ID]; !ok || read.End >= old.End {
 						byID[read.ID] = read
 					}
@@ -128,11 +133,14 @@ func Read(r io.Reader) ([]Span, error) {
 			}
 		}
 	}
+
 	spans := make([]Span, 0, len(byID))
 	for _, s := range byID {
 		spans = append(spans, s)
 	}
+
 	slices.SortFunc(spans, func(a, b Span) int { return cmp.Compare(a.ID, b.ID) })
+
 	return spans, nil
 }
 
@@ -141,13 +149,16 @@ func readSpan(s *otlpSpan) (Span, error) {
 	read := Span{
 		ID: s.SpanID, Parent: s.ParentSpanID, Name: spanName(s.Name), Links: len(s.Links),
 	}
+
 	var err error
 	if read.Start, err = strconv.ParseInt(s.Start, 10, 64); err != nil {
 		return Span{}, fmt.Errorf("span %s: start: %w", s.SpanID, err)
 	}
+
 	if read.End, err = strconv.ParseInt(s.End, 10, 64); err != nil {
 		return Span{}, fmt.Errorf("span %s: end: %w", s.SpanID, err)
 	}
+
 	for _, a := range s.Attributes {
 		switch a.Key {
 		case outcomeKey:
@@ -157,10 +168,12 @@ func readSpan(s *otlpSpan) (Span, error) {
 			if err != nil {
 				return Span{}, fmt.Errorf("span %s: %s: %w", s.SpanID, a.Key, err)
 			}
+
 			read.Metered = true
 			read.CPU += us * int64(time.Microsecond)
 		}
 	}
+
 	return read, nil
 }
 
@@ -170,6 +183,7 @@ func spanName(name string) string {
 	if i := strings.IndexAny(name, " ("); i >= 0 {
 		return name[:i]
 	}
+
 	return name
 }
 
@@ -180,9 +194,14 @@ type interval struct{ start, end int64 }
 func covered(intervals []interval) time.Duration {
 	sorted := slices.Clone(intervals)
 	slices.SortFunc(sorted, func(a, b interval) int { return cmp.Compare(a.start, b.start) })
-	var total int64
-	var cur interval
+
+	var (
+		total int64
+		cur   interval
+	)
+
 	open := false
+
 	for _, iv := range sorted {
 		switch {
 		case !open:
@@ -194,9 +213,11 @@ func covered(intervals []interval) time.Duration {
 			cur.end = max(cur.end, iv.end)
 		}
 	}
+
 	if open {
 		total += cur.end - cur.start
 	}
+
 	return time.Duration(total)
 }
 
@@ -204,20 +225,25 @@ func covered(intervals []interval) time.Duration {
 func uncovered(within interval, intervals []interval) []interval {
 	sorted := slices.Clone(intervals)
 	slices.SortFunc(sorted, func(a, b interval) int { return cmp.Compare(a.start, b.start) })
+
 	var gaps []interval
+
 	at := within.start
 	for _, iv := range sorted {
 		if iv.end <= at {
 			continue
 		}
+
 		if iv.start > at {
 			gaps = append(gaps, interval{at, min(iv.start, within.end)})
 		}
+
 		at = iv.end
 		if at >= within.end {
 			return gaps
 		}
 	}
+
 	return append(gaps, interval{at, within.end})
 }
 
@@ -261,18 +287,23 @@ type Summary struct {
 func Summarize(job string, spans []Span) Summary {
 	byID := make(map[string]*Span, len(spans))
 	children := map[string][]interval{}
+
 	for i := range spans {
 		s := &spans[i]
 		byID[s.ID] = s
 		children[s.Parent] = append(children[s.Parent], interval{s.Start, s.End})
 	}
+
 	out := Summary{Job: job, Top: []Name{}, Header: header}
+
 	var roots []interval
+
 	own := map[string][]interval{}
 	count := map[string]int{}
 	// processes are the own time of the spans of each metered process, by its
 	// span's ID, to be cut to its CPU time.
 	processes := map[string][]interval{}
+
 	for i := range spans {
 		s := &spans[i]
 		switch s.Outcome {
@@ -281,26 +312,33 @@ func Summarize(job string, spans []Span) Summary {
 		case outcomeRan:
 			out.Ran++
 		}
+
 		if s.Parent == "" {
 			roots = append(roots, interval{s.Start, s.End})
 		}
+
 		gaps := uncovered(interval{s.Start, s.End}, children[s.ID])
 		if p := process(byID, s); p != nil {
 			processes[p.ID] = append(processes[p.ID], gaps...)
+
 			continue
 		}
+
 		if s.Links > 0 && len(children[s.ID]) == 0 {
 			continue
 		}
+
 		own[s.Name] = append(own[s.Name], gaps...)
 		count[s.Name]++
 	}
+
 	for id, gaps := range processes {
 		p := byID[id]
 		name := execPrefix + caller(byID, p)
 		own[name] = append(own[name], atMost(gaps, p.CPU)...)
 		count[name]++
 	}
+
 	out.Seconds = covered(roots).Seconds()
 	for name, intervals := range own {
 		// A name with no time of its own says nothing of where the time went.
@@ -308,11 +346,13 @@ func Summarize(job string, spans []Span) Summary {
 			out.Top = append(out.Top, n)
 		}
 	}
+
 	slices.SortFunc(out.Top, func(a, b Name) int {
 		return cmp.Or(cmp.Compare(b.Seconds, a.Seconds), cmp.Compare(a.Name, b.Name))
 	})
 	out.Top = out.Top[:min(len(out.Top), names)]
 	out.Row = out.row()
+
 	return out
 }
 
@@ -323,9 +363,11 @@ func process(byID map[string]*Span, s *Span) *Span {
 	if s.Metered {
 		return s
 	}
+
 	if p := byID[s.Parent]; p != nil && p.Metered {
 		return p
 	}
+
 	return nil
 }
 
@@ -337,11 +379,13 @@ func caller(byID map[string]*Span, p *Span) string {
 	if made == nil {
 		return ""
 	}
+
 	for s := byID[made.Parent]; s != nil; s = byID[s.Parent] {
 		if m := callName.FindStringSubmatch(s.Name); m != nil {
 			return m[1]
 		}
 	}
+
 	return ""
 }
 
@@ -352,15 +396,18 @@ func atMost(gaps []interval, limit int64) []interval {
 	for _, g := range gaps {
 		total += g.end - g.start
 	}
+
 	if total <= limit {
 		return gaps
 	}
 	// A share, as a product of two times in nanoseconds can overflow.
 	share := float64(limit) / float64(total)
+
 	cut := make([]interval, 0, len(gaps))
 	for _, g := range gaps {
 		cut = append(cut, interval{g.start, g.start + int64(float64(g.end-g.start)*share)})
 	}
+
 	return cut
 }
 
@@ -370,10 +417,12 @@ func (t *Summary) row() string {
 	if t.Hit+t.Ran > 0 {
 		cached = fmt.Sprintf("%d%%", t.Hit*percent/(t.Hit+t.Ran))
 	}
+
 	names := make([]string, 0, rowNames)
 	for _, n := range t.Top[:min(len(t.Top), rowNames)] {
 		names = append(names, fmt.Sprintf("%#q %s", n.Name, seconds(n.Seconds)))
 	}
+
 	return fmt.Sprintf("| %#q | %s | %s | %s |", t.Job, seconds(t.Seconds), cached,
 		strings.Join(names, ", "))
 }
@@ -384,5 +433,6 @@ func seconds(s float64) string {
 	if d < time.Minute {
 		return fmt.Sprintf("%ds", int(d.Seconds()))
 	}
+
 	return fmt.Sprintf("%dm%ds", int(d.Minutes()), int(d.Seconds())%int(time.Minute.Seconds()))
 }

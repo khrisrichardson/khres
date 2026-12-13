@@ -51,33 +51,41 @@ func run(init []string) error {
 	if len(init) == 0 {
 		return errors.New("usage: userdata <init> [<arg>...]")
 	}
+
 	hosts, err := os.ReadFile(hostsFile)
 	if err != nil {
 		return err
 	}
+
 	hostname, err := os.ReadFile(hostnameFile)
 	if err != nil {
 		return err
 	}
+
 	self, err := address()
 	if err != nil {
 		return err
 	}
+
 	entries := parse(hosts)
 	if name := strings.TrimSpace(string(hostname)); name != "" {
 		entries[self] = append(entries[self], name)
 	}
+
 	config, err := base64.StdEncoding.DecodeString(os.Getenv(userdata))
 	if err != nil {
 		return fmt.Errorf("decode %s: %w", userdata, err)
 	}
+
 	env := slices.DeleteFunc(os.Environ(), func(kv string) bool {
 		return strings.HasPrefix(kv, userdata+"=")
 	})
+
 	config, err = withHosts(config, entries)
 	if err != nil {
 		return err
 	}
+
 	env = append(env, userdata+"="+base64.StdEncoding.EncodeToString(config))
 	// The image's own init, from the entrypoint, not input.
 	return syscall.Exec(init[0], init, env) //nolint:gosec // G204, G702: as above
@@ -87,19 +95,24 @@ func run(init []string) error {
 // has, leaving out loopback addresses.
 func parse(hosts []byte) map[string][]string {
 	entries := map[string][]string{}
+
 	lines := bufio.NewScanner(bytes.NewReader(hosts))
 	for lines.Scan() {
 		line, _, _ := strings.Cut(lines.Text(), "#")
+
 		fields := strings.Fields(line)
 		if len(fields) < 2 {
 			continue
 		}
+
 		ip := net.ParseIP(fields[0])
 		if ip == nil || ip.IsLoopback() {
 			continue
 		}
+
 		entries[ip.String()] = append(entries[ip.String()], fields[1:]...)
 	}
+
 	return entries
 }
 
@@ -108,20 +121,25 @@ func parse(hosts []byte) map[string][]string {
 // in order. config is kept as it is, so only the documents added are encoded.
 func withHosts(config []byte, entries map[string][]string) ([]byte, error) {
 	out := bytes.NewBuffer(slices.Clone(config))
+
 	for _, ip := range slices.Sorted(maps.Keys(entries)) {
 		doc := network.NewStaticHostConfigV1Alpha1(ip)
 		doc.Hostnames = slices.Compact(slices.Sorted(slices.Values(entries[ip])))
+
 		encoded, err := encoder.NewEncoder(doc, encoder.WithComments(encoder.CommentsDisabled)).
 			Encode()
 		if err != nil {
 			return nil, fmt.Errorf("encode the StaticHostConfig of %s: %w", ip, err)
 		}
+
 		if !bytes.HasSuffix(out.Bytes(), []byte("\n")) {
 			out.WriteByte('\n')
 		}
+
 		out.WriteString("---\n")
 		out.Write(encoded)
 	}
+
 	return out.Bytes(), nil
 }
 
@@ -131,10 +149,12 @@ func address() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	for _, a := range addrs {
 		if n, ok := a.(*net.IPNet); ok && n.IP.To4() != nil && n.IP.IsGlobalUnicast() {
 			return n.IP.String(), nil
 		}
 	}
+
 	return "", errors.New("no IPv4 address")
 }

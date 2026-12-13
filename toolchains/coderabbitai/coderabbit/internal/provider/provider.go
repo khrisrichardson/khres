@@ -68,28 +68,35 @@ type HTTP struct {
 func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+
 	base := cmp.Or(h.Releases, v1alpha1.Releases)
 	client := cmp.Or(h.Client, core.RetryClient)
+
 	latest, err := h.read(ctx, client, base+"/latest/VERSION")
 	if err != nil {
 		return nil, err
 	}
+
 	tag := strings.TrimSpace(string(latest))
 	if tag == "" || strings.ContainsAny(tag, "/\\ \t\n") {
 		return nil, fmt.Errorf("%s/latest/VERSION names no version: %q", base, latest)
 	}
+
 	sums, err := h.read(ctx, client, base+"/"+tag+"/SHA256SUMS")
 	if err != nil {
 		return nil, err
 	}
+
 	digest, err := digestOf(sums, r.Archive)
 	if err != nil {
 		return nil, fmt.Errorf("%s/%s/SHA256SUMS: %w", base, tag, err)
 	}
+
 	published, err := lastModified(ctx, client, base+"/"+tag+"/"+r.Archive)
 	if err != nil {
 		return nil, err
 	}
+
 	return []*Metadata{{Tag: tag, Digest: digest, Published: published}}, nil
 }
 
@@ -101,13 +108,16 @@ func (*HTTP) read(ctx context.Context, client *http.Client, rawURL string) ([]by
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", rawURL, err)
 	}
+
 	if len(body) > maxSize {
 		return nil, fmt.Errorf("%s is larger than %d bytes", rawURL, maxSize)
 	}
+
 	return body, nil
 }
 
@@ -118,11 +128,14 @@ func lastModified(ctx context.Context, client *http.Client, rawURL string) (time
 	if err != nil {
 		return time.Time{}, err
 	}
+
 	_ = resp.Body.Close()
+
 	t, err := http.ParseTime(resp.Header.Get("Last-Modified"))
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%s has no Last-Modified to date its release: %w", rawURL, err)
 	}
+
 	return t, nil
 }
 
@@ -132,14 +145,18 @@ func do(ctx context.Context, client *http.Client, method, rawURL string) (*http.
 	if err != nil {
 		return nil, err
 	}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", method, rawURL, err)
 	}
+
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
+
 		return nil, fmt.Errorf("%s %s: %s", method, rawURL, resp.Status)
 	}
+
 	return resp, nil
 }
 
@@ -153,10 +170,13 @@ func digestOf(sums []byte, archive string) (string, error) {
 		if !ok || strings.TrimPrefix(name, "./") != archive {
 			continue
 		}
+
 		if b, err := hex.DecodeString(sum); err != nil || len(b) != 32 {
 			return "", fmt.Errorf("%s has no sha256 digest: %q", archive, sum)
 		}
+
 		return "sha256:" + strings.ToLower(sum), nil
 	}
+
 	return "", fmt.Errorf("records no digest of %s", archive)
 }

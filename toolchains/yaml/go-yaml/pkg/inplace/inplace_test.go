@@ -42,6 +42,7 @@ func TestScalar(t *testing.T) {
 // within a line, and fails when the token is not there.
 func TestReplace(t *testing.T) {
 	const text = "a: v1 # c\nb: [v1, v1]\n"
+
 	got, ok := Replace(text, []Replacement{
 		{Line: 2, Column: 5, Old: version, New: "v22"},
 		{Line: 1, Column: 4, Old: version, New: "v2"},
@@ -50,9 +51,11 @@ func TestReplace(t *testing.T) {
 	if want := "a: v2 # c\nb: [v22, v3]\n"; !ok || got != want {
 		t.Errorf("Replace = %q, %v; want %q", got, ok, want)
 	}
+
 	if _, ok := Replace(text, []Replacement{{Line: 1, Column: 1, Old: version, New: "x"}}); ok {
 		t.Error("Replace made a replacement where the token is not")
 	}
+
 	if _, ok := Replace(text, []Replacement{{Line: 9, Column: 1, Old: version, New: "x"}}); ok {
 		t.Error("Replace made a replacement past the last line")
 	}

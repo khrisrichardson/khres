@@ -16,6 +16,7 @@ func TestEmptyDirectories(t *testing.T) {
 		other  = "ab/"
 		single = "c/"
 	)
+
 	tests := []struct {
 		name  string
 		paths []string

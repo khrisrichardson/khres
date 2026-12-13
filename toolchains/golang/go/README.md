@@ -81,7 +81,7 @@ of a module's packages depend on a given one.
 | :----------------------------------------------------------------------------- | :--------------------------------------------------------- |
 | [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                       |
 | [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L78)            | fails when a test fails in the Go module                   |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L80)            | fails when a test fails in the Go module                   |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L29)            | fails when a replace directive in any go.mod has no reason |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L39) | regenerates commands.gen.go from the pinned go             |
 

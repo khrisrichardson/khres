@@ -41,5 +41,6 @@ func (m *Talosctl) Bindings(
 ) (*dagger.Changeset, error) {
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Talosctl",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }

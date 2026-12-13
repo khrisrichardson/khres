@@ -15,11 +15,14 @@ func (o *once[T]) get(read func() (T, error)) (T, error) {
 	if o.read {
 		return o.value, nil
 	}
+
 	value, err := read()
 	if err != nil {
 		return value, err
 	}
+
 	o.read, o.value = true, value
+
 	return value, nil
 }
 
@@ -34,13 +37,17 @@ func (o *onceBy[K, T]) get(key K, read func() (T, error)) (T, error) {
 	if value, ok := o.values[key]; ok {
 		return value, nil
 	}
+
 	value, err := read()
 	if err != nil {
 		return value, err
 	}
+
 	if o.values == nil {
 		o.values = map[K]T{}
 	}
+
 	o.values[key] = value
+
 	return value, nil
 }

@@ -61,18 +61,22 @@ func TestHoldVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	imports, err := thirdPartyImports(portCode)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	reached := map[string]bool{
 		"github.com/google/go-containerregistry": true, "github.com/sigstore/sigstore": true,
 		"github.com/sigstore/rekor": true, "google.golang.org/grpc": true, "example.com/unrelated": true,
 	}
+
 	got, err := holdVersions(imports, reached, portMod, talos)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	for _, want := range []string{
 		"github.com/google/go-containerregistry => github.com/google/go-containerregistry v0.21.9",
 		"github.com/sigstore/rekor => github.com/sigstore/rekor v1.4.0",
@@ -83,6 +87,7 @@ func TestHoldVersions(t *testing.T) {
 			t.Errorf("go.mod lacks %q:\n%s", want, got)
 		}
 	}
+
 	for _, unwanted := range []string{"cosign/v3 => ", "example.com/unrelated =>", "grpc =>"} {
 		if strings.Contains(got, unwanted) {
 			t.Errorf("go.mod holds %q, which the port does not import from Talos:\n%s", unwanted, got)

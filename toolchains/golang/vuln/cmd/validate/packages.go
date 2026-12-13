@@ -43,21 +43,26 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	pkgs, err := wolfiPackages(pins)
 	if err != nil {
 		return err
 	}
+
 	if len(pkgs) == 0 {
 		return errors.New("no Wolfi package is pinned; the search must be wrong")
 	}
+
 	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, pkgs)
 	if err != nil {
 		return err
 	}
+
 	return packagesVerdict(fixed)
 }
 
@@ -65,17 +70,21 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 // order, as osv.dev packages.
 func wolfiPackages(pins []workspace.Pin) ([]osv.Package, error) {
 	seen := map[osv.Package]bool{}
+
 	for i := range pins {
 		p := &pins[i]
 		if !wolfios.IsSetter(p.Setter) {
 			continue
 		}
+
 		name, err := wolfios.Package(p.Setter)
 		if err != nil {
 			return nil, err
 		}
+
 		seen[osv.Package{Ecosystem: osv.Wolfi, Name: name, Version: p.Pinned()}] = true
 	}
+
 	return slices.SortedFunc(maps.Keys(seen), func(a, b osv.Package) int {
 		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
 	}), nil
@@ -88,41 +97,55 @@ func packagesVerdict(fixed map[osv.Package]map[string][]string) error {
 	pkgs := slices.SortedFunc(maps.Keys(fixed), func(a, b osv.Package) int {
 		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
 	})
+
 	var errs []error
+
 	for _, p := range pkgs {
 		pinned, err := apko.ParseVersion(p.Version)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("pinned Wolfi package %s %s: %w", p.Name, p.Version, err))
+
 			continue
 		}
-		var ids []string
-		var fix apko.Version
-		var fixText string
+
+		var (
+			ids     []string
+			fix     apko.Version
+			fixText string
+		)
+
 		for _, id := range slices.Sorted(maps.Keys(fixed[p])) {
 			at, text, ok, err := smallestAbove(pinned, fixed[p][id])
 			if err != nil {
 				errs = append(errs,
 					fmt.Errorf("pinned Wolfi package %s %s, %s: %w", p.Name, p.Version, id, err))
+
 				continue
 			}
+
 			if !ok {
 				continue
 			}
+
 			ids = append(ids, id)
+
 			if fixText == "" || apko.CompareVersions(at, fix) > 0 {
 				fix, fixText = at, text
 			}
 		}
+
 		if len(ids) > 0 {
 			noun := "vulnerabilities"
 			if len(ids) == 1 {
 				noun = "vulnerability"
 			}
+
 			errs = append(errs, fmt.Errorf(
 				"pinned Wolfi package %s %s has %d known %s that %s fixes (%s): move its pin",
 				p.Name, p.Version, len(ids), noun, fixText, strings.Join(ids, ", ")))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -136,12 +159,15 @@ func smallestAbove(
 		if parseErr != nil {
 			return apko.Version{}, "", false, parseErr
 		}
+
 		if apko.CompareVersions(v, pinned) <= 0 {
 			continue
 		}
+
 		if text == "" || apko.CompareVersions(v, least) < 0 {
 			least, text = v, s
 		}
 	}
+
 	return least, text, text != "", nil
 }

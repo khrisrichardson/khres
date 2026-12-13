@@ -24,6 +24,7 @@ func TestVulnerable(t *testing.T) {
 		if err := tr.Default(); err != nil {
 			t.Fatal(err)
 		}
+
 		if got := vulnerable(tr.Spec.ApkRepository) != nil; got != c.want {
 			t.Errorf("%s: vulnerable set = %v, want %v", c.url, got, c.want)
 		}

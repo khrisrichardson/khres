@@ -52,6 +52,7 @@ func TestSemVer_Apply_OrderIndependent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
 			p := &SemVer[string]{
 				SemVer: &version.SemVer{Constraints: tt.constraints},
 				NameFn: func(s string) string { return s },
@@ -59,6 +60,7 @@ func TestSemVer_Apply_OrderIndependent(t *testing.T) {
 			forward := slices.Clone(tt.tags)
 			backward := slices.Clone(tt.tags)
 			slices.Reverse(backward)
+
 			for _, tags := range [][]string{forward, backward} {
 				winner, _, err := p.Apply(tags, nil)
 				require.NoError(t, err)
@@ -71,6 +73,7 @@ func TestSemVer_Apply_OrderIndependent(t *testing.T) {
 
 func TestComponents(t *testing.T) {
 	t.Parallel()
+
 	for name, want := range map[string]int{
 		"v1.20.2-alpine": 3,
 		"6.65":           2,

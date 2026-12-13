@@ -56,8 +56,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Go", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Go fails when CodeQL finds a flaw in the workspace's Go code.\n\nIt runs the queries the codeql workflow runs on Go, the default\ncode-scanning suite, with the Go bundle pinned beside the Actions one, and\nbuilds every Go module with the workspace's Go toolchain. Like the workflow,\nit makes one database of every module, so a flow is followed across the\nmodules a module replaces, and each package is extracted once.\n\nIt is not a check: one database of every module takes longer than the rest\nof dagger check together, on a change to any Go code, and the codeql\nworkflow runs the same queries on each pull request. Call it to see before a\npush what that scan will report.")
-            .withSourceMap(sourceMap("main.go", 82, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 82, 54))
+            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 83, 54))
         )
         .withConstructor(function("", typeDef.withObject("CodeqlActionValidate")))
     ]

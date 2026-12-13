@@ -24,8 +24,10 @@ func TestNameFromURL(t *testing.T) {
 			if err == nil {
 				t.Errorf("NameFromURL(%q) = %q, want an error", raw, got)
 			}
+
 			continue
 		}
+
 		if err != nil || got != want {
 			t.Errorf("NameFromURL(%q) = %q, %v, want %q", raw, got, err, want)
 		}
@@ -54,6 +56,7 @@ func TestValidName(t *testing.T) {
 // against the CRD schema, defaulted, then validated by Validate.
 func TestLoadFunctionConfig(t *testing.T) {
 	const header = "apiVersion: cli.npm.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n"
+
 	tests := map[string]struct {
 		doc     string
 		wantErr string
@@ -84,13 +87,16 @@ func TestLoadFunctionConfig(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			tr := &Transformer{}
+
 			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("LoadFunctionConfig() error = %v", err)
 				}
+
 				return
 			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
 			}

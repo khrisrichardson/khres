@@ -23,6 +23,7 @@ func TestFrameworkOf(t *testing.T) {
 			t.Errorf("FrameworkOf(%q) = %q, %v; want %q", tc.imports, got, err, tc.want)
 		}
 	}
+
 	both := []string{"github.com/spf13/cobra", "github.com/alecthomas/kingpin/v2"}
 	if got, err := FrameworkOf(both); err == nil {
 		t.Errorf("FrameworkOf(cobra and kingpin) = %q; want an error", got)
@@ -40,6 +41,7 @@ func TestFrameworkOfList(t *testing.T) {
 	if got, err := FrameworkOfList(list); err != nil || got != Flag {
 		t.Errorf("FrameworkOfList = %q, %v; want %q", got, err, Flag)
 	}
+
 	if got, err := FrameworkOfList("{"); err == nil {
 		t.Errorf("FrameworkOfList of a broken list = %q; want an error", got)
 	}

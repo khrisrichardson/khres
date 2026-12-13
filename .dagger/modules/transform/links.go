@@ -40,6 +40,7 @@ func (t *tables) readModuleDirs(ctx context.Context) (map[string]string, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	return daggertoml.Modules(contents)
 }
 
@@ -60,21 +61,27 @@ func (t *tables) readDeclarations(
 	if err != nil {
 		return nil, err
 	}
+
 	decls := map[string][]declaration{}
 	fset := token.NewFileSet()
+
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") || strings.HasSuffix(f, ".gen.go") {
 			continue
 		}
+
 		file := path.Join(dir, f)
+
 		contents, err := t.source.File(file).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		parsed, err := parser.ParseFile(fset, file, contents, parser.SkipObjectResolution)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
+
 		for _, d := range parsed.Decls {
 			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil {
 				key := strings.ToLower(fn.Name.Name)
@@ -86,6 +93,7 @@ func (t *tables) readDeclarations(
 			}
 		}
 	}
+
 	return decls, nil
 }
 
@@ -97,27 +105,34 @@ func (t *tables) declared(ctx context.Context, name string) (declaration, bool, 
 	if !ok {
 		return declaration{}, false, nil
 	}
+
 	dirs, err := t.moduleDirs(ctx)
 	if err != nil {
 		return declaration{}, false, err
 	}
+
 	dir, ok := dirs[module]
 	if !ok {
 		return declaration{}, false, nil
 	}
+
 	decls, err := t.declarations(ctx, dir)
 	if err != nil {
 		return declaration{}, false, err
 	}
+
 	function := rest[strings.LastIndex(rest, "/")+1:]
 	candidates := decls[strings.ReplaceAll(function, "-", "")]
+
 	if !strings.Contains(rest, "/") {
 		// A function of the module itself is a method of its main object.
 		main := daggername.MainObject(module)
+
 		i := slices.IndexFunc(candidates, func(d declaration) bool { return d.receiver == main })
 		if i < 0 {
 			return declaration{}, false, nil
 		}
+
 		return candidates[i], true, nil
 	}
 	// A function of a nested object is linked only when one type declares a
@@ -125,6 +140,7 @@ func (t *tables) declared(ctx context.Context, name string) (declaration, bool, 
 	if len(candidates) != 1 {
 		return declaration{}, false, nil
 	}
+
 	return candidates[0], true, nil
 }
 
@@ -133,9 +149,11 @@ func receiverName(expr ast.Expr) string {
 	if star, ok := expr.(*ast.StarExpr); ok {
 		expr = star.X
 	}
+
 	if ident, ok := expr.(*ast.Ident); ok {
 		return ident.Name
 	}
+
 	return ""
 }
 
@@ -146,6 +164,7 @@ func (t *tables) linked(ctx context.Context, dir, text, name string) (string, er
 	if err != nil || !ok {
 		return text, err
 	}
+
 	return linkTo(dir, text, d.file, d.line)
 }
 
@@ -156,10 +175,12 @@ func (t *tables) moduleLink(ctx context.Context, dir, text, name string) (string
 	if err != nil {
 		return "", err
 	}
+
 	module, ok := dirs[name]
 	if !ok {
 		return text, nil
 	}
+
 	return linkTo(dir, text, module, 0)
 }
 
@@ -170,9 +191,11 @@ func linkTo(dir, text, file string, line int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	target := filepath.ToSlash(rel)
 	if line > 0 {
 		target += fmt.Sprintf("#L%d", line)
 	}
+
 	return "[" + text + "](" + target + ")", nil
 }

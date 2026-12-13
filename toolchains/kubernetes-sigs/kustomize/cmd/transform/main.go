@@ -26,6 +26,7 @@ func main() {
 	cmd := command.Build(framework.ResourceListProcessorFunc(format), command.StandaloneEnabled, false)
 	if err := cmd.Execute(); err != nil {
 		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "%v\n", err)
+
 		os.Exit(1)
 	}
 }
@@ -38,20 +39,24 @@ func format(rl *framework.ResourceList) error {
 		if err != nil {
 			return err
 		}
+
 		switch filepath.Base(meta.Annotations[kioutil.PathAnnotation]) {
 		case "kustomization.yaml", "resources.yaml":
 		default:
 			continue
 		}
+
 		if meta.Kind == "PatchTransformer" {
 			if err := formatPatch(item); err != nil {
 				return fmt.Errorf("%s %s: %w", meta.Kind, meta.Name, err)
 			}
 		}
+
 		if _, err := (filters.FormatFilter{UseSchema: true}).Filter([]*yaml.RNode{item}); err != nil {
 			return fmt.Errorf("%s %s: %w", meta.Kind, meta.Name, err)
 		}
 	}
+
 	return nil
 }
 
@@ -62,15 +67,19 @@ func formatPatch(item *yaml.RNode) error {
 	if err != nil || patch == nil {
 		return err
 	}
+
 	resource, err := yaml.Parse(yaml.GetValue(patch))
 	if err != nil {
 		return fmt.Errorf("parse its patch: %w", err)
 	}
+
 	if _, err := resource.GetMeta(); err != nil {
 		return nil //nolint:nilerr // a patch that is not a resource is left as written
 	}
+
 	if _, err := (filters.FormatFilter{UseSchema: true}).Filter([]*yaml.RNode{patch}); err != nil {
 		return err
 	}
+
 	return item.PipeE(yaml.SetField("patch", patch))
 }

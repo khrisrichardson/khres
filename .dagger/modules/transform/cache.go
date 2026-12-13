@@ -21,18 +21,22 @@ func skipped(name, config string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	clients, err := daggertoml.Clients(config)
 	if err != nil {
 		return nil, err
 	}
+
 	dir, ok := modules[name]
 	if !ok {
 		return nil, fmt.Errorf("dagger.toml records no module %s", name)
 	}
+
 	reached := map[string]bool{dir: true}
 	for next := []string{dir}; len(next) > 0; {
 		d := next[0]
 		next = next[1:]
+
 		for _, c := range clients[d] {
 			if !reached[c] {
 				reached[c] = true
@@ -40,13 +44,17 @@ func skipped(name, config string) ([]string, error) {
 			}
 		}
 	}
+
 	out := []string{}
+
 	for n, d := range modules {
 		if !reached[d] {
 			out = append(out, namespace(n, d))
 		}
 	}
+
 	slices.Sort(out)
+
 	return out, nil
 }
 
@@ -63,25 +71,32 @@ func kept(name, config string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	clients, err := daggertoml.Clients(config)
 	if err != nil {
 		return nil, err
 	}
+
 	dir, ok := modules[name]
 	if !ok {
 		return nil, fmt.Errorf("dagger.toml records no module %s", name)
 	}
+
 	own := map[string]bool{dir: true}
 	for _, c := range clients[dir] {
 		own[c] = true
 	}
+
 	out := []string{}
+
 	for n, d := range modules {
 		if own[d] {
 			out = append(out, namespace(n, d))
 		}
 	}
+
 	slices.Sort(out)
+
 	return out, nil
 }
 

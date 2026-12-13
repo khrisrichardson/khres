@@ -139,6 +139,7 @@ func TestFormatVersion(t *testing.T) {
 			if tt.expr != "" {
 				re = regexp.MustCompile(tt.expr)
 			}
+
 			assert.Equal(t, tt.want, FormatVersion(tt.val, re, tt.template))
 		})
 	}

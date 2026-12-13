@@ -14,14 +14,17 @@ func TestSigner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	b, err := Parse(data)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	identity, issuer, err := Signer(b)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if identity != "https://github.com/siderolabs/talos/.github/workflows/ci.yaml@refs/tags/v1.14.7" ||
 		issuer != GitHubActions {
 		t.Errorf("Signer = %s, %s", identity, issuer)
@@ -31,17 +34,21 @@ func TestSigner(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if b, err = Parse(data); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, _, err := Signer(b); err == nil || !strings.Contains(err.Error(), "signed with a key") {
 		t.Errorf("a key-signed bundle: err = %v", err)
 	}
 }
 
 func TestSignedByWorkflow(t *testing.T) {
-	const repo, tag = "o/x", "v1.2.3"
-	const workflow = "https://github.com/o/x/.github/workflows/release.yml@refs/tags/v1.2.3"
+	const (
+		repo, tag = "o/x", "v1.2.3"
+		workflow  = "https://github.com/o/x/.github/workflows/release.yml@refs/tags/v1.2.3"
+	)
 	for _, c := range []struct {
 		identity, issuer, repo, tag string
 		want                        bool

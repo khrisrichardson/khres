@@ -24,6 +24,7 @@ tagged: !!str 11 # kpt-set: ${tagged}
 ---
 untouched: v1
 `
+
 	got, lines, err := Write(in, map[string]string{
 		"count": "e3", "tagged": "12",
 		"dagger.toml": "v2", "dagger.toml@digest": "sha256:ff", "schematic.yaml": "def",
@@ -31,6 +32,7 @@ untouched: v1
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const want = `# A comment.
 plain: v2 # kpt-set: ${dagger.toml}
 quoted: "img:v2@sha256:ff" # kpt-set: img:${dagger.toml}@${dagger.toml@digest}
@@ -44,6 +46,7 @@ untouched: v1
 	if got != want {
 		t.Errorf("Write =\n%s\nwant\n%s", got, want)
 	}
+
 	if want := []int{2, 3, 5, 6, 7}; !slices.Equal(lines, want) {
 		t.Errorf("Write wrote lines %v, want %v", lines, want)
 	}
@@ -63,14 +66,17 @@ const version = "v1"
 
 func TestRender(t *testing.T) {
 	const template = "f.dev/installer/${schematic.yaml}:${t.git}"
+
 	values, ok := Values(template, "f.dev/installer/abc:v1.14.7")
 	if !ok {
 		t.Fatal("Values did not read the value")
 	}
+
 	values["schematic.yaml"] = "def"
 	if got, ok := Render(template, values); !ok || got != "f.dev/installer/def:v1.14.7" {
 		t.Errorf("Render = %q, %v; want f.dev/installer/def:v1.14.7", got, ok)
 	}
+
 	if _, ok := Render(template, map[string]string{"t.git": version}); ok {
 		t.Error("Render wrote a template with a setter it has no value for")
 	}
@@ -114,6 +120,7 @@ func TestTemplate(t *testing.T) {
 	if got, ok := Template(" #  kpt-set: ${a}  "); !ok || got != "${a}" {
 		t.Errorf("Template = %q, %v; want ${a}", got, ok)
 	}
+
 	if _, ok := Template("# a comment"); ok {
 		t.Error("Template read a template from a plain comment")
 	}
@@ -126,12 +133,15 @@ func TestWalk(t *testing.T) {
 	if err := yaml.Unmarshal([]byte("a: [b, c]\nd: e\n"), &doc); err != nil {
 		t.Fatal(err)
 	}
+
 	var scalars []string
+
 	Walk(&doc, func(n *yaml.Node) {
 		if n.Kind == yaml.ScalarNode {
 			scalars = append(scalars, n.Value)
 		}
 	})
+
 	if want := []string{"a", "b", "c", "d", "e"}; !slices.Equal(scalars, want) {
 		t.Errorf("Walk visited %v, want %v", scalars, want)
 	}

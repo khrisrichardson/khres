@@ -26,7 +26,9 @@ func TestInEnv(t *testing.T) {
 	if InEnv(nil) != nil {
 		t.Error("InEnv(nil) is not nil")
 	}
+
 	cause := errors.New("cause")
+
 	err := InEnv(cause)
 	if !errors.Is(err, cause) || !strings.Contains(err.Error(), "env.yaml: cause") {
 		t.Errorf("InEnv = %v, want it to wrap cause and name env.yaml", err)

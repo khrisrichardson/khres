@@ -44,7 +44,9 @@ func ResolveVersion(
 	if err != nil {
 		return "", "", err
 	}
+
 	resolved, latest = engine.Versions()
+
 	return resolved, latest, nil
 }
 
@@ -55,9 +57,11 @@ func resolve(ctx context.Context, gt *v1alpha1.Transformer) (*transform.GitEngin
 	if err := engine.CollectData(ctx); err != nil {
 		return nil, err
 	}
+
 	if engine.Base.Status.Held {
 		return nil, fmt.Errorf("%s: %w", gt.Spec.GitRepository.URL, ktransform.ErrNoneOldEnough)
 	}
+
 	return engine, nil
 }
 
@@ -72,20 +76,25 @@ func Ceiling(ctx context.Context, idx *krm.Index, ref string) (*semver.Version, 
 	if ref == "" {
 		return nil, ErrNoGitRef
 	}
+
 	gt, err := gitTransformer(ctx, idx, ref)
 	if err != nil {
 		return nil, err
 	}
+
 	resolved, _, err := ResolveVersion(ctx, gt)
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
 	}
+
 	cv, err := semver.NewVersion(resolved)
 	if err != nil {
 		return nil, fmt.Errorf(
 			"gitRef %s resolves to %s, which is not a SemVer version to cap at", ref, resolved)
 	}
+
 	klog.V(2).InfoS("git ceiling active", "gitRef", ref, "ceiling", cv.String())
+
 	return cv, nil
 }
 
@@ -103,6 +112,7 @@ func gitTransformer(
 	case !ok:
 		gt = v1alpha1.NewVirtualTransformer(ref)
 	}
+
 	return gt, nil
 }
 
@@ -114,12 +124,15 @@ func FileAt(ctx context.Context, idx *krm.Index, ref, path string) ([]byte, erro
 	if err != nil {
 		return nil, err
 	}
+
 	engine, err := resolve(ctx, gt)
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
 	}
+
 	resolved := engine.Base.Status.Resolved.Data.Ref
 	url := gt.Spec.GitRepository.URL
+
 	repo, err := git.CloneContext(ctx, memory.NewStorage(), nil, &git.CloneOptions{
 		URL: url, Auth: auth.ResolveGitAuth(ctx, url), ReferenceName: resolved.Name(),
 		SingleBranch: true, Depth: 1, Tags: git.NoTags,
@@ -127,26 +140,32 @@ func FileAt(ctx context.Context, idx *krm.Index, ref, path string) ([]byte, erro
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: fetch %s: %w", ref, resolved.Name().Short(), err)
 	}
+
 	head, err := repo.Head()
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
 	}
+
 	commit, err := repo.CommitObject(head.Hash())
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %w", ref, err)
 	}
+
 	if commit.Hash != resolved.Hash() {
 		return nil, fmt.Errorf("gitRef %s: %s names %s, not %s, which it was listed at",
 			ref, resolved.Name().Short(), commit.Hash, resolved.Hash())
 	}
+
 	file, err := commit.File(path)
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %s at %s: %w", ref, path, resolved.Name().Short(), err)
 	}
+
 	contents, err := file.Contents()
 	if err != nil {
 		return nil, fmt.Errorf("gitRef %s: %s: %w", ref, path, err)
 	}
+
 	return []byte(contents), nil
 }
 
@@ -162,9 +181,11 @@ func Cap[M any](
 		if errors.Is(err, ErrNoGitRef) {
 			return candidates, nil
 		}
+
 		if err != nil {
 			return nil, err
 		}
+
 		return ktransform.BelowCeiling(candidates, ceiling, name), nil
 	}
 }
@@ -175,13 +196,16 @@ func transformerNamed(idx *krm.Index, name string) (*v1alpha1.Transformer, bool,
 	if idx == nil {
 		return nil, false, nil
 	}
+
 	node, ok := idx.Get(v1alpha1.Group+"/"+v1alpha1.Version, v1alpha1.KindTransformer, name)
 	if !ok {
 		return nil, false, nil
 	}
+
 	gt := &v1alpha1.Transformer{}
 	if err := yaml.Unmarshal([]byte(node.MustString()), gt); err != nil {
 		return nil, true, err
 	}
+
 	return gt, true, nil
 }

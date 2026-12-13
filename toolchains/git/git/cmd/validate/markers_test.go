@@ -29,6 +29,7 @@ func TestConflicts(t *testing.T) {
 		theirs + " main\r\n" +
 		ours + "\n"
 	got := conflicts("x.yaml", []byte(contents))
+
 	want := []string{
 		"x.yaml:2: " + ours + " HEAD",
 		"x.yaml:4: " + base + " merged common ancestors",

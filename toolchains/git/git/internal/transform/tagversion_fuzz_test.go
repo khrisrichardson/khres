@@ -20,23 +20,29 @@ func FuzzPrefixedTagVersion(f *testing.F) {
 	} {
 		f.Add(tag)
 	}
+
 	f.Fuzz(func(t *testing.T, tag string) {
 		rest, sv := prefixedTagVersion(tag)
 		if sv == nil {
 			if rest != "" {
 				t.Fatalf("%q: no version but rest %q", tag, rest)
 			}
+
 			return
 		}
+
 		if !strings.HasSuffix(tag, rest) || rest == tag {
 			t.Fatalf("%q: version %q is not a proper suffix of the tag", tag, rest)
 		}
+
 		if prefix := strings.TrimSuffix(tag, rest); strings.ContainsAny(prefix, "0123456789") {
 			t.Fatalf("%q: prefix %q has digits", tag, prefix)
 		}
+
 		if !versionRe.MatchString(rest) || !strings.Contains(rest, ".") {
 			t.Fatalf("%q: %q is not at least major.minor", tag, rest)
 		}
+
 		if sv.Original() != rest {
 			t.Fatalf("%q: parsed %q, want it as written, %q", tag, sv.Original(), rest)
 		}
@@ -52,17 +58,21 @@ func FuzzDateTagVersion(f *testing.F) {
 	} {
 		f.Add(tag)
 	}
+
 	f.Fuzz(func(t *testing.T, tag string) {
 		sv := dateTagVersion(tag)
 		if sv == nil {
 			return
 		}
+
 		if !dateTagRe.MatchString(tag) {
 			t.Fatalf("%q: read as a date but is not one", tag)
 		}
+
 		if sv.Minor() < 1 || sv.Minor() > 12 || sv.Patch() < 1 || sv.Patch() > 31 {
 			t.Fatalf("%q: month or day out of range in %s", tag, sv)
 		}
+
 		if year, _ := strconv.ParseUint(tag[:4], 10, 64); year != sv.Major() {
 			t.Fatalf("%q: year %d, want %d", tag, sv.Major(), year)
 		}

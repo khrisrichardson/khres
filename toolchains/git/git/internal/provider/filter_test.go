@@ -27,6 +27,7 @@ func TestPeelTags(t *testing.T) {
 	if len(got) != len(want) {
 		t.Fatalf("got %d references, want %d: %v", len(got), len(want), got)
 	}
+
 	for _, rf := range got {
 		if hash, ok := want[rf.Name().String()]; !ok || rf.Hash() != hash {
 			t.Errorf("%s = %s, want %s", rf.Name(), rf.Hash(), hash)
@@ -41,6 +42,7 @@ func TestGitMetadataTargetOfHashReference(t *testing.T) {
 	if got := md["?ref/target/string"]; got != commit.String() {
 		t.Errorf("?ref/target/string = %q, want %q", got, commit.String())
 	}
+
 	if got := md["?ref/target/short"]; got != "2222222" {
 		t.Errorf("?ref/target/short = %q, want 2222222", got)
 	}

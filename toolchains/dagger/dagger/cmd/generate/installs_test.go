@@ -51,6 +51,7 @@ const (
 // line as it was.
 func TestWithPins(t *testing.T) {
 	vulnerable := reason{text: vulnReason, vulnerable: true}
+
 	cases := []struct {
 		name     string
 		env      string
@@ -88,6 +89,7 @@ func TestWithPins(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
+
 		if got != c.want {
 			t.Errorf("%s: withPins =\n%s\nwant\n%s", c.name, got, c.want)
 		}
@@ -112,13 +114,16 @@ func TestReachedReason(t *testing.T) {
 		{"GO-2026-7100", stdlib, "v1.27.5"},
 	}
 	got := reachedReason(&talosRelease, installRelease, fixes)
+
 	want := "its v1.14.8 release reaches GO-2026-7038, GO-2026-7051, GO-2026-7052 and " +
 		"GO-2026-7100, which golang.org/x/net v0.64.0 and Go 1.27.5 fix"
 	if got != want {
 		t.Errorf("reachedReason = %q, want %q", got, want)
 	}
+
 	floors := map[string]string{}
 	raise(floors, fixes)
+
 	if want := map[string]string{xnet: xnetFix}; !maps.Equal(floors, want) {
 		t.Errorf("raise = %v, want %v", floors, want)
 	}

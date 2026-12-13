@@ -260,7 +260,7 @@ func (r *GrypeCommand) Container() *Container { // grype (../../command.go:41:1)
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *GrypeCommand) Directory() *Directory { // grype (../../command.go:60:1)
+func (r *GrypeCommand) Directory() *Directory { // grype (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -331,7 +331,7 @@ func (r *GrypeCommand) M() *Grype { // grype (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (../../command.go:50:1)
+func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -344,14 +344,14 @@ func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (.
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *GrypeCommand) Sync() *Container { // grype (../../command.go:55:1)
+func (r *GrypeCommand) Sync() *Container { // grype (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *GrypeCommand) Terminal() *Container { // grype (../../command.go:65:1)
+func (r *GrypeCommand) Terminal() *Container { // grype (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

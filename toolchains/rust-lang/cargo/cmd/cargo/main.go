@@ -73,6 +73,7 @@ func (m *Cargo) Install(
 	if err != nil {
 		return nil, err
 	}
+
 	return ctr.
 		WithExec([]string{"install", "--locked", "--root", out, "--version", "=" + version, crate},
 			dagger.ContainerWithExecOpts{UseEntrypoint: true}).

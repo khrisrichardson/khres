@@ -81,13 +81,17 @@ func TestRemoteDater_Before(t *testing.T) {
 // GitHub release, and finds no time for a tag without one.
 func TestRemoteDater_GitHubRelease(t *testing.T) {
 	published := t0.Add(5 * day)
+
 	var auth string
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		auth = req.Header.Get("Authorization")
 		if req.URL.Path != "/repos/o/r/releases/tags/v1.0.0" {
 			http.NotFound(w, req)
+
 			return
 		}
+
 		_, _ = w.Write([]byte(`{"published_at":"` + published.Format(time.RFC3339) + `"}`))
 	}))
 	t.Cleanup(srv.Close)
@@ -122,10 +126,13 @@ func TestGithubRepo(t *testing.T) {
 // to returns a client that sends every request to base, as a stand-in for GitHub's API.
 func to(t *testing.T, base string) *http.Client {
 	t.Helper()
+
 	u, err := url.Parse(base)
 	require.NoError(t, err)
+
 	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
 		req.URL.Scheme, req.URL.Host = u.Scheme, u.Host
+
 		return http.DefaultTransport.RoundTrip(req)
 	})}
 }
@@ -139,5 +146,6 @@ func keys(m map[string]time.Time) []string {
 	for k := range m {
 		out = append(out, k)
 	}
+
 	return out
 }

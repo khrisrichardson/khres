@@ -28,13 +28,16 @@ func TestWithDiscovered(t *testing.T) {
 		workspace.GoSources, workspace.GoMods, workspace.GoSums, "a/env.yaml", "k/**",
 	}, kustomizations())
 	slices.Sort(want)
+
 	if !slices.Equal(f.Reads, want) {
 		t.Errorf("Reads = %q, want %q", f.Reads, want)
 	}
+
 	g := WithDiscovered(workspace.Files{Reads: workspace.AllFiles}, found)
 	if !slices.Equal(g.Reads, workspace.AllFiles) {
 		t.Errorf("Reads = %q", g.Reads)
 	}
+
 	packages := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.GoEmbeds}
 	if !slices.Equal(workspace.GoPackages, packages) {
 		t.Error("WithDiscovered changed GoPackages")
@@ -57,10 +60,12 @@ func TestWithFound(t *testing.T) {
 	after := map[string][]string{workspace.ClusterTemplates: {template, "c/q.yaml"}}
 	reads := []string{workspace.ClusterTemplates, workspace.Attributes}
 	f := WithFound(workspace.Files{Reads: reads}, before, after)
+
 	want := []string{workspace.Attributes, template, "c/p.yaml", "c/q.yaml"}
 	if !slices.Equal(f.Reads, want) {
 		t.Errorf("Reads = %q, want %q", f.Reads, want)
 	}
+
 	g := WithFound(workspace.Files{Reads: []string{workspace.TalosFleets}}, before, after)
 	if len(g.Reads) != 0 {
 		t.Errorf("Reads = %q, want none: nothing found", g.Reads)
@@ -76,10 +81,12 @@ func TestRefound(t *testing.T) {
 	same := map[string][]string{
 		workspace.ClusterTemplates: {template}, workspace.TalosFleets: {"g/**"},
 	}
+
 	f := workspace.Files{Reads: []string{workspace.ClusterTemplates, workspace.Attributes}}
 	if Refound(f, before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}
+
 	moved := map[string][]string{workspace.ClusterTemplates: {template, "c/b.yaml"}}
 	if !Refound(f, before, moved) {
 		t.Error("Refound = false for a template found only after")

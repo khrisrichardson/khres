@@ -37,6 +37,7 @@ func (*DaggerValidate) EmptyDirectories(ctx context.Context, ws *dagger.Workspac
 	if err != nil {
 		return err
 	}
+
 	if empty := emptyDirectories(paths); len(empty) > 0 {
 		return fmt.Errorf(
 			"git stores no empty directory, so these make this checkout a different "+
@@ -44,6 +45,7 @@ func (*DaggerValidate) EmptyDirectories(ctx context.Context, ws *dagger.Workspac
 			strings.Join(empty, "\n"),
 		)
 	}
+
 	return nil
 }
 
@@ -52,7 +54,9 @@ func (*DaggerValidate) EmptyDirectories(ctx context.Context, ws *dagger.Workspac
 func emptyDirectories(paths []string) []string {
 	sorted := append([]string(nil), paths...)
 	sort.Strings(sorted)
+
 	var empty []string
+
 	for i, p := range sorted {
 		if !strings.HasSuffix(p, "/") {
 			continue
@@ -62,5 +66,6 @@ func emptyDirectories(paths []string) []string {
 			empty = append(empty, p)
 		}
 	}
+
 	return empty
 }

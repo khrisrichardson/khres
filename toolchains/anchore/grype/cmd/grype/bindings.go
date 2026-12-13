@@ -41,5 +41,6 @@ func (m *Grype) Bindings(
 ) (*dagger.Changeset, error) {
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Grype",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }

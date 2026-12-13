@@ -29,17 +29,22 @@ func conflicts(file string, contents []byte) []string {
 	if bytes.IndexByte(contents, 0) >= 0 {
 		return nil
 	}
+
 	var found []string
+
 	n := 0
 	for line := range strings.Lines(string(contents)) {
 		n++
+
 		line = strings.TrimRight(line, "\r\n")
 		for _, m := range markers {
 			if line == m || strings.HasPrefix(line, m+" ") {
 				found = append(found, fmt.Sprintf("%s:%d: %s", file, n, line))
+
 				break
 			}
 		}
 	}
+
 	return found
 }

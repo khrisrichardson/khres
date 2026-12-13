@@ -40,6 +40,7 @@ func WithLister(lister provider.Lister) Option {
 // gives another lister.
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.Registry{}, opts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -87,6 +88,7 @@ func New(
 	e.Vulnerable = func(ctx context.Context, versions []string) (map[string][]string, error) {
 		return osv.Versions(ctx, khcore.RetryClient, osv.Npm, pkg, versions)
 	}
+
 	return e
 }
 
@@ -104,5 +106,6 @@ func pickWinner(candidates []*provider.Metadata) (winner, newest *provider.Metad
 			}
 		}
 	}
+
 	return winner, newest, ok
 }

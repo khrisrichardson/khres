@@ -27,12 +27,14 @@ func Modules(contents string) (map[string]string, error) {
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
+
 	dirs := make(map[string]string, len(config.Modules))
 	for name, m := range config.Modules {
 		if workspace.LocalModule(m.Source) {
 			dirs[name] = path.Clean(m.Source)
 		}
 	}
+
 	return dirs, nil
 }
 
@@ -51,7 +53,9 @@ func Clients(contents string) (map[string][]string, error) {
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
+
 	clients := map[string][]string{}
+
 	for _, sdk := range config.SDKs {
 		for dir, scope := range sdk.Scopes {
 			dir = path.Clean(dir)
@@ -60,6 +64,7 @@ func Clients(contents string) (map[string][]string, error) {
 			}
 		}
 	}
+
 	return clients, nil
 }
 
@@ -81,10 +86,12 @@ func TargetVersion(config string) (string, error) {
 	if err := toml.Unmarshal([]byte(config), &c); err != nil {
 		return "", fmt.Errorf("parse dagger.toml: %w", err)
 	}
+
 	v := c.Modules[c.SDKs.Go.Module].Settings.TargetVersion
 	if v == "" {
 		return "", errors.New("dagger.toml: the go SDK module sets no targetVersion")
 	}
+
 	return v, nil
 }
 
@@ -99,11 +106,13 @@ func SDKModules(contents string) (map[string]string, error) {
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
+
 	modules := make(map[string]string, len(config.SDKs))
 	for sdk, s := range config.SDKs {
 		if s.Module != "" {
 			modules[sdk] = s.Module
 		}
 	}
+
 	return modules, nil
 }

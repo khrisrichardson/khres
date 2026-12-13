@@ -40,6 +40,7 @@ func WithLister(lister provider.Lister) Option {
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.RemoteLister{}, opts)
 	hosts := ktransform.HostAlternation(v1alpha1.Hosts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.OciMetadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -95,6 +96,7 @@ func New(
 			return dater.Created(ctx, t.Spec.OciRepository, m.Tag)
 		}
 	}
+
 	return e
 }
 
@@ -104,6 +106,7 @@ func value(m *provider.OciMetadata) string {
 	if m.Digest != "" {
 		return m.Tag + "@" + m.Digest
 	}
+
 	return m.Tag
 }
 
@@ -119,9 +122,12 @@ func fetchDigest(
 		// An empty digest would turn a tag@digest pin into a bare tag, or "tag@".
 		err = errors.New("no digest returned")
 	}
+
 	if err != nil {
 		return fmt.Errorf("fetch digest of %s:%s: %w", repo.Name, winner.Tag, err)
 	}
+
 	winner.Digest = digest
+
 	return nil
 }

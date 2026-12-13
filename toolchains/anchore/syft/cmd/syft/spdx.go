@@ -13,6 +13,7 @@ func (m *Syft) Spdx(
 	image *dagger.Container,
 ) *dagger.File {
 	const archive, sbom = "/image.tar", "/sbom.spdx.json"
+
 	return m.Ctr.
 		WithMountedFile(archive, image.AsTarball()).
 		WithExec([]string{"scan", "oci-archive:" + archive, "--output", "spdx-json=" + sbom},

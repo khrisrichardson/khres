@@ -17,9 +17,11 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+
 	_ = os.Setenv("GH_CONFIG_DIR", dir)
 	_ = os.Setenv("GH_PATH", filepath.Join(dir, "no-gh"))
 	code := m.Run()
 	_ = os.RemoveAll(dir)
+
 	os.Exit(code)
 }

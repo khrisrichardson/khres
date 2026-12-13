@@ -42,7 +42,7 @@ func (r *Codeql) WithGraphQLQuery(q *querybuilder.Selection) *Codeql {
 // the CLI, at codeql in it, and that language's queries, for a module to
 // install in its own container, such as one with the toolchain the language's
 // extractor builds with.
-func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:88:1)
+func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:90:1)
 	q := r.query.Select("bundle")
 	q = q.Arg("language", language)
 
@@ -118,13 +118,13 @@ type CodeqlPinnedOpts struct {
 	//
 	//
 	// Default: "actions"
-	Language string // codeql (../../main.go:124:2)
+	Language string // codeql (../../main.go:131:2)
 }
 
 // Pinned returns the release of the CodeQL bundle of language pinned in
 // env.yaml, such as codeql-bundle-v2.27.6, for a module that must use the
 // same one.
-func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:120:1)
+func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:127:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -143,14 +143,14 @@ func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Codeql) Terminal() *Container { // codeql (../../main.go:146:1)
+func (r *Codeql) Terminal() *Container { // codeql (../../main.go:154:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Codeql running in ctr.
-func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:134:1)
+func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:142:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -162,7 +162,7 @@ func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:134:
 }
 
 // WithExec runs codeql with args and returns the Codeql left after it.
-func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:139:1)
+func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:147:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

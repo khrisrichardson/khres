@@ -27,6 +27,7 @@ const (
 
 func TestPackagesVerdict(t *testing.T) {
 	node := osv.Package{Ecosystem: osv.Wolfi, Name: "nodejs-26", Version: pinnedNode}
+
 	tests := map[string]struct {
 		fixed map[string][]string
 		want  []string
@@ -58,16 +59,20 @@ func TestPackagesVerdict(t *testing.T) {
 			if tt.fixed != nil {
 				in[node] = tt.fixed
 			}
+
 			err := packagesVerdict(in)
 			if len(tt.want) == 0 {
 				if err != nil {
 					t.Fatalf("packagesVerdict = %v, want nil", err)
 				}
+
 				return
 			}
+
 			if err == nil {
 				t.Fatalf("packagesVerdict = nil, want %q", tt.want)
 			}
+
 			for _, w := range tt.want {
 				if !strings.Contains(err.Error(), w) {
 					t.Errorf("packagesVerdict = %v, want it to contain %q", err, w)

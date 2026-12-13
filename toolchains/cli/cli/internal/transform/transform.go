@@ -49,6 +49,7 @@ func WithLister(lister provider.Lister) Option {
 // GitHub's API unless WithLister gives another lister.
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.GitHub{}, opts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -84,6 +85,7 @@ func New(
 	e.List = func(ctx context.Context) ([]*provider.Metadata, error) {
 		return lister.List(ctx, t.Spec.GitHubRelease)
 	}
+
 	e.Pick = pickWinner
 	if f := t.Spec.Follows; f != nil {
 		e.Cap = follow(idx, f)
@@ -100,6 +102,7 @@ func New(
 			return m.Published, nil
 		}
 	}
+
 	return e
 }
 
@@ -124,19 +127,23 @@ func follow(
 		if err != nil {
 			return nil, err
 		}
+
 		var values map[string]any
 		if err = json.Unmarshal(contents, &values); err != nil {
 			return nil, fmt.Errorf("follows %s: %w", f.File, err)
 		}
+
 		tag, _ := values[f.Key].(string)
 		if tag == "" {
 			return nil, fmt.Errorf("follows %s: no string under %s", f.File, f.Key)
 		}
+
 		i := slices.IndexFunc(candidates, func(m *provider.Metadata) bool { return m.Tag == tag })
 		if i < 0 {
 			return nil, fmt.Errorf("follows %s: %s names %s, which is no candidate release",
 				f.File, f.Key, tag)
 		}
+
 		return candidates[i : i+1], nil
 	}
 }

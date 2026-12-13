@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs the transformer over source's kustomization.yaml and\nresources.yaml files and returns what it changed, for review before it is\napplied.")
-            .withSourceMap(sourceMap("main.go", 53, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), description: "The workspace; the transformer builds its own binary from its sources there.", sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The manifests to format; the workspace when omitted.", sourceMap: sourceMap("main.go", 59, 2))
+            .withSourceMap(sourceMap("main.go", 54, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), description: "The workspace; the transformer builds its own binary from its sources there.", sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The manifests to format; the workspace when omitted.", sourceMap: sourceMap("main.go", 60, 2))
         )
         .withFunction(
           function("Examples", typeDef.withObject("Changeset"))

@@ -36,20 +36,26 @@ func (*Kustomize) Kustomizations(ctx context.Context, src *dagger.Directory) ([]
 	if err != nil {
 		return nil, err
 	}
+
 	included := map[string]bool{}
+
 	dirs := make([]string, 0, len(files))
 	for _, file := range files {
 		k, err := readKustomization(ctx, src, file)
 		if err != nil {
 			return nil, err
 		}
+
 		for _, d := range k.Dirs(path.Dir(file)) {
 			included[d] = true
 		}
+
 		dirs = append(dirs, path.Dir(file))
 	}
+
 	dirs = slices.DeleteFunc(dirs, func(d string) bool { return included[d] })
 	slices.Sort(dirs)
+
 	return dirs, nil
 }
 
@@ -72,22 +78,28 @@ func (m *Kustomize) BuildKustomization(
 	if err != nil {
 		return "", err
 	}
+
 	src, used, err := withFunctionsFromSource(ctx, src, functions)
 	if err != nil {
 		return "", err
 	}
+
 	packages, err := wolfios.Packages(envFile)
 	if err != nil {
 		return "", err
 	}
+
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages})
+
 	for _, f := range used {
 		bin, err := f.Binary()
 		if err != nil {
 			return "", err
 		}
+
 		ctr = ctr.WithFile(f.Paths.ExecPath, bin)
 	}
+
 	return ctr.
 		WithMountedDirectory(mount, src).
 		WithWorkdir(mount).
@@ -105,43 +117,54 @@ func withFunctionsFromSource(
 	if err != nil {
 		return nil, nil, err
 	}
+
 	used = map[string]*KrmFunction{}
+
 	for _, file := range files {
 		k, err := readKustomization(ctx, src, file)
 		if err != nil {
 			return nil, nil, err
 		}
+
 		for _, plugin := range k.Plugins(path.Dir(file)) {
 			contents, err := src.File(plugin).Contents(ctx)
 			if err != nil {
 				return nil, nil, fmt.Errorf("read %s: %w", plugin, err)
 			}
+
 			out, fns, err := fromSource(contents, functions)
 			if err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", plugin, err)
 			}
+
 			if len(fns) == 0 {
 				continue
 			}
+
 			src = src.WithNewFile(plugin, out)
+
 			for _, f := range fns {
 				used[f.Name] = f
 			}
 		}
 	}
+
 	return src, used, nil
 }
 
 // kustomizationFiles returns the workspace's kustomization files, by path.
 func kustomizationFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	var files []string
+
 	for _, name := range kustomization.Files {
 		found, err := src.Glob(ctx, "**/"+name)
 		if err != nil {
 			return nil, fmt.Errorf("find kustomizations: %w", err)
 		}
+
 		files = append(files, found...)
 	}
+
 	return files, nil
 }
 
@@ -153,10 +176,12 @@ func readKustomization(
 	if err != nil {
 		return kustomization.Kustomization{}, fmt.Errorf("read %s: %w", file, err)
 	}
+
 	k, err := kustomization.Parse(contents)
 	if err != nil {
 		return kustomization.Kustomization{}, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	return k, nil
 }
 
@@ -166,27 +191,38 @@ func readKustomization(
 // come back as they are.
 func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFunction, error) {
 	dec := yaml.NewDecoder(strings.NewReader(contents))
-	var docs []*yaml.Node
-	var used []*KrmFunction
+
+	var (
+		docs []*yaml.Node
+		used []*KrmFunction
+	)
+
 	for {
 		var doc yaml.Node
+
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return "", nil, err
 		}
+
 		docs = append(docs, &doc)
+
 		found, err := kyaml.NewRNode(&doc).
 			Pipe(kyaml.Lookup("metadata", "annotations", functionAnnotation))
 		if err != nil {
 			return "", nil, err
 		}
+
 		if found == nil {
 			continue
 		}
+
 		annotation := found.YNode()
+
 		var spec struct {
 			Container struct {
 				Image string `yaml:"image"`
@@ -195,30 +231,39 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 		if err := yaml.Unmarshal([]byte(annotation.Value), &spec); err != nil {
 			return "", nil, fmt.Errorf("parse %s: %w", functionAnnotation, err)
 		}
+
 		i := slices.IndexFunc(functions, func(f *KrmFunction) bool {
 			return repositoryName(spec.Container.Image) == f.ImageName()
 		})
 		if spec.Container.Image == "" || i < 0 {
 			continue
 		}
+
 		annotation.Value = "exec:\n  path: " + functions[i].Paths.ExecPath + "\n"
 		annotation.Style = yaml.LiteralStyle
+
 		used = append(used, functions[i])
 	}
+
 	if len(used) == 0 {
 		return contents, nil, nil
 	}
+
 	var out bytes.Buffer
+
 	enc := yaml.NewEncoder(&out)
 	enc.SetIndent(2)
+
 	for _, doc := range docs {
 		if err := enc.Encode(doc); err != nil {
 			return "", nil, err
 		}
 	}
+
 	if err := enc.Close(); err != nil {
 		return "", nil, err
 	}
+
 	return out.String(), used, nil
 }
 
@@ -230,5 +275,6 @@ func repositoryName(image string) string {
 	if err != nil {
 		return ""
 	}
+
 	return path.Base(ref.Context().RepositoryStr())
 }

@@ -40,28 +40,34 @@ data:
 
 func parse(t *testing.T, s string) *yaml.RNode {
 	t.Helper()
+
 	n, err := yaml.Parse(s)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
+
 	return n
 }
 
 func field(t *testing.T, n *yaml.RNode, path ...string) string {
 	t.Helper()
+
 	v, err := n.Pipe(yaml.Lookup(path...))
 	if err != nil || v == nil {
 		t.Fatalf("lookup %v: %v", path, err)
 	}
+
 	return yaml.GetValue(v)
 }
 
 // checkSelectors fails t unless got matches want on path, name and namespace.
 func checkSelectors(t *testing.T, got, want []krm.TargetSelector) {
 	t.Helper()
+
 	if len(got) != len(want) {
 		t.Fatalf("selectors = %+v, want %+v", got, want)
 	}
+
 	for i := range want {
 		if got[i].Path != want[i].Path || got[i].Name != want[i].Name ||
 			got[i].Namespace != want[i].Namespace {
@@ -86,6 +92,7 @@ func TestNewWiresTransformerIntoEngine(t *testing.T) {
 	if e.Name != pkgGit || e.Base.Index != idx {
 		t.Error("engine does not keep its Transformer's name and index")
 	}
+
 	if e.Base.Name != gitURL {
 		t.Errorf("engine name = %q, want the repository URL", e.Base.Name)
 	}
@@ -93,14 +100,18 @@ func TestNewWiresTransformerIntoEngine(t *testing.T) {
 	if tr.Spec.ApkRepository.Name != pkgGit || tr.Spec.ApkRepository.Arch != defaultArch {
 		t.Errorf("defaults not applied: %+v", tr.Spec.ApkRepository)
 	}
+
 	checkSelectors(t, e.Base.Selectors,
 		[]krm.TargetSelector{{Path: "a.yaml", Name: "a", Namespace: "ns"}, {Name: "b"}})
+
 	if len(e.Base.Paths) != 1 || e.Base.Paths[0] != "data.git" {
 		t.Errorf("paths = %v, want [data.git]", e.Base.Paths)
 	}
+
 	if got := e.Base.NameFn(&provider.ApkMetadata{Version: gitRelease}); got != gitRelease {
 		t.Errorf("NameFn = %q, want the version", got)
 	}
+
 	if e.Base.Status == nil || e.Base.Status.Resolved != nil {
 		t.Errorf("status = %+v, want empty", e.Base.Status)
 	}
@@ -118,9 +129,11 @@ func TestDefaultDelegatesToConfig(t *testing.T) {
 	tr := &v1alpha1.Transformer{}
 	e := New(tr, krm.NewIndex(nil), fakeLister{})
 	tr.Spec.ApkRepository = nil
+
 	if err := e.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
+
 	if tr.Spec.ApkRepository == nil || tr.Spec.ApkRepository.Arch != defaultArch {
 		t.Errorf("Default did not default the config: %+v", tr.Spec.ApkRepository)
 	}
@@ -131,12 +144,14 @@ func collected(
 	t *testing.T, items []*yaml.RNode, lister provider.Lister,
 ) *ktransform.ListEngine[*provider.ApkMetadata] {
 	t.Helper()
+
 	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		ApkRepository: &v1alpha1.ApkRepository{URL: gitURL},
 	}}, krm.NewIndex(items), lister)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	return e
 }
 
@@ -148,9 +163,11 @@ func TestApplyWritesResolvedVersionIntoSetter(t *testing.T) {
 	if err := e.Apply(items); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
+
 	if got := field(t, node, "data", "git"); got != apkRelease {
 		t.Errorf("data.git = %q, want 2.47.2-r0", got)
 	}
+
 	res := e.Base.Results()
 	if len(res) != 1 || !strings.Contains(res[0].Message, "updated to 2.47.2-r0") {
 		t.Errorf("results = %v, want one update result", res)
@@ -166,6 +183,7 @@ func TestApplyWritesPaths(t *testing.T) {
 	if err := e.Apply(items); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
+
 	if got := field(t, node, "data", "v"); got != gitRelease {
 		t.Errorf("data.v = %q, want 2.47.1-r0", got)
 	}
@@ -176,6 +194,7 @@ func TestApplyWritesPaths(t *testing.T) {
 func TestApplyWithoutVersionsFails(t *testing.T) {
 	node := parse(t, pinsYAML)
 	items := []*yaml.RNode{node}
+
 	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		ApkRepository: &v1alpha1.ApkRepository{URL: gitURL},
 	}}, krm.NewIndex(items), fakeLister{})
@@ -187,6 +206,7 @@ func TestApplyWithoutVersionsFails(t *testing.T) {
 	if err := e.Apply(items); err == nil {
 		t.Error("Apply succeeded with no version to write, want a failure")
 	}
+
 	if got := field(t, node, "data", "git"); got != oldPin {
 		t.Errorf("data.git = %q, want it unchanged", got)
 	}
@@ -202,6 +222,7 @@ func TestApplyWritesMetadataSetters(t *testing.T) {
 	if err := e.Apply(items); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
+
 	if got := field(t, node, "data", "arch"); got != defaultArch {
 		t.Errorf("data.arch = %q, want x86_64", got)
 	}

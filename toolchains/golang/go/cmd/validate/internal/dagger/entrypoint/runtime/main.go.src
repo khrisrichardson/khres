@@ -35,6 +35,7 @@ func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules,
 	if err != nil {
 		return nil, err
 	}
+
 	return &Modules{Paths: paths, Root: root}, nil
 }
 
@@ -56,6 +57,7 @@ func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return &GoModule{Path: path, Source: source}, nil
 }
 
@@ -79,15 +81,19 @@ type GoModule struct {
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+
 	long, err := longPackages(ctx, m.Source.Directory(m.Path))
 	if err != nil {
 		return err
 	}
+
 	runs := [][]string{{"-short", "./..."}}
 	if len(long) > 0 {
 		runs = append(runs, append([]string{"-race=false"}, long...))
 	}
+
 	errs := make([]error, len(runs))
+
 	var wg sync.WaitGroup
 	for i, args := range runs {
 		wg.Go(func() {
@@ -95,6 +101,8 @@ func (m *GoModule) Test(ctx context.Context) error {
 			errs[i] = workspace.Explain(err)
 		})
 	}
+
 	wg.Wait()
+
 	return errors.Join(errs...)
 }

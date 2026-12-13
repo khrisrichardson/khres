@@ -29,11 +29,14 @@ Additional help topics:
 
 	buildmode   build modes
 `
+
 	got := slices.Collect(maps.Keys(maps.Collect(helpSection(out))))
 	slices.Sort(got)
+
 	if want := []string{"bug", verbBuild, "mod"}; !slices.Equal(got, want) {
 		t.Errorf("verbs = %q; want %q", got, want)
 	}
+
 	shorts := maps.Collect(helpSection(out))
 	if got, want := shorts[verbBuild], "compile packages and dependencies"; got != want {
 		t.Errorf("build = %q; want %q", got, want)
@@ -46,6 +49,7 @@ Additional help topics:
 			break
 		}
 	}
+
 	if want := []string{"bug", verbBuild}; !slices.Equal(order, want) {
 		t.Errorf("stopped early, got %q; want %q", order, want)
 	}

@@ -78,41 +78,52 @@ func (*DaggerGenerate) Config(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := configFiles.Source(ws)
+
 	want, err := discoverConfig(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	contents, err := src.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
+
 	have, err := recorded(contents)
 	if err != nil {
 		return nil, err
 	}
 
 	steps, removed, added := plan(have, want)
+
 	orphans, err := orphanClients(ctx, src, want)
 	if err != nil {
 		return nil, err
 	}
+
 	out := src
+
 	if len(steps) > 0 {
 		edited := configFiles.Workspace(ws)
 		for _, s := range steps {
 			edited = s(edited)
 		}
+
 		out = out.WithFile(workspace.Config, edited.WithWorkdir(".").File(workspace.Config))
 	}
+
 	if out, err = withRegistrations(ctx, out, want, added); err != nil {
 		return nil, err
 	}
+
 	if out, err = withCanonicalConfig(ctx, out); err != nil {
 		return nil, err
 	}
+
 	for _, dir := range append(removed, orphans...) {
 		out = out.WithoutDirectory(dir)
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -127,10 +138,12 @@ type config struct {
 // discoverConfig returns the modules of src and the clients each one imports.
 func discoverConfig(ctx context.Context, src *dagger.Directory) (config, error) {
 	c := config{names: map[string]string{}, clients: map[string][]string{}}
+
 	byName, err := moduleNames(ctx, src, c.names)
 	if err != nil {
 		return c, err
 	}
+
 	return c, importedClients(ctx, src, c, byName)
 }
 
@@ -144,24 +157,30 @@ func moduleNames(
 	if err != nil {
 		return nil, fmt.Errorf("find modules: %w", err)
 	}
+
 	byName := map[string]string{}
+
 	for _, f := range files {
 		contents, err := src.File(f).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", f, err)
 		}
+
 		var m struct {
 			Name string `toml:"name"`
 		}
 		if err := toml.Unmarshal([]byte(contents), &m); err != nil || m.Name == "" {
 			return nil, fmt.Errorf("%s names no module: %w", f, err)
 		}
+
 		dir := path.Dir(f)
 		if other, taken := byName[m.Name]; taken {
 			return nil, fmt.Errorf("%s and %s are both named %s", other, dir, m.Name)
 		}
+
 		names[dir], byName[m.Name] = m.Name, dir
 	}
+
 	return byName, nil
 }
 
@@ -173,16 +192,20 @@ func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find client imports: %w", err)
 	}
+
 	var files []string
+
 	for i := range hits {
 		file, err := hits[i].FilePath(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		if !slices.Contains(files, file) {
 			files = append(files, file)
 		}
 	}
+
 	return files, nil
 }
 
@@ -198,6 +221,7 @@ func importedClients(
 	if err != nil {
 		return err
 	}
+
 	files, err := clientFiles(ctx, authored)
 	if err != nil {
 		return err
@@ -209,33 +233,41 @@ func importedClients(
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}
+
 		parsed, err := parser.ParseFile(token.NewFileSet(), file, contents, parser.ImportsOnly)
 		if err != nil {
 			return fmt.Errorf("parse %s: %w", file, err)
 		}
+
 		dir := owner(c.names, file)
+
 		for _, spec := range parsed.Imports {
 			imported, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
 				return fmt.Errorf("%s: %w", file, err)
 			}
+
 			m := clientImport.FindStringSubmatch(imported)
 			if m == nil {
 				continue
 			}
+
 			if dir == "" || m[1] != c.names[dir] {
 				return fmt.Errorf("%s imports a client of module %s, which it is not in", file, m[1])
 			}
+
 			client, ok := byName[m[2]]
 			if !ok {
 				return fmt.Errorf("%s imports a client of %s, which no %s names",
 					file, m[2], moduleFile)
 			}
+
 			if !slices.Contains(c.clients[dir], client) {
 				c.clients[dir] = append(c.clients[dir], client)
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -248,6 +280,7 @@ func owner(modules map[string]string, file string) string {
 			best = dir
 		}
 	}
+
 	return best
 }
 
@@ -257,14 +290,17 @@ func recorded(contents string) (config, error) {
 	if err != nil {
 		return config{}, err
 	}
+
 	clients, err := daggertoml.Clients(contents)
 	if err != nil {
 		return config{}, err
 	}
+
 	c := config{names: map[string]string{}, clients: clients}
 	for name, dir := range modules {
 		c.names[dir] = name
 	}
+
 	return c, nil
 }
 
@@ -277,10 +313,13 @@ func orphanClients(ctx context.Context, src *dagger.Directory, want config) ([]s
 	if err != nil {
 		return nil, fmt.Errorf("find client directories: %w", err)
 	}
+
 	var orphans []string
+
 	for _, dir := range dirs {
 		dir = strings.TrimSuffix(dir, "/")
 		module, _ := strings.CutSuffix(path.Dir(dir), "/"+clientsDir)
+
 		recorded := slices.ContainsFunc(want.clients[module], func(c string) bool {
 			return want.names[c] == path.Base(dir)
 		})
@@ -288,6 +327,7 @@ func orphanClients(ctx context.Context, src *dagger.Directory, want config) ([]s
 			orphans = append(orphans, dir)
 		}
 	}
+
 	return orphans, nil
 }
 
@@ -307,14 +347,17 @@ func plan(have, want config) (steps []step, removed, added []string) {
 			// A new module is recorded whole, clients and all, by
 			// withRegistrations.
 			added = append(added, dir)
+
 			continue
 		}
+
 		for _, client := range sortedDiff(want.clients[dir], have.clients[dir]) {
 			steps = append(steps, func(w *dagger.Workspace) *dagger.Workspace {
 				return w.WithWorkdir(dir).WithClient(relative(dir, client))
 			})
 		}
 	}
+
 	for _, dir := range dirs {
 		for _, client := range sortedDiff(have.clients[dir], want.clients[dir]) {
 			steps = append(steps, func(w *dagger.Workspace) *dagger.Workspace {
@@ -325,26 +368,32 @@ func plan(have, want config) (steps []step, removed, added []string) {
 			removed = append(removed, path.Join(dir, clientsDir, name))
 		}
 	}
+
 	for _, dir := range slices.Sorted(maps.Keys(have.names)) {
 		if want.names[dir] == "" {
 			name := have.names[dir]
+
 			steps = append(steps, func(w *dagger.Workspace) *dagger.Workspace {
 				return w.WithWorkdir(".").WithoutModule(name)
 			})
 		}
 	}
+
 	return steps, removed, added
 }
 
 // sortedDiff returns the elements of a not in b, sorted.
 func sortedDiff(a, b []string) []string {
 	var out []string
+
 	for _, x := range a {
 		if !slices.Contains(b, x) {
 			out = append(out, x)
 		}
 	}
+
 	slices.Sort(out)
+
 	return out
 }
 
@@ -352,6 +401,7 @@ func sortedDiff(a, b []string) []string {
 // root, as a local module reference: ./ or ../ first.
 func relative(dir, target string) string {
 	up := strings.Repeat("../", strings.Count(dir, "/")+1)
+
 	return up + target
 }
 
@@ -367,21 +417,26 @@ func withRegistrations(
 	if len(added) == 0 {
 		return src, nil
 	}
+
 	contents, err := src.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
+
 	have, err := recorded(contents)
 	if err != nil {
 		return nil, err
 	}
+
 	for _, dir := range added {
 		if have.names[dir] != "" {
 			return nil, fmt.Errorf("dagger.toml already records %s", dir)
 		}
+
 		clients := slices.Sorted(slices.Values(c.clients[dir]))
 		contents = strings.TrimRight(contents, "\n") + "\n\n" + registration(dir, c.names[dir], clients)
 	}
+
 	return src.WithNewFile(workspace.Config, contents), nil
 }
 
@@ -392,21 +447,26 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
+
 	ordered, err := canonical(contents)
 	if err != nil {
 		return nil, err
 	}
+
 	formatted := taplo.New(taplo.TaploOpts{
 		Source: src.WithNewFile(workspace.Config, ordered),
 		Args:   []string{"--colors", "never", "fmt", workspace.Config},
 	}).Directory().File(workspace.Config)
+
 	written, err := formatted.Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("format dagger.toml: %w", err)
 	}
+
 	if written == contents {
 		return src, nil
 	}
+
 	return src.WithNewFile(workspace.Config, written), nil
 }
 
@@ -423,9 +483,11 @@ func scope(dir, name string, clients []string) string {
 	if len(clients) == 0 {
 		return text
 	}
+
 	quoted := make([]string, len(clients))
 	for i, c := range slices.Sorted(slices.Values(clients)) {
 		quoted[i] = fmt.Sprintf("%q", "./"+c)
 	}
+
 	return text + "clients = [" + strings.Join(quoted, ", ") + "]\n"
 }

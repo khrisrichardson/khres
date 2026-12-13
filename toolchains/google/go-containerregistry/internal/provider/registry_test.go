@@ -52,17 +52,21 @@ func pushImage(t *testing.T, repo, tag string) ggcrv1.Hash {
 	if err != nil {
 		t.Fatalf("random image: %v", err)
 	}
+
 	ref, err := name.ParseReference(repo + ":" + tag)
 	if err != nil {
 		t.Fatalf("parse ref: %v", err)
 	}
+
 	if err = remote.Write(ref, img); err != nil {
 		t.Fatalf("push %s: %v", ref, err)
 	}
+
 	digest, err := img.Digest()
 	if err != nil {
 		t.Fatalf("digest: %v", err)
 	}
+
 	return digest
 }
 
@@ -73,17 +77,21 @@ func pushIndex(t *testing.T, repo, tag string) ggcrv1.Hash {
 	if err != nil {
 		t.Fatalf("random index: %v", err)
 	}
+
 	ref, err := name.ParseReference(repo + ":" + tag)
 	if err != nil {
 		t.Fatalf("parse ref: %v", err)
 	}
+
 	if err = remote.WriteIndex(ref, idx); err != nil {
 		t.Fatalf("push index %s: %v", ref, err)
 	}
+
 	digest, err := idx.Digest()
 	if err != nil {
 		t.Fatalf("index digest: %v", err)
 	}
+
 	return digest
 }
 
@@ -99,14 +107,18 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
+
 	tags := make([]string, 0, len(items))
 	for _, it := range items {
 		if it.Name != repo || it.Digest != "" {
 			t.Errorf("item = %+v, want name %q and no digest", it, repo)
 		}
+
 		tags = append(tags, it.Tag)
 	}
+
 	slices.Sort(tags)
+
 	if !slices.Equal(tags, []string{tag3220, tag3238}) {
 		t.Errorf("tags = %v, want [3.22.0 3.23.8]", tags)
 	}
@@ -115,6 +127,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Digest(image): %v", err)
 	}
+
 	if got != imgDigest.String() {
 		t.Errorf("image digest = %s, want %s", got, imgDigest)
 	}
@@ -124,6 +137,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Digest(index): %v", err)
 	}
+
 	if got != idxDigest.String() {
 		t.Errorf("index digest = %s, want %s", got, idxDigest)
 	}
@@ -132,6 +146,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 func TestRemoteListerRegistryErrors(t *testing.T) {
 	repo := startRegistry(t)
 	ctx := context.Background()
+
 	pushImage(t, repo, tag3220)
 
 	_, err := (&RemoteLister{}).Digest(ctx, &v1alpha1.OciRepository{Name: repo}, "9.9.9")
@@ -150,20 +165,25 @@ func TestRemoteListerRegistryErrors(t *testing.T) {
 func TestRemoteListerCreated(t *testing.T) {
 	repo := startRegistry(t)
 	built := time.Date(2026, 12, 9, 10, 8, 22, 0, time.UTC)
+
 	img, err := random.Image(layerBytes, 1)
 	if err != nil {
 		t.Fatalf("random image: %v", err)
 	}
+
 	if img, err = mutate.CreatedAt(img, ggcrv1.Time{Time: built}); err != nil {
 		t.Fatalf("set created: %v", err)
 	}
+
 	ref, err := name.ParseReference(repo + ":v1")
 	if err != nil {
 		t.Fatalf("parse ref: %v", err)
 	}
+
 	if err = remote.Write(ref, img); err != nil {
 		t.Fatalf("push %s: %v", ref, err)
 	}
+
 	got, err := (&RemoteLister{}).Created(context.Background(),
 		&v1alpha1.OciRepository{Name: repo}, "v1")
 	if err != nil || !got.Equal(built) {

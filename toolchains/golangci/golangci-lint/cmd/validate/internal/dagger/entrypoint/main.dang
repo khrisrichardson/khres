@@ -59,27 +59,27 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 31, 59))
         )
         .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 41, 6))
+      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 42, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 51, 47))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 52, 47))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 44, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 45, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 46, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 61, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 47, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 63, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when golangci-lint reports anything in the Go module.\n\nIt runs with the workspace's .golangci.yml, and nothing is capped.")
-            .withSourceMap(sourceMap("main.go", 73, 1))
+            .withSourceMap(sourceMap("main.go", 75, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 63, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 66, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 65, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 68, 2))
     ]
   }
 

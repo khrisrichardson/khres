@@ -33,14 +33,17 @@ func (*RemoteLister) List(
 	ctx context.Context, cfg *v1alpha1.OciRepository,
 ) ([]*OciMetadata, error) {
 	klog.V(2).InfoS("listing OCI tags", "name", cfg.Name)
+
 	tags, err := crane.ListTags(cfg.Name, options(ctx)...)
 	if err != nil {
 		return nil, fmt.Errorf("list the tags of %s: %w", cfg.Name, err)
 	}
+
 	items := make([]*OciMetadata, 0, len(tags))
 	for _, tag := range tags {
 		items = append(items, &OciMetadata{Tag: tag, Name: cfg.Name})
 	}
+
 	return items, nil
 }
 
@@ -51,10 +54,12 @@ func (*RemoteLister) Digest(
 ) (string, error) {
 	img := cfg.Name + ":" + tag
 	klog.V(2).InfoS("resolving OCI digest", "img", img)
+
 	digest, err := crane.Digest(img, options(ctx)...)
 	if err != nil {
 		return "", fmt.Errorf("resolve the digest of %s: %w", img, err)
 	}
+
 	return digest, nil
 }
 
@@ -68,13 +73,16 @@ func (*RemoteLister) Created(
 ) (time.Time, error) {
 	img := cfg.Name + ":" + tag
 	klog.V(2).InfoS("reading OCI created time", "img", img)
+
 	raw, err := crane.Config(img, append(options(ctx), crane.WithPlatform(amd64))...)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the config of %s: %w", img, err)
 	}
+
 	var config ggcrv1.ConfigFile
 	if err := json.Unmarshal(raw, &config); err != nil {
 		return time.Time{}, fmt.Errorf("read the config of %s: %w", img, err)
 	}
+
 	return config.Created.Time, nil
 }

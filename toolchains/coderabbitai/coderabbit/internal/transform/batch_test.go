@@ -26,6 +26,7 @@ func TestCheckSetters(t *testing.T) {
 		if want == "" && err != nil {
 			t.Errorf("CheckSetters(%q) = %v, want nil", doc, err)
 		}
+
 		if want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
 			t.Errorf("CheckSetters(%q) = %v, want an error about %q", doc, err, want)
 		}

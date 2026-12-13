@@ -16,6 +16,7 @@ func TestDivergent(t *testing.T) {
 		git   = "${https://packages.wolfi.dev/os?name=git}"
 		talos = "${https://github.com/siderolabs/talos.git}"
 	)
+
 	lines := map[string]string{
 		"a.yaml": "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: " + git,
 		"b.yaml": "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r4 # kpt-set: " + git,
@@ -23,17 +24,22 @@ func TestDivergent(t *testing.T) {
 		"d.yaml": "image: ghcr.io/siderolabs/talos:v1.14.7 # kpt-set: ghcr.io/siderolabs/talos:" + talos,
 		"e.yaml": "TALOS: v1.14.7 # kpt-set: " + talos,
 	}
+
 	var pins []workspace.Pin
+
 	for _, file := range slices.Sorted(maps.Keys(lines)) {
 		ps, ok := workspace.ParsePins(lines[file])
 		if !ok {
 			t.Fatalf("%s is not a pin", file)
 		}
+
 		for i := range ps {
 			ps[i].File = file
 		}
+
 		pins = append(pins, ps...)
 	}
+
 	want := []string{
 		git + ":",
 		"  2.56.1-r3 in a.yaml, c.yaml",

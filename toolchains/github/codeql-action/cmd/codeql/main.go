@@ -73,11 +73,13 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	ctr := wolfi.New().Container().WithDirectory(home+"/codeql", bundle).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
 	}
+
 	return &Codeql{Ctr: ctr}, nil
 }
 
@@ -94,18 +96,23 @@ func (*Codeql) Bundle(
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
+
 	if string(got) != platform {
 		return nil, fmt.Errorf("the CodeQL bundle is built for %s, not %s", platform, got)
 	}
+
 	tag, digest, err := workspace.PinnedDigest(envFile, latest+asset(language))
 	if err != nil {
 		return nil, fmt.Errorf("the CodeQL bundle for %s: %w", language, err)
 	}
+
 	packages, err := wolfios.Packages(envFile)
 	if err != nil {
 		return nil, err
 	}
+
 	const archive = "/codeql.tar.zst"
+
 	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
 		WithFile(archive, core.HTTP(releases+tag+"/"+asset(language),
 			dagger.HTTPOpts{Checksum: digest})).
@@ -127,6 +134,7 @@ func (*Codeql) Pinned(
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 }
 

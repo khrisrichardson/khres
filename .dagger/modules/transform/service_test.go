@@ -22,10 +22,12 @@ func (other) Service() {}
 
 func (m *ImageFactory) Service() {}
 `
+
 	line, ok, err := serviceDecl("main.go", src, daggername.MainObject("image-factory"))
 	if err != nil || !ok || line != 9 {
 		t.Errorf("serviceDecl = %d, %v, %v; want 9, true, nil", line, ok, err)
 	}
+
 	if _, ok, err := serviceDecl("main.go", src, daggername.MainObject("zot")); err != nil || ok {
 		t.Errorf("a module without the method: ok = %v, err = %v", ok, err)
 	}

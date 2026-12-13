@@ -67,21 +67,26 @@ func (*ImportvetTransform) Rules(
 	if err != nil {
 		return nil, err
 	}
+
 	found, paths, err := pinTransformers(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := rules(found, paths)
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := withoutStale(ctx, src, files)
 	if err != nil {
 		return nil, err
 	}
+
 	for file, contents := range files {
 		out = out.WithNewFile(file, contents)
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -94,33 +99,41 @@ func pinTransformers(
 	if err != nil {
 		return nil, nil, fmt.Errorf("find the pin transformers: %w", err)
 	}
+
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	modulePaths := make(map[string]string, len(mods))
 	for _, m := range mods {
 		modulePaths[m.Path] = m.Module
 	}
+
 	transformers := make([]function, 0, len(found))
 	paths := map[string]string{}
+
 	for i := range found {
 		modules, modErr := found[i].Modules(ctx)
 		if modErr != nil {
 			return nil, nil, modErr
 		}
+
 		if len(modules) == 0 {
 			return nil, nil, fmt.Errorf("pin transformer %d has no module", i)
 		}
+
 		transformers = append(transformers, function{root: modules[0], modules: modules})
 		for _, m := range modules {
 			p := modulePaths[pathpkg.Clean(m)]
 			if p == "" {
 				return nil, nil, fmt.Errorf("%s holds no go.mod that names a module", m)
 			}
+
 			paths[m] = p
 		}
 	}
+
 	return transformers, paths, nil
 }
 
@@ -134,19 +147,24 @@ func withoutStale(
 	if err != nil {
 		return nil, fmt.Errorf("find %s files: %w", config, err)
 	}
+
 	out := src
+
 	for _, file := range existing {
 		if _, ok := files[file]; ok {
 			continue
 		}
+
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		if strings.HasPrefix(contents, generated) {
 			out = out.WithoutFile(file)
 		}
 	}
+
 	return out, nil
 }
 
@@ -154,7 +172,9 @@ func withoutStale(
 // of each module directory they are built from.
 func rules(transformers []function, paths map[string]string) (map[string]string, error) {
 	roots := make([]string, 0, len(transformers))
+
 	var modules []string
+
 	for _, f := range transformers {
 		roots = append(roots, f.root)
 		for _, m := range f.modules {
@@ -163,13 +183,17 @@ func rules(transformers []function, paths map[string]string) (map[string]string,
 			}
 		}
 	}
+
 	var libraries []string
+
 	for _, m := range modules {
 		if !slices.Contains(roots, m) {
 			libraries = append(libraries, m)
 		}
 	}
+
 	slices.Sort(libraries)
+
 	if len(libraries) == 0 {
 		return nil, fmt.Errorf("the pin transformers %v replace no library", roots)
 	}
@@ -184,13 +208,16 @@ func rules(transformers []function, paths map[string]string) (map[string]string,
 	for _, l := range libraries {
 		allowed = append(allowed, paths[l])
 	}
+
 	files := map[string]string{}
 	for _, m := range modules {
 		files[pathpkg.Join(m, config)] = neverDagger(m, slices.Contains(libraries, m), ownPrefix, allowed)
 	}
+
 	for _, r := range roots {
 		files[pathpkg.Join(r, api, config)] = onlyThrough(ownPrefix, allowed)
 	}
+
 	return files, nil
 }
 
@@ -201,6 +228,7 @@ func rules(transformers []function, paths map[string]string) (map[string]string,
 func neverDagger(module string, library bool, own string, libraries []string) string {
 	var b strings.Builder
 	b.WriteString(generated + "#\n")
+
 	if library {
 		fmt.Fprintf(&b, "# %s:\n"+
 			"# a KRM library the pin transformers build on. It, and everything it\n"+
@@ -210,6 +238,7 @@ func neverDagger(module string, library bool, own string, libraries []string) st
 			"# matches.\n", module)
 		b.WriteString("rules:\n")
 		writeRule(&b, "deny", "^"+regexp.QuoteMeta(own))
+
 		for _, l := range libraries {
 			writeRule(&b, "allow", "^"+regexp.QuoteMeta(l)+"(/|$)")
 		}
@@ -219,7 +248,9 @@ func neverDagger(module string, library bool, own string, libraries []string) st
 			"# a KRM function builds with plain go build, outside any Dagger module.\n", module)
 		b.WriteString("rules:\n")
 	}
+
 	writeRule(&b, "deny", daggerPaths)
+
 	return b.String()
 }
 
@@ -236,9 +267,11 @@ func onlyThrough(own string, libraries []string) string {
 		"# depends on Dagger. importvet applies the last rule that matches.\n")
 	b.WriteString("rules:\n")
 	writeRule(&b, "deny", "^"+regexp.QuoteMeta(own))
+
 	for _, l := range libraries {
 		writeRule(&b, "allow", "^"+regexp.QuoteMeta(l)+"(/|$)")
 	}
+
 	return b.String()
 }
 

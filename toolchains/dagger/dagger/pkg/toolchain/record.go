@@ -135,16 +135,20 @@ func (f *Framework) Name() (string, error) {
 	if f.Cobra != nil {
 		set = append(set, Cobra)
 	}
+
 	if f.Kingpin != nil {
 		set = append(set, Kingpin)
 	}
+
 	if f.Flag != nil {
 		set = append(set, Flag)
 	}
+
 	if len(set) != 1 {
 		return "", fmt.Errorf("framework sets %v: want one of %q, %q or %q",
 			set, Cobra, Kingpin, Flag)
 	}
+
 	return set[0], nil
 }
 
@@ -154,19 +158,24 @@ func (i *Install) Name() (string, error) {
 	if i.Wolfi != nil {
 		set = append(set, InstallWolfi)
 	}
+
 	if i.Release != nil {
 		set = append(set, InstallRelease)
 	}
+
 	if i.Source != nil {
 		set = append(set, InstallSource)
 	}
+
 	if i.Npm != nil {
 		set = append(set, InstallNpm)
 	}
+
 	if len(set) != 1 {
 		return "", fmt.Errorf("install sets %v: want one of %q, %q, %q or %q",
 			set, InstallWolfi, InstallRelease, InstallSource, InstallNpm)
 	}
+
 	return set[0], nil
 }
 
@@ -183,10 +192,12 @@ func (i *Install) Chosen() bool {
 func Parse(contents string) (*Record, error) {
 	dec := yaml.NewDecoder(strings.NewReader(contents))
 	dec.KnownFields(true)
+
 	var r Record
 	if err := dec.Decode(&r); err != nil {
 		return nil, err
 	}
+
 	return &r, nil
 }
 
@@ -194,14 +205,18 @@ func Parse(contents string) (*Record, error) {
 // sequence at its parent key's indentation.
 func Marshal(r *Record) (string, error) {
 	var b strings.Builder
+
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
 	enc.CompactSeqIndent()
+
 	if err := enc.Encode(r); err != nil {
 		return "", err
 	}
+
 	if err := enc.Close(); err != nil {
 		return "", err
 	}
+
 	return b.String(), nil
 }

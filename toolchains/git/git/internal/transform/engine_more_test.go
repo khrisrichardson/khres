@@ -35,11 +35,14 @@ func engineWithRefs(
 	t *testing.T, gt *v1alpha1.Transformer, refs ...*plumbing.Reference,
 ) *transform.GitEngine {
 	t.Helper()
+
 	m := new(providertest.MockLister)
 	m.On("List", mock.Anything, mock.AnythingOfType("*v1alpha1.GitRepository")).
 		Return(refs, nil).Once()
+
 	e := transform.NewGitEngine(gt, krm.NewIndex(nil))
 	e.Lister = m
+
 	return e
 }
 
@@ -48,6 +51,7 @@ func candidateNames(e *transform.GitEngine) []string {
 	for _, c := range e.Base.Status.Candidates {
 		names = append(names, c.Ref.Name().Short())
 	}
+
 	return names
 }
 
@@ -58,6 +62,7 @@ func pinnedTransformer(name string) *v1alpha1.Transformer {
 		URL: testRepoURL,
 		Ref: &v1alpha1.GitRef{Type: refTag, Name: name},
 	}
+
 	return gt
 }
 
@@ -163,6 +168,7 @@ func TestGitEngine_CollectData_FiltersCandidates(t *testing.T) {
 				// Ordered by name, since no SemVer policy orders these tags.
 				gt.Spec.Policy = &version.Policy{Alphabetical: &version.Alphabetical{}}
 			}
+
 			e := engineWithRefs(t, gt,
 				providertest.NewRef("refs/tags/v2.0.0", hashOf("1")),
 				providertest.NewRef("refs/tags/1.0.0", hashOf("2")),
@@ -190,6 +196,7 @@ func TestGitEngine_CollectData_Tagged(t *testing.T) {
 	)
 	require.NoError(t, e.CollectData(context.Background()))
 	require.NotNil(t, e.Base.Tagged)
+
 	for commit, want := range map[string]bool{
 		hashOf("a"):     true,
 		hashOf("b"):     true,
@@ -247,8 +254,10 @@ func TestGitEngine_CollectData_Pin(t *testing.T) {
 			if tt.wantErr != "" {
 				require.ErrorContains(t, err, tt.wantErr)
 				assert.ErrorContains(t, err, testRepoURL)
+
 				return
 			}
+
 			require.NoError(t, err)
 			assert.Equal(t, []string{tt.want}, candidateNames(e))
 		})
@@ -273,6 +282,7 @@ func TestGitEngine_CollectData_UsesRemoteListerByDefault(t *testing.T) {
 
 func TestGitEngine_CollectData_ListerError(t *testing.T) {
 	gittest.Hermetic(t)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 
@@ -396,6 +406,7 @@ func TestGitEngine_PinnedBranchIsApplied(t *testing.T) {
 // the setter takes the bare version, and ?ref/name/short the tag itself.
 func TestGitEngine_PrefixedTagsResolve(t *testing.T) {
 	const url = "https://example.invalid/org/charts.git"
+
 	refs := []*plumbing.Reference{
 		providertest.NewRef("refs/tags/helm-chart-4.11.0", hashOf("1")),
 		providertest.NewRef("refs/tags/helm-chart-4.12.0", hashOf("2")),
@@ -416,6 +427,7 @@ func TestGitEngine_PrefixedTagsResolve(t *testing.T) {
 	assert.Equal(t, "4.12.0", data["version"])
 	assert.Equal(t, "12", data["minor"])
 	assert.Equal(t, "helm-chart-4.12.0", data["tag"])
+
 	resolved, latest := e.Versions()
 	assert.Equal(t, "4.12.0", resolved, "a Git ceiling reads the bare version")
 	assert.Equal(t, "4.13.0-beta.1", latest)

@@ -71,10 +71,12 @@ var trailer = regexp.MustCompile(`^[A-Za-z-]+: `)
 // header is not a Conventional Commits header.
 func Parse(c Commit) (Change, bool) {
 	head, body, _ := strings.Cut(strings.TrimSpace(c.Message), "\n")
+
 	m := header.FindStringSubmatch(strings.TrimSpace(head))
 	if m == nil {
 		return Change{}, false
 	}
+
 	return Change{
 		SHA:         c.SHA,
 		Type:        m[1],
@@ -93,8 +95,10 @@ func summary(body string) string {
 		if trailer.MatchString(lines[0]) {
 			return ""
 		}
+
 		return strings.Join(strings.Fields(strings.Join(lines, " ")), " ")
 	}
+
 	return ""
 }
 
@@ -120,6 +124,7 @@ func bumpOf(c *Change) bump {
 	case c.Type == fix || c.Type == perf:
 		return patch
 	}
+
 	return none
 }
 
@@ -132,27 +137,35 @@ func Next(last string, changes []Change) (version string, due bool, err error) {
 	for i := range changes {
 		b = max(b, bumpOf(&changes[i]))
 	}
+
 	if b == none {
 		return "", false, nil
 	}
+
 	if last == "" {
 		return First, true, nil
 	}
+
 	if !semver.IsValid(last) || semver.Prerelease(last) != "" || semver.Build(last) != "" {
 		return "", false, fmt.Errorf("release: %q is not a release version", last)
 	}
+
 	var maj, mnr, pat int
 	if _, err := fmt.Sscanf(semver.Canonical(last), "v%d.%d.%d", &maj, &mnr, &pat); err != nil {
 		return "", false, fmt.Errorf("release: read %q: %w", last, err)
 	}
+
 	if b == major && maj == 0 {
 		b = minor
 	}
+
 	if b == major {
 		return fmt.Sprintf("v%d.0.0", maj+1), true, nil
 	}
+
 	if b == minor {
 		return fmt.Sprintf("v%d.%d.0", maj, mnr+1), true, nil
 	}
+
 	return fmt.Sprintf("v%d.%d.%d", maj, mnr, pat+1), true, nil
 }

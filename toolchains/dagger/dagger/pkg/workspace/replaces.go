@@ -40,12 +40,15 @@ func LocalReplaces(file, contents string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse the replace directives of %s: %w", file, err)
 	}
+
 	var dirs []string
+
 	for _, r := range f.Replace {
 		if modfile.IsDirectoryPath(r.New.Path) {
 			dirs = append(dirs, path.Join(path.Dir(file), r.New.Path))
 		}
 	}
+
 	return dirs, nil
 }
 
@@ -56,14 +59,17 @@ func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string,
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", GoMods, err)
 	}
+
 	out := make(map[string]string, len(files))
 	for _, f := range files {
 		contents, err := dir.File(f).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", f, err)
 		}
+
 		out[path.Dir(f)] = contents
 	}
+
 	return out, nil
 }
 
@@ -74,52 +80,69 @@ func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string,
 func ReplacesFor(dir string, mods map[string]string) (map[string]string, error) {
 	requires := map[string][]string{} // by directory
 	dirs := map[string][]string{}     // by module path
+
 	for d, contents := range mods {
 		f, err := modfile.ParseLax(path.Join(d, "go.mod"), []byte(contents), nil)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", path.Join(d, "go.mod"), err)
 		}
+
 		if f.Module == nil {
 			return nil, fmt.Errorf("%s names no module", path.Join(d, "go.mod"))
 		}
+
 		for _, r := range f.Require {
 			requires[d] = append(requires[d], r.Mod.Path)
 		}
+
 		dirs[f.Module.Mod.Path] = append(dirs[f.Module.Mod.Path], d)
 	}
+
 	if _, ok := mods[dir]; !ok {
 		return nil, fmt.Errorf("no go.mod in %s", dir)
 	}
+
 	out := map[string]string{}
 	seen := map[string]bool{dir: true}
+
 	queue := slices.Clone(requires[dir])
 	for len(queue) > 0 {
 		p := queue[0]
 		queue = queue[1:]
+
 		ds := dirs[p]
 		if _, done := out[p]; done || len(ds) == 0 {
 			continue
 		}
+
 		if len(ds) > 1 {
 			slices.Sort(ds)
+
 			return nil, fmt.Errorf("%s requires %s, which more than one module of the workspace is: %s",
 				path.Join(dir, "go.mod"), p, strings.Join(ds, ", "))
 		}
+
 		if seen[ds[0]] {
 			continue
 		}
+
 		seen[ds[0]] = true
+
 		rel, err := filepath.Rel(dir, ds[0])
 		if err != nil {
 			return nil, err
 		}
+
 		rel = filepath.ToSlash(rel)
 		if !strings.HasPrefix(rel, "../") {
 			rel = "./" + rel
 		}
+
 		out[p] = rel
+
 		queue = append(queue, requires[ds[0]]...)
 	}
+
 	return out, nil
 }
 
@@ -130,7 +153,9 @@ func ReplacesFor(dir string, mods map[string]string) (map[string]string, error) 
 func WithReplaces(contents string, replaces map[string]string) string {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, _ := workspaceReplaceSpans(lines)
+
 	var block strings.Builder
+
 	switch paths := slices.Sorted(maps.Keys(replaces)); len(paths) {
 	case 0:
 	case 1:
@@ -139,29 +164,40 @@ func WithReplaces(contents string, replaces map[string]string) string {
 			workspaceReplacesComment, paths[0], replaces[paths[0]])
 	default:
 		block.WriteString("\n" + workspaceReplacesComment + "replace (\n")
+
 		for _, p := range paths {
 			fmt.Fprintf(&block, "\t%s => %s\n", p, replaces[p])
 		}
+
 		block.WriteString(")\n")
 	}
+
 	if len(spans) == 0 {
 		if !strings.HasSuffix(contents, "\n") && contents != "" {
 			contents += "\n"
 			lines = strings.SplitAfter(contents, "\n")
 		}
+
 		at := afterRequires(lines)
+
 		return strings.Join(lines[:at], "") + block.String() + strings.Join(lines[at:], "")
 	}
+
 	var out strings.Builder
+
 	last := 0
 	for i, s := range spans {
 		out.WriteString(strings.Join(lines[last:s[0]], ""))
+
 		if i == 0 {
 			out.WriteString(block.String())
 		}
+
 		last = s[1]
 	}
+
 	out.WriteString(strings.Join(lines[last:], ""))
+
 	return out.String()
 }
 
@@ -170,6 +206,7 @@ func WithReplaces(contents string, replaces map[string]string) string {
 func afterRequires(lines []string) int {
 	at := len(lines)
 	inBlock := false
+
 	for i, line := range lines {
 		text := strings.TrimSpace(line)
 		switch {
@@ -182,6 +219,7 @@ func afterRequires(lines []string) int {
 			at = i + 1
 		}
 	}
+
 	return at
 }
 
@@ -191,13 +229,17 @@ func afterRequires(lines []string) int {
 func maskWorkspaceReplaces(contents string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, found := workspaceReplaceSpans(lines)
+
 	var b strings.Builder
+
 	last := 0
 	for _, s := range spans {
 		b.WriteString(strings.Join(lines[last:s[0]], ""))
 		last = s[1]
 	}
+
 	b.WriteString(strings.Join(lines[last:], ""))
+
 	return Masked{b.String(), found}, nil
 }
 
@@ -209,8 +251,12 @@ func maskWorkspaceReplaces(contents string) (Masked, error) {
 func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 	for i := 0; i < len(lines); i++ {
 		text := strings.TrimSpace(lines[i])
-		var end int
-		var entries []Value
+
+		var (
+			end     int
+			entries []Value
+		)
+
 		switch {
 		case text == "replace (":
 			if entries, end = dirReplaceBlock(lines, i); entries == nil {
@@ -221,22 +267,28 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 			if !ok {
 				continue
 			}
+
 			entries, end = []Value{v}, i+1
 		default:
 			continue
 		}
+
 		start := i
 		for start > 0 && strings.HasPrefix(strings.TrimSpace(lines[start-1]), "//") {
 			start--
 		}
+
 		if start > 0 && strings.TrimSpace(lines[start-1]) == "" {
 			start--
 		}
+
 		spans = append(spans, [2]int{start, end})
 		found = append(found, entries...)
 		i = end - 1
 	}
+
 	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
+
 	return spans, found
 }
 
@@ -251,15 +303,19 @@ func dirReplaceBlock(lines []string, i int) (entries []Value, end int) {
 		if entry == "" || strings.HasPrefix(entry, "//") {
 			continue
 		}
+
 		v, ok := dirReplace(entry)
 		if !ok {
 			return nil, 0
 		}
+
 		entries = append(entries, v)
 	}
+
 	if len(entries) == 0 || j >= len(lines) {
 		return nil, 0
 	}
+
 	return entries, j + 1
 }
 
@@ -267,17 +323,21 @@ func dirReplaceBlock(lines []string, i int) (entries []Value, end int) {
 // without its keyword, when it replaces a module by a directory.
 func dirReplace(entry string) (Value, bool) {
 	entry, _, _ = strings.Cut(entry, "//")
+
 	from, to, ok := strings.Cut(entry, "=>")
 	if !ok {
 		return Value{}, false
 	}
+
 	fields := strings.Fields(to)
 	if len(fields) != 1 || len(strings.Fields(from)) != 1 {
 		return Value{}, false
 	}
+
 	dir := fields[0]
 	if !modfile.IsDirectoryPath(dir) {
 		return Value{}, false
 	}
+
 	return Value{strings.TrimSpace(from), dir}, true
 }

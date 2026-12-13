@@ -53,11 +53,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Render", typeDef.withObject("File"))
             .withDescription("Render returns commands.gen.go for a CLI whose command tree was walked\nelsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator\nshares one template.")
-            .withSourceMap(sourceMap("main.go", 77, 1))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 79, 2))
-            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 81, 2))
-            .withArg("commands", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "One entry per subcommand: its verbs separated by spaces, a tab, then its\none-line help, e.g. \"analyze github\\tAnalyze a GitHub token\".", sourceMap: sourceMap("main.go", 84, 2))
-            .withArg("generator", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The generator named in the file header, as module/function.", defaultValue: ("\"cobra-generate/render\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 88, 2))
+            .withSourceMap(sourceMap("main.go", 78, 1))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The CLI binary, e.g. \"trufflehog\".", sourceMap: sourceMap("main.go", 80, 2))
+            .withArg("typeName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Go type of the module, e.g. \"Trufflehog\".", sourceMap: sourceMap("main.go", 82, 2))
+            .withArg("commands", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "One entry per subcommand: its verbs separated by spaces, a tab, then its\none-line help, e.g. \"analyze github\\tAnalyze a GitHub token\".", sourceMap: sourceMap("main.go", 85, 2))
+            .withArg("generator", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The generator named in the file header, as module/function.", defaultValue: ("\"cobra-generate/render\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 89, 2))
         )
         .withConstructor(function("", typeDef.withObject("CobraGenerate")))
     ]

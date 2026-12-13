@@ -23,9 +23,11 @@ func LoadConfig(rl *framework.ResourceList, item *yaml.RNode, api any) bool {
 	if err == nil {
 		err = framework.LoadFunctionConfig(item, api)
 	}
+
 	if err == nil {
 		return true
 	}
+
 	meta, _ := item.GetMeta()
 	rl.Results = append(rl.Results, &framework.Result{
 		Message:  fmt.Sprintf("invalid %s %q: %v", meta.Kind, meta.Name, err),
@@ -36,6 +38,7 @@ func LoadConfig(rl *framework.ResourceList, item *yaml.RNode, api any) bool {
 		},
 		File: &framework.File{Path: Path(item)},
 	})
+
 	return false
 }
 
@@ -46,9 +49,11 @@ func strict(item *yaml.RNode, api any) error {
 	if t == nil || t.Kind() != reflect.Pointer {
 		return fmt.Errorf("load into %T: want a pointer", api)
 	}
+
 	text, err := item.String()
 	if err != nil {
 		return err
 	}
+
 	return sigsyaml.UnmarshalStrict([]byte(text), reflect.New(t.Elem()).Interface())
 }

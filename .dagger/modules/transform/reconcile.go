@@ -71,6 +71,7 @@ func reconcileLogged(
 		_, _ = fmt.Fprintln(opts.Log, "starting from the uncommitted changes alone; "+
 			"pass --base=<commit> to reconcile what was committed since it")
 	}
+
 	return reconcile.Reconcile(ctx, ws, start, opts)
 }
 
@@ -94,25 +95,31 @@ func (*Transform) Reconciled(
 	reverse bool,
 ) (string, error) {
 	var log strings.Builder
+
 	began := time.Now()
+
 	change, err := reconcileLogged(ctx, ws, base, reconcile.Options{
 		All: all, Reverse: reverse, Log: io.MultiWriter(os.Stderr, &log),
 	})
 	if err != nil {
 		return "", err
 	}
+
 	empty, err := change.IsEmpty(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	if !empty {
 		patch, err := change.AsPatch().Contents(ctx)
 		if err != nil {
 			return "", err
 		}
+
 		return "", errors.New("these generated files are not what their generators write; " +
 			"run dagger call transform reconcile -y:\n" + patch + "\nThe reconcile's log:\n" + log.String())
 	}
+
 	return reconciledSummary(time.Since(began), log.String()), nil
 }
 
@@ -123,13 +130,17 @@ func reconciledSummary(took time.Duration, log string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "**Reconcile:** every generated file is what its generator writes, "+
 		"found in %s.\n", took.Round(time.Second))
+
 	if runs := generatorRuns(log); len(runs) > 0 {
 		b.WriteString("\n| Generator | Did | Took |\n| :--- | :--- | ---: |\n")
+
 		for _, r := range runs {
 			fmt.Fprintf(&b, "| `%s` | %s | %s |\n", r.name, r.did, r.took)
 		}
 	}
+
 	fmt.Fprintf(&b, "\n<details><summary>Log</summary>\n\n```text\n%s```\n\n</details>\n", log)
+
 	return b.String()
 }
 
@@ -146,14 +157,18 @@ var runLine = regexp.MustCompile(`(?m)^(\S+): (.+), in (\S+)$`)
 // generatorRuns returns the runs of generators log records, the slowest first.
 func generatorRuns(log string) []generatorRun {
 	var runs []generatorRun
+
 	for _, m := range runLine.FindAllStringSubmatch(log, -1) {
 		took, err := time.ParseDuration(m[3])
 		if err != nil {
 			continue
 		}
+
 		runs = append(runs, generatorRun{name: m[1], did: m[2], took: took})
 	}
+
 	slices.SortStableFunc(runs, func(a, b generatorRun) int { return cmp.Compare(b.took, a.took) })
+
 	return runs
 }
 
@@ -180,8 +195,10 @@ func (*Transform) Plan(
 	// +optional
 	network bool,
 ) (string, error) {
-	var planned []reconcile.Planned
-	var err error
+	var (
+		planned []reconcile.Planned
+		err     error
+	)
 	if network {
 		planned, err = reconcile.Network(ctx, ws)
 	} else {
@@ -189,16 +206,20 @@ func (*Transform) Plan(
 		if base != "" {
 			change = reconcile.Since(ws, base)
 		}
+
 		planned, err = reconcile.Checks(ctx, ws, change, base == "")
 	}
+
 	if err != nil {
 		return "", err
 	}
+
 	type members struct {
 		Check     string   `json:"check"`
 		Dimension string   `json:"dimension"`
 		Keys      []string `json:"keys"`
 	}
+
 	type module struct {
 		Module  string    `json:"module"`
 		Checks  []string  `json:"checks"`
@@ -206,12 +227,15 @@ func (*Transform) Plan(
 		Skip    []string  `json:"skip"`
 		Keep    []string  `json:"keep"`
 	}
+
 	config, err := workspace.Files{Reads: []string{workspace.Config}}.Source(ws).
 		File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	out := []module{}
+
 	for _, p := range planned {
 		m, _, _ := strings.Cut(p.Name, "/")
 		if len(out) == 0 || out[len(out)-1].Module != m {
@@ -219,26 +243,34 @@ func (*Transform) Plan(
 			if serr != nil {
 				return "", serr
 			}
+
 			keep, kerr := kept(m, config)
 			if kerr != nil {
 				return "", kerr
 			}
+
 			out = append(out, module{
 				Module: m, Checks: []string{}, Members: []members{}, Skip: skip, Keep: keep,
 			})
 		}
+
 		last := &out[len(out)-1]
 		if p.Members == nil {
 			last.Checks = append(last.Checks, p.Name)
+
 			continue
 		}
+
 		dim, derr := dimension(ctx, ws, p.Name)
 		if derr != nil {
 			return "", derr
 		}
+
 		last.Members = append(last.Members, members{Check: p.Name, Dimension: dim, Keys: p.Members})
 	}
+
 	b, err := json.Marshal(out)
+
 	return string(b), err
 }
 
@@ -257,6 +289,7 @@ func (*Transform) Reach(
 	if err != nil {
 		return "", err
 	}
+
 	return r.String(), nil
 }
 
@@ -290,22 +323,28 @@ func (*Transform) Wakes(
 			return "", fmt.Errorf("read durations: %w", err)
 		}
 	}
+
 	head := ws.Git().Head()
+
 	repo := head.AsRepository()
 	if until != "" {
 		head = repo.Ref(until)
 	}
+
 	log, err := head.Log(ctx, core.GitRefLogOpts{Base: repo.Ref(since), Limit: maxWakes})
 	if err != nil {
 		return "", fmt.Errorf("read the history since %s: %w", since, err)
 	}
+
 	if len(log) >= maxWakes {
 		return "", fmt.Errorf("more than %d commits since %s", maxWakes-1, since)
 	}
+
 	wakes, err := reconcile.History(ctx, ws, log)
 	if err != nil {
 		return "", err
 	}
+
 	return reconcile.Tally(wakes, seconds), nil
 }
 
@@ -316,23 +355,30 @@ func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, 
 	if err != nil {
 		return "", fmt.Errorf("find the members of %s: %w", name, err)
 	}
+
 	var collections []string
+
 	for _, def := range defs {
 		kind, err := def.Kind(ctx)
 		if err != nil {
 			return "", err
 		}
+
 		if kind != core.ArtifactDimensionKindCollection {
 			continue
 		}
+
 		dim, err := def.Name(ctx)
 		if err != nil {
 			return "", err
 		}
+
 		collections = append(collections, dim)
 	}
+
 	if len(collections) != 1 {
 		return "", fmt.Errorf("%s is a member of %d collections, not one", name, len(collections))
 	}
+
 	return collections[0], nil
 }

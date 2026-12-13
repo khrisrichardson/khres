@@ -35,17 +35,21 @@ func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspa
 	if err != nil {
 		return err
 	}
+
 	matches, err := workspace.Search(ctx, src, `kpt-set:`, "**/*.yaml", "**/*.yml", "**/*.md")
 	if err != nil {
 		return err
 	}
+
 	var wrong []string
 	for _, m := range matches {
 		wrong = append(wrong, misnamed(m.File, m.Lines)...)
 	}
+
 	if len(wrong) > 0 {
 		return fmt.Errorf("these keys do not mirror their setters:\n%s", strings.Join(wrong, "\n"))
 	}
+
 	return nil
 }
 
@@ -53,15 +57,18 @@ func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspa
 // mirror its setter, where it is and the key it should have.
 func misnamed(file, lines string) []string {
 	var wrong []string
+
 	for line := range strings.Lines(lines) {
 		pins, ok := workspace.ParsePins(line)
 		if !ok {
 			// Prose that mentions kpt-set, or a pin another check reads.
 			continue
 		}
+
 		if p := &pins[0]; workspace.MisnamedKey(p) {
 			wrong = append(wrong, fmt.Sprintf("%s: %s should be %s", file, p.Key, workspace.Key(p.Setter)))
 		}
 	}
+
 	return wrong
 }

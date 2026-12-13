@@ -105,7 +105,7 @@ func (r *ImageFactory) UnmarshalJSON(bs []byte) error {
 //
 // Each call returns a factory with its own registry, so call it once and bind
 // the result wherever it is needed.
-func (r *ImageFactory) Service() *Service { // image-factory (../../main.go:102:1)
+func (r *ImageFactory) Service() *Service { // image-factory (../../main.go:103:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)

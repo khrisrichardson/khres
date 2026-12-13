@@ -75,6 +75,7 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 	// toJSON renders a value as JSON, the form of a list's +default.
 	"toJSON": func(v any) (string, error) {
 		b, err := json.Marshal(v)
+
 		return string(b), err
 	},
 	// project turns a module's directory into its project's name, owner/repo.
@@ -83,6 +84,7 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 		if !ok {
 			return "", fmt.Errorf("%s is in no project of %s", dir, workspace.Toolchains)
 		}
+
 		return name, nil
 	},
 	"base": path.Base,
@@ -253,51 +255,64 @@ func (*DaggerGenerate) Toolchain(
 	if err != nil {
 		return nil, err
 	}
+
 	err = npmInstall(tag, install, npmPackage)
 	if err != nil {
 		return nil, err
 	}
+
 	if install == installNpm && name == "" {
 		name = npmBin(npmPackage)
 	}
+
 	t, err := describe(repo, pkg, name)
 	if err != nil {
 		return nil, err
 	}
+
 	t.About, t.Branch = about, branch
 	t.Depth, t.SilentWhenClean, t.Args = depth, silentWhenClean, args
+
 	err = withRuntime(t, goRuntime, packages, environment)
 	if err != nil {
 		return nil, err
 	}
+
 	if t.Go, t.SDK, err = sdk(); err != nil {
 		return nil, err
 	}
 
 	base := workspace.Sources(ws)
+
 	err = unclaimed(ctx, base, t)
 	if err != nil {
 		return nil, err
 	}
+
 	if install == installNpm {
 		err = withNpm(ctx, t, framework, npmPackage, packages)
 	} else {
 		err = withGo(ctx, t, tag, branch, pkg, framework, install, packages)
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := withRecord(base, t, recordOf(t, pkg, name, install != installAuto))
 	if err != nil {
 		return nil, err
 	}
+
 	if out, err = withBranchTransformer(ctx, out, t); err != nil {
 		return nil, err
 	}
+
 	changes := out.Changes(base)
 	if _, err = changes.Sync(ctx); err != nil {
 		return nil, err
 	}
+
 	return changes, nil
 }
 
@@ -312,15 +327,19 @@ func withGo(
 	if t.Ref, t.Commit, t.Module, t.Pkg, err = resolve(ctx, t.Repo, tag, branch, pkg); err != nil {
 		return err
 	}
+
 	err = withFramework(ctx, t, framework)
 	if err != nil {
 		return err
 	}
+
 	err = choose(ctx, t, install)
 	if err != nil {
 		return err
 	}
+
 	t.Runtime, err = runtimePins(ctx, packages, t.Apk, wolfiLatest)
+
 	return err
 }
 
@@ -331,13 +350,16 @@ func refInstall(tag, branch, install string) (string, error) {
 	if branch == "" {
 		return install, nil
 	}
+
 	if tag != "" {
 		return "", errors.New("tag and branch are exclusive: a module is built from one ref")
 	}
+
 	if install != installAuto && install != installSource {
 		return "", fmt.Errorf("install %s: a branch is built from source, "+
 			"and the other forms install releases", install)
 	}
+
 	return installSource, nil
 }
 
@@ -350,10 +372,13 @@ func withFramework(ctx context.Context, t *toolchain, framework string) error {
 			return err
 		}
 	}
+
 	if t.Generator, err = frameworkGenerator(framework, t.Depth, t.SilentWhenClean); err != nil {
 		return err
 	}
+
 	t.Framework = framework
+
 	return nil
 }
 
@@ -365,14 +390,17 @@ func withReadme(
 	ctx context.Context, src *dagger.Directory, t *toolchain,
 ) (*dagger.Directory, error) {
 	readme := path.Join(t.Dir, projectReadme)
+
 	exists, err := src.Exists(ctx, readme)
 	if err != nil || exists {
 		return src, err
 	}
+
 	contents, err := render("README.md.tmpl", t)
 	if err != nil {
 		return nil, err
 	}
+
 	return src.WithNewFile(readme, contents), nil
 }
 
@@ -390,26 +418,33 @@ func withBranchTransformer(
 	if t.Branch == "" {
 		return src, nil
 	}
+
 	file := path.Join(path.Dir(path.Dir(t.Dir)), branchTransformer)
+
 	contents, err := render("branch-transformer.yaml.tmpl", t)
 	if err != nil {
 		return nil, err
 	}
+
 	exists, err := src.Exists(ctx, file)
 	if err != nil {
 		return nil, err
 	}
+
 	if !exists {
 		return src.WithNewFile(file, contents), nil
 	}
+
 	existing, err := src.File(file).Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	added, err := withDocument(existing, sourceSetter(t.Repo), contents)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
+
 	return src.WithNewFile(file, added), nil
 }
 
@@ -418,23 +453,28 @@ func withBranchTransformer(
 // holds a resource of that name.
 func withDocument(existing, name, document string) (string, error) {
 	dec := yaml.NewDecoder(strings.NewReader(existing))
+
 	for {
 		var doc struct {
 			Metadata struct {
 				Name string `yaml:"name"`
 			} `yaml:"metadata"`
 		}
+
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return "", err
 		}
+
 		if doc.Metadata.Name == name {
 			return "", fmt.Errorf("a Transformer of %s is already declared", name)
 		}
 	}
+
 	return strings.TrimRight(existing, "\n") + "\n---\n" + document, nil
 }
 
@@ -444,6 +484,7 @@ func unclaimed(ctx context.Context, base *dagger.Directory, t *toolchain) error 
 	if err != nil {
 		return fmt.Errorf("check %s: %w", t.Dir, err)
 	}
+
 	if exists {
 		return fmt.Errorf("%s already exists", t.Dir)
 	}
@@ -453,11 +494,13 @@ func unclaimed(ctx context.Context, base *dagger.Directory, t *toolchain) error 
 	if _, err := moduleNames(ctx, base, names); err != nil {
 		return err
 	}
+
 	for dir, name := range names {
 		if name == t.Name {
 			return fmt.Errorf("%s is already named %s", dir, t.Name)
 		}
 	}
+
 	return nil
 }
 
@@ -468,6 +511,7 @@ func resolve(
 	ctx context.Context, repoURL, tag, branch, pkg string,
 ) (pinned, commit, mod, mainPkg string, err error) {
 	repo := core.Git(repoURL)
+
 	if branch != "" {
 		pinned = branch
 		if commit, err = repo.Branch(branch).CommitSHA(ctx); err != nil {
@@ -480,17 +524,21 @@ func resolve(
 				return "", "", "", "", err
 			}
 		}
+
 		if commit, err = repo.Tag(pinned).CommitSHA(ctx); err != nil {
 			return "", "", "", "", fmt.Errorf("%s: tag %s: %w", repoURL, pinned, err)
 		}
 	}
+
 	if mod, err = module(ctx, repo.Commit(commit).Tree(), pkg); err != nil {
 		return "", "", "", "", err
 	}
+
 	mainPkg = "./" + strings.TrimPrefix(strings.TrimPrefix(path.Clean(pkg), mod), "/")
 	if mainPkg == "./" {
 		mainPkg = "."
 	}
+
 	return pinned, commit, mod, mainPkg, nil
 }
 
@@ -503,10 +551,12 @@ func withRecord(base *dagger.Directory, t *toolchain, r *record.Record) (*dagger
 	if err != nil {
 		return nil, err
 	}
+
 	env, err := render("env.yaml.tmpl", t)
 	if err != nil {
 		return nil, err
 	}
+
 	return base.
 		WithNewFile(path.Join(t.Dir, record.File), record.Header+rec).
 		WithNewFile(path.Join(t.Dir, "env.yaml"), env), nil
@@ -524,12 +574,15 @@ func frameworkGenerator(framework string, depth int, silentWhenClean bool) (stri
 		return "", fmt.Errorf("framework %q: want %q, %q or %q",
 			framework, frameworkCobra, frameworkKingpin, frameworkFlag)
 	}
+
 	if silentWhenClean {
 		return "", fmt.Errorf("silent-when-clean applies to %q CLIs only", frameworkFlag)
 	}
+
 	if depth < 1 {
 		return "", fmt.Errorf("depth %d: want at least 1", depth)
 	}
+
 	return framework + "-generate", nil
 }
 
@@ -539,10 +592,12 @@ func describe(repo, pkg, name string) (*toolchain, error) {
 	if !strings.Contains(raw, "://") {
 		raw = "https://" + raw
 	}
+
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, fmt.Errorf("repo %q: %w", repo, err)
 	}
+
 	repoPath := strings.Trim(strings.TrimSuffix(u.Path, ".git"), "/")
 	if u.Host == "" || strings.Count(repoPath, "/") < 1 {
 		return nil, fmt.Errorf("repo %q: want host/owner/name", repo)
@@ -552,12 +607,15 @@ func describe(repo, pkg, name string) (*toolchain, error) {
 	if path.IsAbs(pkg) || pkg == ".." || strings.HasPrefix(pkg, "../") {
 		return nil, fmt.Errorf("pkg %q: want a path inside the repository, e.g. cmd/tool", pkg)
 	}
+
 	if name == "" {
 		if pkg == "." {
 			return nil, errors.New("pkg is the repository root: set name")
 		}
+
 		name = path.Base(pkg)
 	}
+
 	if !validName.MatchString(name) {
 		return nil, fmt.Errorf("name %q: want lower-case letters, digits and dashes", name)
 	}
@@ -581,6 +639,7 @@ func latest(ctx context.Context, repo *dagger.GitRepository) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("list tags: %w", err)
 	}
+
 	return newestRelease(tags)
 }
 
@@ -589,6 +648,7 @@ func latest(ctx context.Context, repo *dagger.GitRepository) (string, error) {
 // pinned. Tags may carry a refs/tags/ prefix.
 func newestRelease(tags []string) (string, error) {
 	var releases []string
+
 	for _, tag := range tags {
 		tag = strings.TrimPrefix(tag, "refs/tags/")
 		// Canonical expands v2 to v2.0.0 and drops build metadata, so only a full
@@ -597,9 +657,11 @@ func newestRelease(tags []string) (string, error) {
 			releases = append(releases, tag)
 		}
 	}
+
 	if len(releases) == 0 {
 		return "", errors.New("no release tags; pass --tag")
 	}
+
 	return slices.MaxFunc(releases, semver.Compare), nil
 }
 
@@ -610,9 +672,11 @@ func module(ctx context.Context, tree *dagger.Directory, pkg string) (string, er
 		if err != nil {
 			return "", fmt.Errorf("look for go.mod in %s: %w", dir, err)
 		}
+
 		if found {
 			return dir, nil
 		}
+
 		if dir == "." {
 			return "", fmt.Errorf("no go.mod at or above %s", pkg)
 		}
@@ -625,14 +689,17 @@ func sdk() (goVersion, sdkVersion string, err error) {
 	if err != nil {
 		return "", "", fmt.Errorf("parse go.mod: %w", err)
 	}
+
 	if f.Go == nil {
 		return "", "", errors.New("go.mod has no go directive")
 	}
+
 	for _, req := range f.Require {
 		if req.Mod.Path == sdkModule {
 			return f.Go.Version, req.Mod.Version, nil
 		}
 	}
+
 	return "", "", errors.New("go.mod does not require " + sdkModule)
 }
 
@@ -645,10 +712,11 @@ func withModule(
 	if err != nil {
 		return nil, err
 	}
+
 	return withGoMod(ctx, base, dir, t.Dir, mod)
 }
 
-// withGoMod adds go.mod and go.sum to dir, the files of the module at at in
+// withGoMod adds go.mod and go.sum to dir, the files of the module at directory at in
 // base, starting from mod. go mod tidy -e records the dependencies of the
 // hand-written files and tolerates the SDK packages that `dagger generate
 // --generator=go-sdk/generate` adds later. It runs in the module's place in the
@@ -662,10 +730,13 @@ func withGoMod(
 	if err != nil {
 		return nil, err
 	}
+
 	if mod, err = withReplaces(mods, at, mod); err != nil {
 		return nil, err
 	}
+
 	source := base.WithDirectory(at, dir.WithNewFile(goModFile, mod))
+
 	tidied := gotool.New(gotool.GolangOpts{Source: source}).
 		WithWorkDir(at).
 		WithEnv("GOWORK", "off").
@@ -677,9 +748,11 @@ func withGoMod(
 	if mod, err = tidied.File(goModFile).Contents(ctx); err != nil {
 		return nil, fmt.Errorf("tidy %s: %w", at, err)
 	}
+
 	if mod, err = withReplaces(mods, at, mod); err != nil {
 		return nil, err
 	}
+
 	return dir.
 		WithNewFile(goModFile, mod).
 		WithFile("go.sum", tidied.File("go.sum")), nil
@@ -690,10 +763,12 @@ func withGoMod(
 // go.mod files by their directories.
 func withReplaces(mods map[string]string, dir, mod string) (string, error) {
 	mods[dir] = mod
+
 	replaces, err := workspace.ReplacesFor(dir, mods)
 	if err != nil {
 		return "", err
 	}
+
 	return workspace.WithReplaces(mod, replaces), nil
 }
 
@@ -703,13 +778,16 @@ func render(name string, t *toolchain) (string, error) {
 	if err := tmpl.ExecuteTemplate(&buf, name, t); err != nil {
 		return "", fmt.Errorf("render %s: %w", name, err)
 	}
+
 	if !strings.HasSuffix(name, ".go.tmpl") {
 		return buf.String(), nil
 	}
+
 	src, err := format.Source(buf.Bytes())
 	if err != nil {
 		return "", fmt.Errorf("gofmt %s: %w", name, err)
 	}
+
 	return string(src), nil
 }
 
@@ -726,12 +804,16 @@ func comment(text string) string {
 			b.WriteString("// " + line.String() + "\n")
 			line.Reset()
 		}
+
 		if line.Len() > 0 {
 			line.WriteByte(' ')
 		}
+
 		line.WriteString(word)
 	}
+
 	b.WriteString("// " + line.String())
+
 	return b.String()
 }
 
@@ -742,11 +824,14 @@ func withRuntime(t *toolchain, goRuntime bool, packages, env []string) error {
 		return errors.New("packages: a go-runtime CLI runs in the Go toolchain, " +
 			"not the Wolfi container they are installed in")
 	}
+
 	vars, err := parseEnv(env)
 	if err != nil {
 		return err
 	}
+
 	t.GoRuntime, t.Env = goRuntime, vars
+
 	return nil
 }
 
@@ -758,10 +843,13 @@ func parseEnv(env []string) (map[string]string, error) {
 		if !ok || k == "" {
 			return nil, fmt.Errorf("env %q: want KEY=VALUE", kv)
 		}
+
 		if _, dup := m[k]; dup {
 			return nil, fmt.Errorf("env: %s is set twice", k)
 		}
+
 		m[k] = v
 	}
+
 	return m, nil
 }

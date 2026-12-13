@@ -27,12 +27,16 @@ func Get(
 	if err != nil {
 		return nil, nil, err
 	}
+
 	maps.Copy(req.Header, header)
+
 	resp, err := cmp.Or(client, RetryClient).Do(req)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	defer func() { _ = resp.Body.Close() }()
+
 	switch resp.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound:
@@ -40,12 +44,15 @@ func Get(
 	default:
 		return nil, nil, fmt.Errorf("%s: %s", address, resp.Status)
 	}
+
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, nil, fmt.Errorf("read %s: %w", address, err)
 	}
+
 	if int64(len(body)) > limit {
 		return nil, nil, fmt.Errorf("%s: the response is larger than %d bytes", address, limit)
 	}
+
 	return body, resp.Header, nil
 }

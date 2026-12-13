@@ -13,14 +13,18 @@ import (
 // pins reads one pin from each line.
 func pins(t *testing.T, lines ...string) []workspace.Pin {
 	t.Helper()
+
 	var all []workspace.Pin
+
 	for _, line := range lines {
 		p, ok := workspace.ParsePins(line)
 		if !ok {
 			t.Fatalf("not a pin: %s", line)
 		}
+
 		all = append(all, p...)
 	}
+
 	return all
 }
 
@@ -42,6 +46,7 @@ func TestBehind(t *testing.T) {
 		at(image, "v1.14.7"), at(ctlAsset, "v1.14.7"), next)); err != nil {
 		t.Errorf("behind = %v", err)
 	}
+
 	err := behind(pins(t, at(cluster, "v1.14.7"), at(image, "v1.14.6"), at(ctlAsset, "v1.15.0")))
 	for _, want := range []string{
 		"GHCR_IO_SIDEROLABS_TALOS pins Talos v1.14.6, not v1.14.7",
@@ -51,6 +56,7 @@ func TestBehind(t *testing.T) {
 			t.Errorf("behind = %v, want %q", err, want)
 		}
 	}
+
 	if err := behind(pins(t, at(image, "v1.14.7"))); err == nil {
 		t.Error("behind with no cluster release: no error")
 	}

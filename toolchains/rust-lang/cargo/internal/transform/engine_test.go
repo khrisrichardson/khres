@@ -21,26 +21,32 @@ func (f fakeLister) List(_ context.Context, c *v1alpha1.Crate) ([]*provider.Meta
 	for _, v := range f {
 		out = append(out, &provider.Metadata{Name: c.Name, Version: v})
 	}
+
 	return out, nil
 }
 
 func resolve(t *testing.T, tr *v1alpha1.Transformer, l fakeLister) (winner, latest string) {
 	t.Helper()
+
 	e := New(tr, krm.NewIndex(nil), l)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if r := e.Base.Status.Resolved; r != nil {
 		winner = r.Value
 	}
+
 	if l := e.Base.Status.Latest; l != nil {
 		latest = l.Value
 	}
+
 	return winner, latest
 }
 
 func TestCollectData(t *testing.T) {
 	const url = "https://crates.io/crates/taplo-cli"
+
 	tests := map[string]struct {
 		lister fakeLister
 		policy *version.Policy
@@ -69,6 +75,7 @@ func TestCollectData(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			tr := v1alpha1.NewVirtualTransformer(url)
 			tr.Spec.Policy = tt.policy
+
 			winner, newest := resolve(t, tr, tt.lister)
 			if winner != tt.winner || newest != tt.newest {
 				t.Errorf("winner, newest = %s, %s; want %s, %s", winner, newest, tt.winner, tt.newest)

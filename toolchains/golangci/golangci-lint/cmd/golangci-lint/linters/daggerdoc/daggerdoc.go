@@ -66,25 +66,30 @@ func (plugin) GetLoadMode() string {
 
 func run(pass *analysis.Pass) (any, error) {
 	checkDescription(pass)
+
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Doc == nil {
 				continue
 			}
+
 			check := directive.Has(fn.Doc, directive.Check)
 			if !check && !directive.Has(fn.Doc, directive.Generate) {
 				continue
 			}
+
 			kind := "generator"
 			if check {
 				kind = "check"
 			}
+
 			if msg := problem(fn.Name.Name, directive.Lines(fn.Doc), check); msg != "" {
 				pass.Reportf(fn.Name.Pos(), "%s %s: %s", kind, fn.Name.Name, msg)
 			}
 		}
 	}
+
 	return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
 }
 
@@ -102,6 +107,7 @@ func problem(name string, lines []string, check bool) string {
 	case check && !strings.HasPrefix(first, name+" fails when "):
 		return "a check's summary says what makes it fail: " + name + " fails when ..."
 	}
+
 	return ""
 }
 
@@ -121,26 +127,34 @@ func checkDescription(pass *analysis.Pass) {
 	if name == "" {
 		return
 	}
+
 	object := strcase.ToCamel(name)
+
 	main := mainObjectFile(pass.Files, object)
 	if main == nil {
 		return
 	}
+
 	if filepath.Base(pass.Fset.File(main.Package).Name()) != mainFile {
 		pass.Reportf(main.Package, "module %s: declare the main object %s in %s, where "+
 			"the docs tables read the module's description", name, object, mainFile)
+
 		return
 	}
+
 	if main.Doc == nil || len(main.Comments) == 0 || main.Comments[0] != main.Doc {
 		pass.Reportf(main.Package, "module %s: the package doc must be the first comment of the "+
 			"file that declares the main object, since Dagger shows that comment as the "+
 			"module's description", name)
+
 		return
 	}
+
 	header := licenseHeader(pass.Files, main)
 	if header == "" {
 		return
 	}
+
 	if after := commentAfter(main, main.Package); after == nil || after.Text() != header {
 		pass.Reportf(main.Package, "module %s: the license header the package's other files "+
 			"open with must follow the package clause", name)
@@ -156,11 +170,13 @@ func moduleName(files []*ast.File) string {
 			if err != nil {
 				continue
 			}
+
 			if m := moduleClient.FindStringSubmatch(path); m != nil {
 				return m[1]
 			}
 		}
 	}
+
 	return ""
 }
 
@@ -172,6 +188,7 @@ func mainObjectFile(files []*ast.File, object string) *ast.File {
 			if !ok {
 				continue
 			}
+
 			for _, spec := range gen.Specs {
 				if ts, ok := spec.(*ast.TypeSpec); ok && ts.Name.Name == object {
 					return f
@@ -179,6 +196,7 @@ func mainObjectFile(files []*ast.File, object string) *ast.File {
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -190,8 +208,10 @@ func licenseHeader(files []*ast.File, main *ast.File) string {
 		if f == main || ast.IsGenerated(f) || len(f.Comments) == 0 || f.Comments[0].Pos() > f.Package {
 			continue
 		}
+
 		return f.Comments[0].Text()
 	}
+
 	return ""
 }
 
@@ -202,5 +222,6 @@ func commentAfter(f *ast.File, pos token.Pos) *ast.CommentGroup {
 			return c
 		}
 	}
+
 	return nil
 }

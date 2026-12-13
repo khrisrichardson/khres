@@ -75,16 +75,20 @@ func API[T any, PT transform.Transformer[T]](
 	t *testing.T, virtual func(url string) PT, urls ...string,
 ) {
 	t.Helper()
+
 	if len(urls) == 0 {
 		t.Fatal("transformtest.API: no setter URLs to check")
 	}
+
 	for _, url := range urls {
 		t.Run(url, func(t *testing.T) {
 			v := virtual(url)
+
 			apiVersion := field(t, v, "apiVersion")
 			if err := v.Default(); err != nil {
 				t.Fatalf("default the virtual Transformer: %v", err)
 			}
+
 			s := holds(t, field(t, v, "spec"), url)
 			for where, extra := range map[string]string{
 				"top":    "bogus: 1\n",
@@ -95,21 +99,26 @@ func API[T any, PT transform.Transformer[T]](
 					t.Errorf("a field the type does not have, in %s, loaded", where)
 				}
 			}
+
 			explicit := load[T, PT](t, s.explicit(apiVersion, name, url, ""))
 			if explicit == nil {
 				t.Fatal("the explicit Transformer of the URL alone does not load")
 			}
+
 			if err := v.Validate(); err != nil {
 				t.Errorf("the defaulted virtual Transformer does not validate: %v", err)
 			}
+
 			once := field(t, v, "spec")
 			if want := field(t, explicit, "spec"); once != want {
 				t.Errorf("the virtual Transformer differs from the explicit one of its URL:\n"+
 					"virtual  %s\nexplicit %s", once, want)
 			}
+
 			if err := v.Default(); err != nil {
 				t.Fatalf("default again: %v", err)
 			}
+
 			if again := field(t, v, "spec"); again != once {
 				t.Errorf("defaulting twice changed the spec:\nonce  %s\ntwice %s", once, again)
 			}
@@ -121,25 +130,31 @@ func API[T any, PT transform.Transformer[T]](
 // field of a source that holds it.
 func holds(t *testing.T, spec, url string) Spec {
 	t.Helper()
+
 	var sources map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(spec), &sources); err != nil {
 		t.Fatal(err)
 	}
+
 	var found []Spec
+
 	for source, raw := range sources {
 		var fields map[string]any
 		if json.Unmarshal(raw, &fields) != nil {
 			continue
 		}
+
 		for f, v := range fields {
 			if v == url {
 				found = append(found, Spec{Source: source, Field: f})
 			}
 		}
 	}
+
 	if len(found) != 1 {
 		t.Fatalf("want one field of a source to hold the URL, found %v in %s", found, spec)
 	}
+
 	return found[0]
 }
 
@@ -147,14 +162,17 @@ func holds(t *testing.T, spec, url string) Spec {
 // when it does not load.
 func load[T any, PT transform.Transformer[T]](t *testing.T, doc string) PT {
 	t.Helper()
+
 	item, err := yaml.Parse(doc)
 	if err != nil {
 		t.Fatalf("parse %q: %v", doc, err)
 	}
+
 	tr := PT(new(T))
 	if !krm.LoadConfig(&framework.ResourceList{}, item, tr) {
 		return nil
 	}
+
 	return tr
 }
 
@@ -164,18 +182,22 @@ func load[T any, PT transform.Transformer[T]](t *testing.T, doc string) PT {
 // setter.
 func field(t *testing.T, tr any, f string) string {
 	t.Helper()
+
 	b, err := json.Marshal(tr)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var doc map[string]json.RawMessage
 	if err := json.Unmarshal(b, &doc); err != nil {
 		t.Fatal(err)
 	}
+
 	var s string
 	if json.Unmarshal(doc[f], &s) == nil {
 		return s
 	}
+
 	return string(doc[f])
 }
 
@@ -184,6 +206,7 @@ func field(t *testing.T, tr any, f string) string {
 // by.
 type Source struct {
 	Spec
+
 	Serve func(t *testing.T, versions ...string) (k *transform.Kind, url string)
 	// Versions are versions the source lists that its default policy selects
 	// from, at least two, such as v1.0.0 and v1.1.0 for Git tags.
@@ -201,6 +224,7 @@ type Source struct {
 //     resolves, so every version is resolved before any is written.
 func Kind(t *testing.T, s Source) {
 	t.Helper()
+
 	if len(s.Versions) < 2 {
 		t.Fatal("transformtest.Kind: want at least two versions")
 	}
@@ -209,20 +233,26 @@ func Kind(t *testing.T, s Source) {
 	explicit := func(k *transform.Kind, n, url, extra string) string {
 		return s.explicit(k.APIVersion, n, url, extra)
 	}
+
 	t.Run("pins", func(t *testing.T) {
 		k, url := s.Serve(t, s.Versions...)
+
 		rl := list(t, explicit(k, name, url, ""))
 		if err := k.Process(context.Background(), rl); err != nil {
 			t.Fatalf("process: %v", err)
 		}
+
 		failed(t, rl)
+
 		first := value(t, rl)
 		if first == unpinned {
 			t.Fatal("the setter was not written")
 		}
+
 		if err := k.Process(context.Background(), rl); err != nil {
 			t.Fatalf("process again: %v", err)
 		}
+
 		if again := value(t, rl); again != first {
 			t.Errorf("a second run changed the pin from %q to %q", first, again)
 		}
@@ -250,6 +280,7 @@ const unpinned = "unpinned"
 // of others has one that names it.
 func list(t *testing.T, transformers string, others ...string) *framework.ResourceList {
 	t.Helper()
+
 	var cm strings.Builder
 	cm.WriteString(`apiVersion: v1
 kind: ConfigMap
@@ -260,30 +291,37 @@ metadata:
 data:
   pin: ` + unpinned + ` # kpt-set: ${` + name + `}
 `)
+
 	for _, o := range others {
 		fmt.Fprintf(&cm, "  %s: %s # kpt-set: ${%s}\n", o, unpinned, o)
 	}
+
 	docs := append(strings.Split(transformers, "---\n"), cm.String())
+
 	items := make([]*yaml.RNode, 0, len(docs))
 	for _, doc := range docs {
 		item, err := yaml.Parse(doc)
 		if err != nil {
 			t.Fatalf("parse %q: %v", doc, err)
 		}
+
 		items = append(items, item)
 	}
+
 	return &framework.ResourceList{Items: items}
 }
 
 // value returns the field pin of the ConfigMap list made.
 func value(t *testing.T, rl *framework.ResourceList) string {
 	t.Helper()
+
 	return rl.Items[len(rl.Items)-1].GetDataMap()["pin"]
 }
 
 // failed fails t on each error result in rl.
 func failed(t *testing.T, rl *framework.ResourceList) {
 	t.Helper()
+
 	for _, r := range rl.Results {
 		if r.Severity == framework.Error {
 			t.Errorf("error result: %s", r.Message)
@@ -295,10 +333,12 @@ func failed(t *testing.T, rl *framework.ResourceList) {
 // writes no pin.
 func unresolved(t *testing.T, k *transform.Kind, rl *framework.ResourceList) {
 	t.Helper()
+
 	err := k.Process(context.Background(), rl)
 	if err == nil && !hasError(rl) {
 		t.Errorf("the run succeeded with no version to pin; results: %s", messages(rl))
 	}
+
 	if got := value(t, rl); got != unpinned {
 		t.Errorf("the pin was written, to %q, by a run that failed", got)
 	}
@@ -311,6 +351,7 @@ func hasError(rl *framework.ResourceList) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -320,5 +361,6 @@ func messages(rl *framework.ResourceList) string {
 	for _, r := range rl.Results {
 		m = append(m, r.Message)
 	}
+
 	return "[" + strings.Join(m, "; ") + "]"
 }

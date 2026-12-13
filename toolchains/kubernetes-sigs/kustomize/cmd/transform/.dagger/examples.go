@@ -55,38 +55,49 @@ func (*KustomizeTransform) Examples(
 	if err != nil {
 		return nil, err
 	}
+
 	found, err := kustomize.New().Functions(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	source := src.Filter(dagger.DirectoryFilterOpts{Include: []string{
 		"toolchains/*/*/" + example,
 	}})
 	pinned := source
+
 	for i := range found {
 		f := &found[i]
+
 		modules, err := f.Modules(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		file := path.Join(modules[0], example)
+
 		ok, err := source.Exists(ctx, file)
 		if err != nil {
 			return nil, err
 		}
+
 		if !ok {
 			continue
 		}
+
 		contents, err := source.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		updated, err := pin(ctx, f, file, contents)
 		if err != nil {
 			return nil, err
 		}
+
 		pinned = pinned.WithNewFile(file, updated)
 	}
+
 	return pinned.Changes(source), nil
 }
 
@@ -99,18 +110,22 @@ func pin(
 	if err != nil {
 		return "", err
 	}
+
 	image, err := f.ImageName(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	digest, err := f.Digest(ctx)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", fname, err)
 	}
+
 	pinned, err := withDigest(contents, image, digest)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", file, err)
 	}
+
 	return pinned, nil
 }
 
@@ -124,26 +139,32 @@ func withDigest(contents, image, digest string) (string, error) {
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
 		return "", err
 	}
+
 	annotation := lookup(&doc, "metadata", "annotations", functionAnnotation)
 	if annotation == nil || annotation.Kind != yaml.ScalarNode ||
 		annotation.Style != yaml.LiteralStyle {
 		return "", fmt.Errorf("no %s annotation written as a literal block", functionAnnotation)
 	}
+
 	var spec yaml.Node
 	if err := yaml.Unmarshal([]byte(annotation.Value), &spec); err != nil {
 		return "", fmt.Errorf("parse %s: %w", functionAnnotation, err)
 	}
+
 	node := lookup(&spec, "container", "image")
 	if node == nil || node.Kind != yaml.ScalarNode {
 		return "", fmt.Errorf("%s names no container image", functionAnnotation)
 	}
+
 	ref, err := name.ParseReference(node.Value)
 	if err != nil || path.Base(ref.Context().RepositoryStr()) != image {
 		return "", fmt.Errorf("names no %s image", image)
 	}
+
 	written := *node
 	written.Value = ref.Context().Digest(digest).String()
 	old, okOld := inplace.Scalar(node)
+
 	repl, okNew := inplace.Scalar(&written)
 	if !okOld || !okNew {
 		return "", fmt.Errorf("line %d: the image does not fit on its line", annotation.Line+node.Line)
@@ -154,37 +175,47 @@ func withDigest(contents, image, digest string) (string, error) {
 	if annotation.Line >= len(lines) {
 		return "", fmt.Errorf("%s is empty", functionAnnotation)
 	}
+
 	first := lines[annotation.Line]
 	indent := len(first) - len(strings.TrimLeft(first, " "))
+
 	out, ok := inplace.Replace(contents, []inplace.Replacement{{
 		Line: annotation.Line + node.Line, Column: indent + node.Column, Old: old, New: repl,
 	}})
 	if !ok {
 		return "", errors.New("the image is not where it was read")
 	}
+
 	return out, nil
 }
 
-// lookup returns the node at the path of mapping keys keys in doc, or nil.
+// lookup returns the node in doc at the path of mapping keys that keys names,
+// or nil.
 func lookup(doc *yaml.Node, keys ...string) *yaml.Node {
 	node := doc
 	if node.Kind == yaml.DocumentNode && len(node.Content) == 1 {
 		node = node.Content[0]
 	}
+
 	for _, key := range keys {
 		if node.Kind != yaml.MappingNode {
 			return nil
 		}
+
 		var next *yaml.Node
+
 		for i := 0; i+1 < len(node.Content); i += 2 {
 			if node.Content[i].Value == key {
 				next = node.Content[i+1]
 			}
 		}
+
 		if next == nil {
 			return nil
 		}
+
 		node = next
 	}
+
 	return node
 }

@@ -27,22 +27,27 @@ func (*VulnValidate) Pruned(ctx context.Context, source *dagger.Directory) (stri
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", acceptedFile, err)
 	}
+
 	binaries, err := binaryFindings(ctx, source)
 	if err != nil {
 		return "", err
 	}
+
 	crates, err := pinnedCrateFindings(ctx, source)
 	if err != nil {
 		return "", err
 	}
+
 	npm, err := npmFindings(ctx, source)
 	if err != nil {
 		return "", err
 	}
+
 	pruned, err := prune(contents, binaries, slices.Concat(crates, npm))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", acceptedFile, err)
 	}
+
 	return pruned, nil
 }
 
@@ -54,32 +59,41 @@ func prune(contents string, binaries []finding, locked []lockFinding) (string, e
 	if err != nil {
 		return "", err
 	}
+
 	open := map[string]bool{}
 	for _, f := range binaries {
 		open[f.binary+" "+f.id] = !f.fixed
 	}
+
 	held := map[string]bool{}
 	for _, f := range locked {
 		held[string(f.kind)+" "+f.owner+" "+f.id] = true
 	}
+
 	changed := false
+
 	kept := list.Content[:0]
 	for _, n := range list.Content {
 		keep, dropped, entryErr := pruneEntry(n, open, held)
 		if entryErr != nil {
 			return "", entryErr
 		}
+
 		changed = changed || dropped
+
 		if keep {
 			kept = append(kept, n)
 		}
 	}
+
 	if !changed {
 		return contents, nil
 	}
+
 	if list.Content = kept; len(kept) == 0 {
 		list.Style = yaml.FlowStyle
 	}
+
 	return encode(doc)
 }
 
@@ -93,23 +107,30 @@ func pruneEntry(n *yaml.Node, open, held map[string]bool) (keep, dropped bool, e
 	if err = n.Decode(&a); err != nil {
 		return false, false, fmt.Errorf("line %d: %w", n.Line, err)
 	}
+
 	if a.Binary != "" {
 		keep = open[a.Binary+" "+a.ID]
+
 		return keep, !keep, nil
 	}
+
 	ids := mappingValue(n, "ids")
+
 	kind, owner := a.lockOwner()
 	if kind == "" || ids == nil {
 		return true, false, nil
 	}
+
 	still := ids.Content[:0]
 	for _, id := range ids.Content {
 		if held[string(kind)+" "+owner+" "+id.Value] {
 			still = append(still, id)
 		}
 	}
+
 	dropped = len(still) < len(ids.Content)
 	ids.Content = still
+
 	return len(still) > 0, dropped, nil
 }
 
@@ -120,14 +141,17 @@ func acceptedSequence(contents string) (doc, list *yaml.Node, err error) {
 	if parseErr := yaml.Unmarshal([]byte(contents), doc); parseErr != nil {
 		return nil, nil, parseErr
 	}
+
 	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 ||
 		doc.Content[0].Kind != yaml.MappingNode {
 		return nil, nil, errors.New("not one YAML mapping")
 	}
+
 	list = mappingValue(doc.Content[0], "accepted")
 	if list == nil || list.Kind != yaml.SequenceNode {
 		return nil, nil, errors.New("no accepted sequence")
 	}
+
 	return doc, list, nil
 }
 
@@ -135,15 +159,19 @@ func acceptedSequence(contents string) (doc, list *yaml.Node, err error) {
 // sequence at its parent key's indentation, as the list is written.
 func encode(doc *yaml.Node) (string, error) {
 	var b bytes.Buffer
+
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
 	enc.CompactSeqIndent()
+
 	if err := enc.Encode(doc); err != nil {
 		return "", err
 	}
+
 	if err := enc.Close(); err != nil {
 		return "", err
 	}
+
 	return b.String(), nil
 }
 
@@ -154,5 +182,6 @@ func mappingValue(m *yaml.Node, key string) *yaml.Node {
 			return m.Content[i+1]
 		}
 	}
+
 	return nil
 }

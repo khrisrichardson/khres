@@ -39,6 +39,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 	if err != nil {
 		return err
 	}
+
 	found, err := kustomize.New().Functions(ctx, src)
 	if err != nil {
 		return err
@@ -46,15 +47,18 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 	// Each function builds from the Go module at its root, so the functions are
 	// checked as their modules are, all at once.
 	byRoot := map[string]*kustomize.KustomizeKrmFunction{}
+
 	mods := make([]workspace.GoModule, 0, len(found))
 	for i := range found {
 		root, err := found[i].Root(ctx)
 		if err != nil {
 			return err
 		}
+
 		byRoot[root] = &found[i]
 		mods = append(mods, workspace.GoModule{Path: root})
 	}
+
 	return workspace.Each(ctx, mods, func(ctx context.Context, m workspace.GoModule) error {
 		return byRoot[m.Path].Reproducible(ctx)
 	})
@@ -79,29 +83,36 @@ var buildFiles = workspace.Files{
 // +check
 func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error {
 	k := kustomize.New()
+
 	src, err := discover.Resolved(ctx, ws, buildFiles)
 	if err != nil {
 		return err
 	}
+
 	roots, err := k.Kustomizations(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	fleets, err := fleet.Find(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	build, orphans := byBuilder(roots, fleets)
+
 	var errs []error
 	for _, dir := range orphans {
 		errs = append(errs, fmt.Errorf("%s: no node of its Talos fleet builds on it, "+
 			"so nothing builds it", dir))
 	}
+
 	for _, dir := range build {
 		if _, err := k.BuildKustomization(ctx, src, dir); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", dir, err))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -121,5 +132,6 @@ func byBuilder(roots []string, fleets []fleet.Fleet) (build, orphans []string) {
 			orphans = append(orphans, dir)
 		}
 	}
+
 	return build, orphans
 }

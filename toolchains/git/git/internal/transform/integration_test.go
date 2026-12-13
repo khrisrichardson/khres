@@ -30,6 +30,7 @@ var klogOnce sync.Once
 func setupKlog() {
 	klogOnce.Do(func() {
 		klog.InitFlags(nil)
+
 		_ = flag.Set("v", "4")
 		_ = flag.Set("logtostderr", "true")
 	})
@@ -37,6 +38,7 @@ func setupKlog() {
 
 func TestGitEngine_Integration(t *testing.T) {
 	setupKlog()
+
 	mockLister := new(providertest.MockLister)
 	// Use a unique, full URL for this test
 	repoURL := "https://github.com/org/repo"

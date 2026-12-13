@@ -32,21 +32,27 @@ func TestMainUpdatesPackage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/ta/pl/taplo-cli" {
 			http.NotFound(w, r)
+
 			return
 		}
+
 		_, _ = w.Write([]byte(indexFile))
 	}))
 	t.Cleanup(srv.Close)
 
 	pkg := t.TempDir()
+
 	path := filepath.Join(pkg, "env.yaml")
 	if err := os.WriteFile(path, []byte(manifest), fileMode); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
+
 	results := filepath.Join(t.TempDir(), "results")
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	kind := transform.NewKind(transform.WithLister(&provider.Index{URL: srv.URL}))
@@ -58,6 +64,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
+
 	if want := "TAPLO_CLI: 0.10.0 # kpt-set:"; !strings.Contains(string(got), want) {
 		t.Errorf("env.yaml:\n%s\nwant %q: the newest version not yanked", got, want)
 	}
@@ -66,6 +73,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read results: %v", err)
 	}
+
 	if !strings.Contains(string(audit), "updated to 0.10.0") {
 		t.Errorf("results.yaml:\n%s\nwant the update recorded", audit)
 	}

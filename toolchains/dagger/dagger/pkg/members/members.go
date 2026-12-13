@@ -64,6 +64,7 @@ func Find(
 	if err != nil {
 		return nil, err
 	}
+
 	return d.Find(ctx, dir)
 }
 
@@ -74,6 +75,7 @@ func discovery(kind string) (Discovery, error) {
 			return d, nil
 		}
 	}
+
 	return Discovery{}, fmt.Errorf("no collection of members is named %q", kind)
 }
 
@@ -85,29 +87,36 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 	if err != nil {
 		return nil, err
 	}
+
 	embedded, err := discover.Embedded(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
+
 	layout, err := workspace.GoLayoutOf(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
+
 	replaces := make(map[string][]string, len(mods))
 	for _, m := range mods {
 		file := path.Join(m.Path, "go.mod")
+
 		contents, err := dir.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		if replaces[m.Path], err = workspace.LocalReplaces(file, contents); err != nil {
 			return nil, err
 		}
 	}
+
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
 		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
 	}
+
 	return out, nil
 }
 
@@ -118,11 +127,13 @@ func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]strin
 	if err != nil {
 		return nil, err
 	}
+
 	for key, patterns := range out {
 		patterns = append(patterns, workspace.Below(key, "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
 	}
+
 	return out, nil
 }
 
@@ -130,10 +141,12 @@ func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]strin
 // reaches name, sorted.
 func reached(from string, replaces map[string][]string) []string {
 	seen := map[string]bool{from: true}
+
 	queue := []string{from}
 	for len(queue) > 0 {
 		dir := queue[0]
 		queue = queue[1:]
+
 		for _, r := range replaces[dir] {
 			if !seen[r] {
 				seen[r] = true
@@ -141,11 +154,14 @@ func reached(from string, replaces map[string][]string) []string {
 			}
 		}
 	}
+
 	dirs := make([]string, 0, len(seen))
 	for dir := range seen {
 		dirs = append(dirs, dir)
 	}
+
 	slices.Sort(dirs)
+
 	return dirs
 }
 
@@ -161,14 +177,17 @@ func Root(
 	if err != nil {
 		return nil, nil, err
 	}
+
 	root, err := discover.Resolved(ctx, ws, workspace.Files{Reads: slices.Concat(f.Reads, d.Within)})
 	if err != nil {
 		return nil, nil, err
 	}
+
 	found, err := d.Find(ctx, root)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	return slices.Sorted(maps.Keys(found)), root, nil
 }
 
@@ -182,9 +201,11 @@ func Source(
 	if err != nil {
 		return nil, err
 	}
+
 	patterns, ok := found[key]
 	if !ok {
 		return nil, fmt.Errorf("no member of %s is keyed %s", f.Members, key)
 	}
+
 	return root.Filter(core.DirectoryFilterOpts{Include: slices.Concat(f.Reads, patterns)}), nil
 }

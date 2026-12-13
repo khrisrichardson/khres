@@ -18,16 +18,20 @@ import (
 // else only loses a trailing slash.
 func NormalizeURL(raw string) string {
 	raw = strings.TrimSpace(raw)
+
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme == "" || u.Host == "" {
 		path, _, _ := strings.Cut(raw, "?")
 		if repo, ok := throughGit(path); ok {
 			return repo
 		}
+
 		return strings.TrimSuffix(raw, "/")
 	}
+
 	if repo, ok := throughGit(u.Path); ok {
 		u.Path, u.RawPath, u.RawQuery, u.ForceQuery, u.Fragment = repo, "", "", false, ""
+
 		return u.String()
 	}
 
@@ -37,14 +41,17 @@ func NormalizeURL(raw string) string {
 	if host == "github.com" || host == "gitlab.com" {
 		owner, rest, _ := strings.Cut(path, "/")
 		repo, _, _ := strings.Cut(rest, "/")
+
 		path = ""
 		if repo != "" {
 			path = owner + "/" + repo
 		}
 	}
+
 	if path == "" {
 		return u.Scheme + "://" + host
 	}
+
 	return u.Scheme + "://" + host + "/" + path
 }
 
@@ -57,8 +64,10 @@ func throughGit(path string) (string, bool) {
 		if strings.HasSuffix(seg, ".git") {
 			return path[:end], true
 		}
+
 		end++ // the slash after seg
 	}
+
 	return "", false
 }
 
@@ -68,5 +77,6 @@ func SanitizeURL(rawURL string) string {
 	if err != nil {
 		return rawURL
 	}
+
 	return u.Redacted()
 }

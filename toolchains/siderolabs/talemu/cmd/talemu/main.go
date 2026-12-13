@@ -105,6 +105,7 @@ func wolfiPackages() ([]string, error) {
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return nil, err
 	}
+
 	return packages, nil
 }
 
@@ -116,6 +117,7 @@ func (*Talemu) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return commit, nil
 }
 

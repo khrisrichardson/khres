@@ -36,19 +36,23 @@ func TestNpmPackages(t *testing.T) {
 		"node_modules/local": {"version": "1.0.0", "link": true, "resolved": "../local"},
 		"node_modules/git": {"version": "1.0.0", "resolved": "git+https://example.com/git.git"}
 	}}`
+
 	got, err := npmPackages([]byte(lock))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	pkg := func(name, version string) osv.Package {
 		return osv.Package{Ecosystem: osv.Npm, Name: name, Version: version}
 	}
+
 	want := []osv.Package{
 		pkg("@scope/pkg", "1.0.0"), pkg("katex", "0.16.47"), pkg("prettier", "3.10.2"),
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("npmPackages = %+v, want %+v", got, want)
 	}
+
 	if _, err = npmPackages([]byte(`{"lockfileVersion": 1, "dependencies": {}}`)); err == nil ||
 		!strings.Contains(err.Error(), "npm 7") {
 		t.Errorf("npmPackages of a version 1 lock = %v, want an error naming npm 7", err)
@@ -60,6 +64,7 @@ func TestNpmPackages(t *testing.T) {
 func TestLockVerdict_Npm(t *testing.T) {
 	f := lockFinding{kind: npmKind, owner: prettierDir, id: ghsa1, dependency: "katex 0.16.47"}
 	crate := accepted{Crate: prettierDir, IDs: []string{ghsa1}, Reason: why}
+
 	err := lockVerdict(npmKind, []lockFinding{f}, []accepted{crate}, "run the overrides generator")
 	for _, want := range []string{
 		"npm " + prettierDir, ghsa1 + " in katex 0.16.47", "overrides generator",
@@ -68,6 +73,7 @@ func TestLockVerdict_Npm(t *testing.T) {
 			t.Errorf("lockVerdict = %v, want it to mention %q", err, want)
 		}
 	}
+
 	npm := accepted{Npm: prettierDir, IDs: []string{ghsa1}, Reason: why}
 	if err = lockVerdict(npmKind, []lockFinding{f}, []accepted{npm}, ""); err != nil {
 		t.Errorf("lockVerdict with the ID accepted = %v, want nil", err)
@@ -85,6 +91,7 @@ func TestPrune_Npm(t *testing.T) {
   reason: |-
     Why.
 `
+
 	got, err := prune(input, nil, []lockFinding{
 		{kind: npmKind, owner: prettierDir, id: ghsa1},
 		{kind: crateKind, owner: prettierDir, id: ghsa2},
@@ -92,6 +99,7 @@ func TestPrune_Npm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := "accepted:\n- npm: " + prettierDir + "\n  ids:\n  - " + ghsa1 +
 		"\n  reason: |-\n    Why.\n"
 	if got != want {

@@ -70,25 +70,32 @@ func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	booted, err := talos.New().Pinned(ctx)
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for path, t := range templates {
 		if t.Talos != booted {
 			errs = append(errs, fmt.Errorf("%s: pins Talos %s, but the talos module boots %s",
 				path, t.Talos, booted))
+
 			continue
 		}
+
 		if err := boot(ctx, src, path, t); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -99,25 +106,31 @@ func boot(
 	// Every run renders fresh secrets, so no two runs share a cluster's identity.
 	run := rand.Text()
 	registry := discoveryservice.New()
+
 	discovery, err := registry.Host(ctx)
 	if err != nil {
 		return err
 	}
+
 	discoveryURL, err := registry.URL(ctx)
 	if err != nil {
 		return err
 	}
+
 	patch, err := discoveryPatch(discoveryURL)
 	if err != nil {
 		return err
 	}
+
 	ctl := stable(src).
 		WithEnvVariable("KHRES_RUN", run).
 		WithNewFile(patchFile, patch)
+
 	endpoint, err := clusterEndpoint(ctx, controlPlane)
 	if err != nil {
 		return err
 	}
+
 	rendered, err := render(ctl, path, t, endpoint, patchFile)
 	if err != nil {
 		return err
@@ -131,12 +144,15 @@ func boot(
 		if readErr != nil {
 			return nil, fmt.Errorf("read %s: %w", file, readErr)
 		}
+
 		return core.SetSecret("talos-"+strings.TrimSuffix(file, ".yaml")+"-"+run, contents), nil
 	}
+
 	cpConfig, err := secret("controlplane.yaml")
 	if err != nil {
 		return err
 	}
+
 	workerConfig, err := secret("worker.yaml")
 	if err != nil {
 		return err
@@ -173,6 +189,7 @@ func boot(
 			"-talos.talosctl=" + talosctlBin,
 		}).
 		Sync(ctx)
+
 	return err
 }
 
@@ -184,11 +201,14 @@ func discoveryPatch(endpoint string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("parse the discovery service URL: %w", err)
 	}
+
 	doc := clustercfg.NewDiscoveryServiceConfigV1Alpha1(discoveryName, u)
+
 	patch, err := encoder.NewEncoder(doc, encoder.WithComments(encoder.CommentsDisabled)).Encode()
 	if err != nil {
 		return "", fmt.Errorf("encode the discovery patch: %w", err)
 	}
+
 	return string(patch), nil
 }
 

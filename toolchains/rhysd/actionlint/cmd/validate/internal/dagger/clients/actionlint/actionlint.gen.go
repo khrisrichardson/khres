@@ -67,7 +67,7 @@ func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:44:2)
 
 // Directory runs actionlint with the configured arguments and returns the source
 // as actionlint left it.
-func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:119:1)
+func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:120:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -157,7 +157,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:126:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:127:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

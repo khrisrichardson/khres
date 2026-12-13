@@ -25,16 +25,20 @@ var published = time.Date(2026, 12, 8, 20, 49, 30, 0, time.UTC)
 // releases serves a release directory as CodeRabbit lays one out, with files.
 func releases(t *testing.T, files map[string]string) string {
 	t.Helper()
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, ok := files[r.URL.Path]
 		if !ok {
 			http.NotFound(w, r)
+
 			return
 		}
+
 		w.Header().Set("Last-Modified", published.Format(http.TimeFormat))
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(srv.Close)
+
 	return srv.URL
 }
 
@@ -52,10 +56,12 @@ func layout(sums string) map[string]string {
 func TestList(t *testing.T) {
 	sums := strings.Repeat("0", 64) + "  ./VERSION\n" + sum + "  ./" + archive + "\n"
 	h := &HTTP{Releases: releases(t, layout(sums))}
+
 	got, err := h.List(t.Context(), &v1alpha1.Release{Archive: archive})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(got) != 1 || got[0].Tag != version || got[0].Digest != "sha256:"+sum ||
 		!got[0].Published.Equal(published) {
 		t.Errorf("List = %+v; want %s@sha256:%s, published %s", got, version, sum, published)

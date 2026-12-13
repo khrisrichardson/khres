@@ -25,6 +25,7 @@ func TestResultOf_Reason(t *testing.T) {
 			"version": "1.1.0",
 		},
 	})
+
 	want := Result{
 		Message: "Updated to 1.1.0", Severity: "info", URL: pinA,
 		Reason: "floor", Detail: "1.2.0, the newest", Source: pinA,

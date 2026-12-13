@@ -24,9 +24,11 @@ func TestDefaultFillsEmptySpec(t *testing.T) {
 	if got := tr.Spec.OciRepository.Name; got != imageDistrolessBase {
 		t.Errorf("ociRepository.name = %q, want the transformer name", got)
 	}
+
 	if tr.Spec.Filter.RegExp == nil || tr.Spec.Filter.RegExp.Expr == "" {
 		t.Fatal("filter regexp not defaulted")
 	}
+
 	if tr.Spec.Policy.SemVer == nil || tr.Spec.Policy.SemVer.Constraints != "*" {
 		t.Errorf("policy = %+v, want semver *", tr.Spec.Policy)
 	}
@@ -47,9 +49,11 @@ func TestDefaultKeepsUserSettings(t *testing.T) {
 	if got := tr.Spec.OciRepository.Name; got != "quay.io/org/app" {
 		t.Errorf("ociRepository.name = %q, want quay.io/org/app", got)
 	}
+
 	if tr.Spec.Filter.RegExp != nil {
 		t.Errorf("filter regexp = %+v, want none next to an equals filter", tr.Spec.Filter.RegExp)
 	}
+
 	if tr.Spec.Policy.SemVer != nil {
 		t.Errorf("semver policy = %+v, want none next to a numerical policy", tr.Spec.Policy.SemVer)
 	}
@@ -61,6 +65,7 @@ func TestDefaultFilterMatchesSemverTags(t *testing.T) {
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
+
 	re := regexp.MustCompile(tr.Spec.Filter.RegExp.Expr)
 
 	for tag, want := range map[string]bool{
@@ -86,13 +91,16 @@ func TestSchemaParsesEmbeddedCRD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Schema: %v", err)
 	}
+
 	if schema == nil {
 		t.Fatal("schema is nil")
 	}
+
 	spec, ok := schema.Properties["spec"]
 	if !ok {
 		t.Fatalf("schema has no spec property: %v", schema.Properties)
 	}
+
 	for _, field := range []string{"ociRepository", "gitRef", "filter", "policy"} {
 		if _, found := spec.Properties[field]; !found {
 			t.Errorf("spec schema lacks %q", field)
@@ -121,13 +129,16 @@ func TestNewVirtualTransformer(t *testing.T) {
 			if tr.APIVersion != Group+"/"+Version || tr.Kind != KindTransformer {
 				t.Errorf("type = %s %s", tr.APIVersion, tr.Kind)
 			}
+
 			if tr.Name != tt.image || tr.Spec.OciRepository.Name != tt.image {
 				t.Errorf("name = %q, repo = %q, want %q",
 					tr.Name, tr.Spec.OciRepository.Name, tt.image)
 			}
+
 			if tr.Spec.GitRef != tt.wantRef {
 				t.Errorf("gitRef = %q, want %q", tr.Spec.GitRef, tt.wantRef)
 			}
+
 			if len(tr.Spec.Targets) != 1 {
 				t.Errorf("targets = %v, want one match-all selector", tr.Spec.Targets)
 			}
@@ -144,6 +155,7 @@ func TestNewVirtualTransformer(t *testing.T) {
 func TestLoadFunctionConfig(t *testing.T) {
 	const header = "apiVersion: go-containerregistry.google.khres.dev/v1alpha1\n" +
 		"kind: Transformer\nmetadata:\n"
+
 	tests := map[string]struct {
 		doc     string
 		wantErr string
@@ -164,16 +176,20 @@ func TestLoadFunctionConfig(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			tr := &Transformer{}
+
 			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("LoadFunctionConfig() error = %v", err)
 				}
+
 				if tr.Spec.OciRepository.Name == "" || tr.Spec.Policy.SemVer == nil {
 					t.Errorf("not defaulted: %+v", tr.Spec)
 				}
+
 				return
 			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
 			}
@@ -184,6 +200,7 @@ func TestLoadFunctionConfig(t *testing.T) {
 // Without a name, nothing names the image.
 func TestValidateNeedsImage(t *testing.T) {
 	tr := &Transformer{}
+
 	_ = tr.Default()
 	if err := tr.Validate(); err == nil || !strings.Contains(err.Error(), "ociRepository.name") {
 		t.Errorf("Validate() = %v, want an ociRepository.name error", err)

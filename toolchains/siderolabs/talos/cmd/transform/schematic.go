@@ -68,43 +68,54 @@ func (*TalosTransform) Schematic(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := schematicFiles.Source(ws)
+
 	files, err := schematicSetters(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	ids := map[string]string{}
+
 	out := src
 	for _, file := range files {
 		dir, err := nearestDir(ctx, src, pathpkg.Dir(file), fleet.Schematic)
 		if err != nil {
 			return nil, fmt.Errorf("%s sets ${%s}: %w", file, schematicSetter, err)
 		}
+
 		path := pathpkg.Join(dir, fleet.Schematic)
+
 		id, ok := ids[path]
 		if !ok {
 			if id, err = readSchematicID(ctx, src, path); err != nil {
 				return nil, err
 			}
+
 			ids[path] = id
 		}
+
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		written, err := withSchematic(contents, id)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		written, err = withDigests(written, func(ref string) (string, error) {
 			return crane.Digest(ref, crane.WithContext(ctx))
 		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		if written != contents {
 			out = out.WithNewFile(file, written)
 		}
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -116,7 +127,9 @@ func schematicSetters(ctx context.Context, src *dagger.Directory) ([]string, err
 	if err != nil {
 		return nil, err
 	}
+
 	var files []string
+
 	for _, query := range []struct {
 		pattern string
 		literal bool
@@ -127,33 +140,40 @@ func schematicSetters(ctx context.Context, src *dagger.Directory) ([]string, err
 		if err != nil {
 			return nil, fmt.Errorf("find schematic IDs: %w", err)
 		}
+
 		for i := range hits {
 			file, err := hits[i].FilePath(ctx)
 			if err != nil {
 				return nil, err
 			}
+
 			lines, err := hits[i].MatchedLines(ctx)
 			if err != nil {
 				return nil, err
 			}
+
 			for line := range strings.Lines(lines) {
 				if !strings.HasPrefix(strings.TrimSpace(line), "#") && !derivesSchematic(line) {
 					return nil, fmt.Errorf("%s: an Image Factory reference whose schematic ID "+
 						"no ${%s} setter derives: %s", file, schematicSetter, strings.TrimSpace(line))
 				}
 			}
+
 			if !slices.Contains(files, file) {
 				files = append(files, file)
 			}
 		}
 	}
+
 	slices.Sort(files)
+
 	return files, nil
 }
 
 // derivesSchematic reports whether line is a pin with a ${schematic.yaml} setter.
 func derivesSchematic(line string) bool {
 	pins, ok := workspace.ParsePins(line)
+
 	return ok && slices.ContainsFunc(pins, func(p workspace.Pin) bool {
 		return p.Setter == schematicSetter
 	})
@@ -165,10 +185,12 @@ func readSchematicID(ctx context.Context, src *dagger.Directory, path string) (s
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", path, err)
 	}
+
 	id, err := schematicID(contents)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", path, err)
 	}
+
 	return id, nil
 }
 
@@ -179,9 +201,11 @@ func schematicID(contents string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if err := s.Validate(false); err != nil {
 		return "", err
 	}
+
 	return s.ID()
 }
 
@@ -190,6 +214,7 @@ func schematicID(contents string) (string, error) {
 // values, in place, in the scalar's own style.
 func withSchematic(contents, id string) (string, error) {
 	out, _, err := setters.Write(contents, map[string]string{schematicSetter: id})
+
 	return out, err
 }
 
@@ -198,27 +223,34 @@ func withSchematic(contents, id string) (string, error) {
 // reference the rest of the value names, its tag included, in place.
 func withDigests(contents string, resolve func(ref string) (string, error)) (string, error) {
 	var out strings.Builder
+
 	for line := range strings.Lines(contents) {
 		pins, ok := workspace.ParsePins(line)
 		if !ok || !slices.ContainsFunc(pins, func(p workspace.Pin) bool {
 			return p.Setter == digestSetter
 		}) {
 			out.WriteString(line)
+
 			continue
 		}
+
 		value := pins[0].Value
 		ref, _, _ := strings.Cut(value, "@")
+
 		digest, err := resolve(ref)
 		if err != nil {
 			return "", fmt.Errorf("the digest of %s: %w", ref, err)
 		}
+
 		values, ok := setters.Values(pins[0].Template, value)
 		if !ok {
 			return "", fmt.Errorf("%q is not what %s writes", value, pins[0].Template)
 		}
+
 		values[digestSetter] = digest
 		written, _ := setters.Render(pins[0].Template, values)
 		out.WriteString(strings.Replace(line, value, written, 1))
 	}
+
 	return out.String(), nil
 }

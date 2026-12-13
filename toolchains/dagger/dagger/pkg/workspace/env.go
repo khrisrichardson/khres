@@ -19,6 +19,7 @@ func InEnv(err error) error {
 	if err == nil {
 		return nil
 	}
+
 	return fmt.Errorf("%s: %w", envName(), err)
 }
 
@@ -28,6 +29,7 @@ func envName() string {
 	if !ok {
 		return envFile
 	}
+
 	return envNameOf(info.Main.Path)
 }
 
@@ -37,6 +39,7 @@ func envNameOf(path string) string {
 	if !ok {
 		return envFile
 	}
+
 	return name + "'s " + envFile
 }
 

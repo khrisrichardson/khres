@@ -17,8 +17,10 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	embedded := []string{"cmd/x/env.yaml", "cmd/xy/env.yaml", "cmd/env.yaml"}
 	got := modulePatterns(xDir, includes, embedded)
+
 	want := []string{
 		"cmd/x/**/*.go", "cmd/x/**/go.mod", "cmd/x/**/go.sum", "cmd/x/**/dagger-module.toml",
 		"cmd/x/env.yaml", "pkg/a/*.go", "pkg/go.mod", "cmd/x/**/*_test.go",
@@ -33,6 +35,7 @@ func TestIncludedRefuses(t *testing.T) {
 	if _, err := Included(xDir, `include = ["../../../a"]`); err == nil {
 		t.Error("included took a file outside the workspace")
 	}
+
 	if _, err := Included(xDir, `include = [`); err == nil {
 		t.Error("included parsed a malformed manifest")
 	}
@@ -50,12 +53,15 @@ source = "./internal/dagger/entrypoint"
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if want := "cmd/x/internal/dagger/entrypoint/**"; got != want {
 		t.Errorf("entrypoint = %q, want %q", got, want)
 	}
+
 	if got, err := entrypoint(xDir, `name = "x"`); err != nil || got != "" {
 		t.Errorf("entrypoint of none = %q, %v", got, err)
 	}
+
 	if _, err := entrypoint(xDir, `[entrypoint`); err == nil {
 		t.Error("entrypoint parsed a malformed manifest")
 	}

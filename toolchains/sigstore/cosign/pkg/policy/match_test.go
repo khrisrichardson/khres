@@ -14,6 +14,7 @@ func TestMatch(t *testing.T) {
 		siderolab = "ghcr.io/siderolabs/*"
 		nginx     = "docker.io/library/nginx*"
 	)
+
 	rules := []Rule{
 		{Image: k8s, Skip: true},
 		{Image: siderolab, Deny: true},
@@ -34,10 +35,12 @@ func TestMatch(t *testing.T) {
 		"localhost:5000/registry.k8s.io/kube-apiserver:v1.37": "",
 	} {
 		r, ok := Match(rules, image)
+
 		got := ""
 		if ok {
 			got = r.Image
 		}
+
 		if got != want {
 			t.Errorf("Match(%q) = %q, want %q", image, got, want)
 		}
@@ -67,6 +70,7 @@ rules:
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const regex = `@siderolabs\.com$`
 	if len(rules) != 1 || rules[0].Keyless == nil || rules[0].Keyless.SubjectRegex != regex {
 		t.Errorf("rules = %+v", rules)
@@ -74,6 +78,7 @@ rules:
 		// Counted from the start of the file, across its documents.
 		t.Errorf("the rule is on line %d, want 13", rules[0].Line)
 	}
+
 	want := []string{
 		"ghcr.io/siderolabs/kubelet:v1.37.3",
 		"factory.talos.dev/metal-installer/abc:v1.14.7",

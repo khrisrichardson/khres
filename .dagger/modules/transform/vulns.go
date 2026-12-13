@@ -50,58 +50,71 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 	if err != nil {
 		return nil, err
 	}
+
 	requires, all, err := movableIn(ctx, source, mods)
 	if err != nil {
 		return nil, err
 	}
+
 	fixes, err := osv.Fixes(ctx, khcore.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}
+
 	gets := map[string][]module.Version{}
 	releases := map[osv.Package]string{}
+
 	for _, m := range mods {
 		for _, p := range requires[m.Path] {
 			fix, ok := fixes[p]
 			if !ok {
 				continue
 			}
+
 			v, ok := releases[p]
 			if !ok {
 				if v, err = release(ctx, khcore.RetryClient, p.Name, fix); err != nil {
 					return nil, err
 				}
+
 				releases[p] = v
 			}
+
 			if v != "" {
 				gets[m.Path] = append(gets[m.Path], module.Version{Path: p.Name, Version: v})
 			}
 		}
 	}
+
 	return workspace.EachChange(ctx, source, mods,
 		func(ctx context.Context, t workspace.GoModule) (*dagger.Changeset, error) {
 			goIn := func(dir *dagger.Directory) *gotool.Golang {
 				return gotool.New(gotool.GolangOpts{Source: dir}).WithWorkDir(t.Path)
 			}
 			file := path.Join(t.Path, "go.mod")
+
 			fixed, moved := source, false
 			for _, fix := range gets[t.Path] {
 				contents, err := fixed.File(file).Contents(ctx)
 				if err != nil {
 					return nil, fmt.Errorf("read %s: %w", file, err)
 				}
+
 				below, err := requiresBelow(file, []byte(contents), fix)
 				if err != nil {
 					return nil, err
 				}
+
 				if below {
 					fixed = goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
 					moved = true
 				}
 			}
+
 			if !moved {
 				return source.Changes(source), nil
 			}
+
 			return goIn(fixed).Mod().Tidy().Directory().Changes(source), nil
 		})
 }
@@ -113,11 +126,13 @@ func requiresBelow(file string, contents []byte, fix module.Version) (bool, erro
 	if err != nil {
 		return false, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	for _, r := range f.Require {
 		if r.Mod.Path == fix.Path {
 			return semver.Compare(r.Mod.Version, fix.Version) < 0, nil
 		}
 	}
+
 	return false, nil
 }
 
@@ -127,13 +142,17 @@ func movableIn(
 	ctx context.Context, source *dagger.Directory, mods []workspace.GoModule,
 ) (map[string][]osv.Package, []osv.Package, error) {
 	requires := map[string][]osv.Package{}
+
 	var all []osv.Package
+
 	seen := map[osv.Package]bool{}
+
 	for _, m := range mods {
 		pkgs, err := goModMovable(ctx, source, m.Path)
 		if err != nil {
 			return nil, nil, err
 		}
+
 		requires[m.Path] = pkgs
 		for _, p := range pkgs {
 			if !seen[p] {
@@ -142,6 +161,7 @@ func movableIn(
 			}
 		}
 	}
+
 	return requires, all, nil
 }
 
@@ -151,10 +171,12 @@ func goModMovable(
 	ctx context.Context, source *dagger.Directory, dir string,
 ) ([]osv.Package, error) {
 	file := path.Join(dir, "go.mod")
+
 	contents, err := source.File(file).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", file, err)
 	}
+
 	return movable(file, []byte(contents))
 }
 
@@ -166,17 +188,22 @@ func movable(file string, contents []byte) ([]osv.Package, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	replaced := map[string]bool{}
 	for _, r := range f.Replace {
 		replaced[r.Old.Path] = true
 	}
+
 	var pkgs []osv.Package
+
 	for _, r := range f.Require {
 		if replaced[r.Mod.Path] || r.Mod.Path == daggerSDK {
 			continue
 		}
+
 		pkgs = append(pkgs, osv.Package{Ecosystem: osv.Go, Name: r.Mod.Path, Version: r.Mod.Version})
 	}
+
 	return pkgs, nil
 }
 
@@ -188,14 +215,17 @@ func release(ctx context.Context, client *http.Client, mod, fix string) (string,
 	if !module.IsPseudoVersion(fix) {
 		return fix, nil
 	}
+
 	escaped, err := module.EscapePath(mod)
 	if err != nil {
 		return "", err
 	}
+
 	list, _, err := khcore.Get(ctx, client, proxy+"/"+escaped+"/@v/list", nil, proxyLimit)
 	if err != nil {
 		return "", fmt.Errorf("list %s: %w", mod, err)
 	}
+
 	return firstRelease(strings.Fields(string(list)), fix), nil
 }
 
@@ -203,13 +233,16 @@ func release(ctx context.Context, client *http.Client, mod, fix string) (string,
 // prerelease and is at or above fix, or "" when none is.
 func firstRelease(versions []string, fix string) string {
 	best := ""
+
 	for _, v := range versions {
 		if !semver.IsValid(v) || semver.Prerelease(v) != "" || semver.Compare(v, fix) < 0 {
 			continue
 		}
+
 		if best == "" || semver.Compare(v, best) < 0 {
 			best = v
 		}
 	}
+
 	return best
 }

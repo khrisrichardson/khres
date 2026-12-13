@@ -16,10 +16,12 @@ func TestKubernetesProgram(t *testing.T) {
 		if err != nil {
 			t.Fatalf("KubernetesProgram(%s): %v", tag, err)
 		}
+
 		if !strings.Contains(program, "/compatibility/"+pkg+`"`) {
 			t.Errorf("KubernetesProgram(%s) does not import %s:\n%s", tag, pkg, program)
 		}
 	}
+
 	if _, err := KubernetesProgram("latest"); err == nil {
 		t.Error("a tag that is not SemVer was accepted")
 	}

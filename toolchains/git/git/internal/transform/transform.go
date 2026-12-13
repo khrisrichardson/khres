@@ -46,7 +46,9 @@ func NewKind(opts ...Option) *ktransform.Kind {
 	for _, opt := range opts {
 		opt(&o)
 	}
+
 	hosts := o.hosts
+
 	return &ktransform.Kind{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      hosts,
@@ -60,9 +62,11 @@ func NewKind(opts ...Option) *ktransform.Kind {
 			if !krm.LoadConfig(rl, item, t) {
 				return nil, false
 			}
+
 			t.Spec.GitRepository.URL = util.NormalizeURL(t.Spec.GitRepository.URL)
 			e := NewGitEngine(t, idx)
 			e.Base.Setters = []string{t.Name}
+
 			return e, true
 		},
 		Discovered: func(setterURL string, idx *krm.Index) (ktransform.Engine, string, error) {
@@ -80,6 +84,7 @@ func setterPattern(hosts []string) *regexp.Regexp {
 	if len(hosts) == 0 {
 		return nil
 	}
+
 	return regexp.MustCompile(`\$\{(?:[^/:@}]+@)?(?i:(?:www\.)?(?:` +
 		ktransform.HostAlternation(hosts) + `))[/:][^}]*\.git(?:[/?:@#][^}]*)?\}`)
 }
@@ -103,5 +108,6 @@ func newVirtualEngine(rawURL, u string, idx *krm.Index) *GitEngine {
 			engine.FilterRe = regexp.MustCompile(version.PrefixedSemVerExpr(subpath + "/"))
 		}
 	}
+
 	return engine
 }

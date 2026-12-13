@@ -66,7 +66,9 @@ func TestPinRecords(t *testing.T) {
 		{Source: whyApk, From: whyApkAt, Reason: reasonHeldFloor, Detail: "1.6.0-r0, the newest"},
 	}
 	got := pinRecords(results, held, was, now)
+
 	slices.SortFunc(want, func(a, b pinRecord) int { return strings.Compare(a.Source, b.Source) })
+
 	if !slices.Equal(got, want) {
 		t.Errorf("pinRecords =\n%+v\nwant\n%+v", got, want)
 	}
@@ -81,6 +83,7 @@ func TestParseRecords(t *testing.T) {
 12:05:02 [transform/pins] | pin {"source":"b","from":"1","reason":"held-floor"}
 `
 	got, err := parseRecords(log)
+
 	want := []pinRecord{
 		{Source: "a", From: "1", To: "2", Reason: whyNewest},
 		{Source: "b", From: "1", Reason: reasonHeldFloor},
@@ -88,6 +91,7 @@ func TestParseRecords(t *testing.T) {
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("parseRecords = %+v, %v, want %+v", got, err, want)
 	}
+
 	if _, err := parseRecords("x] | pin {not json}\n"); err == nil {
 		t.Error("parseRecords of a broken record succeeded")
 	}
@@ -107,16 +111,20 @@ func TestRenderRecords(t *testing.T) {
 		"Moved to the newest release**", "**other**",
 	}
 	at := -1
+
 	for _, s := range order {
 		i := strings.Index(got, s)
 		if i <= at {
 			t.Fatalf("renderRecords: %q out of order in\n%s", s, got)
 		}
+
 		at = i
 	}
+
 	if !strings.Contains(got, "| `b` | `1` | – | 2, the newest \\| young |") {
 		t.Errorf("renderRecords: held row wrong in\n%s", got)
 	}
+
 	if renderRecords(nil) != "" {
 		t.Error("renderRecords(nil) is not empty")
 	}

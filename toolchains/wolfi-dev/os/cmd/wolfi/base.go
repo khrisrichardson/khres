@@ -32,22 +32,27 @@ func (*Wolfi) BaseChanges(
 	if err != nil {
 		return "", err
 	}
+
 	was, err := workspace.Pinned([]byte(old), baseSetter)
 	if err != nil {
 		return "", fmt.Errorf("from: %w", err)
 	}
+
 	is, err := workspace.Pinned(envFile, baseSetter)
 	if err != nil {
 		return "", err
 	}
+
 	before, err := baseVersions(ctx, was)
 	if err != nil {
 		return "", err
 	}
+
 	after, err := baseVersions(ctx, is)
 	if err != nil {
 		return "", err
 	}
+
 	return moved(before, after), nil
 }
 
@@ -58,14 +63,17 @@ func baseVersions(ctx context.Context, ref string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	installed, err := apk.ParseInstalled(strings.NewReader(db))
 	if err != nil {
 		return nil, fmt.Errorf("parse %s of %s: %w", installedDB, ref, err)
 	}
+
 	out := make(map[string]string, len(installed))
 	for _, p := range installed {
 		out[p.Name] = p.Version
 	}
+
 	return out, nil
 }
 
@@ -78,10 +86,14 @@ func moved(before, after map[string]string) string {
 			names = append(names, name)
 		}
 	}
+
 	slices.Sort(names)
+
 	var b strings.Builder
+
 	for _, name := range names {
 		was, wasOK := before[name]
+
 		is, isOK := after[name]
 		switch {
 		case !wasOK:
@@ -92,5 +104,6 @@ func moved(before, after map[string]string) string {
 			fmt.Fprintf(&b, "%s %s → %s\n", name, was, is)
 		}
 	}
+
 	return b.String()
 }

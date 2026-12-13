@@ -69,8 +69,10 @@ func KubernetesProgram(tag string) (string, error) {
 	if !semver.IsValid(tag) {
 		return "", fmt.Errorf("tag %q of Talos is not a SemVer version", tag)
 	}
+
 	majorMinor := strings.TrimPrefix(semver.MajorMinor(tag), "v")
 	pkg := "talos" + strings.ReplaceAll(majorMinor, ".", "")
+
 	return `package main
 
 import (

@@ -66,7 +66,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of conform pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 113, 1))
+            .withSourceMap(sourceMap("main.go", 114, 1))
         )
         .withFunction(
           function("Serve", typeDef.withObject("ConformCommand"))
@@ -76,7 +76,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withSourceMap(sourceMap("main.go", 136, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("ConformCommand"))
@@ -86,14 +86,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Conform"))
             .withDescription("WithCtr returns a Conform running in ctr.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 122, 25))
+            .withSourceMap(sourceMap("main.go", 124, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 124, 25))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Conform"))
             .withDescription("WithExec runs conform with args and returns the Conform left after it.")
-            .withSourceMap(sourceMap("main.go", 127, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 127, 28))
+            .withSourceMap(sourceMap("main.go", 129, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 129, 28))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with conform as its entrypoint.", sourceMap: sourceMap("main.go", 55, 2))
         .withConstructor(
@@ -111,22 +111,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the source mounted at /mnt after the subcommand has run.")
-            .withSourceMap(sourceMap("command.go", 60, 1))
+            .withSourceMap(sourceMap("command.go", 61, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the subcommand and returns its output; it fails when the command does.")
-            .withSourceMap(sourceMap("command.go", 50, 1))
+            .withSourceMap(sourceMap("command.go", 51, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 55, 1))
+            .withSourceMap(sourceMap("command.go", 56, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 65, 1))
+            .withSourceMap(sourceMap("command.go", 66, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("ConformCommand"))

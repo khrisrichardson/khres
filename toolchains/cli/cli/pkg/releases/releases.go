@@ -63,6 +63,7 @@ func Latest(
 ) (r Release, found bool, err error) {
 	address := api + "/repos/" + repo + "/releases/latest"
 	found, _, err = get(ctx, client, address, "", &r)
+
 	return r, found, err
 }
 
@@ -71,19 +72,24 @@ func Latest(
 // the reads, which GitHub otherwise limits to 60 an hour.
 func List(ctx context.Context, client *http.Client, repo, token string) ([]Release, error) {
 	var all []Release
+
 	address := api + "/repos/" + repo + "/releases?per_page=100"
 	for address != "" {
 		var page []Release
+
 		found, next, err := get(ctx, client, address, token, &page)
 		if err != nil {
 			return nil, err
 		}
+
 		if !found {
 			return nil, fmt.Errorf("%s: no such repository", repo)
 		}
+
 		all = append(all, page...)
 		address = next
 	}
+
 	return all, nil
 }
 
@@ -96,17 +102,22 @@ func get(
 	if token != "" {
 		header.Set("Authorization", "Bearer "+token)
 	}
+
 	body, respHeader, err := core.Get(ctx, client, address, header, maxResponse)
 	if errors.Is(err, core.ErrNotFound) {
 		return false, "", nil
 	}
+
 	if err != nil {
 		return false, "", err
 	}
+
 	if err = json.Unmarshal(body, v); err != nil {
 		return false, "", fmt.Errorf("parse %s: %w", address, err)
 	}
+
 	next, err = nextPage(respHeader.Get("Link"))
+
 	return true, next, err
 }
 
@@ -121,9 +132,11 @@ func nextPage(link string) (string, error) {
 	if m == nil {
 		return "", nil
 	}
+
 	if !strings.HasPrefix(m[1], api+"/") {
 		return "", fmt.Errorf("a next page outside %s: %s", api, m[1])
 	}
+
 	return m[1], nil
 }
 
@@ -131,10 +144,12 @@ func nextPage(link string) (string, error) {
 // name.
 func (r *Release) Digests() map[string]string {
 	digests := map[string]string{}
+
 	for _, a := range r.Assets {
 		if ValidDigest(a.Digest) {
 			digests[a.Name] = a.Digest
 		}
 	}
+
 	return digests
 }

@@ -44,21 +44,26 @@ func (f *KrmFunction) CBOM(
 	version string,
 ) (*dagger.File, error) {
 	runtime = f.runtimeOr(runtime)
+
 	bin, err := f.Binary()
 	if err != nil {
 		return nil, err
 	}
+
 	ctr, err := f.Container(ctx, runtime)
 	if err != nil {
 		return nil, err
 	}
+
 	fromBinary, err := binaryBOM(ctx, bin)
 	if err != nil {
 		return nil, err
 	}
+
 	staged := core.NewDirectory().
 		WithDirectory(imageRoot, ctr.Rootfs()).
 		WithNewFile(binaryCBOM, fromBinary)
+
 	enriched, err := cbomkittheia.New(cbomkittheia.CbomkitTheiaOpts{Source: staged}).
 		Dir().
 		WithExec([]string{"--bom", binaryCBOM, imageRoot}).
@@ -66,6 +71,7 @@ func (f *KrmFunction) CBOM(
 	if err != nil {
 		return nil, fmt.Errorf("enrich the function's CBOM: %w", err)
 	}
+
 	return f.stamped(ctx,
 		core.NewDirectory().WithNewFile("cbom.cdx.json", enriched).File("cbom.cdx.json"),
 		version, stampCycloneDX)
@@ -78,27 +84,35 @@ func binaryBOM(ctx context.Context, bin *dagger.File) (_ string, err error) {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+
 	if _, err = bin.Export(ctx, filepath.Join(dir, "function")); err != nil {
 		return "", fmt.Errorf("export the function's binary: %w", err)
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return "", err
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
+
 	r, err := root.Open("function")
 	if err != nil {
 		return "", err
 	}
+
 	defer func() { err = errors.Join(err, r.Close()) }()
+
 	bom, err := cbom.BOM(r)
 	if err != nil {
 		return "", fmt.Errorf("the function's CBOM: %w", err)
 	}
+
 	var out bytes.Buffer
+
 	err = cbom.Write(&out, bom)
 	if err != nil {
 		return "", err
 	}
+
 	return out.String(), nil
 }

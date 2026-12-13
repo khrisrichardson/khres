@@ -31,10 +31,12 @@ func Certificate(host string, lifetime time.Duration) (cert, key []byte, err err
 	if err != nil {
 		return nil, nil, fmt.Errorf("generate TLS key: %w", err)
 	}
+
 	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), serialBits))
 	if err != nil {
 		return nil, nil, fmt.Errorf("generate serial: %w", err)
 	}
+
 	now := time.Now()
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial,
@@ -47,14 +49,17 @@ func Certificate(host string, lifetime time.Duration) (cert, key []byte, err err
 		BasicConstraintsValid: true,
 		IsCA:                  true,
 	}
+
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &priv.PublicKey, priv)
 	if err != nil {
 		return nil, nil, fmt.Errorf("create certificate: %w", err)
 	}
+
 	keyDER, err := x509.MarshalECPrivateKey(priv)
 	if err != nil {
 		return nil, nil, fmt.Errorf("marshal TLS key: %w", err)
 	}
+
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}),
 		pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER}), nil
 }

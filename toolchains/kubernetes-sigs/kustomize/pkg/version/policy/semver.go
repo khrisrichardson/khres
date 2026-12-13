@@ -54,6 +54,7 @@ func (s *SemVer[T]) Apply(
 			return v, ranked[0], nil
 		}
 	}
+
 	if s.Constraints == anyVersion {
 		preRelease, _ := semver.NewConstraint(anyPreRelease)
 		for _, v := range ranked {
@@ -77,21 +78,27 @@ func (s *SemVer[T]) rank(candidates []T, re *regexp.Regexp) []*version.Version[T
 		name := s.NameFn(c)
 		// Strip a leading "v" or "go" so "v5.8.1" and "go1.22.1" parse.
 		clean := strings.TrimPrefix(strings.TrimLeft(FormatVersion(name, re, s.Template), "v"), "go")
+
 		v, err := semver.NewVersion(clean)
 		if err != nil {
 			continue
 		}
+
 		ranked = append(ranked, &version.Version[T]{Value: name, SemVer: v, Data: c})
 	}
+
 	slices.SortStableFunc(ranked, func(a, b *version.Version[T]) int {
 		if c := b.SemVer.Compare(a.SemVer); c != 0 {
 			return c
 		}
+
 		if c := cmp.Compare(components(b.Value), components(a.Value)); c != 0 {
 			return c
 		}
+
 		return strings.Compare(b.Value, a.Value)
 	})
+
 	return ranked
 }
 
@@ -99,19 +106,24 @@ func (s *SemVer[T]) rank(candidates []T, re *regexp.Regexp) []*version.Version[T
 // "v1.20.2-alpine", 2 for "6.65", 1 for "26-jdk".
 func components(name string) int {
 	n := 0
+
 	for part := range strings.SplitSeq(strings.TrimPrefix(name, "v"), ".") {
 		digits := 0
 		for digits < len(part) && part[digits] >= '0' && part[digits] <= '9' {
 			digits++
 		}
+
 		if digits == 0 {
 			break
 		}
+
 		n++
+
 		if digits < len(part) {
 			break
 		}
 	}
+
 	return n
 }
 
@@ -131,6 +143,7 @@ func FormatVersion(val string, re *regexp.Regexp, templateStr string) string {
 	}
 
 	groupMap := make(map[string]string)
+
 	for i, name := range re.SubexpNames() {
 		if i > 0 && name != "" {
 			groupMap[name] = matches[i]
@@ -142,10 +155,12 @@ func FormatVersion(val string, re *regexp.Regexp, templateStr string) string {
 		if err != nil {
 			return val
 		}
+
 		var b strings.Builder
 		if err := tmpl.Execute(&b, groupMap); err != nil {
 			return val
 		}
+
 		return b.String()
 	}
 
@@ -158,15 +173,19 @@ func reconstructDefault(groups map[string]string, original string) string {
 	if val, ok := groups["major"]; ok && val != "" {
 		result = val
 	}
+
 	if val, ok := groups["minor"]; ok && val != "" {
 		result += "." + val
 	}
+
 	if val, ok := groups["patch"]; ok && val != "" {
 		result += "." + val
 	}
+
 	if val, ok := groups["prerelease"]; ok && val != "" {
 		result += "-" + val
 	}
+
 	if val, ok := groups["buildmetadata"]; ok && val != "" {
 		result += "+" + val
 	}
@@ -174,5 +193,6 @@ func reconstructDefault(groups map[string]string, original string) string {
 	if result == "" {
 		return original
 	}
+
 	return result
 }

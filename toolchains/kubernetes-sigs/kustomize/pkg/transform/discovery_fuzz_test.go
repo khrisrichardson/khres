@@ -30,17 +30,22 @@ func FuzzDiscoveryHostAllowlist(f *testing.F) {
 	} {
 		f.Add(comment)
 	}
+
 	d := NewDiscovery([]string{"github.com"}, nil)
+
 	f.Fuzz(func(t *testing.T, comment string) {
 		for _, url := range d.extractURLs(comment) {
 			if !strings.Contains(comment, url) {
 				t.Fatalf("%q: found %q, which is not in the comment", comment, url)
 			}
+
 			host := schemeRe.ReplaceAllString(strings.ToLower(url), "")
+
 			host = strings.TrimPrefix(host, "www.")
 			if i := strings.IndexAny(host, "/:"); i >= 0 {
 				host = host[:i]
 			}
+
 			if host != "github.com" {
 				t.Fatalf("%q: found %q, whose host %q is not allowed", comment, url, host)
 			}

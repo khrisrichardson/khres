@@ -59,6 +59,7 @@ func New(
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
+
 	return &Kustomize{Ctr: ctr}, nil
 }
 
@@ -69,6 +70,7 @@ func (*Kustomize) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return pinned, nil
 }
 

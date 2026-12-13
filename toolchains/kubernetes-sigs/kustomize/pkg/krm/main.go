@@ -28,16 +28,19 @@ func Main(p TransformerProcessor) error {
 	klog.InitFlags(flags)
 	resultsDir := flags.String("results-dir", "",
 		"directory to write results.yaml to, when updating a package directory")
+
 	claims := flags.Bool("claims", false,
 		"write those of the setters on stdin, one a line, that the transformer pins")
 	if err := flags.Parse(os.Args[1:]); err != nil {
 		return err
 	}
+
 	if *claims {
 		c, ok := p.(Claimer)
 		if !ok {
 			return errors.New("the transformer does not say which setters it pins")
 		}
+
 		return Claimed(os.Stdin, os.Stdout, c)
 	}
 
@@ -46,6 +49,7 @@ func Main(p TransformerProcessor) error {
 		return ExecuteStandardPipeline(ctx,
 			StandardRunnerConfig{PackagePath: dir, ResultsDir: *resultsDir}, p)
 	}
+
 	return ExecuteFunction(ctx, os.Stdin, os.Stdout, p)
 }
 
@@ -59,6 +63,7 @@ type Claimer interface {
 func Claimed(in io.Reader, out io.Writer, c Claimer) error {
 	lines := bufio.NewScanner(in)
 	w := bufio.NewWriter(out)
+
 	for lines.Scan() {
 		if setter := lines.Text(); c.Claims(setter) {
 			if _, err := fmt.Fprintln(w, setter); err != nil {
@@ -66,9 +71,11 @@ func Claimed(in io.Reader, out io.Writer, c Claimer) error {
 			}
 		}
 	}
+
 	if err := lines.Err(); err != nil {
 		return err
 	}
+
 	return w.Flush()
 }
 
@@ -84,10 +91,12 @@ func ExecuteFunction(
 			if cfg == nil {
 				return p.Process(ctx, rl)
 			}
+
 			rl.Items = append(rl.Items, cfg)
 			err := p.Process(ctx, rl)
 			// The functionConfig was never an item, so it is not written back as one.
 			rl.Items = slices.DeleteFunc(rl.Items, func(n *yaml.RNode) bool { return n == cfg })
+
 			return err
 		}),
 		&kio.ByteReadWriter{Reader: in, Writer: out, KeepReaderAnnotations: true})

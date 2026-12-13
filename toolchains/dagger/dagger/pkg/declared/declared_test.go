@@ -44,9 +44,11 @@ func TestPlace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if want := map[string]string{xPins: xDir}; !maps.Equal(inSource, want) {
 		t.Errorf("in source = %v, want %v", inSource, want)
 	}
+
 	if want := (ownership.Generators{goSDKGen: GoSDK}); !reflect.DeepEqual(builtin, want) {
 		t.Errorf("builtin = %v, want %v", builtin, want)
 	}
@@ -59,6 +61,7 @@ func TestPlaceRefuses(t *testing.T) {
 			t.Errorf("place took %s", name)
 		}
 	}
+
 	if _, _, err := place(nil, "[modules"); err == nil {
 		t.Error("place parsed a malformed dagger.toml")
 	}
@@ -71,6 +74,7 @@ func TestComplete(t *testing.T) {
 	if err != nil || len(got) != 2 {
 		t.Errorf("complete = %v, %v", got, err)
 	}
+
 	_, err = complete(ownership.Generators{}, nil, []string{"x/b", xA})
 	if err == nil || !strings.HasSuffix(err.Error(), "x/a, x/b") {
 		t.Errorf("complete = %v, want x/a and x/b undeclared", err)

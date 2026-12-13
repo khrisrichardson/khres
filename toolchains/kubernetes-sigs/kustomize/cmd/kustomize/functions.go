@@ -34,28 +34,36 @@ func (m *Kustomize) Functions(
 	ctx context.Context, source *dagger.Directory,
 ) ([]*KrmFunction, error) {
 	repo := workspace.Repository(source)
+
 	apis, err := repo.Glob(ctx, workspace.ProjectDir("*/*/"+pintransformers.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
+
 	byRoot := map[string]*KrmFunction{}
 	deps := map[string][]string{}
+
 	for _, api := range apis {
 		root := strings.TrimSuffix(strings.TrimSuffix(api, "/"), "/"+pintransformers.API)
+
 		ok, err := repo.Exists(ctx, path.Join(root, pintransformers.Function, "main.go"))
 		if err != nil || !ok {
 			if err != nil {
 				return nil, err
 			}
+
 			continue
 		}
+
 		f, replaced, err := m.load(ctx, repo, root)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", root, err)
 		}
+
 		f.API = strings.TrimSuffix(api, "/")
 		byRoot[root], deps[root] = f, replaced
 	}
+
 	for root, f := range byRoot {
 		for _, d := range deps[root] {
 			if dep, ok := byRoot[d]; ok {
@@ -63,6 +71,7 @@ func (m *Kustomize) Functions(
 			}
 		}
 	}
+
 	return ordered(byRoot, deps)
 }
 
@@ -74,11 +83,13 @@ func (m *Kustomize) Function(
 	if err != nil {
 		return nil, err
 	}
+
 	for _, f := range functions {
 		if f.Name == name {
 			return f, nil
 		}
 	}
+
 	return nil, fmt.Errorf("no pin transformer %q", name)
 }
 
@@ -91,14 +102,17 @@ func (*Kustomize) load(
 	if err != nil {
 		return nil, nil, fmt.Errorf("read go.mod: %w", err)
 	}
+
 	replaced, err := dependencies(root, goMod)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	name, ok := workspace.Project(root)
 	if !ok {
 		return nil, nil, fmt.Errorf("%s is in no project", root)
 	}
+
 	return &KrmFunction{
 		Name:    name,
 		Repo:    repo,
@@ -119,13 +133,17 @@ func dependencies(root, goMod string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse go.mod: %w", err)
 	}
+
 	var replaced []string
+
 	for _, r := range mod.Replace {
 		if dir := path.Join(root, r.New.Path); r.New.Version == "" && dir != root {
 			replaced = append(replaced, dir)
 		}
 	}
+
 	slices.Sort(replaced)
+
 	return replaced, nil
 }
 
@@ -137,23 +155,30 @@ func ordered(byRoot map[string]*KrmFunction, deps map[string][]string) ([]*KrmFu
 	waiting := func(root string) bool {
 		return slices.ContainsFunc(deps[root], func(d string) bool {
 			_, isFunction := byRoot[d]
+
 			return isFunction && !done[d]
 		})
 	}
+
 	for len(out) < len(byRoot) {
 		next := ""
+
 		for _, root := range slices.Sorted(maps.Keys(byRoot)) {
 			if !done[root] && !waiting(root) {
 				next = root
+
 				break
 			}
 		}
+
 		if next == "" {
 			return nil, errors.New("the pin transformers' modules depend on each other in a cycle")
 		}
+
 		done[next] = true
 		out = append(out, byRoot[next])
 	}
+
 	return out, nil
 }
 
@@ -185,6 +210,7 @@ func (f *KrmFunction) Changes(
 	if err != nil {
 		return nil, err
 	}
+
 	return o.Changes, nil
 }
 
@@ -215,19 +241,24 @@ func (f *KrmFunction) Outcome(
 	if releasedBefore != "" {
 		runtime = runtime.WithEnvVariable(transform.ReleasedBeforeEnv, releasedBefore)
 	}
+
 	if sshPrivateKey != nil {
 		runtime = runtime.WithMountedSecret("/root/.ssh/id_rsa", sshPrivateKey,
 			dagger.ContainerWithMountedSecretOpts{Mode: 0o600})
 	}
+
 	if dockerConfig != nil {
 		runtime = runtime.WithMountedFile("/root/.docker/config.json", dockerConfig)
 	}
+
 	if npmToken != nil {
 		runtime = runtime.WithSecretVariable("NPM_TOKEN", npmToken)
 	}
+
 	if githubToken != nil {
 		runtime = runtime.WithSecretVariable("GH_TOKEN", githubToken)
 	}
+
 	return f.runIn(ctx, runtime, source)
 }
 
@@ -289,17 +320,24 @@ func (m *Kustomize) PublishAll(
 				version)
 			if err != nil {
 				mu.Lock()
+
 				errs = append(errs, fmt.Errorf("%s: %w", f.Name, err))
 				mu.Unlock()
+
 				return
 			}
+
 			refs[i] = ref
 		})
 	}
+
 	wg.Wait()
+
 	if len(errs) > 0 {
 		slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
+
 		return nil, errors.Join(errs...)
 	}
+
 	return refs, nil
 }

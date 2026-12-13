@@ -21,6 +21,7 @@ func (f fakeLister) List(context.Context, *v1alpha1.Release) ([]*provider.Metada
 	for _, tag := range f {
 		out = append(out, &provider.Metadata{Tag: tag, Digest: "sha256:0"})
 	}
+
 	return out, nil
 }
 

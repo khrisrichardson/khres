@@ -59,45 +59,56 @@ func (*TalosTransform) Port(
 	if err != nil {
 		return nil, err
 	}
+
 	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	ports, err := port.Find(ctx, authored)
 	if err != nil || len(ports) == 0 {
 		return src.Changes(src), err
 	}
+
 	tags, err := talosTags(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	if len(tags) != 1 {
 		return nil, fmt.Errorf("a port of Talos code matches one Talos release, but the pins name %d: %s",
 			len(tags), strings.Join(tags, ", "))
 	}
+
 	contents, err := core.Git(compat.Repo).Tag(tags[0]).Tree().File("go.mod").Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the go.mod of Talos %s: %w", tags[0], err)
 	}
+
 	talos, err := modfile.ParseLax("go.mod", []byte(contents), nil)
 	if err != nil {
 		return nil, fmt.Errorf("parse the go.mod of Talos %s: %w", tags[0], err)
 	}
 
 	out := src
+
 	for _, p := range ports {
 		file := p.File
+
 		dir, err := nearestDir(ctx, src, pathpkg.Dir(file), "go.mod")
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		held, err := heldModule(ctx, src, file, dir, talos)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		out = out.WithFile(pathpkg.Join(dir, "go.mod"), held.File("go.mod")).
 			WithFile(pathpkg.Join(dir, "go.sum"), held.File("go.sum"))
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -108,12 +119,15 @@ func nearestDir(ctx context.Context, src *dagger.Directory, dir, name string) (s
 		if err != nil {
 			return "", err
 		}
+
 		if ok {
 			return dir, nil
 		}
+
 		if dir == "." || dir == "/" {
 			return "", fmt.Errorf("no %s is at or above it", name)
 		}
+
 		dir = pathpkg.Dir(dir)
 	}
 }
@@ -127,28 +141,34 @@ func heldModule(
 	if err != nil {
 		return nil, err
 	}
+
 	mod, err := src.File(pathpkg.Join(dir, "go.mod")).Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	imports, err := thirdPartyImports(code)
 	if err != nil {
 		return nil, err
 	}
+
 	reached, err := reachedModules(ctx, src, dir, imports)
 	if err != nil {
 		return nil, err
 	}
+
 	edited, err := holdVersions(imports, reached, mod, talos)
 	if err != nil {
 		return nil, err
 	}
+
 	withGoMod := src.WithNewFile(pathpkg.Join(dir, "go.mod"), edited)
 	tidied := gotool.New(gotool.GolangOpts{Source: withGoMod}).
 		WithWorkDir(dir).
 		Mod().
 		Tidy().
 		Directory()
+
 	return tidied.Directory(dir), nil
 }
 
@@ -159,16 +179,20 @@ func thirdPartyImports(code string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var imports []string
+
 	for _, spec := range f.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
 			return nil, err
 		}
+
 		if host, _, _ := strings.Cut(path, "/"); strings.Contains(host, ".") {
 			imports = append(imports, path)
 		}
 	}
+
 	return imports, nil
 }
 
@@ -181,6 +205,7 @@ func reachedModules(
 	ctx context.Context, src *dagger.Directory, dir string, imports []string,
 ) (map[string]bool, error) {
 	args := append([]string{"go", "list", "-deps", "-f", moduleOf}, imports...)
+
 	out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).Ctr().
 		WithEnvVariable("GOWORK", "off").
 		WithExec(args).
@@ -188,10 +213,12 @@ func reachedModules(
 	if err != nil {
 		return nil, fmt.Errorf("list what the port reaches: %w", workspace.Explain(err))
 	}
+
 	reached := map[string]bool{}
 	for module := range strings.FieldsSeq(out) {
 		reached[module] = true
 	}
+
 	return reached, nil
 }
 
@@ -199,6 +226,7 @@ func reachedModules(
 // such as github.com/sigstore.
 func publisher(module string) string {
 	parts := strings.SplitN(module, "/", 3)
+
 	return strings.Join(parts[:min(2, len(parts))], "/")
 }
 
@@ -213,18 +241,23 @@ func holdVersions(
 	if err != nil {
 		return "", err
 	}
+
 	publishers := map[string]bool{}
+
 	for _, path := range imports {
 		if module := requiredModule(f, path); module != "" {
 			publishers[publisher(module)] = true
 		}
 	}
+
 	held := map[string]string{}
+
 	for _, r := range talos.Require {
 		if reached[r.Mod.Path] && publishers[publisher(r.Mod.Path)] {
 			held[r.Mod.Path] = r.Mod.Version
 		}
 	}
+
 	for _, r := range slices.Clone(f.Replace) {
 		if r.New.Version != "" && r.Old.Path == r.New.Path {
 			if dropErr := f.DropReplace(r.Old.Path, r.Old.Version); dropErr != nil {
@@ -232,17 +265,23 @@ func holdVersions(
 			}
 		}
 	}
+
 	f.Cleanup()
+
 	out, err := f.Format()
 	if err != nil || len(held) == 0 {
 		return string(out), err
 	}
+
 	var b strings.Builder
 	b.WriteString(strings.TrimRight(string(out), "\n") + "\n\n" + heldComment + "replace (\n")
+
 	for _, module := range slices.Sorted(maps.Keys(held)) {
 		fmt.Fprintf(&b, "\t%s => %s %s\n", module, module, held[module])
 	}
+
 	b.WriteString(")\n")
+
 	return b.String(), nil
 }
 
@@ -257,11 +296,13 @@ const heldComment = `// The libraries this module's port of Talos code reaches f
 // path, the longest whose path is path or a prefix of it, or "" for none.
 func requiredModule(f *modfile.File, path string) string {
 	best := ""
+
 	for _, r := range f.Require {
 		provides := path == r.Mod.Path || strings.HasPrefix(path, r.Mod.Path+"/")
 		if provides && len(r.Mod.Path) > len(best) {
 			best = r.Mod.Path
 		}
 	}
+
 	return best
 }

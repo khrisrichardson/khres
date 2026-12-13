@@ -28,14 +28,17 @@ replace (
 	example.com/g => example.com/g v1.0.0
 )
 `
+
 	got, err := unexplainedReplaces("go.mod", []byte(data))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []replaceLine{{"example.com/c", 10}, {"example.com/g", 20}}
 	if len(got) != len(want) {
 		t.Fatalf("unexplained = %+v, want %+v", got, want)
 	}
+
 	for i := range want {
 		if got[i] != want[i] {
 			t.Errorf("unexplained[%d] = %+v, want %+v", i, got[i], want[i])

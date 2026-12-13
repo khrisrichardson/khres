@@ -51,10 +51,12 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 	if err != nil {
 		return err
 	}
+
 	mods, err := workspace.GoModules(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	libraries, standalone := partition(mods)
 	v := &verdict{
 		shared:     sharedLibraries(libraries, standalone),
@@ -64,31 +66,39 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 	checks := standalone
 	groups := libraryGroups(libraries)
 	members := map[string][]workspace.GoModule{}
+
 	for i, g := range groups {
 		work := fmt.Sprintf(workFile, i)
 		members[work] = g
+
 		contents, workErr := goWork(g)
 		if workErr != nil {
 			return workErr
 		}
+
 		src = src.WithNewFile(work, contents)
 		// A group runs from the root, as a module whose path is its go.work.
 		checks = append(checks, workspace.GoModule{Path: ".", Module: work})
 	}
+
 	err = workspace.Each(ctx, checks, func(ctx context.Context, t workspace.GoModule) error {
 		if t.Path == "." {
 			group := members[t.Module]
 			patterns := make([]string, 0, len(group))
+
 			filter := make([]string, 0, len(group))
 			for _, l := range group {
 				patterns = append(patterns, "./"+l.Path+"/...")
 				filter = append(filter, l.Module)
 			}
+
 			found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
 			if runErr != nil {
 				return runErr
 			}
+
 			v.addLibraries(found)
+
 			return nil
 		}
 		// The module's own functions, and those of the shared libraries it requires.
@@ -98,20 +108,25 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 				filter = append(filter, r)
 			}
 		}
+
 		found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
 		if runErr != nil {
 			return runErr
 		}
+
 		loaded, runErr := loadedPackages(ctx, src, t)
 		if runErr != nil {
 			return runErr
 		}
+
 		v.addModule(found, loaded)
+
 		return nil
 	})
 	if err != nil {
 		return err
 	}
+
 	return v.err()
 }
 
@@ -122,6 +137,7 @@ func moduleFilter(paths []string) string {
 	for _, p := range paths {
 		quoted = append(quoted, regexp.QuoteMeta(p))
 	}
+
 	return "^(" + strings.Join(quoted, "|") + ")(/|$)"
 }
 
@@ -141,6 +157,7 @@ func partition(mods []workspace.GoModule) (libraries, standalone []workspace.GoM
 			standalone = append(standalone, t)
 		}
 	}
+
 	return libraries, standalone
 }
 
@@ -151,6 +168,7 @@ func deadcodeIn(src *core.Directory, t workspace.GoModule, args []string) *deadc
 	if work := goWorkOf(t); work != "" {
 		d = d.WithCtr(d.Ctr().WithEnvVariable("GOWORK", work))
 	}
+
 	return d
 }
 
@@ -162,6 +180,7 @@ func goWorkOf(t workspace.GoModule) string {
 	if t.Dagger() {
 		return "off"
 	}
+
 	return path.Join(mount, t.Module)
 }
 
@@ -173,33 +192,44 @@ func libraryGroups(libraries []workspace.GoModule) [][]workspace.GoModule {
 	for _, l := range libraries {
 		dirOf[l.Module] = l.Path
 	}
+
 	parent := map[string]string{}
+
 	var find func(string) string
+
 	find = func(d string) string {
 		if p, ok := parent[d]; ok && p != d {
 			parent[d] = find(p)
+
 			return parent[d]
 		}
+
 		parent[d] = d
+
 		return d
 	}
 	for _, l := range libraries {
 		find(l.Path)
+
 		for _, r := range l.Requires {
 			if d, ok := dirOf[r]; ok {
 				parent[find(d)] = find(l.Path)
 			}
 		}
 	}
+
 	byRoot := map[string][]workspace.GoModule{}
+
 	for _, l := range libraries {
 		root := find(l.Path)
 		byRoot[root] = append(byRoot[root], l)
 	}
+
 	groups := make([][]workspace.GoModule, 0, len(byRoot))
 	for _, root := range slices.Sorted(maps.Keys(byRoot)) {
 		groups = append(groups, byRoot[root])
 	}
+
 	return groups
 }
 
@@ -209,7 +239,9 @@ func sharedLibraries(libraries, standalone []workspace.GoModule) map[string]bool
 	for _, l := range libraries {
 		library[l.Module] = true
 	}
+
 	shared := map[string]bool{}
+
 	for _, t := range standalone {
 		for _, r := range t.Requires {
 			if library[r] {
@@ -217,6 +249,7 @@ func sharedLibraries(libraries, standalone []workspace.GoModule) map[string]bool
 			}
 		}
 	}
+
 	return shared
 }
 
@@ -238,11 +271,14 @@ type verdict struct {
 func (v *verdict) addLibraries(found []finding) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+
 	for _, f := range found {
 		if owner(f.pkg, v.shared) != "" {
 			v.candidates[f.key()] = f
+
 			continue
 		}
+
 		v.reported = append(v.reported, f.String())
 	}
 }
@@ -252,14 +288,19 @@ func (v *verdict) addLibraries(found []finding) {
 func (v *verdict) addModule(found []finding, loaded map[string]bool) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+
 	r := moduleRun{loaded: loaded, unreachable: map[string]bool{}}
+
 	for _, f := range found {
 		if owner(f.pkg, v.shared) == "" {
 			v.reported = append(v.reported, f.String())
+
 			continue
 		}
+
 		r.unreachable[f.key()] = true
 	}
+
 	v.runs = append(v.runs, r)
 }
 
@@ -271,10 +312,13 @@ func (v *verdict) err() error {
 			reported = append(reported, f.String())
 		}
 	}
+
 	if len(reported) == 0 {
 		return nil
 	}
+
 	slices.Sort(reported)
+
 	return fmt.Errorf("deadcode found issues:\n%s", strings.Join(reported, "\n"))
 }
 
@@ -321,13 +365,16 @@ func run(
 	if err != nil {
 		return nil, err
 	}
+
 	var r report
 	if strings.TrimSpace(out) != "" {
 		if err := json.Unmarshal([]byte(out), &r); err != nil {
 			return nil, fmt.Errorf("parse deadcode output: %w", err)
 		}
 	}
+
 	var found []finding
+
 	for _, p := range r {
 		for _, fn := range p.Funcs {
 			file := strings.TrimPrefix(fn.Position.File, mount+"/")
@@ -338,6 +385,7 @@ func run(
 			})
 		}
 	}
+
 	return found, nil
 }
 
@@ -346,14 +394,17 @@ func loadedPackages(
 	ctx context.Context, src *core.Directory, t workspace.GoModule,
 ) (map[string]bool, error) {
 	ctr := deadcodeIn(src, t, nil).Ctr()
+
 	out, err := ctr.WithExec([]string{"go", "list", "-deps", "-test", "./..."}).Stdout(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list packages: %w", err)
 	}
+
 	loaded := map[string]bool{}
 	for line := range strings.FieldsSeq(out) {
 		loaded[line] = true
 	}
+
 	return loaded, nil
 }
 
@@ -364,6 +415,7 @@ func owner(pkg string, shared map[string]bool) string {
 			return mod
 		}
 	}
+
 	return ""
 }
 
@@ -380,19 +432,23 @@ const (
 // modules.
 func goWork(libraries []workspace.GoModule) (string, error) {
 	work := &modfile.WorkFile{Syntax: &modfile.FileSyntax{}}
+
 	newest := ""
 	for _, t := range libraries {
 		if version.Compare("go"+t.GoVersion, "go"+newest) > 0 {
 			newest = t.GoVersion
 		}
+
 		if err := work.AddUse("./"+t.Path, t.Module); err != nil {
 			return "", fmt.Errorf("go.work: use %s: %w", t.Path, err)
 		}
 	}
+
 	if newest != "" {
 		if err := work.AddGoStmt(newest); err != nil {
 			return "", fmt.Errorf("go.work: %w", err)
 		}
 	}
+
 	return string(modfile.Format(work.Syntax)), nil
 }

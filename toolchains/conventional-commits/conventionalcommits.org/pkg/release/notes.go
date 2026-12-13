@@ -44,34 +44,45 @@ var sections = []section{
 // name, never by GitHub login, so that the notes mention nobody.
 func Notes(changes []Change, contributors []string) string {
 	var counts, parts []string
+
 	for _, s := range sections {
 		var in []Change
+
 		for _, c := range changes {
 			if s.has(c) {
 				in = append(in, c)
 			}
 		}
+
 		if len(in) == 0 {
 			continue
 		}
+
 		counts = append(counts, count(len(in), s.one, s.many))
 		if s.title == sections[0].title {
 			parts = append(parts, "## "+s.title+"\n\n"+entries(in, true))
+
 			continue
 		}
+
 		parts = append(parts, "## "+s.title+"\n\n"+byArea(in))
 	}
+
 	if len(parts) == 0 {
 		return ""
 	}
+
 	notes := join(counts) + ".\n\n" + strings.Join(parts, "\n")
+
 	if len(contributors) > 0 {
 		names := make([]string, len(contributors))
 		for i, name := range contributors {
 			names[i] = "- " + escape(name)
 		}
+
 		notes += "\n## Contributors\n\n" + strings.Join(names, "\n") + "\n"
 	}
+
 	return notes
 }
 
@@ -82,21 +93,27 @@ func byArea(changes []Change) string {
 	for _, c := range changes {
 		groups[c.Area] = append(groups[c.Area], c)
 	}
+
 	names := make([]string, 0, len(groups))
 	for name := range groups {
 		names = append(names, name)
 	}
+
 	slices.SortFunc(names, func(a, b string) int {
 		return cmp.Or(cmp.Compare(len(groups[b]), len(groups[a])), rank(a, b, areas))
 	})
+
 	var b strings.Builder
+
 	for i, name := range names {
 		if i > 0 {
 			b.WriteString("\n")
 		}
+
 		fmt.Fprintf(&b, "<details><summary>%s (%d)</summary>\n\n%s\n</details>\n",
 			name, len(groups[name]), entries(groups[name], false))
 	}
+
 	return b.String()
 }
 
@@ -104,23 +121,31 @@ func byArea(changes []Change) string {
 // summaries is true.
 func entries(changes []Change, summaries bool) string {
 	var b strings.Builder
+
 	for i, c := range changes {
 		if i > 0 && summaries {
 			b.WriteString("\n")
 		}
+
 		b.WriteString("- ")
+
 		if label := cmp.Or(c.Project, c.Scope); label != "" {
 			b.WriteString("**" + label + ":** ")
 		}
+
 		b.WriteString(escape(c.Description))
+
 		if c.SHA != "" {
 			b.WriteString(" " + c.SHA)
 		}
+
 		b.WriteString("\n")
+
 		if summaries && c.Summary != "" {
 			b.WriteString("\n  " + escape(c.Summary) + "\n")
 		}
 	}
+
 	return b.String()
 }
 
@@ -129,6 +154,7 @@ func count(n int, one, many string) string {
 	if n == 1 {
 		return "1 " + one
 	}
+
 	return fmt.Sprintf("%d %s", n, many)
 }
 
@@ -137,7 +163,9 @@ func join(items []string) string {
 	if len(items) < 2 {
 		return strings.Join(items, "")
 	}
+
 	s := strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
+
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
@@ -153,6 +181,7 @@ func escape(s string) string {
 	for i := 0; i < len(parts); i += 2 {
 		parts[i] = mention.ReplaceAllString(parts[i], "${1}`@${2}`")
 	}
+
 	return strings.Join(parts, "`")
 }
 
@@ -164,24 +193,29 @@ var coAuthor = regexp.MustCompile(`(?mi)^Co-authored-by: *([^<\n]*?) *<`)
 // commits first.
 func Contributors(commits []Commit) []string {
 	n := map[string]int{}
+
 	for _, c := range commits {
 		names := []string{strings.TrimSpace(c.Author)}
 		for _, m := range coAuthor.FindAllStringSubmatch(c.Message, -1) {
 			names = append(names, m[1])
 		}
+
 		for _, name := range names {
 			if name != "" {
 				n[name]++
 			}
 		}
 	}
+
 	names := make([]string, 0, len(n))
 	for name := range n {
 		names = append(names, name)
 	}
+
 	slices.SortFunc(names, func(a, b string) int {
 		return cmp.Or(cmp.Compare(n[b], n[a]), cmp.Compare(a, b))
 	})
+
 	return names
 }
 
@@ -194,15 +228,18 @@ func Plan(
 	last string, commits []Commit, layout Layout,
 ) (version, notes string, due bool, err error) {
 	var changes []Change
+
 	for _, c := range commits {
 		if change, ok := Parse(c); ok {
 			change.Area, change.Project = layout.Place(c.Paths)
 			changes = append(changes, change)
 		}
 	}
+
 	version, due, err = Next(last, changes)
 	if err != nil || !due {
 		return "", "", false, err
 	}
+
 	return version, Notes(changes, Contributors(commits)), true, nil
 }

@@ -32,10 +32,12 @@ func TestOwnImports(t *testing.T) {
 	"Module": {"Path": "example.com/cli", "Main": true},
 	"Imports": ["example.com/lib", "flag"]}
 `
+
 	got, err := OwnImports(list)
 	if err != nil || !slices.Equal(got, []string{"os", "example.com/lib", "flag"}) {
 		t.Errorf("OwnImports = %q, %v; want the CLI's own imports only", got, err)
 	}
+
 	if _, err := OwnImports("{"); err == nil {
 		t.Error("OwnImports of a truncated object: want an error")
 	}
@@ -58,10 +60,12 @@ func TestReaches(t *testing.T) {
 	"Module": {"Path": "example.com/m", "Main": true},
 	"Deps": ["dagger.io/dagger", "example.com/m/client"]}
 `
+
 	got, err := Reaches(list, "dagger.io", "dagger")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := map[string]bool{
 		"example.com/m/plain":                            false,
 		"example.com/m/client":                           true,
@@ -70,6 +74,7 @@ func TestReaches(t *testing.T) {
 	if !maps.Equal(got, want) {
 		t.Errorf("Reaches = %v, want %v", got, want)
 	}
+
 	if _, err := Reaches("{", "dagger"); err == nil {
 		t.Error("Reaches of a truncated object: want an error")
 	}

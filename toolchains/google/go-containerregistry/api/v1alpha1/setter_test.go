@@ -17,6 +17,7 @@ func TestPinnedRefReadsWhatTheTransformerWrites(t *testing.T) {
 		image = "docker.io/library/alpine"
 		tag   = "3.23.8"
 	)
+
 	byTag, byDigest := image+":"+tag+"@"+testDigest, image+"@"+testDigest
 	for _, tt := range []struct{ suffix, value, ref string }{
 		{"", tag + "@" + testDigest, byTag},
@@ -29,11 +30,13 @@ func TestPinnedRefReadsWhatTheTransformerWrites(t *testing.T) {
 		{"?name:tag@digest", byTag, byTag},
 	} {
 		setter := image + tt.suffix
+
 		gotImage, gotSuffix := SplitSetter(setter)
 		if gotImage != image || gotSuffix != tt.suffix {
 			t.Errorf("SplitSetter(%q) = %q, %q; want %q, %q",
 				setter, gotImage, gotSuffix, image, tt.suffix)
 		}
+
 		if _, ref := PinnedRef(setter, tt.value); ref != tt.ref {
 			t.Errorf("PinnedRef(%q, %q) ref = %q, want %q", setter, tt.value, ref, tt.ref)
 		}

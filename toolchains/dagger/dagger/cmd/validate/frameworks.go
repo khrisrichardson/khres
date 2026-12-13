@@ -36,11 +36,14 @@ var frameworksFiles = workspace.Files{Reads: []string{"**/" + record.File, "**/e
 // +check
 func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) error {
 	src := frameworksFiles.Source(ws)
+
 	files, err := src.Glob(ctx, "**/"+record.File)
 	if err != nil {
 		return fmt.Errorf("find %s files: %w", record.File, err)
 	}
+
 	wrong := make([]string, len(files))
+
 	g, ctx := errgroup.WithContext(ctx)
 	for i, file := range files {
 		g.Go(func() error {
@@ -48,24 +51,31 @@ func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) err
 			if ferr != nil {
 				return fmt.Errorf("%s: %w", file, ferr)
 			}
+
 			wrong[i] = msg
+
 			return nil
 		})
 	}
+
 	if err := g.Wait(); err != nil {
 		return err
 	}
+
 	var found []string
+
 	for _, msg := range wrong {
 		if msg != "" {
 			found = append(found, msg)
 		}
 	}
+
 	if len(found) > 0 {
 		return fmt.Errorf("these records name a framework their CLI does not use; "+
 			"write the module again with dagger-generate toolchain:\n%s",
 			strings.Join(found, "\n"))
 	}
+
 	return nil
 }
 
@@ -76,6 +86,7 @@ func framework(ctx context.Context, src *dagger.Directory, file string) (string,
 	if err != nil {
 		return "", err
 	}
+
 	r, err := record.Parse(contents)
 	if err != nil {
 		return "", err
@@ -85,18 +96,22 @@ func framework(ctx context.Context, src *dagger.Directory, file string) (string,
 	if err != nil || install == record.InstallNpm {
 		return "", err
 	}
+
 	recorded, err := r.Framework.Name()
 	if err != nil {
 		return "", err
 	}
+
 	env, err := src.File(path.Join(path.Dir(file), "env.yaml")).Contents(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	tree, err := pinnedTree(r, []byte(env))
 	if err != nil {
 		return "", err
 	}
+
 	out, err := gotool.New(gotool.GolangOpts{Source: tree}).
 		WithWorkDir(path.Clean(r.CLI.Pkg)).
 		WithEnv("GOWORK", "off").
@@ -106,13 +121,16 @@ func framework(ctx context.Context, src *dagger.Directory, file string) (string,
 	if err != nil {
 		return "", fmt.Errorf("list the imports of %s: %w", r.CLI.Pkg, err)
 	}
+
 	found, err := record.FrameworkOfList(out)
 	if err != nil {
 		return "", err
 	}
+
 	if found == recorded {
 		return "", nil
 	}
+
 	return fmt.Sprintf("%s: records %s, but %s imports %s",
 		file, recorded, r.CLI.Pkg, describeFramework(found)), nil
 }
@@ -122,6 +140,7 @@ func describeFramework(framework string) string {
 	if framework == record.Flag {
 		return "neither cobra nor kingpin"
 	}
+
 	return framework
 }
 
@@ -133,10 +152,12 @@ func pinnedTree(r *record.Record, env []byte) (*dagger.Directory, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	repo := core.Git("https://" + r.CLI.Repo)
 	if commit {
 		return repo.Commit(ref).Tree(), nil
 	}
+
 	return repo.Tag(ref).Tree(), nil
 }
 
@@ -148,23 +169,30 @@ func pinnedRef(r *record.Record, env []byte) (ref string, commit bool, err error
 	if err != nil {
 		return "", false, err
 	}
+
 	switch install {
 	case record.InstallSource:
 		_, ref, err = workspace.PinnedCommit(env, record.SourceSetter("https://"+r.CLI.Repo))
+
 		return ref, true, err
 	case record.InstallRelease:
 		bin := r.CLI.Name
 		if bin == "" {
 			bin = path.Base(r.CLI.Pkg)
 		}
+
 		release := strings.TrimPrefix(r.CLI.Repo, "github.com/")
 		ref, _, err = workspace.PinnedDigest(env, record.AssetSetter(release, bin+"-linux-amd64"))
+
 		return ref, false, err
 	}
+
 	version, err := workspace.Pinned(env, wolfios.Setter(r.Install.Wolfi.Apk))
 	if err != nil {
 		return "", false, err
 	}
+
 	ref, err = wolfios.ReleaseTag(version)
+
 	return ref, false, err
 }

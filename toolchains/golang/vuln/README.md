@@ -112,7 +112,7 @@ The table below is generated from that list:
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                        |
 | [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L61)                     | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L60)                         | fails when a pinned crate locks a dependency that a later version fixes       |
-| [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L77)          | fails when the module's code reaches a known vulnerability                    |
+| [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L79)          | fails when the module's code reaches a known vulnerability                    |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L51)                               | fails when an npm tool locks a package version that a later version fixes     |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L41)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L41) | drops from accepted.yaml what no longer needs accepting                       |

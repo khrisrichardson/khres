@@ -53,46 +53,58 @@ func (*DaggerGenerate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := modulesFiles.Source(ws)
+
 	names := map[string]string{}
 	if _, err := moduleNames(ctx, src, names); err != nil {
 		return nil, err
 	}
+
 	goVersion, sdkVersion, err := sdk()
 	if err != nil {
 		return nil, err
 	}
+
 	mods, err := workspace.GoModContents(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	paths, err := modulePaths(mods)
 	if err != nil {
 		return nil, err
 	}
+
 	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	out := src
 	for _, dir := range slices.Sorted(maps.Keys(names)) {
 		has, err := started(ctx, src, dir)
 		if err != nil {
 			return nil, err
 		}
+
 		if has {
 			continue
 		}
+
 		imports, err := goImports(ctx, authored, dir, names)
 		if err != nil {
 			return nil, err
 		}
+
 		mod := startingGoMod(names[dir], goVersion, sdkVersion, required(imports, paths))
+
 		files, err := withGoMod(ctx, out, out.Directory(dir), dir, mod)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", dir, err)
 		}
+
 		out = out.WithDirectory(dir, files)
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -104,10 +116,12 @@ func started(ctx context.Context, src *dagger.Directory, dir string) (bool, erro
 		if err != nil {
 			return false, fmt.Errorf("look for %s in %s: %w", file, dir, err)
 		}
+
 		if found {
 			return true, nil
 		}
 	}
+
 	return false, nil
 }
 
@@ -115,16 +129,20 @@ func started(ctx context.Context, src *dagger.Directory, dir string) (bool, erro
 // but a Dagger module's, dagger/<name>, which no other module imports.
 func modulePaths(mods map[string]string) (map[string]string, error) {
 	out := map[string]string{}
+
 	for dir, contents := range mods {
 		file := path.Join(dir, goModFile)
+
 		p := modfile.ModulePath([]byte(contents))
 		if p == "" {
 			return nil, fmt.Errorf("%s names no module", file)
 		}
+
 		if !strings.HasPrefix(p, "dagger/") {
 			out[p] = dir
 		}
 	}
+
 	return out, nil
 }
 
@@ -138,28 +156,36 @@ func goImports(
 	if err != nil {
 		return nil, fmt.Errorf("find the Go files of %s: %w", dir, err)
 	}
+
 	var out []string
+
 	for _, file := range files {
 		if owner(names, file) != dir {
 			continue
 		}
+
 		contents, err := authored.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		parsed, err := parser.ParseFile(token.NewFileSet(), file, contents, parser.ImportsOnly)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
+
 		for _, spec := range parsed.Imports {
 			imported, err := strconv.Unquote(spec.Path.Value)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
+
 			out = append(out, imported)
 		}
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -168,6 +194,7 @@ func goImports(
 // it is or lies below.
 func required(imports []string, paths map[string]string) []string {
 	var out []string
+
 	for _, imported := range imports {
 		best := ""
 		for p := range paths {
@@ -175,11 +202,14 @@ func required(imports []string, paths map[string]string) []string {
 				best = p
 			}
 		}
+
 		if best != "" && !slices.Contains(out, best) {
 			out = append(out, best)
 		}
 	}
+
 	slices.Sort(out)
+
 	return out
 }
 
@@ -190,9 +220,12 @@ func startingGoMod(name, goVersion, sdkVersion string, requires []string) string
 	var b strings.Builder
 	fmt.Fprintf(&b, "module dagger/%s\n\ngo %s\n\n", name, goVersion)
 	fmt.Fprintf(&b, "require (\n\t%s %s\n", sdkModule, sdkVersion)
+
 	for _, p := range requires {
 		fmt.Fprintf(&b, "\t%s %s\n", p, unpublished)
 	}
+
 	b.WriteString(")\n")
+
 	return b.String()
 }

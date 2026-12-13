@@ -54,12 +54,15 @@ func choose(ctx context.Context, t *toolchain, install string) error {
 	switch install {
 	case installSource:
 		t.Install = installSource
+
 		return nil
 	case installWolfi, installRelease:
 		if err := forms[install](ctx, t); err != nil {
 			return fmt.Errorf("install %s: %w", install, err)
 		}
+
 		t.Install = install
+
 		return nil
 	case installAuto:
 		// A form that does not qualify gives way to the next; one that cannot be
@@ -69,15 +72,20 @@ func choose(ctx context.Context, t *toolchain, install string) error {
 			err := forms[form](ctx, t)
 			if err == nil {
 				t.Install = form
+
 				return nil
 			}
+
 			if !errors.Is(err, errUnqualified) {
 				return fmt.Errorf("install %s: %w", form, err)
 			}
 		}
+
 		t.Install = installSource
+
 		return nil
 	}
+
 	return fmt.Errorf("install %q: want %q, %q, %q or %q",
 		install, installAuto, installWolfi, installRelease, installSource)
 }
@@ -96,17 +104,22 @@ func unqualified(format string, a ...any) error {
 // older than the workspace's.
 func fromWolfi(ctx context.Context, t *toolchain) error {
 	major := strings.TrimPrefix(semver.Major(t.Ref), "v")
+
 	var reasons []string
+
 	for _, name := range []string{t.Name, t.Name + "-" + major} {
 		reason, err := wolfiPackage(ctx, t, name)
 		if err != nil {
 			return err
 		}
+
 		if reason == "" {
 			return nil
 		}
+
 		reasons = append(reasons, name+": "+reason)
 	}
+
 	return unqualified("%s", strings.Join(reasons, "; "))
 }
 
@@ -118,20 +131,26 @@ func runtimePins(
 	latest func(context.Context, string) (string, error),
 ) ([]pin, error) {
 	var pins []pin
+
 	for _, name := range names {
 		if name == cli {
 			return nil, fmt.Errorf("packages: %s already provides the CLI", name)
 		}
+
 		if slices.ContainsFunc(pins, func(p pin) bool { return p.Name == name }) {
 			return nil, fmt.Errorf("packages: %s is named twice", name)
 		}
+
 		pinned, err := latest(ctx, name)
 		if err != nil {
 			return nil, fmt.Errorf("packages: %w", err)
 		}
+
 		pins = append(pins, pin{Name: name, Version: pinned})
 	}
+
 	slices.SortFunc(pins, func(a, b pin) int { return strings.Compare(a.Name, b.Name) })
+
 	return pins, nil
 }
 
@@ -141,9 +160,11 @@ func wolfiLatest(ctx context.Context, name string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
 	}
+
 	if pinned == "" {
 		return "", fmt.Errorf("no Wolfi package %s", name)
 	}
+
 	return pinned, nil
 }
 
@@ -151,37 +172,48 @@ func wolfiLatest(ctx context.Context, name string) (string, error) {
 // package does not qualify.
 func wolfiPackage(ctx context.Context, t *toolchain, name string) (string, error) {
 	apk := wolfi.New().Apk(name)
+
 	pkgVersion, err := apk.Version(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	if pkgVersion == "" {
 		return "Wolfi has no such package", nil
 	}
+
 	tag, err := wolfios.ReleaseTag(pkgVersion)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
 	}
+
 	if tag != t.Ref {
 		return fmt.Sprintf("it ships %s, not the release %s", tag, t.Ref), nil
 	}
+
 	files, err := apk.Files(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	i := slices.IndexFunc(files, func(f string) bool { return strings.HasSuffix(f, "/bin/"+t.Bin) })
 	if i < 0 {
 		return "it has no bin/" + t.Bin, nil
 	}
+
 	binPath := files[i]
+
 	goVersion, err := gotool.New().BuildVersion(ctx, apk.File(binPath))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", binPath, err)
 	}
+
 	if !version.IsValid(goVersion) || version.Compare(goVersion, "go"+t.Go) < 0 {
 		return fmt.Sprintf("it was built with %s, older than the workspace's go%s", goVersion, t.Go), nil
 	}
+
 	t.Apk, t.ApkVersion, t.BinPath = name, pkgVersion, binPath
+
 	return "", nil
 }
 
@@ -195,25 +227,31 @@ func fromRelease(ctx context.Context, t *toolchain) error {
 	if err != nil || u.Host != "github.com" {
 		return unqualified("%s is not on github.com", t.Repo)
 	}
+
 	repo := strings.TrimPrefix(u.Path, "/")
+
 	digests, err := latestDigests(ctx, repo, t.Ref)
 	if err != nil {
 		return err
 	}
+
 	suffix := bundleSuffix(digests, t.Bin+"-linux-amd64")
 	if suffix == "" {
 		return unqualified("%s has no %s-linux-amd64 Sigstore bundle with a digest", t.Ref, t.Bin)
 	}
+
 	assets, err := releaseAssets(t, digests, suffix)
 	if err != nil {
 		return err
 	}
+
 	if err := signedByCI(ctx, t, repo, digests, suffix); err != nil {
 		return err
 	}
 
 	t.Release = releaseOf(t)
 	t.Assets = assets
+
 	return nil
 }
 
@@ -225,12 +263,15 @@ func latestDigests(ctx context.Context, repo, tag string) (map[string]string, er
 	if err != nil {
 		return nil, fmt.Errorf("read the latest release: %w", err)
 	}
+
 	if !found {
 		return nil, unqualified("%s publishes no release", repo)
 	}
+
 	if latest.TagName != tag {
 		return nil, unqualified("the latest release is %q, not %s", latest.TagName, tag)
 	}
+
 	return latest.Digests(), nil
 }
 
@@ -242,6 +283,7 @@ func bundleSuffix(digests map[string]string, name string) string {
 			return b
 		}
 	}
+
 	return ""
 }
 
@@ -249,13 +291,16 @@ func bundleSuffix(digests map[string]string, name string) string {
 // must each have a digest and a Sigstore bundle, named with suffix, with one too.
 func releaseAssets(t *toolchain, digests map[string]string, suffix string) ([]asset, error) {
 	var assets []asset
+
 	for _, arch := range []string{"amd64", "arm64"} {
 		name := t.Bin + "-linux-" + arch
 		if digests[name] == "" || digests[name+suffix] == "" {
 			return nil, unqualified("%s has no %s and %s with digests", t.Ref, name, name+suffix)
 		}
+
 		assets = append(assets, asset{t.Ref + "@" + digests[name], name})
 	}
+
 	return assets, nil
 }
 
@@ -268,22 +313,27 @@ func signedByCI(
 	name := t.Bin + "-linux-amd64" + suffix
 	owner, project, _ := strings.Cut(repo, "/")
 	bundle := clirelease.Asset{Owner: owner, Repo: project, Name: name, Tag: t.Ref}
+
 	contents, err := core.HTTP(bundle.URL(), dagger.HTTPOpts{Checksum: digests[name]}).Contents(ctx)
 	if err != nil {
 		return fmt.Errorf("read the amd64 bundle: %w", err)
 	}
+
 	b, err := sigstore.Parse([]byte(contents))
 	if err != nil {
 		return unqualified("the amd64 bundle: %v", err)
 	}
+
 	identity, issuer, err := sigstore.Signer(b)
 	if err != nil {
 		return unqualified("the amd64 bundle: %v", err)
 	}
+
 	if !sigstore.SignedByWorkflow(identity, issuer, repo, t.Ref) {
 		return unqualified("signed by %s from %s, not by a workflow of %s at %s",
 			identity, issuer, repo, t.Ref)
 	}
+
 	return nil
 }
 

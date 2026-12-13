@@ -44,8 +44,10 @@ func (m *Golang) Bindings(
 	if err != nil {
 		return nil, err
 	}
+
 	file := cobragenerate.New().Render(goBinary, "Golang", commands,
 		cobragenerate.CobraGenerateRenderOpts{Generator: bindingsGenerator})
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }
 
@@ -58,24 +60,30 @@ func helpCommands(
 	parents []string,
 ) ([]string, error) {
 	args := append([]string{goBinary, "help"}, parents...)
+
 	out, err := ctr.WithExec(args).Stdout(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", strings.Join(args, " "), err)
 	}
 
 	var commands []string
+
 	for verb, short := range helpSection(out) {
 		next := append(slices.Clone(parents), verb)
 		commands = append(commands, strings.Join(next, " ")+"\t"+short)
+
 		if len(parents) > 0 {
 			continue
 		}
+
 		sub, err := helpCommands(ctx, ctr, next)
 		if err != nil {
 			return nil, err
 		}
+
 		commands = append(commands, sub...)
 	}
+
 	return commands, nil
 }
 
@@ -84,11 +92,13 @@ func helpCommands(
 func helpSection(out string) iter.Seq2[string, string] {
 	return func(yield func(string, string) bool) {
 		in := false
+
 		for line := range strings.Lines(out) {
 			trimmed := strings.TrimSpace(line)
 			switch {
 			case trimmed == "The commands are:":
 				in = true
+
 				continue
 			case !in:
 				continue
@@ -96,10 +106,12 @@ func helpSection(out string) iter.Seq2[string, string] {
 				strings.HasPrefix(trimmed, "Additional help topics"):
 				return
 			}
+
 			verb, short, ok := strings.Cut(trimmed, " ")
 			if !ok || verb == "help" {
 				continue
 			}
+
 			if !yield(verb, strings.TrimSpace(short)) {
 				return
 			}

@@ -34,8 +34,10 @@ func TestMainUpdatesPackage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/markdownlint-cli2" {
 			http.NotFound(w, r)
+
 			return
 		}
+
 		_, _ = w.Write([]byte(document))
 	}))
 	t.Cleanup(srv.Close)
@@ -43,14 +45,18 @@ func TestMainUpdatesPackage(t *testing.T) {
 	t.Setenv("NPM_TOKEN", "")
 
 	pkg := t.TempDir()
+
 	path := filepath.Join(pkg, "env.yaml")
 	if err := os.WriteFile(path, []byte(manifest), fileMode); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
+
 	results := filepath.Join(t.TempDir(), "results")
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	main()
@@ -59,6 +65,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
+
 	if want := "MARKDOWNLINT_CLI2: 0.24.2 # kpt-set:"; !strings.Contains(string(got), want) {
 		t.Errorf("env.yaml:\n%s\nwant %q: the latest dist-tag", got, want)
 	}
@@ -67,6 +74,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read results: %v", err)
 	}
+
 	if !strings.Contains(string(audit), "updated to 0.24.2") {
 		t.Errorf("results.yaml:\n%s\nwant the update recorded", audit)
 	}

@@ -27,6 +27,7 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 	git := ws.Git()
 	now := git.Head().Tree(core.GitRefTreeOpts{DiscardGitDir: true}).WithChanges(git.Uncommitted())
 	then := git.Head().AsRepository().Commit(base).Tree(core.GitCommitTreeOpts{DiscardGitDir: true})
+
 	return now.Changes(then)
 }
 
@@ -65,63 +66,84 @@ func Checks(
 ) ([]Planned, error) {
 	l := &live{ws: ws}
 	now := l.source()
+
 	checks, err := declared.Checks(ctx, now, ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
+
 	uncovered(checks)
+
 	names := slices.Sorted(maps.Keys(checks))
 	if all {
 		return whole(names), nil
 	}
+
 	embeds, err := discover.Discover(ctx, now, []string{workspace.GoEmbeds})
 	if err != nil {
 		return nil, err
 	}
+
 	code, err := declared.Code(ctx, now, names, embeds[workspace.GoEmbeds])
 	if err != nil {
 		return nil, err
 	}
+
 	after := change.After()
+
 	var reads []string
 	for _, f := range checks {
 		reads = append(reads, f.Reads...)
 	}
+
 	found, err := discover.Discover(ctx, after, reads)
 	if err != nil {
 		return nil, err
 	}
+
 	at, err := endsOf(ctx, change, after, reads, found)
 	if err != nil {
 		return nil, err
 	}
+
 	empty, err := change.IsEmpty(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	var out []Planned
+
 	m := &collections{l: l, change: change, now: after, found: map[string][2]map[string][]string{}}
+
 	for _, name := range names {
 		f := checks[name]
-		var reached bool
-		var why []string
+
+		var (
+			reached bool
+			why     []string
+		)
 		if reached, why, err = l.reachesCheck(ctx, change, &f, code[name], at, empty); err != nil {
 			return nil, err
 		}
+
 		switch {
 		case reached:
 			out = append(out, Planned{Name: name, Why: why})
 		case f.Members != "":
-			var p Planned
-			var some bool
+			var (
+				p    Planned
+				some bool
+			)
 			if p, some, err = m.planned(ctx, name, f.Members); err != nil {
 				return nil, err
 			}
+
 			if some {
 				out = append(out, p)
 			}
 		}
 	}
+
 	return out, nil
 }
 
@@ -143,14 +165,17 @@ func endsOf(
 	if err != nil {
 		return twoEnds{}, err
 	}
+
 	heldBefore, err := discover.Held(ctx, change.Before(), reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
+
 	heldNow, err := discover.Held(ctx, now, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
+
 	return twoEnds{
 		found: [2]map[string][]string{before, found},
 		held:  [2]map[string]map[string]string{heldBefore, heldNow},
@@ -168,13 +193,16 @@ func (l *live) reachesCheck(
 	found := at.found
 	reached = f.History && !empty || discover.Refound(*f, found[0], found[1]) ||
 		discover.Reheld(*f, at.held[0], at.held[1])
+
 	patterns := slices.Concat(discover.WithFound(*f, found[0], found[1]).Read(), code)
 	if !reached {
 		if reached, err = l.reaches(ctx, change, patterns); !reached || err != nil {
 			return false, nil, err
 		}
 	}
+
 	why, err = l.paths(ctx, change, patterns)
+
 	return true, why, err
 }
 
@@ -187,8 +215,10 @@ func (l *live) paths(
 	if err != nil {
 		return nil, err
 	}
+
 	paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "/") })
 	slices.Sort(paths)
+
 	return paths, nil
 }
 
@@ -199,11 +229,14 @@ func (l *live) paths(
 // covers is left out, as uncovered says.
 func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 	l := &live{ws: ws}
+
 	checks, err := declared.Checks(ctx, l.source(), ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
+
 	uncovered(checks)
+
 	return whole(networkChecks(checks)), nil
 }
 
@@ -218,12 +251,15 @@ func uncovered(checks ownership.Generators) {
 // sorted.
 func networkChecks(checks ownership.Generators) []string {
 	var names []string
+
 	for name, f := range checks {
 		if f.Network {
 			names = append(names, name)
 		}
 	}
+
 	slices.Sort(names)
+
 	return names
 }
 
@@ -233,6 +269,7 @@ func whole(names []string) []Planned {
 	for _, name := range names {
 		out = append(out, Planned{Name: name})
 	}
+
 	return out
 }
 
@@ -253,13 +290,16 @@ func (m *collections) planned(ctx context.Context, name, kind string) (Planned, 
 	if err != nil || len(keys) == 0 {
 		return Planned{}, false, err
 	}
+
 	why, err := m.l.paths(ctx, m.change, patterns)
 	if err != nil {
 		return Planned{}, false, err
 	}
+
 	if every {
 		return Planned{Name: name, Why: why}, true, nil
 	}
+
 	return Planned{Name: name, Members: keys, Why: why}, true, nil
 }
 
@@ -274,37 +314,49 @@ func (m *collections) reached(
 		if ends[0], err = members.Find(ctx, m.change.Before(), kind); err != nil {
 			return nil, nil, false, err
 		}
+
 		if ends[1], err = members.Find(ctx, m.now, kind); err != nil {
 			return nil, nil, false, err
 		}
+
 		m.found[kind] = ends
 	}
+
 	before, after := ends[0], ends[1]
+
 	keys = slices.Sorted(maps.Keys(after))
 	for key := range before {
 		if _, ok := after[key]; !ok {
 			keys = append(keys, key)
 		}
 	}
+
 	slices.Sort(keys)
 	hit := make([]bool, len(keys))
+
 	g, gctx := errgroup.WithContext(ctx)
 	for i, key := range keys {
 		g.Go(func() error {
 			was, is := before[key], after[key]
 			if was == nil || is == nil || !slices.Equal(was, is) {
 				hit[i] = true
+
 				return nil
 			}
+
 			reached, rerr := m.l.reaches(gctx, m.change, is)
 			hit[i] = reached
+
 			return rerr
 		})
 	}
+
 	if werr := g.Wait(); werr != nil {
 		return nil, nil, false, werr
 	}
+
 	var out []string
+
 	for i, key := range keys {
 		if hit[i] {
 			out = append(out, key)
@@ -312,5 +364,6 @@ func (m *collections) reached(
 			patterns = append(patterns, after[key]...)
 		}
 	}
+
 	return out, patterns, len(keys) > 0 && len(out) == len(keys), nil
 }

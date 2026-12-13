@@ -64,20 +64,24 @@ func (*TalosTransform) Render(
 	if err != nil {
 		return nil, err
 	}
+
 	all, err := fleets(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	out := src
 	for _, f := range all {
 		dir, err := render(ctx, src, f)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f.Root, err)
 		}
+
 		out = out.
 			WithoutDirectory(f.RenderedDir()).
 			WithDirectory(f.RenderedDir(), dir)
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -88,6 +92,7 @@ func fleets(ctx context.Context, src *dagger.Directory) ([]fleet.Fleet, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	for _, f := range all {
 		for _, n := range f.Nodes {
 			if !slices.Contains(fleet.Roles, n.Role) {
@@ -96,6 +101,7 @@ func fleets(ctx context.Context, src *dagger.Directory) ([]fleet.Fleet, error) {
 			}
 		}
 	}
+
 	return all, nil
 }
 
@@ -105,34 +111,43 @@ func render(ctx context.Context, src *dagger.Directory, f fleet.Fleet) (*dagger.
 	if err != nil {
 		return nil, err
 	}
+
 	tree := core.NewDirectory()
+
 	for _, d := range dirs {
 		named, err := withNames(ctx, src.Directory(d))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d, err)
 		}
+
 		tree = tree.WithDirectory(d, named)
 	}
+
 	ctr := kustomize.New().Ctr().
 		WithMountedDirectory(mount, tree).
 		WithWorkdir(pathpkg.Join(mount, f.Root))
 	dir := core.NewDirectory()
+
 	for _, n := range f.Nodes {
 		path := n.Dir()
+
 		built, err := ctr.
 			WithExec([]string{"build", path}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 			Stdout(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("kustomize build %s: %w", path, err)
 		}
+
 		stripped, err := stripNames(built)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+
 		header := fmt.Sprintf("# Rendered from %s by talos-transform/render; do not edit.\n",
 			pathpkg.Join(f.Root, path))
 		dir = dir.WithNewFile(n.RenderedFile(), header+stripped)
 	}
+
 	return dir, nil
 }
 
@@ -145,23 +160,29 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 	dirs := []string{root}
 	for i := 0; i < len(dirs); i++ {
 		var files []string
+
 		for _, name := range kustomization.Files {
 			found, err := src.Directory(dirs[i]).Glob(ctx, "**/"+name)
 			if err != nil {
 				return nil, fmt.Errorf("find kustomizations in %s: %w", dirs[i], err)
 			}
+
 			files = append(files, found...)
 		}
+
 		for _, file := range files {
 			file = pathpkg.Join(dirs[i], file)
+
 			contents, err := src.File(file).Contents(ctx)
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", file, err)
 			}
+
 			k, err := kustomization.Parse(contents)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
+
 			for _, ref := range k.Dirs(pathpkg.Dir(file)) {
 				if !slices.ContainsFunc(dirs, func(d string) bool { return workspace.Within(ref, d) }) {
 					dirs = append(dirs, ref)
@@ -169,6 +190,7 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 			}
 		}
 	}
+
 	return dirs, nil
 }
 
@@ -180,24 +202,30 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 // Talos would also reject twice. The rendered directory is left out.
 func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, error) {
 	root = root.WithoutDirectory(fleet.Rendered)
+
 	files, err := root.Glob(ctx, "**/*.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("find YAML files: %w", err)
 	}
+
 	for _, file := range files {
 		if !fleet.Document(file) {
 			continue
 		}
+
 		contents, err := root.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		named, err := mapDocuments(contents, addName)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		root = root.WithNewFile(file, named)
 	}
+
 	return root, nil
 }
 
@@ -207,14 +235,17 @@ func addName(doc *kyaml.RNode) error {
 	if kind == "" {
 		return errors.New("a document has no kind")
 	}
+
 	if doc.Field(kyaml.MetadataField) != nil {
 		return fmt.Errorf("%s already has metadata, which Talos documents do not", kind)
 	}
+
 	id := kind
 	if name := doc.Field(kyaml.NameField); name != nil && name.Value.YNode().Kind == yaml.ScalarNode &&
 		name.Value.YNode().Value != "" {
 		id += "." + name.Value.YNode().Value
 	}
+
 	return doc.SetName(id)
 }
 
@@ -226,18 +257,22 @@ func stripNames(built string) (string, error) {
 		if rn.Field(kyaml.MetadataField) == nil {
 			return errors.New("a built document has no metadata")
 		}
+
 		if err := rn.PipeE(kyaml.Clear(kyaml.MetadataField)); err != nil {
 			return err
 		}
+
 		doc := rn.YNode()
 		for _, key := range []string{"name", "kind", "apiVersion"} {
 			j := slices.IndexFunc(doc.Content, func(n *yaml.Node) bool { return n.Value == key })
 			if j < 0 || j%2 != 0 {
 				continue
 			}
+
 			pair := slices.Clone(doc.Content[j : j+2])
 			doc.Content = slices.Insert(slices.Delete(doc.Content, j, j+2), 0, pair...)
 		}
+
 		return nil
 	})
 }
@@ -254,17 +289,21 @@ func mapDocuments(contents string, fn func(*kyaml.RNode) error) (string, error) 
 	if err != nil {
 		return "", err
 	}
+
 	for _, doc := range docs {
 		if doc.YNode().Kind != yaml.MappingNode {
 			return "", errors.New("a document is not a mapping")
 		}
+
 		if err := fn(doc); err != nil {
 			return "", err
 		}
 	}
+
 	var out bytes.Buffer
 	if err := (kio.ByteWriter{Writer: &out}).Write(docs); err != nil {
 		return "", err
 	}
+
 	return out.String(), nil
 }

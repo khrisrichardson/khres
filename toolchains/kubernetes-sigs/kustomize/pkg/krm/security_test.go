@@ -44,6 +44,7 @@ func TestLocalPackageReader_SymlinkTraversal(t *testing.T) {
 	err := ExecuteStandardPipeline(context.Background(), StandardRunnerConfig{PackagePath: pkgDir},
 		funcProcessor(func(context.Context, *framework.ResourceList) error {
 			t.Error("processor ran on a package with a symlink")
+
 			return nil
 		}))
 

@@ -21,15 +21,20 @@ import (
 func Scalar(node *yaml.Node) (string, bool) {
 	scalar := *node
 	scalar.Content, scalar.HeadComment, scalar.LineComment, scalar.FootComment = nil, "", "", ""
+
 	var b bytes.Buffer
+
 	enc := yaml.NewEncoder(&b)
 	if err := enc.Encode(&scalar); err != nil {
 		return "", false
 	}
+
 	if err := enc.Close(); err != nil {
 		return "", false
 	}
+
 	text := strings.TrimSuffix(b.String(), "\n")
+
 	return text, text != "" && !strings.Contains(text, "\n")
 }
 
@@ -50,19 +55,25 @@ func Replace(text string, rs []Replacement) (string, bool) {
 		if a.Line != b.Line {
 			return a.Line - b.Line
 		}
+
 		return b.Column - a.Column
 	})
+
 	lines := strings.SplitAfter(text, "\n")
 	for _, r := range rs {
 		if r.Line < 1 || r.Line > len(lines) {
 			return "", false
 		}
+
 		line := []rune(lines[r.Line-1])
+
 		at := r.Column - 1
 		if at < 0 || at > len(line) || !strings.HasPrefix(string(line[at:]), r.Old) {
 			return "", false
 		}
+
 		lines[r.Line-1] = string(line[:at]) + r.New + strings.TrimPrefix(string(line[at:]), r.Old)
 	}
+
 	return strings.Join(lines, ""), true
 }

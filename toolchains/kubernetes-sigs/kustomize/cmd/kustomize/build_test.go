@@ -18,6 +18,7 @@ const (
 // executable; one from any other image, and every other field, stay as written.
 func TestFromSource(t *testing.T) {
 	git := &KrmFunction{Name: gitGit, Paths: FnPaths{ExecPath: "/usr/local/bin/git-git"}}
+
 	const config = `# A comment.
 apiVersion: git.git.khres.dev/v1alpha1
 kind: Transformer
@@ -40,13 +41,16 @@ metadata:
       container:
         image: ghcr.io/else/fn:v1
 `
+
 	got, used, err := fromSource(config, []*KrmFunction{git})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(used) != 1 || used[0] != git {
 		t.Errorf("fromSource used %v, want %s", used, gitGit)
 	}
+
 	for _, want := range []string{
 		"config.kubernetes.io/function: |\n      exec:\n        path: /usr/local/bin/git-git\n",
 		"image: ghcr.io/else/fn:v1",
@@ -57,11 +61,13 @@ metadata:
 			t.Errorf("fromSource =\n%s\nwant it to hold %q", got, want)
 		}
 	}
+
 	if strings.Contains(got, "ttl.sh") {
 		t.Errorf("fromSource kept the image:\n%s", got)
 	}
 
 	const plain = "apiVersion: v1\nkind: ConfigMap\n"
+
 	got, used, err = fromSource(plain, []*KrmFunction{git})
 	if err != nil || got != plain || used != nil {
 		t.Errorf("fromSource changed a configuration with no function: %q, %v, %v", got, used, err)

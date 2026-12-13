@@ -17,6 +17,7 @@ func TestDaggerModuleName(t *testing.T) {
 		if name != want || ok != (want != "") {
 			t.Errorf("DaggerModuleName(%q) = %q, %v; want %q", path, name, ok, want)
 		}
+
 		if got := (GoModule{Module: path}).Dagger(); got != (want != "") {
 			t.Errorf("GoModule{%q}.Dagger() = %v", path, got)
 		}

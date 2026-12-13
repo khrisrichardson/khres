@@ -83,16 +83,20 @@ func Known(ctx context.Context, client *http.Client, pkgs []Package) (map[Packag
 	if client == nil {
 		return nil, errors.New("osv: no HTTP client")
 	}
+
 	ids, err := query(ctx, client, pkgs)
 	if err != nil {
 		return nil, err
 	}
+
 	known := map[Package][]string{}
+
 	for i, p := range pkgs {
 		if len(ids[i]) > 0 {
 			known[p] = slices.Compact(slices.Sorted(slices.Values(append(known[p], ids[i]...))))
 		}
 	}
+
 	return known, nil
 }
 
@@ -106,14 +110,17 @@ func Versions(
 	for i, v := range versions {
 		pkgs[i] = Package{Ecosystem: ecosystem, Name: name, Version: v}
 	}
+
 	known, err := Known(ctx, client, pkgs)
 	if err != nil {
 		return nil, err
 	}
+
 	byVersion := make(map[string][]string, len(known))
 	for p, ids := range known {
 		byVersion[p.Version] = ids
 	}
+
 	return byVersion, nil
 }
 
@@ -129,22 +136,27 @@ func Fixes(ctx context.Context, client *http.Client, pkgs []Package) (map[Packag
 	if client == nil {
 		return nil, errors.New("osv: no HTTP client")
 	}
+
 	for _, p := range pkgs {
 		if !slices.Contains(semantic, p.Ecosystem) {
 			return nil, fmt.Errorf("osv: %s %s: Fixes orders only the versions of %s; Known finds "+
 				"the vulnerabilities of %s", p.Ecosystem, p.Name, strings.Join(semantic, ", "), p.Ecosystem)
 		}
 	}
+
 	affecting, err := records(ctx, client, pkgs)
 	if err != nil {
 		return nil, err
 	}
+
 	fixes := map[Package]string{}
+
 	for p, vulns := range affecting {
 		if fix, ok := Fix(p, vulns); ok {
 			fixes[p] = fix
 		}
 	}
+
 	return fixes, nil
 }
 
@@ -162,22 +174,27 @@ func FixedAt(ctx context.Context, client *http.Client, pkgs []Package) (
 	if client == nil {
 		return nil, errors.New("osv: no HTTP client")
 	}
+
 	affecting, err := records(ctx, client, pkgs)
 	if err != nil {
 		return nil, err
 	}
+
 	fixed := map[Package]map[string][]string{}
+
 	for p, vulns := range affecting {
 		byID := map[string][]string{}
 		for _, v := range vulns {
 			byID[v.ID] = v.fixedAt(p)
 		}
+
 		fixed[p] = byID
 	}
+
 	return fixed, nil
 }
 
-// readers bounds how many records records reads at once: enough that a few
+// readers bounds how many records are read at once by records: enough that a few
 // hundred take seconds, not minutes, and few enough to stay polite to osv.dev.
 const readers = 8
 
@@ -191,24 +208,30 @@ func records(ctx context.Context, client *http.Client, pkgs []Package) (
 	if err != nil {
 		return nil, err
 	}
+
 	var unique []string
 	for _, found := range ids {
 		unique = append(unique, found...)
 	}
+
 	unique = slices.Compact(slices.Sorted(slices.Values(unique)))
+
 	vulns, err := read(ctx, client, unique)
 	if err != nil {
 		return nil, err
 	}
+
 	affecting := map[Package][]*Vulnerability{}
 	for i, p := range pkgs {
 		if len(ids[i]) == 0 || affecting[p] != nil {
 			continue
 		}
+
 		for _, id := range ids[i] {
 			affecting[p] = append(affecting[p], vulns[id])
 		}
 	}
+
 	return affecting, nil
 }
 
@@ -218,9 +241,11 @@ func read(ctx context.Context, client *http.Client, ids []string) (
 ) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+
 	got := make([]*Vulnerability, len(ids))
 	errs := make([]error, len(ids))
 	next := make(chan int)
+
 	var wg sync.WaitGroup
 	for range min(readers, len(ids)) {
 		wg.Go(func() {
@@ -231,6 +256,7 @@ func read(ctx context.Context, client *http.Client, ids []string) (
 			}
 		})
 	}
+
 feed:
 	for i := range ids {
 		select {
@@ -239,8 +265,10 @@ feed:
 			break feed
 		}
 	}
+
 	close(next)
 	wg.Wait()
+
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
@@ -251,10 +279,12 @@ feed:
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+
 	vulns := make(map[string]*Vulnerability, len(ids))
 	for i, id := range ids {
 		vulns[id] = got[i]
 	}
+
 	return vulns, nil
 }
 
@@ -263,12 +293,15 @@ feed:
 // clears every one of vulns that affects p's version.
 func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 	var candidates []string
+
 	affected := false
+
 	for _, v := range vulns {
 		for _, a := range v.Affected {
 			if !a.names(p) {
 				continue
 			}
+
 			for _, r := range a.Ranges {
 				affected = affected || r.affects(p.Version)
 				for _, e := range r.Events {
@@ -279,17 +312,21 @@ func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 			}
 		}
 	}
+
 	if !affected {
 		return "", false
 	}
+
 	slices.SortFunc(candidates, func(a, b string) int {
 		return semver.Compare(canonical(a), canonical(b))
 	})
+
 	for _, c := range candidates {
 		if !anyAffects(p, c, vulns) {
 			return c, true
 		}
 	}
+
 	return "", false
 }
 
@@ -300,6 +337,7 @@ func anyAffects(p Package, version string, vulns []*Vulnerability) bool {
 			if !a.names(p) {
 				continue
 			}
+
 			for _, r := range a.Ranges {
 				if r.affects(version) {
 					return true
@@ -307,6 +345,7 @@ func anyAffects(p Package, version string, vulns []*Vulnerability) bool {
 			}
 		}
 	}
+
 	return false
 }
 
@@ -320,10 +359,12 @@ type Vulnerability struct {
 // strings, once each.
 func (v *Vulnerability) fixedAt(p Package) []string {
 	var versions []string
+
 	for _, a := range v.Affected {
 		if !a.names(p) {
 			continue
 		}
+
 		for _, r := range a.Ranges {
 			for _, e := range r.Events {
 				if e.Fixed != "" {
@@ -332,6 +373,7 @@ func (v *Vulnerability) fixedAt(p Package) []string {
 			}
 		}
 	}
+
 	return slices.Compact(slices.Sorted(slices.Values(versions)))
 }
 
@@ -372,12 +414,14 @@ func (r *Range) affects(version string) bool {
 	if r.Type != "SEMVER" && r.Type != "ECOSYSTEM" {
 		return false
 	}
+
 	v := canonical(version)
 	in := false
 	events := slices.Clone(r.Events)
 	slices.SortStableFunc(events, func(a, b Event) int {
 		return semver.Compare(canonical(a.version()), canonical(b.version()))
 	})
+
 	for _, e := range events {
 		switch {
 		case e.Introduced != "":
@@ -394,6 +438,7 @@ func (r *Range) affects(version string) bool {
 			}
 		}
 	}
+
 	return in
 }
 
@@ -408,6 +453,7 @@ func canonical(version string) string {
 	if version == "0" {
 		return "v0.0.0"
 	}
+
 	return "v" + strings.TrimPrefix(version, "v")
 }
 
@@ -421,6 +467,7 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 		} `json:"package"`
 		Version string `json:"version"`
 	}
+
 	ids := make([][]string, 0, len(pkgs))
 	for batch := range slices.Chunk(pkgs, batchSize) {
 		queries := make([]q, len(batch))
@@ -429,10 +476,12 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 			queries[i].Package.Name = p.Name
 			queries[i].Version = strings.TrimPrefix(p.Version, "v")
 		}
+
 		body, err := json.Marshal(map[string]any{"queries": queries})
 		if err != nil {
 			return nil, err
 		}
+
 		var answer struct {
 			Results []struct {
 				Vulns []struct {
@@ -444,9 +493,11 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 		if err := send(ctx, client, http.MethodPost, API+"/querybatch", body, &answer); err != nil {
 			return nil, err
 		}
+
 		if len(answer.Results) != len(batch) {
 			return nil, fmt.Errorf("osv: %d answers to %d queries", len(answer.Results), len(batch))
 		}
+
 		for i, r := range answer.Results {
 			// A package with more vulnerabilities than one page holds would
 			// read as one with fewer.
@@ -454,23 +505,28 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 				return nil, fmt.Errorf("osv: %s %s has more vulnerabilities than one page",
 					batch[i].Name, batch[i].Version)
 			}
+
 			found := make([]string, len(r.Vulns))
 			for j, v := range r.Vulns {
 				found[j] = v.ID
 			}
+
 			ids = append(ids, found)
 		}
 	}
+
 	return ids, nil
 }
 
 // vulnerability returns osv.dev's record of the vulnerability id.
 func vulnerability(ctx context.Context, client *http.Client, id string) (*Vulnerability, error) {
 	var v Vulnerability
+
 	address := API + "/vulns/" + url.PathEscape(id)
 	if err := send(ctx, client, http.MethodGet, address, nil, &v); err != nil {
 		return nil, err
 	}
+
 	return &v, nil
 }
 
@@ -483,30 +539,39 @@ func send(
 	if body != nil {
 		reader = bytes.NewReader(body)
 	}
+
 	req, err := http.NewRequestWithContext(ctx, method, address, reader)
 	if err != nil {
 		return err
 	}
+
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("osv: %w", err)
 	}
+
 	defer func() { _ = resp.Body.Close() }()
+
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return fmt.Errorf("osv: read %s: %w", address, err)
 	}
+
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("osv: %s: %s", address, resp.Status)
 	}
+
 	if len(data) > limit {
 		return fmt.Errorf("osv: %s: the response is larger than %d bytes", address, limit)
 	}
+
 	if err := json.Unmarshal(data, out); err != nil {
 		return fmt.Errorf("osv: %s: %w", address, err)
 	}
+
 	return nil
 }

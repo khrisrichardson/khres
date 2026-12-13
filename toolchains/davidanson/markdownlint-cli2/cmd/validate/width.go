@@ -43,29 +43,36 @@ var shellWidthFiles = workspace.Files{
 // +check
 func (*MarkdownlintCli2Validate) ShellWidth(ctx context.Context, ws *dagger.Workspace) error {
 	src := shellWidthFiles.Source(ws)
+
 	config, err := src.File(prettierConfig).Contents(ctx)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", prettierConfig, err)
 	}
+
 	width, err := printWidth(config)
 	if err != nil {
 		return err
 	}
+
 	files, err := workspace.Authored(ctx, src, "**/*.md")
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}
+
 		for _, w := range wideShellLines(contents, width) {
 			errs = append(errs, fmt.Errorf("%s:%d: a shell line %d characters wide, past %d: "+
 				"break it with a backslash", file, w.line, w.width, width))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -78,9 +85,11 @@ func printWidth(config string) (int, error) {
 	if err := yaml.Unmarshal([]byte(config), &c); err != nil {
 		return 0, fmt.Errorf("parse %s: %w", prettierConfig, err)
 	}
+
 	if c.PrintWidth == 0 {
 		return defaultPrintWidth, nil
 	}
+
 	return c.PrintWidth, nil
 }
 
@@ -94,8 +103,11 @@ type wideLine struct {
 // in order.
 func wideShellLines(md string, width int) []wideLine {
 	var out []wideLine
+
 	var open string // the fence of the block a line is in, or "" outside one
+
 	shell := false
+
 	for i, line := range strings.Split(md, "\n") {
 		trimmed := strings.TrimLeft(line, " ")
 		if open == "" {
@@ -104,19 +116,25 @@ func wideShellLines(md string, width int) []wideLine {
 				info := strings.Fields(trimmed[len(fence):])
 				shell = len(info) > 0 && slices.Contains(workspace.ShellBlockLanguages, info[0])
 			}
+
 			continue
 		}
+
 		if closes(trimmed, open) {
 			open = ""
+
 			continue
 		}
+
 		if !shell {
 			continue
 		}
+
 		if n, past := columns(line, width); n > width && strings.ContainsAny(past, " \t") {
 			out = append(out, wideLine{line: i + 1, width: n})
 		}
 	}
+
 	return out
 }
 
@@ -131,12 +149,14 @@ func columns(line string, width int) (n int, past string) {
 		if n >= width && cut == len(line) {
 			cut = i
 		}
+
 		if r == '\t' {
 			n += tabStop - n%tabStop
 		} else {
 			n++
 		}
 	}
+
 	return n, line[cut:]
 }
 
@@ -149,6 +169,7 @@ func fenceOf(line string) string {
 			return line[:n]
 		}
 	}
+
 	return ""
 }
 
@@ -156,5 +177,6 @@ func fenceOf(line string) string {
 // same character, at least as long, with nothing after it.
 func closes(line, fence string) bool {
 	line = strings.TrimRight(line, " \t")
+
 	return len(line) >= len(fence) && strings.Trim(line, fence[:1]) == ""
 }

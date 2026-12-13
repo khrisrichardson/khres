@@ -46,22 +46,27 @@ func (m *Npm) Overrides(
 	if err != nil {
 		return nil, err
 	}
+
 	lock, err := dir.File("package-lock.json").Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read package-lock.json: %w", err)
 	}
+
 	pkgs, err := lockPackages([]byte(lock))
 	if err != nil {
 		return nil, err
 	}
+
 	fixes, err := osv.Fixes(ctx, &http.Client{Timeout: osvTimeout}, pkgs)
 	if err != nil {
 		return nil, err
 	}
+
 	data, err := json.MarshalIndent(overridesOf(fixes), "", "  ")
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewDirectory().WithNewFile(overridesFile, string(data)+"\n").File(overridesFile), nil
 }
 
@@ -79,7 +84,9 @@ func lockPackages(lock []byte) ([]osv.Package, error) {
 	if err := json.Unmarshal(lock, &l); err != nil {
 		return nil, fmt.Errorf("parse package-lock.json: %w", err)
 	}
+
 	seen := map[osv.Package]bool{}
+
 	for key, p := range l.Packages {
 		if key == "" || p.Link || p.Version == "" {
 			continue
@@ -91,8 +98,10 @@ func lockPackages(lock []byte) ([]osv.Package, error) {
 		if name == "" {
 			_, name, _ = cutLast(key, "node_modules/")
 		}
+
 		seen[osv.Package{Ecosystem: osv.Npm, Name: name, Version: p.Version}] = true
 	}
+
 	return slices.SortedFunc(maps.Keys(seen), func(a, b osv.Package) int {
 		return strings.Compare(a.Name+"@"+a.Version, b.Name+"@"+b.Version)
 	}), nil
@@ -101,9 +110,10 @@ func lockPackages(lock []byte) ([]osv.Package, error) {
 // cutLast slices s around the last instance of sep, as strings.Cut does around
 // the first.
 func cutLast(s, sep string) (before, after string, found bool) {
-	if i := strings.LastIndex(s, sep); i >= 0 {
-		return s[:i], s[i+len(sep):], true
+	if before, after, ok := strings.CutLast(s, sep); ok {
+		return before, after, true
 	}
+
 	return s, "", false
 }
 
@@ -114,6 +124,7 @@ func overridesOf(fixes map[osv.Package]string) map[string]string {
 	for p, fix := range fixes {
 		out[p.Name+"@"+p.Version] = fix
 	}
+
 	return out
 }
 
@@ -123,6 +134,7 @@ func readOverrides(ctx context.Context, file *dagger.File) (map[string]string, e
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", overridesFile, err)
 	}
+
 	return parseOverrides([]byte(contents))
 }
 
@@ -133,11 +145,13 @@ func parseOverrides(contents []byte) (map[string]string, error) {
 	if err := json.Unmarshal(contents, &out); err != nil {
 		return nil, fmt.Errorf("parse overrides.json: %w", err)
 	}
+
 	for key, version := range out {
 		// A scoped name begins with @, so the version follows a later one.
 		if i := strings.LastIndex(key, "@"); i <= 0 || version == "" {
 			return nil, fmt.Errorf("overrides.json: %q: want name@version to a version", key)
 		}
 	}
+
 	return out, nil
 }

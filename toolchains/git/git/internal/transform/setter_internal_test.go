@@ -17,6 +17,7 @@ import (
 // checkSetter returns the error CheckSetters reports for a resource carrying setter.
 func checkSetter(setter string) error {
 	node := yaml.MustParse(fmt.Sprintf("a: 1 # kpt-set: %s\n", setter))
+
 	return NewKind().CheckSetters([]*yaml.RNode{node})
 }
 

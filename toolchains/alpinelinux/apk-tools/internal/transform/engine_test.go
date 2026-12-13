@@ -35,6 +35,7 @@ func (f fakeLister) List(
 	for _, v := range f {
 		out = append(out, &provider.ApkMetadata{Version: v})
 	}
+
 	return out, nil
 }
 
@@ -49,16 +50,20 @@ var versions = fakeLister{opensslV111w, opensslV354, opensslV360RC1, opensslV351
 
 func resolve(t *testing.T, spec *v1alpha1.TransformerSpec) string {
 	t.Helper()
+
 	spec.ApkRepository = &v1alpha1.ApkRepository{
 		URL: "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=openssl",
 	}
+
 	e := New(&v1alpha1.Transformer{Spec: *spec}, krm.NewIndex(nil), versions)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if e.Base.Status.Resolved == nil {
 		return ""
 	}
+
 	return e.Base.Status.Resolved.Value
 }
 
@@ -94,6 +99,7 @@ func metas(vs ...string) []*provider.ApkMetadata {
 	for _, v := range vs {
 		out = append(out, &provider.ApkMetadata{Version: v})
 	}
+
 	return out
 }
 
@@ -102,6 +108,7 @@ func vers(ms []*provider.ApkMetadata) []string {
 	for _, m := range ms {
 		out = append(out, m.Version)
 	}
+
 	return out
 }
 
@@ -132,8 +139,9 @@ func TestPickWinner(t *testing.T) {
 			}
 		})
 	}
+
 	if w, l, ok := pickWinner(nil); ok || w != nil || l != nil {
-		t.Errorf("pickWinner(nil) = %v, %v, %v; want nil, nil, false", w, l, ok)
+		t.Errorf("pickWinner(nil) = %v, %v, %v; want no winner, no loser and false", w, l, ok)
 	}
 }
 
@@ -191,10 +199,12 @@ func TestNewCompilesFilterRegexp(t *testing.T) {
 			t.Errorf("New(filter %+v): CollectData: %v", f, err)
 		}
 	}
+
 	e := newEngine(&version.Filter{RegExp: &version.RegExp{Expr: `^2\.`}})
 	if e.FilterRe == nil || !e.FilterRe.MatchString(gitRelease) {
 		t.Errorf("New: FilterRe = %v; want a compiled ^2\\.", e.FilterRe)
 	}
+
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Errorf("New: CollectData: %v", err)
 	}
@@ -210,6 +220,7 @@ func TestUpstreamVersionCeiling(t *testing.T) {
 	// An apk release of the ceiling version (gitRelease) is kept; newer versions,
 	// pre-releases included, are dropped. Non-SemVer versions are kept.
 	got := vers(ktransform.BelowCeiling(in, semver.MustParse("2.47.1"), upstreamVersion))
+
 	want := []string{gitV2460, gitRelease, opensslV111w}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("capped at 2.47.1 = %v, want %v", got, want)
@@ -232,12 +243,15 @@ func TestCollectDataRecordsCandidatesAndLatest(t *testing.T) {
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if len(e.Base.Status.Candidates) != len(versions) {
 		t.Errorf("candidates = %v, want all of %v", vers(e.Base.Status.Candidates), versions)
 	}
+
 	if l := e.Base.Status.Latest; l == nil || l.Value != opensslV360RC1 || l.Data == nil {
 		t.Errorf("latest = %+v, want 3.6.0_rc1-r0", l)
 	}
+
 	if r := e.Base.Status.Resolved; r.Data == nil || r.Data.Version != r.Value {
 		t.Errorf("resolved = %+v, want its metadata attached", r)
 	}
@@ -247,10 +261,12 @@ func TestCollectDataRecordsCandidatesAndLatest(t *testing.T) {
 // look current while it goes stale.
 func TestCollectDataWithNoVersionsResolvesNothing(t *testing.T) {
 	e := New(&v1alpha1.Transformer{}, krm.NewIndex(nil), fakeLister{})
+
 	err := e.CollectData(context.Background())
 	if err == nil || !strings.Contains(err.Error(), noneSelectable) {
 		t.Errorf("CollectData error = %v, want %q", err, noneSelectable)
 	}
+
 	if e.Base.Status.Resolved != nil || e.Base.Status.Latest != nil {
 		t.Errorf("status = %+v, want nothing resolved", e.Base.Status)
 	}
@@ -267,6 +283,7 @@ func TestCollectDataReportsListerError(t *testing.T) {
 	tr := &v1alpha1.Transformer{}
 	tr.Name = pkgGit
 	e := New(tr, krm.NewIndex(nil), errLister{})
+
 	err := e.CollectData(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "index unavailable") ||
 		!strings.Contains(err.Error(), pkgGit+": list versions") {
@@ -277,13 +294,16 @@ func TestCollectDataReportsListerError(t *testing.T) {
 // The kind's engines list versions with the lister WithLister gives.
 func TestKindListsWithLister(t *testing.T) {
 	r := fakeApk(t)
+
 	e, _, err := NewKind(WithLister(r)).Discovered(gitURL, krm.NewIndex(nil))
 	if err != nil {
 		t.Fatalf("Discovered(%q): %v", gitURL, err)
 	}
+
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if got := r.Listed(); !slices.Equal(got, []string{pkgGit}) {
 		t.Errorf("listed %q through the lister, want git", got)
 	}
@@ -293,6 +313,7 @@ func TestKindListsWithLister(t *testing.T) {
 // Git ceilings are resolved through go-git, which reads file:// remotes without a network.
 func gitRepo(t *testing.T, tags ...string) string {
 	t.Helper()
+
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git binary not found; go-git's file:// transport runs git-upload-pack")
 	}
@@ -313,6 +334,7 @@ func gitRepo(t *testing.T, tags ...string) string {
 		t.Helper()
 		//nolint:gosec // test helper: runs the git binary on a temporary repository
 		cmd := exec.CommandContext(context.Background(), "git", args...)
+
 		cmd.Dir = dir
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
@@ -320,9 +342,11 @@ func gitRepo(t *testing.T, tags ...string) string {
 	}
 	run("init", "-q")
 	run("commit", "-q", "--allow-empty", "-m", "init")
+
 	for _, tag := range tags {
 		run("tag", tag)
 	}
+
 	return "file://" + filepath.ToSlash(dir)
 }
 
@@ -342,6 +366,7 @@ func TestGitCeilingFromVirtualTransformer(t *testing.T) {
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if got := e.Base.Status.Resolved.Value; got != gitRelease {
 		t.Errorf("resolved %q, want 2.47.1-r0 under the v2.47.1 ceiling", got)
 	}
@@ -360,10 +385,12 @@ spec:
     semver:
       constraints: "<2.47.0"
 `)
+
 	e := ceilingEngine(gitSrc, git)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if got := e.Base.Status.Resolved.Value; got != gitV2460 {
 		t.Errorf("resolved %q, want 2.46.0-r0 under the v2.46.0 ceiling", got)
 	}
@@ -386,6 +413,7 @@ spec:
   policy:
     alphabetical: {}
 `)
+
 	e := ceilingEngine(gitSrc, git)
 	if err := e.CollectData(context.Background()); err == nil {
 		t.Error("CollectData succeeded under a non-SemVer gitRef, want a failure")
@@ -401,6 +429,7 @@ func TestGitCeilingFailsWhenUnresolvable(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
+
 	if err := ceilingEngine("file:///nonexistent").CollectData(ctx); err == nil {
 		t.Error("CollectData succeeded under an unreadable gitRef, want a failure")
 	}
@@ -412,6 +441,7 @@ func TestGitCeilingNeedsRef(t *testing.T) {
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if got := e.Base.Status.Resolved.Value; got != "2.48.0-r0" {
 		t.Errorf("resolved %q, want 2.48.0-r0 with no ceiling", got)
 	}

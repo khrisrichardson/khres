@@ -68,6 +68,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	tools, err := deadcode.New().Pinned(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("the x/tools tag deadcode pins: %w", err)
@@ -95,6 +96,7 @@ func New(
 	ctr := g.Ctr().
 		WithFile(bin, importvetBin).
 		WithEntrypoint([]string{bin})
+
 	return &Importvet{Ctr: ctr}, nil
 }
 
@@ -105,6 +107,7 @@ func (*Importvet) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return pinned, nil
 }
 

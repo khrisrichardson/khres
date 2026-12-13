@@ -26,8 +26,10 @@ func (m *MockLister) List(
 	args := m.Called(ctx, g)
 
 	var rfs []*plumbing.Reference
+
 	if args.Get(0) != nil {
 		var ok bool
+
 		rfs, ok = args.Get(0).([]*plumbing.Reference)
 		if !ok {
 			panic(fmt.Sprintf("MockLister: unexpected return type %T", args.Get(0)))

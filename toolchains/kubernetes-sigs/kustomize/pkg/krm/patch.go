@@ -38,15 +38,19 @@ func writeChanged(
 	root string, read []*yaml.RNode, before map[*yaml.RNode]*yaml.RNode, after []*yaml.RNode,
 ) error {
 	byFile := map[string][]*yaml.RNode{}
+
 	var order []string
+
 	for _, item := range after {
 		path, _, err := kioutil.GetFileAnnotations(item)
 		if err != nil {
 			return err
 		}
+
 		if _, seen := byFile[path]; !seen {
 			order = append(order, path)
 		}
+
 		byFile[path] = append(byFile[path], item)
 	}
 	// A file whose resources the function removed is re-serialized too.
@@ -55,6 +59,7 @@ func writeChanged(
 		if err != nil {
 			return err
 		}
+
 		if _, seen := byFile[path]; !seen {
 			byFile[path] = nil
 			order = append(order, path)
@@ -62,26 +67,33 @@ func writeChanged(
 	}
 
 	var rewrite []*yaml.RNode
+
 	for _, path := range order {
 		items := byFile[path]
 		file := filepath.Join(root, path)
+
 		patched, ok, err := patch(file, fileEdits(read, before, path, items))
 		if err != nil {
 			return err
 		}
+
 		if ok {
 			if patched != nil {
 				if err := patched(); err != nil {
 					return err
 				}
 			}
+
 			continue
 		}
+
 		if items == nil {
 			return fmt.Errorf("%s: the function removed every resource in it", path)
 		}
+
 		rewrite = append(rewrite, items...)
 	}
+
 	if len(rewrite) == 0 {
 		return nil
 	}
@@ -99,34 +111,43 @@ func fileEdits(
 	read []*yaml.RNode, before map[*yaml.RNode]*yaml.RNode, path string, items []*yaml.RNode,
 ) map[int][]edit {
 	count := 0
+
 	for _, item := range read {
 		if p, _, _ := kioutil.GetFileAnnotations(item); p == path {
 			count++
 		}
 	}
+
 	if count != len(items) {
 		return nil
 	}
+
 	edits := map[int][]edit{}
+
 	for _, item := range items {
 		was, known := before[item]
 		if !known {
 			return nil
 		}
+
 		_, index, err := kioutil.GetFileAnnotations(was)
 		if err != nil {
 			return nil
 		}
+
 		i, err := strconv.Atoi(index)
 		if err != nil {
 			return nil
 		}
+
 		e, ok := scalarEdits(was.YNode(), item.YNode())
 		if !ok {
 			return nil
 		}
+
 		edits[i] = append(edits[i], e...)
 	}
+
 	return edits
 }
 
@@ -141,21 +162,26 @@ func scalarEdits(before, after *yaml.Node) (edits []edit, ok bool) {
 	if !sameShape(before, after, changed) {
 		return nil, false
 	}
+
 	if changed {
 		if before.Line == 0 {
 			return nil, false
 		}
+
 		edits = append(edits, edit{
 			line: before.Line, column: before.Column, before: before, after: after,
 		})
 	}
+
 	for i := range before.Content {
 		e, ok := scalarEdits(before.Content[i], after.Content[i])
 		if !ok {
 			return nil, false
 		}
+
 		edits = append(edits, e...)
 	}
+
 	return edits, true
 }
 
@@ -181,25 +207,31 @@ func patch(path string, edits map[int][]edit) (write func() error, ok bool, err 
 	if edits == nil {
 		return nil, false, nil
 	}
+
 	if !anyEdit(edits) {
 		return nil, true, nil
 	}
+
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, false, err
 	}
+
 	data, err := os.ReadFile(path) //nolint:gosec // G304: a file of the package being updated.
 	if err != nil {
 		return nil, false, err
 	}
+
 	starts, err := documentLines(string(data))
 	if err != nil {
 		return nil, false, err
 	}
+
 	all, ok := replacements(edits, starts)
 	if !ok {
 		return nil, false, nil
 	}
+
 	text, ok := inplace.Replace(string(data), all)
 	if !ok {
 		return nil, false, nil
@@ -210,6 +242,7 @@ func patch(path string, edits map[int][]edit) (write func() error, ok bool, err 
 	// scalarEdits refuses the edit and the file is re-serialized instead, by a
 	// writer that refuses a path outside the package.
 	out := []byte(text)
+
 	return func() error {
 		return os.WriteFile(path, out, info.Mode().Perm()) //nolint:gosec // G703: a package file.
 	}, true, nil
@@ -222,6 +255,7 @@ func anyEdit(edits map[int][]edit) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -231,21 +265,26 @@ func anyEdit(edits map[int][]edit) bool {
 // document or a value does not render on one line in its style.
 func replacements(edits map[int][]edit, starts []int) ([]inplace.Replacement, bool) {
 	var all []inplace.Replacement
+
 	for index, es := range edits {
 		if index >= len(starts) {
 			return nil, false
 		}
+
 		for _, e := range es {
 			old, okOld := inplace.Scalar(e.before)
+
 			repl, okNew := inplace.Scalar(e.after)
 			if !okOld || !okNew {
 				return nil, false
 			}
+
 			all = append(all, inplace.Replacement{
 				Line: e.line + starts[index], Column: e.column, Old: old, New: repl,
 			})
 		}
 	}
+
 	return all, true
 }
 
@@ -259,19 +298,25 @@ var separator = regexp.MustCompile(`\n---.*\n`)
 // empty takes no index here either.
 func documentLines(text string) ([]int, error) {
 	text = strings.ReplaceAll(text, "\r\n", "\n")
+
 	type part struct {
 		body string
 		line int
 	}
+
 	locs := separator.FindAllStringIndex(text, -1)
 	parts := make([]part, 0, len(locs)+1)
+
 	prev := 0
 	for _, loc := range locs {
 		parts = append(parts, part{text[prev:loc[0]] + "\n", strings.Count(text[:prev], "\n")})
 		prev = loc[1]
 	}
+
 	parts = append(parts, part{text[prev:], strings.Count(text[:prev], "\n")})
+
 	var starts []int
+
 	for _, p := range parts {
 		nodes, err := (&kio.ByteReader{
 			Reader:                strings.NewReader(p.body),
@@ -281,9 +326,11 @@ func documentLines(text string) ([]int, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		for range nodes {
 			starts = append(starts, p.line)
 		}
 	}
+
 	return starts, nil
 }

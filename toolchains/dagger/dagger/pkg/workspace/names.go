@@ -16,6 +16,7 @@ func SetterFile(setter string) (string, bool) {
 	if strings.ContainsAny(file, "/:?") || path.Ext(file) == "" {
 		return "", false
 	}
+
 	return file, true
 }
 
@@ -29,9 +30,12 @@ func NamesSource(setter string) bool {
 	if _, ok := SetterFile(setter); ok {
 		return false
 	}
+
 	if scheme.MatchString(setter) {
 		return true
 	}
+
 	host, _, ok := strings.Cut(setter, "/")
+
 	return ok && (strings.ContainsAny(host, ".:") || host == "localhost")
 }

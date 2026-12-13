@@ -29,6 +29,7 @@ machines:
 
 func TestTemplateMachines(t *testing.T) {
 	ids, talos, err := templateMachines(template)
+
 	want := []string{
 		"4c4c4544-0000-1000-8000-000000000001",
 		"4c4c4544-0000-1000-8000-000000000002",
@@ -37,6 +38,7 @@ func TestTemplateMachines(t *testing.T) {
 	if err != nil || !slices.Equal(ids, want) || talos != "v1.14.7" {
 		t.Errorf("templateMachines = %v, %q, %v; want %v, v1.14.7", ids, talos, err, want)
 	}
+
 	for name, bad := range map[string]string{
 		"a machine that is not a UUID": strings.Replace(template,
 			"4c4c4544-0000-1000-8000-000000000003", "worker-1", 1),
@@ -55,6 +57,7 @@ func TestClusterScript(t *testing.T) {
 		"4c4c4544-0000-1000-8000-000000000001",
 		"4c4c4544-0000-1000-8000-000000000002",
 	}
+
 	script := clusterScript(ids)
 	for _, want := range []string{
 		`kernel_args=$(omnictl jointoken kernel-args)`,
@@ -73,6 +76,7 @@ func TestClusterScript(t *testing.T) {
 	// The join token is fetched, and talemu started, before the script waits
 	// for its machines.
 	token, start := strings.Index(script, "jointoken"), strings.Index(script, "talemu --kernel-args")
+
 	wait := strings.Index(script, "for i in")
 	if token > start || start > wait {
 		t.Errorf("script waits before it starts talemu:\n%s", script)
@@ -89,6 +93,7 @@ func TestSignIn(t *testing.T) {
 			t.Errorf("signIn lacks %q:\n%s", want, signIn)
 		}
 	}
+
 	if strings.Contains(signIn, `cat "$key"`+"\n") || strings.Contains(signIn, "echo \"$OMNI") {
 		t.Errorf("signIn prints the key:\n%s", signIn)
 	}
@@ -96,10 +101,12 @@ func TestSignIn(t *testing.T) {
 
 func TestConfig(t *testing.T) {
 	m := &Omni{Host: "omni", URL: "https://omni:8099", EulaName: "name"}
+
 	out, err := m.config("email", "secret", "http://dex:5556/dex")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var cfg struct {
 		Services struct {
 			API struct {
@@ -135,6 +142,7 @@ func TestConfig(t *testing.T) {
 	if err := yaml.Unmarshal([]byte(out), &cfg); err != nil {
 		t.Fatal(err)
 	}
+
 	s, a := cfg.Services, cfg.Auth
 	for _, c := range []struct{ name, got, want string }{
 		{"API URL", s.API.AdvertisedURL, "https://omni:8099"},
@@ -152,6 +160,7 @@ func TestConfig(t *testing.T) {
 			t.Errorf("%s = %q, want %q", c.name, c.got, c.want)
 		}
 	}
+
 	if !a.OIDC.Enabled {
 		t.Error("OIDC is not enabled; Omni starts only with a provider")
 	}
@@ -164,6 +173,7 @@ func TestConfig(t *testing.T) {
 
 func TestSignedIn(t *testing.T) {
 	got := signedIn("omnictl", "get", "clusters")
+
 	want := []string{"sh", "-c", signIn, "sign-in", "omnictl", "get", "clusters"}
 	if !slices.Equal(got, want) {
 		t.Errorf("signedIn = %q, want %q", got, want)

@@ -54,19 +54,24 @@ func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error
 	if ok, err := src.Exists(ctx, ".conform.yaml"); err != nil || !ok {
 		return err
 	}
+
 	git := commitsFiles.Git(ws)
+
 	message, err := headMessage(ctx, git.Head())
 	if err != nil {
 		return err
 	}
+
 	src = src.WithDirectory(".git", git.Directory()).
 		WithNewFile(messageFile, withoutMergeSuffix(message))
+
 	_, err = conform.New(conform.ConformOpts{Source: src}).Enforce().
 		WithExec([]string{"--commit-msg-file", messageFile}).
 		Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("HEAD breaks .conform.yaml: %w", workspace.Explain(err))
 	}
+
 	return nil
 }
 
@@ -74,17 +79,21 @@ func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error
 // last parent's: the commit merged in, as conform reads a merge's message.
 func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
 	commit := head.TargetCommit()
+
 	parents, err := commit.ParentSHAs(ctx)
 	if err != nil {
 		return "", fmt.Errorf("read HEAD's parents: %w", err)
 	}
+
 	if len(parents) > 1 {
 		commit = head.AsRepository().Commit(parents[len(parents)-1])
 	}
+
 	message, err := commit.Message(ctx)
 	if err != nil {
 		return "", fmt.Errorf("read HEAD's message: %w", err)
 	}
+
 	return message, nil
 }
 
@@ -92,9 +101,11 @@ func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
 // its header, its first line.
 func withoutMergeSuffix(message string) string {
 	header, body, found := strings.Cut(message, "\n")
+
 	header = mergeSuffix.ReplaceAllString(header, "")
 	if !found {
 		return header
 	}
+
 	return header + "\n" + body
 }

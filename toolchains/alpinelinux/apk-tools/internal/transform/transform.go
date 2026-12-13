@@ -37,6 +37,7 @@ func WithLister(lister provider.Lister) Option {
 // lister.
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.RemoteLister{}, opts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.ApkMetadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -79,6 +80,7 @@ func New(
 		return m.Built, nil
 	}
 	e.Vulnerable = vulnerable(t.Spec.ApkRepository)
+
 	return e
 }
 
@@ -86,6 +88,7 @@ func New(
 // the part a Git release's version compares with.
 func upstreamVersion(m *provider.ApkMetadata) string {
 	v, _, _ := strings.Cut(m.Version, "_")
+
 	return v
 }
 
@@ -100,13 +103,16 @@ func pickWinner(
 		if latest == nil || compareApk(v, latest.Version) > 0 {
 			latest = m
 		}
+
 		if isApkStable(v) && (winner == nil || compareApk(v, winner.Version) > 0) {
 			winner = m
 		}
 	}
+
 	if winner == nil {
 		winner = latest
 	}
+
 	return winner, latest, winner != nil
 }
 
@@ -114,16 +120,19 @@ func pickWinner(
 // apk-tools' rules; a version apk cannot parse falls back to string order.
 func compareApk(v1, v2 string) int {
 	ver1, err1 := apk.ParseVersion(v1)
+
 	ver2, err2 := apk.ParseVersion(v2)
 	if err1 != nil || err2 != nil {
 		return strings.Compare(v1, v2)
 	}
+
 	return apk.CompareVersions(ver1, ver2)
 }
 
 // isApkStable reports whether v carries no Alpine pre-release suffix.
 func isApkStable(v string) bool {
 	low := strings.ToLower(v)
+
 	return !strings.Contains(low, "_rc") &&
 		!strings.Contains(low, "_alpha") &&
 		!strings.Contains(low, "_beta") &&
@@ -141,6 +150,7 @@ func vulnerable(
 	r *v1alpha1.ApkRepository,
 ) func(ctx context.Context, versions []string) (map[string][]string, error) {
 	var ecosystem string
+
 	switch {
 	case v1alpha1.IsWolfi(r):
 		ecosystem = osv.Wolfi
@@ -149,7 +159,9 @@ func vulnerable(
 	default:
 		return nil
 	}
+
 	name := r.Name
+
 	return func(ctx context.Context, versions []string) (map[string][]string, error) {
 		return osv.Versions(ctx, khcore.RetryClient, ecosystem, name, versions)
 	}

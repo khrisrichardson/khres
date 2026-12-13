@@ -40,6 +40,7 @@ func (t *tables) reachesDagger(ctx context.Context, m workspace.GoModule) (map[s
 		if err != nil {
 			return nil, fmt.Errorf("list the packages of %s: %w", m.Path, err)
 		}
+
 		return golist.Reaches(out, daggerImports...)
 	})
 }
@@ -51,22 +52,27 @@ func (t *tables) plainGo(ctx context.Context, dir string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+
 	m, ok := moduleOf(mods, dir)
 	if !ok {
 		return false, fmt.Errorf("the Go package in %s lies in no Go module", dir)
 	}
+
 	reach, err := t.reachesDagger(ctx, m)
 	if err != nil {
 		return false, err
 	}
+
 	importPath := m.Module
 	if dir != m.Path {
 		importPath += "/" + strings.TrimPrefix(dir, m.Path+"/")
 	}
+
 	reaches, ok := reach[importPath]
 	if !ok {
 		return false, fmt.Errorf("go list does not list %s in %s", importPath, m.Path)
 	}
+
 	return !reaches, nil
 }
 
@@ -74,19 +80,24 @@ func (t *tables) plainGo(ctx context.Context, dir string) (bool, error) {
 // directory is dir or holds it.
 func moduleOf(mods []workspace.GoModule, dir string) (workspace.GoModule, bool) {
 	var found workspace.GoModule
+
 	depth := -1
+
 	for _, m := range mods {
 		if m.Path != "." && dir != m.Path && !strings.HasPrefix(dir, m.Path+"/") {
 			continue
 		}
+
 		d := 0
 		if m.Path != "." {
 			d = strings.Count(m.Path, "/") + 1
 		}
+
 		if d > depth {
 			found, depth = m, d
 		}
 	}
+
 	return found, depth >= 0
 }
 
@@ -99,24 +110,31 @@ func (t *tables) plainGoTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
 	b.WriteString("| Go module |\n| :--- |\n")
+
 	for _, m := range mods {
 		if m.Dagger() || slices.Contains(strings.Split(m.Path, "/"), "testdata") {
 			continue
 		}
+
 		reach, err := t.reachesDagger(ctx, m)
 		if err != nil {
 			return "", err
 		}
+
 		if slices.Contains(slices.Collect(maps.Values(reach)), true) {
 			continue
 		}
+
 		rel, err := filepath.Rel(dir, m.Path)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "| [`%s`](%s) |\n", m.Path, filepath.ToSlash(rel))
 	}
+
 	return b.String(), nil
 }

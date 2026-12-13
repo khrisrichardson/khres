@@ -187,7 +187,7 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of betterleaks pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:113:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:114:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -222,7 +222,7 @@ func (r *Betterleaks) Stdin() *BetterleaksCommand { // betterleaks (../../comman
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:134:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:136:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -251,7 +251,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:122:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:124:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -263,7 +263,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:127:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:129:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -327,7 +327,7 @@ func (r *BetterleaksCommand) Container() *Container { // betterleaks (../../comm
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *BetterleaksCommand) Directory() *Directory { // betterleaks (../../command.go:60:1)
+func (r *BetterleaksCommand) Directory() *Directory { // betterleaks (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -398,7 +398,7 @@ func (r *BetterleaksCommand) M() *Betterleaks { // betterleaks (../../command.go
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // betterleaks (../../command.go:50:1)
+func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // betterleaks (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -411,14 +411,14 @@ func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // be
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *BetterleaksCommand) Sync() *Container { // betterleaks (../../command.go:55:1)
+func (r *BetterleaksCommand) Sync() *Container { // betterleaks (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *BetterleaksCommand) Terminal() *Container { // betterleaks (../../command.go:65:1)
+func (r *BetterleaksCommand) Terminal() *Container { // betterleaks (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

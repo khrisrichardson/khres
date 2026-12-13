@@ -25,6 +25,7 @@ func TestPolicy_AmbiguousFilterHandling(t *testing.T) {
 		`(?:-(?P<prerelease>(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)` +
 		`(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?` +
 		`(?:\+(?P<buildmetadata>[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$`
+
 	re := regexp.MustCompile(semverExpr)
 
 	tests := []struct {

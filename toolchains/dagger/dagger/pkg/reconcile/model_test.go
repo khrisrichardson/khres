@@ -44,6 +44,7 @@ func (g modelGen) output(state uint8) uint8 {
 	for i, in := range g.inputs {
 		index |= int(state>>in&1) << i
 	}
+
 	return uint8(g.table >> index & 1)
 }
 
@@ -59,6 +60,7 @@ func (sys system) fixed(state uint8) bool {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -66,18 +68,23 @@ func (sys system) fixed(state uint8) bool {
 // and whether some schedule never settles: a loop of states that change.
 func (sys system) reachable(s0 uint8) (fixed map[uint8]bool, loops bool) {
 	fixed = map[uint8]bool{}
+
 	const (
 		unseen = iota
 		open
 		done
 	)
+
 	mark := make([]int, 1<<sys.files)
+
 	var visit func(s uint8)
+
 	visit = func(s uint8) {
 		mark[s] = open
 		if sys.fixed(s) {
 			fixed[s] = true
 		}
+
 		for _, g := range sys.gens {
 			next := g.step(s)
 			switch {
@@ -88,9 +95,11 @@ func (sys system) reachable(s0 uint8) (fixed map[uint8]bool, loops bool) {
 				visit(next)
 			}
 		}
+
 		mark[s] = done
 	}
 	visit(s0)
+
 	return fixed, loops
 }
 
@@ -99,6 +108,7 @@ func (sys system) reachable(s0 uint8) (fixed map[uint8]bool, loops bool) {
 // refuses such a system.
 func (sys system) wholeLoop() bool {
 	n := len(sys.gens)
+
 	reach := make([][]bool, n)
 	for a := range reach {
 		reach[a] = make([]bool, n)
@@ -106,6 +116,7 @@ func (sys system) wholeLoop() bool {
 			reach[a][b] = a != b && g.builtFrom(sys.gens[a].out)
 		}
 	}
+
 	for k := range n {
 		for a := range n {
 			for b := range n {
@@ -113,6 +124,7 @@ func (sys system) wholeLoop() bool {
 			}
 		}
 	}
+
 	for a, g := range sys.gens {
 		for b := range n {
 			if g.whole && reach[a][b] && reach[b][a] && sys.gens[b].builtFrom(g.out) {
@@ -120,6 +132,7 @@ func (sys system) wholeLoop() bool {
 			}
 		}
 	}
+
 	return false
 }
 
@@ -130,6 +143,7 @@ func (g modelGen) builtFrom(file int) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -142,13 +156,16 @@ func (sys system) fakeOf(state uint8) *fake {
 	for i := range sys.files {
 		files[fileName(i)] = strconv.Itoa(int(state >> i & 1))
 	}
+
 	return &fake{files: files, gens: func(map[string]string) map[string]fakeGen {
 		out := map[string]fakeGen{}
+
 		for i, g := range sys.gens {
 			kind, part := workspace.Exclusive, workspace.Part{}
 			if !g.whole {
 				kind, part = workspace.Shared, workspace.GoRequires()
 			}
+
 			fg := fakeGen{files: workspace.Files{
 				Writes: []workspace.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
 			}}
@@ -159,11 +176,13 @@ func (sys system) fakeOf(state uint8) *fake {
 					fg.files.Reads = append(fg.files.Reads, fileName(in))
 				}
 			}
+
 			fg.do = func(files map[string]string) delta {
 				return delta{fileName(g.out): strconv.Itoa(int(g.output(stateOf(files, sys.files))))}
 			}
 			out["m"+strconv.Itoa(i)+"/gen"] = fg
 		}
+
 		return out
 	}}
 }
@@ -171,11 +190,13 @@ func (sys system) fakeOf(state uint8) *fake {
 // stateOf returns the state of the fake workspace files.
 func stateOf(files map[string]string, n int) uint8 {
 	var s uint8
+
 	for i := range n {
 		if files[fileName(i)] == "1" {
 			s |= 1 << i
 		}
 	}
+
 	return s
 }
 
@@ -189,11 +210,14 @@ type outcome struct {
 // or every generator with all.
 func (sys system) run(state uint8, start []int, all, reverse bool) outcome {
 	f := sys.fakeOf(state)
+
 	d := delta{}
 	for _, i := range start {
 		d[fileName(i)] = f.files[fileName(i)]
 	}
+
 	err := settle[delta](context.Background(), f, d, Options{All: all, Reverse: reverse})
+
 	return outcome{stateOf(f.files, sys.files), err}
 }
 
@@ -214,11 +238,13 @@ func (st *stats) add(other stats) {
 // that fails.
 func (sys system) check(st *stats) error {
 	st.systems++
+
 	whole := sys.wholeLoop()
 	for s0 := range uint8(1 << sys.files) {
 		if err := sys.checkRun(s0, nil, true, whole, st); err != nil {
 			return err
 		}
+
 		if !sys.fixed(s0) {
 			continue
 		}
@@ -230,6 +256,7 @@ func (sys system) check(st *stats) error {
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -243,17 +270,20 @@ func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) er
 	st.runs++
 	fixed, loops := sys.reachable(s0)
 	got := sys.run(s0, start, all, false)
+
 	where := fmt.Sprintf("%+v from %03b, changed %v", sys.gens, s0, start)
 	switch {
 	case got.err != nil && strings.Contains(got.err.Error(), "never settle"):
 		if !loops {
 			return fmt.Errorf("%s: reported it never settles, but every schedule settles", where)
 		}
+
 		return nil
 	case got.err != nil && strings.Contains(got.err.Error(), "built from what another writes whole"):
 		if !whole {
 			return fmt.Errorf("%s: refused a loop through a whole write it has not", where)
 		}
+
 		return nil
 	case got.err != nil:
 		return fmt.Errorf("%s: %w", where, got.err)
@@ -264,32 +294,39 @@ func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) er
 	case len(fixed) == 1 && !fixed[got.state]:
 		return fmt.Errorf("%s: settled at %03b, not the one fixed point, %v", where, got.state, fixed)
 	}
+
 	if len(fixed) > 1 {
 		st.orderDependent++
 		if rev := sys.run(s0, start, all, true); rev.err == nil && rev.state != got.state {
 			st.reverseFound++
 		}
 	}
+
 	return nil
 }
 
 // generatorsOf returns every generator of a model of files files.
 func generatorsOf(files int) []modelGen {
 	var out []modelGen //nolint:prealloc // its length is a sum over the subsets the loops enumerate.
+
 	for o := range files {
 		var others []int
+
 		for i := range files {
 			if i != o {
 				others = append(others, i)
 			}
 		}
+
 		for subset := range 1 << len(others) {
 			var inputs []int
+
 			for i, f := range others {
 				if subset>>i&1 == 1 {
 					inputs = append(inputs, f)
 				}
 			}
+
 			for code := range uint8(1 << len(inputs)) {
 				for table := range uint16(1 << (1 << len(inputs))) {
 					for _, whole := range []bool{false, true} {
@@ -299,6 +336,7 @@ func generatorsOf(files int) []modelGen {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -308,31 +346,42 @@ func TestModelExhaustive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("checks every system of two generators")
 	}
+
 	const files = 3
+
 	gens := generatorsOf(files)
 	// The pairs are shared out among a shard per CPU, by their first
 	// generator, and the shards run at once: each pair is a system of its own.
 	shards := runtime.GOMAXPROCS(0)
-	var mu sync.Mutex
-	var st stats
+
+	var (
+		mu sync.Mutex
+		st stats
+	)
+
 	t.Run("shards", func(t *testing.T) {
 		for shard := range shards {
 			t.Run(strconv.Itoa(shard), func(t *testing.T) {
 				t.Parallel()
+
 				var own stats
+
 				for i := shard; i < len(gens); i += shards {
 					a := gens[i]
 					for _, b := range gens[i+1:] {
 						if a.out == b.out && (a.whole || b.whole) {
 							continue // two writers of one file whole: the claims check refuses them
 						}
+
 						if err := (system{files, []modelGen{a, b}}).check(&own); err != nil {
 							t.Fatal(err)
 						}
 					}
 				}
+
 				mu.Lock()
 				defer mu.Unlock()
+
 				st.add(own)
 			})
 		}
@@ -345,22 +394,29 @@ func TestModelExhaustive(t *testing.T) {
 // Random systems of up to five generators over four files.
 func TestModelRandom(t *testing.T) {
 	const files = 4
+
 	r := rand.New(rand.NewPCG(1, 2)) //nolint:gosec // a fixed seed repeats the systems on every run.
 	gens := generatorsOf(files)
+
 	var st stats
+
 	for range 20000 {
 		n := 3 + r.IntN(3)
+
 		sys := system{files: files}
 		for range n {
 			sys.gens = append(sys.gens, gens[r.IntN(len(gens))])
 		}
+
 		if !distinctWholes(sys) {
 			continue
 		}
+
 		if err := sys.check(&st); err != nil {
 			t.Fatal(err)
 		}
 	}
+
 	t.Logf("%d systems, %d reconciles, %d with more than one fixed point, "+
 		"%d of which reversing the order tells apart",
 		st.systems, st.runs, st.orderDependent, st.reverseFound)
@@ -376,5 +432,6 @@ func distinctWholes(sys system) bool {
 			}
 		}
 	}
+
 	return true
 }

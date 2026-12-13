@@ -23,19 +23,23 @@ func TestLockPackages(t *testing.T) {
   "node_modules/alias": {"name": "real", "version": "3.0.0"},
   "node_modules/local": {"resolved": "../local", "link": true}
 }}`
+
 	got, err := lockPackages([]byte(lock))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	npm := func(name, version string) osv.Package {
 		return osv.Package{Ecosystem: osv.Npm, Name: name, Version: version}
 	}
+
 	want := []osv.Package{
 		npm("@scope/c", "2.0.0"), npm("a", "1.0.0"), npm("katex", "0.16.47"), npm("real", "3.0.0"),
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("lockPackages = %v, want %v", got, want)
 	}
+
 	if _, err := lockPackages([]byte("{")); err == nil {
 		t.Error("lockPackages of a broken lock succeeded")
 	}
@@ -49,14 +53,17 @@ func TestOverrides(t *testing.T) {
 		{Ecosystem: osv.Npm, Name: "katex", Version: "0.16.47"}:  "0.18.2",
 		{Ecosystem: osv.Npm, Name: "@scope/c", Version: "2.0.0"}: "2.0.1",
 	})
+
 	want := map[string]string{"katex@0.16.47": "0.18.2", "@scope/c@2.0.0": "2.0.1"}
 	if !maps.Equal(got, want) {
 		t.Errorf("overridesOf = %v, want %v", got, want)
 	}
+
 	read, err := parseOverrides([]byte(`{"katex@0.16.47": "0.18.2", "@scope/c@2.0.0": "2.0.1"}`))
 	if err != nil || !maps.Equal(read, want) {
 		t.Errorf("parseOverrides = %v, %v, want %v", read, err, want)
 	}
+
 	for _, bad := range []string{
 		`{"katex": "0.18.2"}`, `{"@scope/c": "2.0.1"}`, `{"katex@0.16.47": ""}`, `[`,
 	} {

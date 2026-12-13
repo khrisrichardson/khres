@@ -60,8 +60,10 @@ func (l Layout) placeOf(p string) place {
 		if parts[0] == "toolchains" && len(parts) > 3 {
 			return place{Docs, parts[1] + "/" + parts[2]}
 		}
+
 		return place{Docs, ""}
 	}
+
 	switch parts[0] {
 	case ".github":
 		return place{CI, ""}
@@ -71,11 +73,13 @@ func (l Layout) placeOf(p string) place {
 				return place{area, ""}
 			}
 		}
+
 		return place{Workspace, ""}
 	case "clusters":
 		if len(parts) > 2 {
 			return place{Clusters, parts[1]}
 		}
+
 		return place{Clusters, ""}
 	case "docs":
 		return place{Docs, ""}
@@ -84,6 +88,7 @@ func (l Layout) placeOf(p string) place {
 			return place{l.toolchainArea(parts[1]+"/"+parts[2], parts[3:]), parts[1] + "/" + parts[2]}
 		}
 	}
+
 	return place{Workspace, ""}
 }
 
@@ -99,10 +104,12 @@ func (l Layout) toolchainArea(project string, rest []string) string {
 		if rest[1] == "transform" && slices.Contains(l.PinTransformers, project) {
 			return PinTransformers
 		}
+
 		if area, ok := kinds[lastWord(rest[1])]; ok {
 			return area
 		}
 	}
+
 	return Toolchains
 }
 
@@ -116,6 +123,7 @@ func lastWord(name string) string {
 // paths: a test, a generated file, or a module's requirements.
 func incidental(p string) bool {
 	base := path.Base(p)
+
 	return strings.HasSuffix(base, "_test.go") || strings.HasSuffix(base, ".gen.go") ||
 		base == "go.mod" || base == "go.sum" || strings.Contains(p, "/internal/dagger/") ||
 		strings.Contains(p, "/testdata/")
@@ -127,6 +135,7 @@ func incidental(p string) bool {
 // paths lies in the Workspace.
 func (l Layout) Place(paths []string) (area, project string) {
 	tiers := [3][]place{}
+
 	for _, p := range paths {
 		pl := l.placeOf(p)
 		switch {
@@ -138,19 +147,25 @@ func (l Layout) Place(paths []string) (area, project string) {
 			tiers[0] = append(tiers[0], pl)
 		}
 	}
+
 	for _, places := range tiers {
 		if len(places) == 0 {
 			continue
 		}
+
 		area = most(places, func(pl place) string { return pl.area }, areas)
+
 		var in []place
+
 		for _, pl := range places {
 			if pl.area == area && pl.project != "" {
 				in = append(in, pl)
 			}
 		}
+
 		return area, most(in, func(pl place) string { return pl.project }, nil)
 	}
+
 	return Workspace, ""
 }
 
@@ -161,6 +176,7 @@ func most(places []place, key func(place) string, order []string) string {
 	for _, pl := range places {
 		counts[key(pl)]++
 	}
+
 	best := ""
 	for v, n := range counts {
 		if best == "" || n > counts[best] ||
@@ -168,6 +184,7 @@ func most(places []place, key func(place) string, order []string) string {
 			best = v
 		}
 	}
+
 	return best
 }
 
