@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "codeqlActionValidate", Receiver: "CodeqlActionValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "actions", Receiver: "CodeqlActionValidate", FnName: "Actions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "go", Receiver: "CodeqlActionValidate", FnName: "Go", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

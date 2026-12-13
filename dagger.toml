@@ -322,7 +322,10 @@ source = "toolchains/github/codeql-action/cmd/validate"
 [sdks.go.scopes."toolchains/github/codeql-action/cmd/validate"]
 is-module = true
 name = "codeql-action-validate"
-clients = ["./toolchains/github/codeql-action/cmd/codeql"]
+clients = [
+  "./toolchains/github/codeql-action/cmd/codeql",
+  "./toolchains/golang/go/cmd/golang",
+]
 
 [modules.shellcheck]
 source = "toolchains/koalaman/shellcheck/cmd/shellcheck"
