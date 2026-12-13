@@ -54,9 +54,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Install", typeDef.withObject("Container"))
             .withDescription("Install installs the packages of a tool module's source, from the package.json\nand package-lock.json Package wrote beside its env.yaml, and returns the image\nwith bin, an executable one of them provides, as its entrypoint. It fails when\npackage.json does not depend on exactly what env.yaml pins, since the lock\nwould install something else, and when an installed package's registry\nsignature or provenance does not verify.")
-            .withSourceMap(sourceMap("main.go", 124, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 127, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 129, 2))
+            .withSourceMap(sourceMap("main.go", 136, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 139, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 141, 2))
         )
         .withFunction(
           function("Overrides", typeDef.withObject("File"))
@@ -66,10 +66,11 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Package", typeDef.withObject("Directory"))
-            .withDescription("Package returns a package.json that depends on exactly the npm packages env,\na tool module's env.yaml, pins, with the overrides of overrides, and the\npackage-lock.json npm resolves for them, without installing anything.")
-            .withSourceMap(sourceMap("main.go", 72, 1))
-            .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("main.go", 76, 2))
-            .withArg("overrides", typeDef.withObject("File").withOptional(true), description: "The tool module's overrides.json, which Overrides writes: each\nvulnerable version of a package, as name@version, to the version that\nreplaces it.", sourceMap: sourceMap("main.go", 81, 2))
+            .withDescription("Package returns a package.json that depends on exactly the npm packages env,\na tool module's env.yaml, pins, with the overrides of overrides, and the\npackage-lock.json npm resolves for them, without installing anything.\n\nWith lock, the package-lock.json written before, npm keeps every version it\nlocked that package.json still allows, so the lock moves only when a pin or\nan override does, not whenever the registry publishes a newer release of\nsomething they depend on.")
+            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("main.go", 81, 2))
+            .withArg("overrides", typeDef.withObject("File").withOptional(true), description: "The tool module's overrides.json, which Overrides writes: each\nvulnerable version of a package, as name@version, to the version that\nreplaces it.", sourceMap: sourceMap("main.go", 86, 2))
+            .withArg("lock", typeDef.withObject("File").withOptional(true), description: "The package-lock.json Package wrote before, whose versions npm keeps\nwhere package.json still allows them.", sourceMap: sourceMap("main.go", 90, 2))
         )
         .withConstructor(function("", typeDef.withObject("Npm")))
     ]

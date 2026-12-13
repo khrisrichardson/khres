@@ -97,8 +97,8 @@ func (*Markdownlint) Pinned() (string, error) {
 const overridesFile = "overrides.json"
 
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
-// derives from env.yaml and overrides.json rather than from the rest of the
-// workspace.
+// derives from env.yaml, overrides.json and the lock it wrote before rather
+// than from the rest of the workspace.
 var lockFiles = workspace.Files{
 	Reads: []string{"**/" + overridesFile},
 	Writes: []workspace.Output{{
@@ -113,7 +113,9 @@ var lockFiles = workspace.Files{
 // It writes package.json and package-lock.json, which the methods install
 // markdownlint-cli2 from, with the overrides in overrides.json.
 //
-// Its stale check fails when a pin in env.yaml, or an override, moved and the
+// npm keeps every version the lock already holds that package.json still
+// allows, so the lock follows env.yaml and overrides.json, not the registry,
+// and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
 // +generate
 func (*Markdownlint) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
@@ -127,6 +129,12 @@ func (*Markdownlint) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Ch
 		return nil, err
 	} else if ok {
 		opts.Overrides = src.File(overrides)
+	}
+	lock := pathpkg.Join(dir, "package-lock.json")
+	if ok, err := src.Exists(ctx, lock); err != nil {
+		return nil, err
+	} else if ok {
+		opts.Lock = src.File(lock)
 	}
 	env := core.NewCurrentModule().Source().File("env.yaml")
 	return lockFiles.WithModuleDirectory(ctx, ws, npm.New().Package(env, opts))
