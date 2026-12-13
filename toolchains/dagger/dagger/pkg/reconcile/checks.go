@@ -59,7 +59,7 @@ type Planned struct {
 // are those ws declares now; what the discoveries find after change is found
 // in change's own After, so a change the workspace has moved on from, such as
 // a commit of its history, is judged by what it changed, not by what changed
-// since.
+// since. A check another workflow covers is left out, as uncovered says.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]Planned, error) {
@@ -69,6 +69,7 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
+	uncovered(checks)
 	names := slices.Sorted(maps.Keys(checks))
 	if all {
 		return whole(names), nil
@@ -194,14 +195,23 @@ func (l *live) paths(
 // Network returns the checks of ws whose verdict follows the network, those
 // whose declared Files say Network, such as one that reads a vulnerability
 // database, sorted: what they report changes with no change here, so a run on
-// a schedule, not a change, is what finds it changed.
+// a schedule, not a change, is what finds it changed. A check another workflow
+// covers is left out, as uncovered says.
 func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 	l := &live{ws: ws}
 	checks, err := declared.Checks(ctx, l.source(), ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
+	uncovered(checks)
 	return whole(networkChecks(checks)), nil
+}
+
+// uncovered deletes from checks each check whose Files say another workflow
+// covers it: CI runs that workflow, so a job of its own would run the same
+// analysis twice.
+func uncovered(checks ownership.Generators) {
+	maps.DeleteFunc(checks, func(_ string, f workspace.Files) bool { return f.Covered })
 }
 
 // networkChecks returns the names of the checks whose Files say Network,

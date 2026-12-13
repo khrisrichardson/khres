@@ -4,6 +4,7 @@
 package reconcile
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -23,5 +24,19 @@ func TestNetworkChecks(t *testing.T) {
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
 	if !slices.Equal(got, want) {
 		t.Errorf("networkChecks = %v, want %v", got, want)
+	}
+}
+
+// uncovered leaves out a check another workflow covers, network or not, and
+// keeps every other.
+func TestUncovered(t *testing.T) {
+	checks := ownership.Generators{
+		"codeql-action-validate/actions": {Reads: []string{".github/**"}, Covered: true},
+		"betterleaks-validate/leaks":     {Network: true, Covered: true},
+		"go-validate/test":               {Reads: workspace.GoPackages},
+	}
+	uncovered(checks)
+	if _, ok := checks["go-validate/test"]; len(checks) != 1 || !ok {
+		t.Errorf("uncovered left %v, want go-validate/test alone", slices.Collect(maps.Keys(checks)))
 	}
 }

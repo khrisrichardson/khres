@@ -14,7 +14,8 @@ workflow runs on the workflows and the local actions, so a flaw the pull
 request's scan would report fails a local `dagger check` first. It analyzes
 `.github/` with the Actions extractor, which needs no build, and the default
 code-scanning suite, and fails on any result, each printed with its file, line
-and rule.
+and rule. It runs only locally: its `Files` say `Covered`, since the workflow
+runs the same queries in CI, so `transform plan` gives it no job.
 
 CodeQL is installed from the Actions-only bundle `codeql-action` releases as
 `codeql-bundle-v<version>`: the CLI and the Actions queries, 97 MB against the
@@ -57,7 +58,7 @@ dagger call codeql --source=. with-exec --args=version ctr stdout
 | :------------------------------------------------------------------------ | :------------------------------------------------------------- |
 | [`dagger call codeql --help`](cmd/codeql)                                 | lists the functions of `codeql`                                |
 | [`dagger call codeql-action-validate --help`](cmd/validate)               | lists the functions of `codeql-action-validate`                |
-| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L46) | fails when CodeQL finds a flaw in a workflow or a local action |
+| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L48) | fails when CodeQL finds a flaw in a workflow or a local action |
 
 | Pin                                                                                                      | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
