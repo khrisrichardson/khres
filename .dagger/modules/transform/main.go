@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -87,10 +88,11 @@ var pinsFiles = workspace.Files{
 // them, each on the output of the one before and after those its module depends
 // on, so Git tags come first. A transformer with no setter to update changes
 // nothing. A pin moved to an image or GitHub release asset that its signature
-// rule rejects, such as a release published unsigned, stays where it was, and
-// Pins says so on standard error; the next run tries again. A pin moves only to
-// a release published at least releaseAge before the day it runs: see
-// releasedBefore.
+// rule rejects, such as a release published unsigned, stays where it was; the
+// next run tries again. A pin moves only to a release published at least
+// releaseAge before the day it runs: see releasedBefore. For each source whose
+// pins moved or held, Pins prints a line on standard error saying why, which
+// UpgradeNotes reads.
 // +generate
 // +cache="session"
 func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
@@ -100,23 +102,58 @@ func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Cha
 		return nil, fmt.Errorf("find the pin transformers: %w", err)
 	}
 	src := source
+	var results []engineResult
 	for _, f := range functions {
 		name, err := f.Name(ctx)
 		if err != nil {
 			return nil, err
 		}
-		changes := f.Changes(src, kustomize.KustomizeKrmFunctionChangesOpts{
+		outcome := f.Outcome(src, kustomize.KustomizeKrmFunctionOutcomeOpts{
 			SSHPrivateKey:  t.SSHPrivateKey,
 			DockerConfig:   t.DockerConfig,
 			NpmToken:       t.NpmToken,
 			GitHubToken:    t.GitHubToken,
 			ReleasedBefore: releasedBefore(time.Now()),
 		})
-		if src, err = apply(ctx, src, changes); err != nil {
+		if src, err = apply(ctx, src, outcome.Changes()); err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
+		reported, err := engineResults(ctx, outcome)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		results = append(results, reported...)
 	}
-	return holdRejected(ctx, source, src)
+	return holdRejected(ctx, source, src, results)
+}
+
+// engineResults returns what outcome's results say of the pins they moved or
+// held: each result's source, reason and detail, those with a reason alone.
+func engineResults(
+	ctx context.Context, outcome *kustomize.KustomizeOutcome,
+) ([]engineResult, error) {
+	reported, err := outcome.Results(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []engineResult
+	for i := range reported {
+		var r engineResult
+		if r.Reason, err = reported[i].Reason(ctx); err != nil {
+			return nil, err
+		}
+		if r.Reason == "" {
+			continue
+		}
+		if r.Source, err = reported[i].Source(ctx); err != nil {
+			return nil, err
+		}
+		if r.Detail, err = reported[i].Detail(ctx); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 // releaseAge is the release-age floor: how long a release must have been
@@ -136,18 +173,43 @@ func releasedBefore(now time.Time) string {
 
 // holdRejected returns what the pin transformers changed of source, pinned,
 // with each pin whose new release its signature rule rejects held, as hold
-// holds it, saying on standard error why each is held.
+// holds it, and prints on standard error a pinRecord for each source whose pins
+// moved or held, as results and hold say why.
 func holdRejected(
-	ctx context.Context, source, pinned *dagger.Directory,
+	ctx context.Context, source, pinned *dagger.Directory, results []engineResult,
 ) (*dagger.Changeset, error) {
-	held, lines, err := hold(ctx, source, pinned)
+	out, held, was, now, err := hold(ctx, source, pinned)
 	if err != nil {
 		return nil, err
 	}
-	for _, line := range lines {
-		fmt.Fprintln(os.Stderr, line)
+	for _, r := range pinRecords(results, held, was, now) {
+		line, err := json.Marshal(r)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Fprintln(os.Stderr, recordPrefix+string(line))
 	}
-	return held.Changes(source), nil
+	return out.Changes(source), nil
+}
+
+// UpgradeNotes returns, in Markdown, why each pin moved or held, from the log
+// of one or more reconciles that ran Pins: a table for each reason, the moves
+// past the release-age floor and the pins that held first. It returns nothing
+// when the log holds no pin's record.
+func (*Transform) UpgradeNotes(
+	ctx context.Context,
+	// The reconciles' log, as their standard error printed it.
+	log *dagger.File,
+) (string, error) {
+	contents, err := log.Contents(ctx)
+	if err != nil {
+		return "", err
+	}
+	records, err := parseRecords(contents)
+	if err != nil {
+		return "", err
+	}
+	return renderRecords(records), nil
 }
 
 // Format runs every formatter: Go, TOML, shell, YAML and Markdown.

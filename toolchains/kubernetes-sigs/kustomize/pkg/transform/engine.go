@@ -4,6 +4,7 @@
 package transform
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"time"
@@ -79,8 +80,57 @@ type BaseEngine[T any] struct {
 	// hand.
 	Young map[string]time.Time
 
+	// Why says why the pins move to the version they do, when not because it is
+	// the newest the policy picks; the result of each pin it moves carries it.
+	Why Reason
+
 	// results are the framework results reported for the ResourceList.
 	results []*framework.Result
+}
+
+// Reason says why an engine's pins move to the version they do: its Kind, one
+// of the Reason constants, and a Detail that says more, such as which release
+// the release-age floor passed over.
+type Reason struct {
+	Kind, Detail string
+}
+
+// The kinds of Reason a pin's result carries, in its tags, under the keys
+// ReasonTag and DetailTag.
+const (
+	// ReasonNewest is a move to the newest version the policy picks.
+	ReasonNewest = "newest"
+	// ReasonFloor is a move to the newest version published by the release-age
+	// floor's cutoff, when a newer one was published after it.
+	ReasonFloor = "floor"
+	// ReasonVulnerability is a move past the release-age floor, to the oldest
+	// version that fixes a known vulnerability of the one the floor allows.
+	ReasonVulnerability = "vulnerability"
+	// ReasonFollows is a move to the version a file of another source names.
+	ReasonFollows = "follows"
+	// ReasonHeldFloor is pins held where they are, since every selectable version
+	// was published after the release-age floor's cutoff.
+	ReasonHeldFloor = "held-floor"
+
+	// ReasonTag and DetailTag are the tags of a pin's result that hold its
+	// Reason, SourceTag the source its setters name, and VersionTag the version
+	// its pins move to.
+	ReasonTag  = "reason"
+	DetailTag  = "detail"
+	SourceTag  = "source"
+	VersionTag = "version"
+)
+
+// tags returns the tags of a result for the pins of source moved to release, or
+// held, for why.
+func tags(source string, why Reason, release string) map[string]string {
+	t := map[string]string{
+		ReasonTag: cmp.Or(why.Kind, ReasonNewest), SourceTag: source, VersionTag: release,
+	}
+	if why.Detail != "" {
+		t[DetailTag] = why.Detail
+	}
+	return t
 }
 
 // Process resolves the version if not already resolved and applies it to the targets selected
@@ -203,9 +253,13 @@ func (e *BaseEngine[T]) reportHeld() {
 	if e.Status.Latest != nil {
 		newest = e.Status.Latest.Value
 	}
+	published := e.Young[newest].UTC().Format(time.DateOnly)
 	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, was published %s, "+
-		"after the release-age floor's cutoff", e.Name, newest,
-		e.Young[newest].UTC().Format(time.DateOnly)), framework.Warning, nil)
+		"after the release-age floor's cutoff", e.Name, newest, published), framework.Warning, nil)
+	e.results[len(e.results)-1].Tags = tags(e.Name, Reason{
+		Kind:   ReasonHeldFloor,
+		Detail: fmt.Sprintf("%s, the newest, was published %s", newest, published),
+	}, "")
 }
 
 // reportChange records that node was updated to winner, as a warning if a newer version exists.
@@ -226,6 +280,7 @@ func (e *BaseEngine[T]) reportChange(node *yaml.RNode, winner string) {
 	e.results = append(e.results, &framework.Result{
 		Message:  msg,
 		Severity: severity,
+		Tags:     tags(e.Name, e.Why, winner),
 		File: &framework.File{
 			Path: path,
 		},

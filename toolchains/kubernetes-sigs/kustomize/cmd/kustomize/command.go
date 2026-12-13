@@ -14,6 +14,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
+
+	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 )
 
 // The kustomize verb and subcommand for running KRM functions ("kustomize fn run"),
@@ -153,7 +155,11 @@ func readResults(ctx context.Context, ctr *dagger.Container, path string) (*Resu
 
 // resultOf returns the Result that r reports, with its message tidied.
 func resultOf(r *framework.Result) Result {
-	res := Result{Message: r.Message, Severity: string(r.Severity)}
+	res := Result{
+		Message: r.Message, Severity: string(r.Severity),
+		Reason: r.Tags[transform.ReasonTag], Detail: r.Tags[transform.DetailTag],
+		Source: r.Tags[transform.SourceTag], Version: r.Tags[transform.VersionTag],
+	}
 	if r.File != nil {
 		res.File = r.File.Path
 	}

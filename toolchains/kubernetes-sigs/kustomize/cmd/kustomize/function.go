@@ -219,6 +219,26 @@ func (f *KrmFunction) Run(
 	// The files the function reads and updates.
 	source *dagger.Directory,
 ) (*dagger.Changeset, error) {
+	o, err := f.runIn(ctx, runtime, source)
+	if err != nil {
+		return nil, err
+	}
+	return o.Changes, nil
+}
+
+// Outcome is what a run of a function changed and what it reported.
+type Outcome struct {
+	// Changes is what the function changed of its source.
+	Changes *dagger.Changeset
+	// Results are what it reported, such as why each pin it moved moved.
+	Results []Result
+}
+
+// runIn runs the function in runtime over source, as Run does, and returns
+// what it changed and what it reported.
+func (f *KrmFunction) runIn(
+	ctx context.Context, runtime *dagger.Container, source *dagger.Directory,
+) (*Outcome, error) {
 	runtime = f.runtimeOr(runtime)
 	bin, err := f.Binary()
 	if err != nil {
@@ -240,7 +260,7 @@ func (f *KrmFunction) Run(
 		return nil, fmt.Errorf("%s: %d errors", f.Paths.ExecPath, summary.Errors)
 	}
 
-	return ctr.Directory(mount).Changes(source), nil
+	return &Outcome{Changes: ctr.Directory(mount).Changes(source), Results: summary.Results}, nil
 }
 
 // Claims returns those of setters the function pins: each that names a source

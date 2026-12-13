@@ -111,6 +111,8 @@ func (e *ListEngine[M]) pastFloor(
 		e.Base.RecordResult(fmt.Sprintf("[%s] %s skips the release-age floor: %s, the newest "+
 			"version published by its cutoff, has %s, which %s fixes", e.Base.Name, names[i], pick,
 			strings.Join(fixes, ", "), names[i]), framework.Warning, nil)
+		e.Base.Why = Reason{Kind: ReasonVulnerability, Detail: fmt.Sprintf("%s has %s, which %s fixes",
+			pick, strings.Join(fixes, ", "), names[i])}
 		// A target pinned at it, or at an older one the floor passed over, moves too.
 		for _, name := range names[i:] {
 			delete(e.Base.Young, name)
@@ -164,10 +166,15 @@ func OldEnough[M any](
 }
 
 // Pass records that the release-age floor passed over the version named name,
-// published at at, so a target already pinned at it keeps it.
+// published at at, so a target already pinned at it keeps it. The first it
+// passes over is the newest, which the pins' Reason names.
 func (e *BaseEngine[T]) Pass(name string, at time.Time) {
 	if e.Young == nil {
 		e.Young = map[string]time.Time{}
+	}
+	if e.Why.Kind == "" {
+		e.Why = Reason{Kind: ReasonFloor, Detail: fmt.Sprintf("%s, the newest, was published %s",
+			name, at.UTC().Format(time.DateOnly))}
 	}
 	e.Young[name] = at
 }

@@ -87,6 +87,10 @@ func New(
 	e.Pick = pickWinner
 	if f := t.Spec.Follows; f != nil {
 		e.Cap = follow(idx, f)
+		e.Base.Why = ktransform.Reason{
+			Kind:   ktransform.ReasonFollows,
+			Detail: fmt.Sprintf("%s's %s names it under %s", f.GitRef, f.File, f.Key),
+		}
 	}
 	// A release under a tag its publisher moves on purpose replaces the one
 	// before, so there is no older one to wait on: it moves as published. One

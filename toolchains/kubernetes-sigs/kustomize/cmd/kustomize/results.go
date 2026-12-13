@@ -35,6 +35,16 @@ type Result struct {
 	File        string      `json:"file"`
 	URL         string      `json:"url"`
 	ResourceRef ResourceRef `json:"resourceRef"`
+	// Reason says why a pin moved or held, as a pin transformer's engine tags
+	// it: newest, floor, vulnerability, follows or held-floor. Empty for a
+	// result that is not about a pin.
+	Reason string `json:"reason"`
+	// Detail says more of Reason, such as which release the floor passed over.
+	Detail string `json:"detail"`
+	// Source is the source whose pins moved or held, as their setters name it.
+	Source string `json:"source"`
+	// Version is what the pin moved to, empty when it held.
+	Version string `json:"version"`
 }
 
 // ResultSummary counts and lists the results of a KRM function run.
@@ -59,7 +69,8 @@ func (s *ResultSummary) Log() {
 	}
 	rows := make([]row, len(s.Results))
 
-	for i, res := range s.Results {
+	for i := range s.Results {
+		res := &s.Results[i]
 		displayPath := res.File
 		if displayPath == "" {
 			displayPath = "global/policy"
@@ -84,7 +95,7 @@ func (s *ResultSummary) Log() {
 		if len(rStr) > maxRepoWidth {
 			maxRepoWidth = len(rStr)
 		}
-		rows[i] = row{path: pStr, repo: rStr, res: res}
+		rows[i] = row{path: pStr, repo: rStr, res: *res}
 	}
 
 	if maxPathWidth > maxColumnWidth {
