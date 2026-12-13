@@ -98,7 +98,7 @@ func (r *Npm) UnmarshalJSON(bs []byte) error {
 // package.json does not depend on exactly what env.yaml pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
-func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:124:1)
+func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:136:1)
 	assertNotNil("source", source)
 	q := r.query.Select("install")
 	q = q.Arg("source", source)
@@ -131,19 +131,33 @@ type NpmPackageOpts struct {
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
 	//
-	Overrides *File // npm (../../main.go:81:2)
+	Overrides *File // npm (../../main.go:86:2)
+	//
+	// The package-lock.json Package wrote before, whose versions npm keeps
+	// where package.json still allows them.
+	//
+	Lock *File // npm (../../main.go:90:2)
 }
 
 // Package returns a package.json that depends on exactly the npm packages env,
 // a tool module's env.yaml, pins, with the overrides of overrides, and the
 // package-lock.json npm resolves for them, without installing anything.
-func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:72:1)
+//
+// With lock, the package-lock.json written before, npm keeps every version it
+// locked that package.json still allows, so the lock moves only when a pin or
+// an override does, not whenever the registry publishes a newer release of
+// something they depend on.
+func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:77:1)
 	assertNotNil("env", env)
 	q := r.query.Select("package")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `overrides` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Overrides) {
 			q = q.Arg("overrides", opts[i].Overrides)
+		}
+		// `lock` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Lock) {
+			q = q.Arg("lock", opts[i].Lock)
 		}
 	}
 	q = q.Arg("env", env)

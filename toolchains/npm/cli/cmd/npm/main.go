@@ -69,6 +69,11 @@ func (*Npm) Container() (*dagger.Container, error) {
 // Package returns a package.json that depends on exactly the npm packages env,
 // a tool module's env.yaml, pins, with the overrides of overrides, and the
 // package-lock.json npm resolves for them, without installing anything.
+//
+// With lock, the package-lock.json written before, npm keeps every version it
+// locked that package.json still allows, so the lock moves only when a pin or
+// an override does, not whenever the registry publishes a newer release of
+// something they depend on.
 func (m *Npm) Package(
 	ctx context.Context,
 	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
@@ -79,6 +84,10 @@ func (m *Npm) Package(
 	// replaces it.
 	// +optional
 	overrides *dagger.File,
+	// The package-lock.json Package wrote before, whose versions npm keeps
+	// where package.json still allows them.
+	// +optional
+	lock *dagger.File,
 ) (*dagger.Directory, error) {
 	pins, err := npmPins(ctx, env)
 	if err != nil {
@@ -106,8 +115,11 @@ func (m *Npm) Package(
 	if err != nil {
 		return nil, err
 	}
+	ctr = ctr.WithNewFile(pathpkg.Join(dir, "package.json"), string(manifest)+"\n")
+	if lock != nil {
+		ctr = ctr.WithFile(pathpkg.Join(dir, "package-lock.json"), lock)
+	}
 	return ctr.
-		WithNewFile(pathpkg.Join(dir, "package.json"), string(manifest)+"\n").
 		WithWorkdir(dir).
 		WithExec(append([]string{"install", "--package-lock-only"}, flags...),
 			dagger.ContainerWithExecOpts{UseEntrypoint: true}).

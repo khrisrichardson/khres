@@ -42,7 +42,7 @@ func (m *Npm) Overrides(
 	// setters name the packages.
 	env *dagger.File,
 ) (*dagger.File, error) {
-	dir, err := m.Package(ctx, env, nil)
+	dir, err := m.Package(ctx, env, nil, nil)
 	if err != nil {
 		return nil, err
 	}

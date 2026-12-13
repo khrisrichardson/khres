@@ -138,7 +138,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg overrides", err))
 				}
 			}
-			return (*Npm).Package(&parent, ctx, env, overrides)
+			var lock *core.File
+			if inputArgs["lock"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["lock"]), &lock)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lock", err))
+				}
+			}
+			return (*Npm).Package(&parent, ctx, env, overrides, lock)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
