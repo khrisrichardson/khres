@@ -186,6 +186,7 @@ functions and their library. Each builds and tests with a Go toolchain alone, as
 | :--------------------------------------------------------------------------------------------------------------------------- |
 | [`toolchains/alpinelinux/apk-tools`](toolchains/alpinelinux/apk-tools)                                                       |
 | [`toolchains/cli/cli`](toolchains/cli/cli)                                                                                   |
+| [`toolchains/coderabbitai/coderabbit`](toolchains/coderabbitai/coderabbit)                                                   |
 | [`toolchains/conventional-commits/conventionalcommits.org/pkg`](toolchains/conventional-commits/conventionalcommits.org/pkg) |
 | [`toolchains/git/git`](toolchains/git/git)                                                                                   |
 | [`toolchains/golang/go/pkg`](toolchains/golang/go/pkg)                                                                       |

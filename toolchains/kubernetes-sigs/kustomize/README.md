@@ -65,9 +65,11 @@ over the output of the one before.
 ```mermaid
 flowchart LR
     ws[("workspace")]
+    ws --> coderabbitai_coderabbit
     ws --> git_git
     subgraph pins["the pin transformers, in order"]
         direction LR
+        coderabbitai_coderabbit["coderabbitai/coderabbit<br/>the CodeRabbit CLI's release archives"]
         git_git["git/git<br/>Git tags and branches"]
         alpinelinux_apk_tools["alpinelinux/apk-tools<br/>Alpine and Wolfi packages"]
         cli_cli["cli/cli<br/>GitHub release assets"]
@@ -80,6 +82,7 @@ flowchart LR
         git_git --> npm_cli
         git_git --> rust_lang_cargo
     end
+    coderabbitai_coderabbit --> cs
     alpinelinux_apk_tools --> cs
     cli_cli --> cs
     google_go_containerregistry --> cs
