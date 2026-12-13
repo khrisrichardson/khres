@@ -12,13 +12,17 @@
 # A runner starts with no engine cache, so with cache set the engine keeps its
 # cache volumes, Go's module and build caches among them, as plain
 # directories, and starts from the newest that dagger/save kept on main of
-# each namespace, but those skip names: the newest the job named by saver
-# kept, or else the reconcile's. It records the MB it restored of each, from
-# which dagger/save tells what the job's own checks added. A volume is named by the module that
+# each namespace, but those skip names: the reconcile's, and over it, the
+# newest the job named by saver kept, which of a Go build cache holds only the
+# entries the reconcile's lacks. It records the MB it restored of each, from
+# which dagger/save tells what the job's own checks added, and for a job
+# that keeps caches of its own, the files it restored of the reconcile's,
+# which dagger/save leaves out of them. A volume is named by the module that
 # mounts it, by its name and path, and its own key, so a later engine finds
 # it. Only check.yaml sets it: publish.yaml builds what it publishes from
 # nothing a run before it left. A composite action cannot repeat a step, so
-# each namespace restores in a slot of its own, as many as dagger/save keeps.
+# each cache restores in a slot of its own, and the step before them fails
+# when there are more caches than slots.
 #
 # With trace set, it also starts an OpenTelemetry collector, as the
 # collector's config.yaml under toolchains/open-telemetry/opentelemetry-collector
@@ -60,53 +64,65 @@ runs:
       GH_TOKEN: ${{ github.token }}
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
-    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$SAVER" >>"$GITHUB_OUTPUT"
+      SLOTS: "10"
+    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$SAVER" "$SLOTS" >>"$GITHUB_OUTPUT"
   - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[0] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[0] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[0] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[1]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[1] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[1] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[1] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[2]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[2] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[2] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[2] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[3]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[3] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[3] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[3] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[4]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[4] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[4] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[4] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[5]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[5] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[5] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[5] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[6]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[6] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[6] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[6] }}
   - if: fromJSON(steps.keys.outputs.keys || '[]')[7]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.slugs)[7] }}.tar
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[7] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[7] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[8]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[8] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[8] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[9]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[9] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[9] }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
       SHA256: ${{ inputs.sha256 }}
       ENGINE: ${{ inputs.engine }}
       CACHE: ${{ inputs.cache }}
+      SAVER: ${{ inputs.saver }}
     run: |
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
@@ -121,19 +137,31 @@ runs:
         # When the job started, from which dagger/save tells the Go build
         # cache entries its builds used.
         date +%s >"$RUNNER_TEMP/dagger-cache-started"
-        for tar in "$RUNNER_TEMP"/dagger-cache/*.tar; do
-          [ -f "$tar" ] || continue
-          # As root, keeping each file's owner, since a container that is not
-          # root may own what it wrote to a volume, and its time, by which
-          # dagger/save tells the Go build cache entries the job's builds used.
-          sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
-          rm -f "$tar"
-          restored=$((restored + 1))
-        done
+        # The reconcile's caches unpack first, then the job's own over them.
+        unpack() {
+          local tar
+          for tar in "$1"/*.tar; do
+            [ -f "$tar" ] || continue
+            # As root, keeping each file's owner, since a container that is
+            # not root may own what it wrote to a volume, and its time, by
+            # which dagger/save tells the Go build cache entries the job's
+            # builds used.
+            sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
+            rm -f "$tar"
+            restored=$((restored + 1))
+          done
+        }
+        unpack "$RUNNER_TEMP/dagger-cache/reconcile"
+        if [ "$SAVER" != reconcile ]; then
+          # The files of the reconcile's caches, which dagger/save leaves out
+          # of the job's own.
+          (cd "$RUNNER_TEMP" && sudo find dagger-cache-volumes -type f) | LC_ALL=C sort >"$RUNNER_TEMP/dagger-cache-base"
+          unpack "$RUNNER_TEMP/dagger-cache/$SAVER"
+        fi
         sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
         if [ "$restored" -gt 0 ]; then
           # What a cache keeps is all a restore unpacks, so the sizes sum to it.
-          echo "Started from $(awk '{ n += $2 } END { print n + 0 }' "$RUNNER_TEMP/dagger-cache-restored") MB of cache volumes, of $restored namespaces"
+          echo "Started from $(awk '{ n += $2 } END { print n + 0 }' "$RUNNER_TEMP/dagger-cache-restored") MB of cache volumes, of $restored caches"
         else
           echo "No cache volumes to restore: the engine starts cold"
         fi
