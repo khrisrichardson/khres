@@ -80,6 +80,34 @@ linters:
         description: Dagger modules keep the contract of their kind
     depguard:
       rules:
+        # The engine every check and generator is built on depends on no
+        # toolchain, so neither needs the other to be used. Each allow is a
+        # dependency still to be inverted, kept only until the toolchain it
+        # names registers what the engine needs from it; a longer allow beats
+        # the deny in lax mode, so the list can only shrink. Direct imports
+        # only: with the list empty, the engine imports nothing that could
+        # reach a toolchain.
+        engine:
+          list-mode: lax
+          files:
+          - "**/toolchains/dagger/dagger/pkg/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres/toolchains
+            desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
+          allow:
+          - github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg
+          # Go discovery, which the engine will own.
+          - github.com/khrisrichardson/khres/toolchains/golang/go/pkg/golist
+          # Pins and their markers, to move out of the engine with the parts
+          # they own.
+          - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore
+          - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters
+          # Discoveries the engine lists itself, until their toolchains
+          # register them.
+          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization
+          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers
+          - github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate
+          - github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet
         deprecated:
           deny:
           - pkg: io/ioutil
