@@ -180,6 +180,37 @@ func (f *KrmFunction) Changes(
 	// +optional
 	releasedBefore string,
 ) (*dagger.Changeset, error) {
+	o, err := f.Outcome(ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken,
+		releasedBefore)
+	if err != nil {
+		return nil, err
+	}
+	return o.Changes, nil
+}
+
+// Outcome runs the function over source, as Changes does, and returns what it
+// changed and what it reported, such as why each pin it moved moved.
+func (f *KrmFunction) Outcome(
+	ctx context.Context,
+	// The files the function reads and updates.
+	source *dagger.Directory,
+	// SSH private key for private git remotes.
+	// +optional
+	sshPrivateKey *dagger.Secret,
+	// Docker config file for private registries.
+	// +optional
+	dockerConfig *dagger.File,
+	// npm token for private packages.
+	// +optional
+	npmToken *dagger.Secret,
+	// GitHub token, for a function that reads GitHub's API.
+	// +optional
+	githubToken *dagger.Secret,
+	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
+	// release published by then. Empty, every release qualifies.
+	// +optional
+	releasedBefore string,
+) (*Outcome, error) {
 	runtime := f.runtimeOr(nil)
 	if releasedBefore != "" {
 		runtime = runtime.WithEnvVariable(transform.ReleasedBeforeEnv, releasedBefore)
@@ -197,7 +228,7 @@ func (f *KrmFunction) Changes(
 	if githubToken != nil {
 		runtime = runtime.WithSecretVariable("GH_TOKEN", githubToken)
 	}
-	return f.Run(ctx, runtime, source)
+	return f.runIn(ctx, runtime, source)
 }
 
 // ImageName is the function's image repository name, such as khres-git-git.

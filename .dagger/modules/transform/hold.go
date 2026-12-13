@@ -17,54 +17,52 @@ import (
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 )
 
-// heldPrefix starts each line hold returns, which the upgrade's pull request
-// lists.
-const heldPrefix = "held "
-
 // hold returns pinned, source after the pin transformers ran, with each setter
 // they moved to an image or a GitHub release asset its signature rule rejects
 // back at its value in source, and the setters that say more of the same pin,
-// such as its digest or its asset's name, with it; and, for each it held, a
-// line saying why. The next run asks again, so a pin moves once its release
-// passes.
+// such as its digest or its asset's name, with it; each it held, and why; and
+// the value of each setter in source and in pinned. The next run asks again,
+// so a pin moves once its release passes.
 func hold(
 	ctx context.Context, source, pinned *dagger.Directory,
-) (held *dagger.Directory, lines []string, err error) {
+) (out *dagger.Directory, held []heldPin, was, now map[string]string, err error) {
 	before, err := workspace.Pins(ctx, source)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	after, err := workspace.Pins(ctx, pinned)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	was := bySetter(before)
-	moved := movedSetters(was, bySetter(after))
+	was, now = bySetter(before), bySetter(after)
+	moved := movedSetters(was, now)
 	if len(moved) == 0 {
-		return pinned, nil, nil
+		return pinned, nil, was, now, nil
 	}
 	rejected, err := cosignvalidate.New().Unverified(ctx, pinned, moved)
 	if err != nil {
-		return nil, nil, fmt.Errorf("verify the moved pins: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("verify the moved pins: %w", err)
 	}
 	values := map[string]string{}
 	for i := range rejected {
 		var setter, reason string
 		if setter, err = rejected[i].Setter(ctx); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		if reason, err = rejected[i].Reason(ctx); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		for s, v := range was {
 			if samePin(setter, s) {
 				values[s] = v
 			}
 		}
-		lines = append(lines, fmt.Sprintf("%s%s at %s: %s", heldPrefix, setter, was[setter], reason))
+		held = append(held, heldPin{
+			Setter: setter, At: was[setter], Rejected: now[setter], Reason: reason,
+		})
 	}
-	held, err = writeSetters(ctx, pinned, after, values)
-	return held, lines, err
+	out, err = writeSetters(ctx, pinned, after, values)
+	return out, held, was, now, err
 }
 
 // bySetter returns the value each setter of pins writes.

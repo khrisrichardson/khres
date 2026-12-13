@@ -88,6 +88,24 @@ func TestOldEnough_PassesOverYoung(t *testing.T) {
 	item := pinnedAt(ver100)
 	apply(t, e, item)
 	assert.Equal(t, ver110, valueOf(t, item))
+	require.Len(t, e.Results(), 1)
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonFloor, SourceTag: floorSource, VersionTag: ver110,
+		DetailTag: ver120 + ", the newest, was published 2026-12-10",
+	}, e.Results()[0].Tags)
+}
+
+// A move to the newest version says so.
+func TestReason_Newest(t *testing.T) {
+	withCutoff(t, time.Time{})
+	e := floorEngine([]string{ver100, ver110}, released)
+	require.NoError(t, e.CollectData(t.Context()))
+	item := pinnedAt(ver100)
+	apply(t, e, item)
+	require.Len(t, e.Results(), 1)
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonNewest, SourceTag: floorSource, VersionTag: ver110,
+	}, e.Results()[0].Tags)
 }
 
 // A target already pinned at a version the floor passed over keeps it, rather
@@ -116,6 +134,10 @@ func TestOldEnough_HoldsWhenNoneQualifies(t *testing.T) {
 	require.Len(t, e.Results(), 1)
 	assert.Equal(t, framework.Warning, e.Results()[0].Severity)
 	assert.Contains(t, e.Results()[0].Message, "held: 1.2.0")
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonHeldFloor, SourceTag: floorSource, VersionTag: "",
+		DetailTag: ver120 + ", the newest, was published 2026-12-10",
+	}, e.Results()[0].Tags)
 }
 
 // Without a cutoff, or for a version whose publication time is unknown, the
@@ -210,6 +232,8 @@ func TestPastFloor(t *testing.T) {
 			if c.want != ver110 {
 				require.Len(t, e.Results(), 1)
 				assert.Contains(t, e.Results()[0].Message, c.want+" skips the release-age floor")
+				assert.Equal(t, ReasonVulnerability, e.Base.Why.Kind)
+				assert.Contains(t, e.Base.Why.Detail, "which "+c.want+" fixes")
 			}
 		})
 	}

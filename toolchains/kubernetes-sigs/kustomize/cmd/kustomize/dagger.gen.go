@@ -228,6 +228,30 @@ func (r *ResultSummary) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Outcome) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Changes *dagger.Changeset
+		Results []Result
+	}
+	concrete.Changes = r.Changes
+	concrete.Results = r.Results
+	return json.Marshal(&concrete)
+}
+
+func (r *Outcome) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Changes *dagger.Changeset
+		Results []Result
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Changes = concrete.Changes
+	r.Results = concrete.Results
+	return nil
+}
+
 func (r Result) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Message     string      `json:"message"`
@@ -235,12 +259,20 @@ func (r Result) MarshalJSON() ([]byte, error) {
 		File        string      `json:"file"`
 		URL         string      `json:"url"`
 		ResourceRef ResourceRef `json:"resourceRef"`
+		Reason      string      `json:"reason"`
+		Detail      string      `json:"detail"`
+		Source      string      `json:"source"`
+		Version     string      `json:"version"`
 	}
 	concrete.Message = r.Message
 	concrete.Severity = r.Severity
 	concrete.File = r.File
 	concrete.URL = r.URL
 	concrete.ResourceRef = r.ResourceRef
+	concrete.Reason = r.Reason
+	concrete.Detail = r.Detail
+	concrete.Source = r.Source
+	concrete.Version = r.Version
 	return json.Marshal(&concrete)
 }
 
@@ -251,6 +283,10 @@ func (r *Result) UnmarshalJSON(bs []byte) error {
 		File        string      `json:"file"`
 		URL         string      `json:"url"`
 		ResourceRef ResourceRef `json:"resourceRef"`
+		Reason      string      `json:"reason"`
+		Detail      string      `json:"detail"`
+		Source      string      `json:"source"`
+		Version     string      `json:"version"`
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -261,6 +297,10 @@ func (r *Result) UnmarshalJSON(bs []byte) error {
 	r.File = concrete.File
 	r.URL = concrete.URL
 	r.ResourceRef = concrete.ResourceRef
+	r.Reason = concrete.Reason
+	r.Detail = concrete.Detail
+	r.Source = concrete.Source
+	r.Version = concrete.Version
 	return nil
 }
 
@@ -310,6 +350,9 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		case "KustomizeCommand", "kustomizeCommand":
 			parentName = "KustomizeCommand"
+			fnName = ""
+		case "Outcome", "outcome":
+			parentName = "Outcome"
 			fnName = ""
 		case "ResourceRef", "resourceRef":
 			parentName = "ResourceRef"
@@ -794,6 +837,55 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*KrmFunction).ImageName(&parent), nil
+		case "Outcome":
+			var parent KrmFunction
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var sshPrivateKey *core.Secret
+			if inputArgs["sshPrivateKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sshPrivateKey"]), &sshPrivateKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sshPrivateKey", err))
+				}
+			}
+			var dockerConfig *core.File
+			if inputArgs["dockerConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dockerConfig"]), &dockerConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerConfig", err))
+				}
+			}
+			var npmToken *core.Secret
+			if inputArgs["npmToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["npmToken"]), &npmToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg npmToken", err))
+				}
+			}
+			var githubToken *core.Secret
+			if inputArgs["githubToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["githubToken"]), &githubToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
+				}
+			}
+			var releasedBefore string
+			if inputArgs["releasedBefore"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["releasedBefore"]), &releasedBefore)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releasedBefore", err))
+				}
+			}
+			return (*KrmFunction).Outcome(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore)
 		case "Publish":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1337,6 +1429,16 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*KustomizeCommand).WithExec(&parent, args), nil
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Outcome":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Outcome{}, nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

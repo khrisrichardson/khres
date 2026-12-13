@@ -124,6 +124,7 @@ var functions = []functionSpec{
 	{Name: "digest", Receiver: "KrmFunction", FnName: "Digest", Args: map[string]argumentSpec{"runtime": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "exec", Receiver: "KrmFunction", FnName: "Exec", Args: map[string]argumentSpec{"runtime": {Required: false, Default: "", Encoding: "string"}, "source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "imageName", Receiver: "KrmFunction", FnName: "ImageName", Args: map[string]argumentSpec{}},
+	{Name: "outcome", Receiver: "KrmFunction", FnName: "Outcome", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}, "releasedBefore": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "publish", Receiver: "KrmFunction", FnName: "Publish", Args: map[string]argumentSpec{"runtime": {Required: false, Default: "", Encoding: "string"}, "address": {Required: true, Default: "", Encoding: "string"}, "signingKey": {Required: false, Default: "", Encoding: "string"}, "signingPassword": {Required: false, Default: "", Encoding: "string"}, "identityToken": {Required: false, Default: "", Encoding: "string"}, "registryUsername": {Required: false, Default: "", Encoding: "string"}, "registryPassword": {Required: false, Default: "", Encoding: "string"}, "version": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "reproducible", Receiver: "KrmFunction", FnName: "Reproducible", Args: map[string]argumentSpec{"runtime": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "run", Receiver: "KrmFunction", FnName: "Run", Args: map[string]argumentSpec{"runtime": {Required: false, Default: "", Encoding: "string"}, "source": {Required: false, Default: "", Encoding: "string"}}},
@@ -131,6 +132,7 @@ var functions = []functionSpec{
 	{Name: "vex", Receiver: "KrmFunction", FnName: "VEX", Args: map[string]argumentSpec{"ref": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "resultSummary", Receiver: "ResultSummary", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "log", Receiver: "ResultSummary", FnName: "Log", Args: map[string]argumentSpec{}},
+	{Name: "outcome", Receiver: "Outcome", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "result", Receiver: "Result", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "resourceRef", Receiver: "ResourceRef", FnName: "", Args: map[string]argumentSpec{}},
 }

@@ -344,6 +344,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Update(&parent, ctx, ws)
+		case "UpgradeNotes":
+			var parent Transform
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var log *core.File
+			if inputArgs["log"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["log"]), &log)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg log", err))
+				}
+			}
+			return (*Transform).UpgradeNotes(&parent, ctx, log)
 		case "Wakes":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)
