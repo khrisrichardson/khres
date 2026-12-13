@@ -1,19 +1,19 @@
-# CI runs the checks a change reaches, by Dagger, and holds every generated
-# file to what its generator writes. A pull request runs the checks what it
-# changed reaches, and reconciles from its base; a push to main does the same
-# from main's last commit that passed, unless a pull request's run that passed
-# already checked its tree from that commit. The nightly run runs every check and
-# every generator, in both orders, so a check a declaration misses, or a result
-# the order decides, shows within a day, as does a vulnerability published since;
-# when a check that reads the network fails, it starts upgrade.yaml. A
-# value with a kpt-set comment is written, never edited: the comment names
-# where it comes from. Actions are pinned to commits, which transform/pins
-# keeps at their newest release; ${dagger.toml} is the engine release
-# targetVersion in dagger.toml names, ${dagger.toml@digest} its image's digest
-# and ${dagger.toml@linux/amd64} its CLI archive's SHA-256, which
-# dagger-generate/engine writes, so the CLI and engine match the modules. Each
-# dagger command runs by retry.sh, which runs it again after a failure on the
-# network.
+# CI runs the checks a change reaches, by Dagger, and holds every generated file
+# to what its generator writes. A pull request runs the checks what it changed
+# reaches, and reconciles from its base; a push to main does the same from
+# main's last commit that passed, unless a pull request's run that passed
+# already checked its tree from that commit. The nightly run runs every check
+# and every generator, in both orders, so a check a declaration misses, or a
+# result the order decides, shows within a day, as does a vulnerability
+# published since; when a check that reads the network fails, it starts
+# upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
+# comment is written, never edited: the comment names where it comes from.
+# Actions are pinned to commits, which transform/pins keeps at their newest
+# release; ${dagger.toml} is the engine release targetVersion in dagger.toml
+# names, ${dagger.toml@digest} its image's digest and ${dagger.toml@linux/amd64}
+# its CLI archive's SHA-256, which dagger-generate/engine writes, so the CLI and
+# engine match the modules. Each dagger command runs by retry.sh, which runs it
+# again after a failure on the network.
 name: check
 on:
   push:
@@ -21,6 +21,10 @@ on:
   pull_request:
   schedule:
   - cron: "17 6 * * *"
+  # The nightly run, started by hand: after a change to how CI caches what it
+  # builds, say, rather than at GitHub's next start of the schedule, which
+  # comes hours after the cron's time.
+  workflow_dispatch:
 # A newer push to a pull request cancels the run it supersedes. On main a run
 # that has started always finishes, since the next run checks what changed
 # since the last that passed, and release.yaml releases a commit only once its
@@ -127,7 +131,7 @@ jobs:
     # upgrade job: transform plan --network finds them from what each check
     # declares, so no list here names them.
     - id: network
-      if: github.event_name == 'schedule'
+      if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
       run: |
         network=$(bash .github/retry.sh dagger call transform plan --network)
         echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
@@ -222,7 +226,7 @@ jobs:
         grown: "256"
         keep: ${{ toJSON(matrix.keep) }}
         # The nightly run builds all of main, so what it used is main's cache.
-        trim: ${{ github.event_name == 'schedule' }}
+        trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
   reconcile:
     # Fails when a generated file is not what its generator writes, from the
     # base job's commit, or with every generator without one. The nightly run
@@ -240,7 +244,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        reverse: ${{ fromJSON(github.event_name == 'schedule' && '[false, true]' || '[false]') }}
+        reverse: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '[false, true]' || '[false]') }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
@@ -278,7 +282,7 @@ jobs:
       uses: ./.github/actions/dagger/save
       with:
         # The nightly run reconciles all of main, so what it used is main's cache.
-        trim: ${{ github.event_name == 'schedule' }}
+        trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
   upgrade:
     # On the nightly run, when a module's job with a check that reads the
     # network failed, such as a vulnerability check that a fix published
@@ -289,7 +293,7 @@ jobs:
     # rebuild, stays red there. The upgrade replaces its one branch and pull
     # request each run, so a night that starts it again changes nothing else.
     needs: [plan, check]
-    if: always() && github.event_name == 'schedule' && needs.check.result == 'failure'
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.check.result == 'failure'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
