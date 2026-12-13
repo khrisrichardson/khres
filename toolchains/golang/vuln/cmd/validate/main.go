@@ -9,7 +9,7 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/members"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -19,29 +19,65 @@ import (
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
 type VulnValidate struct{}
 
-// vulnerabilitiesFiles is what Vulnerabilities reads: the Go packages, and the
-// vulnerability database, which changes with no change here.
-var vulnerabilitiesFiles = workspace.Files{Reads: workspace.GoPackages, Network: true}
+// modulesVulnerabilitiesFiles is what the check of each Go module reads: the
+// module's Go packages and those of the modules it replaces, which
+// GoModulePackages finds, and the vulnerability database, which changes with
+// no change here.
+var modulesVulnerabilitiesFiles = workspace.Files{
+	Members: workspace.GoModulePackages,
+	Network: true,
+}
 
-// Vulnerabilities fails when Go code reaches a known vulnerability.
+// Modules returns the workspace's Go modules, each checked by a check of its
+// own that holds the packages its code reaches.
+func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
+	paths, root, err := members.Root(ctx, ws, modulesVulnerabilitiesFiles)
+	if err != nil {
+		return nil, err
+	}
+	return &Modules{Paths: paths, Root: root}, nil
+}
+
+// Modules are the workspace's Go modules, keyed by directory.
+// +collection
+type Modules struct {
+	// Paths are the modules' directories, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any module's check may read.
+	Root *dagger.Directory
+}
+
+// Module returns the Go module at path.
+// +get
+func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
+	source, err := members.Source(ctx, m.Root, modulesVulnerabilitiesFiles, path)
+	if err != nil {
+		return nil, err
+	}
+	return &GoModule{Path: path, Source: source}, nil
+}
+
+// GoModule is one Go module, with the packages its code reaches. It is not
+// named Module, which is Dagger's own type.
+type GoModule struct {
+	// Path is the module's directory, relative to the workspace.
+	Path string
+	// Source holds the module's Go packages and those of the modules it
+	// replaces.
+	Source *dagger.Directory
+}
+
+// Vulnerabilities fails when the module's code reaches a known vulnerability.
 //
-// govulncheck reports only the vulnerabilities a module's code actually reaches.
+// govulncheck reports only the vulnerabilities the module's code actually
+// reaches.
 // +check
 // +cache="24h"
-func (*VulnValidate) Vulnerabilities(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, vulnerabilitiesFiles)
-	if err != nil {
-		return err
-	}
-	mods, err := workspace.GoModules(ctx, src)
-	if err != nil {
-		return err
-	}
-	return workspace.Each(ctx, mods, func(ctx context.Context, t workspace.GoModule) error {
-		_, err := govulncheck.New(govulncheck.GovulncheckOpts{
-			Source: src,
-			Path:   t.Path,
-		}).Run(ctx)
-		return workspace.Explain(err)
-	})
+func (m *GoModule) Vulnerabilities(ctx context.Context) error {
+	_, err := govulncheck.New(govulncheck.GovulncheckOpts{
+		Source: m.Source,
+		Path:   m.Path,
+	}).Run(ctx)
+	return workspace.Explain(err)
 }

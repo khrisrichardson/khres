@@ -17,8 +17,8 @@ publishes it, once a fix has merged.
 
 A vulnerability in a tool a toolchain runs belongs to that tool's project. Once
 a release fixes it, the weekly upgrade moves the pin, and
-`vuln-validate/vulnerabilities` fails on a reachable vulnerability a tagged
-release fixes until it does.
+`vuln-validate/modules/vulnerabilities` fails on a reachable vulnerability a
+tagged release fixes until it does.
 
 ## Versions
 
