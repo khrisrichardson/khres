@@ -2,30 +2,31 @@
 
 <!-- BEGIN modules -->
 
-| Module                   | Path                           | What it is                                                                                                                               |
-| :----------------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `codeql`                 | [`cmd/codeql`](cmd/codeql)     | A Dagger module for the CodeQL CLI, from the one-language bundles of github/codeql-action's release, pinned in env.yaml                  |
-| `codeql-action-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that analyzes the workspace's GitHub workflows and actions, and its Go modules, with CodeQL, as the codeql workflow does |
+| Module                   | Path                           | What it is                                                                                                                                         |
+| :----------------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `codeql`                 | [`cmd/codeql`](cmd/codeql)     | A Dagger module for the CodeQL CLI, from the one-language bundles of github/codeql-action's release, pinned in env.yaml                            |
+| `codeql-action-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that analyzes the workspace's GitHub workflows and actions, and on demand its Go modules, with CodeQL, as the codeql workflow does |
 
 <!-- END modules -->
 
 `codeql-action-validate` runs the CodeQL queries that the `codeql` workflow
-runs, so a flaw the pull request's scan would report fails a local
-`dagger check` first. Its checks run only locally: their `Files` say `Covered`,
-since the workflow runs the same queries in CI, so `transform plan` gives them
-no job:
+runs, so a flaw the pull request's scan would report shows locally first:
 
-- **`actions`** analyzes `.github/` with the Actions extractor, which needs no
-  build.
-- **`go`** analyzes every Go module as one database, as the workflow does, so a
-  flow is followed across the modules a module replaces and each package is
-  extracted once. It installs the Go bundle, which the `codeql` module's
-  `Bundle` returns, in the container of the workspace's Go toolchain, from
-  [`golang`](../../golang/go), which the extractor builds each module with. A
-  check per module would run only the modules a change reaches, but it extracts
-  a replaced module again in each module that replaces it, and dozens of CodeQL
-  processes at once saturate the engine: on a 24-core machine, 46 of the 88
-  modules took 77 minutes, where one database of all of them takes 8.
+- **`actions`**, a check, analyzes `.github/` with the Actions extractor, which
+  needs no build. It runs only locally: its `Files` say `Covered`, since the
+  workflow runs the same queries in CI, so `transform plan` gives it no job.
+- **`go`**, a function you call, analyzes every Go module as one database, as
+  the workflow does, so a flow is followed across the modules a module replaces
+  and each package is extracted once. It installs the Go bundle, which the
+  `codeql` module's `Bundle` returns, in the container of the workspace's Go
+  toolchain, from [`golang`](../../golang/go), which the extractor builds each
+  module with. It is not a check: any Go change reaches its one database, which
+  took 13 minutes in a full `dagger check` whose other checks were done in 6,
+  and the workflow runs the same queries on each pull request. A check per
+  module would run only the modules a change reaches, but it extracts a replaced
+  module again in each module that replaces it, and dozens of CodeQL processes
+  at once saturate the engine: on a 24-core machine, 46 of the 88 modules took
+  77 minutes.
 
 Each runs the language's default code-scanning suite and fails on any result,
 printed with its file, line and rule.
@@ -52,15 +53,15 @@ all that fixes its bytes. The rule for it in
 [`policy.yaml`](../../sigstore/cosign/policy.yaml) skips signature verification
 and says so.
 
-So these checks run the bundles the pull request's scan runs, with the same
-queries. A bundle waits for the release-age floor only as the action's pin does.
+So these run the bundles the pull request's scan runs, with the same queries. A
+bundle waits for the release-age floor only as the action's pin does.
 
 The bundles are built for `linux/amd64` alone, so on an engine for any other
-platform the checks fail and say so.
+platform they fail and say so.
 
 ```bash
 dagger check codeql-action-validate/actions
-dagger check codeql-action-validate/go
+dagger call codeql-action-validate go
 dagger call codeql --source=. with-exec --args=version ctr stdout
 dagger call codeql bundle --language=go entries
 ```
@@ -74,7 +75,6 @@ dagger call codeql bundle --language=go entries
 | [`dagger call codeql --help`](cmd/codeql)                                 | lists the functions of `codeql`                                |
 | [`dagger call codeql-action-validate --help`](cmd/validate)               | lists the functions of `codeql-action-validate`                |
 | [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L57) | fails when CodeQL finds a flaw in a workflow or a local action |
-| [`dagger check codeql-action-validate/go`](cmd/validate/main.go#L79)      | fails when CodeQL finds a flaw in the workspace's Go code      |
 
 | Pin                                                                                                      | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
