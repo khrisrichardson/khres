@@ -184,7 +184,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>71 checks</summary>
+<details><summary>72 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -225,6 +225,7 @@ taplo, needs no module beyond its toolchain.
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L49)                                | deadcode finds a function that nothing reaches                                  |
 | [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L61)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L60)                                     | a pinned crate locks a dependency that a later version fixes                    |
+| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L51)                                           | an npm tool locks a package version that a later version fixes                  |
 | [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L41)                                 | a pinned Wolfi package has a vulnerability a later version fixes                |
 | [`vuln-validate/vulnerabilities`](golang/vuln/cmd/validate/main.go#L31)                              | Go code reaches a known vulnerability                                           |
 | `<generator>/stale`                                                                                  | a generator would change a committed file                                       |
@@ -258,7 +259,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L55)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L60)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L67)                    | writes each Image Factory schematic's ID into its images' setters                                                                  |
-| [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L40)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
+| [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L41)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
 | `<toolchain>/bindings`                                                                            | regenerates a toolchain's `commands.gen.go` from its pinned version, for each module marked (bindings) under [Projects](#projects) |
 
 </details>

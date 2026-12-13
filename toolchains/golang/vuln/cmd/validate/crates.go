@@ -70,12 +70,12 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
-	return cratesVerdict(found, acc)
+	return lockVerdict(crateKind, found, acc, "move the pin to a release that locks them")
 }
 
 // pinnedCrateFindings returns the vulnerabilities a later version fixes in the
 // dependencies each crate src pins locks.
-func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]crateFinding, error) {
+func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, error) {
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return nil, err
@@ -251,14 +251,6 @@ func lockedPackages(lock []byte) ([]osv.Package, error) {
 	return out, nil
 }
 
-// crateFinding is a vulnerability a crate's locked dependencies have, and the
-// dependency that has it.
-type crateFinding struct {
-	crate      string
-	id         string
-	dependency string
-}
-
 // crateFindings returns, for each crate, the vulnerabilities of its locked
 // dependencies that a version above the locked one fixes, as fixed, FixedAt's
 // answer, gives them, in order.
@@ -266,66 +258,20 @@ func crateFindings(
 	crates []pinnedCrate,
 	locked map[pinnedCrate][]osv.Package,
 	fixed map[osv.Package]map[string][]string,
-) []crateFinding {
-	out := make([]crateFinding, 0, len(crates))
+) []lockFinding {
+	names := make([]string, 0, len(crates))
+	byName := map[string][]osv.Package{}
 	for _, c := range crates {
-		byID := map[string]string{}
-		for _, p := range locked[c] {
-			for id, versions := range fixed[p] {
-				if slices.ContainsFunc(versions, func(v string) bool { return semverAbove(v, p.Version) }) {
-					byID[id] = p.Name + " " + p.Version
-				}
-			}
+		if _, seen := byName[c.name]; !seen {
+			names = append(names, c.name)
 		}
-		for _, id := range slices.Sorted(maps.Keys(byID)) {
-			out = append(out, crateFinding{crate: c.name, id: id, dependency: byID[id]})
-		}
+		byName[c.name] = append(byName[c.name], locked[c]...)
 	}
-	return out
+	return lockFindings(crateKind, names, byName, fixed)
 }
 
-// semverAbove reports whether v is above base, both crate versions, which are
-// semantic versions.
+// semverAbove reports whether v is above base, both semantic versions, as crate
+// and npm versions are.
 func semverAbove(v, base string) bool {
 	return semver.Compare("v"+v, "v"+base) > 0
-}
-
-// cratesVerdict fails on each crate's findings that its accepted entry does not
-// list, on each ID an entry lists that no finding has, and on an entry with no
-// reason.
-func cratesVerdict(found []crateFinding, acc []accepted) error {
-	entries := map[string]accepted{}
-	var errs []error
-	for _, a := range acc {
-		if a.Crate == "" {
-			continue
-		}
-		if strings.TrimSpace(a.Reason) == "" {
-			errs = append(errs, fmt.Errorf("%s: crate %s has no reason", acceptedFile, a.Crate))
-		}
-		entries[a.Crate] = a
-	}
-	seen := map[string]bool{}
-	byCrate := map[string][]string{}
-	for _, f := range found {
-		seen[f.crate+" "+f.id] = true
-		if !slices.Contains(entries[f.crate].IDs, f.id) {
-			byCrate[f.crate] = append(byCrate[f.crate], f.id+" in "+f.dependency)
-		}
-	}
-	for _, c := range slices.Sorted(maps.Keys(byCrate)) {
-		errs = append(errs, fmt.Errorf(
-			"crate %s locks dependencies with vulnerabilities later versions fix (%s): move the pin "+
-				"to a release that locks them, or accept their IDs for %s in %s with a reason",
-			c, strings.Join(byCrate[c], ", "), c, acceptedFile))
-	}
-	for _, c := range slices.Sorted(maps.Keys(entries)) {
-		for _, id := range entries[c].IDs {
-			if !seen[c+" "+id] {
-				errs = append(errs, fmt.Errorf("%s: crate %s no longer locks a dependency with %s; drop it",
-					acceptedFile, c, id))
-			}
-		}
-	}
-	return errors.Join(errs...)
 }

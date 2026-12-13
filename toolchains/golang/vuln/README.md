@@ -2,11 +2,11 @@
 
 <!-- BEGIN modules -->
 
-| Module           | Path                                 | What it is                                                                                                                                                                                |
-| :--------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `govulncheck`    | [`cmd/govulncheck`](cmd/govulncheck) | A Dagger module for govulncheck, from the Wolfi package govulncheck pinned in env.yaml                                                                                                    |
-| `vuln-transform` | [`cmd/transform`](cmd/transform)     | A Dagger module that keeps the vulnerabilities vuln-validate accepts to those that still need accepting                                                                                   |
-| `vuln-validate`  | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace's Go code, every prebuilt tool binary, and every pinned Wolfi package and crate for known vulnerabilities, with govulncheck and through osv.dev |
+| Module           | Path                                 | What it is                                                                                                                                                                                          |
+| :--------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `govulncheck`    | [`cmd/govulncheck`](cmd/govulncheck) | A Dagger module for govulncheck, from the Wolfi package govulncheck pinned in env.yaml                                                                                                              |
+| `vuln-transform` | [`cmd/transform`](cmd/transform)     | A Dagger module that keeps the vulnerabilities vuln-validate accepts to those that still need accepting                                                                                             |
+| `vuln-validate`  | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace's Go code, every prebuilt tool binary, and every pinned Wolfi package, crate and npm tool for known vulnerabilities, with govulncheck and through osv.dev |
 
 <!-- END modules -->
 
@@ -54,13 +54,27 @@ fails unless [`accepted.yaml`](accepted.yaml) lists its ID for the crate, with a
 reason. The check fails on a new ID until it is listed, and on a listed one the
 crate's dependencies no longer have.
 
-`vuln-transform/accepted` drops such entries. It runs `vuln-validate`'s
-`pruned`, which reads the same scans as the two checks. A binary's entry goes
-once no binary reaches its vulnerability or a tagged release fixes it. A crate's
-ID goes once its locked dependencies no longer have it, and the crate's entry
-goes once no ID is left. It reads the network, so the weekly upgrade's networked
-reconcile runs it. It never adds an entry: accepting a vulnerability takes a
-person, and a reason.
+## npm
+
+An npm tool installs exactly what the `package-lock.json` beside its `env.yaml`
+locks. `vuln-validate/npm` reads each such lock and asks osv.dev about every
+version it locks from the npm registry. A vulnerability a later version fixes
+fails until the tool's `overrides` generator, which the weekly upgrade runs,
+overrides the version with its fix, and the lock follows; a nightly run that
+fails here starts that upgrade early. One the overrides cannot clear fails
+unless [`accepted.yaml`](accepted.yaml) lists its ID for the tool, by the
+directory of its lock, with a reason. As for a crate, a listed ID fails once the
+lock no longer has it. A vulnerability no version fixes yet does not fail.
+
+## Accepted
+
+`vuln-transform/accepted` drops entries of the list that no longer hold. It runs
+`vuln-validate`'s `pruned`, which reads the same scans as the checks. A binary's
+entry goes once no binary reaches its vulnerability or a tagged release fixes
+it. A crate's or npm tool's ID goes once its locked dependencies no longer have
+it, and the entry goes once no ID is left. It reads the network, so the weekly
+upgrade's networked reconcile runs it. It never adds an entry: accepting a
+vulnerability takes a person, and a reason.
 
 The table below is generated from that list:
 
@@ -98,9 +112,10 @@ The table below is generated from that list:
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                        |
 | [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L61)                     | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L60)                         | fails when a pinned crate locks a dependency that a later version fixes       |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L51)                               | fails when an npm tool locks a package version that a later version fixes     |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L41)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
 | [`dagger check vuln-validate/vulnerabilities`](cmd/validate/main.go#L31)                  | fails when Go code reaches a known vulnerability                              |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L40) | drops from accepted.yaml what no longer needs accepting                       |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L41) | drops from accepted.yaml what no longer needs accepting                       |
 
 | Pin                                              | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

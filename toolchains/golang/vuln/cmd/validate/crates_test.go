@@ -128,52 +128,57 @@ func TestCrateFindings(t *testing.T) {
 		adler: {"RUSTSEC-3": nil},
 	}
 	got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: {ssl, adler}}, fixed)
-	want := []crateFinding{{crate: taplo, id: rsec1, dependency: "openssl 0.10.66"}}
+	want := []lockFinding{{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}}
 	if !slices.Equal(got, want) {
 		t.Errorf("crateFindings = %+v, want %+v", got, want)
 	}
 }
 
-// cratesVerdict fails on a finding its crate's entry does not list and on an
-// ID an entry lists that no finding has, and ignores a binary's entry.
-func TestCratesVerdict(t *testing.T) {
-	f1 := crateFinding{crate: taplo, id: rsec1, dependency: "openssl 0.10.66"}
-	f2 := crateFinding{crate: taplo, id: rsec2, dependency: "tokio 1.36.0"}
+// lockVerdict fails on a finding its crate's entry does not list and on an
+// ID an entry lists that no finding has, and ignores a binary's entry and an
+// npm tool's.
+func TestLockVerdict(t *testing.T) {
+	f1 := lockFinding{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}
+	f2 := lockFinding{kind: crateKind, owner: taplo, id: rsec2, dependency: "tokio 1.36.0"}
 	entry := func(ids ...string) accepted { return accepted{Crate: taplo, IDs: ids, Reason: why} }
 	tests := map[string]struct {
-		found []crateFinding
+		found []lockFinding
 		acc   []accepted
 		want  []string
 	}{
 		"no findings":    {},
-		"all accepted":   {found: []crateFinding{f1, f2}, acc: []accepted{entry(rsec1, rsec2)}},
+		"all accepted":   {found: []lockFinding{f1, f2}, acc: []accepted{entry(rsec1, rsec2)}},
 		"binary ignored": {acc: []accepted{{Binary: tool, ID: go1, Reason: why}}},
+		"npm ignored": {
+			found: []lockFinding{{kind: npmKind, owner: taplo, id: rsec1}},
+			acc:   []accepted{{Npm: taplo, IDs: []string{rsec2}, Reason: why}},
+		},
 		"unlisted": {
-			found: []crateFinding{f1, f2}, acc: []accepted{entry(rsec1)},
+			found: []lockFinding{f1, f2}, acc: []accepted{entry(rsec1)},
 			want: []string{"RUSTSEC-2 in tokio 1.36.0", "accept their IDs for taplo-cli"},
 		},
-		"no entry": {found: []crateFinding{f1}, want: []string{"RUSTSEC-1 in openssl 0.10.66"}},
+		"no entry": {found: []lockFinding{f1}, want: []string{"RUSTSEC-1 in openssl 0.10.66"}},
 		"stale ID": {
-			found: []crateFinding{f1}, acc: []accepted{entry(rsec1, rsec2)},
+			found: []lockFinding{f1}, acc: []accepted{entry(rsec1, rsec2)},
 			want: []string{"no longer locks a dependency with RUSTSEC-2"},
 		},
 		"empty reason": {
-			found: []crateFinding{f1}, acc: []accepted{{Crate: taplo, IDs: []string{rsec1}, Reason: " "}},
+			found: []lockFinding{f1}, acc: []accepted{{Crate: taplo, IDs: []string{rsec1}, Reason: " "}},
 			want: []string{"crate taplo-cli has no reason"},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := cratesVerdict(tt.found, tt.acc)
+			err := lockVerdict(crateKind, tt.found, tt.acc, "move the pin")
 			if len(tt.want) == 0 {
 				if err != nil {
-					t.Fatalf("cratesVerdict = %v, want nil", err)
+					t.Fatalf("lockVerdict = %v, want nil", err)
 				}
 				return
 			}
 			for _, w := range tt.want {
 				if err == nil || !strings.Contains(err.Error(), w) {
-					t.Errorf("cratesVerdict = %v, want it to mention %q", err, w)
+					t.Errorf("lockVerdict = %v, want it to mention %q", err, w)
 				}
 			}
 		})

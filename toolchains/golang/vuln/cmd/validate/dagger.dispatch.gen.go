@@ -47,6 +47,7 @@ var functions = []functionSpec{
 	{Name: "binaries", Receiver: "VulnValidate", FnName: "Binaries", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "crates", Receiver: "VulnValidate", FnName: "Crates", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fixes", Receiver: "VulnValidate", FnName: "Fixes", Args: map[string]argumentSpec{"binary": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "npm", Receiver: "VulnValidate", FnName: "Npm", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "packages", Receiver: "VulnValidate", FnName: "Packages", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pruned", Receiver: "VulnValidate", FnName: "Pruned", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "vulnerabilities", Receiver: "VulnValidate", FnName: "Vulnerabilities", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
