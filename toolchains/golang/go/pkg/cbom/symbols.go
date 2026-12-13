@@ -17,22 +17,27 @@ import (
 // can run, stripped or not.
 func functions(f *elf.File) ([]string, error) {
 	pcln := f.Section(".gopclntab")
+
 	text := f.Section(".text")
 	if pcln == nil || text == nil {
 		return nil, errNotGo
 	}
+
 	data, err := pcln.Data()
 	if err != nil {
 		return nil, fmt.Errorf("read .gopclntab: %w", err)
 	}
+
 	table, err := gosym.NewTable(nil, gosym.NewLineTable(data, text.Addr))
 	if err != nil {
 		return nil, fmt.Errorf("parse .gopclntab: %w", err)
 	}
+
 	names := make([]string, 0, len(table.Funcs))
 	for i := range table.Funcs {
 		names = append(names, table.Funcs[i].Name)
 	}
+
 	return names, nil
 }
 
@@ -53,11 +58,14 @@ func parse(name string) (symbol, bool) {
 	if i := strings.IndexByte(head, '['); i >= 0 {
 		head = head[:i]
 	}
+
 	slash := strings.LastIndexByte(head, '/')
+
 	dot := strings.IndexByte(head[slash+1:], '.')
 	if dot < 0 {
 		return symbol{}, false
 	}
+
 	dot += slash + 1
 	// The linker writes each byte of an import path that may not appear in a
 	// symbol name as %xx, which a path segment's unescaping reverses.
@@ -65,6 +73,7 @@ func parse(name string) (symbol, bool) {
 	if err != nil || strings.Contains(pkg, ":") {
 		return symbol{}, false
 	}
+
 	return symbol{pkg: pkg, rest: name[dot+1:]}, true
 }
 
@@ -81,5 +90,6 @@ func (s symbol) typeArgs() string {
 	if i := strings.IndexByte(s.rest, '['); i >= 0 {
 		return s.rest[i:]
 	}
+
 	return ""
 }

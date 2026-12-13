@@ -33,8 +33,10 @@ type helperCall struct {
 // name to the token it prints; CLIs not in the map fail.
 func stubHelper(t *testing.T, tokens map[string]string) *[]helperCall {
 	t.Helper()
+
 	calls := &[]helperCall{}
 	orig := runHelper
+
 	t.Cleanup(func() { runHelper = orig })
 
 	runHelper = func(_ context.Context, name string, args ...string) (string, error) {
@@ -42,8 +44,10 @@ func stubHelper(t *testing.T, tokens map[string]string) *[]helperCall {
 		if tok, ok := tokens[name]; ok {
 			return tok, nil
 		}
+
 		return "", errors.New("exec: not found")
 	}
+
 	return calls
 }
 
@@ -52,7 +56,9 @@ func stubHelper(t *testing.T, tokens map[string]string) *[]helperCall {
 func fakeAgent(t *testing.T) {
 	t.Helper()
 	sock := filepath.Join(t.TempDir(), "agent.sock")
+
 	var lc net.ListenConfig
+
 	ln, err := lc.Listen(context.Background(), "unix", sock)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -69,6 +75,7 @@ var lookalikeHosts = []string{
 // clearTokens unsets every token variable ResolveGitAuth reads.
 func clearTokens(t *testing.T) {
 	t.Helper()
+
 	for _, k := range []string{envGHToken, envGitHubToken, envGitLabToken, envGitToken} {
 		t.Setenv(k, "")
 		require.NoError(t, os.Unsetenv(k))
@@ -143,8 +150,10 @@ func TestGetAuthFromHelper(t *testing.T) {
 
 			if tt.wantPass == "" {
 				assert.Nil(t, got)
+
 				return
 			}
+
 			require.NotNil(t, got)
 			assert.Equal(t, tt.wantUser, got.Username)
 			assert.Equal(t, tt.wantPass, got.Password)
@@ -154,11 +163,14 @@ func TestGetAuthFromHelper(t *testing.T) {
 
 func TestGetAuthFromHelper_PassesDeadline(t *testing.T) {
 	orig := runHelper
+
 	t.Cleanup(func() { runHelper = orig })
 
 	var hadDeadline bool
+
 	runHelper = func(ctx context.Context, _ string, _ ...string) (string, error) {
 		_, hadDeadline = ctx.Deadline()
+
 		return "tok", nil
 	}
 
@@ -242,9 +254,11 @@ func TestResolveGitAuth_TokenPrecedence(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			clearTokens(t)
+
 			for k, v := range tt.env {
 				t.Setenv(k, v)
 			}
+
 			calls := stubHelper(t, nil)
 
 			got := ResolveGitAuth(context.Background(), tt.url)
@@ -296,9 +310,11 @@ func TestResolveGitAuth_FallsBackToSSHAgent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			clearTokens(t)
+
 			if tt.genericToken != "" {
 				t.Setenv(envGitToken, tt.genericToken)
 			}
+
 			stubHelper(t, nil)
 			fakeAgent(t)
 
@@ -324,10 +340,12 @@ func TestDefaultSSHAuth_UsesAgentWhenAvailable(t *testing.T) {
 // writeECDSAKey writes a fresh unencrypted ECDSA private key in PEM form.
 func writeECDSAKey(t *testing.T, path string) {
 	t.Helper()
+
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err)
 	der, err := x509.MarshalECPrivateKey(key)
 	require.NoError(t, err)
+
 	pemBytes := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der})
 	require.NoError(t, os.WriteFile(path, pemBytes, 0o600))
 }
@@ -362,12 +380,15 @@ func TestDiscoverSSHAuth_KeyFiles(t *testing.T) {
 			home := t.TempDir()
 			sshDir := filepath.Join(home, ".ssh")
 			require.NoError(t, os.Mkdir(sshDir, 0o700))
+
 			for name, content := range tt.files {
 				p := filepath.Join(sshDir, name)
 				if content == keyValid {
 					writeECDSAKey(t, p)
+
 					continue
 				}
+
 				require.NoError(t, os.WriteFile(p, []byte(content), 0o600))
 			}
 
@@ -375,8 +396,10 @@ func TestDiscoverSSHAuth_KeyFiles(t *testing.T) {
 
 			if !tt.want {
 				assert.Nil(t, got)
+
 				return
 			}
+
 			keys, ok := got.(*ssh.PublicKeys)
 			require.True(t, ok, "got %T", got)
 			assert.Equal(t, "git", keys.User)
@@ -393,6 +416,7 @@ func TestResolveGitAuth_LookalikeHostsGetNoToken(t *testing.T) {
 			for _, k := range []string{envGHToken, envGitHubToken, envGitLabToken, envGitToken} {
 				t.Setenv(k, "secret-"+k)
 			}
+
 			calls := stubHelper(t, map[string]string{cliGH: tokUnused, cliGLab: tokUnused})
 			fakeAgent(t)
 

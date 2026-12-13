@@ -46,6 +46,7 @@ func ParseURL(rawURL string) (owner, repo, asset string, err error) {
 	if err != nil {
 		return "", "", "", err
 	}
+
 	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
 	if u.Scheme != "https" || !strings.EqualFold(u.Hostname(), ReleaseHost) ||
 		u.RawQuery != "" || u.Fragment != "" || len(parts) != 6 ||
@@ -53,6 +54,7 @@ func ParseURL(rawURL string) (owner, repo, asset string, err error) {
 		return "", "", "", fmt.Errorf(
 			"%s is not https://%s/<owner>/<repo>/releases/latest/download/<asset>", rawURL, ReleaseHost)
 	}
+
 	return parts[0], parts[1], parts[5], nil
 }
 
@@ -63,6 +65,7 @@ func ValidOwner(owner string) bool {
 		strings.Contains(owner, "--") {
 		return false
 	}
+
 	return strings.Trim(owner, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") == ""
 }
 
@@ -72,7 +75,9 @@ func ValidRepo(repo string) bool {
 	if repo == "" || len(repo) > 100 || repo == "." || repo == ".." {
 		return false
 	}
+
 	const allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_."
+
 	return strings.Trim(repo, allowed) == ""
 }
 
@@ -81,7 +86,9 @@ func ValidAsset(asset string) bool {
 	if asset == "" || strings.ContainsAny(asset, "/\\") {
 		return false
 	}
+
 	_, err := path.Match(asset, "")
+
 	return err == nil
 }
 
@@ -115,6 +122,7 @@ func SplitSetter(setter string) (rawURL, suffix string) {
 			return u, s
 		}
 	}
+
 	return setter, ""
 }
 
@@ -142,15 +150,18 @@ func (a *Asset) URL() string {
 // tag@sha256:<hex> fails, since its pin would not be immutable.
 func PinnedAsset(setter, value string) (a Asset, ok bool, err error) {
 	rawURL, suffix := SplitSetter(setter)
+
 	owner, repo, name, isAsset := splitURL(rawURL)
 	if !isAsset || suffix != "" {
 		return Asset{}, false, nil
 	}
+
 	tag, digest, found := strings.Cut(value, "@")
 	if !found || tag == "" || !strings.HasPrefix(digest, "sha256:") {
 		return Asset{}, false, fmt.Errorf("%s is pinned to %q, not tag@sha256:<hex>, so the pin is "+
 			"not immutable", setter, value)
 	}
+
 	return Asset{Owner: owner, Repo: repo, Name: name, Tag: tag, Digest: digest}, true, nil
 }
 
@@ -158,6 +169,7 @@ func PinnedAsset(setter, value string) (a Asset, ok bool, err error) {
 // asset: a URL that does not is not an error to it.
 func splitURL(rawURL string) (owner, repo, asset string, ok bool) {
 	owner, repo, asset, err := ParseURL(rawURL)
+
 	return owner, repo, asset, err == nil
 }
 
@@ -167,29 +179,39 @@ func splitURL(rawURL string) (owner, repo, asset string, ok bool) {
 // the ?asset setter of the same URL, which pins the name the pattern matched;
 // one with no such setter fails, since nothing names the file to download.
 func PinnedAssets(pinned map[string]string) ([]Asset, error) {
-	var assets []Asset
-	var errs []error
+	var (
+		assets []Asset
+		errs   []error
+	)
+
 	for _, setter := range slices.Sorted(maps.Keys(pinned)) {
 		a, ok, err := PinnedAsset(setter, pinned[setter])
 		if err != nil {
 			errs = append(errs, err)
+
 			continue
 		}
+
 		if !ok {
 			continue
 		}
+
 		if strings.ContainsAny(a.Name, "*?[") {
 			name, named := pinned[setter+"?asset"]
 			if !named || !ValidAsset(name) || strings.ContainsAny(name, "*?[") {
 				errs = append(errs, fmt.Errorf("%s names its asset by a pattern, and no %s?asset "+
 					"setter pins the name it matched", setter, setter))
+
 				continue
 			}
+
 			a.Name = name
 		}
+
 		if !slices.Contains(assets, a) {
 			assets = append(assets, a)
 		}
 	}
+
 	return assets, errors.Join(errs...)
 }

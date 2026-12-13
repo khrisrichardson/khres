@@ -48,19 +48,24 @@ func (s *stubPolicy) Apply(
 ) (winner, latest *version.Version[string], err error) {
 	s.calls++
 	s.gotRe = re
+
 	return s.winner, s.latest, s.err
 }
 
 func sv(t *testing.T, v string) *version.Version[string] {
 	t.Helper()
+
 	parsed, err := semver.NewVersion(v)
 	require.NoError(t, err)
+
 	return &version.Version[string]{Value: v, SemVer: parsed, Data: v}
 }
 
 func newEngine(t *testing.T) (*BaseEngine[string], []*yaml.RNode) {
 	t.Helper()
+
 	items := []*yaml.RNode{yaml.MustParse(engineManifest)}
+
 	return &BaseEngine[string]{
 		Name:      engineRepo,
 		Index:     krm.NewIndex(items),
@@ -195,6 +200,7 @@ func TestProcess_UnresolvedFails(t *testing.T) {
 			pol := &stubPolicy{winner: sv(t, "9.9.9")}
 			e.SelectionPolicy = pol
 			tt.setup(e, pol)
+
 			before := items[0].MustString()
 
 			require.Error(t, e.Process(items, nil))
@@ -218,6 +224,7 @@ func TestProcess_WithRealSemVerPolicy(t *testing.T) {
 
 	assert.Equal(t, "v1.4.2", e.Status.Resolved.Value)
 	assert.Equal(t, "v2.0.0", e.Status.Latest.Value)
+
 	out := items[0].MustString()
 	assert.Contains(t, out, "image: nginx:v1.4.2")
 	assert.Contains(t, out, `line: "1.4"`)
@@ -268,6 +275,7 @@ func TestResolve(t *testing.T) {
 				tt.pol.winner = sv(t, tt.wantResolved)
 				tt.pol.latest = sv(t, "2.0.0")
 			}
+
 			e := &BaseEngine[string]{Name: "eng", Status: tt.status}
 			if !tt.nilPolicy {
 				e.SelectionPolicy = tt.pol
@@ -283,12 +291,15 @@ func TestResolve(t *testing.T) {
 			if tt.pol != nil {
 				assert.Equal(t, tt.wantCalls, tt.pol.calls)
 			}
+
 			if tt.wantResolved == "" {
 				if tt.status != nil {
 					assert.Nil(t, tt.status.Resolved)
 				}
+
 				return
 			}
+
 			assert.Equal(t, tt.wantResolved, e.Status.Resolved.Value)
 			assert.Equal(t, "2.0.0", e.Status.Latest.Value)
 		})

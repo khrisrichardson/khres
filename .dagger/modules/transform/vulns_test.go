@@ -32,6 +32,7 @@ replace github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../pkg
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []osv.Package{
 		{Ecosystem: osv.Go, Name: "golang.org/x/mod", Version: "v0.43.0"},
 		{Ecosystem: osv.Go, Name: "golang.org/x/net", Version: "v0.61.0"},
@@ -73,6 +74,7 @@ func TestRequiresBelow(t *testing.T) {
 		return []byte("module x\n\ngo 1.27.4\n\nrequire (\n" +
 			"\tgolang.org/x/crypto " + crypto + "\n\tgolang.org/x/net v0.64.0\n)\n")
 	}
+
 	crypto := module.Version{Path: "golang.org/x/crypto", Version: "v0.59.0"}
 	for _, c := range []struct {
 		contents []byte

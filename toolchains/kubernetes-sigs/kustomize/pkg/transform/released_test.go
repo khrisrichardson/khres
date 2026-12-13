@@ -26,8 +26,10 @@ var cutoff = time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
 // withCutoff sets the release-age floor's cutoff to at for the test.
 func withCutoff(t *testing.T, at time.Time) {
 	t.Helper()
+
 	was := releasedBefore
 	releasedBefore = func() (time.Time, error) { return at, nil }
+
 	t.Cleanup(func() { releasedBefore = was })
 }
 
@@ -44,6 +46,7 @@ func floorEngine(versions []string, released map[string]time.Time) *ListEngine[s
 		return StableOrNewest(c, func(s string) string { return s }, nil)
 	}
 	e.Released = func(_ context.Context, v string) (time.Time, error) { return released[v], nil }
+
 	return e
 }
 
@@ -57,6 +60,7 @@ func pinnedAt(v string) *yaml.RNode {
 // apply writes e's winner into item, the one file e targets.
 func apply(t *testing.T, e *ListEngine[string], item *yaml.RNode) {
 	t.Helper()
+
 	e.Base.Index = krm.NewIndex([]*yaml.RNode{item})
 	require.NoError(t, e.Apply([]*yaml.RNode{item}))
 }
@@ -64,8 +68,10 @@ func apply(t *testing.T, e *ListEngine[string], item *yaml.RNode) {
 // valueOf returns the value a.yaml pins.
 func valueOf(t *testing.T, item *yaml.RNode) string {
 	t.Helper()
+
 	v, err := item.Pipe(yaml.Lookup("data", "v"))
 	require.NoError(t, err)
+
 	return v.YNode().Value
 }
 
@@ -79,6 +85,7 @@ var released = map[string]time.Time{
 // still reported as the latest, and recorded as passed over.
 func TestOldEnough_PassesOverYoung(t *testing.T) {
 	withCutoff(t, cutoff)
+
 	e := floorEngine([]string{ver100, ver110, ver120}, released)
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.Equal(t, ver110, e.Base.Status.Resolved.Value)
@@ -98,8 +105,10 @@ func TestOldEnough_PassesOverYoung(t *testing.T) {
 // A move to the newest version says so.
 func TestReason_Newest(t *testing.T) {
 	withCutoff(t, time.Time{})
+
 	e := floorEngine([]string{ver100, ver110}, released)
 	require.NoError(t, e.CollectData(t.Context()))
+
 	item := pinnedAt(ver100)
 	apply(t, e, item)
 	require.Len(t, e.Results(), 1)
@@ -112,8 +121,10 @@ func TestReason_Newest(t *testing.T) {
 // than move back to the older winner.
 func TestOldEnough_KeepsYoungPin(t *testing.T) {
 	withCutoff(t, cutoff)
+
 	e := floorEngine([]string{ver100, ver110, ver120}, released)
 	require.NoError(t, e.CollectData(t.Context()))
+
 	item := pinnedAt(ver120)
 	apply(t, e, item)
 	assert.Equal(t, ver120, valueOf(t, item))
@@ -123,6 +134,7 @@ func TestOldEnough_KeepsYoungPin(t *testing.T) {
 // the pin as it was, and a warning that says why.
 func TestOldEnough_HoldsWhenNoneQualifies(t *testing.T) {
 	withCutoff(t, cutoff)
+
 	e := floorEngine([]string{ver120}, released)
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.True(t, e.Base.Status.Held)
@@ -144,11 +156,13 @@ func TestOldEnough_HoldsWhenNoneQualifies(t *testing.T) {
 // floor does not apply.
 func TestOldEnough_NoFloor(t *testing.T) {
 	withCutoff(t, time.Time{})
+
 	e := floorEngine([]string{ver110, ver120}, released)
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.Equal(t, ver120, e.Base.Status.Resolved.Value)
 
 	withCutoff(t, cutoff)
+
 	e = floorEngine([]string{ver110, ver130}, released)
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.Equal(t, ver130, e.Base.Status.Resolved.Value, "1.3.0 has no known time")
@@ -157,6 +171,7 @@ func TestOldEnough_NoFloor(t *testing.T) {
 // A publication time that cannot be read fails the run.
 func TestOldEnough_ReleasedError(t *testing.T) {
 	withCutoff(t, cutoff)
+
 	e := floorEngine([]string{ver120}, released)
 	e.Released = func(context.Context, string) (time.Time, error) {
 		return time.Time{}, errors.New("rate limited")
@@ -179,6 +194,7 @@ func TestKeeps_EverySetterForm(t *testing.T) {
 		node := yaml.MustParse("v: " + value + " # kpt-set: ${" + floorSource + "?name:tag@digest}\n")
 		assert.Equal(t, want, e.keeps(pinnedScalars(node)), value)
 	}
+
 	other := yaml.MustParse("v: " + ver120 + " # kpt-set: ${https://example.invalid/b}\n")
 	assert.False(t, e.keeps(pinnedScalars(other)), "another engine's setter")
 }
@@ -189,11 +205,13 @@ func vulnerable(
 ) func(context.Context, []string) (map[string][]string, error) {
 	return func(_ context.Context, versions []string) (map[string][]string, error) {
 		out := map[string][]string{}
+
 		for _, v := range versions {
 			if ids := known[v]; ids != nil {
 				out[v] = ids
 			}
 		}
+
 		return out, nil
 	}
 }
@@ -225,10 +243,12 @@ func TestPastFloor(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			withCutoff(t, cutoff)
+
 			e := floorEngine([]string{ver110, ver120, ver130}, pastFloorReleased)
 			e.Vulnerable = vulnerable(c.known)
 			require.NoError(t, e.CollectData(t.Context()))
 			assert.Equal(t, c.want, e.Base.Status.Resolved.Value)
+
 			if c.want != ver110 {
 				require.Len(t, e.Results(), 1)
 				assert.Contains(t, e.Results()[0].Message, c.want+" skips the release-age floor")
@@ -243,10 +263,12 @@ func TestPastFloor(t *testing.T) {
 // fixing one; one pinned at a newer version keeps it.
 func TestPastFloor_YoungPins(t *testing.T) {
 	withCutoff(t, cutoff)
+
 	for pin, want := range map[string]string{ver120: ver130, ver130: ver130} {
 		e := floorEngine([]string{ver110, ver120, ver130}, pastFloorReleased)
 		e.Vulnerable = vulnerable(map[string][]string{ver110: {"A"}, ver120: {"A"}})
 		require.NoError(t, e.CollectData(t.Context()))
+
 		item := pinnedAt(pin)
 		apply(t, e, item)
 		assert.Equal(t, want, valueOf(t, item), pin)

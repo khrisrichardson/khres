@@ -24,7 +24,7 @@ const maxColumnWidth = 50
 
 // ResourceRef identifies the resource a result refers to.
 type ResourceRef struct {
-	Name      string `json:"name" yaml:"name"`
+	Name      string `json:"name"                yaml:"name"`
 	Namespace string `json:"namespace,omitempty" yaml:"namespace,omitempty"`
 }
 
@@ -58,19 +58,23 @@ type ResultSummary struct {
 func (s *ResultSummary) Log() {
 	if len(s.Results) == 0 {
 		fmt.Printf("\n%s✨ No changes detected.%s\n\n", colorGreen, colorReset)
+
 		return
 	}
 
 	maxPathWidth, maxRepoWidth := 0, 0
+
 	type row struct {
 		path string
 		repo string
 		res  Result
 	}
+
 	rows := make([]row, len(s.Results))
 
 	for i := range s.Results {
 		res := &s.Results[i]
+
 		displayPath := res.File
 		if displayPath == "" {
 			displayPath = "global/policy"
@@ -92,15 +96,18 @@ func (s *ResultSummary) Log() {
 		if len(pStr) > maxPathWidth {
 			maxPathWidth = len(pStr)
 		}
+
 		if len(rStr) > maxRepoWidth {
 			maxRepoWidth = len(rStr)
 		}
+
 		rows[i] = row{path: pStr, repo: rStr, res: *res}
 	}
 
 	if maxPathWidth > maxColumnWidth {
 		maxPathWidth = maxColumnWidth
 	}
+
 	if maxRepoWidth > maxColumnWidth {
 		maxRepoWidth = maxColumnWidth
 	}
@@ -111,6 +118,7 @@ func (s *ResultSummary) Log() {
 	for i := range rows {
 		r := &rows[i]
 		icon, color := "✅", colorGreen
+
 		switch r.res.Severity {
 		case "error":
 			icon, color = "❌", colorRed
@@ -134,5 +142,6 @@ func (s *ResultSummary) Log() {
 			colorReset,
 		)
 	}
+
 	fmt.Printf("%s------------------------------%s\n\n", colorBold, colorReset)
 }

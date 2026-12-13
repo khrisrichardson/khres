@@ -20,6 +20,7 @@ import (
 // curl, for the rest of t, and returns it, to read what was listed.
 func fakeApk(t *testing.T) *providertest.Repository {
 	t.Helper()
+
 	return providertest.Serve(t, providertest.Index(apkRelease, pkgGit, "curl"))
 }
 
@@ -55,35 +56,43 @@ data:
 // processErr runs the transformer over docs and returns the resource list and its error.
 func processErr(t *testing.T, l provider.Lister, docs ...string) (*framework.ResourceList, error) {
 	t.Helper()
+
 	rl := &framework.ResourceList{}
 	for _, d := range docs {
 		rl.Items = append(rl.Items, parse(t, d))
 	}
+
 	return rl, NewKind(WithLister(l)).Process(context.Background(), rl)
 }
 
 func process(t *testing.T, l provider.Lister, docs ...string) *framework.ResourceList {
 	t.Helper()
+
 	rl, err := processErr(t, l, docs...)
 	if err != nil {
 		t.Fatalf("Process: %v", err)
 	}
+
 	return rl
 }
 
 func pinned(t *testing.T, rl *framework.ResourceList) string {
 	t.Helper()
+
 	for _, item := range rl.Items {
 		if item.GetKind() == "ConfigMap" {
 			return field(t, item, "data", "version")
 		}
 	}
+
 	t.Fatal("no ConfigMap in the resource list")
+
 	return ""
 }
 
 func TestProcessWithoutTransformersOrSettersDoesNothing(t *testing.T) {
 	log := fakeApk(t)
+
 	rl := process(t, log,
 		"apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: plain\ndata:\n  a: b\n")
 	if len(rl.Results) != 0 || len(log.Listed()) != 0 {
@@ -100,9 +109,11 @@ func TestProcessAppliesExplicitTransformer(t *testing.T) {
 	if got := pinned(t, rl); got != apkRelease {
 		t.Errorf("pinned version = %q, want 2.47.2-r0", got)
 	}
+
 	if calls := log.Listed(); !slices.Equal(calls, []string{pkgGit}) {
 		t.Errorf("listed %q, want git once", calls)
 	}
+
 	if len(rl.Results) != 1 || !strings.Contains(rl.Results[0].Message, "updated to 2.47.2-r0") {
 		t.Errorf("results = %v, want one update", rl.Results)
 	}
@@ -117,10 +128,12 @@ func TestProcessSkipsMalformedTransformer(t *testing.T) {
 	log := fakeApk(t)
 	bad := "apiVersion: " + v1alpha1.Group + "/" + v1alpha1.Version +
 		"\nkind: Transformer\nmetadata:\n  name: bad\nspec: [not, a, spec]\n"
+
 	rl := process(t, log, bad)
 	if len(rl.Results) != 1 || rl.Results[0].Severity != framework.Error {
 		t.Errorf("results = %v, want one error for the invalid Transformer", rl.Results)
 	}
+
 	if calls := log.Listed(); len(calls) != 0 {
 		t.Errorf("listed %q, want none", calls)
 	}
@@ -128,11 +141,13 @@ func TestProcessSkipsMalformedTransformer(t *testing.T) {
 
 func TestProcessIgnoresSettersOnUnsupportedHosts(t *testing.T) {
 	log := fakeApk(t)
+
 	rl := process(t, log,
 		configMap("https://mirror.example.com/alpine/v3.23/main/git"))
 	if got := pinned(t, rl); got != oldPin {
 		t.Errorf("pinned version = %q, want it unchanged", got)
 	}
+
 	if calls := log.Listed(); len(calls) != 0 {
 		t.Errorf("listed %q, want none", calls)
 	}
@@ -142,14 +157,17 @@ func TestProcessIgnoresSettersOnUnsupportedHosts(t *testing.T) {
 // repository path, fails the run instead of leaving a stale pin looking current.
 func TestProcessFailsOnSetterInUnreadForm(t *testing.T) {
 	log := fakeApk(t)
+
 	rl, err := processErr(t, log, configMap(pathURL))
 	if err == nil || !strings.Contains(err.Error(), "${"+pathURL+"}") ||
 		!strings.Contains(err.Error(), "name=<name>") {
 		t.Errorf("Process error = %v, want one naming the setter and the form to write", err)
 	}
+
 	if got := pinned(t, rl); got != oldPin {
 		t.Errorf("pinned version = %q, want it unchanged", got)
 	}
+
 	if calls := log.Listed(); len(calls) != 0 {
 		t.Errorf("listed %q, want none", calls)
 	}
@@ -174,10 +192,12 @@ func TestHostSetter(t *testing.T) {
 		if !k.Setter.MatchString(setter) {
 			t.Errorf("host setter does not match %q", setter)
 		}
+
 		if got := k.Signature.FindString(setter) == setter; got != ok {
 			t.Errorf("signature reads %q = %v, want %v", setter, got, ok)
 		}
 	}
+
 	for _, other := range []string{
 		"${https://mirror.example.com/alpine?name=git}",
 		"${git}",
@@ -192,6 +212,7 @@ func TestHostSetter(t *testing.T) {
 // The documented setter form names the package in the URL query.
 func TestProcessDiscoversQuerySetter(t *testing.T) {
 	log := fakeApk(t)
+
 	rl := process(t, log, configMap(gitURL))
 	if got := pinned(t, rl); got != apkRelease {
 		t.Errorf("pinned version = %q, want 2.47.2-r0", got)
@@ -200,6 +221,7 @@ func TestProcessDiscoversQuerySetter(t *testing.T) {
 
 func TestProcessAppliesExplicitQueryTransformer(t *testing.T) {
 	log := fakeApk(t)
+
 	rl := process(t, log,
 		transformerYAML(gitURL, pkgGit), configMap(gitURL))
 	if got := pinned(t, rl); got != apkRelease {
@@ -212,6 +234,7 @@ func TestProcessKeepsTransformersForDifferentPackagesApart(t *testing.T) {
 	curlURL := "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=curl"
 	process(t, log,
 		transformerYAML(gitURL, pkgGit), transformerYAML(curlURL, "curl"))
+
 	if calls := log.Listed(); len(calls) != 2 {
 		t.Errorf("listed %q, want one per package", calls)
 	}
@@ -230,19 +253,23 @@ spec:
   apkRepository:
     url: ` + gitURL + `
 `
+
 	rl := process(t, log, explicit, configMap("git"))
 	if got := pinned(t, rl); got != apkRelease {
 		t.Errorf("pinned version = %q, want 2.47.2-r0", got)
 	}
+
 	if calls := log.Listed(); len(calls) != 1 {
 		t.Errorf("listed %q, want one", calls)
 	}
 
 	log = fakeApk(t)
+
 	rl = process(t, log, explicit, configMap(gitURL))
 	if got := pinned(t, rl); got != apkRelease {
 		t.Errorf("pinned version = %q, want 2.47.2-r0", got)
 	}
+
 	if calls := log.Listed(); len(calls) != 2 {
 		t.Errorf("listed %q, want one for the Transformer and one for the setter", calls)
 	}
@@ -252,11 +279,13 @@ spec:
 // its pin would go stale.
 func TestProcessFailsOnSetterWithoutPackageName(t *testing.T) {
 	log := fakeApk(t)
+
 	_, err := processErr(t, log,
 		configMap("https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main"))
 	if err == nil || !strings.Contains(err.Error(), "spec.apkRepository.name: must be set") {
 		t.Errorf("Process error = %v, want one saying the setter names no package", err)
 	}
+
 	if calls := log.Listed(); len(calls) != 0 {
 		t.Errorf("listed %q, want none", calls)
 	}
@@ -266,11 +295,13 @@ func TestProcessFailsOnSetterWithoutPackageName(t *testing.T) {
 // with a branch but no repo fails the run with Validate's error, listing nothing.
 func TestProcessFailsOnSetterWithoutRepo(t *testing.T) {
 	log := fakeApk(t)
+
 	_, err := processErr(t, log,
 		configMap("https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&name=git"))
 	if err == nil || !strings.Contains(err.Error(), "an Alpine package needs a branch and a repo") {
 		t.Errorf("Process error = %v, want Validate's error about the branch and repo", err)
 	}
+
 	if calls := log.Listed(); len(calls) != 0 {
 		t.Errorf("listed %q, want none", calls)
 	}
@@ -290,6 +321,7 @@ func TestApkSignature(t *testing.T) {
 		if m := NewKind().Signature.FindStringSubmatch(comment); m != nil {
 			got = m[1]
 		}
+
 		if got != want {
 			t.Errorf("signature(%q) = %q, want %q", comment, got, want)
 		}
@@ -302,7 +334,9 @@ func TestProcessRegistersOnlyApkTransformers(t *testing.T) {
 	if got, want := NewKind().APIVersion, v1alpha1.Group+"/"+v1alpha1.Version; got != want {
 		t.Errorf("APIVersion = %q, want %q", got, want)
 	}
+
 	log := fakeApk(t)
+
 	rl := process(t, log,
 		"apiVersion: "+v1alpha1.Group+"/v2\nkind: Transformer\nmetadata:\n  name: x\n",
 		"apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n  name: x\n",

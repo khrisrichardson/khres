@@ -40,6 +40,7 @@ func (*VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, err
 	if err != nil {
 		return nil, fmt.Errorf("scan: %w", err)
 	}
+
 	return fixesIn(strings.NewReader(out))
 }
 
@@ -51,13 +52,17 @@ func fixesIn(stream io.Reader) ([]Fix, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var fixes []Fix
+
 	for i := range found {
 		f := &found[i]
 		if !f.Reached() || !f.Tagged() {
 			continue
 		}
+
 		fix := Fix{Vulnerability: f.OSV, Module: f.Trace[0].Module, Version: f.FixedVersion}
+
 		j := slices.IndexFunc(fixes, func(o Fix) bool {
 			return o.Vulnerability == fix.Vulnerability && o.Module == fix.Module
 		})
@@ -68,8 +73,10 @@ func fixesIn(stream io.Reader) ([]Fix, error) {
 			fixes[j].Version = fix.Version
 		}
 	}
+
 	slices.SortFunc(fixes, func(a, b Fix) int {
 		return strings.Compare(a.Vulnerability+" "+a.Module, b.Vulnerability+" "+b.Module)
 	})
+
 	return fixes, nil
 }

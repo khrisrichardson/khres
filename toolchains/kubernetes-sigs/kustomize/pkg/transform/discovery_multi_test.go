@@ -69,5 +69,6 @@ func getFieldNameForURL(url string) string {
 	if url == "https://github.com/foo/bar" {
 		return "data.app-version"
 	}
+
 	return "data.lib-version"
 }

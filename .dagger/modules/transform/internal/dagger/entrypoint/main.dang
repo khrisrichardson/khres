@@ -49,30 +49,30 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
             .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
-            .withSourceMap(sourceMap("main.go", 354, 1))
+            .withSourceMap(sourceMap("main.go", 386, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 354, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 386, 45))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
             .withDescription("Docs writes the READMEs' reference tables from the code and the accepted list.\n\nThe checks and generators come from the modules, the accepted\nvulnerabilities from vuln-validate, which owns their list, and the\nprojects from the layout: each one's modules, and its KRM function, by name.\nEach project's README holds a modules table, which Docs adds under its title\nwhen it is missing: each module, with what the summary of its package doc\nsays it is. It holds a running table too, which Docs appends when it is\nmissing: the commands that run the project, and the pins it installs from,\nwith where each comes from, read from the form of its setter. A project\nwith Go packages under pkg holds a library table, which Docs adds in a\nLibrary section before its running table when it is missing: each package,\nwith what the summary of its package doc says it does.\n\nEach row is the first line of a function's doc comment, the summary Dagger\nshows in dagger check -l and dagger generate -l, so the tables cannot drift\nfrom the code. A README, or a document of docs, holds a table by its name,\nbetween <!-- BEGIN name --> and <!-- END name --> markers, so a table goes\nwhere its reader is, with its links relative to that file, and Prettier lays\nout the result. Each row\nlinks to the module or the function it names, found with go/ast, and the\nlongest tables are folded in a <details> element that counts their rows. Its stale\ncheck fails when a committed table no longer matches.")
-            .withSourceMap(sourceMap("docs.go", 124, 1))
+            .withSourceMap(sourceMap("docs.go", 130, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 124, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 130, 45))
         )
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
             .withDescription("Fix runs go fix in every Go module.\n\ngo fix rewrites code to the idioms the module's go directive allows, such as\nmaps.Copy for a loop that copies a map, keeping what the code does.\n\nIts stale check fails when go fix would still rewrite a Go file.")
-            .withSourceMap(sourceMap("main.go", 415, 1))
+            .withSourceMap(sourceMap("main.go", 451, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 415, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 451, 44))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
             .withDescription("Format runs every formatter: Go, TOML, shell, YAML and Markdown.\n\ngofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,\ngofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell\nscripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks\nand on every YAML file, then Prettier. Each formats files no other touches,\nso they run at once. Its stale check fails when a committed file is\nunformatted.")
-            .withSourceMap(sourceMap("main.go", 224, 1))
+            .withSourceMap(sourceMap("main.go", 244, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 224, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 244, 47))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
@@ -85,17 +85,17 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Plan returns, as JSON, the checks that what changed since base reaches, by\nmodule: an array of objects, each a module, the names of its checks, in the\nmodule's order, and its members: for each check of a collection's members\nthat the change reaches only some members of, the check, the dimension that\nselects members, and their keys, to run as dagger check <check>\n--<dimension>=<key>..., the namespaces of the cache volumes its job has no\nuse for, of the modules it does not reach through its clients, and those\nits job keeps for its own later runs, of the module and its own clients. A\nchange reaches a check as it wakes a generator: through what the check\ndeclares it reads, or the files it is built from.\nWith no base, it returns every check. With network, it returns instead the\nchecks whose verdict follows the network, as their Files declare, for a run\non a schedule to find what changed with no change here.")
-            .withSourceMap(sourceMap("reconcile.go", 173, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 175, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 178, 2))
-            .withArg("network", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Return the checks whose verdict follows the network, ignoring base.", sourceMap: sourceMap("reconcile.go", 181, 2))
+            .withSourceMap(sourceMap("reconcile.go", 188, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 190, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 193, 2))
+            .withArg("network", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Return the checks whose verdict follows the network, ignoring base.", sourceMap: sourceMap("reconcile.go", 196, 2))
         )
         .withFunction(
           function("Reach", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Reach returns, in Markdown, what a reconcile of what changed since base\nreaches before it runs anything: the generators the change wakes, the\nmodules whose SDK code it generates again, and the directory the change\nreaches the most of those through. What the woken generators write may wake\nmore.")
-            .withSourceMap(sourceMap("reconcile.go", 250, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 252, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 254, 2))
+            .withSourceMap(sourceMap("reconcile.go", 282, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 284, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 286, 2))
         )
         .withFunction(
           function("Reconcile", typeDef.withObject("Changeset"))
@@ -110,11 +110,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Reconciled", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Reconciled fails when Reconcile, with the same arguments, would change\nanything: when a generated file is not what its generator writes from the\nworkspace. The error holds the change, as a patch, and the reconcile's log.\nOtherwise it returns the log, in Markdown, for a pull request's summary: each\ngenerator it ran, what it did and how long it took.")
-            .withSourceMap(sourceMap("reconcile.go", 82, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 84, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base, to\nstart from what changed since, not the uncommitted changes.", sourceMap: sourceMap("reconcile.go", 88, 2))
-            .withArg("all", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Run every generator, not only those the changes reach.", sourceMap: sourceMap("reconcile.go", 91, 2))
-            .withArg("reverse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Break every tie of the order the other way.", sourceMap: sourceMap("reconcile.go", 94, 2))
+            .withSourceMap(sourceMap("reconcile.go", 83, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 85, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base, to\nstart from what changed since, not the uncommitted changes.", sourceMap: sourceMap("reconcile.go", 89, 2))
+            .withArg("all", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Run every generator, not only those the changes reach.", sourceMap: sourceMap("reconcile.go", 92, 2))
+            .withArg("reverse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Break every tie of the order the other way.", sourceMap: sourceMap("reconcile.go", 95, 2))
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))
@@ -126,9 +126,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
-            .withSourceMap(sourceMap("main.go", 380, 1))
+            .withSourceMap(sourceMap("main.go", 413, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 380, 45))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 413, 45))
         )
         .withFunction(
           function("Triggers", typeDef.withObject("Changeset"))
@@ -141,24 +141,24 @@ type Entrypoint implements ModuleEntrypoint {
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nIt then moves any requirement that a known vulnerability still affects, one\nthe code reaches or not, to the smallest version that fixes it. dagger.lock\nholds what Dagger resolves for itself, such as the Go SDK's version, so it\nmoves in the same reviewed change as the modules.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 298, 1))
+            .withSourceMap(sourceMap("main.go", 324, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 298, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 324, 47))
         )
         .withFunction(
           function("UpgradeNotes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("UpgradeNotes returns, in Markdown, why each pin moved or held, from the log\nof one or more reconciles that ran Pins: a table for each reason, the moves\npast the release-age floor and the pins that held first. It returns nothing\nwhen the log holds no pin's record.")
-            .withSourceMap(sourceMap("main.go", 199, 1))
-            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 202, 2))
+            .withSourceMap(sourceMap("main.go", 217, 1))
+            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 220, 2))
         )
         .withFunction(
           function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Wakes returns, in Markdown, what the commits of HEAD's history after since,\nup to until when given, woke, each commit's change against its first parent, as the workspace\ndeclares its generators and checks now: for each generator and check, how\nmany of the commits woke it, and the paths that woke it most often. It\nanswers what wakes too often, and through what, from the history alone. With\ndurations, the seconds each module's check job took, as a JSON object such\nas .github/checks-durations.sh prints, it adds the minutes of CI each\nmodule's check job took over those commits.")
-            .withSourceMap(sourceMap("reconcile.go", 275, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 277, 2))
-            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("reconcile.go", 279, 2))
-            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("reconcile.go", 282, 2))
-            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each module's check job took, by module, as JSON.", sourceMap: sourceMap("reconcile.go", 285, 2))
+            .withSourceMap(sourceMap("reconcile.go", 308, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 310, 2))
+            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("reconcile.go", 312, 2))
+            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("reconcile.go", 315, 2))
+            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each module's check job took, by module, as JSON.", sourceMap: sourceMap("reconcile.go", 318, 2))
         )
         .withConstructor(
           function("", typeDef.withObject("Transform"))

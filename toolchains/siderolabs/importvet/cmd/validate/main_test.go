@@ -17,6 +17,7 @@ func TestGoverned(t *testing.T) {
 		{Path: "toolchains/npm/cli/api"},
 		{Path: "toolchains/kubernetes-sigs/kustomize"},
 	}
+
 	got, err := governed([]string{
 		"toolchains/npm/cli/api/.importvet.yaml",
 		"toolchains/kubernetes-sigs/kustomize/pkg/.importvet.yaml",
@@ -25,10 +26,12 @@ func TestGoverned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []workspace.GoModule{
 		{Path: "toolchains/npm/cli/api"},
 		{Path: "toolchains/kubernetes-sigs/kustomize"},
 	}
+
 	samePath := func(a, b workspace.GoModule) bool { return a.Path == b.Path }
 	if !slices.EqualFunc(got, want, samePath) {
 		t.Errorf("governed = %v, want the innermost module of each, once: %v", got, want)

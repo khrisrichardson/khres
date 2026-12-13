@@ -70,9 +70,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("ModuleNames", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("ModuleNames fails when a module is not named for its directory.\n\nA module in toolchains/<owner>/<repo>/cmd/<dir> that builds or runs a tool\nis named <dir>, the name the tool's own binary has and dagger call takes, but\nfor the Go toolchain's, cmd/golang, since the Go SDK names the dagger/go\ndependency of every module go. One in a generate, transform or validate\ndirectory does that job for the project, and is named <repo>-<dir>, such as\nr-validate for toolchains/o/r/cmd/validate. The name is then fixed by the\npath, and the path by the name.")
-            .withSourceMap(sourceMap("layout.go", 62, 1))
+            .withSourceMap(sourceMap("layout.go", 66, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 62, 57))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 66, 57))
         )
         .withFunction(
           function("ProjectReadmes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

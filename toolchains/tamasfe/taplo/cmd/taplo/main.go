@@ -73,6 +73,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	taplo := cargo.New().Install(crate, version, "taplo")
 
 	ctr := wolfi.New().Container().
@@ -92,6 +93,7 @@ func (*Taplo) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return pinned, nil
 }
 
@@ -118,18 +120,22 @@ func (m *Taplo) Check(ctx context.Context) error {
 		Sync(ctx)
 	if exec, ok := errors.AsType[*core.ExecError](err); ok {
 		matches := unformatted.FindAllStringSubmatch(exec.Stderr, -1)
+
 		paths := make([]string, 0, len(matches))
 		for _, match := range matches {
 			paths = append(paths, match[1])
 		}
+
 		if len(paths) > 0 {
 			return fmt.Errorf("taplo would reformat %d files:\n%s",
 				len(paths), strings.Join(paths, "\n"))
 		}
 	}
+
 	if err != nil {
 		return fmt.Errorf("taplo: %w", workspace.Explain(err))
 	}
+
 	return nil
 }
 

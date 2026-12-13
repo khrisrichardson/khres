@@ -23,6 +23,7 @@ func TestLong(t *testing.T) {
 	}
 	mods := []string{"go.mod", "nested/go.mod"}
 	got := long(marked, mods)
+
 	want := []string{".", "./nestedsibling", "./reconcile"}
 	if !slices.Equal(got, want) {
 		t.Errorf("long = %q, want %q", got, want)

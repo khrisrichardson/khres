@@ -23,9 +23,10 @@ type change struct {
 	ok          bool
 }
 
-// checkChanges checks each of changes to file, which is before before it.
+// checkChanges checks each of changes to file, whose content before them is before.
 func checkChanges(t *testing.T, file, before string, changes []change) {
 	t.Helper()
+
 	for _, c := range changes {
 		t.Run(c.name, func(t *testing.T) {
 			err := checkChange("g", file, c.outputs, c.others, before, c.after)
@@ -111,6 +112,7 @@ func TestRegions(t *testing.T) {
 			false,
 		},
 	})
+
 	if _, err := workspace.Regions().Mask("<!-- BEGIN x -->\nno end\n"); err == nil {
 		t.Error("a region with no END masked")
 	}
@@ -162,6 +164,7 @@ spec:
 // A formatter may not touch a file another generator writes whole.
 func TestLayoutYieldsToExclusive(t *testing.T) {
 	crds := []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{"**/*_transformers.yaml"}}}
+
 	err := checkChange("format", "a_transformers.yaml", format,
 		map[string][]workspace.Output{"crds": crds}, "a: 1\n", "a:  1\n")
 	if err == nil {
@@ -176,11 +179,14 @@ func TestGoModuleParts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	before := string(b)
+
 	const (
 		direct = "\tdagger.io/dagger v1.0.0-beta.31\n"
 		held   = "\tgithub.com/google/uuid => github.com/google/uuid v1.6.0\n"
 	)
+
 	update := []workspace.Output{
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Tidy()},
@@ -196,6 +202,7 @@ func TestGoModuleParts(t *testing.T) {
 		if !strings.Contains(before, from) {
 			t.Fatalf("the fixture has no %q", from)
 		}
+
 		return strings.Replace(before, from, to, 1)
 	}
 	checkChanges(t, "go.mod", before, []change{
@@ -279,6 +286,7 @@ func TestTOMLKeys(t *testing.T) {
 		if !strings.Contains(config, from) {
 			t.Fatalf("the fixture has no %q", from)
 		}
+
 		return strings.Replace(config, from, to, 1)
 	}
 	added := config + `
@@ -328,6 +336,7 @@ func TestCleanup(t *testing.T) {
 	cleanup := []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{"**"}, Part: workspace.Cleanup(),
 	}}
+
 	seed := []workspace.Output{{Kind: workspace.Shared, Paths: []string{"**"}, Part: workspace.Seed()}}
 	for _, c := range []struct {
 		name    string
@@ -347,6 +356,7 @@ func TestCleanup(t *testing.T) {
 			t.Errorf("%s: comesOrGoes = %v, want ok %v", c.name, err, c.ok)
 		}
 	}
+
 	err := checkChange("format", "a.yaml", format, map[string][]workspace.Output{byConfig: cleanup},
 		"a: 1\n", "a:  1\n")
 	if err != nil {
@@ -363,6 +373,7 @@ func TestBeyondDeclared(t *testing.T) {
 	}, beyond)
 	undeclared := slices.Concat([]string{"m/internal/", "m/internal/dagger/"}, beyond)
 	got := beyondDeclared(undeclared, every)
+
 	want := beyond
 	if !slices.Equal(got, want) {
 		t.Errorf("beyondDeclared = %v, want %v", got, want)
@@ -382,6 +393,7 @@ func TestPinLines(t *testing.T) {
 		release = "GITHUB_COM_EXAMPLE_WIDGET_WIDGET_LINUX_AMD64: v1.0.0@sha256:4567 # kpt-set: " +
 			"${https://github.com/example/widget/releases/latest/download/widget-linux-amd64}\n"
 	)
+
 	before := source + runtime
 	paths := []string{"**/env.yaml"}
 	pins := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.SourceSetters()}}

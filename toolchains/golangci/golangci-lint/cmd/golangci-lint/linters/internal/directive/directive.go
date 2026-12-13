@@ -24,10 +24,12 @@ func Lines(doc *ast.CommentGroup) []string {
 	if doc == nil {
 		return nil
 	}
+
 	lines := make([]string, 0, len(doc.List))
 	for _, c := range doc.List {
 		lines = append(lines, strings.TrimPrefix(strings.TrimPrefix(c.Text, "//"), " "))
 	}
+
 	return lines
 }
 
@@ -41,5 +43,6 @@ func Has(doc *ast.CommentGroup, directive string) bool {
 			return true
 		}
 	}
+
 	return false
 }

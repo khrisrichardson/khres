@@ -23,13 +23,16 @@ func (*Golang) BuildVersion(ctx context.Context, binary *dagger.File) (version s
 		return "", err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+
 	file := filepath.Join(dir, "binary")
 	if _, err = binary.Export(ctx, file); err != nil {
 		return "", fmt.Errorf("export the binary: %w", err)
 	}
+
 	info, err := buildinfo.ReadFile(file)
 	if err != nil {
 		return "", fmt.Errorf("read the Go that built the binary: %w", err)
 	}
+
 	return info.GoVersion, nil
 }

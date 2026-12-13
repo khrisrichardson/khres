@@ -33,6 +33,7 @@ analyze github [<flags>]
 
 func TestParse(t *testing.T) {
 	got := parse(helpLong)
+
 	want := []string{
 		"git\tFind credentials in git repositories.",
 		"analyze github\tAnalyze a GitHub token.",

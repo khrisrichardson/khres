@@ -21,7 +21,9 @@ func TestFindings(t *testing.T) {
 	     "region": {"startLine": 42}}}]},
 	  {"ruleId": "r", "message": {"text": "m (a).\nm (b)."}}
 	]}, {"results": []}]}`
+
 	got, err := findings(sarif, ".")
+
 	want := []string{
 		".github/workflows/release.yaml:42: actions/cache-poisoning/poisonable-step: Poisonable step.",
 		"?: r: m (a). m (b).",
@@ -29,6 +31,7 @@ func TestFindings(t *testing.T) {
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("findings = %q, %v, want %q", got, err, want)
 	}
+
 	const goSarif = `{"runs": [{"results": [{"ruleId": "go/r", "message": {"text": "m"},
 	   "locations": [{"physicalLocation": {
 	     "artifactLocation": {"uri": "pkg/a/a.go"}, "region": {"startLine": 7}}}]}]}]}`
@@ -36,9 +39,11 @@ func TestFindings(t *testing.T) {
 		!slices.Equal(got, []string{"toolchains/x/cmd/y/pkg/a/a.go:7: go/r: m"}) {
 		t.Errorf("findings(below a module) = %q, %v", got, err)
 	}
+
 	if got, err := findings(`{"runs": [{"results": []}]}`, "."); err != nil || len(got) != 0 {
 		t.Errorf("findings(none) = %q, %v, want none", got, err)
 	}
+
 	if _, err := findings(`{"runs": []}`, "."); err == nil {
 		t.Error("findings(no run) succeeded")
 	}

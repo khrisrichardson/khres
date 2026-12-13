@@ -157,7 +157,7 @@ func (r *Zot) UnmarshalJSON(bs []byte) error {
 // Service returns zot serving the OCI distribution API 1.1, referrers
 // included, at URL, over TLS with Cert, without authentication. Bind it under
 // Host.
-func (r *Zot) Service() *Service { // zot (../../main.go:92:1)
+func (r *Zot) Service() *Service { // zot (../../main.go:93:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)

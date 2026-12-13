@@ -72,10 +72,13 @@ func declaringRead(file string) (string, error) {
 	if contents, ok := declaring[file]; ok {
 		return contents, nil
 	}
+
 	if rel, ok := strings.CutPrefix(file, path.Dir(libraryDir)+"/"); ok {
 		b, err := fs.ReadFile(os.DirFS(".."), rel)
+
 		return string(b), err
 	}
+
 	return "", fs.ErrNotExist
 }
 
@@ -84,21 +87,28 @@ func declaringRead(file string) (string, error) {
 func declaringList(dir string) ([]string, error) {
 	if dir == libraryDir {
 		entries, err := os.ReadDir("../workspace")
+
 		var names []string
+
 		for _, e := range entries {
 			if strings.HasSuffix(e.Name(), ".go") {
 				names = append(names, e.Name())
 			}
 		}
+
 		return names, err
 	}
+
 	var names []string
+
 	for file := range declaring {
 		if path.Dir(file) == dir && strings.HasSuffix(file, ".go") {
 			names = append(names, path.Base(file))
 		}
 	}
+
 	slices.Sort(names)
+
 	return names, nil
 }
 
@@ -115,6 +125,7 @@ func TestDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := ownership.Generators{
 		xPins: {
 			Reads:   []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
@@ -143,12 +154,14 @@ func TestDeclaredRefuses(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "calls what a declaration may not") {
 		t.Errorf("declared = %v, want a call it may not make", err)
 	}
+
 	_, err = declared(declaringRead, declaringList, declaringMods, map[string]string{
 		"pins": xDir,
 	})
 	if err == nil {
 		t.Error("declared took a name with no module")
 	}
+
 	_, err = declared(declaringRead, func(string) ([]string, error) {
 		return nil, fs.ErrNotExist
 	}, declaringMods, map[string]string{xPins: xDir})
@@ -161,19 +174,23 @@ func TestDeclaredRefuses(t *testing.T) {
 // so a declaration may use each.
 func TestBuiltins(t *testing.T) {
 	fset := token.NewFileSet()
+
 	entries, err := os.ReadDir("../workspace")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
 			continue
 		}
+
 		file, err := parser.ParseFile(fset, path.Join("../workspace", e.Name()), nil,
 			parser.SkipObjectResolution)
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		for _, name := range partsAndKinds(file) {
 			if _, ok := builtins[name]; !ok {
 				t.Errorf("%s declares %s, which builtins leaves out", e.Name(), name)
@@ -186,6 +203,7 @@ func TestBuiltins(t *testing.T) {
 // and its constants of type OutputKind.
 func partsAndKinds(file *ast.File) []string {
 	var names []string
+
 	for _, d := range file.Decls {
 		switch d := d.(type) {
 		case *ast.FuncDecl:
@@ -196,6 +214,7 @@ func partsAndKinds(file *ast.File) []string {
 			names = append(names, outputKinds(d)...)
 		}
 	}
+
 	return names
 }
 
@@ -206,7 +225,9 @@ func returnsPart(d *ast.FuncDecl) bool {
 	if d.Recv != nil || !d.Name.IsExported() || res == nil || len(res.List) != 1 {
 		return false
 	}
+
 	id, ok := res.List[0].Type.(*ast.Ident)
+
 	return ok && id.Name == "Part"
 }
 
@@ -217,22 +238,28 @@ func outputKinds(d *ast.GenDecl) []string {
 	if d.Tok != token.CONST {
 		return nil
 	}
+
 	var names []string
+
 	kinds := false
+
 	for _, s := range d.Specs {
 		vs, ok := s.(*ast.ValueSpec)
 		if !ok {
 			continue
 		}
+
 		if id, isIdent := vs.Type.(*ast.Ident); isIdent {
 			kinds = id.Name == "OutputKind"
 		}
+
 		if kinds {
 			for _, n := range vs.Names {
 				names = append(names, n.Name)
 			}
 		}
 	}
+
 	return names
 }
 

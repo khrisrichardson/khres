@@ -91,12 +91,15 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 		if err != nil {
 			return GoLayout{}, fmt.Errorf("find %s: %w", d.pattern, err)
 		}
+
 		for _, f := range files {
 			*d.dirs = append(*d.dirs, path.Dir(f))
 		}
+
 		slices.Sort(*d.dirs)
 		*d.dirs = slices.Compact(*d.dirs)
 	}
+
 	return l, nil
 }
 
@@ -109,12 +112,15 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 // among them, and the Go files of each other package, by directory.
 func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 	var out []string
+
 	for _, dir := range dirs {
 		nested := slices.DeleteFunc(slices.Clone(layout.DaggerModules), func(m string) bool {
 			return m == dir || !under(m, dir)
 		})
+
 		inside := func(p string) bool {
 			below := func(n string) bool { return under(p, n) }
+
 			return under(p, dir) && !slices.ContainsFunc(nested, below)
 		}
 		if len(nested) == 0 {
@@ -127,19 +133,23 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 					out = append(out, Below(mod, "go.mod"), Below(mod, "go.sum"))
 				}
 			}
+
 			for _, pkg := range layout.Packages {
 				if inside(pkg) {
 					out = append(out, Below(pkg, "*.go"))
 				}
 			}
 		}
+
 		for _, e := range embedded {
 			if inside(e) {
 				out = append(out, e)
 			}
 		}
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out)
 }
 
@@ -154,6 +164,7 @@ func Below(dir, pattern string) string {
 	if dir == "." {
 		return pattern
 	}
+
 	return path.Join(dir, pattern)
 }
 
@@ -200,6 +211,7 @@ func (f Files) Read() []string {
 	for _, o := range f.Writes {
 		if o.Beside == "" && !o.InModule {
 			read = append(read, o.Paths...)
+
 			continue
 		}
 		// Every file by each name, a superset of those beside a marker or in
@@ -207,13 +219,16 @@ func (f Files) Read() []string {
 		if o.Beside != "" {
 			read = append(read, o.Beside)
 		}
+
 		for _, p := range o.Paths {
 			for strings.HasPrefix(p, "../") {
 				p = strings.TrimPrefix(p, "../")
 			}
+
 			read = append(read, "**/"+p)
 		}
 	}
+
 	return read
 }
 
@@ -225,12 +240,15 @@ func (f Files) InDir(dir string) Files {
 		if !o.InModule {
 			continue
 		}
+
 		paths := make([]string, 0, len(o.Paths))
 		for _, p := range o.Paths {
 			paths = append(paths, path.Join(dir, p))
 		}
+
 		f.Writes[i].Paths, f.Writes[i].InModule = paths, false
 	}
+
 	return f
 }
 
@@ -240,6 +258,7 @@ func (f Files) writesInModule(file string) bool {
 	return slices.ContainsFunc(f.Writes, func(o Output) bool {
 		return o.InModule && slices.ContainsFunc(o.Paths, func(p string) bool {
 			ok, err := path.Match(p, file)
+
 			return err == nil && ok
 		})
 	})
@@ -413,8 +432,8 @@ func TOMLKeys(paths ...string) Part {
 
 // Cleanup is the removal of a file that no owner writes any longer, such as a
 // client directory dagger.toml no longer records: as COSI tears down what its
-// owner no longer wants, a generator removes what what it owns no longer calls
-// for. It owns nothing, so it yields to every claim, and the one change it
+// owner no longer wants, a generator removes what is no longer called for by
+// what it owns. It owns nothing, so it yields to every claim, and the one change it
 // allows is to remove the file. Should an owner write the file again, the two
 // would never settle.
 func Cleanup() Part {
@@ -443,6 +462,7 @@ func (p Part) String() string {
 		tidy: "Tidy", tomlKeys: "TOMLKeys", cleanup: "Cleanup",
 		workspaceReplaces: "Replaces", seed: "Seed", pinLines: "PinLines",
 	}[p.kind]
+
 	return name + "(" + strings.Join(p.args, ", ") + ")"
 }
 
@@ -472,6 +492,7 @@ func (p Part) Mask(contents string) (Masked, error) {
 	case fileSetters:
 		return maskSetters(contents, func(s string) bool {
 			file, ok := SetterFile(s)
+
 			return ok && file == p.args[0]
 		})
 	case regions:
@@ -488,6 +509,7 @@ func (p Part) Mask(contents string) (Masked, error) {
 		return maskWorkspaceReplaces(contents)
 	case layout, tidy, cleanup, seed, pinLines:
 	}
+
 	return Masked{Text: contents}, nil
 }
 
@@ -501,12 +523,16 @@ func maskTOMLKeys(contents string, paths []string) (Masked, error) {
 	if err := toml.Unmarshal([]byte(contents), &tree); err != nil {
 		return Masked{}, fmt.Errorf("read TOML: %w", err)
 	}
+
 	owns := tomlOwns(paths)
+
 	var found []Value
 	if err := ownedValues(tree, nil, owns, &found); err != nil {
 		return Masked{}, err
 	}
+
 	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
+
 	return Masked{tomlRemainder(contents, owns), found}, nil
 }
 
@@ -517,16 +543,19 @@ func tomlOwns(paths []string) func(key []string) bool {
 	for _, p := range paths {
 		patterns = append(patterns, tomlKey(p))
 	}
+
 	return func(key []string) bool {
 		return slices.ContainsFunc(patterns, func(p []string) bool {
 			if len(p) != len(key) {
 				return false
 			}
+
 			for i, e := range p {
 				if e != "*" && e != key[i] {
 					return false
 				}
 			}
+
 			return true
 		})
 	}
@@ -536,14 +565,18 @@ func tomlOwns(paths []string) func(key []string) bool {
 // true for, but table headers and blank lines, after the table it is in: a
 // comment right above a header is the header's table's.
 func tomlRemainder(contents string, owns func(key []string) bool) string {
-	var b strings.Builder
-	var comments []string
+	var (
+		b        strings.Builder
+		comments []string
+	)
+
 	table, open, mine := []string(nil), 0, false
 	keep := func(lines ...string) {
 		for _, line := range lines {
 			b.WriteString(strings.Join(table, ".") + "\t" + line + "\n")
 		}
 	}
+
 	for line := range strings.Lines(contents) {
 		t := strings.TrimSpace(line)
 		switch {
@@ -554,6 +587,7 @@ func tomlRemainder(contents string, owns func(key []string) bool) string {
 			}
 		case strings.HasPrefix(t, "#"):
 			comments = append(comments, t)
+
 			continue
 		case strings.HasPrefix(t, "["):
 			table = tomlKey(strings.Trim(t, "[]"))
@@ -561,17 +595,23 @@ func tomlRemainder(contents string, owns func(key []string) bool) string {
 			key, value, _ := strings.Cut(t, "=")
 			mine = owns(slices.Concat(table, tomlKey(strings.TrimSpace(key))))
 			open = tomlBrackets(value)
+
 			keep(comments...)
 			comments = nil
+
 			if !mine {
 				keep(t)
 			}
+
 			continue
 		}
+
 		keep(comments...)
 		comments = nil
 	}
+
 	keep(comments...)
+
 	return b.String()
 }
 
@@ -587,27 +627,36 @@ func ownedValues(
 			if err != nil {
 				return err
 			}
+
 			*found = append(*found, Value{strings.Join(at, "."), string(b)})
+
 			continue
 		}
+
 		if sub, ok := v.(map[string]any); ok {
 			if err := ownedValues(sub, at, owns, found); err != nil {
 				return err
 			}
 		}
 	}
+
 	return nil
 }
 
 // tomlKey returns the elements of a dotted TOML key, each unquoted.
 func tomlKey(key string) []string {
-	var elems []string
-	var cur strings.Builder
+	var (
+		elems []string
+		cur   strings.Builder
+	)
+
 	quoted := false
+
 	for _, r := range key {
 		switch {
 		case r == '"':
 			quoted = !quoted
+
 			cur.WriteRune(r)
 		case r == '.' && !quoted:
 			elems = append(elems, cur.String())
@@ -616,14 +665,17 @@ func tomlKey(key string) []string {
 			cur.WriteRune(r)
 		}
 	}
+
 	elems = append(elems, cur.String())
 	for i, e := range elems {
 		e = strings.TrimSpace(e)
 		if u, err := strconv.Unquote(e); err == nil {
 			e = u
 		}
+
 		elems[i] = e
 	}
+
 	return elems
 }
 
@@ -631,6 +683,7 @@ func tomlKey(key string) []string {
 // its strings and comments.
 func tomlBrackets(text string) int {
 	n, quoted := 0, false
+
 	for _, r := range text {
 		switch {
 		case r == '"':
@@ -644,22 +697,29 @@ func tomlBrackets(text string) int {
 			n--
 		}
 	}
+
 	return n
 }
 
 // maskSetters masks the values of the setters mine reports true for.
 func maskSetters(contents string, mine func(setter string) bool) (Masked, error) {
-	var b strings.Builder
-	var names []Value
+	var (
+		b     strings.Builder
+		names []Value
+	)
+
 	for line := range strings.Lines(contents) {
 		pins, ok := ParsePins(line)
 		if !ok {
 			b.WriteString(line)
+
 			continue
 		}
+
 		p := pins[0]
 		values, _ := setters.Values(p.Template, p.Value)
 		hit := false
+
 		for _, pin := range pins {
 			if mine(pin.Setter) {
 				names = append(names, Value{pin.Setter, values[pin.Setter]})
@@ -667,17 +727,22 @@ func maskSetters(contents string, mine func(setter string) bool) (Masked, error)
 				hit = true
 			}
 		}
+
 		if !hit {
 			b.WriteString(line)
+
 			continue
 		}
+
 		value, ok := setters.Render(p.Template, values)
 		if !ok {
 			return Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
 		}
+
 		prefix, _, _ := strings.Cut(line, p.Key+":")
 		fmt.Fprintf(&b, "%s%s: %s # kpt-set: %s\n", prefix, p.Key, value, p.Template)
 	}
+
 	return Masked{b.String(), names}, nil
 }
 
@@ -686,15 +751,20 @@ var marker = regexp.MustCompile(`^<!-- (BEGIN|END) (\S+) -->$`)
 
 // maskRegions masks each region of names, or every region without names.
 func maskRegions(contents string, names []string) (Masked, error) {
-	var b, inner strings.Builder
-	var found []Value
+	var (
+		b, inner strings.Builder
+		found    []Value
+	)
+
 	open := ""
+
 	for line := range strings.Lines(contents) {
 		m := marker.FindStringSubmatch(strings.TrimRight(line, "\n"))
 		switch {
 		case len(m) == 3 && m[1] == "BEGIN" && open == "" &&
 			(len(names) == 0 || slices.Contains(names, m[2])):
 			open = m[2]
+
 			inner.Reset()
 			b.WriteString(owned + " " + open + "\n")
 		case len(m) == 3 && m[1] == "END" && m[2] == open:
@@ -706,9 +776,11 @@ func maskRegions(contents string, names []string) (Masked, error) {
 			inner.WriteString(line)
 		}
 	}
+
 	if open != "" {
 		return Masked{}, fmt.Errorf("region %s has no END marker", open)
 	}
+
 	return Masked{b.String(), found}, nil
 }
 
@@ -717,34 +789,43 @@ func maskRegions(contents string, names []string) (Masked, error) {
 func maskField(contents string, keys []string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	dec := yaml.NewDecoder(strings.NewReader(contents))
+
 	var found []Value
+
 	for {
 		var doc yaml.Node
 		if err := dec.Decode(&doc); err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
+
 			return Masked{}, fmt.Errorf("read YAML: %w", err)
 		}
+
 		key, node := lookup(&doc, keys)
 		if key == nil {
 			continue
 		}
+
 		b, err := yaml.Marshal(node)
 		if err != nil {
 			return Masked{}, err
 		}
+
 		found = append(found, Value{strings.Join(keys, "."), string(b)})
 		first := key.Line - 1
+
 		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + owned + "\n"
 		for i := first + 1; i < len(lines); i++ {
 			text := strings.TrimRight(lines[i], "\n")
 			if strings.TrimSpace(text) != "" && indent(text) <= key.Column {
 				break
 			}
+
 			lines[i] = ""
 		}
 	}
+
 	return Masked{strings.Join(lines, ""), found}, nil
 }
 
@@ -760,9 +841,13 @@ var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
 // that entry matches, whether in a block or on the directive's line, each as
 // its path and its version.
 func maskGoLines(contents, directive string, entry *regexp.Regexp) (Masked, error) {
-	var b strings.Builder
-	var found []Value
+	var (
+		b     strings.Builder
+		found []Value
+	)
+
 	inBlock := false
+
 	for line := range strings.Lines(contents) {
 		text := strings.TrimSpace(line)
 		switch {
@@ -772,15 +857,19 @@ func maskGoLines(contents, directive string, entry *regexp.Regexp) (Masked, erro
 			inBlock = false
 		case inBlock || strings.HasPrefix(text, directive+" "):
 			text = strings.TrimSpace(strings.TrimPrefix(text, directive+" "))
+
 			m := entry.FindStringSubmatch(text)
 			if len(m) < 2 || (len(m) == 4 && m[1] != m[2]) {
 				break
 			}
+
 			found = append(found, Value{m[1], m[len(m)-1]})
 			line = owned + " " + m[1] + "\n"
 		}
+
 		b.WriteString(line)
 	}
+
 	return Masked{b.String(), found}, nil
 }
 
@@ -790,22 +879,29 @@ func lookup(doc *yaml.Node, keys []string) (key, value *yaml.Node) {
 	if n.Kind == yaml.DocumentNode && len(n.Content) == 1 {
 		n = n.Content[0]
 	}
+
 	for _, k := range keys {
 		if n.Kind != yaml.MappingNode {
 			return nil, nil
 		}
+
 		i := -1
+
 		for j := 0; j+1 < len(n.Content); j += 2 {
 			if n.Content[j].Value == k {
 				i = j
+
 				break
 			}
 		}
+
 		if i < 0 {
 			return nil, nil
 		}
+
 		key, n = n.Content[i], n.Content[i+1]
 	}
+
 	return key, n
 }
 
@@ -823,6 +919,7 @@ func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
 	if p.kind != goRequires && (!choosesPins || p.kind != sourceSetters) {
 		return slices.Equal(was, is)
 	}
+
 	for _, w := range was {
 		for _, v := range is {
 			if v.Name == w.Name && v.Content != w.Content {
@@ -830,6 +927,7 @@ func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
 			}
 		}
 	}
+
 	return true
 }
 
@@ -866,5 +964,6 @@ func (p Part) Owns() string {
 		return "workspace replace"
 	case layout, tidy, cleanup, seed, pinLines:
 	}
+
 	return p.String()
 }

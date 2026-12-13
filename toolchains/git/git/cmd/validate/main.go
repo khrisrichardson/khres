@@ -39,32 +39,43 @@ func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) (
 		return err
 	}
 	defer func() { rerr = errors.Join(rerr, os.RemoveAll(dir)) }()
+
 	if _, err = conflictMarkersFiles.Source(ws).Export(ctx, dir); err != nil {
 		return fmt.Errorf("export the workspace: %w", err)
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return err
 	}
+
 	defer func() { rerr = errors.Join(rerr, root.Close()) }()
+
 	files := root.FS()
+
 	var found []string
+
 	err = fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || !d.Type().IsRegular() {
 			return err
 		}
+
 		contents, err := fs.ReadFile(files, path)
 		if err != nil {
 			return err
 		}
+
 		found = append(found, conflicts(path, contents)...)
+
 		return nil
 	})
 	if err != nil {
 		return fmt.Errorf("read the workspace: %w", err)
 	}
+
 	if len(found) > 0 {
 		return errors.New("conflict markers left by Git:\n" + strings.Join(found, "\n"))
 	}
+
 	return nil
 }

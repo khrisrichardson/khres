@@ -57,9 +57,13 @@ type Rule struct {
 // rendered configuration: the image of every document that names one, and the
 // installer's.
 func Parse(contents string) ([]Rule, []string, error) {
-	var rules []Rule
-	var images []string
+	var (
+		rules  []Rule
+		images []string
+	)
+
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+
 	for {
 		var doc struct {
 			Kind      string      `yaml:"kind"`
@@ -69,29 +73,35 @@ func Parse(contents string) ([]Rule, []string, error) {
 				Image string `yaml:"image"`
 			} `yaml:"installer"`
 		}
+
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return nil, nil, err
 		}
+
 		if doc.Kind == "ImageVerificationConfig" {
 			for i := range doc.Rules {
 				var r Rule
 				if err := doc.Rules[i].Decode(&r); err != nil {
 					return nil, nil, err
 				}
+
 				r.Line = doc.Rules[i].Line
 				rules = append(rules, r)
 			}
 		}
+
 		for _, image := range []string{doc.Image, doc.Installer.Image} {
 			if image != "" && !slices.Contains(images, image) {
 				images = append(images, image)
 			}
 		}
 	}
+
 	return rules, images, nil
 }
 
@@ -104,6 +114,7 @@ func Match(rules []Rule, image string) (Rule, bool) {
 			return r, true
 		}
 	}
+
 	return Rule{}, false
 }
 
@@ -114,6 +125,7 @@ func Repository(image string) string {
 	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") {
 		image = image[:i]
 	}
+
 	return normalizeRef(image)
 }
 
@@ -131,10 +143,12 @@ func normalizeRef(ref string) string {
 	if !ok || (!strings.ContainsAny(first, ".:") && first != "localhost") {
 		first, rest = dockerHub, ref
 	}
+
 	first = normalizeDomain(first)
 	if first == dockerHub && !strings.Contains(rest, "/") {
 		rest = "library/" + rest
 	}
+
 	return pathpkg.Join(first, rest)
 }
 
@@ -151,9 +165,11 @@ func normalizePattern(pattern string) string {
 	} else {
 		domain = normalizeDomain(domain)
 	}
+
 	if !hasRepo {
 		return domain
 	}
+
 	return domain + "/" + repo
 }
 
@@ -168,6 +184,7 @@ func normalizeDomain(domain string) string {
 	if domain == "index.docker.io" || domain == "registry-1.docker.io" {
 		return dockerHub
 	}
+
 	return domain
 }
 
@@ -185,19 +202,24 @@ func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	matches, err := workspace.Search(
 		ctx, authored, `^kind: ImageVerificationConfig$`, "**/*.yaml", "**/*.yml",
 	)
 	if err != nil {
 		return nil, err
 	}
+
 	var others []string
+
 	for _, m := range matches {
 		if m.File != File {
 			others = append(others, m.File)
 		}
 	}
+
 	slices.Sort(others)
+
 	return append([]string{File}, others...), nil
 }
 
@@ -205,18 +227,22 @@ func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 // pinned to, as Image reads each pin.
 func ImageRefs(pins []workspace.Pin) map[string][]string {
 	refs := map[string][]string{}
+
 	for i := range pins {
 		image, ref, ok := Image(&pins[i])
 		if !ok {
 			continue
 		}
+
 		if _, ok := refs[image]; !ok {
 			refs[image] = nil
 		}
+
 		if ref != "" && !slices.Contains(refs[image], ref) {
 			refs[image] = append(refs[image], ref)
 		}
 	}
+
 	return refs
 }
 
@@ -230,15 +256,19 @@ func Image(p *workspace.Pin) (image, ref string, ok bool) {
 	host, _, _ := strings.Cut(p.Setter, "/")
 	if slices.Contains(oci.Hosts, host) {
 		image, ref = oci.PinnedRef(p.Setter, p.Pinned())
+
 		return image, ref, true
 	}
+
 	image, ok = embeddedImage(p)
 	if !ok {
 		return "", "", false
 	}
+
 	if strings.Contains(p.Value, "@sha256:") {
 		ref = strings.TrimPrefix(p.Value, imageScheme)
 	}
+
 	return image, ref, true
 }
 
@@ -248,23 +278,29 @@ func Image(p *workspace.Pin) (image, ref string, ok bool) {
 // one, saying which file to name it in.
 func Read(files []string, read func(file string) (string, error)) ([]Rule, error) {
 	var rules []Rule
+
 	for _, file := range files {
 		contents, err := read(file)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		found, _, err := Parse(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		if len(found) == 0 {
 			return nil, errors.New(file + " has no ImageVerificationConfig rules")
 		}
+
 		for i := range found {
 			found[i].File = file
 		}
+
 		rules = append(rules, slices.DeleteFunc(found, DeniesAll)...)
 	}
+
 	return rules, nil
 }
 
@@ -288,10 +324,12 @@ func embeddedImage(p *workspace.Pin) (string, bool) {
 	if !ok || strings.Contains(prefix, "://") {
 		return "", false
 	}
+
 	host, path, ok := strings.Cut(prefix, "/")
 	if !ok || path == "" || !strings.ContainsAny(host, ".:") {
 		return "", false
 	}
+
 	return Repository(strings.TrimPrefix(p.Value, imageScheme)), true
 }
 
@@ -302,11 +340,12 @@ func ReleaseAssets(pins []workspace.Pin) ([]release.Asset, error) {
 	for i := range pins {
 		pinned[pins[i].Setter] = pins[i].Pinned()
 	}
+
 	return release.PinnedAssets(pinned)
 }
 
-// Archives returns what a rule governs for the release archives a bare setter
-// of pins pins outside GitHub, each once: CodeRabbit's release directory,
+// Archives returns what a rule governs for the release archives pinned outside
+// GitHub by a bare setter of pins, each once: CodeRabbit's release directory,
 // cli.coderabbit.ai/releases, when one of its archives is pinned. Such a host
 // publishes no Sigstore bundle beside an archive, so the rule that governs it
 // can only skip it.
@@ -317,6 +356,7 @@ func Archives(pins []workspace.Pin) []string {
 			sources = append(sources, source)
 		}
 	}
+
 	return sources
 }
 
@@ -328,6 +368,7 @@ func archiveSource(setter string) (string, bool) {
 	if _, err := coderabbit.ParseURL(setter); err != nil {
 		return "", false
 	}
+
 	return strings.TrimPrefix(coderabbit.Releases, "https://"), true
 }
 
@@ -348,12 +389,16 @@ func Signer(r Rule) string {
 		if identity == "" {
 			identity = unescape(strings.TrimPrefix(r.Keyless.SubjectRegex, "^"))
 		}
+
 		if m := workflow.FindStringSubmatch(identity); m != nil {
 			return "keyless, by `" + m[1] + "`'s `" + m[2] + "`"
 		}
+
 		issuer := strings.TrimPrefix(r.Keyless.Issuer, "https://")
+
 		return "keyless, by an `" + issuer + "` identity"
 	}
+
 	return "no signer"
 }
 
@@ -365,12 +410,15 @@ var workflow = regexp.MustCompile(`^https://github\.com/([^/]+/[^/]+)/\.github/w
 // backslashes that escape its metacharacters.
 func unescape(expr string) string {
 	var b strings.Builder
+
 	for i := 0; i < len(expr); i++ {
 		if expr[i] == '\\' && i+1 < len(expr) {
 			i++
 		}
+
 		b.WriteByte(expr[i])
 	}
+
 	return b.String()
 }
 
@@ -383,22 +431,29 @@ func Source(setter string) (string, bool) {
 	host, _, _ := strings.Cut(setter, "/")
 	if slices.Contains(oci.Hosts, host) {
 		image, _ := oci.SplitSetter(setter)
+
 		return image, true
 	}
+
 	bare := setter
 	for _, suffix := range slices.Concat(coderabbit.TagSuffixes, coderabbit.ContentSuffixes) {
 		if b, ok := strings.CutSuffix(setter, suffix); ok {
 			bare = b
+
 			break
 		}
 	}
+
 	if source, ok := archiveSource(bare); ok {
 		return source, true
 	}
+
 	rawURL, _ := release.SplitSetter(setter)
+
 	owner, repo, _, err := release.ParseURL(rawURL)
 	if err != nil {
 		return "", false
 	}
+
 	return release.ReleaseHost + "/" + owner + "/" + repo, true
 }

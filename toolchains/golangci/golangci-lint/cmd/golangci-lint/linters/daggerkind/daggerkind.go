@@ -147,9 +147,11 @@ func run(pass *analysis.Pass) (any, error) {
 	if !ok {
 		return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
 	}
+
 	m := read(pass, name)
 	reportRootCapabilities(pass)
 	reportWorkspaceReads(pass, &m)
+
 	role := roleOf(name)
 	switch {
 	case role == "validate":
@@ -165,16 +167,20 @@ func run(pass *analysis.Pass) (any, error) {
 			pass.Reportf(fn.Name.Pos(),
 				"%s is a check: it belongs in its project's validate module", fn.Name.Name)
 		}
+
 		for _, fn := range m.gens {
 			reportForeignWrites(pass, fn)
 		}
+
 		if m.hasCtr() || slices.Contains(m.newParams(pass), toolParams[0]) {
 			reportTool(pass, &m)
 		}
+
 		if m.service(pass) != nil {
 			reportService(pass, &m)
 		}
 	}
+
 	return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
 }
 
@@ -186,11 +192,13 @@ func moduleName(pkg *types.Package) (string, bool) {
 	if !ok || pkg.Name() != "main" {
 		return "", false
 	}
+
 	for _, imp := range pkg.Imports() {
 		if imp.Path() == pkg.Path()+"/internal/dagger" {
 			return name, true
 		}
 	}
+
 	return "", false
 }
 
@@ -201,6 +209,7 @@ func roleOf(name string) string {
 	if slices.Contains(roles, last) {
 		return last
 	}
+
 	return ""
 }
 
@@ -210,18 +219,21 @@ func read(pass *analysis.Pass, name string) module {
 	if obj, ok := pass.Pkg.Scope().Lookup(strcase.ToCamel(name)).(*types.TypeName); ok {
 		m.object = obj
 	}
+
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok {
 				continue
 			}
+
 			switch {
 			case directive.Has(fn.Doc, directive.Check):
 				m.checks = append(m.checks, fn)
 			case directive.Has(fn.Doc, directive.Generate):
 				m.gens = append(m.gens, fn)
 			}
+
 			switch {
 			case fn.Recv == nil && fn.Name.Name == "New":
 				m.newFn = fn
@@ -230,6 +242,7 @@ func read(pass *analysis.Pass, name string) module {
 			}
 		}
 	}
+
 	return m
 }
 
@@ -239,15 +252,18 @@ func (m *module) hasCtr() bool {
 	if m.object == nil {
 		return false
 	}
+
 	st, ok := m.object.Type().Underlying().(*types.Struct)
 	if !ok {
 		return false
 	}
+
 	for field := range st.Fields() {
 		if field.Name() == "Ctr" && isDagger(field.Type(), m.name, "Container") {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -257,16 +273,20 @@ func (m *module) newParams(pass *analysis.Pass) []string {
 	if m.newFn == nil {
 		return nil
 	}
+
 	sig, ok := pass.TypesInfo.Defs[m.newFn.Name].Type().(*types.Signature)
 	if !ok {
 		return nil
 	}
+
 	params := []string{}
+
 	for p := range sig.Params().Variables() {
 		if !isContext(p.Type()) {
 			params = append(params, p.Name())
 		}
 	}
+
 	return params
 }
 
@@ -276,23 +296,29 @@ func reportTool(pass *analysis.Pass, m *module) {
 		if m.object != nil {
 			pass.Reportf(m.object.Pos(), "%s wraps a tool: a tool module has a New", m.object.Name())
 		}
+
 		return
 	}
+
 	params := m.newParams(pass)
 	if len(params) > len(toolParams) || !slices.Equal(params, toolParams[:len(params)]) {
 		pass.Reportf(m.newFn.Name.Pos(), "New takes (%s): a tool module's New takes a prefix of (%s)",
 			strings.Join(params, ", "), strings.Join(toolParams, ", "))
 	}
+
 	for _, fn := range m.setters {
 		pass.Reportf(fn.Name.Pos(), "%s: a tool module takes its source through New", fn.Name.Name)
 	}
+
 	if m.object == nil {
 		return
 	}
+
 	methods := types.NewMethodSet(types.NewPointer(m.object.Type()))
 	if methods.Lookup(m.object.Pkg(), "Pinned") == nil {
 		pass.Reportf(m.object.Pos(), "%s wraps a tool: a tool module has Pinned", m.object.Name())
 	}
+
 	if m.hasCtr() && methods.Lookup(m.object.Pkg(), "WithCtr") == nil {
 		pass.Reportf(m.object.Pos(), "%s has a Ctr: a tool module with a Ctr has WithCtr",
 			m.object.Name())
@@ -305,10 +331,12 @@ func (m *module) service(pass *analysis.Pass) *types.Func {
 	if m.object == nil {
 		return nil
 	}
+
 	sel := types.NewMethodSet(types.NewPointer(m.object.Type())).Lookup(pass.Pkg, serviceMethod)
 	if sel == nil {
 		return nil
 	}
+
 	fn, _ := sel.Obj().(*types.Func)
 	if fn == nil {
 		return nil
@@ -320,6 +348,7 @@ func (m *module) service(pass *analysis.Pass) *types.Func {
 		!isDagger(sig.Results().At(0).Type(), m.name, "Service") {
 		return nil
 	}
+
 	return fn
 }
 
@@ -331,10 +360,12 @@ func reportService(pass *analysis.Pass, m *module) {
 			if !isContext(p.Type()) {
 				pass.Reportf(m.service(pass).Pos(), "%s takes %s: a service's %s takes nothing; "+
 					"what a run needs goes to New", serviceMethod, p.Name(), serviceMethod)
+
 				break
 			}
 		}
 	}
+
 	st, _ := m.object.Type().Underlying().(*types.Struct)
 	for _, want := range serviceFields {
 		if !hasStringField(st, want) {
@@ -342,11 +373,14 @@ func reportService(pass *analysis.Pass, m *module) {
 				m.object.Name(), want)
 		}
 	}
+
 	if m.newFn == nil {
 		pass.Reportf(m.object.Pos(), "%s runs a service: it has a New that takes %s",
 			m.object.Name(), hostParam)
+
 		return
 	}
+
 	if def, ok := paramDefault(pass, m.newFn, hostParam); !ok || def != m.name {
 		pass.Reportf(m.newFn.Name.Pos(), "New takes %s, optional, whose default is the module's name, %q",
 			hostParam, m.name)
@@ -358,12 +392,15 @@ func hasStringField(st *types.Struct, name string) bool {
 	if st == nil {
 		return false
 	}
+
 	for field := range st.Fields() {
 		if field.Name() == name {
 			basic, ok := field.Type().Underlying().(*types.Basic)
+
 			return ok && basic.Kind() == types.String
 		}
 	}
+
 	return false
 }
 
@@ -377,10 +414,12 @@ func paramDefault(pass *analysis.Pass, fn *ast.FuncDecl, name string) (string, b
 			if ident.Name != name {
 				continue
 			}
+
 			for _, group := range fileOf(pass, fn).Comments {
 				if group.Pos() < from || group.End() > ident.Pos() {
 					continue
 				}
+
 				for _, c := range group.List {
 					text := strings.TrimSpace(strings.TrimPrefix(c.Text, "//"))
 					if def, ok := strings.CutPrefix(text, "+default="); ok {
@@ -388,10 +427,13 @@ func paramDefault(pass *analysis.Pass, fn *ast.FuncDecl, name string) (string, b
 					}
 				}
 			}
+
 			return "", false
 		}
+
 		from = field.End()
 	}
+
 	return "", false
 }
 
@@ -402,6 +444,7 @@ func fileOf(pass *analysis.Pass, node ast.Node) *ast.File {
 			return file
 		}
 	}
+
 	return &ast.File{}
 }
 
@@ -415,17 +458,21 @@ func reportRootCapabilities(pass *analysis.Pass) {
 			if !ok || fn.Body == nil || explainsRoot(file, fn) {
 				continue
 			}
+
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
 				kv, ok := n.(*ast.KeyValueExpr)
 				if !ok {
 					return true
 				}
+
 				key, isIdent := kv.Key.(*ast.Ident)
+
 				val, isTrue := kv.Value.(*ast.Ident)
 				if isIdent && key.Name == rootCapabilities && isTrue && val.Name == "true" {
 					pass.Reportf(kv.Pos(), "%s runs with the engine's %s: say why, in a comment that names them",
 						fn.Name.Name, rootReason)
 				}
+
 				return true
 			})
 		}
@@ -438,11 +485,13 @@ func explainsRoot(file *ast.File, fn *ast.FuncDecl) bool {
 	if fn.Doc != nil && names(fn.Doc, rootReason) {
 		return true
 	}
+
 	for _, group := range file.Comments {
 		if group.Pos() >= fn.Body.Pos() && group.End() <= fn.Body.End() && names(group, rootReason) {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -458,6 +507,7 @@ func reportForeignWrites(pass *analysis.Pass, fn *ast.FuncDecl) {
 	if fn.Body == nil {
 		return
 	}
+
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
@@ -466,10 +516,12 @@ func reportForeignWrites(pass *analysis.Pass, fn *ast.FuncDecl) {
 			if len(n.Results) == 0 || isNil(pass, n.Results[0]) || writesOwnModule(pass, n.Results[0]) {
 				return true
 			}
+
 			pass.Reportf(n.Pos(), "%s is a generator of a module that does no job for its project: "+
 				"it returns the %s of its workspace.%s, which writes only the module's own directory",
 				fn.Name.Name, strings.Join(moduleWriters, " or "), filesType)
 		}
+
 		return true
 	})
 }
@@ -480,13 +532,16 @@ func writesOwnModule(pass *analysis.Pass, expr ast.Expr) bool {
 	if !ok {
 		return false
 	}
+
 	fn, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
+
 	return ok && isFilesMethod(fn) && slices.Contains(moduleWriters, fn.Name())
 }
 
 // isNil reports whether expr is the predeclared nil.
 func isNil(pass *analysis.Pass, expr ast.Expr) bool {
 	tv, ok := pass.TypesInfo.Types[expr]
+
 	return ok && tv.IsNil()
 }
 
@@ -498,11 +553,14 @@ func isDagger(t types.Type, module, name string) bool {
 	if !ok {
 		return false
 	}
+
 	named, ok := types.Unalias(ptr.Elem()).(*types.Named)
 	if !ok || named.Obj().Name() != name || named.Obj().Pkg() == nil {
 		return false
 	}
+
 	path := named.Obj().Pkg().Path()
+
 	return path == modulePrefix+module+"/internal/dagger" || path == sdkCore
 }
 
@@ -510,6 +568,7 @@ func isDagger(t types.Type, module, name string) bool {
 // function that asks for it and is no parameter of the module's API.
 func isContext(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
+
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "context" &&
 		named.Obj().Name() == "Context"
 }

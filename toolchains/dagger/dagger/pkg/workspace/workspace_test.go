@@ -21,6 +21,7 @@ docs/*.md text eol=lf
 vendor/** linguist-vendored
 x linguist-generated=false
 `
+
 	want := []string{"**/dagger.gen.go", "**/internal/dagger/**"}
 	if got := Generated(attrs); !slices.Equal(got, want) {
 		t.Errorf("Generated = %q, want %q", got, want)
@@ -29,6 +30,7 @@ x linguist-generated=false
 
 func TestGoModule(t *testing.T) {
 	const dir = "a/b"
+
 	tests := map[string]GoModule{
 		"// x\nmodule \"dagger/go-validate\"\n\ngo 1.27.4\n": {
 			Path: dir, Module: "dagger/go-validate", GoVersion: "1.27.4",
@@ -46,6 +48,7 @@ func TestGoModule(t *testing.T) {
 			t.Errorf("goModule(%q) = %+v, %v; want %+v", goMod, got, err, want)
 		}
 	}
+
 	if _, err := goModule("a/go.mod", "module (\n"); err == nil {
 		t.Error("goModule read a go.mod that does not parse")
 	}
@@ -57,12 +60,15 @@ func TestEachRunsAllAtOnceAndJoins(t *testing.T) {
 	// would leave the calls waiting and the test timing out.
 	var started sync.WaitGroup
 	started.Add(len(mods))
+
 	err := Each(context.Background(), mods, func(_ context.Context, m GoModule) error {
 		started.Done()
 		started.Wait()
+
 		if m.Path == "c" || m.Path == "a" {
 			return errors.New("failed")
 		}
+
 		return nil
 	})
 	if err == nil || err.Error() != "a: failed\nc: failed" {
@@ -73,6 +79,7 @@ func TestEachRunsAllAtOnceAndJoins(t *testing.T) {
 func TestEachChangeKeepsModuleOrder(t *testing.T) {
 	mods := []GoModule{{Path: "b"}, {Path: "a"}, {Path: "c"}}
 	path := func(_ context.Context, m GoModule) (string, error) { return m.Path, nil }
+
 	got, err := runEach(context.Background(), mods, path)
 	if err != nil || !slices.Equal(got, []string{"b", "a", "c"}) {
 		t.Errorf("runEach = %q, %v; want results in module order", got, err)

@@ -34,19 +34,24 @@ var replacesFiles = workspace.Files{
 // +generate
 func (*Transform) Replaces(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	source := replacesFiles.Source(ws)
+
 	mods, err := workspace.GoModContents(ctx, source)
 	if err != nil {
 		return nil, err
 	}
+
 	out := source
+
 	for _, dir := range slices.Sorted(maps.Keys(mods)) {
 		replaces, err := workspace.ReplacesFor(dir, mods)
 		if err != nil {
 			return nil, err
 		}
+
 		if after := workspace.WithReplaces(mods[dir], replaces); after != mods[dir] {
 			out = out.WithNewFile(path.Join(dir, "go.mod"), after)
 		}
 	}
+
 	return out.Changes(source).Sync(ctx)
 }

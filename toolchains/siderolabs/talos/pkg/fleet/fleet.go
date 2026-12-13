@@ -43,6 +43,7 @@ var Roles = []string{"controlplane", "worker"}
 // every one but a kustomization and a schematic.
 func Document(file string) bool {
 	base := path.Base(file)
+
 	return base != "kustomization.yaml" && base != Schematic
 }
 
@@ -84,9 +85,11 @@ func (f Fleet) RenderedFiles(
 	if err != nil {
 		return nil, fmt.Errorf("%s: find rendered nodes: %w", f.Root, err)
 	}
+
 	for i, file := range files {
 		files[i] = path.Join(f.Root, file)
 	}
+
 	return files, nil
 }
 
@@ -99,6 +102,7 @@ func Find(ctx context.Context, src *core.Directory) ([]Fleet, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find fleets: %w", err)
 	}
+
 	return fromKustomizations(matches), nil
 }
 
@@ -109,6 +113,7 @@ func AllRenderedFiles(ctx context.Context, src *core.Directory) ([]string, error
 	if err != nil {
 		return nil, fmt.Errorf("find rendered nodes: %w", err)
 	}
+
 	return files, nil
 }
 
@@ -116,17 +121,21 @@ func AllRenderedFiles(ctx context.Context, src *core.Directory) ([]string, error
 // each <root>/nodes/<role>/<node>/kustomization.yaml, make up.
 func fromKustomizations(paths []string) []Fleet {
 	byRoot := map[string]*Fleet{}
+
 	for _, p := range paths {
 		nodeDir := path.Dir(p)
 		roleDir := path.Dir(nodeDir)
 		root := path.Dir(path.Dir(roleDir))
+
 		f, ok := byRoot[root]
 		if !ok {
 			f = &Fleet{Root: root}
 			byRoot[root] = f
 		}
+
 		f.Nodes = append(f.Nodes, Node{Role: path.Base(roleDir), Name: path.Base(nodeDir)})
 	}
+
 	fleets := make([]Fleet, 0, len(byRoot))
 	for _, f := range byRoot {
 		slices.SortFunc(f.Nodes, func(a, b Node) int {
@@ -134,6 +143,8 @@ func fromKustomizations(paths []string) []Fleet {
 		})
 		fleets = append(fleets, *f)
 	}
+
 	slices.SortFunc(fleets, func(a, b Fleet) int { return strings.Compare(a.Root, b.Root) })
+
 	return fleets
 }

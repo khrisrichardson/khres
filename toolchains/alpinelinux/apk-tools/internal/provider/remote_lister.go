@@ -46,19 +46,24 @@ func signingKeys(cfg *v1alpha1.ApkRepository) (map[string][]byte, error) {
 	if v1alpha1.IsWolfi(cfg) {
 		src, root = wolfiKeys, "keys"
 	}
+
 	entries, err := fs.ReadDir(src, root)
 	if err != nil {
 		return nil, err
 	}
+
 	keys := map[string][]byte{}
+
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
+
 		if keys[e.Name()], err = fs.ReadFile(src, root+"/"+e.Name()); err != nil {
 			return nil, err
 		}
 	}
+
 	return keys, nil
 }
 
@@ -89,10 +94,12 @@ func (l *RemoteLister) List(
 	if cfg.Arch == "" {
 		return nil, fmt.Errorf("%s: no architecture to read the index of", cfg.Name)
 	}
+
 	repo, err := l.repository(cfg)
 	if err != nil {
 		return nil, err
 	}
+
 	keys := l.keys
 	if keys == nil {
 		if keys, err = signingKeys(cfg); err != nil {
@@ -107,16 +114,21 @@ func (l *RemoteLister) List(
 	if err != nil {
 		return nil, fmt.Errorf("read the index of %s: %w", repo, err)
 	}
+
 	seen := map[string]bool{}
+
 	var items []*ApkMetadata
+
 	for _, index := range indexes {
 		if index == nil {
 			return nil, errors.New("no index at " + apk.IndexURL(repo, cfg.Arch))
 		}
+
 		for _, p := range index.Packages() {
 			if p.Name != cfg.Name || seen[p.Version] {
 				continue
 			}
+
 			seen[p.Version] = true
 			items = append(items, &ApkMetadata{
 				Version: p.Version,
@@ -128,6 +140,7 @@ func (l *RemoteLister) List(
 			})
 		}
 	}
+
 	return items, nil
 }
 
@@ -137,8 +150,10 @@ func (l *RemoteLister) repository(cfg *v1alpha1.ApkRepository) (string, error) {
 	if v1alpha1.IsWolfi(cfg) {
 		return cmp.Or(l.wolfi, wolfiRepository), nil
 	}
+
 	if cfg.Branch == "" || cfg.Repo == "" {
 		return "", fmt.Errorf("%s: an Alpine package needs a branch and a repo", cfg.Name)
 	}
+
 	return cmp.Or(l.alpine, alpineMirror) + "/" + cfg.Branch + "/" + cfg.Repo, nil
 }

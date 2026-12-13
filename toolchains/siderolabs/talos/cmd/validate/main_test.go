@@ -49,6 +49,7 @@ apiVersion: v1alpha1
 kind: KubeletConfig
 image: ` + kubelet + `
 `
+
 	talos, kubernetes, err := versions(rendered)
 	if err != nil || talos != "v1.14.7" || kubernetes != kubernetesVersion {
 		t.Errorf("versions = %q, %q, %v; want v1.14.7, v1.37.3", talos, kubernetes, err)
@@ -74,6 +75,7 @@ func TestTypedDocument(t *testing.T) {
 	if err := typedDocument(timeSync); err != nil {
 		t.Errorf("typed document: %v", err)
 	}
+
 	for why, contents := range map[string]string{
 		"a legacy patch": "machine:\n  time:\n    disabled: false\n",
 		"no kind":        "apiVersion: v1alpha1\n",
@@ -91,6 +93,7 @@ func TestTypedDocument(t *testing.T) {
 // names, pointed at the run's own discovery service.
 func TestDiscoveryPatch(t *testing.T) {
 	got, err := discoveryPatch("http://discovery:3000")
+
 	const want = "apiVersion: v1alpha1\nkind: DiscoveryServiceConfig\nname: default\n" +
 		"endpoint: http://discovery:3000\n"
 	if err != nil || got != want {

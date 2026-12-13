@@ -20,13 +20,16 @@ var bareURL = regexp.MustCompile(`https?://[^\s<>"'` + "`" + `]*[^\s<>"'.,;:)` +
 // so a placeholder such as <hex> is not read as HTML, and each URL made a link.
 func cell(s string) string {
 	var b strings.Builder
+
 	last := 0
 	for _, span := range codeSpan.FindAllStringIndex(s, -1) {
 		b.WriteString(prose(s[last:span[0]]))
 		b.WriteString(s[span[0]:span[1]])
 		last = span[1]
 	}
+
 	b.WriteString(prose(s[last:]))
+
 	return strings.ReplaceAll(b.String(), "|", `\|`)
 }
 
@@ -34,5 +37,6 @@ func cell(s string) string {
 // written as an autolink.
 func prose(s string) string {
 	s = strings.ReplaceAll(s, "<", `\<`)
+
 	return bareURL.ReplaceAllString(s, "<$0>")
 }

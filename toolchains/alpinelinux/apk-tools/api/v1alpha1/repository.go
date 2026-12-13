@@ -44,5 +44,6 @@ const WolfiHost = "packages.wolfi.dev"
 // IsWolfi reports whether r's URL names a Wolfi package, on WolfiHost.
 func IsWolfi(r *ApkRepository) bool {
 	u, err := url.Parse(r.URL)
+
 	return err == nil && strings.EqualFold(u.Hostname(), WolfiHost)
 }

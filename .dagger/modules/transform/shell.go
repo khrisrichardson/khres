@@ -31,18 +31,23 @@ func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.C
 	if err != nil {
 		return nil, err
 	}
+
 	contents := map[string]string{}
 	staged := source
+
 	var scripts []string
+
 	for _, file := range files {
 		in, err := source.File(file).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		blocks := shellBlock.FindAllStringSubmatch(in, -1)
 		if len(blocks) == 0 {
 			continue
 		}
+
 		contents[file] = in
 		for i, m := range blocks {
 			script := blockScript(file, i)
@@ -50,28 +55,34 @@ func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.C
 			scripts = append(scripts, script)
 		}
 	}
+
 	if len(scripts) == 0 {
 		return source.Changes(source), nil
 	}
+
 	formatted := shfmt.New(shfmt.ShfmtOpts{
 		Source: staged, Args: append([]string{flagWrite}, scripts...),
 	}).Directory()
 	out := source
+
 	for _, file := range files {
 		in, ok := contents[file]
 		if !ok {
 			continue
 		}
+
 		got, err := spliceBlocks(in, shellBlock, func(i int, _ string) (string, error) {
 			return formatted.File(blockScript(file, i)).Contents(ctx)
 		})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		if got != in {
 			out = out.WithNewFile(file, got)
 		}
 	}
+
 	return out.Changes(source), nil
 }
 

@@ -49,57 +49,72 @@ type Plan struct {
 func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
 	head := planFiles.Git(ws).Head()
 	repo := head.AsRepository()
+
 	tags, err := repo.Tags(ctx, dagger.GitRepositoryTagsOpts{Patterns: []string{"refs/tags/v*"}})
 	if err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
+
 	last := newest(tags)
+
 	opts := dagger.GitRefLogOpts{Limit: maxCommits}
 	if last != "" {
 		opts.Base = repo.Tag(last)
 	}
+
 	log, err := head.Log(ctx, opts)
 	if err != nil {
 		return nil, fmt.Errorf("read the history: %w", err)
 	}
+
 	if len(log) >= maxCommits {
 		return nil, fmt.Errorf("more than %d commits since %q", maxCommits-1, last)
 	}
+
 	commits := make([]release.Commit, len(log))
 	for i := range log {
 		if commits[i], err = commit(ctx, &log[i]); err != nil {
 			return nil, err
 		}
 	}
+
 	sha, err := head.CommitSHA(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	layout, err := layoutOf(ctx, head.Tree())
 	if err != nil {
 		return nil, err
 	}
+
 	version, notes, _, err := release.Plan(last, commits, layout)
 	if err != nil {
 		return nil, err
 	}
+
 	return &Plan{Version: version, Notes: notes, Commit: sha, Previous: last}, nil
 }
 
 // commit returns c as package release reads it: its hash, message and author,
 // and the files it adds, modifies or removes, against its first parent.
 func commit(ctx context.Context, c *dagger.GitCommit) (release.Commit, error) {
-	var r release.Commit
-	var err error
+	var (
+		r   release.Commit
+		err error
+	)
 	if r.SHA, err = c.SHA(ctx); err != nil {
 		return r, err
 	}
+
 	if r.Message, err = c.Message(ctx); err != nil {
 		return r, err
 	}
+
 	if r.Author, err = c.AuthorName(ctx); err != nil {
 		return r, err
 	}
+
 	changes := c.Changes()
 	for _, list := range []func(context.Context) ([]string, error){
 		changes.AddedPaths, changes.ModifiedPaths, changes.RemovedPaths,
@@ -108,12 +123,14 @@ func commit(ctx context.Context, c *dagger.GitCommit) (release.Commit, error) {
 		if listErr != nil {
 			return r, fmt.Errorf("list the paths %s changes: %w", r.SHA, listErr)
 		}
+
 		for _, p := range paths {
 			if !strings.HasSuffix(p, "/") {
 				r.Paths = append(r.Paths, p)
 			}
 		}
 	}
+
 	return r, nil
 }
 
@@ -128,13 +145,16 @@ func layoutOf(ctx context.Context, tree *dagger.Directory) (release.Layout, erro
 	if err != nil {
 		return release.Layout{}, fmt.Errorf("find the pin transformers: %w", err)
 	}
+
 	var l release.Layout
+
 	for _, f := range files {
 		parts := strings.Split(f, "/")
 		if p := parts[1] + "/" + parts[2]; !slices.Contains(l.PinTransformers, p) {
 			l.PinTransformers = append(l.PinTransformers, p)
 		}
 	}
+
 	return l, nil
 }
 
@@ -142,15 +162,18 @@ func layoutOf(ctx context.Context, tree *dagger.Directory) (release.Layout, erro
 // with or without refs/tags/, or "" when none is a release version.
 func newest(tags []string) string {
 	best := ""
+
 	for _, t := range tags {
 		v := strings.TrimPrefix(t, "refs/tags/")
 		if !semver.IsValid(v) || semver.Prerelease(v) != "" || semver.Build(v) != "" ||
 			semver.Canonical(v) != v {
 			continue
 		}
+
 		if best == "" || semver.Compare(v, best) > 0 {
 			best = v
 		}
 	}
+
 	return best
 }

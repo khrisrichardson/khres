@@ -35,6 +35,7 @@ func Template(lineComment string) (string, bool) {
 	if m == nil {
 		return "", false
 	}
+
 	return m[1], true
 }
 
@@ -47,6 +48,7 @@ func Names(template string) []string {
 			names = append(names, m[1])
 		}
 	}
+
 	return names
 }
 
@@ -61,28 +63,37 @@ func Values(template, value string) (map[string]string, bool) {
 	if len(refs) == 0 {
 		return nil, false
 	}
+
 	var pattern strings.Builder
 	pattern.WriteString("^")
+
 	last := 0
 	for _, r := range refs {
 		pattern.WriteString(regexp.QuoteMeta(template[last:r[0]]))
 		pattern.WriteString("(.*)")
+
 		last = r[1]
 	}
+
 	pattern.WriteString(regexp.QuoteMeta(template[last:]))
 	pattern.WriteString("$")
+
 	m := regexp.MustCompile(pattern.String()).FindStringSubmatch(value)
 	if m == nil {
 		return nil, false
 	}
+
 	values := map[string]string{}
+
 	for i, r := range refs {
 		name, v := template[r[2]:r[3]], m[i+1]
 		if prev, seen := values[name]; v == "" || seen && prev != v {
 			return nil, false
 		}
+
 		values[name] = v
 	}
+
 	return values, true
 }
 
@@ -93,8 +104,10 @@ func Render(template string, values map[string]string) (string, bool) {
 	out := ref.ReplaceAllStringFunc(template, func(r string) string {
 		v, has := values[r[2:len(r)-1]]
 		ok = ok && has
+
 		return v
 	})
+
 	return out, ok
 }
 
@@ -108,30 +121,40 @@ func Render(template string, values map[string]string) (string, bool) {
 // written by its setters, and on one that does not fit on its line.
 func Write(contents string, values map[string]string) (written string, lines []int, err error) {
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+
 	var rs []inplace.Replacement
+
 	for {
 		var doc yaml.Node
+
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return "", nil, err
 		}
+
 		var walkErr error
+
 		Walk(&doc, func(node *yaml.Node) {
 			if walkErr != nil || node.Kind != yaml.ScalarNode {
 				return
 			}
+
 			template, ok := Template(node.LineComment)
 			if !ok || !namesAny(template, values) {
 				return
 			}
+
 			current, ok := Values(template, node.Value)
 			if !ok {
 				walkErr = fmt.Errorf("line %d: %q is not what %s writes", node.Line, node.Value, template)
+
 				return
 			}
+
 			maps.Copy(current, values)
 			value, _ := Render(template, current)
 			written := *node
@@ -141,27 +164,36 @@ func Write(contents string, values map[string]string) (written string, lines []i
 			if node.Style&yaml.TaggedStyle == 0 {
 				written.Tag = ""
 			}
+
 			old, okOld := inplace.Scalar(node)
+
 			repl, okNew := inplace.Scalar(&written)
 			if !okOld || !okNew {
 				walkErr = fmt.Errorf("line %d: the value does not fit on its line", node.Line)
+
 				return
 			}
+
 			rs = append(rs, inplace.Replacement{Line: node.Line, Column: node.Column, Old: old, New: repl})
 		})
+
 		if walkErr != nil {
 			return "", nil, walkErr
 		}
 	}
+
 	out, ok := inplace.Replace(contents, rs)
 	if !ok {
 		return "", nil, errors.New("a value is not where it was read")
 	}
+
 	lines = make([]int, 0, len(rs))
 	for _, r := range rs {
 		lines = append(lines, r.Line)
 	}
+
 	slices.Sort(lines)
+
 	return out, lines, nil
 }
 
@@ -169,6 +201,7 @@ func Write(contents string, values map[string]string) (written string, lines []i
 func namesAny(template string, values map[string]string) bool {
 	return slices.ContainsFunc(Names(template), func(name string) bool {
 		_, ok := values[name]
+
 		return ok
 	})
 }
@@ -177,6 +210,7 @@ func namesAny(template string, values map[string]string) bool {
 // order the document holds them.
 func Walk(node *yaml.Node, fn func(*yaml.Node)) {
 	fn(node)
+
 	for _, child := range node.Content {
 		Walk(child, fn)
 	}

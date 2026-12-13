@@ -59,7 +59,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs actionlint with the configured arguments and returns the source\nas actionlint left it.")
-            .withSourceMap(sourceMap("main.go", 119, 1))
+            .withSourceMap(sourceMap("main.go", 120, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -74,7 +74,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where actionlint would run.")
-            .withSourceMap(sourceMap("main.go", 126, 1))
+            .withSourceMap(sourceMap("main.go", 127, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Actionlint"))

@@ -30,24 +30,29 @@ func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changese
 		if err != nil {
 			return nil, err
 		}
+
 		for _, file := range files {
 			in, err := source.File(file).Contents(ctx)
 			if err != nil {
 				return nil, err
 			}
+
 			format := formatYAML
 			if strings.HasSuffix(file, ".md") {
 				format = formatYAMLBlocks
 			}
+
 			got, err := format(in)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
+
 			if got != in {
 				out = out.WithNewFile(file, got)
 			}
 		}
 	}
+
 	return out.Changes(source), nil
 }
 
@@ -55,11 +60,13 @@ func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changese
 // it.
 func formatYAML(in string) (string, error) {
 	var out bytes.Buffer
+
 	reader := &kio.ByteReader{Reader: strings.NewReader(in), OmitReaderAnnotations: true}
 	err := kio.Pipeline{
 		Inputs:  []kio.Reader{reader},
 		Outputs: []kio.Writer{&kio.ByteWriter{Writer: &out}},
 	}.Execute()
+
 	return out.String(), err
 }
 
@@ -76,6 +83,7 @@ func formatYAMLBlocks(in string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("a YAML block that does not parse: %w", err)
 		}
+
 		return got, nil
 	})
 }

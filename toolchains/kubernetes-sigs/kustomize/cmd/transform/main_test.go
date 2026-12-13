@@ -14,13 +14,16 @@ import (
 
 func item(t *testing.T, path, doc string) *yaml.RNode {
 	t.Helper()
+
 	n, err := yaml.Parse(doc)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if err := n.PipeE(yaml.SetAnnotation(kioutil.PathAnnotation, path)); err != nil {
 		t.Fatal(err)
 	}
+
 	return n
 }
 
@@ -28,6 +31,7 @@ func item(t *testing.T, path, doc string) *yaml.RNode {
 // formatted, is no error: the patch is left as written.
 func TestFormatLeavesJSONPatches(t *testing.T) {
 	const jsonPatch = "- op: replace\n  path: /spec/replicas\n  value: 2\n"
+
 	rl := &framework.ResourceList{Items: []*yaml.RNode{
 		item(t, "kustomization.yaml", `apiVersion: builtin
 kind: PatchTransformer
@@ -40,6 +44,7 @@ patch: |
 	if err := format(rl); err != nil {
 		t.Fatalf("format: %v", err)
 	}
+
 	if got := yaml.GetValue(rl.Items[0].Field("patch").Value); got != jsonPatch {
 		t.Errorf("the JSON patch changed:\n%s", got)
 	}
@@ -54,6 +59,7 @@ func TestFormatOrdersFields(t *testing.T) {
 	if err := format(rl); err != nil {
 		t.Fatalf("format: %v", err)
 	}
+
 	if got := rl.Items[0].MustString(); !strings.HasPrefix(got, "apiVersion:") {
 		t.Errorf("apiVersion is not first:\n%s", got)
 	}

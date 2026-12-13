@@ -59,7 +59,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs govulncheck with the configured arguments and returns the source\nas govulncheck left it.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
+            .withSourceMap(sourceMap("main.go", 123, 1))
         )
         .withFunction(
           function("JSON", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -82,9 +82,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Restates", typeDef.withKind(TypeDefKind.BOOLEAN_KIND))
             .withDescription("Restates reports whether the newest of attested, OpenVEX documents as an\nimage's attestations hold them, states what fresh does: the same statements,\nwhenever and in whichever document each was made. So a publisher attests an\nimage's VEX again only when what it states changes, as when a newly known\nvulnerability reaches the binary, and not because the time did.")
-            .withSourceMap(sourceMap("vex.go", 67, 1))
-            .withArg("attested", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "OpenVEX documents, each as JSON, such as an image's attestations' predicates.", sourceMap: sourceMap("vex.go", 70, 2))
-            .withArg("fresh", typeDef.withObject("File"), description: "The OpenVEX document as it would be attested now.", sourceMap: sourceMap("vex.go", 72, 2))
+            .withSourceMap(sourceMap("vex.go", 70, 1))
+            .withArg("attested", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "OpenVEX documents, each as JSON, such as an image's attestations' predicates.", sourceMap: sourceMap("vex.go", 73, 2))
+            .withArg("fresh", typeDef.withObject("File"), description: "The OpenVEX document as it would be attested now.", sourceMap: sourceMap("vex.go", 75, 2))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -94,7 +94,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where govulncheck would run.")
-            .withSourceMap(sourceMap("main.go", 129, 1))
+            .withSourceMap(sourceMap("main.go", 130, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Govulncheck"))

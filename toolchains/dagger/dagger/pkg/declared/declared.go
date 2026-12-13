@@ -59,18 +59,22 @@ func Generators(
 	if err != nil {
 		return nil, err
 	}
+
 	config, err := source.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
+
 	inSource, builtin, err := place(names, config)
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := functions(ctx, source, inSource)
 	if err != nil {
 		return nil, err
 	}
+
 	return complete(out, builtin, names)
 }
 
@@ -88,40 +92,51 @@ func Checks(
 	if err != nil {
 		return nil, err
 	}
+
 	generators, err := listed(ctx, artifacts, "generate")
 	if err != nil {
 		return nil, err
 	}
+
 	names := slices.DeleteFunc(all, func(name string) bool {
 		generator, ok := strings.CutSuffix(name, "/"+staleCheck)
+
 		return ok && slices.Contains(generators, generator)
 	})
+
 	config, err := source.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
+
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
 		return nil, err
 	}
+
 	inSource := map[string]string{}
+
 	for _, name := range names {
 		module, _, _ := strings.Cut(name, "/")
 		if dirs[module] == "" {
 			return nil, fmt.Errorf("%s is the check of a module from elsewhere, "+
 				"which declares nothing it reads", name)
 		}
+
 		inSource[name] = dirs[module]
 	}
+
 	out, err := functions(ctx, source, inSource)
 	if err != nil {
 		return nil, err
 	}
+
 	for name := range inSource {
 		if _, ok := out[name]; !ok {
 			out[name] = workspace.Files{}
 		}
 	}
+
 	return out, nil
 }
 
@@ -132,16 +147,19 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 	if err != nil {
 		return nil, fmt.Errorf("list the functions marked +%s: %w", directive, err)
 	}
+
 	names := make([]string, 0, len(items))
 	for _, item := range items {
 		segments, err := item.Path(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		names = append(names, strings.Join(segments, "/"))
 	}
 	// Each member of a collection lists its function: the function is one name.
 	slices.Sort(names)
+
 	return slices.Compact(names), nil
 }
 
@@ -154,11 +172,14 @@ func place(names []string, config string) (map[string]string, ownership.Generato
 	if err != nil {
 		return nil, nil, err
 	}
+
 	sdks, err := daggertoml.SDKModules(config)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	inSource, builtin := map[string]string{}, ownership.Generators{}
+
 	for _, name := range names {
 		module, fn, _ := strings.Cut(name, "/")
 		switch {
@@ -171,6 +192,7 @@ func place(names []string, config string) (map[string]string, ownership.Generato
 				"which declares nothing it reads or writes", name)
 		}
 	}
+
 	return inSource, builtin, nil
 }
 
@@ -178,16 +200,21 @@ func place(names []string, config string) (map[string]string, ownership.Generato
 // of names declares what it writes.
 func complete(found, builtin ownership.Generators, names []string) (ownership.Generators, error) {
 	maps.Copy(found, builtin)
+
 	var undeclared []string
+
 	for _, name := range names {
 		if _, ok := found[name]; !ok {
 			undeclared = append(undeclared, name)
 		}
 	}
+
 	if len(undeclared) > 0 {
 		slices.Sort(undeclared)
+
 		return nil, fmt.Errorf("these generators declare no Files: %s",
 			strings.Join(undeclared, ", "))
 	}
+
 	return found, nil
 }

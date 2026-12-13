@@ -18,8 +18,11 @@ func TestRecordRoundTrip(t *testing.T) {
 			if install == installNpm && framework != frameworkFlag {
 				continue
 			}
+
 			var first *toolchain
+
 			pkg, name := widgetPkg, ""
+
 			switch install {
 			case "branch":
 				first = renderable(t, framework, framework == frameworkFlag, installSource)
@@ -31,22 +34,27 @@ func TestRecordRoundTrip(t *testing.T) {
 			default:
 				first = renderable(t, framework, framework == frameworkFlag, install)
 			}
+
 			out, err := record.Marshal(recordOf(first, pkg, name, true))
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			r, err := record.Parse(out)
 			if err != nil {
 				t.Fatalf("%s/%s: %v", install, framework, err)
 			}
+
 			again, err := fromRecord(r)
 			if err != nil {
 				t.Fatalf("%s/%s: %v", install, framework, err)
 			}
+
 			for _, name := range []string{
 				"main.go.tmpl", flagTmpl, "command.go.tmpl", "bindings.go.tmpl",
 			} {
 				want, werr := render(name, first)
+
 				got, gerr := render(name, again)
 				if werr != nil || gerr != nil || got != want {
 					t.Errorf("%s/%s: %s renders differently from its record: %v %v",
@@ -61,6 +69,7 @@ func TestRecordRoundTrip(t *testing.T) {
 // root, in order, and nothing else.
 func TestAttributes(t *testing.T) {
 	got := attributes([]string{"main.go", ".gitignore", "toolchain.yaml"})
+
 	const want = "# dagger-generate/toolchains writes these files, from its templates and\n" +
 		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n" +
 		"/.gitignore " + writtenBy + "\n" +

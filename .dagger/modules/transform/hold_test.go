@@ -17,6 +17,7 @@ const (
 
 func TestMovedSetters(t *testing.T) {
 	was := map[string]string{heldImage: "v1.8.0@sha256:a", "b": unmoved, "gone": unmoved}
+
 	now := map[string]string{heldImage: "v1.9.0@sha256:b", "b": unmoved, "new": unmoved}
 	if got := movedSetters(was, now); !slices.Equal(got, []string{heldImage}) {
 		t.Errorf("movedSetters = %q, want only %s", got, heldImage)
@@ -42,11 +43,13 @@ func TestSamePin(t *testing.T) {
 func TestWriteHeldSetter(t *testing.T) {
 	contents := "image: registry.example/app:v2@sha256:new # kpt-set: " +
 		"registry.example/app:${git}@${registry.example/app@digest}\n"
+
 	got, _, err := setters.Write(contents,
 		map[string]string{"registry.example/app@digest": "sha256:old"})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := "image: registry.example/app:v2@sha256:old # kpt-set: " +
 		"registry.example/app:${git}@${registry.example/app@digest}\n"
 	if got != want {

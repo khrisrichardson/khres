@@ -38,12 +38,14 @@ func ParseURL(rawURL string) (archive string, err error) {
 	if err != nil {
 		return "", err
 	}
+
 	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
 	if u.Scheme != "https" || !strings.EqualFold(u.Hostname(), ReleaseHost) ||
 		u.RawQuery != "" || u.Fragment != "" || len(parts) != 3 ||
 		parts[0] != "releases" || parts[1] != "latest" || !ValidArchive(parts[2]) {
 		return "", fmt.Errorf("%s is not %s/latest/<archive>", rawURL, Releases)
 	}
+
 	return parts[2], nil
 }
 

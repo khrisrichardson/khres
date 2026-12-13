@@ -19,5 +19,6 @@ func Matching(ctx context.Context, source *core.Directory, patterns []string) ([
 	if err != nil {
 		return nil, fmt.Errorf("find %v: %w", patterns, err)
 	}
+
 	return slices.DeleteFunc(entries, func(e string) bool { return strings.HasSuffix(e, "/") }), nil
 }

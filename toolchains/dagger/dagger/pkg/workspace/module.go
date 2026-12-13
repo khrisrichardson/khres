@@ -20,6 +20,7 @@ func DaggerModuleName(modulePath string) (string, bool) {
 	if !ok || name == "" {
 		return "", false
 	}
+
 	return name, true
 }
 
@@ -38,6 +39,7 @@ func ModuleDir(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("locate module: %w", err)
 	}
+
 	return dir, nil
 }
 
@@ -54,12 +56,15 @@ func (f Files) WithModuleFile(
 	if !f.writesInModule(name) {
 		return nil, fmt.Errorf("%s is no output its Files declares in its module", name)
 	}
+
 	dir, err := ModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	target := path.Join(dir, name)
 	base := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: []string{target}})
+
 	return base.WithFile(target, file).Changes(base), nil
 }
 
@@ -77,15 +82,19 @@ func (f Files) WithModuleDirectory(
 	if err != nil {
 		return nil, err
 	}
+
 	for _, e := range entries {
 		if !strings.HasSuffix(e, "/") && !f.writesInModule(e) {
 			return nil, fmt.Errorf("%s is no output its Files declares in its module", e)
 		}
 	}
+
 	module, err := ModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	base := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: []string{module + "/**"}})
+
 	return base.WithDirectory(module, dir).Changes(base), nil
 }

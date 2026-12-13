@@ -78,19 +78,26 @@ func (m *Cosign) SignImage(
 	if (signingKey == nil) == (identityToken == nil) {
 		return errors.New("sign with a key or keyless: give one of signing-key and identity-token")
 	}
+
 	if (registryUsername == "") != (registryPassword == nil) {
 		return errors.New("registry-username and registry-password go together")
 	}
+
 	if _, err := name.NewDigest(ref); err != nil {
 		return fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
 	}
+
 	signer := m.Ctr
+
 	var flags []string
+
 	if registryPassword != nil {
 		signer = signer.WithSecretVariable("REGISTRY_PASSWORD", registryPassword)
+
 		flags = append(flags, "--registry-username", registryUsername,
 			"--registry-password", `"$REGISTRY_PASSWORD"`)
 	}
+
 	if identityToken != nil {
 		// Keyless: Fulcio certifies the token's identity, and Rekor records the
 		// signature, cosign's defaults. cosign reads the token from SIGSTORE_ID_TOKEN.
@@ -102,13 +109,16 @@ func (m *Cosign) SignImage(
 		} else {
 			signer = signer.WithEnvVariable("COSIGN_PASSWORD", "")
 		}
+
 		signer = signer.WithExec([]string{"signing-config", verbCreate, "--out", signingConfig},
 			dagger.ContainerWithExecOpts{UseEntrypoint: true})
 		flags = append(flags, "--key", "/cosign.key", "--signing-config", signingConfig)
 	}
+
 	if !attestOnly {
 		signer = signer.WithExec(shell("sign --yes", flags, ref))
 	}
+
 	for _, a := range []struct {
 		file            *dagger.File
 		kind, predicate string
@@ -120,12 +130,15 @@ func (m *Cosign) SignImage(
 		if a.file == nil {
 			continue
 		}
+
 		signer = signer.WithMountedFile(a.predicate, a.file).
 			WithExec(shell("attest --yes --type "+a.kind+" --predicate "+a.predicate, flags, ref))
 	}
+
 	if _, err := signer.Sync(ctx); err != nil {
 		return fmt.Errorf("sign %s: %w", ref, workspace.Explain(err))
 	}
+
 	return nil
 }
 
@@ -135,5 +148,6 @@ func (m *Cosign) SignImage(
 // are flags, an image reference and paths, which need no quoting.
 func shell(command string, flags []string, ref string) []string {
 	words := append(append([]string{bin, command}, flags...), ref)
+
 	return []string{"sh", "-c", strings.Join(words, " ")}
 }

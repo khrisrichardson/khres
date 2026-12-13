@@ -17,7 +17,9 @@ import (
 func Explain(err error) error {
 	if exec, ok := errors.AsType[*core.ExecError](err); ok {
 		output := strings.TrimSpace(exec.Stdout + "\n" + exec.Stderr)
+
 		return fmt.Errorf("exit code %d:\n%s", exec.ExitCode, output)
 	}
+
 	return err
 }

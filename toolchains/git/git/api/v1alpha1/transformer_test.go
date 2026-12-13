@@ -29,18 +29,23 @@ func TestDefault_Empty(t *testing.T) {
 	if g == nil || g.Ref == nil {
 		t.Fatalf("GitRepository not defaulted: %+v", g)
 	}
+
 	if g.URL != tr.Name {
 		t.Errorf("URL = %q, want the name %q", g.URL, tr.Name)
 	}
+
 	if g.Ref.Type != refTypeTag || g.Ref.Name != "" {
 		t.Errorf("Ref = %+v, want type tag and no name", *g.Ref)
 	}
+
 	if f := tr.Spec.Filter; f == nil || f.RegExp == nil || f.RegExp.Expr != version.SemVerExpr {
 		t.Errorf("Filter = %+v, want the SemVer regexp", f)
 	}
+
 	if p := tr.Spec.Policy; p == nil || p.SemVer == nil || p.SemVer.Constraints != "*" {
 		t.Errorf("Policy = %+v, want semver *", p)
 	}
+
 	if !reflect.DeepEqual(tr.Spec.Targets, []krm.TargetSelector{{}}) {
 		t.Errorf("Targets = %+v, want one catch-all selector", tr.Spec.Targets)
 	}
@@ -60,10 +65,12 @@ func TestDefault_PreservesSetFields(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tr := &Transformer{Spec: tt.spec}
+
 			tr.Name = "n"
 			if err := tr.Default(); err != nil {
 				t.Fatalf("Default() error = %v", err)
 			}
+
 			tt.check(t, &tr.Spec)
 		})
 	}
@@ -83,9 +90,11 @@ func repositoryAndFilterCases() []preserveCase {
 			}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.GitRepository.URL != "https://example.invalid/other.git" {
 					t.Errorf("URL overwritten: %q", s.GitRepository.URL)
 				}
+
 				if s.GitRepository.Ref.Type != "branch" {
 					t.Errorf("Ref.Type overwritten: %q", s.GitRepository.Ref.Type)
 				}
@@ -96,6 +105,7 @@ func repositoryAndFilterCases() []preserveCase {
 			spec: TransformerSpec{Filter: equals},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Filter != equals || s.Filter.RegExp != nil {
 					t.Errorf("Filter = %+v, want the equals filter untouched", s.Filter)
 				}
@@ -106,6 +116,7 @@ func repositoryAndFilterCases() []preserveCase {
 			spec: TransformerSpec{Filter: custom},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Filter.RegExp.Expr != "^release-" {
 					t.Errorf("Expr = %q", s.Filter.RegExp.Expr)
 				}
@@ -116,6 +127,7 @@ func repositoryAndFilterCases() []preserveCase {
 			spec: TransformerSpec{Filter: &version.Filter{}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Filter.RegExp == nil || s.Filter.RegExp.Expr != version.SemVerExpr {
 					t.Errorf("Filter = %+v", s.Filter)
 				}
@@ -134,6 +146,7 @@ func policyAndTargetCases() []preserveCase {
 			spec: TransformerSpec{Policy: &version.Policy{}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Policy.SemVer == nil || s.Policy.SemVer.Constraints != "*" {
 					t.Errorf("Policy = %+v", s.Policy)
 				}
@@ -144,6 +157,7 @@ func policyAndTargetCases() []preserveCase {
 			spec: TransformerSpec{Policy: &version.Policy{Alphabetical: &version.Alphabetical{}}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Policy.Alphabetical.Order != version.OrderDesc || s.Policy.SemVer != nil {
 					t.Errorf("Policy = %+v", s.Policy)
 				}
@@ -154,6 +168,7 @@ func policyAndTargetCases() []preserveCase {
 			spec: TransformerSpec{Policy: &version.Policy{Numerical: &version.Numerical{}}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Policy.Numerical.Order != version.OrderDesc || s.Policy.SemVer != nil {
 					t.Errorf("Policy = %+v", s.Policy)
 				}
@@ -166,6 +181,7 @@ func policyAndTargetCases() []preserveCase {
 			}},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if s.Policy.Numerical.Order != version.OrderAsc {
 					t.Errorf("Order = %q", s.Policy.Numerical.Order)
 				}
@@ -176,6 +192,7 @@ func policyAndTargetCases() []preserveCase {
 			spec: TransformerSpec{Targets: targets},
 			check: func(t *testing.T, s *TransformerSpec) {
 				t.Helper()
+
 				if !reflect.DeepEqual(s.Targets, targets) {
 					t.Errorf("Targets = %+v", s.Targets)
 				}
@@ -193,10 +210,12 @@ func TestDefault_PinnedRefSkipsFilterAndPolicy(t *testing.T) {
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default() error = %v", err)
 	}
+
 	if tr.Spec.Filter != nil || tr.Spec.Policy != nil {
 		t.Errorf("Filter = %+v, Policy = %+v; want both nil for a pin",
 			tr.Spec.Filter, tr.Spec.Policy)
 	}
+
 	if tr.Spec.GitRepository.Ref.Type != refTypeTag {
 		t.Errorf("Ref.Type = %q, want tag", tr.Spec.GitRepository.Ref.Type)
 	}
@@ -216,6 +235,7 @@ func TestDefault_Idempotent(t *testing.T) {
 
 func TestSemverExpr(t *testing.T) {
 	re := regexp.MustCompile(version.SemVerExpr)
+
 	tests := map[string]bool{
 		"v1.2.3":              true,
 		"1.2.3":               true,
@@ -237,11 +257,13 @@ func TestSemverExpr(t *testing.T) {
 
 	m := re.FindStringSubmatch("v10.20.30-beta.1+exp")
 	got := map[string]string{}
+
 	for i, g := range re.SubexpNames() {
 		if g != "" {
 			got[g] = m[i]
 		}
 	}
+
 	want := map[string]string{
 		"major": "10", "minor": "20", "patch": "30",
 		"prerelease": "beta.1", "buildmetadata": "exp",
@@ -253,23 +275,29 @@ func TestSemverExpr(t *testing.T) {
 
 func TestNewVirtualTransformer(t *testing.T) {
 	const url = "https://example.invalid/org/repo.git"
+
 	tr := NewVirtualTransformer(url)
 
 	if tr.APIVersion != Group+"/"+Version || tr.Kind != KindTransformer {
 		t.Errorf("TypeMeta = %s %s", tr.APIVersion, tr.Kind)
 	}
+
 	if tr.Name != url || tr.Spec.GitRepository.URL != url {
 		t.Errorf("Name = %q, URL = %q", tr.Name, tr.Spec.GitRepository.URL)
 	}
+
 	if tr.Spec.GitRepository.Ref.Type != refTypeTag {
 		t.Errorf("Ref.Type = %q", tr.Spec.GitRepository.Ref.Type)
 	}
+
 	if tr.Spec.Policy.SemVer.Constraints != "*" {
 		t.Errorf("Constraints = %q", tr.Spec.Policy.SemVer.Constraints)
 	}
+
 	if tr.Spec.Filter == nil || tr.Spec.Filter.RegExp.Expr != version.SemVerExpr {
 		t.Errorf("Filter = %+v, want the defaulted SemVer regexp", tr.Spec.Filter)
 	}
+
 	if !reflect.DeepEqual(tr.Spec.Targets, []krm.TargetSelector{{}}) {
 		t.Errorf("Targets = %+v", tr.Spec.Targets)
 	}
@@ -280,6 +308,7 @@ func TestSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Schema() error = %v", err)
 	}
+
 	if s == nil {
 		t.Fatal("Schema() returned nil")
 	}
@@ -288,6 +317,7 @@ func TestSchema(t *testing.T) {
 	if !ok {
 		t.Fatalf("schema has no spec property: %v", s.Properties)
 	}
+
 	for _, field := range []string{"gitRepository", "filter", "policy", "paths", "targets"} {
 		if _, ok := spec.Properties[field]; !ok {
 			t.Errorf("spec schema has no %q property", field)
@@ -299,6 +329,7 @@ func TestSchema(t *testing.T) {
 // against the CRD schema, defaulted, then validated by Validate.
 func TestLoadFunctionConfig(t *testing.T) {
 	const header = "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n"
+
 	tests := []struct {
 		name    string
 		doc     string
@@ -340,16 +371,20 @@ spec:
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tr := &Transformer{}
+
 			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("LoadFunctionConfig() error = %v", err)
 				}
+
 				if tr.Spec.GitRepository.Ref.Type != refTypeTag {
 					t.Errorf("not defaulted: %+v", tr.Spec.GitRepository)
 				}
+
 				return
 			}
+
 			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
 				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
 			}

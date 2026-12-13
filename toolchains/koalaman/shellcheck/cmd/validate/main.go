@@ -36,20 +36,25 @@ func (*ShellcheckValidate) Scripts(ctx context.Context, ws *dagger.Workspace) er
 	if err != nil {
 		return err
 	}
+
 	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	files, err := shfmt.New().Files(ctx, authored)
 	if err != nil {
 		return err
 	}
+
 	if len(files) == 0 {
 		return nil
 	}
+
 	_, err = shellcheck.New(shellcheck.ShellcheckOpts{Source: authored}).
 		WithExec(files).
 		Ctr().
 		Sync(ctx)
+
 	return workspace.Explain(err)
 }

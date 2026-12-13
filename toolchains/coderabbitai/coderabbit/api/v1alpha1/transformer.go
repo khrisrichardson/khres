@@ -29,17 +29,21 @@ func (t *Transformer) Default() error {
 	if t.Spec.Release == nil {
 		t.Spec.Release = &Release{}
 	}
+
 	r := t.Spec.Release
 	if r.URL == "" {
 		r.URL = t.Name
 	}
+
 	if r.Archive == "" {
 		if archive, err := ParseURL(r.URL); err == nil {
 			r.Archive = archive
 		}
 	}
+
 	t.Spec.Policy.Default()
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -51,12 +55,15 @@ func (t *Transformer) Validate() error {
 	if r == nil {
 		r = &Release{}
 	}
+
 	var errs []error
 	if !ValidArchive(r.Archive) {
 		errs = append(errs, fmt.Errorf("spec.release.archive: %q is not a file name; set it, "+
 			"here or in the %s/latest/<archive> URL", r.Archive, Releases))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
+
 	return errors.Join(errs...)
 }
 

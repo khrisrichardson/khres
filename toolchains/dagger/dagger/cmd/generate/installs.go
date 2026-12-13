@@ -80,17 +80,21 @@ func (*DaggerGenerate) Installs(
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := src.Glob(ctx, "**/"+record.File)
 	if err != nil {
 		return nil, fmt.Errorf("find %s files: %w", record.File, err)
 	}
+
 	slices.Sort(files)
+
 	out := src
 	for _, file := range files {
 		if out, err = reinstall(ctx, out, file); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -101,38 +105,50 @@ func reinstall(ctx context.Context, src *dagger.Directory, file string) (*dagger
 	if err != nil || !r.Install.Chosen() {
 		return src, err
 	}
+
 	was, err := fromRecord(r)
 	if err != nil {
 		return nil, err
 	}
+
 	envPath := path.Join(path.Dir(file), envFile)
+
 	env, err := src.File(envPath).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", envPath, err)
 	}
+
 	if was.Ref, err = pinnedRef(was, env); err != nil {
 		return nil, err
 	}
+
 	now, why, err := rechoose(ctx, was, r.CLI.Pkg)
 	if err != nil {
 		return nil, err
 	}
+
 	installed := recordOf(now, r.CLI.Pkg, r.CLI.Name, false).Install
+
 	newEnv, err := withPins(env, was, now, why)
 	if err != nil {
 		return nil, err
 	}
+
 	if !sameInstall(&r.Install, &installed) {
 		r.Install = installed
+
 		rec, err := record.Marshal(r)
 		if err != nil {
 			return nil, err
 		}
+
 		src = src.WithNewFile(file, record.Header+rec)
 	}
+
 	if newEnv != env {
 		src = src.WithNewFile(envPath, newEnv)
 	}
+
 	return src, nil
 }
 
@@ -140,6 +156,7 @@ func reinstall(ctx context.Context, src *dagger.Directory, file string) (*dagger
 func sameInstall(a, b *record.Install) bool {
 	x, errA := record.Marshal(&record.Record{Install: *a})
 	y, errB := record.Marshal(&record.Record{Install: *b})
+
 	return errA == nil && errB == nil && x == y
 }
 
@@ -159,45 +176,60 @@ func rechoose(ctx context.Context, t *toolchain, pkg string) (*toolchain, reason
 	forms := map[string]func(context.Context, *toolchain) error{
 		installWolfi: fromWolfi, installRelease: fromRelease,
 	}
+
 	var reached, unqualifiedBy []string
+
 	floors := map[string]string{}
+
 	for _, form := range []string{installWolfi, installRelease} {
 		c := *t
 		c.Floors, c.Commit = nil, ""
+
 		err := forms[form](ctx, &c)
 		if errors.Is(err, errUnqualified) {
 			msg := strings.TrimPrefix(err.Error(), errUnqualified.Error()+": ")
 			unqualifiedBy = append(unqualifiedBy, form+": "+msg)
+
 			continue
 		}
+
 		if err != nil {
 			return nil, reason{}, fmt.Errorf("install %s: %w", form, err)
 		}
+
 		fixes, err := prebuiltFixes(ctx, &c, form)
 		if err != nil {
 			return nil, reason{}, fmt.Errorf("install %s: %w", form, err)
 		}
+
 		if len(fixes) == 0 {
 			c.Install = form
+
 			return &c, reason{}, nil
 		}
+
 		reached = append(reached, reachedReason(&c, form, fixes))
 		raise(floors, fixes)
 	}
+
 	c := *t
+
 	c.Install, c.Floors = installSource, nil
 	if len(floors) > 0 {
 		c.Floors = floors
 	}
+
 	if t.Install != installSource {
 		var err error
 		if c.Ref, c.Commit, c.Module, c.Pkg, err = resolve(ctx, t.Repo, t.Ref, "", pkg); err != nil {
 			return nil, reason{}, err
 		}
 	}
+
 	if len(reached) > 0 {
 		return &c, reason{text: strings.Join(reached, "; "), vulnerable: true}, nil
 	}
+
 	return &c, reason{text: "no prebuilt form qualifies: " + strings.Join(unqualifiedBy, "; ")}, nil
 }
 
@@ -220,23 +252,28 @@ func prebuiltFixes(ctx context.Context, t *toolchain, form string) ([]fix, error
 		u := clirelease.Asset{Owner: owner, Repo: repo, Name: a.Name, Tag: tag}
 		bin = core.HTTP(u.URL(), dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
 	}
+
 	found, err := vulnvalidate.New().Fixes(ctx, bin)
 	if err != nil {
 		return nil, err
 	}
+
 	fixes := make([]fix, len(found))
 	for i := range found {
 		f := &fixes[i]
 		if f.id, err = found[i].Vulnerability(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.module, err = found[i].Module(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.version, err = found[i].Version(ctx); err != nil {
 			return nil, err
 		}
 	}
+
 	return fixes, nil
 }
 
@@ -248,6 +285,7 @@ func raise(floors map[string]string, fixes []fix) {
 		if f.module == stdlib {
 			continue
 		}
+
 		if v, ok := floors[f.module]; !ok || semver.Compare(f.version, v) > 0 {
 			floors[f.module] = f.version
 		}
@@ -262,28 +300,38 @@ func reachedReason(t *toolchain, form string, fixes []fix) string {
 	if form == installWolfi {
 		what = "its Wolfi package " + t.Apk + " " + t.ApkVersion
 	}
+
 	var ids []string
+
 	byModule := map[string]string{}
+
 	for _, f := range fixes {
 		if !slices.Contains(ids, f.id) {
 			ids = append(ids, f.id)
 		}
+
 		if v, ok := byModule[f.module]; !ok || semver.Compare(f.version, v) > 0 {
 			byModule[f.module] = f.version
 		}
 	}
+
 	var by []string
+
 	for _, m := range slices.Sorted(maps.Keys(byModule)) {
 		if m == stdlib {
 			by = append(by, "Go "+strings.TrimPrefix(byModule[m], "v"))
+
 			continue
 		}
+
 		by = append(by, m+" "+byModule[m])
 	}
+
 	verb := "fixes"
 	if len(by) > 1 {
 		verb = "fix"
 	}
+
 	return what + " reaches " + series(ids) + ", which " + series(by) + " " + verb
 }
 
@@ -292,6 +340,7 @@ func series(items []string) string {
 	if len(items) < 2 {
 		return strings.Join(items, "")
 	}
+
 	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
 }
 
@@ -305,6 +354,7 @@ func cliSetters(t *toolchain) []string {
 			assetSetter(t.Release, t.Bin+"-linux-amd64"), assetSetter(t.Release, t.Bin+"-linux-arm64"),
 		}
 	}
+
 	return []string{sourceSetter(t.Repo)}
 }
 
@@ -313,23 +363,29 @@ func cliSetters(t *toolchain) []string {
 // ships.
 func pinnedRef(t *toolchain, env string) (string, error) {
 	setters := cliSetters(t)
+
 	for line := range strings.SplitSeq(env, "\n") {
 		pins, ok := workspace.ParsePins(line)
 		if !ok {
 			continue
 		}
+
 		for i := range pins {
 			if pins[i].Setter != setters[0] {
 				continue
 			}
+
 			value := pins[i].Pinned()
 			if t.Install == installWolfi {
 				return wolfios.ReleaseTag(value)
 			}
+
 			tag, _, _ := strings.Cut(value, "@")
+
 			return tag, nil
 		}
 	}
+
 	return "", fmt.Errorf("%s pins no %s", envFile, setters[0])
 }
 
@@ -344,27 +400,35 @@ func withPins(env string, was, now *toolchain, why reason) (string, error) {
 	old := cliSetters(was)
 	isPin := func(line string) bool {
 		pins, ok := workspace.ParsePins(line)
+
 		return ok && slices.ContainsFunc(pins, func(p workspace.Pin) bool {
 			return slices.Contains(old, p.Setter)
 		})
 	}
+
 	first := slices.IndexFunc(lines, isPin)
 	if first < 0 {
 		return "", fmt.Errorf("%s pins no %s", envFile, old[0])
 	}
+
 	start := first
 	for start > 0 && strings.HasPrefix(lines[start-1], "#") {
 		start--
 	}
+
 	comments := lines[start:first]
+
 	end := first
 	for end < len(lines) && isPin(lines[end]) {
 		end++
 	}
+
 	written := len(comments) > 0 && !slices.ContainsFunc(comments, func(c string) bool {
 		return strings.Contains(c, " reaches GO-")
 	})
+
 	var head []string
+
 	switch {
 	case now.Install != installSource:
 	case was.Install == installSource && !why.vulnerable && written:
@@ -372,16 +436,22 @@ func withPins(env string, was, now *toolchain, why reason) (string, error) {
 	default:
 		head = []string{builtFromSource + why.text + "."}
 	}
+
 	pinned := lines[first:end]
+
 	if was.Install != now.Install {
 		r := *now
 		r.Runtime = nil
+
 		rendered, err := render("env.yaml.tmpl", &r)
 		if err != nil {
 			return "", err
 		}
+
 		pinned = strings.Split(strings.TrimSuffix(rendered, "\n"), "\n")
 	}
+
 	out := slices.Concat(lines[:start], head, pinned, lines[end:])
+
 	return strings.Join(out, "\n") + "\n", nil
 }

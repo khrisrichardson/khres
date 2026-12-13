@@ -42,9 +42,11 @@ data:
 
 func dataField(t *testing.T, node *yaml.RNode, key string) string {
 	t.Helper()
+
 	f, err := node.Pipe(yaml.Lookup("data", key))
 	require.NoError(t, err)
 	require.NotNil(t, f, "field %s", key)
+
 	return yaml.GetValue(f)
 }
 
@@ -177,6 +179,7 @@ func TestApplySetters_Unresolved(t *testing.T) {
 		require.NoError(t, err)
 		assert.Nil(t, changed)
 	}
+
 	assert.Equal(t, before, node.MustString())
 }
 
@@ -204,6 +207,7 @@ data:
 	node := yaml.MustParse(manifest)
 	_, err := explicit.ApplySetters([]*yaml.RNode{node}, nil)
 	require.NoError(t, err)
+
 	data := node.GetDataMap()
 	assert.Equal(t, "old", data["byURL"], "a setter naming the source is not the Transformer's")
 	assert.Equal(t, "v1.4.2", data["byName"])
@@ -213,6 +217,7 @@ data:
 	node = yaml.MustParse(manifest)
 	_, err = discovered.ApplySetters([]*yaml.RNode{node}, nil)
 	require.NoError(t, err)
+
 	data = node.GetDataMap()
 	assert.Equal(t, "v1.4.2", data["byURL"], "with no Setters, the engine writes its Name's")
 	assert.Equal(t, "old", data["byName"])

@@ -29,34 +29,43 @@ func EnvPins(
 	none error,
 ) (map[string]string, error) {
 	pins := map[string]string{}
+
 	for line := range strings.Lines(string(env)) {
 		if !strings.Contains(line, "kpt-set:") {
 			continue
 		}
+
 		ps, ok := ParsePins(line)
 		if !ok {
 			return nil, fmt.Errorf("a pin that cannot be read: %s", strings.TrimSpace(line))
 		}
+
 		for _, p := range ps {
 			name, kept, err := keep(p.Setter)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", p.Key, err)
 			}
+
 			if !kept {
 				continue
 			}
+
 			if name == "" || p.Pinned() == "" {
 				return nil, fmt.Errorf("%s: ${%s} pins %q: want a package name and its version",
 					p.Key, p.Setter, p.Pinned())
 			}
+
 			if _, twice := pins[name]; twice {
 				return nil, fmt.Errorf("%s: %s is pinned twice", p.Key, name)
 			}
+
 			pins[name] = p.Pinned()
 		}
 	}
+
 	if len(pins) == 0 {
 		return nil, none
 	}
+
 	return pins, nil
 }

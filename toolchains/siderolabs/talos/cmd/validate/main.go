@@ -78,20 +78,24 @@ func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error 
 	if err != nil {
 		return err
 	}
+
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
 	}
 
 	var errs []error
+
 	for path, t := range templates {
 		if err := supported(ctx, t.Talos, t.Kubernetes); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
 		}
+
 		if err := validate(ctx, stable(src), path, t); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -113,6 +117,7 @@ func supported(ctx context.Context, talos, kubernetes string) error {
 		WithFile("/usr/local/bin/kubernetes-compat", file).
 		WithExec([]string{"kubernetes-compat", talos, kubernetes}).
 		Sync(ctx)
+
 	return err
 }
 
@@ -136,38 +141,47 @@ func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
 	}
 
 	var errs []error
+
 	for path, t := range templates {
 		all := slices.Concat(t.Cluster, t.ControlPlane, t.Workers)
 		for i := range all {
 			p := &all[i]
 			label := p.Name
+
 			var contents string
+
 			if p.File != "" {
 				label = pathpkg.Join(pathpkg.Dir(path), p.File)
 				if contents, err = src.File(label).Contents(ctx); err != nil {
 					errs = append(errs, fmt.Errorf("%s: read patch: %w", label, err))
+
 					continue
 				}
 			} else {
 				var raw bytes.Buffer
 				if err = yaml.NewEncoder(&raw).Encode(&p.Inline); err != nil {
 					errs = append(errs, fmt.Errorf("%s: inline patch %q: %w", path, label, err))
+
 					continue
 				}
+
 				contents = raw.String()
 				label = fmt.Sprintf("%s: inline patch %q", path, label)
 			}
+
 			if err = typedDocument(contents); err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", label, err))
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -189,36 +203,45 @@ func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	fleets, err := fleet.Find(ctx, src)
 	if err != nil {
 		return err
 	}
 
 	var errs []error
+
 	for _, f := range fleets {
 		root := f.Root
+
 		sources, err := src.Directory(root).WithoutDirectory(fleet.Rendered).Glob(ctx, "**/*.yaml")
 		if err != nil {
 			return fmt.Errorf("%s: find documents: %w", root, err)
 		}
+
 		for _, doc := range sources {
 			if !fleet.Document(doc) {
 				continue
 			}
+
 			file := pathpkg.Join(root, doc)
+
 			contents, err := src.File(file).Contents(ctx)
 			if err != nil {
 				return fmt.Errorf("read %s: %w", file, err)
 			}
+
 			if err := typedDocument(contents); err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", file, err))
 			}
 		}
+
 		for _, role := range fleet.Roles {
 			nodes, err := f.RenderedFiles(ctx, src, role)
 			if err != nil {
 				return err
 			}
+
 			for _, file := range nodes {
 				verr := validateNode(ctx, src, stable(src), "", pathpkg.Base(root), role, file)
 				if verr != nil {
@@ -227,6 +250,7 @@ func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -241,19 +265,24 @@ func validateNode(
 	if err != nil {
 		return err
 	}
+
 	pinned, kubernetes, err := versions(contents)
 	if err != nil {
 		return err
 	}
+
 	talos = cmp.Or(talos, pinned)
+
 	err = supported(ctx, talos, kubernetes)
 	if err != nil {
 		return err
 	}
+
 	endpoint, err := clusterEndpoint(ctx, cluster+".invalid")
 	if err != nil {
 		return err
 	}
+
 	_, err = ctl.
 		WithExec([]string{
 			"gen", "config", cluster, endpoint,
@@ -269,6 +298,7 @@ func validateNode(
 			"validate", "--config", pathpkg.Join(out, role+".yaml"), "--mode", "metal", "--strict",
 		}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 		Sync(ctx)
+
 	return err
 }
 
@@ -279,6 +309,7 @@ func versions(contents string) (talos, kubernetes string, err error) {
 	if err != nil {
 		return "", "", fmt.Errorf("load the configuration: %w", err)
 	}
+
 	for _, doc := range cfg.Documents() {
 		switch doc := doc.(type) {
 		case *runtime.UnattendedInstallConfigV1Alpha1:
@@ -287,13 +318,16 @@ func versions(contents string) (talos, kubernetes string, err error) {
 			kubernetes = tag(doc.Image())
 		}
 	}
+
 	if talos == "" {
 		return "", "", errors.New(
 			"no UnattendedInstallConfig with a tagged installer image pins the Talos version")
 	}
+
 	if kubernetes == "" {
 		return "", "", errors.New("no KubeletConfig with a tagged image pins the Kubernetes version")
 	}
+
 	return talos, kubernetes, nil
 }
 
@@ -304,10 +338,12 @@ func tag(ref string) string {
 	if d, err := name.NewDigest(ref); err == nil {
 		ref = strings.TrimSuffix(ref, "@"+d.DigestStr())
 	}
+
 	t, err := name.NewTag(ref, name.WithDefaultTag(""))
 	if err != nil {
 		return ""
 	}
+
 	return t.TagStr()
 }
 
@@ -318,9 +354,11 @@ func typedDocument(contents string) error {
 	if errors.Is(err, configloader.ErrNoConfig) {
 		return errors.New("has 0 documents; put each in a patch of its own")
 	}
+
 	if err != nil {
 		return err
 	}
+
 	docs := cfg.Documents()
 	for n, doc := range docs {
 		if _, legacy := doc.(*v1alpha1.Config); legacy {
@@ -328,9 +366,11 @@ func typedDocument(contents string) error {
 				"such as TimeSyncConfig or KubeletConfig, with an apiVersion and a kind", n+1)
 		}
 	}
+
 	if len(docs) != 1 {
 		return fmt.Errorf("has %d documents; put each in a patch of its own", len(docs))
 	}
+
 	return nil
 }
 
@@ -361,23 +401,29 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	next, err := workspace.Pinned(envFile, nextSetter)
 	if err != nil {
 		return err
 	}
+
 	ctl := nextTalosctl(next, src)
 
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for path, t := range templates {
 		at := *t
+
 		at.Talos = next
 		if serr := supported(ctx, next, at.Kubernetes); serr != nil {
 			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, workspace.Explain(serr)))
 		}
+
 		if verr := validate(ctx, ctl, path, &at); verr != nil {
 			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, workspace.Explain(verr)))
 		}
@@ -387,12 +433,14 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	for _, f := range fleets {
 		for _, role := range fleet.Roles {
 			nodes, err := f.RenderedFiles(ctx, src, role)
 			if err != nil {
 				return err
 			}
+
 			for _, file := range nodes {
 				verr := validateNode(ctx, src, ctl, next, pathpkg.Base(f.Root), role, file)
 				if verr != nil {
@@ -401,6 +449,7 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -408,11 +457,13 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 // one, with src mounted as its working directory.
 func nextTalosctl(tag string, src *dagger.Directory) *dagger.Container {
 	const bin = "/usr/local/bin/talosctl"
+
 	file := gotool.New(gotool.GolangOpts{Source: core.Git(compat.Repo).Tag(tag).Tree()}).
 		Build().
 		WithExec([]string{"-o", "/out/talosctl", "./cmd/talosctl"}).
 		Container().
 		File("/out/talosctl")
+
 	return wolfi.New().Container().
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin}).
@@ -428,10 +479,12 @@ func validate(
 	if err != nil {
 		return err
 	}
+
 	ctr, err := render(ctl, path, t, endpoint)
 	if err != nil {
 		return err
 	}
+
 	for _, config := range []string{"controlplane.yaml", "worker.yaml"} {
 		ctr = ctr.WithExec([]string{
 			"validate",
@@ -440,7 +493,9 @@ func validate(
 			"--strict",
 		}, dagger.ContainerWithExecOpts{UseEntrypoint: true})
 	}
+
 	_, err = ctr.Sync(ctx)
+
 	return err
 }
 
@@ -458,6 +513,7 @@ func render(
 	}
 
 	ctr := ctl
+
 	args := []string{
 		"gen", "config", t.Name, endpoint,
 		"--talos-version", t.Talos,
@@ -478,23 +534,29 @@ func render(
 		flag := role.flag
 		for i := range role.patches {
 			p := &role.patches[i]
+
 			file := pathpkg.Join(pathpkg.Dir(path), p.File)
 			if p.File == "" {
 				// An inline patch is written out next to the rendered configs.
 				var raw bytes.Buffer
+
 				enc := yaml.NewEncoder(&raw)
 				if err := enc.Encode(&p.Inline); err != nil {
 					return nil, fmt.Errorf("encode inline patch %q: %w", p.Name, err)
 				}
+
 				file = pathpkg.Join("/patches", strings.TrimPrefix(flag, "--")+"-"+strconv.Itoa(i)+".yaml")
 				ctr = ctr.WithNewFile(file, raw.String())
 			}
+
 			args = append(args, flag, "@"+file)
 		}
 	}
+
 	for _, file := range extra {
 		args = append(args, "--config-patch", "@"+file)
 	}
+
 	return ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}), nil
 }
 
@@ -509,21 +571,27 @@ func clusterTemplates(
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := clustertemplate.Find(ctx, src, paths)
 	if err != nil {
 		return nil, err
 	}
+
 	templates := map[string]*clustertemplate.Template{}
+
 	for _, f := range files {
 		t, err := clustertemplate.Parse(f.Contents)
 		if errors.Is(err, clustertemplate.ErrNotTemplate) {
 			continue
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f.Path, err)
 		}
+
 		templates[f.Path] = t
 	}
+
 	return func(yield func(string, *clustertemplate.Template) bool) {
 		for _, path := range slices.Sorted(maps.Keys(templates)) {
 			if !yield(path, templates[path]) {

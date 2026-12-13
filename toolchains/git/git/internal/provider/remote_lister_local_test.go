@@ -29,6 +29,7 @@ func refNames(rfs []*plumbing.Reference) []string {
 	for _, rf := range rfs {
 		names = append(names, rf.Name().String())
 	}
+
 	return names
 }
 
@@ -142,6 +143,7 @@ func TestRemoteLister_Exists(t *testing.T) {
 	}
 
 	l := &RemoteLister{}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, l.Exists(context.Background(), tt.url))
@@ -194,14 +196,19 @@ func TestPeelTags_Table(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := PeelTags(tt.in)
 			require.NotNil(t, got)
+
 			gotMap := map[string]string{}
+
 			for _, rf := range got {
 				if rf.Type() == plumbing.SymbolicReference {
 					gotMap[rf.Name().String()] = "->" + rf.Target().String()
+
 					continue
 				}
+
 				gotMap[rf.Name().String()] = rf.Hash().String()
 			}
+
 			assert.Equal(t, tt.want, gotMap)
 		})
 	}

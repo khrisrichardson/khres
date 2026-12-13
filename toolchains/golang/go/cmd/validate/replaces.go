@@ -28,25 +28,31 @@ var replacesFiles = workspace.Files{Reads: []string{workspace.GoMods, workspace.
 // +check
 func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 	src := replacesFiles.Source(ws)
+
 	files, err := workspace.Authored(ctx, src, workspace.GoMods)
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}
+
 		unexplained, err := unexplainedReplaces(file, []byte(contents))
 		if err != nil {
 			return err
 		}
+
 		for _, r := range unexplained {
 			errs = append(errs, fmt.Errorf("%s:%d: replace %s has no comment giving its reason",
 				file, r.line, r.path))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -63,7 +69,9 @@ func unexplainedReplaces(file string, data []byte) ([]replaceLine, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	var out []replaceLine
+
 	for _, stmt := range f.Syntax.Stmt {
 		switch s := stmt.(type) {
 		case *modfile.Line:
@@ -74,6 +82,7 @@ func unexplainedReplaces(file string, data []byte) ([]replaceLine, error) {
 			if len(s.Token) == 0 || s.Token[0] != "replace" || commented(s.Comments) {
 				continue
 			}
+
 			for _, l := range s.Line {
 				if !commented(l.Comments) && len(l.Token) > 0 {
 					out = append(out, replaceLine{l.Token[0], l.Start.Line})
@@ -81,6 +90,7 @@ func unexplainedReplaces(file string, data []byte) ([]replaceLine, error) {
 			}
 		}
 	}
+
 	return out, nil
 }
 
@@ -93,5 +103,6 @@ func commented(c modfile.Comments) bool {
 			}
 		}
 	}
+
 	return false
 }

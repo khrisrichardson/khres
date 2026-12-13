@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Build", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Build fails when a kustomization does not build, or nothing builds it.\n\nEvery kustomization is built, through each one no other builds on. A Talos\nfleet, which kustomize alone does not build, is the exception: its documents\nare not Kubernetes resources, so each of its nodes is built by rendering it.\nA fleet's kustomization that no node builds on would then be built by\nnothing, so it fails here. A KRM function the workspace builds\nruns from its source, not from its published image, so a kustomization that\nruns one checks the function as it is.")
-            .withSourceMap(sourceMap("main.go", 80, 1))
+            .withSourceMap(sourceMap("main.go", 84, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 80, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 84, 54))
         )
         .withFunction(
           function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

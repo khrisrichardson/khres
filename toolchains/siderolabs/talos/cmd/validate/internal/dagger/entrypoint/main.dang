@@ -63,23 +63,23 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fleets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Fleets fails when a node of a Talos fleet has an invalid configuration.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.")
-            .withSourceMap(sourceMap("main.go", 187, 1))
+            .withSourceMap(sourceMap("main.go", 201, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 187, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 201, 51))
         )
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when a cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml and kept current by the git transformer. talosctl is built at that\ntag, and every Omni cluster template and Talos fleet is validated with it as\nClusters and Fleets validate them with the pinned release, at that version:\nits Kubernetes support, and its machine configs, warnings treated as errors.\nSo a deprecation or a Kubernetes cap in a coming release fails here before\nthe release ships.")
-            .withSourceMap(sourceMap("main.go", 359, 1))
+            .withSourceMap(sourceMap("main.go", 399, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 359, 49))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 399, 49))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Patches fails when a Talos config patch is not a single typed document.\n\nTalos 1.14 deprecates nearly every field of the legacy v1alpha1 config in\nfavor of typed documents, such as TimeSyncConfig or KubeletConfig, but\ntalosctl validate does not warn about them. So a patch must have an\napiVersion and a kind, and one document per patch keeps each one small and\nits purpose obvious.")
-            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withSourceMap(sourceMap("main.go", 139, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 134, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 139, 52))
         )
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

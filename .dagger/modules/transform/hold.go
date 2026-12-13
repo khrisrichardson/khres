@@ -30,38 +30,49 @@ func hold(
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
+
 	after, err := workspace.Pins(ctx, pinned)
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
+
 	was, now = bySetter(before), bySetter(after)
+
 	moved := movedSetters(was, now)
 	if len(moved) == 0 {
 		return pinned, nil, was, now, nil
 	}
+
 	rejected, err := cosignvalidate.New().Unverified(ctx, pinned, moved)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("verify the moved pins: %w", err)
 	}
+
 	values := map[string]string{}
+
 	for i := range rejected {
 		var setter, reason string
 		if setter, err = rejected[i].Setter(ctx); err != nil {
 			return nil, nil, nil, nil, err
 		}
+
 		if reason, err = rejected[i].Reason(ctx); err != nil {
 			return nil, nil, nil, nil, err
 		}
+
 		for s, v := range was {
 			if samePin(setter, s) {
 				values[s] = v
 			}
 		}
+
 		held = append(held, heldPin{
 			Setter: setter, At: was[setter], Rejected: now[setter], Reason: reason,
 		})
 	}
+
 	out, err = writeSetters(ctx, pinned, after, values)
+
 	return out, held, was, now, err
 }
 
@@ -71,17 +82,20 @@ func bySetter(pins []workspace.Pin) map[string]string {
 	for i := range pins {
 		out[pins[i].Setter] = pins[i].Pinned()
 	}
+
 	return out
 }
 
 // movedSetters returns, sorted, the setters of was whose values now changes.
 func movedSetters(was, now map[string]string) []string {
 	var moved []string
+
 	for _, s := range slices.Sorted(maps.Keys(now)) {
 		if old, ok := was[s]; ok && old != now[s] {
 			moved = append(moved, s)
 		}
 	}
+
 	return moved
 }
 
@@ -102,16 +116,20 @@ func writeSetters(
 			files = append(files, pins[i].File)
 		}
 	}
+
 	for _, f := range files {
 		contents, err := dir.File(f).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		written, _, err := setters.Write(contents, values)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f, err)
 		}
+
 		dir = dir.WithNewFile(f, written)
 	}
+
 	return dir, nil
 }

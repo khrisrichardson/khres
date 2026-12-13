@@ -29,6 +29,7 @@ func (g GVK) APIVersion() string {
 	if g.Group != "" {
 		return g.Group + "/" + g.Version
 	}
+
 	return g.Version
 }
 
@@ -79,6 +80,7 @@ func (ts *TargetSelector) Matches(node *yaml.RNode) bool {
 
 	if ts.Gvk.Kind != "" {
 		selectorGvk := ts.Gvk.ToResid()
+
 		nodeGvk := resid.GvkFromNode(node)
 		if !nodeGvk.IsSelected(&selectorGvk) {
 			return false

@@ -15,6 +15,7 @@ func TestHolding(t *testing.T) {
 	if !holding(workspace.PinnedFiles) {
 		t.Errorf("%s is not held by part", workspace.PinnedFiles)
 	}
+
 	for _, r := range []string{workspace.ClusterTemplates, workspace.GoEmbeds, workspace.GoSources} {
 		if holding(r) {
 			t.Errorf("%s is held by part", r)
@@ -26,9 +27,11 @@ func TestHolding(t *testing.T) {
 // its part changed, and only of what the reader reads.
 func TestReheld(t *testing.T) {
 	const upgrade = ".github/workflows/upgrade.yaml"
+
 	pin := "- uses: actions/checkout@abc # kpt-set: ${actions/checkout}\n"
 	before := map[string]map[string]string{workspace.PinnedFiles: {upgrade: pin}}
 	f := workspace.Files{Reads: []string{workspace.PinnedFiles, workspace.Attributes}}
+
 	tests := []struct {
 		name  string
 		after map[string]map[string]string
@@ -50,6 +53,7 @@ func TestReheld(t *testing.T) {
 			t.Errorf("%s: Reheld = %v, want %v", tt.name, got, tt.want)
 		}
 	}
+
 	other := workspace.Files{Reads: []string{workspace.Attributes}}
 	if Reheld(other, before, map[string]map[string]string{}) {
 		t.Error("Reheld reached a reader that reads no pins")
@@ -61,6 +65,7 @@ func TestReheld(t *testing.T) {
 func TestWithFoundHeld(t *testing.T) {
 	found := map[string][]string{workspace.PinnedFiles: {"env.yaml"}}
 	reads := []string{workspace.PinnedFiles, workspace.Attributes}
+
 	f := WithFound(workspace.Files{Reads: reads}, found, found)
 	if want := []string{workspace.Attributes}; len(f.Reads) != 1 || f.Reads[0] != want[0] {
 		t.Errorf("Reads = %q, want %q", f.Reads, want)

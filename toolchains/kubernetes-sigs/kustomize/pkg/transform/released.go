@@ -29,10 +29,12 @@ var releasedBefore = func() (time.Time, error) {
 	if v == "" {
 		return time.Time{}, nil
 	}
+
 	t, err := time.Parse(time.RFC3339, v)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%s: %w", ReleasedBeforeEnv, err)
 	}
+
 	return t, nil
 }
 
@@ -52,29 +54,36 @@ func (e *ListEngine[M]) oldEnough(
 	if e.Released == nil {
 		return winner, nil
 	}
+
 	cutoff, err := releasedBefore()
 	if err != nil {
 		return nil, err
 	}
+
 	choose := func(c []M) (*version.Version[M], error) {
 		w, _, chooseErr := e.choose(c)
+
 		return w, chooseErr
 	}
 	// The candidates OldEnough passes over, newest first, as its pick ranks them.
 	var young []M
+
 	released := func(ctx context.Context, m M) (time.Time, error) {
 		at, releasedErr := e.Released(ctx, m)
 		if releasedErr == nil && !cutoff.IsZero() && at.After(cutoff) {
 			young = append(young, m)
 		}
+
 		return at, releasedErr
 	}
 	if winner, err = OldEnough(ctx, e.Base, candidates, winner, choose, released); err != nil {
 		return nil, err
 	}
+
 	if e.Vulnerable == nil || len(young) == 0 {
 		return winner, nil
 	}
+
 	return e.pastFloor(ctx, winner, young)
 }
 
@@ -90,24 +99,30 @@ func (e *ListEngine[M]) pastFloor(
 	for _, m := range young {
 		names = append(names, e.Base.NameFn(m))
 	}
+
 	pick := e.Base.NameFn(winner.Data)
+
 	known, err := e.Vulnerable(ctx, append(names, pick))
 	if err != nil {
 		return nil, fmt.Errorf("known vulnerabilities: %w", err)
 	}
+
 	fixedBy := func(name string) []string {
 		return slices.DeleteFunc(slices.Clone(known[name]), func(id string) bool {
 			return slices.Contains(known[names[0]], id)
 		})
 	}
+
 	fixes := fixedBy(pick)
 	if len(fixes) == 0 {
 		return winner, nil
 	}
+
 	for i, y := range slices.Backward(young) {
 		if len(fixedBy(names[i])) > 0 {
 			continue
 		}
+
 		e.Base.RecordResult(fmt.Sprintf("[%s] %s skips the release-age floor: %s, the newest "+
 			"version published by its cutoff, has %s, which %s fixes", e.Base.Name, names[i], pick,
 			strings.Join(fixes, ", "), names[i]), framework.Warning, nil)
@@ -117,8 +132,10 @@ func (e *ListEngine[M]) pastFloor(
 		for _, name := range names[i:] {
 			delete(e.Base.Young, name)
 		}
+
 		return e.versionOf(y), nil
 	}
+
 	return winner, nil
 }
 
@@ -136,32 +153,39 @@ func OldEnough[M any](
 	if winner == nil {
 		return nil, nil //nolint:nilnil // no winner to hold to the floor: the caller's to report
 	}
+
 	cutoff, err := releasedBefore()
 	if err != nil || cutoff.IsZero() {
 		return winner, err
 	}
+
 	for winner != nil {
 		at, err := released(ctx, winner.Data)
 		if err != nil {
 			return nil, fmt.Errorf("release time of %s: %w", winner.Value, err)
 		}
+
 		if !at.After(cutoff) {
 			return winner, nil
 		}
+
 		base.Pass(winner.Value, at)
 		// By the candidate's own name: a winner's value may be what its setters write,
 		// such as the version a prefixed tag carries.
 		name := base.NameFn(winner.Data)
+
 		candidates = slices.DeleteFunc(slices.Clone(candidates), func(m M) bool {
 			return base.NameFn(m) == name
 		})
 		if len(candidates) == 0 {
 			return nil, ErrNoneOldEnough
 		}
+
 		if winner, err = choose(candidates); err != nil {
 			return nil, err
 		}
 	}
+
 	return nil, ErrNoneOldEnough
 }
 
@@ -172,9 +196,11 @@ func (e *BaseEngine[T]) Pass(name string, at time.Time) {
 	if e.Young == nil {
 		e.Young = map[string]time.Time{}
 	}
+
 	if e.Why.Kind == "" {
 		e.Why = Reason{Kind: ReasonFloor, Detail: fmt.Sprintf("%s, the newest, was published %s",
 			name, at.UTC().Format(time.DateOnly))}
 	}
+
 	e.Young[name] = at
 }

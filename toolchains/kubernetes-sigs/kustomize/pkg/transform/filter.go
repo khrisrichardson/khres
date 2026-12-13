@@ -19,11 +19,13 @@ func FilterCandidates[T any](
 ) []T {
 	if re != nil {
 		var out []T
+
 		for _, c := range candidates {
 			if re.MatchString(nameFn(c)) {
 				out = append(out, c)
 			}
 		}
+
 		return out
 	}
 
@@ -34,6 +36,7 @@ func FilterCandidates[T any](
 				return []T{c}
 			}
 		}
+
 		return nil
 	}
 

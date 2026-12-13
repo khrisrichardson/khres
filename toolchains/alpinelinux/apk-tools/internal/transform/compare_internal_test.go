@@ -24,6 +24,7 @@ func TestCompareApk_Ordering(t *testing.T) {
 		if compareApk(tc.newer, tc.older) <= 0 {
 			t.Errorf("%s is not newer than %s", tc.newer, tc.older)
 		}
+
 		if compareApk(tc.older, tc.newer) >= 0 {
 			t.Errorf("%s is not older than %s", tc.older, tc.newer)
 		}

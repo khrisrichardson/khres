@@ -132,7 +132,7 @@ func (r *Conform) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of conform pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Conform) Pinned(ctx context.Context) (string, error) { // conform (../../main.go:113:1)
+func (r *Conform) Pinned(ctx context.Context) (string, error) { // conform (../../main.go:114:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -155,7 +155,7 @@ func (r *Conform) Serve() *ConformCommand { // conform (../../commands.gen.go:13
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Conform) Terminal() *Container { // conform (../../main.go:134:1)
+func (r *Conform) Terminal() *Container { // conform (../../main.go:136:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -173,7 +173,7 @@ func (r *Conform) Version() *ConformCommand { // conform (../../commands.gen.go:
 }
 
 // WithCtr returns a Conform running in ctr.
-func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:122:1)
+func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:124:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -185,7 +185,7 @@ func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:1
 }
 
 // WithExec runs conform with args and returns the Conform left after it.
-func (r *Conform) WithExec(args []string) *Conform { // conform (../../main.go:127:1)
+func (r *Conform) WithExec(args []string) *Conform { // conform (../../main.go:129:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -249,7 +249,7 @@ func (r *ConformCommand) Container() *Container { // conform (../../command.go:4
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *ConformCommand) Directory() *Directory { // conform (../../command.go:60:1)
+func (r *ConformCommand) Directory() *Directory { // conform (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -320,7 +320,7 @@ func (r *ConformCommand) M() *Conform { // conform (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // conform (../../command.go:50:1)
+func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // conform (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -333,14 +333,14 @@ func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // confor
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *ConformCommand) Sync() *Container { // conform (../../command.go:55:1)
+func (r *ConformCommand) Sync() *Container { // conform (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *ConformCommand) Terminal() *Container { // conform (../../command.go:65:1)
+func (r *ConformCommand) Terminal() *Container { // conform (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

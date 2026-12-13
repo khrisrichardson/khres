@@ -59,6 +59,7 @@ func (*Npm) Container() (*dagger.Container, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
 		// npm's content-addressed cache is safe for concurrent use, so the
 		// volume is not locked.
@@ -93,32 +94,39 @@ func (m *Npm) Package(
 	if err != nil {
 		return nil, err
 	}
+
 	fields := map[string]any{
 		"private":      true,
 		"description":  "the npm packages its module's env.yaml pins",
 		"dependencies": pins,
 	}
+
 	if overrides != nil {
 		var replaced map[string]string
 		if replaced, err = readOverrides(ctx, overrides); err != nil {
 			return nil, err
 		}
+
 		if len(replaced) > 0 {
 			fields["overrides"] = replaced
 		}
 	}
+
 	manifest, err := json.MarshalIndent(fields, "", "  ")
 	if err != nil {
 		return nil, err
 	}
+
 	ctr, err := m.Container()
 	if err != nil {
 		return nil, err
 	}
+
 	ctr = ctr.WithNewFile(pathpkg.Join(dir, "package.json"), string(manifest)+"\n")
 	if lock != nil {
 		ctr = ctr.WithFile(pathpkg.Join(dir, "package-lock.json"), lock)
 	}
+
 	return ctr.
 		WithWorkdir(dir).
 		WithExec(append([]string{"install", "--package-lock-only"}, flags...),
@@ -144,25 +152,31 @@ func (m *Npm) Install(
 	if err != nil {
 		return nil, err
 	}
+
 	manifest, err := source.File("package.json").Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read package.json: %w", err)
 	}
+
 	var p struct {
 		Dependencies map[string]string `json:"dependencies"`
 	}
 	if err = json.Unmarshal([]byte(manifest), &p); err != nil {
 		return nil, fmt.Errorf("parse package.json: %w", err)
 	}
+
 	if !maps.Equal(p.Dependencies, pins) {
 		return nil, fmt.Errorf("package.json depends on %v, but env.yaml pins %v: "+
 			"run the lock generator of the module that owns it", p.Dependencies, pins)
 	}
+
 	ctr, err := m.Container()
 	if err != nil {
 		return nil, err
 	}
+
 	app := pathpkg.Join(opt, bin)
+
 	return ctr.
 		WithDirectory(app, source.Filter(dagger.DirectoryFilterOpts{
 			Include: []string{"package.json", "package-lock.json"},
@@ -183,10 +197,12 @@ func npmPins(ctx context.Context, env *dagger.File) (map[string]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read env.yaml: %w", err)
 	}
+
 	pins, err := parseNpmPins([]byte(contents))
 	if err != nil {
 		return nil, fmt.Errorf("env.yaml: %w", err)
 	}
+
 	return pins, nil
 }
 

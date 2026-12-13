@@ -37,12 +37,15 @@ type host struct{}
 
 func (host) RoundTrip(req *http.Request) (*http.Response, error) {
 	body, ok := files[req.URL.Path]
+
 	status, code := "200 OK", http.StatusOK
 	if !ok {
 		status, code = "404 Not Found", http.StatusNotFound
 	}
+
 	h := http.Header{}
 	h.Set("Last-Modified", time.Now().AddDate(-1, 0, 0).UTC().Format(http.TimeFormat))
+
 	return &http.Response{
 		StatusCode: code, Status: status, Header: h,
 		Body: io.NopCloser(strings.NewReader(body)), Request: req,
@@ -56,14 +59,18 @@ const manifest = "CODERABBIT: 0.9.8@sha256:old # kpt-set: ${" + cli + "}\n" +
 // from CodeRabbit's release host and writes the file and the audit results back.
 func TestMainUpdatesPackage(t *testing.T) {
 	pkg := t.TempDir()
+
 	path := filepath.Join(pkg, "env.yaml")
 	if err := os.WriteFile(path, []byte(manifest), fileMode); err != nil {
 		t.Fatalf("write manifest: %v", err)
 	}
+
 	results := filepath.Join(t.TempDir(), "results")
 
 	oldArgs := os.Args
+
 	t.Cleanup(func() { os.Args = oldArgs })
+
 	os.Args = []string{"transform", "--results-dir", results, pkg}
 
 	kind := transform.NewKind(transform.WithLister(
@@ -76,6 +83,7 @@ func TestMainUpdatesPackage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read manifest: %v", err)
 	}
+
 	for _, want := range []string{
 		"CODERABBIT: 0.9.9@sha256:" + sum + " # kpt-set:", "CODERABBIT_TAG: 0.9.9 #",
 	} {

@@ -24,13 +24,16 @@ func TestConformance(t *testing.T) {
 		Source: "gitRepository",
 		Serve: func(t *testing.T, versions ...string) (*ktransform.Kind, string) {
 			t.Helper()
+
 			r := gittest.New(t)
 			for _, v := range versions {
 				r.AnnotatedTag(v, r.Commit(v))
 			}
+
 			if len(versions) == 0 {
 				r.Commit("untagged")
 			}
+
 			return transform.NewKind(transform.WithHosts(nil)), r.URL()
 		},
 		Versions: []string{"v1.0.0", "v1.1.0"},

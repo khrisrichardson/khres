@@ -30,38 +30,47 @@ func (g Generators) Check(ctx context.Context, generator string, cs *core.Change
 	if !ok {
 		return fmt.Errorf("%s declares no Files", generator)
 	}
+
 	writes, err := resolve(ctx, f.Writes, cs.Before(), cs.After())
 	if err != nil {
 		return err
 	}
+
 	var all []string
 	for _, o := range writes {
 		all = append(all, o.Paths...)
 	}
+
 	undeclared, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Exclude: all}))
 	if err != nil {
 		return err
 	}
+
 	if len(undeclared) > 0 {
 		var every []string
 		if every, err = changed(ctx, cs); err != nil {
 			return err
 		}
+
 		undeclared = beyondDeclared(undeclared, every)
 	}
+
 	if len(undeclared) > 0 {
 		return fmt.Errorf("%s changes what it does not declare: %s",
 			generator, strings.Join(undeclared, ", "))
 	}
+
 	byFile, err := covered(ctx, cs, writes)
 	if err != nil {
 		return err
 	}
+
 	for _, file := range sortedKeys(byFile) {
 		if err := g.checkFile(ctx, generator, cs, file, byFile[file]); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -73,40 +82,50 @@ func (g Generators) checkFile(
 	if slices.ContainsFunc(outputs, exclusive) {
 		return nil
 	}
+
 	if !slices.ContainsFunc(outputs, func(o workspace.Output) bool { return !o.Part.Lifecycle() }) {
 		was, err := cs.Before().Exists(ctx, file)
 		if err != nil {
 			return fmt.Errorf("read %s before: %w", file, err)
 		}
+
 		is, err := cs.After().Exists(ctx, file)
 		if err != nil {
 			return fmt.Errorf("read %s after: %w", file, err)
 		}
+
 		return comesOrGoes(generator, file, outputs, was, is)
 	}
+
 	before, after, err := contents(ctx, cs, file)
 	if err != nil {
 		return err
 	}
+
 	others := map[string][]workspace.Output{}
+
 	if slices.ContainsFunc(outputs, func(o workspace.Output) bool { return o.Part.Normalizes() }) {
 		for _, name := range sortedKeys(g) {
 			if name == generator {
 				continue
 			}
+
 			writes, err := resolve(ctx, g[name].Writes, cs.Before(), cs.After())
 			if err != nil {
 				return err
 			}
+
 			byFile, err := covered(ctx, cs, writes)
 			if err != nil {
 				return err
 			}
+
 			if len(byFile[file]) > 0 {
 				others[name] = byFile[file]
 			}
 		}
 	}
+
 	return checkChange(generator, file, outputs, others, before, after)
 }
 
@@ -117,6 +136,7 @@ func (g Generators) checkFile(
 // trailing slash.
 func beyondDeclared(undeclared, every []string) []string {
 	out := []string{}
+
 	for _, p := range undeclared {
 		dir, isDir := strings.CutSuffix(p, "/")
 		if isDir && slices.ContainsFunc(every, func(q string) bool {
@@ -125,8 +145,10 @@ func beyondDeclared(undeclared, every []string) []string {
 		}) {
 			continue
 		}
+
 		out = append(out, p)
 	}
+
 	return out
 }
 
@@ -140,11 +162,14 @@ func comesOrGoes(generator, file string, outputs []workspace.Output, was, is boo
 			return nil
 		}
 	}
+
 	var may []string
 	for _, o := range outputs {
 		may = append(may, o.Part.Allowed())
 	}
+
 	slices.Sort(may)
+
 	return fmt.Errorf("%s writes %s, which it may only %s", generator, file,
 		strings.Join(slices.Compact(may), " or "))
 }
@@ -167,41 +192,51 @@ func checkChange(
 				if o.Kind == workspace.Exclusive {
 					return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
 				}
+
 				was, err := o.Part.Mask(before)
 				if err != nil {
 					return fmt.Errorf("%s before %s: %w", file, generator, err)
 				}
+
 				is, err := o.Part.Mask(after)
 				if err != nil {
 					return fmt.Errorf("%s after %s: %w", file, generator, err)
 				}
+
 				if !o.Part.Keeps(was.Values, is.Values, choosesPins) {
 					return fmt.Errorf("%s changes %s of %s, which %s owns",
 						generator, o.Part, file, name)
 				}
 			}
 		}
+
 		return nil
 	}
+
 	for _, o := range outputs {
 		was, err := o.Part.Mask(before)
 		if err != nil {
 			return fmt.Errorf("%s before %s: %w", file, generator, err)
 		}
+
 		is, err := o.Part.Mask(after)
 		if err != nil {
 			return fmt.Errorf("%s after %s: %w", file, generator, err)
 		}
+
 		before, after = was.Text, is.Text
 	}
+
 	if before != after {
 		parts := make([]string, 0, len(outputs))
 		for _, o := range outputs {
 			parts = append(parts, o.Part.String())
 		}
+
 		return fmt.Errorf("%s changes %s outside what it owns of it, %s",
 			generator, file, strings.Join(parts, ", "))
 	}
+
 	return nil
 }
 
@@ -215,30 +250,39 @@ func resolve(
 		if o.InModule {
 			return nil, fmt.Errorf("%v: InDir gave no directory to its module", o.Paths)
 		}
+
 		if o.Beside == "" {
 			continue
 		}
+
 		var found []string
+
 		for _, dir := range dirs {
 			markers, err := dir.Glob(ctx, o.Beside)
 			if err != nil {
 				return nil, err
 			}
+
 			for _, m := range markers {
 				if d := path.Dir(m); !slices.Contains(found, d) {
 					found = append(found, d)
 				}
 			}
 		}
+
 		slices.Sort(found)
+
 		var paths []string
+
 		for _, d := range found {
 			for _, p := range o.Paths {
 				paths = append(paths, path.Join(d, p))
 			}
 		}
+
 		resolved[i].Paths, resolved[i].Beside = paths, ""
 	}
+
 	return resolved, nil
 }
 
@@ -248,25 +292,30 @@ func covered(
 	ctx context.Context, cs *core.Changeset, outputs []workspace.Output,
 ) (map[string][]workspace.Output, error) {
 	byFile := map[string][]workspace.Output{}
+
 	for _, o := range outputs {
 		// An empty Include would keep every file.
 		if len(o.Paths) == 0 {
 			continue
 		}
+
 		files, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Include: o.Paths}))
 		if err != nil {
 			return nil, err
 		}
+
 		for _, file := range files {
 			byFile[file] = append(byFile[file], o)
 		}
 	}
+
 	return byFile, nil
 }
 
 // changed returns the paths cs adds, modifies or removes, sorted.
 func changed(ctx context.Context, cs *core.Changeset) ([]string, error) {
 	var all []string
+
 	for _, list := range []func(context.Context) ([]string, error){
 		cs.AddedPaths, cs.ModifiedPaths, cs.RemovedPaths,
 	} {
@@ -274,9 +323,12 @@ func changed(ctx context.Context, cs *core.Changeset) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("list changes: %w", err)
 		}
+
 		all = append(all, paths...)
 	}
+
 	slices.Sort(all)
+
 	return slices.Compact(all), nil
 }
 
@@ -289,14 +341,17 @@ func contents(
 		if existsErr != nil || !exists {
 			return "", existsErr
 		}
+
 		return dir.File(file).Contents(ctx)
 	}
 	if before, err = read(cs.Before()); err != nil {
 		return "", "", fmt.Errorf("read %s before: %w", file, err)
 	}
+
 	if after, err = read(cs.After()); err != nil {
 		return "", "", fmt.Errorf("read %s after: %w", file, err)
 	}
+
 	return before, after, nil
 }
 
@@ -306,6 +361,8 @@ func sortedKeys[V any](m map[string]V) []string {
 	for k := range m {
 		keys = append(keys, k)
 	}
+
 	slices.Sort(keys)
+
 	return keys
 }

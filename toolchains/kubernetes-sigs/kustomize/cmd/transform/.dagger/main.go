@@ -44,6 +44,7 @@ func (*KustomizeTransform) Format(
 	if err != nil {
 		return nil, err
 	}
+
 	return changes(ctx, workspace.Repository(src), src)
 }
 
@@ -62,6 +63,7 @@ func (*KustomizeTransform) Changes(
 	if source == nil {
 		source = repo
 	}
+
 	return changes(ctx, workspace.Repository(repo), source)
 }
 
@@ -70,16 +72,20 @@ func (*KustomizeTransform) Changes(
 // with its own indentation, so the function sees only the files it formats.
 func changes(ctx context.Context, repo, source *dagger.Directory) (*dagger.Changeset, error) {
 	owned := source.Filter(dagger.DirectoryFilterOpts{Include: manifests})
+
 	dir, err := workspace.ModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	project, ok := workspace.Project(dir)
 	if !ok {
 		return nil, fmt.Errorf("%s is in no project", dir)
 	}
+
 	formatted := kustomize.New().
 		KrmFunction(repo, "khres.dev/"+project, workspace.ProjectDir(project)).
 		Exec(kustomize.New().Ctr(), owned)
+
 	return source.WithChanges(formatted).Changes(source).Sync(ctx)
 }

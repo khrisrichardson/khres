@@ -59,10 +59,12 @@ func TestResolveVersion(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, tt.resolved, resolved)
+
 			want := tt.latest
 			if want == "" {
 				want = tt.resolved
 			}
+
 			assert.Equal(t, want, latest)
 		})
 	}
@@ -87,6 +89,7 @@ func TestResolveVersion_Errors(t *testing.T) {
 		// Bound the default lister's retries with the context.
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
+
 		missing := "file://" + filepath.Join(t.TempDir(), "absent")
 
 		_, _, err := transform.ResolveVersion(ctx, v1alpha1.NewVirtualTransformer(missing))
@@ -108,6 +111,7 @@ func TestResolveVersion_Errors(t *testing.T) {
 func TestCeiling(t *testing.T) {
 	r := gittest.New(t)
 	r.LightweightTag("v1.5.0", r.Commit("one"))
+
 	ctx := context.Background()
 
 	// By URL, probed and resolved through a virtual Transformer.
@@ -134,6 +138,7 @@ func TestCeiling(t *testing.T) {
 	// A missing repository and an undecodable Transformer fail.
 	_, err = transform.Ceiling(ctx, idx, "file://"+filepath.Join(t.TempDir(), "absent"))
 	require.Error(t, err)
+
 	bad := yaml.MustParse("apiVersion: " + v1alpha1.Group + "/" + v1alpha1.Version +
 		"\nkind: Transformer\nmetadata:\n  name: bad\nspec: [1, 2]\n")
 	_, err = transform.Ceiling(ctx, krm.NewIndex([]*yaml.RNode{bad}), "bad")
@@ -145,6 +150,7 @@ func TestCeiling(t *testing.T) {
 func TestCap(t *testing.T) {
 	r := gittest.New(t)
 	r.LightweightTag("v1.5.0", r.Commit("one"))
+
 	ctx := context.Background()
 	name := func(s string) string { return s }
 	candidates := []string{"1.4.0", "v1.5.0", "2.0.0", "latest"}

@@ -33,6 +33,7 @@ func TestRequired(t *testing.T) {
 		kustomizeModule + "/pkg/krm",
 		"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkgs",
 	}, paths)
+
 	want := []string{
 		workspaceModule,
 		kustomizeModule,
@@ -41,6 +42,7 @@ func TestRequired(t *testing.T) {
 	if len(got) != len(want) {
 		t.Fatalf("required = %q, want %q", got, want)
 	}
+
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("required = %q, want %q", got, want)
@@ -51,17 +53,21 @@ func TestRequired(t *testing.T) {
 func TestStartingGoMod(t *testing.T) {
 	mod := startingGoMod("git-validate", "1.27.4", "v1.0.0-beta.31",
 		[]string{workspaceModule})
+
 	f, err := modfile.Parse("go.mod", []byte(mod), nil)
 	if err != nil {
 		t.Fatalf("parse:\n%s\n%v", mod, err)
 	}
+
 	if f.Module.Mod.Path != "dagger/git-validate" || f.Go.Version != "1.27.4" {
 		t.Errorf("module %q, go %q", f.Module.Mod.Path, f.Go.Version)
 	}
+
 	got := map[string]string{}
 	for _, r := range f.Require {
 		got[r.Mod.Path] = r.Mod.Version
 	}
+
 	if got[sdkModule] != "v1.0.0-beta.31" ||
 		got[workspaceModule] != unpublished || len(got) != 2 {
 		t.Errorf("requires %v", got)
@@ -76,9 +82,11 @@ func TestModulePaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(got) != 1 || got[workspaceModule] != workspaceDir {
 		t.Errorf("modulePaths = %v", got)
 	}
+
 	if _, err := modulePaths(map[string]string{"x": "go 1.27\n"}); err == nil {
 		t.Error("a go.mod without a module line passed")
 	}

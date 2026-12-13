@@ -56,26 +56,33 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 	if err != nil {
 		return nil, fmt.Errorf("find the pin transformers: %w", err)
 	}
+
 	out := make([]pinTransformer, len(found))
 	for i := range found {
 		f := &out[i]
+
 		f.fn = &found[i]
 		if f.name, err = found[i].Name(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.root, err = found[i].Root(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.api, err = found[i].API(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.after, err = found[i].After(ctx); err != nil {
 			return nil, err
 		}
+
 		if f.pins, f.verifies, err = t.apiDoc(ctx, f.api); err != nil {
 			return nil, err
 		}
 	}
+
 	return out, nil
 }
 
@@ -87,25 +94,34 @@ func (t *tables) apiDoc(ctx context.Context, dir string) (pins, verifies string,
 	if err != nil {
 		return "", "", err
 	}
+
 	fset := token.NewFileSet()
+
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
+
 		file := path.Join(dir, f)
+
 		contents, err := t.source.File(file).Contents(ctx)
 		if err != nil {
 			return "", "", err
 		}
+
 		mode := parser.PackageClauseOnly | parser.ParseComments
+
 		parsed, err := parser.ParseFile(fset, file, contents, mode)
 		if err != nil {
 			return "", "", fmt.Errorf("parse %s: %w", file, err)
 		}
+
 		if parsed.Doc == nil {
 			continue
 		}
+
 		doc := strings.Join(strings.Fields(parsed.Doc.Text()), " ")
+
 		p, v := pinsDoc.FindStringSubmatch(doc), verifiesDoc.FindStringSubmatch(doc)
 		switch {
 		case p == nil:
@@ -114,8 +130,10 @@ func (t *tables) apiDoc(ctx context.Context, dir string) (pins, verifies string,
 			return "", "", fmt.Errorf("the package comment of %s says nothing that verifies "+
 				"its pins, as \"Each pin is verified by ...\"", dir)
 		}
+
 		return p[1], v[1], nil
 	}
+
 	return "", "", fmt.Errorf("the package comment of %s says nothing it pins, "+
 		"as \"Transformer API, which pins ...\"", dir)
 }
@@ -127,14 +145,18 @@ func (t *tables) transformersList(ctx context.Context, dir string) (string, erro
 	if err != nil {
 		return "", err
 	}
+
 	var b strings.Builder
+
 	for _, f := range transformers {
 		rel, err := filepath.Rel(dir, f.root)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "- [`%s`](%s): %s\n", f.name, filepath.ToSlash(rel), f.pins)
 	}
+
 	return b.String(), nil
 }
 
@@ -147,27 +169,34 @@ func (t *tables) orderGraph(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return order(transformers), nil
 }
 
 // order returns the Mermaid flowchart orderGraph draws for transformers.
 func order(transformers []pinTransformer) string {
-	var first, edges, last strings.Builder
-	var nodes strings.Builder
+	var (
+		first, edges, last strings.Builder
+		nodes              strings.Builder
+	)
 	for _, f := range transformers {
 		fmt.Fprintf(&nodes, "        %s[\"%s<br/>%s\"]\n", node(f.name), f.name, f.pins)
+
 		if len(f.after) == 0 {
 			fmt.Fprintf(&first, "    ws --> %s\n", node(f.name))
 		}
+
 		for _, a := range f.after {
 			fmt.Fprintf(&edges, "        %s --> %s\n", node(a), node(f.name))
 		}
+
 		if !slices.ContainsFunc(transformers, func(o pinTransformer) bool {
 			return slices.Contains(o.after, f.name)
 		}) {
 			fmt.Fprintf(&last, "    %s --> cs\n", node(f.name))
 		}
 	}
+
 	return "```mermaid\nflowchart LR\n" +
 		"    ws[(\"workspace\")]\n" +
 		first.String() +

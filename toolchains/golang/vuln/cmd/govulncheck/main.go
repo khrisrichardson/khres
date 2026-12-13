@@ -114,6 +114,7 @@ func (m *Govulncheck) Run(ctx context.Context) (string, error) {
 // Check runs govulncheck and fails when it exits non-zero.
 func (m *Govulncheck) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
+
 	return workspace.Explain(err)
 }
 

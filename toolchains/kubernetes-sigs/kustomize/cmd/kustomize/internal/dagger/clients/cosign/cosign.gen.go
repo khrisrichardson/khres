@@ -67,30 +67,30 @@ type CosignAttestationsOpts struct {
 	//
 	// The cosign private key, from cosign generate-key-pair, SignImage signed with.
 	//
-	SigningKey *Secret // cosign (../../verify.go:93:2)
+	SigningKey *Secret // cosign (../../verify.go:98:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // cosign (../../verify.go:96:2)
+	SigningPassword *Secret // cosign (../../verify.go:101:2)
 	//
 	// The OIDC identity token SignImage signed keyless with.
 	//
-	IdentityToken *Secret // cosign (../../verify.go:99:2)
+	IdentityToken *Secret // cosign (../../verify.go:104:2)
 	//
 	// The user to read the registry as.
 	//
-	RegistryUsername string // cosign (../../verify.go:102:2)
+	RegistryUsername string // cosign (../../verify.go:107:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // cosign (../../verify.go:105:2)
+	RegistryPassword *Secret // cosign (../../verify.go:110:2)
 }
 
 // Attestations returns the predicates of ref's attestations of kind, such as
 // openvex, that verify as made with signingKey, or keyless with the identity
 // identityToken certifies, as Signed verifies them: each predicate's JSON. It
 // is empty when none verifies, for any reason, as Signed is false.
-func (r *Cosign) Attestations(ctx context.Context, ref string, kind string, opts ...CosignAttestationsOpts) ([]string, error) { // cosign (../../verify.go:85:1)
+func (r *Cosign) Attestations(ctx context.Context, ref string, kind string, opts ...CosignAttestationsOpts) ([]string, error) { // cosign (../../verify.go:90:1)
 	q := r.query.Select("attestations")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `signingKey` optional argument
@@ -843,7 +843,7 @@ func (r *CosignCommand) Container() *Container { // cosign (../../command.go:41:
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *CosignCommand) Directory() *Directory { // cosign (../../command.go:60:1)
+func (r *CosignCommand) Directory() *Directory { // cosign (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -914,7 +914,7 @@ func (r *CosignCommand) M() *Cosign { // cosign (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign (../../command.go:50:1)
+func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -927,14 +927,14 @@ func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign 
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *CosignCommand) Sync() *Container { // cosign (../../command.go:55:1)
+func (r *CosignCommand) Sync() *Container { // cosign (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *CosignCommand) Terminal() *Container { // cosign (../../command.go:65:1)
+func (r *CosignCommand) Terminal() *Container { // cosign (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

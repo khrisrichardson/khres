@@ -21,6 +21,7 @@ const filesType = "Files"
 // generator fn declares: Pins declares pinsFiles.
 func filesName(fn *ast.FuncDecl) string {
 	name := fn.Name.Name
+
 	return strings.ToLower(name[:1]) + name[1:] + filesType
 }
 
@@ -42,28 +43,37 @@ func reportWorkspaceReads(pass *analysis.Pass, m *module) {
 	if len(declares) == 0 {
 		return
 	}
+
 	reportNewReads(pass, m)
 	decls := funcDecls(pass)
 	done := map[*ast.FuncDecl]bool{}
+
 	queue := slices.Clone(declares)
 	for len(queue) > 0 {
 		fn := queue[0]
 		queue = queue[1:]
+
 		if done[fn] || fn.Body == nil {
 			continue
 		}
+
 		done[fn] = true
+
 		var own types.Object
+
 		if slices.Contains(declares, fn) && takesWorkspace(pass, m, fn) {
 			name := filesName(fn)
+
 			own = pass.Pkg.Scope().Lookup(name)
 			if v, ok := own.(*types.Var); !ok || !isFiles(v.Type()) {
 				pass.Reportf(fn.Name.Pos(), "%s declares no workspace.%s: a check or "+
 					"generator declares what it reads and writes in a package-level %s",
 					fn.Name.Name, filesType, name)
+
 				own = nil
 			}
 		}
+
 		for _, callee := range reportReadsIn(pass, m, fn, own) {
 			if decl := decls[callee]; decl != nil {
 				queue = append(queue, decl)
@@ -77,6 +87,7 @@ func reportNewReads(pass *analysis.Pass, m *module) {
 	if m.newFn == nil {
 		return
 	}
+
 	for _, field := range m.newFn.Type.Params.List {
 		if isDagger(pass.TypesInfo.TypeOf(field.Type), m.name, "Workspace") {
 			pass.Reportf(field.Pos(), "New takes the workspace: a module with checks or "+
@@ -88,6 +99,7 @@ func reportNewReads(pass *analysis.Pass, m *module) {
 // funcDecls returns the package's functions with bodies, by object.
 func funcDecls(pass *analysis.Pass) map[types.Object]*ast.FuncDecl {
 	decls := map[types.Object]*ast.FuncDecl{}
+
 	for _, file := range pass.Files {
 		for _, decl := range file.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
@@ -95,6 +107,7 @@ func funcDecls(pass *analysis.Pass) map[types.Object]*ast.FuncDecl {
 			}
 		}
 	}
+
 	return decls
 }
 
@@ -109,27 +122,35 @@ func reportReadsIn(
 	if own != nil {
 		files = map[types.Object]bool{own: true}
 	}
+
 	var callees []types.Object
+
 	allowed := map[*ast.Ident]bool{}
+
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
 			return true
 		}
+
 		callee, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
 		if isFilesMethod(callee) {
 			reportForeignFiles(pass, fn, call, files)
 		}
+
 		for _, arg := range call.Args {
 			if isFiles(pass.TypesInfo.TypeOf(arg)) && !refersTo(pass, arg, files) {
 				pass.Reportf(arg.Pos(), "%s passes a workspace.%s that is not its own",
 					fn.Name.Name, filesType)
 			}
+
 			id, ok := ast.Unparen(arg).(*ast.Ident)
 			if !ok || !workspaces[pass.TypesInfo.Uses[id]] {
 				continue
 			}
+
 			allowed[id] = true
+
 			switch {
 			case isFilesMethod(callee):
 			case callee != nil && callee.Pkg() == pass.Pkg:
@@ -141,9 +162,11 @@ func reportReadsIn(
 					fn.Name.Name, calleeName(callee), filesType)
 			}
 		}
+
 		return true
 	})
 	reportDirectReads(pass, fn, workspaces, allowed)
+
 	return callees
 }
 
@@ -160,6 +183,7 @@ func params(
 	pass *analysis.Pass, m *module, fn *ast.FuncDecl,
 ) (workspaces, files map[types.Object]bool) {
 	workspaces, files = map[types.Object]bool{}, map[types.Object]bool{}
+
 	for _, field := range fn.Type.Params.List {
 		t := pass.TypesInfo.TypeOf(field.Type)
 		for _, name := range field.Names {
@@ -172,6 +196,7 @@ func params(
 			}
 		}
 	}
+
 	return workspaces, files
 }
 
@@ -187,6 +212,7 @@ func reportDirectReads(
 			pass.Reportf(id.Pos(), "%s reads the workspace directly: a check or generator "+
 				"reads it only through its workspace.%s", fn.Name.Name, filesType)
 		}
+
 		return true
 	})
 }
@@ -200,6 +226,7 @@ func reportForeignFiles(
 	if ok && refersTo(pass, sel.X, files) {
 		return
 	}
+
 	pass.Reportf(call.Pos(), "%s reads through a workspace.%s that is not its own",
 		fn.Name.Name, filesType)
 }
@@ -207,12 +234,14 @@ func reportForeignFiles(
 // refersTo reports whether expr is an identifier of one of objs.
 func refersTo(pass *analysis.Pass, expr ast.Expr, objs map[types.Object]bool) bool {
 	id, ok := ast.Unparen(expr).(*ast.Ident)
+
 	return ok && objs[pass.TypesInfo.Uses[id]]
 }
 
 // isFiles reports whether t is workspace.Files.
 func isFiles(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
+
 	return ok && named.Obj().Name() == filesType && named.Obj().Pkg() != nil &&
 		named.Obj().Pkg().Path() == workspacePackage
 }
@@ -222,7 +251,9 @@ func isFilesMethod(fn *types.Func) bool {
 	if fn == nil {
 		return false
 	}
+
 	recv := fn.Signature().Recv()
+
 	return recv != nil && isFiles(recv.Type())
 }
 
@@ -239,8 +270,10 @@ func calleeName(fn *types.Func) string {
 	if fn == nil {
 		return "a function value"
 	}
+
 	if fn.Pkg() == nil {
 		return fn.Name()
 	}
+
 	return fn.Pkg().Name() + "." + fn.Name()
 }

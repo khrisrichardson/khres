@@ -73,8 +73,10 @@ func TestDescribe(t *testing.T) {
 		got, err := describe(tt.repo, tt.pkg, tt.name)
 		if err != nil {
 			t.Errorf("describe(%q, %q): %v", tt.repo, tt.pkg, err)
+
 			continue
 		}
+
 		if !reflect.DeepEqual(*got, tt.want) {
 			t.Errorf("describe(%q, %q) = %+v, want %+v", tt.repo, tt.pkg, *got, tt.want)
 		}
@@ -104,9 +106,11 @@ func TestFrameworkGenerator(t *testing.T) {
 			t.Errorf("%s = %+v, %v; want %s", framework, g, err, want)
 		}
 	}
+
 	if g, err := frameworkGenerator(frameworkFlag, 0, true); err != nil || g != "" {
 		t.Errorf("flag = %+v, %v", g, err)
 	}
+
 	for _, bad := range []struct {
 		framework string
 		depth     int
@@ -129,6 +133,7 @@ func TestNewestRelease(t *testing.T) {
 	if err != nil || got != "v1.10.0" {
 		t.Errorf("newestRelease = %q, %v; want v1.10.0", got, err)
 	}
+
 	if _, err := newestRelease([]string{"v0.1.0-alpha.33"}); err == nil {
 		t.Error("newestRelease picked a prerelease when no release exists")
 	}
@@ -139,6 +144,7 @@ func TestSDKMatchesThisModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if goVersion == "" || !strings.HasPrefix(sdkVersion, "v") {
 		t.Errorf("sdk() = %q, %q", goVersion, sdkVersion)
 	}
@@ -153,6 +159,7 @@ func TestRender(t *testing.T) {
 					install == installNpm && framework != frameworkFlag {
 					continue
 				}
+
 				tc := renderable(t, framework, silent, install)
 				for _, name := range templateNames(framework) {
 					checkRendered(t, install+"/"+framework+"/"+name, name, tc)
@@ -166,18 +173,23 @@ func TestRender(t *testing.T) {
 // every field resolved, and, for the module's main file, its environment set.
 func checkRendered(t *testing.T, label, name string, tc *toolchain) {
 	t.Helper()
+
 	src, err := render(name, tc)
 	if err != nil {
 		t.Errorf("%s: %v", label, err)
+
 		return
 	}
+
 	if strings.Contains(src, "<no value>") {
 		t.Errorf("%s: unresolved template field:\n%s", label, src)
 	}
+
 	if (name == "main.go.tmpl" || name == flagTmpl) &&
 		!strings.Contains(src, `ctr.WithEnvVariable("`+widgetEnv+`", "false")`) {
 		t.Errorf("%s sets no %s", label, widgetEnv)
 	}
+
 	if strings.HasSuffix(name, ".go.tmpl") {
 		if _, err := parser.ParseFile(token.NewFileSet(), name, src, 0); err != nil {
 			t.Errorf("%s does not parse: %v", label, err)
@@ -190,23 +202,29 @@ func checkRendered(t *testing.T, label, name string, tc *toolchain) {
 func TestRenderBranch(t *testing.T) {
 	tc := renderable(t, frameworkCobra, false, installSource)
 	tc.Ref, tc.Branch = mainBranch, mainBranch
+
 	names := append(templateNames(frameworkCobra), readmeTmpl, "branch-transformer.yaml.tmpl")
 	rendered := map[string]string{}
+
 	for _, name := range names {
 		src, err := render(name, tc)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+
 		if strings.Contains(src, "<no value>") {
 			t.Errorf("%s: unresolved template field:\n%s", name, src)
 		}
+
 		if strings.HasSuffix(name, ".go.tmpl") {
 			if _, err := parser.ParseFile(token.NewFileSet(), name, src, 0); err != nil {
 				t.Errorf("%s does not parse: %v", name, err)
 			}
 		}
+
 		rendered[name] = src
 	}
+
 	main := rendered["main.go.tmpl"]
 	for _, want := range []string{
 		"branch pinned in env.yaml", "branch@sha1:<hex>", "return commit, nil",
@@ -215,9 +233,11 @@ func TestRenderBranch(t *testing.T) {
 			t.Errorf("main.go lacks %q:\n%s", want, main)
 		}
 	}
+
 	if strings.Contains(main, "tag pinned in env.yaml") {
 		t.Errorf("main.go names a tag:\n%s", main)
 	}
+
 	for _, want := range []string{
 		"name: https://github.com/example/widget.git\n", "type: branch\n", "name: main\n",
 	} {
@@ -231,13 +251,16 @@ func TestRenderBranch(t *testing.T) {
 // for npm withNpm, would.
 func renderable(t *testing.T, framework string, silent bool, install string) *toolchain {
 	t.Helper()
+
 	tc, err := describe(widgetRepo, widgetPkg, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if tc.Generator, err = frameworkGenerator(framework, 3, silent); err != nil {
 		t.Fatal(err)
 	}
+
 	tc.Framework, tc.Depth, tc.SilentWhenClean, tc.Install = framework, 3, silent, install
 	tc.Ref, tc.Module, tc.Pkg, tc.Go, tc.SDK = "v1.14.7", ".", "./cmd/widget", "1.27.4", sdkVersion
 	tc.Commit = testCommit
@@ -246,6 +269,7 @@ func renderable(t *testing.T, framework string, silent bool, install string) *to
 	tc.Assets = []asset{{"v1.14.7@sha256:aa", "widget-linux-amd64"}}
 	tc.Npm, tc.NpmVersion = "@example/widget", "1.14.7"
 	tc.Env = map[string]string{widgetEnv: "false"}
+
 	return tc
 }
 
@@ -284,6 +308,7 @@ func templateNames(framework string) []string {
 	if framework == frameworkFlag {
 		return append(names, flagTmpl)
 	}
+
 	return append(names, "main.go.tmpl", "command.go.tmpl", "bindings.go.tmpl")
 }
 
@@ -293,10 +318,12 @@ func TestEnvKeysMirrorSetters(t *testing.T) {
 	for _, install := range []string{installWolfi, installRelease, installSource, installNpm} {
 		tc := renderable(t, frameworkFlag, false, install)
 		tc.Runtime = []pin{{Name: "other", Version: "1.0.0"}}
+
 		got, err := render(envTmpl, tc)
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		for line := range strings.Lines(got) {
 			pins, ok := workspace.ParsePins(line)
 			if !ok || workspace.MisnamedKey(&pins[0]) {
@@ -314,6 +341,7 @@ func TestComment(t *testing.T) {
 			t.Errorf("comment wrote %q, want a // line of at most %d columns", line, commentWidth)
 		}
 	}
+
 	if want := "// one two"; comment("one   two") != want {
 		t.Errorf("comment(%q) = %q, want %q", "one   two", comment("one   two"), want)
 	}
@@ -324,20 +352,25 @@ func TestComment(t *testing.T) {
 func TestEnvYAMLRuntime(t *testing.T) {
 	const git = "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.52.0-r0 # kpt-set: " +
 		"${https://packages.wolfi.dev/os?name=git}\n"
+
 	for _, install := range []string{installWolfi, installRelease, installSource} {
 		tc := renderable(t, frameworkCobra, false, install)
 		tc.Runtime = []pin{{Name: "git", Version: "2.52.0-r0"}}
+
 		got, err := render(envTmpl, tc)
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		if !strings.HasSuffix(got, git) || strings.Count(got, "\n") != 2 {
 			t.Errorf("%s env.yaml = %q; want the CLI's pin, then %q", install, got, git)
 		}
+
 		packages, err := wolfios.Packages([]byte(got))
 		if err != nil {
 			t.Fatalf("%s: %v", install, err)
 		}
+
 		if !slices.Contains(packages, "git=2.52.0-r0") {
 			t.Errorf("%s: wolfios reads %q; want git=2.52.0-r0 among them", install, packages)
 		}
@@ -369,10 +402,12 @@ func TestRefInstall(t *testing.T) {
 // own, unless one of the same name is already declared.
 func TestWithDocument(t *testing.T) {
 	const existing = "kind: Transformer\nmetadata:\n  name: a\n"
+
 	got, err := withDocument(existing, "b", "kind: Transformer\nmetadata:\n  name: b\n")
 	if want := existing + "---\nkind: Transformer\nmetadata:\n  name: b\n"; err != nil || got != want {
 		t.Errorf("withDocument = %q, %v, want %q", got, err, want)
 	}
+
 	if _, err := withDocument(existing, "a", "kind: Transformer\n"); err == nil {
 		t.Error("withDocument added a second Transformer of a")
 	}
@@ -383,9 +418,11 @@ func TestParseEnv(t *testing.T) {
 	if want := map[string]string{"A": "1", "B": "x=y", "C": ""}; err != nil || !maps.Equal(got, want) {
 		t.Errorf("parseEnv = %v, %v; want %v", got, err, want)
 	}
+
 	if got, err := parseEnv(nil); len(got) != 0 || err != nil {
 		t.Errorf("parseEnv(nil) = %v, %v; want none", got, err)
 	}
+
 	for _, bad := range [][]string{{"A"}, {"=1"}, {"A=1", "A=2"}} {
 		if _, err := parseEnv(bad); err == nil {
 			t.Errorf("parseEnv(%q) gave no error", bad)

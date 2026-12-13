@@ -62,14 +62,17 @@ func BOM(r io.ReaderAt) (*cdx.BOM, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the executable: %w", err)
 	}
+
 	info, err := buildinfo.Read(r)
 	if err != nil {
 		return nil, fmt.Errorf("read the executable's build information: %w", err)
 	}
+
 	names, err := functions(f)
 	if err != nil {
 		return nil, err
 	}
+
 	found, err := assets(names)
 	if err != nil {
 		return nil, err
@@ -90,32 +93,40 @@ func BOM(r io.ReaderAt) (*cdx.BOM, error) {
 	platform := platformOf(f)
 	provides := map[string][]string{}
 	modules := map[string]cdx.Component{}
+
 	components := make([]cdx.Component, 0, len(found))
 	for _, name := range slices.Sorted(maps.Keys(found)) {
 		impl := found[name]
 		c := impl.asset.component(platform)
 		components = append(components, c)
+
 		for _, p := range impl.pkgs {
 			m := moduleOf(info, p)
+
 			modules[m.BOMRef] = m
 			if !slices.Contains(provides[m.BOMRef], c.BOMRef) {
 				provides[m.BOMRef] = append(provides[m.BOMRef], c.BOMRef)
 			}
 		}
 	}
+
 	for _, ref := range slices.Sorted(maps.Keys(modules)) {
 		components = append(components, modules[ref])
 	}
+
 	slices.SortStableFunc(components, func(a, b cdx.Component) int {
 		return cmp.Or(cmp.Compare(a.Type, b.Type), cmp.Compare(a.BOMRef, b.BOMRef))
 	})
+
 	deps := make([]cdx.Dependency, 0, len(provides))
 	for _, ref := range slices.Sorted(maps.Keys(provides)) {
 		refs := slices.Sorted(slices.Values(provides[ref]))
 		deps = append(deps, cdx.Dependency{Ref: ref, Provides: &refs})
 	}
+
 	bom.Components = &components
 	bom.Dependencies = &deps
+
 	return bom, nil
 }
 
@@ -137,47 +148,59 @@ type implemented struct {
 // assets returns the assets the functions names can reach, by name.
 func assets(names []string) (map[string]*implemented, error) {
 	byPkg := map[string][]symbol{}
+
 	for _, n := range names {
 		s, ok := parse(n)
 		if !ok || s.isInit() || !inRoots(strings.TrimPrefix(s.pkg, "vendor/")) {
 			continue
 		}
+
 		byPkg[s.pkg] = append(byPkg[s.pkg], s)
 	}
+
 	found := map[string]*implemented{}
+
 	var unclassified []string
+
 	for _, p := range slices.Sorted(maps.Keys(byPkg)) {
 		rs := rulesFor(strings.TrimPrefix(p, "vendor/"))
 		if len(rs) == 0 {
 			unclassified = append(unclassified, p)
+
 			continue
 		}
+
 		for _, a := range apply(rs, byPkg[p]) {
 			impl, ok := found[a.name]
 			if !ok {
 				impl = &implemented{asset: *a}
 				found[a.name] = impl
 			}
+
 			if !slices.Contains(impl.pkgs, p) {
 				impl.pkgs = append(impl.pkgs, p)
 			}
 		}
 	}
+
 	if len(unclassified) > 0 {
 		return nil, fmt.Errorf("the executable links cryptography packages no rule classifies: %s",
 			strings.Join(unclassified, ", "))
 	}
+
 	return found, nil
 }
 
 // rulesFor returns the rules of the package at path.
 func rulesFor(path string) []rule {
 	var rs []rule
+
 	for _, r := range rules {
 		if r.pkg == path {
 			rs = append(rs, r)
 		}
 	}
+
 	return rs
 }
 
@@ -185,21 +208,27 @@ func rulesFor(path string) []rule {
 // syms, the package's functions in a binary.
 func apply(rs []rule, syms []symbol) []*asset {
 	var out []*asset
+
 	matched := false
+
 	for i := range rs {
 		r := &rs[i]
 		if r.fallback {
 			continue
 		}
+
 		if r.symbol == "" && r.typeArg == "" {
 			out = appendAssets(out, r)
+
 			continue
 		}
+
 		if slices.ContainsFunc(syms, r.matches) {
 			matched = true
 			out = appendAssets(out, r)
 		}
 	}
+
 	if !matched {
 		for i := range rs {
 			if rs[i].fallback {
@@ -207,6 +236,7 @@ func apply(rs []rule, syms []symbol) []*asset {
 			}
 		}
 	}
+
 	return out
 }
 
@@ -215,6 +245,7 @@ func appendAssets(out []*asset, r *rule) []*asset {
 	for i := range r.assets {
 		out = append(out, &r.assets[i])
 	}
+
 	return out
 }
 
@@ -225,6 +256,7 @@ var nonRef = regexp.MustCompile(`[^a-z0-9.]+`)
 // platform.
 func (a *asset) component(platform cdx.ImplementationPlatform) cdx.Component {
 	props := &cdx.CryptoProperties{OID: a.oid}
+
 	kind := "algorithm"
 	if a.protocol != "" {
 		kind = "protocol"
@@ -244,7 +276,9 @@ func (a *asset) component(platform cdx.ImplementationPlatform) cdx.Component {
 			ImplementationPlatform: platform,
 		}
 	}
+
 	slug := strings.Trim(nonRef.ReplaceAllString(strings.ToLower(a.name), "-"), "-")
+
 	return cdx.Component{
 		Type:             cdx.ComponentTypeCryptographicAsset,
 		BOMRef:           "crypto/" + kind + "/" + slug,
@@ -260,21 +294,27 @@ func moduleOf(info *buildinfo.BuildInfo, path string) cdx.Component {
 	first, _, _ := strings.Cut(path, "/")
 	if first == "vendor" || !strings.Contains(first, ".") {
 		v := strings.TrimPrefix(info.GoVersion, "go")
+
 		return library(stdlib, v)
 	}
+
 	var best *debug.Module
+
 	for _, d := range info.Deps {
 		within := path == d.Path || strings.HasPrefix(path, d.Path+"/")
 		if within && (best == nil || len(d.Path) > len(best.Path)) {
 			best = d
 		}
 	}
+
 	if best == nil {
 		return library(path, "")
 	}
+
 	if best.Replace != nil {
 		return library(best.Path, best.Replace.Version)
 	}
+
 	return library(best.Path, best.Version)
 }
 
@@ -285,6 +325,7 @@ func library(path, version string) cdx.Component {
 	if version != "" {
 		purl += "@" + version
 	}
+
 	return cdx.Component{
 		Type:       cdx.ComponentTypeLibrary,
 		BOMRef:     purl,
@@ -309,11 +350,14 @@ func platformOf(f *elf.File) cdx.ImplementationPlatform {
 		if f.ByteOrder == binary.LittleEndian {
 			return cdx.ImplementationPlatformPPC64LE
 		}
+
 		return cdx.ImplementationPlatformPPC64
 	}
+
 	if p, ok := platforms[f.Machine]; ok {
 		return p
 	}
+
 	return cdx.ImplementationPlatformUnknown
 }
 

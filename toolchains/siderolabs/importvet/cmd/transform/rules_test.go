@@ -37,6 +37,7 @@ func TestRulesFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{
 		apk + "/" + config, apk + "/api/" + config,
 		git + "/" + config, git + "/api/" + config,
@@ -45,6 +46,7 @@ func TestRulesFiles(t *testing.T) {
 	if got := slices.Sorted(maps.Keys(files)); !slices.Equal(got, want) {
 		t.Errorf("rules() files = %q, want %q", got, want)
 	}
+
 	for file, contents := range files {
 		if !strings.HasPrefix(contents, generated) {
 			t.Errorf("%s does not start with the generated header", file)
@@ -60,6 +62,7 @@ func TestRulesContents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const (
 		denyDagger = "- action: deny\n  regexp: ^(dagger\\.io|dagger)/\n"
 		denyOwn    = "- action: deny\n  regexp: ^github\\.com/khrisrichardson/khres/\n"

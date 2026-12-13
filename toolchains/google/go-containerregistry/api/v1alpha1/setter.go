@@ -16,9 +16,11 @@ func SplitSetter(setter string) (image, suffix string) {
 	if i := strings.IndexAny(setter, "?@"); i >= 0 {
 		cut = i
 	}
+
 	if i := strings.LastIndex(setter[:cut], ":"); i > strings.LastIndex(setter[:cut], "/") {
 		cut = i
 	}
+
 	return setter[:cut], setter[cut:]
 }
 
@@ -44,5 +46,6 @@ func PinnedRef(setter, value string) (image, ref string) {
 			ref = image + "@" + value
 		}
 	}
+
 	return image, ref
 }

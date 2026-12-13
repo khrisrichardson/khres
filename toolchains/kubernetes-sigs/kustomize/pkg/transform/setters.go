@@ -25,6 +25,7 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 	}
 
 	res := e.Status.Resolved
+
 	winner := res.Value
 	if e.ValueFn != nil {
 		winner = e.ValueFn(res.Data)
@@ -36,11 +37,13 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 	}
 
 	var changed []*yaml.RNode
+
 	as := applysetters.ApplySetters{Setters: setters}
 
 	for _, node := range targets {
 		// Compare the serialized YAML before and after to detect a change.
 		original := node.MustString()
+
 		pinned := pinnedScalars(node)
 		if e.keeps(pinned) {
 			continue
@@ -50,6 +53,7 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 		if err != nil {
 			return nil, fmt.Errorf("failed to apply setter to node: %w", err)
 		}
+
 		if err := e.movedTag(pinned); err != nil {
 			return nil, err
 		}
@@ -93,5 +97,6 @@ func settersFor[T any](name, value string, res *version.Version[T]) []applysette
 			setters = append(setters, applysetters.Setter{Name: name + suffix, Value: val})
 		}
 	}
+
 	return setters
 }

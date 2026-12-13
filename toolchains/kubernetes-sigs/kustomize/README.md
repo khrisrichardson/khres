@@ -332,7 +332,7 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
-| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L80)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L84)                                    | fails when a kustomization does not build, or nothing builds it        |
 | [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L37)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L50) | pins each transformer's example package to its built digest            |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L40)       | lays out kustomization.yaml and resources.yaml files as kustomize does |

@@ -31,34 +31,43 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	dirs, err := t.moduleDirs(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	modules := byProject[dir]
 	if len(modules) == 0 {
 		return "", errors.New("a modules table outside a project with modules: " +
 			"remove its BEGIN and END modules markers")
 	}
+
 	var b strings.Builder
 	b.WriteString("| Module | Path | What it is |\n| :--- | :--- | :--- |\n")
+
 	for _, m := range modules {
 		source, ok := dirs[m]
 		if !ok {
 			return "", fmt.Errorf("module %s is not in dagger.toml", m)
 		}
+
 		what, err := t.moduleSummary(ctx, source)
 		if err != nil {
 			return "", fmt.Errorf("module %s: %w", m, err)
 		}
+
 		shown := workspace.ModuleHome(source)
 		rel := strings.TrimPrefix(strings.TrimPrefix(shown, dir), "/")
+
 		link, err := linkTo(dir, "`"+rel+"`", shown, 0)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m, link, cell(what))
 	}
+
 	return b.String(), nil
 }
 
@@ -66,10 +75,12 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 // from its main.go, the file that declares its main object.
 func (t *tables) moduleSummary(ctx context.Context, source string) (string, error) {
 	file := path.Join(source, "main.go")
+
 	contents, err := t.source.File(file).Contents(ctx)
 	if err != nil {
 		return "", err
 	}
+
 	return describedBy(file, contents)
 }
 
@@ -82,17 +93,22 @@ func describedBy(file, contents string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if f.Doc == nil {
 		return "", fmt.Errorf("%s has no package doc", file)
 	}
+
 	summary := firstSentence(strings.Join(strings.Fields(f.Doc.Text()), " "))
+
 	what, ok := strings.CutPrefix(summary, describedAs)
 	if !ok {
 		return "", fmt.Errorf("the package doc of %s must open with %q, not %q",
 			file, describedAs, summary)
 	}
+
 	what = strings.TrimSuffix(what, ".")
 	r, size := utf8.DecodeRuneInString(what)
+
 	return string(unicode.ToUpper(r)) + what[size:], nil
 }
 
@@ -107,10 +123,12 @@ func (t *tables) serviceLine(
 	ctx context.Context, name, source string,
 ) (line int, ok bool, err error) {
 	file := path.Join(source, "main.go")
+
 	contents, err := t.source.File(file).Contents(ctx)
 	if err != nil {
 		return 0, false, err
 	}
+
 	return serviceDecl(file, contents, daggername.MainObject(name))
 }
 
@@ -118,22 +136,27 @@ func (t *tables) serviceLine(
 // declares the Service method of the type named object.
 func serviceDecl(file, contents, object string) (line int, ok bool, err error) {
 	fset := token.NewFileSet()
+
 	f, err := parser.ParseFile(fset, file, contents, parser.SkipObjectResolution)
 	if err != nil {
 		return 0, false, err
 	}
+
 	for _, d := range f.Decls {
 		fn, isFunc := d.(*ast.FuncDecl)
 		if !isFunc || fn.Recv == nil || len(fn.Recv.List) != 1 || fn.Name.Name != serviceMethod {
 			continue
 		}
+
 		recv := fn.Recv.List[0].Type
 		if star, isPtr := recv.(*ast.StarExpr); isPtr {
 			recv = star.X
 		}
+
 		if id, isIdent := recv.(*ast.Ident); isIdent && id.Name == object {
 			return fset.Position(fn.Pos()).Line, true, nil
 		}
 	}
+
 	return 0, false, nil
 }

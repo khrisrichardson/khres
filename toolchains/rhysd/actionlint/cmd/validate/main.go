@@ -37,17 +37,23 @@ var workflowsFiles = workspace.Files{Reads: append([]string{".github/actions/**"
 // +check
 func (*ActionlintValidate) Workflows(ctx context.Context, ws *dagger.Workspace) error {
 	src := workflowsFiles.Source(ws)
+
 	var args []string
+
 	for _, pattern := range workflows {
 		files, err := src.Glob(ctx, pattern)
 		if err != nil {
 			return fmt.Errorf("find workflows: %w", err)
 		}
+
 		args = append(args, files...)
 	}
+
 	if len(args) == 0 {
 		return nil
 	}
+
 	lint := actionlint.New(actionlint.ActionlintOpts{Source: src, Args: args})
+
 	return lint.WithCtr(shellcheck.New().Install(lint.Ctr())).Check(ctx)
 }

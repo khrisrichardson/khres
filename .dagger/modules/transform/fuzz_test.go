@@ -16,14 +16,17 @@ func FuzzRound(f *testing.F) {}
 // Fuzzy is not a fuzz target.
 func Fuzzy() {}
 `
+
 	got, err := fuzzTargets("p/p_test.go", src)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := fuzzTarget{"FuzzRound", "p/p_test.go", 6, "A value read back is the value written."}
 	if len(got) != 1 || got[0] != want {
 		t.Errorf("fuzzTargets = %+v, want [%+v]", got, want)
 	}
+
 	if _, err := fuzzTargets("p/p_test.go",
 		"package p\n\n// FuzzX fuzzes.\nfunc FuzzX(f *testing.F) {}\n"); err == nil {
 		t.Error("a fuzz target whose doc comment does not say what it checks was accepted")

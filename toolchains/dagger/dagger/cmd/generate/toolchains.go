@@ -28,6 +28,7 @@ func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 		Env: t.Env, Files: t.Files,
 	}}
 	r.Install.Named = named
+
 	switch t.Framework {
 	case frameworkFlag:
 		r.Framework.Flag = &record.FlagCLI{
@@ -38,6 +39,7 @@ func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 	default:
 		r.Framework.Cobra = &record.Subcommands{Depth: t.Depth}
 	}
+
 	switch t.Install {
 	case installSource:
 		r.Install.Source = &record.SourceInstall{
@@ -50,6 +52,7 @@ func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 	default:
 		r.Install.Release = &struct{}{}
 	}
+
 	return r
 }
 
@@ -60,15 +63,19 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	install, err := r.Install.Name()
 	if err != nil {
 		return nil, err
 	}
+
 	t, err := describe(r.CLI.Repo, r.CLI.Pkg, r.CLI.Name)
 	if err != nil {
 		return nil, err
 	}
+
 	t.About, t.Env, t.Files = r.CLI.About, r.CLI.Env, r.CLI.Files
+
 	t.Framework, t.Install = framework, install
 	switch {
 	case r.Framework.Flag != nil:
@@ -79,12 +86,15 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	default:
 		t.Depth = r.Framework.Kingpin.Depth
 	}
+
 	if t.Generator, err = frameworkGenerator(t.Framework, t.Depth, t.SilentWhenClean); err != nil {
 		return nil, err
 	}
+
 	if t.Go, t.SDK, err = sdk(); err != nil {
 		return nil, err
 	}
+
 	switch {
 	case r.Install.Source != nil:
 		s := r.Install.Source
@@ -97,6 +107,7 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 	default:
 		t.Release = releaseOf(t)
 	}
+
 	return t, nil
 }
 
@@ -161,36 +172,44 @@ func (*DaggerGenerate) Toolchains(
 	if err != nil {
 		return nil, err
 	}
+
 	records, err := src.Glob(ctx, "**/"+record.File)
 	if err != nil {
 		return nil, fmt.Errorf("find %s files: %w", record.File, err)
 	}
+
 	out := src
 	for _, file := range records {
 		r, err := readRecord(ctx, src, file)
 		if err != nil {
 			return nil, err
 		}
+
 		t, err := fromRecord(r)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		if t.Dir != path.Dir(file) {
 			return nil, fmt.Errorf("%s records a module that belongs in %s", file, t.Dir)
 		}
+
 		dir, err := owned(t, r)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		out = out.WithDirectory(t.Dir, dir)
 		if t.Framework == frameworkFlag {
 			// A flag CLI has no subcommands, so none of what binds them.
 			out = out.WithoutFiles(subcommandFiles(t.Dir))
 		}
+
 		if out, err = withStart(ctx, out, t); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -200,27 +219,34 @@ func withStart(
 	ctx context.Context, src *dagger.Directory, t *toolchain,
 ) (*dagger.Directory, error) {
 	has := func(file string) (bool, error) { return src.Exists(ctx, path.Join(t.Dir, file)) }
+
 	ok, err := has(moduleManifest)
 	if err != nil {
 		return nil, err
 	}
+
 	if !ok {
 		var contents string
 		if contents, err = render("dagger-module.toml.tmpl", t); err != nil {
 			return nil, err
 		}
+
 		src = src.WithNewFile(path.Join(t.Dir, moduleManifest), contents)
 	}
+
 	if ok, err = has(goModFile); err != nil {
 		return nil, err
 	}
+
 	if !ok {
 		dir, err := withModule(ctx, src, src.Directory(t.Dir), t)
 		if err != nil {
 			return nil, err
 		}
+
 		src = src.WithDirectory(t.Dir, dir)
 	}
+
 	return withReadme(ctx, src, t)
 }
 
@@ -240,11 +266,14 @@ const bindingsFile = "commands.gen.go"
 // output.
 func subcommandFiles(dir string) []string {
 	files := make([]string, 0, 1+len(subcommandTemplates))
+
 	files = append(files, path.Join(dir, bindingsFile))
 	for file := range subcommandTemplates {
 		files = append(files, path.Join(dir, file))
 	}
+
 	slices.Sort(files)
+
 	return files
 }
 
@@ -254,10 +283,12 @@ func readRecord(ctx context.Context, src *dagger.Directory, file string) (*recor
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", file, err)
 	}
+
 	r, err := record.Parse(contents)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
+
 	return r, nil
 }
 
@@ -274,19 +305,25 @@ func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
 	} else {
 		maps.Copy(templates, subcommandTemplates)
 	}
+
 	dir := core.NewDirectory()
+
 	for out, name := range templates {
 		contents, err := render(name, t)
 		if err != nil {
 			return nil, err
 		}
+
 		dir = dir.WithNewFile(out, contents)
 	}
+
 	rec, err := record.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
+
 	files := append(slices.Collect(maps.Keys(templates)), record.File, attributesFile)
+
 	return dir.
 		WithNewFile(record.File, record.Header+rec).
 		WithNewFile(attributesFile, attributes(files)), nil
@@ -307,8 +344,10 @@ func attributes(files []string) string {
 	var b strings.Builder
 	b.WriteString("# dagger-generate/toolchains writes these files, from its templates and\n" +
 		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n")
+
 	for _, f := range slices.Sorted(slices.Values(files)) {
 		b.WriteString("/" + f + " " + writtenBy + "\n")
 	}
+
 	return b.String()
 }

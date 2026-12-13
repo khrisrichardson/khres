@@ -42,6 +42,7 @@ func (p *Pin) Pinned() string {
 // or commit after @, as v1.14.7 for v1.14.7@sha256:....
 func (p *Pin) Tag() string {
 	tag, _, _ := strings.Cut(p.pinned, "@")
+
 	return tag
 }
 
@@ -62,27 +63,34 @@ func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	matches, err := Search(ctx, dir, `kpt-set:`, YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
+
 	var pins []Pin
+
 	for _, m := range matches {
 		file, lines := m.File, m.Lines
 		if ignore.Ignored(file) {
 			continue
 		}
+
 		for line := range strings.Lines(lines) {
 			ps, ok := ParsePins(line)
 			if !ok {
 				return nil, fmt.Errorf("%s: a pin that cannot be read: %s", file, strings.TrimSpace(line))
 			}
+
 			for i := range ps {
 				ps[i].File = file
 			}
+
 			pins = append(pins, ps...)
 		}
 	}
+
 	return pins, nil
 }
 
@@ -96,21 +104,26 @@ func ParsePins(line string) ([]Pin, bool) {
 	if !ok {
 		return nil, false
 	}
+
 	template, ok := setters.Template(comment)
 	if !ok {
 		return nil, false
 	}
+
 	values, ok := setters.Values(template, value)
 	if !ok {
 		return nil, false
 	}
+
 	names := setters.Names(template)
+
 	pins := make([]Pin, 0, len(names))
 	for _, name := range names {
 		pins = append(pins, Pin{
 			Key: key, Value: value, Template: template, Setter: name, pinned: values[name],
 		})
 	}
+
 	return pins, true
 }
 
@@ -121,17 +134,21 @@ func pinNode(line string) (key, value, comment string, ok bool) {
 	if !strings.Contains(line, "kpt-set") {
 		return "", "", "", false
 	}
+
 	var doc yaml.Node
 	if yaml.Unmarshal([]byte(strings.TrimSpace(line)), &doc) != nil || len(doc.Content) != 1 {
 		return "", "", "", false
 	}
+
 	n := doc.Content[0]
 	if n.Kind == yaml.SequenceNode && len(n.Content) == 1 {
 		n = n.Content[0]
 	}
+
 	if n.Kind != yaml.MappingNode || len(n.Content) != 2 || n.Content[1].Kind != yaml.ScalarNode {
 		return "", "", "", false
 	}
+
 	return n.Content[0].Value, n.Content[1].Value, n.Content[1].LineComment, true
 }
 
@@ -141,9 +158,11 @@ func KRMIgnore(ctx context.Context, dir *core.Directory) (*krmignore.Matcher, er
 	if err != nil || !exists {
 		return krmignore.New(""), err
 	}
+
 	contents, err := dir.File(krmignore.File).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", krmignore.File, err)
 	}
+
 	return krmignore.New(contents), nil
 }

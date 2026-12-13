@@ -36,10 +36,12 @@ func parseVersion(s string) *semver.Version {
 	if !versionRe.MatchString(s) {
 		return nil
 	}
+
 	sv, err := semver.NewVersion(s)
 	if err != nil {
 		return nil
 	}
+
 	return sv
 }
 
@@ -50,16 +52,20 @@ func dateTagVersion(tag string) *semver.Version {
 	if m == nil {
 		return nil
 	}
+
 	y, _ := strconv.Atoi(m[1])
 	mo, _ := strconv.Atoi(m[2])
+
 	d, _ := strconv.Atoi(m[3])
 	if mo < 1 || mo > 12 || d < 1 || d > 31 {
 		return nil
 	}
+
 	sv, err := semver.NewVersion(fmt.Sprintf("%d.%d.%d", y, mo, d))
 	if err != nil {
 		return nil
 	}
+
 	return sv
 }
 
@@ -79,17 +85,20 @@ func prefixedTagVersion(tag string) (string, *semver.Version) {
 		if strings.ContainsAny(tag[:i], "0123456789") {
 			break
 		}
+
 		rest := tag[i:]
 		if sv := parseVersion(rest); sv != nil {
 			return rest, sv
 		}
 	}
+
 	if loc := letterPrefixRe.FindStringIndex(tag); len(loc) == 2 && loc[1] < len(tag) {
 		rest := tag[loc[1]:]
 		if sv := parseVersion(rest); sv != nil && rest[0] != 'v' {
 			return rest, sv
 		}
 	}
+
 	return "", nil
 }
 
@@ -105,17 +114,22 @@ type taggedVersion struct {
 // tag's value is the bare version.
 func versionsInTagNames(candidates []*provider.GitMetadata) []taggedVersion {
 	var out []taggedVersion
+
 	for _, m := range candidates {
 		name := m.Ref.Name().Short()
 		if sv := dateTagVersion(name); sv != nil {
 			out = append(out, taggedVersion{value: name, sv: sv, data: m})
+
 			continue
 		}
+
 		if v, sv := prefixedTagVersion(name); sv != nil {
 			out = append(out, taggedVersion{value: v, sv: sv, data: m})
 		}
 	}
+
 	slices.SortStableFunc(out, func(a, b taggedVersion) int { return b.sv.Compare(a.sv) })
+
 	return out
 }
 
@@ -126,6 +140,7 @@ func usesDefaultSemVer(t *v1alpha1.Transformer) bool {
 	f, p := t.Spec.Filter, t.Spec.Policy
 	defaultFilter := f != nil && f.Equals == nil && f.RegExp != nil &&
 		f.RegExp.Expr == version.SemVerExpr
+
 	return defaultFilter && p != nil && p.SemVer != nil && p.SemVer.Template == ""
 }
 
@@ -139,20 +154,26 @@ func resolveFromTagNames(
 	if len(tagged) == 0 {
 		return nil, nil, nil
 	}
+
 	constraints = cmp.Or(constraints, "*")
+
 	c, err := semver.NewConstraint(constraints)
 	if err != nil {
 		return nil, nil, fmt.Errorf("constraints %q: %w", constraints, err)
 	}
+
 	i := slices.IndexFunc(tagged, func(t taggedVersion) bool { return c.Check(t.sv) })
 	if i < 0 && constraints == "*" {
 		i = 0 // the newest version, pre-release or not
 	}
+
 	if i < 0 {
 		return nil, nil, nil
 	}
+
 	asVersion := func(t taggedVersion) *version.Version[*provider.GitMetadata] {
 		return &version.Version[*provider.GitMetadata]{Value: t.value, SemVer: t.sv, Data: t.data}
 	}
+
 	return asVersion(tagged[i]), asVersion(tagged[0]), nil
 }

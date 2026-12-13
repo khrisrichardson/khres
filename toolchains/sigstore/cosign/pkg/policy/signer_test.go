@@ -16,6 +16,7 @@ func TestSigner(t *testing.T) {
 			Subject      string `yaml:"subject"`
 			SubjectRegex string `yaml:"subjectRegex"`
 		}{Issuer: "https://accounts.google.com", Subject: subject, SubjectRegex: regex}
+
 		return r
 	}
 	for _, c := range []struct {

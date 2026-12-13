@@ -45,6 +45,7 @@ type fakeDater struct {
 
 func (d *fakeDater) Released(_ context.Context, ref *plumbing.Reference) (time.Time, error) {
 	d.asked = append(d.asked, ref.Name().Short())
+
 	return d.released[ref.Name().Short()], nil
 }
 
@@ -52,6 +53,7 @@ func (d *fakeDater) Before(
 	_ context.Context, ref *plumbing.Reference, _ time.Time,
 ) (*plumbing.Reference, map[string]time.Time, error) {
 	d.asked = append(d.asked, ref.Name().Short())
+
 	return d.before, d.passed, d.err
 }
 
@@ -61,10 +63,13 @@ func floorEngine(
 ) *transform.GitEngine {
 	t.Helper()
 	t.Setenv(ktransform.ReleasedBeforeEnv, cutoff.Format(time.RFC3339))
+
 	lister := new(providertest.MockLister)
 	lister.On("List", mock.Anything, mock.Anything).Return(refs, nil)
+
 	e := transform.NewGitEngine(gt, krm.NewIndex(nil))
 	e.Lister, e.Dater = lister, d
+
 	return e
 }
 
@@ -75,6 +80,7 @@ func pinnedTo(refType, name string) *v1alpha1.Transformer {
 	gt.Spec.GitRepository = &v1alpha1.GitRepository{
 		Ref: &v1alpha1.GitRef{Type: refType, Name: name},
 	}
+
 	return gt
 }
 

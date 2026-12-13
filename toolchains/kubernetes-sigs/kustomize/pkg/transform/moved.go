@@ -17,14 +17,17 @@ import (
 // with the template and the value each holds.
 func pinnedScalars(node *yaml.RNode) map[*yaml.Node][2]string {
 	found := map[*yaml.Node][2]string{}
+
 	setters.Walk(node.YNode(), func(n *yaml.Node) {
 		if n.Kind != yaml.ScalarNode {
 			return
 		}
+
 		if template, ok := setters.Template(n.LineComment); ok {
 			found[n] = [2]string{template, n.Value}
 		}
 	})
+
 	return found
 }
 
@@ -39,17 +42,22 @@ func (e *BaseEngine[T]) pinOf(name string, values map[string]string) (tag, conte
 		if !ok {
 			continue
 		}
+
 		head, tail, both := strings.Cut(v, "@")
 		if suffix == "" {
 			tag = head
+
 			if both {
 				content = tail
 			}
+
 			continue
 		}
+
 		if slices.Contains(e.TagSuffixes, suffix) {
 			tag = tagOf(head)
 		}
+
 		if slices.Contains(e.ContentSuffixes, suffix) {
 			content = v
 			if both {
@@ -57,6 +65,7 @@ func (e *BaseEngine[T]) pinOf(name string, values map[string]string) (tag, conte
 			}
 		}
 	}
+
 	return tag, content
 }
 
@@ -66,6 +75,7 @@ func tagOf(ref string) string {
 	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
 		return ref[i+1:]
 	}
+
 	return ref
 }
 
@@ -81,29 +91,36 @@ func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
 	if e.MutableTags {
 		return nil
 	}
+
 	for n, was := range before {
 		if n.Value == was[1] {
 			continue
 		}
+
 		old, ok := setters.Values(was[0], was[1])
 		if !ok {
 			continue
 		}
+
 		now, ok := setters.Values(was[0], n.Value)
 		if !ok {
 			continue
 		}
+
 		for _, name := range e.setterNames() {
 			oldTag, oldContent := e.pinOf(name, old)
+
 			newTag, newContent := e.pinOf(name, now)
 			if oldContent == "" || oldContent == newContent {
 				continue
 			}
+
 			if oldTag != "" && oldTag == newTag {
 				return fmt.Errorf("%s: tag %s moved from %s to %s; review the change "+
 					"and pin it by hand, or set mutableTags on a Transformer whose tags move on purpose",
 					name, oldTag, oldContent, newContent)
 			}
+
 			if oldTag == "" && e.Tagged != nil && !e.Tagged(oldContent) {
 				return fmt.Errorf("%s: no tag names %s any more, so a tag was moved off it or "+
 					"deleted; review the change to %s and pin it by hand, or set mutableTags on a "+
@@ -111,6 +128,7 @@ func (e *BaseEngine[T]) movedTag(before map[*yaml.Node][2]string) error {
 			}
 		}
 	}
+
 	return nil
 }
 
@@ -121,15 +139,18 @@ func (e *BaseEngine[T]) keeps(pinned map[*yaml.Node][2]string) bool {
 	if len(e.Young) == 0 {
 		return false
 	}
+
 	for _, was := range pinned {
 		values, ok := setters.Values(was[0], was[1])
 		if !ok {
 			continue
 		}
+
 		for setter, value := range values {
 			if !e.writes(setter) {
 				continue
 			}
+
 			for tag := range e.Young {
 				if namesTag(value, tag) {
 					return true
@@ -137,6 +158,7 @@ func (e *BaseEngine[T]) keeps(pinned map[*yaml.Node][2]string) bool {
 			}
 		}
 	}
+
 	return false
 }
 
@@ -149,6 +171,7 @@ func (e *BaseEngine[T]) writes(setter string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -158,5 +181,6 @@ func namesTag(value, tag string) bool {
 	if before, _, ok := strings.Cut(value, "@"); ok {
 		value = before
 	}
+
 	return value == tag || strings.HasSuffix(value, ":"+tag)
 }

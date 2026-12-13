@@ -13,6 +13,7 @@ import (
 // changed, and the project most paths of the area lie in.
 func TestPlace(t *testing.T) {
 	const gitGit = "git/git"
+
 	l := Layout{PinTransformers: []string{gitGit}}
 	for _, c := range []struct {
 		paths         []string
@@ -62,6 +63,7 @@ func TestContributors(t *testing.T) {
 		{Author: "C"},
 		{Author: ""},
 	})
+
 	want := []string{"C", "A", "B"}
 	if !slices.Equal(got, want) {
 		t.Errorf("Contributors = %v, want %v", got, want)

@@ -16,25 +16,32 @@ import (
 // scheme is a URL's scheme and its separator, such as https://.
 var scheme = regexp.MustCompile(`^[a-z][a-z0-9+.-]*://`)
 
-// Key returns the key a value pinned by the bare setter setter goes under: the
+// Key returns the key a value pinned by setter, a bare setter, goes under: the
 // setter itself, without its scheme, upper-cased, with every run of characters
 // that are neither letters nor digits written as one underscore. So the key
 // says where its value comes from, and two setters cannot share one:
 // https://packages.wolfi.dev/os?name=git gives PACKAGES_WOLFI_DEV_OS_NAME_GIT.
 func Key(setter string) string {
 	var b strings.Builder
+
 	gap := false
+
 	for _, r := range scheme.ReplaceAllString(setter, "") {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) {
 			if gap && b.Len() > 0 {
 				b.WriteByte('_')
 			}
+
 			b.WriteRune(unicode.ToUpper(r))
+
 			gap = false
+
 			continue
 		}
+
 		gap = true
 	}
+
 	return b.String()
 }
 
@@ -54,15 +61,18 @@ func BareSetter(template string) (string, bool) {
 	if len(names) == 0 {
 		return "", false
 	}
+
 	bare := names[0]
 	if len(names) > 1 && !strings.HasPrefix(template, "${"+bare+"}") {
 		return "", false
 	}
+
 	for _, name := range names[1:] {
 		if !strings.HasPrefix(name, bare) {
 			return "", false
 		}
 	}
+
 	return bare, true
 }
 
@@ -74,30 +84,37 @@ func MisnamedKey(p *Pin) bool {
 	if !keyName.MatchString(p.Key) {
 		return false
 	}
+
 	bare, ok := BareSetter(p.Template)
+
 	return ok && p.Key != Key(bare)
 }
 
-// Pinned returns what the bare setter setter pins in env, the contents of a
+// Pinned returns what setter, a bare setter, pins in env, the contents of a
 // YAML file of pins such as a module's env.yaml. So code reads a pin by where
 // its value comes from, the setter, and never by its key. It fails unless
 // exactly one value is pinned by that setter alone, and its error names the
 // module's env.yaml.
 func Pinned(env []byte, setter string) (string, error) {
 	var found []string
+
 	lines := bufio.NewScanner(bytes.NewReader(env))
 	for lines.Scan() {
 		pins, ok := ParsePins(lines.Text())
 		if !ok || len(pins) != 1 || pins[0].Template != "${"+setter+"}" {
 			continue
 		}
+
 		found = append(found, pins[0].Pinned())
 	}
+
 	if err := lines.Err(); err != nil {
 		return "", InEnv(err)
 	}
+
 	if len(found) != 1 {
 		return "", InEnv(pinOnce(len(found), "${"+setter+"}"))
 	}
+
 	return found[0], nil
 }

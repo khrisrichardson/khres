@@ -20,6 +20,7 @@ func TestParsePins(t *testing.T) {
 		installer = "f.dev/installer/abc:v1.14.7"
 		twoSetter = "f.dev/installer/${schematic.yaml}:${t.git}"
 	)
+
 	tests := map[string][]Pin{
 		"KEY: 1.2.3 # kpt-set: ${https://crates.io/crates/taplo-cli}": {{
 			Key: "KEY", Value: pinnedVersion, Template: "${https://crates.io/crates/taplo-cli}",
@@ -50,6 +51,7 @@ func TestParsePins(t *testing.T) {
 			t.Errorf("ParsePins(%q) = %+v, %v; want %+v", line, got, ok, want)
 		}
 	}
+
 	for _, line := range []string{
 		"KEY: 1 # kpt-set: no setter here",
 		// The value is not what the template writes: a pin read wrong is worse than
@@ -80,6 +82,7 @@ func TestTag(t *testing.T) {
 		if !ok || len(pins) != 1 {
 			t.Fatalf("ParsePins(%q) = %v, %v", line, pins, ok)
 		}
+
 		if got := pins[0].Tag(); got != want {
 			t.Errorf("Tag of %q = %q, want %q", line, got, want)
 		}

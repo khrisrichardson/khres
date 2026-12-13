@@ -37,6 +37,7 @@ func WithLister(lister provider.Lister) Option {
 // sparse index unless WithLister gives another lister.
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.Index{}, opts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -83,6 +84,7 @@ func New(
 	e.Vulnerable = func(ctx context.Context, versions []string) (map[string][]string, error) {
 		return osv.Versions(ctx, khcore.RetryClient, osv.CratesIO, pkg, versions)
 	}
+
 	return e
 }
 
@@ -91,5 +93,6 @@ func New(
 // pre-releases included, reported when it is not the winner.
 func pickWinner(candidates []*provider.Metadata) (winner, newest *provider.Metadata, ok bool) {
 	versionOf := func(m *provider.Metadata) string { return m.Version }
+
 	return ktransform.StableOrNewest(candidates, versionOf, nil)
 }

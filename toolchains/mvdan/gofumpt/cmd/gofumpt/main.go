@@ -117,9 +117,11 @@ func (m *Gofumpt) Check(ctx context.Context) error {
 	if err != nil {
 		return workspace.Explain(err)
 	}
+
 	if strings.TrimSpace(out) != "" {
 		return fmt.Errorf("gofumpt found issues:\n%s", out)
 	}
+
 	return nil
 }
 

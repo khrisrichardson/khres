@@ -31,6 +31,7 @@ func TestGoverning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	got := Governing(rules, []string{
 		"ghcr.io/siderolabs/kubelet@sha256:01", "ghcr.io/siderolabs/installer@sha256:02",
 		"docker.io/library/alpine@sha256:03",
@@ -44,10 +45,12 @@ func TestGoverning(t *testing.T) {
 // as written, and leaves a file it drops nothing from untouched.
 func TestPrune(t *testing.T) {
 	const talos = "github.com/siderolabs/talos"
+
 	got, dropped, err := Prune(pruneInput, func(r Rule) bool { return r.Image != talos })
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := strings.Replace(pruneInput, `# The second rule's comment,
 # on two lines.
 - image: github.com/siderolabs/talos
@@ -56,9 +59,11 @@ func TestPrune(t *testing.T) {
 	if got != want {
 		t.Errorf("Prune =\n%s\nwant\n%s", got, want)
 	}
+
 	if len(dropped) != 1 || dropped[0].Image != talos || dropped[0].Line != 11 {
 		t.Errorf("dropped = %+v, want the rule for %s at line 11", dropped, talos)
 	}
+
 	same, dropped, err := Prune(pruneInput, func(Rule) bool { return true })
 	if err != nil || same != pruneInput || dropped != nil {
 		t.Errorf("Prune keeping all = %q, %v, %v", same, dropped, err)

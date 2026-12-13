@@ -25,12 +25,15 @@ const (
 // pin returns the pins of a pin line in file, read as workspace.Pins reads them.
 func pin(t *testing.T, file, key, value, template string) []workspace.Pin {
 	t.Helper()
+
 	pins, ok := workspace.ParsePins(key + ": " + value + " # kpt-set: " + template)
 	if !ok {
 		t.Fatalf("not a pin: %s: %s # kpt-set: %s", key, value, template)
 	}
+
 	for i := range pins {
 		pins[i].File = file
 	}
+
 	return pins
 }

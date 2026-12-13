@@ -45,9 +45,11 @@ func (*VulnTransform) Accepted(
 	if err != nil {
 		return nil, err
 	}
+
 	pruned, err := vulnvalidate.New().Pruned(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	return src.WithNewFile(acceptedFile, pruned).Changes(src), nil
 }

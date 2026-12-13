@@ -36,13 +36,16 @@ func (t *Transformer) Default() error {
 	if t.Spec.GitRepository == nil {
 		t.Spec.GitRepository = &GitRepository{}
 	}
+
 	repo := t.Spec.GitRepository
 	if repo.URL == "" {
 		repo.URL = t.Name
 	}
+
 	if repo.Ref == nil {
 		repo.Ref = &GitRef{}
 	}
+
 	if repo.Ref.Type == "" {
 		repo.Ref.Type = refTypeTag
 	}
@@ -52,8 +55,10 @@ func (t *Transformer) Default() error {
 		t.Spec.Filter, t.Spec.Policy = version.DefaultSemVer(
 			t.Spec.Filter, t.Spec.Policy, version.SemVerExpr)
 	}
+
 	t.Spec.Policy.Default()
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -67,7 +72,9 @@ func (t *Transformer) Validate() error {
 			"spec.gitRepository.url: must be an http, https, git, ssh or file URL, "+
 				"set here or as the name"))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
+
 	return errors.Join(errs...)
 }
 

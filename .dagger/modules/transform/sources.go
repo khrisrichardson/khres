@@ -37,33 +37,43 @@ func (t *tables) sourcesTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("find the %s files: %w", envFile, err)
 	}
+
 	var tools []builtFromSource
+
 	for _, file := range files {
 		contents, err := t.source.File(file).Contents(ctx)
 		if err != nil {
 			return "", fmt.Errorf("read %s: %w", file, err)
 		}
+
 		found, err := sourcesIn(file, contents)
 		if err != nil {
 			return "", err
 		}
+
 		tools = append(tools, found...)
 	}
+
 	if len(tools) == 0 {
 		return "", nil
 	}
+
 	slices.SortFunc(tools, func(a, b builtFromSource) int {
 		return strings.Compare(path.Base(a.dir), path.Base(b.dir))
 	})
+
 	var b strings.Builder
 	b.WriteString("| Tool | Why it is built from source |\n| :--- | :--- |\n")
+
 	for _, tool := range tools {
 		link, err := linkTo(dir, "`"+path.Base(tool.dir)+"`", tool.dir, 0)
 		if err != nil {
 			return "", err
 		}
+
 		fmt.Fprintf(&b, "| %s | %s |\n", link, cell(tool.reason))
 	}
+
 	return b.String(), nil
 }
 
@@ -71,27 +81,36 @@ func (t *tables) sourcesTable(ctx context.Context, dir string) (string, error) {
 // one for each pin of a commit, with the reason the comment above it gives. A
 // pin of a commit with no reason fails, so none is built from source unsaid.
 func sourcesIn(file, contents string) ([]builtFromSource, error) {
-	var found []builtFromSource
-	var comment []string
+	var (
+		found   []builtFromSource
+		comment []string
+	)
+
 	for line := range strings.Lines(contents) {
 		line = strings.TrimRight(line, "\n")
 		if strings.HasPrefix(line, "#") {
 			comment = append(comment, line)
+
 			continue
 		}
+
 		above := comment
 		comment = nil
+
 		m := sourcePin.FindStringSubmatch(line)
 		if m == nil {
 			continue
 		}
+
 		reason, ok := reasonOf(above)
 		if !ok {
 			return nil, fmt.Errorf("%s pins %s at a commit, as a tool built from source is, "+
 				"with no comment above it saying why: write %q and the reason", file, m[1], sourceReason)
 		}
+
 		found = append(found, builtFromSource{dir: path.Dir(file), reason: reason})
 	}
+
 	return found, nil
 }
 
@@ -101,10 +120,13 @@ func reasonOf(comment []string) (string, bool) {
 	if len(comment) == 0 || !strings.HasPrefix(comment[0], sourceReason) {
 		return "", false
 	}
+
 	words := []string{strings.TrimPrefix(comment[0], sourceReason)}
 	for _, line := range comment[1:] {
 		words = append(words, strings.TrimSpace(strings.TrimPrefix(line, "#")))
 	}
+
 	reason := strings.TrimSuffix(strings.Join(words, " "), ".")
+
 	return reason, reason != ""
 }

@@ -18,6 +18,7 @@ func TestSource(t *testing.T) {
 		derived = "derived from `dagger.toml`"
 		talos   = "https://github.com/siderolabs/talos.git"
 	)
+
 	owners := map[string]string{talos: gitPins}
 	for setter, want := range map[string]string{
 		"dagger.toml":             derived,
@@ -37,12 +38,15 @@ func TestPinRow(t *testing.T) {
 		repo   = "https://github.com/siderolabs/conform.git"
 		commit = "18598907d4315be915a0c446fdd8aa9b47ba2c22"
 	)
+
 	pins, ok := workspace.ParsePins("GITHUB_COM_SIDEROLABS_CONFORM_GIT: v0.1.0@sha1:" + commit +
 		" # kpt-set: ${" + repo + "}@sha1:${" + repo + "?ref/hash/string}")
 	if !ok || len(pins) != 2 {
 		t.Fatalf("ParsePins read %d pins", len(pins))
 	}
+
 	sources := pinSources{owners: map[string]string{repo: gitPins}}
+
 	setter, from, value, ok := sources.row(&pins[0])
 	if want := "`git/git`, by commit"; !ok || setter != repo || from != want ||
 		value != "v0.1.0@sha1:"+commit {
@@ -53,6 +57,7 @@ func TestPinRow(t *testing.T) {
 	if _, from, _, _ := sources.row(&pins[0]); from != "`git/git`, a branch, by commit" {
 		t.Errorf("row(branch) from = %q", from)
 	}
+
 	if _, _, _, ok := sources.row(&pins[1]); ok {
 		t.Error("row gave the commit setter a row of its own")
 	}
@@ -63,7 +68,9 @@ func TestOwners(t *testing.T) {
 		repo  = "https://github.com/siderolabs/talos.git"
 		image = "ghcr.io/siderolabs/talos"
 	)
+
 	transformers := []pinTransformer{{name: gitPins}, {name: "google/go-containerregistry"}}
+
 	got, err := owners([]string{repo, image}, transformers, [][]string{{repo}, {image}})
 	if err != nil || got[repo] != gitPins || got[image] != "google/go-containerregistry" {
 		t.Errorf("owners = %v, %v", got, err)

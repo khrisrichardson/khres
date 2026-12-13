@@ -42,14 +42,17 @@ func TestClosurePaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{
 		appDir + "/**", libDir + "/**", baseDir + "/**",
 		"toolchains/shared/pkg/go.mod", "toolchains/shared/pkg/x/*",
 	}
 	slices.Sort(want)
+
 	if !slices.Equal(got, want) {
 		t.Errorf("paths = %q, want %q", got, want)
 	}
+
 	if _, err := testClosure().paths([]string{"missing"}); err == nil {
 		t.Error("paths found a module dagger.toml does not record")
 	}
@@ -65,10 +68,12 @@ func TestCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(modules, []string{appName, "lib"}) ||
 		!slices.Equal(sources, []string{"clusters", "data"}) {
 		t.Errorf("calls = %q, %q", modules, sources)
 	}
+
 	if _, _, err := calls([]string{`dagger call app --source="$DIR"`}); err == nil {
 		t.Error("calls took a --source only the run knows")
 	}
@@ -101,6 +106,7 @@ func TestWithTriggers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := strings.Replace(e2eWorkflow, `    - .github/workflows/e2e.yaml
     - toolchains/a/**
 `, `    - .github/workflows/e2e.yaml
@@ -115,6 +121,7 @@ func TestWithTriggers(t *testing.T) {
 	if got != want {
 		t.Errorf("withTriggers =\n%s\nwant\n%s", got, want)
 	}
+
 	again, err := withTriggers(triggerWorkflow, got, testClosure())
 	if err != nil || again != got {
 		t.Errorf("withTriggers rewrote what it wrote: %v\n%s", err, again)
@@ -128,6 +135,7 @@ func TestWithTriggersRefuses(t *testing.T) {
 	if got, err := withTriggers(triggerWorkflow, plain, testClosure()); err != nil || got != plain {
 		t.Errorf("withTriggers = %q, %v; want it unchanged", got, err)
 	}
+
 	noCall := strings.Replace(e2eWorkflow, "dagger call app", "make", 1)
 	if _, err := withTriggers(triggerWorkflow, noCall, testClosure()); err == nil {
 		t.Error("withTriggers derived paths for a workflow that runs no dagger call")

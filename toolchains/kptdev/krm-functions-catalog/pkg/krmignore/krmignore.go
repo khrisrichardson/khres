@@ -39,5 +39,6 @@ func (m *Matcher) Ignored(file string) bool {
 			return true
 		}
 	}
+
 	return m.m.Match("/"+path.Clean(file), false)
 }

@@ -133,6 +133,7 @@ func TestDiscovery_HostWhitelist(t *testing.T) {
 			if tt.want != "" {
 				want = []string{tt.want}
 			}
+
 			assert.Equal(t, want, d.extractURLs(tt.comment))
 		})
 	}

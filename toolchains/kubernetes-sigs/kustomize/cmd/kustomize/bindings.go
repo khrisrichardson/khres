@@ -33,5 +33,6 @@ func (m *Kustomize) Bindings(
 	ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	commands := cobragenerate.New().Commands(m.Ctr, "kustomize", "Kustomize")
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, commands)
 }

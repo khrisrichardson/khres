@@ -132,18 +132,22 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	etcdKey, err := newEtcdKey()
 	if err != nil {
 		return nil, err
 	}
+
 	oidcSecret, err := newOIDCSecret()
 	if err != nil {
 		return nil, err
 	}
+
 	name := make([]byte, nameBytes)
 	if _, err := rand.Read(name); err != nil {
 		return nil, fmt.Errorf("generate name: %w", err)
 	}
+
 	return &Omni{
 		Host:       host,
 		EulaName:   eulaName,
@@ -177,28 +181,36 @@ func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	email, err := m.EulaEmail.Plaintext(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	oidcSecret, err := m.OIDCSecret.Plaintext(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	provider := dex.New(oidcClient, m.OIDCSecret, m.URL+"/oidc/consume")
+
 	dexHost, err := provider.Host(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	issuer, err := provider.URL(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	cfg, err := m.config(email, oidcSecret, issuer)
 	if err != nil {
 		return nil, err
 	}
+
 	dexService := provider.Service()
+
 	return core.NewContainer().
 		From(image+":"+ref).
 		WithServiceBinding(dexHost, dexService).
@@ -253,11 +265,14 @@ func (m *Omni) Omnictl(
 	if err != nil {
 		return nil, err
 	}
+
 	ctr := omnictl.New(omnictl.OmnictlOpts{Source: source}).Ctr()
+
 	entrypoint, err := ctr.Entrypoint(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	return ctr.
 		WithServiceBinding(m.Host, service).
 		WithMountedCache(accountDir, core.NewCacheVolume(m.Name+"-account")).
@@ -288,10 +303,12 @@ func (m *Omni) Cluster(
 	if err != nil {
 		return "", err
 	}
+
 	ids, talos, err := templateMachines(contents)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", template, err)
 	}
+
 	ctl, err := m.Omnictl(ctx, source)
 	if err != nil {
 		return "", err
@@ -327,10 +344,12 @@ func (m *Omni) Cluster(
 // environment variable, quoted where it is used.
 func clusterScript(ids []string) string {
 	n := strconv.Itoa(len(ids))
+
 	sed := make([]string, len(ids))
 	for i, id := range ids {
 		sed[i] = fmt.Sprintf(`-e "s/%s/$%d/g"`, id, i+1)
 	}
+
 	return strings.Join([]string{
 		"kernel_args=$(omnictl jointoken kernel-args) || exit 1",
 		"talemu --kernel-args=\"$kernel_args\" --machines=" + n +
@@ -361,14 +380,17 @@ func templateMachines(contents string) (ids []string, talos string, err error) {
 	if err != nil {
 		return nil, "", err
 	}
+
 	for _, id := range t.Machines {
 		if !machineID.MatchString(id) {
 			return nil, "", fmt.Errorf("machine %q is not a UUID", id)
 		}
 	}
+
 	if t.Talos == "" || len(t.Machines) == 0 {
 		return nil, "", fmt.Errorf("names %d machines and Talos version %q", len(t.Machines), t.Talos)
 	}
+
 	return t.Machines, t.Talos, nil
 }
 
@@ -428,6 +450,7 @@ func (m *Omni) config(email, oidcSecret, issuer string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("marshal config: %w", err)
 	}
+
 	return string(b), nil
 }
 
@@ -437,6 +460,7 @@ func newOIDCSecret() (*dagger.Secret, error) {
 	if _, err := rand.Read(b); err != nil {
 		return nil, fmt.Errorf("generate OIDC client secret: %w", err)
 	}
+
 	return workspace.Secret("omni-oidc-secret", b, hex.EncodeToString(b)), nil
 }
 
@@ -447,9 +471,11 @@ func newEtcdKey() (*dagger.Secret, error) {
 	if err != nil {
 		return nil, fmt.Errorf("generate etcd key: %w", err)
 	}
+
 	armored, err := key.Armor()
 	if err != nil {
 		return nil, fmt.Errorf("armor etcd key: %w", err)
 	}
+
 	return core.SetSecret("omni-etcd-key-"+key.Fingerprint(), armored), nil
 }

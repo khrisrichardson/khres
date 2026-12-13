@@ -221,6 +221,7 @@ func wolfiPackages() ([]string, error) {
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return nil, err
 	}
+
 	return packages, nil
 }
 {{- end}}
@@ -241,6 +242,7 @@ func (*{{.Type}}) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 {{- else if eq .Install "source"}}
 {{- if .Branch}}
@@ -248,12 +250,14 @@ func (*{{.Type}}) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return commit, nil
 {{- else}}
 	tag, _, err := workspace.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 {{- end}}
 {{- else}}

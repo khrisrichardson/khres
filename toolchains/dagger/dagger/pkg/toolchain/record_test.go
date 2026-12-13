@@ -34,9 +34,11 @@ func TestRecordShape(t *testing.T) {
 		if err == nil {
 			_, err = r.Framework.Name()
 		}
+
 		if err == nil {
 			_, err = r.Install.Name()
 		}
+
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: got %v, want an error with %q", name, err, tc.want)
 		}
@@ -51,6 +53,7 @@ func TestMarshalStyle(t *testing.T) {
 		Framework: Framework{Flag: &FlagCLI{Args: []string{"-test", "./..."}}},
 		Install:   Install{Release: &struct{}{}},
 	}
+
 	const want = "cli:\n  repo: github.com/golang/tools\n  pkg: cmd/deadcode\n" +
 		"framework:\n  flag:\n    args:\n    - -test\n    - ./...\ninstall:\n  release: {}\n"
 	if got, err := Marshal(r); err != nil || got != want {
@@ -68,19 +71,24 @@ func TestNpmRecord(t *testing.T) {
 		Framework: Framework{Flag: &FlagCLI{}},
 		Install:   Install{Npm: &NpmInstall{Package: widgetPackage}},
 	}
+
 	const want = "cli:\n  repo: github.com/example/widget\n  pkg: .\n  name: widget\n" +
 		"framework:\n  flag: {}\ninstall:\n  npm:\n    package: '@example/widget'\n"
+
 	got, err := Marshal(r)
 	if err != nil || got != want {
 		t.Fatalf("Marshal = %q, %v; want %q", got, err, want)
 	}
+
 	parsed, err := Parse(got)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if name, err := parsed.Install.Name(); err != nil || name != InstallNpm {
 		t.Errorf("Install.Name = %q, %v; want %q", name, err, InstallNpm)
 	}
+
 	if parsed.Install.Npm.Package != widgetPackage {
 		t.Errorf("parsed package %q, want @example/widget", parsed.Install.Npm.Package)
 	}

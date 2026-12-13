@@ -110,7 +110,7 @@ func (r *Golang) Ctr() *Container { // golang (../../main.go:42:2)
 }
 
 // Directory returns the container's current working directory.
-func (r *Golang) Directory() *Directory { // golang (../../main.go:177:1)
+func (r *Golang) Directory() *Directory { // golang (../../main.go:183:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -315,7 +315,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:182:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:188:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -366,7 +366,7 @@ func (r *Golang) Vet() *GolangCommand { // golang (../../commands.gen.go:205:1)
 }
 
 // WithCtr replaces the container, keeping the source and working directory.
-func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:168:1)
+func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:174:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -378,7 +378,7 @@ func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:168:
 }
 
 // WithEnv sets an environment variable for every command that follows.
-func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:159:1)
+func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:165:1)
 	q := r.query.Select("withEnv")
 	q = q.Arg("name", name)
 	q = q.Arg("value", value)
@@ -390,7 +390,7 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 }
 
 // WithExec appends raw arguments to the Go toolchain entrypoint.
-func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:147:1)
+func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:152:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -402,7 +402,7 @@ func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:147:
 
 // WithWorkDir sets the working directory. A relative path is relative to the
 // source mounted at /mnt; an absolute path is used as given.
-func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:128:1)
+func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:132:1)
 	q := r.query.Select("withWorkDir")
 	q = q.Arg("path", path)
 

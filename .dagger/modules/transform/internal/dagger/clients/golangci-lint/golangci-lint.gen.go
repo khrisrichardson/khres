@@ -190,7 +190,7 @@ func (r *GolangciLint) Migrate() *GolangciLintCommand { // golangci-lint (../../
 // Pinned returns the version of Wolfi's golangci-lint package pinned in
 // env.yaml, whose release golangci-lint custom rebuilds, for a module that must
 // build against the same one.
-func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:151:1)
+func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:160:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -214,7 +214,7 @@ func (r *GolangciLint) Run() *GolangciLintCommand { // golangci-lint (../../comm
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:170:1)
+func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:180:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -232,7 +232,7 @@ func (r *GolangciLint) Version() *GolangciLintCommand { // golangci-lint (../../
 }
 
 // WithCtr returns a GolangciLint running in ctr.
-func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:160:1)
+func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:170:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -244,7 +244,7 @@ func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint 
 }
 
 // WithExec runs golangci-lint with args and returns the GolangciLint left after it.
-func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:165:1)
+func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:175:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

@@ -37,14 +37,17 @@ type ImageFactoryValidate struct{}
 // +check
 func (*ImageFactoryValidate) Schematic(ctx context.Context) error {
 	factory := imagefactory.New()
+
 	host, err := factory.Host(ctx)
 	if err != nil {
 		return err
 	}
+
 	url, err := factory.URL(ctx)
 	if err != nil {
 		return err
 	}
+
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: []string{"curl"}}).
 		WithServiceBinding(host, factory.Service()).
 		WithExec([]string{
@@ -59,10 +62,12 @@ func (*ImageFactoryValidate) Schematic(ctx context.Context) error {
 			"--data-binary", "customization: {}\n",
 			url + "/schematics",
 		}, core.ContainerWithExecOpts{Expect: core.ReturnTypeAny})
+
 	code, err := ctr.ExitCode(ctx)
 	if err != nil {
 		return err
 	}
+
 	if code != 0 {
 		stderr, stderrErr := ctr.Stderr(ctx)
 		if stderrErr != nil {
@@ -71,20 +76,25 @@ func (*ImageFactoryValidate) Schematic(ctx context.Context) error {
 		// The factory's answer, when it gave one: curl --fail-with-body
 		// writes it.
 		answer, _ := ctr.File(answerFile).Contents(ctx)
+
 		return fmt.Errorf("post the schematic: %s%s", stderr, answer)
 	}
+
 	answer, err := ctr.File(answerFile).Contents(ctx)
 	if err != nil {
 		return err
 	}
+
 	var resp struct {
 		ID string `json:"id"`
 	}
 	if err := json.Unmarshal([]byte(answer), &resp); err != nil {
 		return fmt.Errorf("parse %q: %w", answer, err)
 	}
+
 	if resp.ID != defaultSchematic {
 		return fmt.Errorf("schematic ID %q, want %q", resp.ID, defaultSchematic)
 	}
+
 	return nil
 }

@@ -26,6 +26,7 @@ func npmInstall(tag, install, npmPackage string) error {
 	case install == installNpm && tag != "":
 		return errors.New("tag: an npm CLI is pinned at its package's latest version")
 	}
+
 	return nil
 }
 
@@ -46,22 +47,28 @@ func withNpm(
 		return fmt.Errorf("framework %s: an npm CLI's commands are not Go, so it is a %q CLI",
 			framework, frameworkFlag)
 	}
+
 	if t.GoRuntime {
 		return errors.New("go-runtime: an npm CLI runs with Node.js, not in the Go toolchain")
 	}
+
 	if err := withFramework(ctx, t, frameworkFlag); err != nil {
 		return err
 	}
+
 	bin := npmBin(npmPackage)
+
 	version, err := npmLatest(ctx, npmPackage, bin)
 	if err != nil {
 		return err
 	}
+
 	t.Install, t.Npm, t.NpmVersion, t.Bin = installNpm, npmPackage, version, bin
 	t.Runtime, err = runtimePins(ctx, packages, npmPackage,
 		func(ctx context.Context, name string) (string, error) {
 			return npmLatest(ctx, name, "")
 		})
+
 	return err
 }
 
@@ -72,9 +79,11 @@ func npmLatest(ctx context.Context, name, bin string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	version, err := doc.Latest(bin)
 	if err != nil {
 		return "", fmt.Errorf("npm package %s: %w", name, err)
 	}
+
 	return version, nil
 }

@@ -80,10 +80,12 @@ func (m *Dex) Service() (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	cfg, err := config(m.URL, m.ClientID, m.RedirectURI)
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewContainer().
 		From(image+":"+ref).
 		WithNewFile(configFile, cfg).
@@ -120,5 +122,6 @@ func config(issuer, clientID, redirectURI string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("marshal config: %w", err)
 	}
+
 	return string(b), nil
 }

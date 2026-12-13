@@ -22,6 +22,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		oldDigest = strings.Repeat("c", 64)
 		newDigest = strings.Repeat("d", 64)
 	)
+
 	const (
 		repo  = "https://github.com/org/repo.git"
 		image = "cgr.dev/org/image"
@@ -29,6 +30,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		tagDigest     = ":tag@digest"
 		nameTagDigest = "?name:tag@digest"
 	)
+
 	gitPin := func(tag, commit string) string {
 		return "  pin: " + tag + "@sha1:" + commit +
 			" # kpt-set: ${" + repo + "}@sha1:${" + repo + "?ref/hash/string}\n"
@@ -59,6 +61,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 	commitEngine := func(commit string, mutable bool, tagged func(string) bool) *BaseEngine[metaRef] {
 		e := gitEngine("v1.1.0", commit, mutable)
 		e.Tagged = tagged
+
 		return e
 	}
 	taggedAt := func(commits ...string) func(string) bool {
@@ -100,6 +103,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a Git tag moved": {
 			apply: func(n *yaml.RNode) error {
 				_, err := gitEngine("v1.0.0", now, false).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: gitPin("v1.0.0", was), failure: "tag v1.0.0 moved from " + was + " to " + now,
@@ -107,6 +111,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a new Git tag": {
 			apply: func(n *yaml.RNode) error {
 				_, err := gitEngine("v1.1.0", now, false).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: gitPin("v1.0.0", was), want: "v1.1.0@sha1:" + now,
@@ -114,6 +119,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a tag moved off a pinned commit": {
 			apply: func(n *yaml.RNode) error {
 				_, err := commitEngine(now, false, taggedAt(now)).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: commitPin(was), failure: "no tag names " + was + " any more",
@@ -121,6 +127,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a new tag, pinned by its commit": {
 			apply: func(n *yaml.RNode) error {
 				_, err := commitEngine(now, false, taggedAt(was, now)).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: commitPin(was), want: now,
@@ -128,6 +135,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a pinned commit whose tags move on purpose": {
 			apply: func(n *yaml.RNode) error {
 				_, err := commitEngine(now, true, taggedAt(now)).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: commitPin(was), want: now,
@@ -135,6 +143,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a pinned commit whose tags the engine cannot list": {
 			apply: func(n *yaml.RNode) error {
 				_, err := commitEngine(now, false, nil).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: commitPin(was), want: now,
@@ -142,6 +151,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"an image tag moved": {
 			apply: func(n *yaml.RNode) error {
 				_, err := imageEngine("v1", newDigest, false).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin: imagePin("v1", oldDigest), failure: "tag v1 moved",
@@ -149,6 +159,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"an image tag moved, pinned with its name": {
 			apply: func(n *yaml.RNode) error {
 				_, err := namedEngine("v1", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin:     namedPin(nameTagDigest, image+":v1@sha256:"+oldDigest),
@@ -157,6 +168,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"an image tag moved, pinned as tag@digest": {
 			apply: func(n *yaml.RNode) error {
 				_, err := namedEngine("v1", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin:     namedPin(tagDigest, "v1@sha256:"+oldDigest),
@@ -165,6 +177,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"a new image tag, pinned with its name": {
 			apply: func(n *yaml.RNode) error {
 				_, err := namedEngine("v2", newDigest).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin:  namedPin(nameTagDigest, image+":v1@sha256:"+oldDigest),
@@ -173,6 +186,7 @@ func TestApplySetters_MovedTag(t *testing.T) {
 		"an image tag that moves on purpose": {
 			apply: func(n *yaml.RNode) error {
 				_, err := imageEngine("latest", newDigest, true).ApplySetters([]*yaml.RNode{n}, nil)
+
 				return err
 			},
 			pin:  imagePin("latest", oldDigest),
@@ -181,12 +195,15 @@ func TestApplySetters_MovedTag(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			node := manifest(tc.pin)
+
 			err := tc.apply(node)
 			if tc.failure != "" {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), tc.failure)
+
 				return
 			}
+
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, dataField(t, node, "pin"))
 		})

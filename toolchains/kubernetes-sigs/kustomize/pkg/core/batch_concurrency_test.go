@@ -26,6 +26,7 @@ func (s *slowCollector) CollectData(ctx context.Context) error {
 		return nil
 	case <-ctx.Done():
 		s.canceled = true
+
 		return ctx.Err()
 	}
 }

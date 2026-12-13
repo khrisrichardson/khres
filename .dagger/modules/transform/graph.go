@@ -34,10 +34,12 @@ func (t *tables) dependencyGraph(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	edges, err := projectEdges(contents)
 	if err != nil {
 		return "", err
 	}
+
 	return mermaid(edges), nil
 }
 
@@ -48,23 +50,29 @@ func projectEdges(config string) ([]projectEdge, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var edges []projectEdge
+
 	for scope, cs := range clients {
 		from, ok := workspace.Project(scope)
 		if !ok {
 			continue
 		}
+
 		for _, c := range cs {
 			to, ok := workspace.Project(c)
+
 			e := projectEdge{from, to}
 			if ok && from != to && !slices.Contains(edges, e) {
 				edges = append(edges, e)
 			}
 		}
 	}
+
 	slices.SortFunc(edges, func(a, b projectEdge) int {
 		return strings.Compare(a.from+" "+a.to, b.from+" "+b.to)
 	})
+
 	return edges, nil
 }
 
@@ -73,10 +81,13 @@ func projectEdges(config string) ([]projectEdge, error) {
 func mermaid(edges []projectEdge) string {
 	var b strings.Builder
 	b.WriteString("```mermaid\nflowchart LR\n")
+
 	for _, e := range edges {
 		fmt.Fprintf(&b, "  %s[%s] --> %s[%s]\n", node(e.from), e.from, node(e.to), e.to)
 	}
+
 	b.WriteString("```\n")
+
 	return b.String()
 }
 

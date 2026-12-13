@@ -29,6 +29,7 @@ func (w *widget) Default() error {
 	if w.Size == 0 {
 		w.Size = 1
 	}
+
 	return nil
 }
 
@@ -80,6 +81,7 @@ func TestSchema(t *testing.T) {
 // DefaultTargets keeps the targets given, and with none selects every resource.
 func TestDefaultTargets(t *testing.T) {
 	assert.Equal(t, []TargetSelector{{}}, DefaultTargets(nil))
+
 	given := []TargetSelector{{Path: "a.yaml"}}
 	assert.Equal(t, given, DefaultTargets(given))
 }

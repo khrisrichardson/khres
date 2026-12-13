@@ -29,25 +29,31 @@ func (t *Transformer) Default() error {
 	if t.Spec.GitHubRelease == nil {
 		t.Spec.GitHubRelease = &GitHubRelease{}
 	}
+
 	r := t.Spec.GitHubRelease
 	if r.URL == "" {
 		r.URL = t.Name
 	}
+
 	if r.Owner == "" || r.Repo == "" || r.Asset == "" {
 		if owner, repo, asset, err := ParseURL(r.URL); err == nil {
 			if r.Owner == "" {
 				r.Owner = owner
 			}
+
 			if r.Repo == "" {
 				r.Repo = repo
 			}
+
 			if r.Asset == "" {
 				r.Asset = asset
 			}
 		}
 	}
+
 	t.Spec.Policy.Default()
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -56,27 +62,33 @@ func (t *Transformer) Default() error {
 // cannot express.
 func (t *Transformer) Validate() error {
 	var errs []error
+
 	r := t.Spec.GitHubRelease
 	if r == nil {
 		r = &GitHubRelease{}
 	}
+
 	const fromURL = ", here or in the /<owner>/<repo>/releases/latest/download/<asset> URL"
 	if !ValidOwner(r.Owner) {
 		errs = append(errs, fmt.Errorf(
 			"spec.githubRelease.owner: %q is not a valid GitHub owner; set it%s", r.Owner, fromURL))
 	}
+
 	if !ValidRepo(r.Repo) {
 		errs = append(errs, fmt.Errorf(
 			"spec.githubRelease.repo: %q is not a valid GitHub repository; set it%s", r.Repo, fromURL))
 	}
+
 	if !ValidAsset(r.Asset) {
 		errs = append(errs, fmt.Errorf(
 			"spec.githubRelease.asset: %q is not a file name pattern; set it%s", r.Asset, fromURL))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, t.Spec.Policy))
 	if f := t.Spec.Follows; f != nil && (f.GitRef == "" || f.File == "" || f.Key == "") {
 		errs = append(errs, errors.New("spec.follows: set gitRef, file and key"))
 	}
+
 	return errors.Join(errs...)
 }
 

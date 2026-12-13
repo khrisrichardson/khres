@@ -18,6 +18,7 @@ func TestFromKustomizations(t *testing.T) {
 		"nodes/worker/solo/kustomization.yaml",
 		"fleets/a/nodes/gpu/g1/kustomization.yaml",
 	})
+
 	want := []Fleet{
 		{Root: ".", Nodes: []Node{{roleWorker, "solo"}}},
 		{Root: "fleets/a", Nodes: []Node{{"gpu", "g1"}}},
@@ -32,10 +33,12 @@ func TestFromKustomizations(t *testing.T) {
 
 func TestLayout(t *testing.T) {
 	f := Fleet{Root: "fleets/b"}
+
 	n := Node{Role: roleWorker, Name: "w1"}
 	if got := n.Dir(); got != "nodes/worker/w1" {
 		t.Errorf("Dir = %q", got)
 	}
+
 	if got := f.RenderedDir() + "/" + n.RenderedFile(); got != "fleets/b/rendered/worker/w1.yaml" {
 		t.Errorf("rendered file = %q", got)
 	}

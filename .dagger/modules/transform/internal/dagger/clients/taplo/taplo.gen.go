@@ -96,7 +96,7 @@ func (r *Taplo) WithGraphQLQuery(q *querybuilder.Selection) *Taplo {
 // list of files, and fails when it exits non-zero. taplo's own diff output is
 // always colored, so the error lists the files fmt --check would reformat
 // instead.
-func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:115:1)
+func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:117:1)
 	if r.check != nil {
 		return nil
 	}
@@ -114,7 +114,7 @@ func (r *Taplo) Ctr() *Container { // taplo (../../main.go:52:2)
 
 // Directory runs taplo with the configured arguments and returns the source
 // as taplo left it.
-func (r *Taplo) Directory() *Directory { // taplo (../../main.go:138:1)
+func (r *Taplo) Directory() *Directory { // taplo (../../main.go:144:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -177,7 +177,7 @@ func (r *Taplo) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
 // must build against the same one.
-func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:90:1)
+func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -191,7 +191,7 @@ func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../ma
 
 // Run runs taplo with the configured arguments and returns its output; it
 // fails when taplo exits non-zero.
-func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:105:1)
+func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:107:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -204,14 +204,14 @@ func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.
 }
 
 // Terminal opens an interactive shell where taplo would run.
-func (r *Taplo) Terminal() *Container { // taplo (../../main.go:145:1)
+func (r *Taplo) Terminal() *Container { // taplo (../../main.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Taplo running in ctr with the same arguments.
-func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:99:1)
+func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:101:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

@@ -24,10 +24,12 @@ func TestFindings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []finding{{tool, go1, true}, {tool, go2, false}, {tool, "GO-4", true}}
 	if len(got) != len(want) {
 		t.Fatalf("findings = %+v, want %+v", got, want)
 	}
+
 	for i := range want {
 		if got[i] != want[i] {
 			t.Errorf("findings[%d] = %+v, want %+v", i, got[i], want[i])
@@ -38,6 +40,7 @@ func TestFindings(t *testing.T) {
 func TestVerdict(t *testing.T) {
 	fixable := finding{tool, go1, true}
 	unfixed := finding{tool, go2, false}
+
 	tests := map[string]struct {
 		found []finding
 		acc   []accepted
@@ -71,8 +74,10 @@ func TestVerdict(t *testing.T) {
 				if err != nil {
 					t.Fatalf("verdict = %v, want nil", err)
 				}
+
 				return
 			}
+
 			for _, w := range tt.want {
 				if err == nil || !strings.Contains(err.Error(), w) {
 					t.Errorf("verdict = %v, want it to mention %q", err, w)
@@ -85,10 +90,12 @@ func TestVerdict(t *testing.T) {
 func TestPackageFiles(t *testing.T) {
 	db := "P:busybox\nV:1.37.0-r50\nF:bin\nR:busybox\n\n" +
 		"P:cosign-3\nV:3.1.6-r0\nF:usr\nF:usr/bin\nR:cosign\n\n"
+
 	got, err := packageFiles(db, "cosign-3")
 	if err != nil || len(got) != 1 || got[0] != "usr/bin/cosign" {
 		t.Errorf("packageFiles = %q, %v; want the package's one file", got, err)
 	}
+
 	if _, err := packageFiles(db, "git"); err == nil {
 		t.Error("packageFiles listed a package the database does not hold")
 	}
@@ -97,13 +104,16 @@ func TestPackageFiles(t *testing.T) {
 func TestSections(t *testing.T) {
 	out := "### a\n" + stream + "### b\n" +
 		`{"finding":{"osv":"GO-9","trace":[{"function":"F"}]}}` + "\n"
+
 	got, err := sections(out)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{"b", go9, false}) {
 		t.Errorf("sections = %+v", got)
 	}
+
 	fixed := finding{"b", go9, true}
 	if d := dedupe(append(got, fixed)); d[len(d)-1] != fixed {
 		t.Errorf("dedupe = %+v, want GO-9 fixed once any copy is", d)
@@ -127,6 +137,7 @@ func TestAcceptedTable(t *testing.T) {
 			t.Errorf("acceptedTable =\n%s\nwant a row %q", got, want)
 		}
 	}
+
 	if !strings.Contains(acceptedTable(nil), "| none | | |") {
 		t.Error("acceptedTable(nil) has no none row")
 	}

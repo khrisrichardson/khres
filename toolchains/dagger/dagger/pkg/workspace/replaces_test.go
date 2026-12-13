@@ -15,13 +15,17 @@ import (
 func goMod(path string, requires ...string) string {
 	var b strings.Builder
 	b.WriteString("module " + path + "\n\ngo 1.27\n")
+
 	if len(requires) > 0 {
 		b.WriteString("\nrequire (\n")
+
 		for _, r := range requires {
 			b.WriteString("\t" + r + " v0.0.0-00010101000000-000000000000\n")
 		}
+
 		b.WriteString(")\n")
 	}
+
 	return b.String()
 }
 
@@ -39,6 +43,7 @@ func TestReplacesFor(t *testing.T) {
 		".dagger/modules/a":      goMod("dagger/a", ws+"toolchains/c/c/pkg"),
 		"toolchains/a/a/cmd/new": goMod("dagger/new"),
 	}
+
 	cases := map[string]map[string]string{
 		"toolchains/a/a/cmd/a": {
 			ws + "toolchains/a/a/pkg": "../../pkg",
@@ -54,13 +59,16 @@ func TestReplacesFor(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", dir, err)
 		}
+
 		if !maps.Equal(got, want) {
 			t.Errorf("%s: ReplacesFor = %v, want %v", dir, got, want)
 		}
 	}
+
 	if _, err := ReplacesFor("nowhere", mods); err == nil {
 		t.Error("ReplacesFor found replaces for a directory with no go.mod")
 	}
+
 	mods["toolchains/d/d/pkg"] = goMod(ws + "toolchains/c/c/pkg")
 	if _, err := ReplacesFor(".dagger/modules/a", mods); err == nil {
 		t.Error("ReplacesFor chose between two modules of one path")
@@ -75,29 +83,37 @@ func TestWithReplaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	before := string(b)
 	replaces := map[string]string{
 		ws + "toolchains/dagger/dagger/pkg": "../../../../dagger/dagger/pkg",
 		ws + "toolchains/yaml/go-yaml/pkg":  "../../../../yaml/go-yaml/pkg",
 	}
+
 	got := WithReplaces(before, replaces)
 	if strings.Contains(got, "toolchains/git/git") {
 		t.Error("WithReplaces kept a replace it was not given")
 	}
+
 	if !strings.Contains(got, "github.com/google/uuid => github.com/google/uuid v1.6.0") {
 		t.Error("WithReplaces removed a held version")
 	}
+
 	if again := WithReplaces(got, replaces); again != got {
 		t.Errorf("WithReplaces is not idempotent:\n%s", again)
 	}
+
 	if WithReplaces(WithReplaces(before, nil), replaces) != got {
 		t.Error("WithReplaces wrote a different block after removing it")
 	}
+
 	if strings.Contains(WithReplaces(before, nil), workspaceReplacesComment) {
 		t.Error("WithReplaces kept the reason for no replaces")
 	}
+
 	pkg := ws + "toolchains/a/a/pkg"
 	single := goMod("dagger/a") + "\nreplace " + pkg + " => ../../pkg\n"
+
 	one := WithReplaces(single, map[string]string{pkg: "../../pkg"})
 	if !strings.HasSuffix(one, workspaceReplacesComment+"replace "+pkg+" => ../../pkg\n") ||
 		strings.Count(one, "replace") != 1 {
@@ -106,6 +122,7 @@ func TestWithReplaces(t *testing.T) {
 
 	for _, after := range []string{got, WithReplaces(before, nil), before} {
 		m0, _ := maskWorkspaceReplaces(before)
+
 		m1, _ := maskWorkspaceReplaces(after)
 		if m0.Text != m1.Text {
 			t.Errorf("WithReplaces changed what Replaces does not own:\n%s", m1.Text)
@@ -119,6 +136,7 @@ func TestWithReplacesSelf(t *testing.T) {
 	before := goMod(ws+"toolchains/a/a") + "\n" + workspaceReplacesComment + "replace (\n" +
 		"\t" + ws + "toolchains/a/a => .\n" +
 		"\t" + ws + "toolchains/b/b/pkg => ../../b/b/pkg\n)\n"
+
 	got := WithReplaces(before, map[string]string{ws + "toolchains/b/b/pkg": "../../b/b/pkg"})
 	if strings.Contains(got, "=> .\n") || strings.Count(got, "replace ") != 1 {
 		t.Errorf("WithReplaces kept the self-replace:\n%s", got)
@@ -131,6 +149,7 @@ func TestLocalReplaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(got, []string{"lib"}) {
 		t.Errorf("LocalReplaces = %v, want [lib]", got)
 	}

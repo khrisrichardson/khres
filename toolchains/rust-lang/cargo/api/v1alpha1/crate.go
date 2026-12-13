@@ -41,13 +41,16 @@ func NameFromURL(rawURL string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if !strings.EqualFold(u.Hostname(), CrateHost) {
 		return "", fmt.Errorf("%s is not a crate page on %s", rawURL, CrateHost)
 	}
+
 	name, ok := strings.CutPrefix(strings.TrimSuffix(u.Path, "/"), "/crates/")
 	if !ok || name == "" || strings.Contains(name, "/") {
 		return "", errors.New(rawURL + " has no /crates/<name> path")
 	}
+
 	return name, nil
 }
 
@@ -57,6 +60,7 @@ func ValidName(name string) bool {
 	if name == "" || len(name) > maxNameLength {
 		return false
 	}
+
 	for i, r := range name {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z':
@@ -65,6 +69,7 @@ func ValidName(name string) bool {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -96,6 +101,8 @@ func IsSetter(setter string) bool {
 	if strings.Contains(setter, "?") {
 		return false
 	}
+
 	_, err := NameFromURL(setter)
+
 	return err == nil
 }

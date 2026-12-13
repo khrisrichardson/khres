@@ -157,7 +157,7 @@ func (r *Talemu) UnmarshalJSON(bs []byte) error {
 // Pinned returns the commit talemu is built from, the head of the branch
 // pinned in env.yaml when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
-func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:114:1)
+func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:115:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -180,14 +180,14 @@ func (r *Talemu) Root() *TalemuCommand { // talemu (../../commands.gen.go:8:1)
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talemu) Terminal() *Container { // talemu (../../main.go:135:1)
+func (r *Talemu) Terminal() *Container { // talemu (../../main.go:137:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Talemu running in ctr.
-func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:123:1)
+func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:125:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -199,7 +199,7 @@ func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:123:
 }
 
 // WithExec runs talemu with args and returns the Talemu left after it.
-func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:128:1)
+func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:130:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -263,7 +263,7 @@ func (r *TalemuCommand) Container() *Container { // talemu (../../command.go:41:
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *TalemuCommand) Directory() *Directory { // talemu (../../command.go:60:1)
+func (r *TalemuCommand) Directory() *Directory { // talemu (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -334,7 +334,7 @@ func (r *TalemuCommand) M() *Talemu { // talemu (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu (../../command.go:50:1)
+func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -347,14 +347,14 @@ func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu 
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *TalemuCommand) Sync() *Container { // talemu (../../command.go:55:1)
+func (r *TalemuCommand) Sync() *Container { // talemu (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *TalemuCommand) Terminal() *Container { // talemu (../../command.go:65:1)
+func (r *TalemuCommand) Terminal() *Container { // talemu (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

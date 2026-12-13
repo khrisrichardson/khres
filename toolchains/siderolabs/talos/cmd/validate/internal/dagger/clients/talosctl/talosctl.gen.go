@@ -476,7 +476,7 @@ func (r *Talosctl) Pcap() *TalosctlCommand { // talosctl (../../commands.gen.go:
 
 // Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:128:1)
+func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:129:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -621,7 +621,7 @@ func (r *Talosctl) Support() *TalosctlCommand { // talosctl (../../commands.gen.
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:149:1)
+func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -704,7 +704,7 @@ func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:467
 }
 
 // WithCtr returns a Talosctl running in ctr.
-func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:137:1)
+func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:139:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -716,7 +716,7 @@ func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.g
 }
 
 // WithExec runs talosctl with args and returns the Talosctl left after it.
-func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:142:1)
+func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:144:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -969,7 +969,7 @@ func (r *TalosctlCommand) Container() *Container { // talosctl (../../command.go
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *TalosctlCommand) Directory() *Directory { // talosctl (../../command.go:60:1)
+func (r *TalosctlCommand) Directory() *Directory { // talosctl (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -1040,7 +1040,7 @@ func (r *TalosctlCommand) M() *Talosctl { // talosctl (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *TalosctlCommand) Stdout(ctx context.Context) (string, error) { // talosctl (../../command.go:50:1)
+func (r *TalosctlCommand) Stdout(ctx context.Context) (string, error) { // talosctl (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -1053,14 +1053,14 @@ func (r *TalosctlCommand) Stdout(ctx context.Context) (string, error) { // talos
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *TalosctlCommand) Sync() *Container { // talosctl (../../command.go:55:1)
+func (r *TalosctlCommand) Sync() *Container { // talosctl (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *TalosctlCommand) Terminal() *Container { // talosctl (../../command.go:65:1)
+func (r *TalosctlCommand) Terminal() *Container { // talosctl (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

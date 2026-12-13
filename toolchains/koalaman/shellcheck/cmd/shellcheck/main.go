@@ -67,12 +67,14 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	ctr := wolfi.New().Container().
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
 	}
+
 	return &Shellcheck{Ctr: ctr}, nil
 }
 
@@ -89,6 +91,7 @@ func (*Shellcheck) Install(ctx context.Context, ctr *dagger.Container) (*dagger.
 	if err != nil {
 		return nil, err
 	}
+
 	return ctr.WithFile(bin, file), nil
 }
 
@@ -99,22 +102,29 @@ func binary(ctx context.Context) (*dagger.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
+
 	arch, ok := strings.CutPrefix(string(platform), "linux/")
+
 	pattern := assets[arch]
 	if !ok || pattern == "" {
 		return nil, fmt.Errorf("shellcheck is pinned for linux/amd64 and linux/arm64, not %s",
 			platform)
 	}
+
 	setter := latest + pattern
+
 	tag, digest, err := workspace.PinnedDigest(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
+
 	asset, err := workspace.Pinned(envFile, setter+"?asset")
 	if err != nil {
 		return nil, err
 	}
+
 	const archive, out = "/shellcheck.tar.gz", "/out"
+
 	return wolfi.New().Container().
 		WithFile(archive, core.HTTP(releases+tag+"/"+asset, dagger.HTTPOpts{Checksum: digest})).
 		WithExec([]string{"mkdir", out}).
@@ -130,6 +140,7 @@ func (*Shellcheck) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 }
 

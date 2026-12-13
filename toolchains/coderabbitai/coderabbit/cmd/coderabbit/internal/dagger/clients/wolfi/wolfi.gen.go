@@ -83,7 +83,7 @@ func (r *Wolfi) BaseChanges(ctx context.Context, from *File) (string, error) { /
 
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
-	Packages []string // wolfi (../../main.go:91:2)
+	Packages []string // wolfi (../../main.go:93:2)
 }
 
 // BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
@@ -91,7 +91,7 @@ type WolfiBuildBaseOpts struct {
 // given packages on top. Every
 // toolchain that compiles C, the Go toolchain for cgo and cargo for crates'
 // build scripts, builds on this one layer.
-func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:88:1)
+func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:90:1)
 	q := r.query.Select("buildBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
@@ -206,7 +206,7 @@ func (r *WolfiApk) WithGraphQLQuery(q *querybuilder.Selection) *WolfiApk {
 }
 
 // File returns the file the package installs at path.
-func (r *WolfiApk) File(path string) *File { // wolfi (../../apk.go:100:1)
+func (r *WolfiApk) File(path string) *File { // wolfi (../../apk.go:108:1)
 	q := r.query.Select("file")
 	q = q.Arg("path", path)
 

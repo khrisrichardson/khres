@@ -23,6 +23,7 @@ func TestSchematicID(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		if id != defaultID {
 			t.Errorf("schematicID(%q) = %s, want %s", contents, id, defaultID)
 		}
@@ -36,6 +37,7 @@ func TestSchematicIDOfExtensions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if id == defaultID || len(id) != len(defaultID) {
 		t.Errorf("schematicID = %s, want an ID other than the default's", id)
 	}
@@ -57,23 +59,26 @@ func TestSchematicIDRefuses(t *testing.T) {
 // Every ${schematic.yaml} setter gets the ID, in place, the other setters keep
 // their values, and a value no template of it sets is left alone.
 func TestWithSchematic(t *testing.T) {
-	const old = "0000000000000000000000000000000000000000000000000000000000000000"
 	const (
+		old       = "0000000000000000000000000000000000000000000000000000000000000000"
 		talos     = "${https://github.com/siderolabs/talos.git}"
 		installer = "factory.talos.dev/metal-installer/"
 		iso       = "https://factory.talos.dev/image/"
+		in        = "# Built from schematic.yaml.\ninstaller:\n" +
+			"  image: " + installer + old + ":v1.14.7 # kpt-set: " +
+			installer + "${schematic.yaml}:" + talos + "\n" +
+			`  iso: "` + iso + old + `/v1.14.7/metal-amd64.iso" # kpt-set: ` +
+			iso + "${schematic.yaml}/${talos}/metal-amd64.iso\n" +
+			"other: ghcr.io/example/" + old + "\n"
 	)
-	const in = "# Built from schematic.yaml.\ninstaller:\n" +
-		"  image: " + installer + old + ":v1.14.7 # kpt-set: " +
-		installer + "${schematic.yaml}:" + talos + "\n" +
-		`  iso: "` + iso + old + `/v1.14.7/metal-amd64.iso" # kpt-set: ` +
-		iso + "${schematic.yaml}/${talos}/metal-amd64.iso\n" +
-		"other: ghcr.io/example/" + old + "\n"
+
 	got, err := withSchematic(in, defaultID)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := strings.Replace(in, "metal-installer/"+old, "metal-installer/"+defaultID, 1)
+
 	want = strings.Replace(want, "image/"+old, "image/"+defaultID, 1)
 	if got != want {
 		t.Errorf("withSchematic =\n%s\nwant\n%s", got, want)
@@ -114,18 +119,24 @@ func TestWithDigests(t *testing.T) {
 		tmpl   = " # kpt-set: factory.talos.dev/metal-installer/${schematic.yaml}:${talos}" +
 			"@${schematic.yaml@digest}\n"
 	)
+
 	in := "kind: UnattendedInstallConfig\ninstaller:\n  image: " + ref + "@" + oldSum + tmpl
+
 	var asked []string
+
 	got, err := withDigests(in, func(r string) (string, error) {
 		asked = append(asked, r)
+
 		return newSum, nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if want := strings.Replace(in, oldSum, newSum, 1); got != want {
 		t.Errorf("withDigests =\n%s\nwant\n%s", got, want)
 	}
+
 	if len(asked) != 1 || asked[0] != ref {
 		t.Errorf("resolved %q, want [%q]", asked, ref)
 	}

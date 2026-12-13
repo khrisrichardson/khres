@@ -28,9 +28,11 @@ var claimsFiles = workspace.Files{Reads: workspace.AllFiles, Modules: true}
 // +check
 func (*DaggerValidate) Claims(ctx context.Context, ws *dagger.Workspace) error {
 	source := claimsFiles.Source(ws)
+
 	generators, err := declared.Generators(ctx, source, claimsFiles.Artifacts(ws))
 	if err != nil {
 		return err
 	}
+
 	return generators.Conflicts(ctx, source)
 }

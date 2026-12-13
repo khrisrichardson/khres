@@ -33,16 +33,20 @@ func (f *KrmFunction) modulePaths(ctx context.Context) ([]string, error) {
 	paths := make([]string, 0, len(f.Modules))
 	for _, mod := range f.Modules {
 		file := path.Join(mod, "go.mod")
+
 		contents, err := f.Repo.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		p := modfile.ModulePath([]byte(contents))
 		if p == "" {
 			return nil, fmt.Errorf("%s names no module", file)
 		}
+
 		paths = append(paths, p)
 	}
+
 	return paths, nil
 }
 
@@ -53,6 +57,7 @@ func checkVersion(version string) error {
 		return fmt.Errorf("version %q: want a Go module version, such as a pseudo-version: %w",
 			version, err)
 	}
+
 	return nil
 }
 
@@ -64,28 +69,35 @@ func stampSPDX(doc []byte, modules []string, version string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the SPDX document: %w", err)
 	}
+
 	packages, _ := d["packages"].([]any)
 	for _, p := range packages {
 		pkg, ok := p.(map[string]any)
 		if !ok || pkg["versionInfo"] != spdxUnknown || !ownModule(pkg["name"], modules) {
 			continue
 		}
+
 		pkg["versionInfo"] = version
+
 		refs, _ := pkg["externalRefs"].([]any)
 		for _, r := range refs {
 			ref, ok := r.(map[string]any)
 			if !ok || ref["referenceType"] != "purl" {
 				continue
 			}
+
 			locator, _ := ref["referenceLocator"].(string)
+
 			purl, err := packageurl.FromString(locator)
 			if err != nil {
 				return nil, fmt.Errorf("package %v: %w", pkg["name"], err)
 			}
+
 			purl.Version = version
 			ref["referenceLocator"] = purl.ToString()
 		}
 	}
+
 	return json.MarshalIndent(d, "", "  ")
 }
 
@@ -93,10 +105,12 @@ func stampSPDX(doc []byte, modules []string, version string) ([]byte, error) {
 func decode(doc []byte) (map[string]any, error) {
 	dec := json.NewDecoder(bytes.NewReader(doc))
 	dec.UseNumber()
+
 	var d map[string]any
 	if err := dec.Decode(&d); err != nil {
 		return nil, err
 	}
+
 	return d, nil
 }
 
@@ -108,13 +122,16 @@ func stampCycloneDX(doc []byte, modules []string, version string) ([]byte, error
 	if err != nil {
 		return nil, fmt.Errorf("read the CycloneDX document: %w", err)
 	}
+
 	var stamp func(any)
+
 	stamp = func(v any) {
 		switch v := v.(type) {
 		case map[string]any:
 			if v["version"] == goDevel && ownPackage(v["name"], modules) {
 				v["version"] = version
 			}
+
 			for _, child := range v {
 				stamp(child)
 			}
@@ -125,12 +142,14 @@ func stampCycloneDX(doc []byte, modules []string, version string) ([]byte, error
 		}
 	}
 	stamp(d)
+
 	return json.MarshalIndent(d, "", "  ")
 }
 
 // ownModule reports whether name is one of modules.
 func ownModule(name any, modules []string) bool {
 	s, _ := name.(string)
+
 	return slices.Contains(modules, s)
 }
 
@@ -142,6 +161,7 @@ func ownPackage(name any, modules []string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -154,24 +174,30 @@ func (f *KrmFunction) stamped(
 	if version == "" {
 		return file, nil
 	}
+
 	if err := checkVersion(version); err != nil {
 		return nil, err
 	}
+
 	modules, err := f.modulePaths(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	contents, err := file.Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	out, err := stamp([]byte(contents), modules, version)
 	if err != nil {
 		return nil, err
 	}
+
 	name, err := file.Name(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewDirectory().WithNewFile(name, string(out)+"\n").File(name), nil
 }

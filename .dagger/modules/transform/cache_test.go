@@ -40,19 +40,23 @@ func TestSkipped(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if want := []string{"mod(cargotoolchains/cargo)"}; !slices.Equal(got, want) {
 		t.Errorf("skipped = %q, want %q", got, want)
 	}
+
 	got, err = skipped("cargo", testConfig)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{
 		"mod(checktoolchains/a/check)", "mod(golangtoolchains/golang)", "mod(wolfitoolchains/wolfi)",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("skipped = %q, want %q", got, want)
 	}
+
 	if _, err := skipped("none", testConfig); err == nil {
 		t.Error("skipped a module dagger.toml does not record")
 	}
@@ -65,10 +69,12 @@ func TestKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := []string{"mod(checktoolchains/a/check)", "mod(golangtoolchains/golang)"}
 	if !slices.Equal(got, want) {
 		t.Errorf("kept = %q, want %q", got, want)
 	}
+
 	if _, err := kept("none", testConfig); err == nil {
 		t.Error("kept a module dagger.toml does not record")
 	}

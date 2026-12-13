@@ -71,7 +71,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of controller-gen pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 66, 1))
+            .withSourceMap(sourceMap("main.go", 67, 1))
         )
         .withFunction(
           function("Rbac", typeDef.withObject("ControllerGenCommand"))
@@ -86,7 +86,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive /bin/sh in the container.")
-            .withSourceMap(sourceMap("main.go", 87, 1))
+            .withSourceMap(sourceMap("main.go", 89, 1))
         )
         .withFunction(
           function("Webhook", typeDef.withObject("ControllerGenCommand"))
@@ -96,14 +96,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("ControllerGen"))
             .withDescription("WithCtr returns a ControllerGen running in ctr.")
-            .withSourceMap(sourceMap("main.go", 75, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 75, 31))
+            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 77, 31))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("ControllerGen"))
             .withDescription("WithExec runs controller-gen with the given arguments.")
-            .withSourceMap(sourceMap("main.go", 80, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 80, 34))
+            .withSourceMap(sourceMap("main.go", 82, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 82, 34))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "Ctr is the container whose entrypoint is controller-gen.", sourceMap: sourceMap("main.go", 35, 2))
         .withConstructor(

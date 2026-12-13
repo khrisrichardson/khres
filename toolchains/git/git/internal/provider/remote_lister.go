@@ -56,6 +56,7 @@ func (l *RemoteLister) Exists(ctx context.Context, url string) bool {
 		// Not found, auth failures and timeouts all count as not existing.
 		return false
 	}
+
 	return true
 }
 
@@ -106,5 +107,6 @@ func (l *RemoteLister) List(
 	})
 
 	klog.V(2).InfoS("fetch complete", "url", util.SanitizeURL(targetURL), "count", len(rfs))
+
 	return rfs, nil
 }

@@ -19,6 +19,7 @@ plugins:
     import: ` + linters + `/daggerkind
     path: ./linters
 `
+
 	entries := []string{"daggerdoc/", "daggerkind/", "go.mod", "go.sum", "internal/"}
 	if got, err := customConfig("v2.15.0", entries); err != nil || got != want {
 		t.Errorf("customConfig() =\n%s, %v\nwant\n%s", got, err, want)

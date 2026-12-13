@@ -37,13 +37,16 @@ func History(ctx context.Context, ws *core.Workspace, commits []core.GitCommit) 
 	out := make([]Woke, len(commits))
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(replaying)
+
 	for i := range commits {
 		g.Go(func() error {
 			w, err := replay(gctx, ws, &commits[i])
 			out[i] = w
+
 			return err
 		})
 	}
+
 	return out, g.Wait()
 }
 
@@ -53,19 +56,24 @@ func replay(ctx context.Context, ws *core.Workspace, c *core.GitCommit) (Woke, e
 	if err != nil {
 		return Woke{}, err
 	}
+
 	change := c.Changes()
+
 	r, err := Reach(ctx, ws, change)
 	if err != nil {
 		return Woke{}, fmt.Errorf("%s: %w", sha, err)
 	}
+
 	planned, err := Checks(ctx, ws, change, false)
 	if err != nil {
 		return Woke{}, fmt.Errorf("%s: %w", sha, err)
 	}
+
 	w := Woke{Commit: sha, Generators: r.Why, Checks: make(map[string][]string, len(planned))}
 	for _, p := range planned {
 		w.Checks[p.Name] = p.Why
 	}
+
 	return w, nil
 }
 
@@ -78,15 +86,19 @@ func Tally(wakes []Woke, durations map[string]int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "**Wakes:** %d %s.\n", len(wakes), plural(len(wakes), "commit"))
 	gens := make([]map[string][]string, len(wakes))
+
 	checks := make([]map[string][]string, len(wakes))
 	for i, w := range wakes {
 		gens[i], checks[i] = w.Generators, w.Checks
 	}
+
 	tallyTable(&b, "Generator", gens)
 	tallyTable(&b, "Check", checks)
+
 	if len(durations) > 0 {
 		jobTable(&b, wakes, durations)
 	}
+
 	return b.String()
 }
 
@@ -100,21 +112,26 @@ func tallyTable(b *strings.Builder, what string, woke []map[string][]string) {
 	n := len(woke)
 	count := map[string]int{}
 	paths := map[string]map[string]int{}
+
 	for _, w := range woke {
 		for name, why := range w {
 			count[name]++
 			if paths[name] == nil {
 				paths[name] = map[string]int{}
 			}
+
 			for _, p := range slices.Compact(slices.Sorted(slices.Values(why))) {
 				paths[name][p]++
 			}
 		}
 	}
+
 	if len(count) == 0 {
 		return
 	}
+
 	fmt.Fprintf(b, "\n| %s | Woken | Most often by |\n| :-- | --: | :-- |\n", what)
+
 	for _, name := range byCount(count) {
 		fmt.Fprintf(b, "| `%s` | %d of %d | %s |\n", name, count[name], n, top(paths[name]))
 	}
@@ -124,21 +141,27 @@ func tallyTable(b *strings.Builder, what string, woke []map[string][]string) {
 // the seconds of durations each job took.
 func jobTable(b *strings.Builder, wakes []Woke, durations map[string]int) {
 	count := map[string]int{}
+
 	for _, w := range wakes {
 		modules := map[string]bool{}
+
 		for name := range w.Checks {
 			module, _, _ := strings.Cut(name, "/")
 			modules[module] = true
 		}
+
 		for module := range modules {
 			count[module]++
 		}
 	}
+
 	minutes := map[string]int{}
 	for module, n := range count {
 		minutes[module] = (n*durations[module] + 30) / 60
 	}
+
 	b.WriteString("\n| Check job | Woken | Job (s) | CI (min) |\n| :-- | --: | --: | --: |\n")
+
 	for _, module := range byCount(minutes) {
 		fmt.Fprintf(b, "| `%s` | %d | %d | %d |\n",
 			module, count[module], durations[module], minutes[module])
@@ -159,15 +182,19 @@ func top(paths map[string]int) string {
 	if len(paths) == 0 {
 		return "—"
 	}
+
 	names := byCount(paths)
 	shown := names[:min(len(names), topPaths)]
+
 	parts := make([]string, len(shown))
 	for i, p := range shown {
 		parts[i] = fmt.Sprintf("%#q (%d)", p, paths[p])
 	}
+
 	s := strings.Join(parts, ", ")
 	if more := len(names) - len(shown); more > 0 {
 		s += fmt.Sprintf(" and %d more", more)
 	}
+
 	return s
 }

@@ -43,6 +43,7 @@ func TestPinnedRef(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+
 		ref, commit, err := pinnedRef(r, []byte(tc.env))
 		if err != nil || ref != tc.want || commit != tc.commit {
 			t.Errorf("%s: pinnedRef = %q, %v, %v; want %q, %v", name, ref, commit, err, tc.want, tc.commit)

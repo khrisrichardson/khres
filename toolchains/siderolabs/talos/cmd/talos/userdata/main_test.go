@@ -17,6 +17,7 @@ func TestParse(t *testing.T) {
 10.87.6.228	controlplane cp
 # 10.0.0.1 commented
 `
+
 	want := map[string][]string{
 		"10.87.6.227": {"discovery"},
 		"10.87.6.228": {"controlplane", "cp"},
@@ -36,6 +37,7 @@ func TestWithHosts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const want = `version: v1alpha1
 ---
 apiVersion: v1alpha1

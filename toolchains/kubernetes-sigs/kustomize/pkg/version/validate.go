@@ -18,12 +18,15 @@ func (p *Policy) Default() {
 	if p == nil {
 		return
 	}
+
 	if p.Alphabetical != nil && p.Alphabetical.Order == "" {
 		p.Alphabetical.Order = OrderDesc
 	}
+
 	if p.Numerical != nil && p.Numerical.Order == "" {
 		p.Numerical.Order = OrderDesc
 	}
+
 	if p.SemVer != nil && p.SemVer.Constraints == "" {
 		p.SemVer.Constraints = "*"
 	}
@@ -35,6 +38,7 @@ func (p *Policy) Validate() error {
 	if count(p.Alphabetical != nil, p.Numerical != nil, p.SemVer != nil) > 1 {
 		return errors.New("policy: only one of alphabetical, numerical and semver can be set")
 	}
+
 	switch {
 	case p.Alphabetical != nil:
 		return validateOrder("policy.alphabetical", p.Alphabetical.Order)
@@ -44,10 +48,12 @@ func (p *Policy) Validate() error {
 		if _, err := semver.NewConstraint(p.SemVer.Constraints); err != nil {
 			return fmt.Errorf("policy.semver.constraints: %w", err)
 		}
+
 		if _, err := template.New("semver").Parse(p.SemVer.Template); err != nil {
 			return fmt.Errorf("policy.semver.template: %w", err)
 		}
 	}
+
 	return nil
 }
 
@@ -57,17 +63,21 @@ func (f *Filter) Validate() error {
 	if f.Equals != nil && f.RegExp != nil {
 		return errors.New("filter: only one of equals and regexp can be set")
 	}
+
 	if f.Equals != nil && f.Equals.Value == "" {
 		return errors.New("filter.equals.value: must not be empty")
 	}
+
 	if f.RegExp != nil {
 		if f.RegExp.Expr == "" {
 			return errors.New("filter.regexp.expr: must not be empty")
 		}
+
 		if _, err := regexp.Compile(f.RegExp.Expr); err != nil {
 			return fmt.Errorf("filter.regexp.expr: %w", err)
 		}
 	}
+
 	return nil
 }
 
@@ -76,16 +86,19 @@ func (f *Filter) Validate() error {
 // unset.
 func ValidateSpec(f *Filter, p *Policy) error {
 	var errs []error
+
 	if f != nil {
 		if err := f.Validate(); err != nil {
 			errs = append(errs, fmt.Errorf("spec.%w", err))
 		}
 	}
+
 	if p != nil {
 		if err := p.Validate(); err != nil {
 			errs = append(errs, fmt.Errorf("spec.%w", err))
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
@@ -95,16 +108,19 @@ func validateOrder(field, order string) error {
 	case "", OrderAsc, OrderDesc:
 		return nil
 	}
+
 	return fmt.Errorf("%s.order: %q is not ASC or DESC", field, order)
 }
 
 // count returns how many of conds are true.
 func count(conds ...bool) int {
 	n := 0
+
 	for _, c := range conds {
 		if c {
 			n++
 		}
 	}
+
 	return n
 }

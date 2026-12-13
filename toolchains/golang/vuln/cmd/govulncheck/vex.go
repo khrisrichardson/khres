@@ -44,6 +44,7 @@ func (m *Govulncheck) Openvex(
 		// mode is how govulncheck scans a compiled executable.
 		mode = "binary"
 	)
+
 	out, err := m.Ctr.
 		WithMountedFile(bin, binary).
 		WithExec([]string{"-mode", mode, "-format", "openvex", bin},
@@ -52,10 +53,12 @@ func (m *Govulncheck) Openvex(
 	if err != nil {
 		return nil, fmt.Errorf("govulncheck: %w", err)
 	}
+
 	doc, err := withProduct([]byte(out), product, author)
 	if err != nil {
 		return nil, err
 	}
+
 	return core.NewDirectory().WithNewFile("vex.json", string(doc)).File("vex.json"), nil
 }
 
@@ -75,31 +78,39 @@ func (*Govulncheck) Restates(
 	if err != nil {
 		return false, err
 	}
+
 	now, err := vex.Parse([]byte(contents))
 	if err != nil {
 		return false, fmt.Errorf("parse the fresh OpenVEX: %w", err)
 	}
+
 	var newest *vex.VEX
+
 	for _, a := range attested {
 		v, perr := vex.Parse([]byte(a))
 		if perr != nil {
 			return false, fmt.Errorf("parse an attested OpenVEX: %w", perr)
 		}
+
 		if newest == nil || issuedAfter(v, newest) {
 			newest = v
 		}
 	}
+
 	if newest == nil {
 		return false, nil
 	}
+
 	was, err := stated(newest)
 	if err != nil {
 		return false, err
 	}
+
 	is, err := stated(now)
 	if err != nil {
 		return false, err
 	}
+
 	return slices.Equal(was, is), nil
 }
 
@@ -112,6 +123,7 @@ func issuedAfter(a, b *vex.VEX) bool {
 	case b.Timestamp == nil:
 		return true
 	}
+
 	return a.Timestamp.After(*b.Timestamp)
 }
 
@@ -123,13 +135,17 @@ func stated(v *vex.VEX) ([]string, error) {
 		st := v.Statements[i]
 		st.ID = ""
 		st.Timestamp, st.LastUpdated, st.ActionStatementTimestamp = nil, nil, nil
+
 		b, err := json.Marshal(st)
 		if err != nil {
 			return nil, err
 		}
+
 		out = append(out, string(b))
 	}
+
 	slices.Sort(out)
+
 	return out, nil
 }
 
@@ -141,12 +157,14 @@ func withProduct(doc []byte, product, author string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse govulncheck's OpenVEX: %w", err)
 	}
+
 	v.Author = author
 	// A binary with no known vulnerability has no statements, which OpenVEX
 	// writes as an empty array, never null.
 	if v.Statements == nil {
 		v.Statements = []vex.Statement{}
 	}
+
 	for i := range v.Statements {
 		for j := range v.Statements[i].Products {
 			if p := &v.Statements[i].Products[j]; p.ID == unknownProduct {
@@ -154,9 +172,11 @@ func withProduct(doc []byte, product, author string) ([]byte, error) {
 			}
 		}
 	}
+
 	var out bytes.Buffer
 	if err := v.ToJSON(&out); err != nil {
 		return nil, err
 	}
+
 	return out.Bytes(), nil
 }

@@ -22,6 +22,7 @@ func metas(tags ...string) []*provider.OciMetadata {
 	for _, tag := range tags {
 		out = append(out, &provider.OciMetadata{Tag: tag})
 	}
+
 	return out
 }
 
@@ -30,6 +31,7 @@ func tagsOf(ms []*provider.OciMetadata) []string {
 	for _, m := range ms {
 		out = append(out, m.Tag)
 	}
+
 	return out
 }
 
@@ -40,6 +42,7 @@ func TestCeilingIsAbsolute(t *testing.T) {
 		metas(ociTag3220, ociTag3225, ociTag3238, "4.0.0", "2.9.9", "latest", "v3.22.1"),
 		semver.MustParse(ociTag3225), func(m *provider.OciMetadata) string { return m.Tag },
 	)
+
 	want := []string{ociTag3220, ociTag3225, "2.9.9", "latest", "v3.22.1"}
 	if !slices.Equal(tagsOf(got), want) {
 		t.Errorf("capped = %v, want %v", tagsOf(got), want)
@@ -55,6 +58,7 @@ func ceilingEngine(
 		tags:   []string{ociTag3220, ociTag3225, ociTag3238},
 		digest: digestABC,
 	}
+
 	return New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		GitRef:        gitRef,
@@ -67,9 +71,11 @@ func resolvedTag(t *testing.T, e *ktransform.ListEngine[*provider.OciMetadata]) 
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}
+
 	if e.Base.Status.Resolved == nil {
 		t.Fatal("nothing resolved")
 	}
+
 	return e.Base.Status.Resolved.Data.Tag
 }
 
@@ -85,6 +91,7 @@ spec:
 	if err != nil {
 		t.Fatalf("parse git transformer: %v", err)
 	}
+
 	return node
 }
 
@@ -97,6 +104,7 @@ func TestCollectDataAppliesGitCeiling(t *testing.T) {
 	if got := resolvedTag(t, e); got != ociTag3225 {
 		t.Errorf("resolved = %s, want %s capped by the git tag v3.22.5", got, ociTag3225)
 	}
+
 	if !slices.Equal(tagsOf(e.Base.Status.Candidates), []string{ociTag3220, ociTag3225}) {
 		t.Errorf("candidates = %v", tagsOf(e.Base.Status.Candidates))
 	}
@@ -121,6 +129,7 @@ func TestCollectDataUsesIndexedGitTransformer(t *testing.T) {
 
 func TestCollectDataFailsOnUnreachableGitRef(t *testing.T) {
 	serveGitRepo(t, "unused")
+
 	e := ceilingEngine(memGitScheme + "://repos/missing.git")
 
 	if err := e.CollectData(context.Background()); err == nil {

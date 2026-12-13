@@ -15,10 +15,12 @@ func TestSignerOf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	b := &bundle.Bundle{}
 	if err := b.UnmarshalJSON(data); err != nil {
 		t.Fatal(err)
 	}
+
 	want := "; the bundle is signed by " +
 		"https://github.com/siderolabs/talos/.github/workflows/ci.yaml@refs/tags/v1.14.7, " +
 		"from https://token.actions.githubusercontent.com"

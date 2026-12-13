@@ -20,10 +20,12 @@ func TestThrough(t *testing.T) {
 	if dir, n := through(byModule); dir != "pkg/workspace" || n != 2 {
 		t.Errorf("through = %q, %d, want pkg/workspace, 2", dir, n)
 	}
+
 	tie := map[string][]string{"a": {"z/x.go"}, "b": {"y/x.go"}}
 	if dir, n := through(tie); dir != "y" || n != 1 {
 		t.Errorf("through = %q, %d, want y, 1", dir, n)
 	}
+
 	if dir, n := through(map[string][]string{"a": nil}); dir != "" || n != 0 {
 		t.Errorf("through = %q, %d, want none", dir, n)
 	}
@@ -41,6 +43,7 @@ func TestReachedString(t *testing.T) {
 		Most:       2,
 		Why:        map[string][]string{"go-sdk/generate": {"b/b.go"}},
 	}
+
 	want := "**Reconcile:** wakes 2 generators and generates the SDK code of 2 of 59 " +
 		"modules, most through `toolchains/dagger/dagger/pkg/workspace` (2).\n" +
 		"\n<details><summary>Generators woken</summary>\n\n" +
@@ -50,7 +53,9 @@ func TestReachedString(t *testing.T) {
 	if got := r.String(); got != want {
 		t.Errorf("String =\n%s\nwant\n%s", got, want)
 	}
+
 	one := Reached{Generators: []string{"transform/docs"}, Of: 59}
+
 	want = "**Reconcile:** wakes 1 generator and generates the SDK code of 0 of 59 modules.\n" +
 		"\n<details><summary>Generators woken</summary>\n\n- `transform/docs`\n\n</details>\n"
 	if got := one.String(); got != want {
@@ -79,6 +84,7 @@ func TestBy(t *testing.T) {
 // again; a changed module is counted once, among the changed.
 func TestUsers(t *testing.T) {
 	const lib, base = "lib", "base"
+
 	clients := map[string][]string{
 		"a":  {lib},
 		"b":  {lib, "other"},
@@ -87,10 +93,12 @@ func TestUsers(t *testing.T) {
 		base: nil,
 	}
 	got := users([]string{lib, base}, clients)
+
 	want := []string{"a", "b"}
 	if !slices.Equal(got, want) {
 		t.Errorf("users = %q, want %q", got, want)
 	}
+
 	if got := users(nil, clients); len(got) != 0 {
 		t.Errorf("users of nothing = %q, want none", got)
 	}
@@ -98,6 +106,7 @@ func TestUsers(t *testing.T) {
 
 func TestReachedStringBindings(t *testing.T) {
 	r := Reached{Modules: []string{"lib"}, Bindings: []string{"a"}, Of: 3}
+
 	want := "**Reconcile:** wakes 0 generators and generates the SDK code of 1 of 3 " +
 		"modules, and the client bindings of 1 more module.\n" +
 		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +

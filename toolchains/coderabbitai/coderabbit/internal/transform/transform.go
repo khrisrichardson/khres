@@ -45,6 +45,7 @@ func WithLister(lister provider.Lister) Option {
 // CodeRabbit's release host unless WithLister gives another lister.
 func NewKind(opts ...Option) *ktransform.Kind {
 	lister := ktransform.ListerOf[provider.Lister](&provider.HTTP{}, opts)
+
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
 		Hosts:      v1alpha1.Hosts,
@@ -89,6 +90,7 @@ func New(
 			return m.Published, nil
 		}
 	}
+
 	return e
 }
 

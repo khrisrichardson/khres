@@ -58,6 +58,7 @@ func New(
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
+
 	return &ControllerGen{Ctr: ctr}, nil
 }
 
@@ -68,6 +69,7 @@ func (*ControllerGen) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return pinned, nil
 }
 

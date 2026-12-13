@@ -24,26 +24,32 @@ func (f fakeLister) List(_ context.Context, p *v1alpha1.NpmPackage) ([]*provider
 	for _, v := range f.versions {
 		out = append(out, &provider.Metadata{Name: p.Name, Version: v, Latest: v == f.latest})
 	}
+
 	return out, nil
 }
 
 func resolve(t *testing.T, tr *v1alpha1.Transformer, l fakeLister) (winner, latest string) {
 	t.Helper()
+
 	e := New(tr, krm.NewIndex(nil), l)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+
 	if r := e.Base.Status.Resolved; r != nil {
 		winner = r.Value
 	}
+
 	if l := e.Base.Status.Latest; l != nil {
 		latest = l.Value
 	}
+
 	return winner, latest
 }
 
 func TestCollectData(t *testing.T) {
 	const url = "https://www.npmjs.com/package/markdownlint-cli2"
+
 	tests := map[string]struct {
 		lister fakeLister
 		policy *version.Policy
@@ -72,6 +78,7 @@ func TestCollectData(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			tr := v1alpha1.NewVirtualTransformer(url)
 			tr.Spec.Policy = tt.policy
+
 			winner, newest := resolve(t, tr, tt.lister)
 			if winner != tt.winner || newest != tt.newest {
 				t.Errorf("winner, newest = %s, %s; want %s, %s", winner, newest, tt.winner, tt.newest)
@@ -87,6 +94,7 @@ func TestKindListsWithLister(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatalf("CollectData: %v", err)
 	}

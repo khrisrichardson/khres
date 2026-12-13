@@ -78,6 +78,7 @@ func New(
 	if err != nil {
 		return nil, err
 	}
+
 	return &Zot{
 		Host:    host,
 		URL:     fmt.Sprintf("https://%s:%d", host, port),
@@ -94,6 +95,7 @@ func (m *Zot) Service(ctx context.Context) (*dagger.Service, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	cfg, err := config()
 	if err != nil {
 		return nil, err
@@ -142,5 +144,6 @@ func config() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("marshal config: %w", err)
 	}
+
 	return string(b), nil
 }

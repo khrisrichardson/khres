@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "codeql.gen.go": "05cbd86bb3240a22335712bac5d9c2cd70516f56210763d7a73beee0e2cc2f48",
+    "codeql.gen.go": "4e109a2bc26f5d575e552b8fac8dd53ef36e6b382548f5345c0d041ee741222f",
     "dagger.gen.go": "7cda7c68ca58823cc361b07f653f699c16755921f56f25471fe429139e14d2db"
   }
 }

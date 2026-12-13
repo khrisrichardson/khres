@@ -178,6 +178,7 @@ func inRoots(pkg string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -406,6 +407,7 @@ func curveRules() []rule {
 			instance(fips+"ecdh", c.point, onCurve("ECDH-"+c.name, keyAgree, c.name)),
 			instance(fips+"ecdsa", c.point, onCurve("ECDSA-"+c.name, signature, c.name)))
 	}
+
 	return r
 }
 
@@ -414,12 +416,14 @@ func curveRules() []rule {
 func mldsaRules() []rule {
 	sets := []*asset{&mldsa44, &mldsa65, &mldsa87}
 	makers := []string{"GenerateKey", "NewPrivateKey", "NewPublicKey"}
+
 	r := make([]rule, 0, len(sets)*len(makers))
 	for _, a := range sets {
 		for _, m := range makers {
 			r = append(r, fn(fips+"mldsa", m+a.params, *a))
 		}
 	}
+
 	return r
 }
 
@@ -431,5 +435,6 @@ func (r *rule) matches(s symbol) bool {
 			return false
 		}
 	}
+
 	return r.typeArg == "" || strings.Contains(s.typeArgs(), r.typeArg)
 }

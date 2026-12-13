@@ -24,10 +24,12 @@ replace (
 	example.com/x => example.com/y v1.0.0
 )
 `
+
 	got, err := dependencies("toolchains/alpinelinux/apk-tools", goMod)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if want := []string{gitRoot}; !slices.Equal(got, want) {
 		t.Errorf("dependencies = %v, want %v", got, want)
 	}
@@ -35,18 +37,22 @@ replace (
 
 func TestOrdered(t *testing.T) {
 	const a = "toolchains/a/a"
+
 	byRoot := map[string]*KrmFunction{
 		a:       {Name: "a/a"},
 		gitRoot: {Name: gitGit},
 	}
 	deps := map[string][]string{a: {gitRoot, "toolchains/x/y"}}
+
 	got, err := ordered(byRoot, deps)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if got[0].Name != gitGit {
 		t.Errorf("first = %s, want git/git", got[0].Name)
 	}
+
 	deps[gitRoot] = []string{a}
 	if _, err := ordered(byRoot, deps); err == nil {
 		t.Error("a cycle was not reported")

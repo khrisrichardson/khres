@@ -269,7 +269,7 @@ func (r *Omnictl) Media() *OmnictlMedia { // omnictl (../../commands.gen.go:373:
 
 // Pinned returns the tag of omnictl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Omnictl) Pinned(ctx context.Context) (string, error) { // omnictl (../../main.go:112:1)
+func (r *Omnictl) Pinned(ctx context.Context) (string, error) { // omnictl (../../main.go:113:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -324,7 +324,7 @@ func (r *Omnictl) Talosconfig() *OmnictlCommand { // omnictl (../../commands.gen
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Omnictl) Terminal() *Container { // omnictl (../../main.go:133:1)
+func (r *Omnictl) Terminal() *Container { // omnictl (../../main.go:135:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -341,7 +341,7 @@ func (r *Omnictl) User() *OmnictlUser { // omnictl (../../commands.gen.go:481:1)
 }
 
 // WithCtr returns a Omnictl running in ctr.
-func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:121:1)
+func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:123:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -353,7 +353,7 @@ func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:1
 }
 
 // WithExec runs omnictl with args and returns the Omnictl left after it.
-func (r *Omnictl) WithExec(args []string) *Omnictl { // omnictl (../../main.go:126:1)
+func (r *Omnictl) WithExec(args []string) *Omnictl { // omnictl (../../main.go:128:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -760,7 +760,7 @@ func (r *OmnictlCommand) Container() *Container { // omnictl (../../command.go:4
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *OmnictlCommand) Directory() *Directory { // omnictl (../../command.go:60:1)
+func (r *OmnictlCommand) Directory() *Directory { // omnictl (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -831,7 +831,7 @@ func (r *OmnictlCommand) M() *Omnictl { // omnictl (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnictl (../../command.go:50:1)
+func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnictl (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -844,14 +844,14 @@ func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnict
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *OmnictlCommand) Sync() *Container { // omnictl (../../command.go:55:1)
+func (r *OmnictlCommand) Sync() *Container { // omnictl (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:65:1)
+func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

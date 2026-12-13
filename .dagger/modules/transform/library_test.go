@@ -18,6 +18,7 @@ func TestLibraryDirs(t *testing.T) {
 		"p/pkg/a/sub/s.go", "p/pkg/internal/i/i.go", "p/pkg/c/testdata/src/x/x.go",
 		"p/pkg/t/only_test.go",
 	})
+
 	want := []string{"p/pkg/a", "p/pkg/a/sub", "p/pkg/b"}
 	if !slices.Equal(got, want) {
 		t.Errorf("libraryDirs = %q, want %q", got, want)
@@ -29,30 +30,39 @@ func TestLibraryDirs(t *testing.T) {
 // doc holds none, and a doc that does not open with the package's name and a
 // verb fails.
 func TestPackageDoc(t *testing.T) {
-	const osvFile = "osv.go"
-	const doc = "// Package osv finds the known vulnerabilities of package versions,\n" +
-		"// e.g. Go modules. It batches its\n// queries.\n//\n// It imports nothing.\npackage osv\n"
+	const (
+		osvFile = "osv.go"
+		doc     = "// Package osv finds the known vulnerabilities of package versions,\n" +
+			"// e.g. Go modules. It batches its\n// queries.\n//\n// It imports nothing.\npackage osv\n"
+	)
+
 	got, body, ok, err := packageDoc(osvFile, doc)
 	if err != nil || !ok {
 		t.Fatalf("packageDoc = %q, %q, %v, %v", got, body, ok, err)
 	}
+
 	if want := "Finds the known vulnerabilities of package versions, e.g. Go modules"; got != want {
 		t.Errorf("packageDoc = %q, want %q", got, want)
 	}
+
 	if want := "Package osv finds the known vulnerabilities of package versions, " +
 		"e.g. Go modules. It batches its queries.\n\nIt imports nothing.\n"; body != want {
 		t.Errorf("packageDoc body = %q, want %q", body, want)
 	}
+
 	const oneSentence = "// Package osv finds things.\npackage osv\n"
 	if _, body, _, _ := packageDoc(osvFile, oneSentence); body != "" {
 		t.Errorf("packageDoc body of a one-sentence doc = %q, want none", body)
 	}
+
 	if _, _, ok, err := packageDoc("fix.go", "package osv\n"); ok || err != nil {
 		t.Errorf("packageDoc of a file without a doc = %v, %v", ok, err)
 	}
+
 	if _, _, _, err := packageDoc(osvFile, "// Finds things.\npackage osv\n"); err == nil {
 		t.Error("packageDoc accepted a doc that does not open with the package's name")
 	}
+
 	if _, _, _, err := packageDoc(osvFile, "// Package osv is a client.\npackage osv\n"); err == nil {
 		t.Error("packageDoc accepted a doc that says what the package is, not what it does")
 	}
@@ -68,6 +78,7 @@ func TestLibraryRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := "| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n" +
 		"| [`pkg/x`](pkg/x) | Reads `x.yaml` | yes |\n" +
 		"| [`pkg/x/y`](pkg/x/y) | Writes y | no |\n" +
@@ -80,6 +91,7 @@ func TestLibraryRows(t *testing.T) {
 // The Library section goes before the Running it heading, or at the end.
 func TestWithLibrarySection(t *testing.T) {
 	const prose, running = "# p\n\nProse.\n\n", "## Running it\n\nRun.\n"
+
 	section := "## Library\n\n" + libraryBegin + "\n" + libraryEnd + "\n"
 	for in, want := range map[string]string{
 		prose + running:   prose + section + "\n" + running,
@@ -123,6 +135,7 @@ func TestModuleOf(t *testing.T) {
 func TestDocBodyFencesCode(t *testing.T) {
 	got := docBody("Package port reads marks.\n\nA mark:\n\n" +
 		"\t//khres:ports x@v1\n\t// a.go\n\nIt moves.\n")
+
 	want := "Package port reads marks.\n\nA mark:\n\n" +
 		"```text\n//khres:ports x@v1\n// a.go\n```\n\nIt moves.\n"
 	if got != want {

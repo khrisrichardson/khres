@@ -39,18 +39,22 @@ func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Works
 	if err != nil {
 		return err
 	}
+
 	src, err = workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	if split := divergent(pins); len(split) > 0 {
 		return fmt.Errorf("these setters write more than one value; resolve them again:\n%s",
 			strings.Join(split, "\n"))
 	}
+
 	return nil
 }
 
@@ -62,18 +66,23 @@ func divergent(pins []workspace.Pin) []string {
 		if where[p.Setter] == nil {
 			where[p.Setter] = map[string][]string{}
 		}
+
 		where[p.Setter][p.Pinned()] = append(where[p.Setter][p.Pinned()], p.File)
 	}
+
 	var split []string
+
 	for _, setter := range slices.Sorted(maps.Keys(where)) {
 		values := where[setter]
 		if len(values) < 2 {
 			continue
 		}
+
 		split = append(split, fmt.Sprintf("${%s}:", setter))
 		for _, v := range slices.Sorted(maps.Keys(values)) {
 			split = append(split, fmt.Sprintf("  %s in %s", v, strings.Join(values[v], ", ")))
 		}
 	}
+
 	return split
 }

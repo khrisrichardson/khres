@@ -26,6 +26,7 @@ func ListerOf[L any](def L, opts []Option[L]) L {
 	for _, opt := range opts {
 		opt(&def)
 	}
+
 	return def
 }
 
@@ -69,9 +70,11 @@ func NewListKind[T any, PT Transformer[T], M any](k ListKind[PT, M]) *Kind {
 		if !krm.LoadConfig(rl, item, t) {
 			return nil, false
 		}
+
 		e := k.New(t, idx)
 		// A setter may name the Transformer resource instead of its source.
 		e.Base.Setters = []string{t.GetName()}
+
 		return e, true
 	}
 	kind.Discovered = func(setterURL string, idx *krm.Index) (Engine, string, error) {
@@ -79,14 +82,18 @@ func NewListKind[T any, PT Transformer[T], M any](k ListKind[PT, M]) *Kind {
 		if err := t.Default(); err != nil {
 			return nil, "", err
 		}
+
 		if err := t.Validate(); err != nil {
 			return nil, "", err
 		}
+
 		e := k.New(t, idx)
 		// It targets only the files where its setters were found.
 		e.Base.Selectors = nil
+
 		return e, setterURL, nil
 	}
+
 	return &kind
 }
 

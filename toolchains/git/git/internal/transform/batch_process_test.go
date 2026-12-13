@@ -53,12 +53,15 @@ data:
 
 func resourceList(t *testing.T, docs ...string) *framework.ResourceList {
 	t.Helper()
+
 	items := make([]*yaml.RNode, 0, len(docs))
 	for _, d := range docs {
 		node, err := yaml.Parse(d)
 		require.NoError(t, err)
+
 		items = append(items, node)
 	}
+
 	return &framework.ResourceList{Items: items}
 }
 

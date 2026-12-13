@@ -37,10 +37,12 @@ func setValue(value string, path ...string) funcProcessor {
 			if err != nil {
 				return err
 			}
+
 			if node != nil {
 				node.YNode().Value = value
 			}
 		}
+
 		return nil
 	}
 }
@@ -83,6 +85,7 @@ data:
 		if err := setValue("v1.15.0", "data", "version")(ctx, rl); err != nil {
 			return err
 		}
+
 		return setValue("v1.15.0", "data", "quoted")(ctx, rl)
 	}))
 
@@ -107,6 +110,7 @@ func TestExecuteStandardPipeline_RewritesStructuralChanges(t *testing.T) {
 				return item.PipeE(yaml.SetField("data", yaml.NewMapRNode(&map[string]string{"k": "v"})))
 			}
 		}
+
 		return nil
 	}))
 
@@ -126,10 +130,12 @@ func TestExecuteStandardPipeline_SameValueWithoutItsTagIsNoChange(t *testing.T) 
 		if err != nil {
 			return err
 		}
+
 		*node.YNode() = yaml.Node{
 			Kind: yaml.ScalarNode, Value: "v1.14.7", LineComment: node.YNode().LineComment,
 			Line: node.YNode().Line, Column: node.YNode().Column,
 		}
+
 		return nil
 	}))
 

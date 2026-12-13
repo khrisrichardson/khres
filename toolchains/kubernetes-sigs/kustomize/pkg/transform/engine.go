@@ -130,6 +130,7 @@ func tags(source string, why Reason, release string) map[string]string {
 	if why.Detail != "" {
 		t[DetailTag] = why.Detail
 	}
+
 	return t
 }
 
@@ -143,6 +144,7 @@ func (e *BaseEngine[T]) Process(items []*yaml.RNode, re *regexp.Regexp) error {
 
 	if e.Status != nil && e.Status.Held {
 		e.reportHeld()
+
 		return nil
 	}
 
@@ -187,23 +189,29 @@ func (e *BaseEngine[T]) Resolve(re *regexp.Regexp) error {
 	if e.Status != nil && e.Status.Resolved != nil {
 		return nil
 	}
+
 	if e.SelectionPolicy == nil {
 		return fmt.Errorf("%s: no selection policy", e.Name)
 	}
+
 	if e.Status == nil || len(e.Status.Candidates) == 0 {
 		return fmt.Errorf("%s: no candidate versions", e.Name)
 	}
+
 	winner, latest, err := e.SelectionPolicy.Apply(e.Status.Candidates, re)
 	if err != nil {
 		return fmt.Errorf("%s: %w", e.Name, err)
 	}
+
 	if winner == nil {
 		return fmt.Errorf("%s: no version of %d candidates is selectable",
 			e.Name, len(e.Status.Candidates))
 	}
+
 	klog.V(2).InfoS("resolution result", "engine", e.Name, "winner", winner.Value)
 	e.Status.Resolved = winner
 	e.Status.Latest = latest
+
 	return nil
 }
 
@@ -230,6 +238,7 @@ func (e *BaseEngine[T]) RecordResult(msg string, severity framework.Severity, no
 			Name: e.Name,
 		}
 	}
+
 	e.results = append(e.results, res)
 }
 
@@ -238,6 +247,7 @@ func (e *BaseEngine[T]) setterNames() []string {
 	if len(e.Setters) == 0 {
 		return []string{e.Name}
 	}
+
 	return e.Setters
 }
 
@@ -253,6 +263,7 @@ func (e *BaseEngine[T]) reportHeld() {
 	if e.Status.Latest != nil {
 		newest = e.Status.Latest.Value
 	}
+
 	published := e.Young[newest].UTC().Format(time.DateOnly)
 	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, was published %s, "+
 		"after the release-age floor's cutoff", e.Name, newest, published), framework.Warning, nil)

@@ -36,6 +36,7 @@ func TestArchive(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			err = archive(rules, source)
 			switch {
 			case tc.want == "" && err != nil:

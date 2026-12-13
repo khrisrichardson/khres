@@ -59,7 +59,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs gofumpt with the configured arguments and returns the source\nas gofumpt left it.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 130, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -74,7 +74,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where gofumpt would run.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withSourceMap(sourceMap("main.go", 137, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Gofumpt"))

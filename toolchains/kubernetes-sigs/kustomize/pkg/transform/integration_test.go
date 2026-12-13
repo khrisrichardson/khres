@@ -39,6 +39,7 @@ data:
 		Filters: []kio.Filter{kio.FilterFunc(func(items []*yaml.RNode) ([]*yaml.RNode, error) {
 			rl := &framework.ResourceList{Items: items}
 			_ = p.Process(context.Background(), rl)
+
 			return rl.Items, nil
 		})},
 	}.Execute()
@@ -81,6 +82,7 @@ data:
 			if err := p.Process(context.Background(), rl); err != nil {
 				return nil, err
 			}
+
 			return rl.Items, nil
 		})},
 	}.Execute()

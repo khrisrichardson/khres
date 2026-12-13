@@ -22,17 +22,20 @@ import (
 // the claims to one another before any runs.
 func (g Generators) Conflicts(ctx context.Context, source *core.Directory) error {
 	byFile := map[string][]claim{}
+
 	for _, name := range sortedKeys(g) {
 		owning, err := owned(ctx, g[name], source)
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
+
 		for _, o := range owning {
 			for _, file := range o.files {
 				byFile[file] = append(byFile[file], claim{name, o.Output})
 			}
 		}
 	}
+
 	return conflicts(byFile, func(file string) (string, error) {
 		return source.File(file).Contents(ctx)
 	})
@@ -55,35 +58,44 @@ func Written(
 	if err != nil {
 		return nil, err
 	}
+
 	var out []Write
+
 	for _, o := range owning {
 		for _, file := range o.files {
 			if !among(file) {
 				continue
 			}
+
 			if o.Kind == workspace.Exclusive {
 				out = append(out, Write{file, true})
+
 				continue
 			}
+
 			contents, err := source.File(file).Contents(ctx)
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", file, err)
 			}
+
 			m, err := o.Part.Mask(contents)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", file, err)
 			}
+
 			if len(m.Values) > 0 {
 				out = append(out, Write{file, false})
 			}
 		}
 	}
+
 	return out, nil
 }
 
 // output is an output with the files of a directory it names.
 type output struct {
 	workspace.Output
+
 	files []string
 }
 
@@ -94,17 +106,22 @@ func owned(ctx context.Context, f workspace.Files, source *core.Directory) ([]ou
 	if err != nil {
 		return nil, err
 	}
+
 	var out []output
+
 	for _, o := range writes {
 		if len(o.Paths) == 0 || yields(&o) {
 			continue
 		}
+
 		files, err := workspace.Matching(ctx, source, o.Paths)
 		if err != nil {
 			return nil, err
 		}
+
 		out = append(out, output{o, files})
 	}
+
 	return out, nil
 }
 
@@ -126,29 +143,36 @@ func yields(o *workspace.Output) bool {
 // file with no such setter claims nothing.
 func conflicts(byFile map[string][]claim, read func(string) (string, error)) error {
 	var errs []error
+
 	for _, file := range sortedKeys(byFile) {
 		claims := byFile[file]
+
 		another := func(c claim) bool { return c.generator != claims[0].generator }
 		if !slices.ContainsFunc(claims, another) {
 			continue
 		}
+
 		contents, err := read(file)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}
+
 		owning, err := claimed(file, contents, claims)
 		if err != nil {
 			return err
 		}
+
 		errs = append(errs, wholeConflicts(file, owning)...)
 		errs = append(errs, partConflicts(file, owning)...)
 	}
+
 	return errors.Join(errs...)
 }
 
 // owning is a claim on a file with what it owns of it, for a Shared claim.
 type owning struct {
 	claim
+
 	values []workspace.Value
 }
 
@@ -156,19 +180,24 @@ type owning struct {
 // it: every Exclusive one, and each Shared one that owns something of it.
 func claimed(file, contents string, claims []claim) ([]owning, error) {
 	var out []owning
+
 	for _, c := range claims {
 		if c.output.Kind == workspace.Exclusive {
 			out = append(out, owning{claim: c})
+
 			continue
 		}
+
 		m, err := c.output.Part.Mask(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s, as %s claims it: %w", file, c.generator, err)
 		}
+
 		if len(m.Values) > 0 {
 			out = append(out, owning{c, m.Values})
 		}
 	}
+
 	return out, nil
 }
 
@@ -176,17 +205,22 @@ func claimed(file, contents string, claims []claim) ([]owning, error) {
 // different generators, of which one writes it whole.
 func wholeConflicts(file string, claims []owning) []error {
 	var errs []error
+
 	seen := map[string]bool{}
+
 	for i := range claims {
 		for j := i + 1; j < len(claims); j++ {
 			a, b := &claims[i], &claims[j]
 			if a.generator == b.generator {
 				continue
 			}
+
 			if b.output.Kind == workspace.Exclusive && a.output.Kind != workspace.Exclusive {
 				a, b = b, a
 			}
+
 			var msg string
+
 			switch {
 			case b.output.Kind == workspace.Exclusive:
 				msg = fmt.Sprintf("%s and %s both write %s whole", a.generator, b.generator, file)
@@ -194,12 +228,14 @@ func wholeConflicts(file string, claims []owning) []error {
 				msg = fmt.Sprintf("%s writes %s whole, and %s claims %s of it",
 					a.generator, file, b.generator, b.output.Part)
 			}
+
 			if msg != "" && !seen[msg] {
 				seen[msg] = true
 				errs = append(errs, errors.New(msg))
 			}
 		}
 	}
+
 	return errs
 }
 
@@ -207,11 +243,14 @@ func wholeConflicts(file string, claims []owning) []error {
 // claims of two generators own.
 func partConflicts(file string, claims []owning) []error {
 	var errs []error
+
 	owners := map[string]string{}
+
 	for i := range claims {
 		c := &claims[i]
 		for _, v := range c.values {
 			id := c.output.Part.Owns() + " " + v.Name
+
 			owner, ok := owners[id]
 			switch {
 			case !ok:
@@ -222,5 +261,6 @@ func partConflicts(file string, claims []owning) []error {
 			}
 		}
 	}
+
 	return errs
 }

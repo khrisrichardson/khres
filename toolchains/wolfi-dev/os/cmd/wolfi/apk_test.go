@@ -12,13 +12,16 @@ func TestParseApk(t *testing.T) {
 	db := "P:ca-certificates-bundle\nV:20251003-r0\n\n" +
 		"P:cosign-3\nV:3.0.2-r1\nF:usr\nF:usr/bin\nR:cosign\n" +
 		"F:usr/share/doc/cosign\nR:README.md\n\n"
+
 	a, err := parseApk("cosign-3", db, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if a.Version != "3.0.2-r1" {
 		t.Errorf("Version = %q, want 3.0.2-r1", a.Version)
 	}
+
 	want := []string{"/usr/bin/cosign", "/usr/share/doc/cosign/README.md"}
 	if !slices.Equal(a.Files, want) {
 		t.Errorf("Files = %v, want %v, the package's files without its directories", a.Files, want)
@@ -41,6 +44,7 @@ func TestNoSuchPackage(t *testing.T) {
 			"  cosign-3-3.0.2-r1:\n" +
 			"    breaks: world[cosign-3=3.0.1-r0]\n"
 	)
+
 	cases := []struct {
 		stderr, name string
 		want         bool

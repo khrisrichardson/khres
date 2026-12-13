@@ -52,6 +52,7 @@ func TestSpecFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := "| `spec.order` | `ASC` or `DESC` | Order is the order. |\n" +
 		"| `spec.paths` | list of strings | Paths are the fields to set. |\n" +
 		"| `spec.targets` | list of objects | Targets select resources. |\n" +
@@ -64,6 +65,7 @@ func TestSpecFields(t *testing.T) {
 
 func TestSharedRows(t *testing.T) {
 	const x, z = "| x |\n", "| z |\n"
+
 	got := sharedRows(map[string][]string{
 		"b": {x, "| y |\n", z},
 		"a": {z, "| w |\n", x},
@@ -72,6 +74,7 @@ func TestSharedRows(t *testing.T) {
 	if want := []string{z, x}; !slices.Equal(got, want) {
 		t.Errorf("sharedRows = %q, want %q, in the first table's order", got, want)
 	}
+
 	if got := sharedRows(nil); got != nil {
 		t.Errorf("sharedRows(nil) = %q, want none", got)
 	}

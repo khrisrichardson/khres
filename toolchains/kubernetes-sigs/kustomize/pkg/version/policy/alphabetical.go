@@ -38,6 +38,7 @@ func (a *Alphabetical[T]) Apply(
 		if a.Order == version.OrderDesc {
 			return -c // Z-A
 		}
+
 		return c // A-Z
 	})
 

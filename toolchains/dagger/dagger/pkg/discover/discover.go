@@ -108,24 +108,32 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
+
 	var built []string
+
 	for _, api := range apis {
 		root := strings.TrimSuffix(path.Clean(api), "/"+pintransformers.API)
+
 		dirs, builtErr := builtWith(ctx, dir, root)
 		if builtErr != nil {
 			return nil, builtErr
 		}
+
 		built = append(built, dirs...)
 	}
+
 	embedded, err := Embedded(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
+
 	layout, err := workspace.GoLayoutOf(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
+
 	slices.Sort(built)
+
 	return workspace.GoPackagesBelow(slices.Compact(built), embedded, layout), nil
 }
 
@@ -137,15 +145,19 @@ func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string,
 	if err != nil || !ok {
 		return nil, err
 	}
+
 	file := path.Join(root, "go.mod")
+
 	contents, err := dir.File(file).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", file, err)
 	}
+
 	replaced, err := workspace.LocalReplaces(file, contents)
 	if err != nil {
 		return nil, err
 	}
+
 	return append([]string{root}, replaced...), nil
 }
 
@@ -158,11 +170,14 @@ func shellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	out := slices.Clone(shellExtensions)
 	for _, m := range matches {
 		out = append(out, m.File)
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -174,17 +189,21 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	matches, err := workspace.Search(ctx, dir, pinLine, workspace.YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
+
 	out := []string{krmignore.File}
 	for _, m := range matches {
 		if !ignore.Ignored(m.File) {
 			out = append(out, m.File)
 		}
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -195,20 +214,26 @@ func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, e
 	if err != nil {
 		return nil, err
 	}
+
 	templates, err := clustertemplate.Find(ctx, dir, paths)
 	if err != nil {
 		return nil, err
 	}
+
 	var out []string
+
 	for _, f := range templates {
 		t, err := clustertemplate.Parse(f.Contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f.Path, err)
 		}
+
 		out = append(out, f.Path)
 		out = append(out, t.PatchFiles(f.Path)...)
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -219,11 +244,14 @@ func talosFleetFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 	if err != nil {
 		return nil, err
 	}
+
 	out := make([]string, 0, len(fleets))
 	for _, f := range fleets {
 		out = append(out, path.Join(f.Root, "**"))
 	}
+
 	slices.Sort(out)
+
 	return out, nil
 }
 
@@ -234,11 +262,14 @@ func goModuleFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	out := make([]string, 0, len(mods))
 	for _, m := range mods {
 		out = append(out, path.Join(path.Dir(m), "**"))
 	}
+
 	slices.Sort(out)
+
 	return out, nil
 }
 
@@ -248,6 +279,7 @@ func kustomizations() []string {
 	for _, name := range kustomization.Files {
 		out = append(out, "**/"+name)
 	}
+
 	return out
 }
 
@@ -259,6 +291,7 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 	if err != nil {
 		return nil, err
 	}
+
 	var (
 		mu   sync.Mutex
 		out  []string
@@ -270,30 +303,41 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 			contents, err := dir.File(file).Contents(ctx)
 			if err != nil {
 				errs[i] = fmt.Errorf("read %s: %w", file, err)
+
 				return
 			}
+
 			k, err := kustomization.Parse(contents)
 			if err != nil {
 				errs[i] = fmt.Errorf("%s: %w", file, err)
+
 				return
 			}
+
 			own := path.Dir(file)
+
 			patterns := []string{own + "/**"}
 			for _, p := range k.Named(own) {
 				patterns = append(patterns, p, p+"/**")
 			}
+
 			mu.Lock()
 			defer mu.Unlock()
+
 			out = append(out, patterns...)
 		})
 	}
+
 	wg.Wait()
+
 	for _, err := range errs {
 		if err != nil {
 			return nil, err
 		}
 	}
+
 	slices.Sort(out)
+
 	return slices.Compact(out), nil
 }
 
@@ -303,16 +347,20 @@ func Discover(
 	ctx context.Context, dir *core.Directory, reads []string,
 ) (map[string][]string, error) {
 	found := map[string][]string{}
+
 	for _, d := range Discoveries {
 		if !slices.Contains(reads, d.StandsIn) {
 			continue
 		}
+
 		patterns, err := d.Find(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
+
 		found[d.StandsIn] = patterns
 	}
+
 	return found, nil
 }
 
@@ -326,17 +374,22 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 		patterns, ok := found[r]
 		if !ok {
 			reads = append(reads, r)
+
 			continue
 		}
+
 		reads = append(reads, patterns...)
+
 		for _, d := range Discoveries {
 			if d.StandsIn == r {
 				reads = append(reads, d.From...)
 			}
 		}
 	}
+
 	slices.Sort(reads)
 	f.Reads = slices.Compact(reads)
+
 	return f
 }
 
@@ -351,16 +404,21 @@ func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files 
 		if holding(r) {
 			continue
 		}
+
 		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
 			reads = append(reads, r)
+
 			continue
 		}
+
 		for _, m := range found {
 			reads = append(reads, m[r]...)
 		}
 	}
+
 	slices.Sort(reads)
 	f.Reads = slices.Compact(reads)
+
 	return f
 }
 
@@ -373,6 +431,7 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -383,37 +442,50 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
 	found := map[string][]string{}
 	held := map[string]string{}
+
 	for _, d := range Discoveries {
 		if !slices.Contains(f.Reads, d.StandsIn) {
 			continue
 		}
+
 		dir := workspace.Files{Reads: slices.Concat(d.From, d.Within)}.Source(ws)
+
 		patterns, err := d.Find(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
+
 		if d.Holds == nil {
 			found[d.StandsIn] = patterns
+
 			continue
 		}
+
 		parts, err := d.Holds(ctx, dir, patterns)
 		if err != nil {
 			return nil, err
 		}
+
 		maps.Copy(held, parts)
 	}
+
 	whole := f
+
 	whole.Reads = slices.DeleteFunc(slices.Clone(f.Reads), holding)
 	if len(held) == 0 {
 		return WithDiscovered(whole, found).Source(ws), nil
 	}
+
 	files := slices.Sorted(maps.Keys(held))
+
 	src := workspace.Files{Reads: files}.Source(ws)
 	for _, file := range files {
 		src = src.WithNewFile(file, held[file])
 	}
+
 	if len(whole.Read()) == 0 && len(found) == 0 {
 		return src, nil
 	}
+
 	return src.WithDirectory(".", WithDiscovered(whole, found).Source(ws)), nil
 }

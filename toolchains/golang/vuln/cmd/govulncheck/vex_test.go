@@ -14,7 +14,8 @@ import (
 // govulncheck's unknown product becomes the given one, its author the given
 // author, and every other field, a subcomponent's purl included, stays as written.
 func TestWithProduct(t *testing.T) {
-	const doc = `{
+	const (
+		doc = `{
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "govulncheck/vex:0123",
   "author": "Unknown Author",
@@ -30,15 +31,19 @@ func TestWithProduct(t *testing.T) {
     "justification": "vulnerable_code_not_in_execute_path"
   }]
 }`
-	const repo = "ghcr.io/org/fn"
+		repo = "ghcr.io/org/fn"
+	)
+
 	out, err := withProduct([]byte(doc), "pkg:oci/fn@x", repo)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	got, err := vex.Parse(out)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	s := got.Statements[0]
 	if got.Author != repo || got.ID != "govulncheck/vex:0123" ||
 		s.Products[0].ID != "pkg:oci/fn@x" ||
@@ -58,10 +63,12 @@ func TestWithProductNoStatements(t *testing.T) {
   "author": "Unknown Author",
   "statements": []
 }`
+
 	out, err := withProduct([]byte(doc), "pkg:oci/fn@x", "ghcr.io/org/fn")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !strings.Contains(string(out), `"statements": []`) {
 		t.Errorf("withProduct =\n%s\nwant an empty statements array", out)
 	}
@@ -77,34 +84,42 @@ func TestStatedIgnoresWhen(t *testing.T) {
 				if status == "not_affected" {
 					return `,"justification":"vulnerable_code_not_in_execute_path"`
 				}
+
 				return ""
 			}() + `}]}`))
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		return v
 	}
 	older := doc("govulncheck/vex:1", "2026-12-01T00:00:00Z", "not_affected")
 	newer := doc("govulncheck/vex:2", "2026-12-07T00:00:00Z", "not_affected")
 	affected := doc("govulncheck/vex:3", "2026-12-07T00:00:00Z", "affected")
+
 	a, err := stated(older)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	b, err := stated(newer)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if !slices.Equal(a, b) {
 		t.Errorf("statements differing only in when and @id differ: %v, %v", a, b)
 	}
+
 	c, err := stated(affected)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if slices.Equal(b, c) {
 		t.Error("statements of another status are the same")
 	}
+
 	if !issuedAfter(newer, older) || issuedAfter(older, newer) {
 		t.Error("issuedAfter does not order by timestamp")
 	}

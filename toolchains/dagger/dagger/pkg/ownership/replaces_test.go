@@ -21,6 +21,7 @@ func TestReplacesPart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	before := string(b)
 	replaces := []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Replaces(),

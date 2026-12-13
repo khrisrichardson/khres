@@ -35,6 +35,7 @@ const GitHubActions = "https://token.actions.githubusercontent.com"
 // the tag: a release its own CI signed.
 func SignedByWorkflow(identity, issuer, repo, tag string) bool {
 	workflow, ok := strings.CutSuffix(identity, "@refs/tags/"+tag)
+
 	return ok && issuer == GitHubActions &&
 		strings.HasPrefix(workflow, "https://github.com/"+repo+"/.github/workflows/")
 }
@@ -45,6 +46,7 @@ func Parse(contents []byte) (*bundle.Bundle, error) {
 	if err := b.UnmarshalJSON(contents); err != nil {
 		return nil, err
 	}
+
 	return b, nil
 }
 
@@ -56,16 +58,20 @@ func Signer(b *bundle.Bundle) (identity, issuer string, err error) {
 	if err != nil {
 		return "", "", err
 	}
+
 	cert := content.Certificate()
 	if cert == nil {
 		return "", "", errors.New("it holds no certificate: it was signed with a key, not keyless")
 	}
+
 	summary, err := certificate.SummarizeCertificate(cert)
 	if err != nil {
 		return "", "", err
 	}
+
 	if summary.Issuer == "" {
 		return "", "", errors.New("its certificate names no OIDC issuer")
 	}
+
 	return summary.SubjectAlternativeName, summary.Issuer, nil
 }

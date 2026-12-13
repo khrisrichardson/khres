@@ -123,13 +123,13 @@ type CobraGenerateRenderOpts struct {
 	//
 	//
 	// Default: "cobra-generate/render"
-	Generator string // cobra-generate (../../main.go:88:2)
+	Generator string // cobra-generate (../../main.go:89:2)
 }
 
 // Render returns commands.gen.go for a CLI whose command tree was walked
 // elsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator
 // shares one template.
-func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:77:1)
+func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:78:1)
 	q := r.query.Select("render")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `generator` optional argument

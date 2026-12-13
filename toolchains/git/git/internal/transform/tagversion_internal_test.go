@@ -29,6 +29,7 @@ func TestDateTagVersion(t *testing.T) {
 		if sv := dateTagVersion(tag); sv != nil {
 			got = sv.String()
 		}
+
 		assert.Equal(t, want, got, tag)
 	}
 }
@@ -79,6 +80,7 @@ func tags(names ...string) []*provider.GitMetadata {
 	for i, n := range names {
 		out[i] = &provider.GitMetadata{Ref: providertest.NewRef("refs/tags/"+n, strings.Repeat("a", 40))}
 	}
+
 	return out
 }
 
@@ -117,10 +119,13 @@ func TestResolveFromTagNames(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			resolved, latest, err := resolveFromTagNames(tags(tt.tags...), tt.constraints)
 			require.NoError(t, err)
+
 			if tt.resolved == "" {
 				assert.Nil(t, resolved)
+
 				return
 			}
+
 			require.NotNil(t, resolved)
 			assert.Equal(t, tt.resolved, resolved.Value)
 			assert.Equal(t, tt.latest, latest.Value)

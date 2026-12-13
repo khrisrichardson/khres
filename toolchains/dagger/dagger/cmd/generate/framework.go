@@ -27,9 +27,11 @@ func discoverFramework(ctx context.Context, t *toolchain) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("list the imports of %s: %w", t.Pkg, err)
 	}
+
 	framework, err := record.FrameworkOfList(out)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w: pass the framework", t.Pkg, err)
 	}
+
 	return framework, nil
 }

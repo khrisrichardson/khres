@@ -14,16 +14,19 @@ import (
 // other blocks; a block whose body fails is an error naming its line.
 func TestSpliceBlocks(t *testing.T) {
 	in := "# T\n\n```bash\na  # one\n```\n\n```yaml\nk: v\n```\n\n```sh\nb\n```\n"
+
 	got, err := spliceBlocks(in, shellBlock, func(i int, _ string) (string, error) {
 		return "s" + strconv.Itoa(i) + "\n", nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := "# T\n\n```bash\ns0\n```\n\n```yaml\nk: v\n```\n\n```sh\ns1\n```\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
+
 	_, err = spliceBlocks(in, shellBlock, func(int, string) (string, error) {
 		return "", errors.New("does not parse")
 	})

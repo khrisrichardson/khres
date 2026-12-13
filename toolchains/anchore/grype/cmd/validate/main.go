@@ -43,19 +43,23 @@ func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	found, err := kustomize.New().Functions(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	scanner := grype.New().Ctr().
 		WithMountedCache("/root/.cache/grype", core.NewCacheVolume("grype-db"))
 
 	var errs []error
+
 	for _, f := range found {
 		name, err := f.Name(ctx)
 		if err != nil {
 			return err
 		}
+
 		_, err = scanner.
 			WithMountedFile("/sbom.spdx.json", f.Sbom()).
 			WithExec([]string{
@@ -67,11 +71,14 @@ func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
 		// severity or above, and 1 when it cannot scan.
 		if exec, ok := errors.AsType[*core.ExecError](err); ok && exec.ExitCode == failOnExit {
 			errs = append(errs, fmt.Errorf("%s has vulnerabilities with fixes:\n%s", name, exec.Stdout))
+
 			continue
 		}
+
 		if err != nil {
 			return fmt.Errorf("%s: run grype: %w", name, workspace.Explain(err))
 		}
 	}
+
 	return errors.Join(errs...)
 }

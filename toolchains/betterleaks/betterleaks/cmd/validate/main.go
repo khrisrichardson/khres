@@ -39,5 +39,6 @@ func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) e
 			"--no-banner", "--no-color", "--verbose", "--redact", "--config=" + config, ".",
 		}).
 		Stdout(ctx)
+
 	return workspace.Explain(err)
 }

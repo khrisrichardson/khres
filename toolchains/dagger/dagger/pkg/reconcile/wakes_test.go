@@ -35,6 +35,7 @@ func TestTally(t *testing.T) {
 		},
 		{Commit: "c", Checks: map[string][]string{gitLog: nil}},
 	}
+
 	want := "**Wakes:** 3 commits.\n" +
 		"\n| Generator | Woken | Most often by |\n| :-- | --: | :-- |\n" +
 		"| `transform/docs` | 2 of 3 | `README.md` (2), `docs/x.md` (1) |\n" +
@@ -45,6 +46,7 @@ func TestTally(t *testing.T) {
 	if got := Tally(wakes, nil); got != want {
 		t.Errorf("Tally =\n%s\nwant\n%s", got, want)
 	}
+
 	want += "\n| Check job | Woken | Job (s) | CI (min) |\n| :-- | --: | --: | --: |\n" +
 		"| `go-validate` | 2 | 300 | 10 |\n" +
 		"| `git-validate` | 3 | 60 | 3 |\n"

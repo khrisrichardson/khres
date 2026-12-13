@@ -18,6 +18,7 @@ MAJOR: name@1 # kpt-set: name@${https://www.npmjs.com/package/name?semver/major}
 GIT: 2.56.1-r3 # kpt-set: ${https://packages.wolfi.dev/os?name=git}
 `
 	got, err := parseNpmPins([]byte(env))
+
 	want := map[string]string{
 		"markdownlint-cli2":                "0.24.2",
 		"markdownlint-rule-relative-links": "5.1.4",
@@ -27,6 +28,7 @@ GIT: 2.56.1-r3 # kpt-set: ${https://packages.wolfi.dev/os?name=git}
 		t.Errorf("parseNpmPins = %q, %v; want %q, without the Wolfi pin or a query's fact",
 			got, err, want)
 	}
+
 	for _, bad := range []string{
 		"GIT: 2 # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n",
 		"A: 1 # kpt-set: no setter here\n",

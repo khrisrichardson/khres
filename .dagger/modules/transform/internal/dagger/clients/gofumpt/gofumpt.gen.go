@@ -68,7 +68,7 @@ func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:46:2)
 
 // Directory runs gofumpt with the configured arguments and returns the source
 // as gofumpt left it.
-func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:128:1)
+func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:130:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -158,7 +158,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:135:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:137:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

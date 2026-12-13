@@ -27,15 +27,18 @@ bases:
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	const dir = "env/a/base"
 	if got, want := k.Dirs(dir), []string{
 		"env/patches/cluster", "env/a/components/extra", "env/a/legacy",
 	}; !slices.Equal(got, want) {
 		t.Errorf("Dirs = %q, want %q", got, want)
 	}
+
 	if got, want := k.Plugins(dir), []string{dir + "/transformer.yaml"}; !slices.Equal(got, want) {
 		t.Errorf("Plugins = %q, want %q", got, want)
 	}
+
 	if got, want := k.Named(dir), []string{
 		"env/patches/cluster", dir + "/installer.yaml", "env/a/components/extra",
 		"env/a/legacy", dir + "/transformer.yaml", "env/a/shared",

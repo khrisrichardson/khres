@@ -43,6 +43,7 @@ func (c *BetterleaksCommand) Container() *dagger.Container {
 	if c.Verb != "" {
 		args = append([]string{c.Verb}, args...)
 	}
+
 	return c.M.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true})
 }
 

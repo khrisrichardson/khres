@@ -33,7 +33,7 @@ func (r *Prettier) WithGraphQLQuery(q *querybuilder.Selection) *Prettier {
 }
 
 // Check runs prettier and fails when it exits non-zero.
-func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go:178:1)
+func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go:185:1)
 	if r.check != nil {
 		return nil
 	}
@@ -44,7 +44,7 @@ func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go
 
 // Directory runs prettier with the configured arguments and returns the source
 // as prettier left it.
-func (r *Prettier) Directory() *Directory { // prettier (../../main.go:185:1)
+func (r *Prettier) Directory() *Directory { // prettier (../../main.go:193:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -114,7 +114,7 @@ func (r *Prettier) UnmarshalJSON(bs []byte) error {
 // allows, so the lock follows env.yaml and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Prettier) Lock(ws *Workspace) *Changeset { // prettier (../../main.go:121:1)
+func (r *Prettier) Lock(ws *Workspace) *Changeset { // prettier (../../main.go:122:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
@@ -129,7 +129,7 @@ func (r *Prettier) Lock(ws *Workspace) *Changeset { // prettier (../../main.go:1
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Prettier) Overrides(ws *Workspace) *Changeset { // prettier (../../main.go:162:1)
+func (r *Prettier) Overrides(ws *Workspace) *Changeset { // prettier (../../main.go:168:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
@@ -139,7 +139,7 @@ func (r *Prettier) Overrides(ws *Workspace) *Changeset { // prettier (../../main
 
 // Pinned returns the version of prettier pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (../../main.go:91:1)
+func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (../../main.go:92:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -153,7 +153,7 @@ func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (..
 
 // Run runs prettier with the configured arguments and returns its output; it
 // fails when prettier exits non-zero.
-func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../../main.go:171:1)
+func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../../main.go:178:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -166,7 +166,7 @@ func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../..
 }
 
 // Terminal opens an interactive shell where prettier would run.
-func (r *Prettier) Terminal() *Container { // prettier (../../main.go:192:1)
+func (r *Prettier) Terminal() *Container { // prettier (../../main.go:200:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

@@ -41,6 +41,7 @@ func Index(version string, names ...string) string {
 	for _, n := range names {
 		b.WriteString("P:" + n + "\nV:" + version + "\nA:x86_64\n\n")
 	}
+
 	return b.String()
 }
 
@@ -61,6 +62,7 @@ type Repository struct {
 // Serve serves index, signed, for the rest of t.
 func Serve(tb testing.TB, index string) *Repository {
 	tb.Helper()
+
 	return start(tb, index, false)
 }
 
@@ -68,30 +70,37 @@ func Serve(tb testing.TB, index string) *Repository {
 // for the rest of t.
 func ServeUntrusted(tb testing.TB, index string) *Repository {
 	tb.Helper()
+
 	return start(tb, index, true)
 }
 
 func start(tb testing.TB, index string, untrusted bool) *Repository {
 	tb.Helper()
 	signer, public := newKey(tb)
+
 	body := signed(tb, signer, index)
 	if untrusted {
 		_, public = newKey(tb)
 	}
+
 	r := &Repository{Keys: map[string][]byte{keyName: public}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.mu.Lock()
 		r.requests = append(r.requests, req.URL.Path)
 		r.mu.Unlock()
+
 		if !strings.HasSuffix(req.URL.Path, "/APKINDEX.tar.gz") {
 			http.NotFound(w, req)
+
 			return
 		}
+
 		_, _ = w.Write(body)
 	}))
 	tb.Cleanup(srv.Close)
 	r.URL = srv.URL
 	r.lister = provider.NewRemoteLister(r.URL+"/os", r.URL+"/alpine", r.Keys)
+
 	return r
 }
 
@@ -102,6 +111,7 @@ func (r *Repository) List(
 	r.mu.Lock()
 	r.listed = append(r.listed, cfg.Name)
 	r.mu.Unlock()
+
 	return r.lister.List(ctx, cfg)
 }
 
@@ -109,6 +119,7 @@ func (r *Repository) List(
 func (r *Repository) Listed() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
 	return append([]string(nil), r.listed...)
 }
 
@@ -116,20 +127,24 @@ func (r *Repository) Listed() []string {
 func (r *Repository) Requests() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
 	return append([]string(nil), r.requests...)
 }
 
 // newKey returns a new RSA key and its public half as an APK key file holds it.
 func newKey(tb testing.TB) (key *rsa.PrivateKey, public []byte) {
 	tb.Helper()
+
 	key, err := rsa.GenerateKey(rand.Reader, keyBits)
 	if err != nil {
 		tb.Fatal(err)
 	}
+
 	der, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	if err != nil {
 		tb.Fatal(err)
 	}
+
 	return key, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
 }
 
@@ -138,16 +153,20 @@ func newKey(tb testing.TB) (key *rsa.PrivateKey, public []byte) {
 // the gzip stream it signs, which holds the index.
 func signed(tb testing.TB, key *rsa.PrivateKey, index string) []byte {
 	tb.Helper()
+
 	var data bytes.Buffer
 	writeTar(tb, &data, "APKINDEX", []byte(index), true)
 	digest := sha256.Sum256(data.Bytes())
+
 	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, digest[:])
 	if err != nil {
 		tb.Fatal(err)
 	}
+
 	var out bytes.Buffer
 	writeTar(tb, &out, ".SIGN.RSA256."+keyName, sig, false)
 	out.Write(data.Bytes())
+
 	return out.Bytes()
 }
 
@@ -155,22 +174,28 @@ func signed(tb testing.TB, key *rsa.PrivateKey, index string) []byte {
 // when closed is true.
 func writeTar(tb testing.TB, w *bytes.Buffer, name string, contents []byte, closed bool) {
 	tb.Helper()
+
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
+
 	h := &tar.Header{Name: name, Mode: 0o644, Size: int64(len(contents))}
 	if err := tw.WriteHeader(h); err != nil {
 		tb.Fatal(err)
 	}
+
 	if _, err := tw.Write(contents); err != nil {
 		tb.Fatal(err)
 	}
+
 	finish := tw.Flush
 	if closed {
 		finish = tw.Close
 	}
+
 	if err := finish(); err != nil {
 		tb.Fatal(err)
 	}
+
 	if err := gz.Close(); err != nil {
 		tb.Fatal(err)
 	}

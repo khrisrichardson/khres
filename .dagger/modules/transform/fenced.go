@@ -25,23 +25,33 @@ func fencedBlock(langs ...string) *regexp.Regexp {
 func spliceBlocks(
 	in string, block *regexp.Regexp, body func(i int, body string) (string, error),
 ) (string, error) {
-	var b strings.Builder
-	var errs []error
+	var (
+		b    strings.Builder
+		errs []error
+	)
+
 	last := 0
+
 	for i, m := range block.FindAllStringSubmatchIndex(in, -1) {
 		got, err := body(i, in[m[4]:m[5]])
 		if err != nil {
 			line := strings.Count(in[:m[0]], "\n") + 1
 			errs = append(errs, fmt.Errorf("line %d: %w", line, err))
+
 			continue
 		}
+
 		b.WriteString(in[last:m[4]])
 		b.WriteString(got)
+
 		last = m[5]
 	}
+
 	if len(errs) > 0 {
 		return "", errors.Join(errs...)
 	}
+
 	b.WriteString(in[last:])
+
 	return b.String(), nil
 }

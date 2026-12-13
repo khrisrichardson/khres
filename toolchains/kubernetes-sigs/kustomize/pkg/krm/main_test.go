@@ -34,6 +34,7 @@ items:
 // The processor sees the functionConfig among the items, and the output holds only the items.
 func TestExecuteFunction(t *testing.T) {
 	var seen []string
+
 	p := funcProcessor(func(_ context.Context, rl *framework.ResourceList) error {
 		for _, item := range rl.Items {
 			seen = append(seen, item.GetKind())
@@ -44,6 +45,7 @@ func TestExecuteFunction(t *testing.T) {
 				}
 			}
 		}
+
 		return nil
 	})
 
@@ -71,6 +73,7 @@ func TestExecuteFunction_NoFunctionConfig(t *testing.T) {
 	n := 0
 	p := funcProcessor(func(_ context.Context, rl *framework.ResourceList) error {
 		n = len(rl.Items)
+
 		return nil
 	})
 
@@ -89,6 +92,7 @@ func (h hostClaimer) Claims(setter string) bool {
 func TestClaimed(t *testing.T) {
 	in := strings.NewReader("https://github.com/a/b.git\nregistry.k8s.io/pause\n" +
 		"https://github.com/c/d/releases/latest/download/x\n")
+
 	var out bytes.Buffer
 	require.NoError(t, Claimed(in, &out, hostClaimer("github.com")))
 	assert.Equal(t, "https://github.com/a/b.git\n"+

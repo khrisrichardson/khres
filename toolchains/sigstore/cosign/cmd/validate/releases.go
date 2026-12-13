@@ -27,15 +27,19 @@ import (
 // is the one the project says it is.
 func (v *verifier) release(ctx context.Context, rules []policy.Rule, a *release.Asset) error {
 	r, ok := policy.Match(rules, a.Repository())
+
 	k := key(r, a.URL()+"@"+a.Digest)
 	if err, seen := v.checked[k]; seen {
 		return err
 	}
+
 	err := v.verifyRelease(ctx, r, ok, a)
 	if err != nil {
 		err = fmt.Errorf("%s: %w", a.URL(), err)
 	}
+
 	v.checked[k] = err
+
 	return err
 }
 
@@ -50,10 +54,12 @@ func (v *verifier) verifyRelease(
 	case governed && r.Deny:
 		return fmt.Errorf("denied by the rule for %s", r.Image)
 	}
+
 	b, err := fetchBundle(ctx, a.URL())
 	if err != nil {
 		return err
 	}
+
 	switch {
 	case !governed:
 		return fmt.Errorf("no rule of %s governs %s: add one naming its signer%s",
@@ -62,10 +68,12 @@ func (v *verifier) verifyRelease(
 		return fmt.Errorf("the rule for %s is not keyless, which a release asset's bundle "+
 			"needs", r.Image)
 	}
+
 	trusted, err := v.trusted()
 	if err != nil {
 		return fmt.Errorf("get the trusted root: %w", err)
 	}
+
 	verifier, err := verify.NewVerifier(trusted,
 		verify.WithSignedCertificateTimestamps(1),
 		verify.WithTransparencyLog(1),
@@ -73,20 +81,24 @@ func (v *verifier) verifyRelease(
 	if err != nil {
 		return err
 	}
+
 	identity, err := verify.NewShortCertificateIdentity(
 		r.Keyless.Issuer, "", r.Keyless.Subject, r.Keyless.SubjectRegex)
 	if err != nil {
 		return fmt.Errorf("the rule for %s: %w", r.Image, err)
 	}
+
 	digest, err := hex.DecodeString(strings.TrimPrefix(a.Digest, "sha256:"))
 	if err != nil {
 		return fmt.Errorf("digest %s: %w", a.Digest, err)
 	}
+
 	if _, err := verifier.Verify(b, verify.NewPolicy(
 		verify.WithArtifactDigest("sha256", digest), verify.WithCertificateIdentity(identity),
 	)); err != nil {
 		return fmt.Errorf("the rule for %s: %w%s", r.Image, err, signerOf(b))
 	}
+
 	return nil
 }
 
@@ -98,15 +110,19 @@ func fetchBundle(ctx context.Context, url string) (*bundle.Bundle, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		if !found {
 			continue
 		}
+
 		b, err := sigstore.Parse(data)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", url+suffix, err)
 		}
+
 		return b, nil
 	}
+
 	return nil, fmt.Errorf("the release publishes no Sigstore bundle beside it (%s)",
 		strings.Join(sigstore.BundleSuffixes, ", "))
 }
@@ -118,6 +134,7 @@ func get(ctx context.Context, url string) (body []byte, found bool, err error) {
 	if errors.Is(err, khcore.ErrNotFound) {
 		return nil, false, nil
 	}
+
 	return body, err == nil, err
 }
 
@@ -128,5 +145,6 @@ func signerOf(b *bundle.Bundle) string {
 	if err != nil {
 		return ""
 	}
+
 	return fmt.Sprintf("; the bundle is signed by %s, from %s", identity, issuer)
 }

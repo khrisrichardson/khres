@@ -29,7 +29,7 @@ and a `/tmp`: no shell and no package manager.
 | Command                                             | What it does                                                           |
 | :-------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call zot --help`](cmd/zot)                 | lists the functions of `zot`                                           |
-| [`dagger call zot service up`](cmd/zot/main.go#L92) | runs `zot` on its own, reachable from the host on the ports it exposes |
+| [`dagger call zot service up`](cmd/zot/main.go#L93) | runs `zot` on its own, reachable from the host on the ports it exposes |
 
 | Pin                                      | Pinned by            | Verified by                                   | Value                                                   |
 | :--------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

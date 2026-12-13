@@ -40,6 +40,7 @@ func (*Wolfi) Container(
 	if err != nil {
 		return nil, err
 	}
+
 	return uncached(add(ctr, packages)), nil
 }
 
@@ -69,6 +70,7 @@ func cached(ctx context.Context) (*dagger.Container, error) {
 				Sharing: dagger.CacheSharingModeLocked,
 			},
 		)
+
 	return ctr, nil
 }
 
@@ -94,10 +96,12 @@ func (*Wolfi) BuildBase(
 	if err != nil {
 		return nil, err
 	}
+
 	ctr, err := cached(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	return uncached(add(add(ctr, layer), packages)), nil
 }
 

@@ -42,33 +42,43 @@ type Port struct {
 func Parse(file, code string) (Port, bool, error) {
 	p := Port{File: file}
 	found, listing := false, false
+
 	for line := range strings.Lines(code) {
 		line = strings.TrimRight(line, "\r\n")
 		if rest, ok := strings.CutPrefix(line, Marker); ok {
 			if found {
 				return Port{}, false, fmt.Errorf("%s: a second %s", file, Marker)
 			}
+
 			release, ok := strings.CutPrefix(rest, "@")
 			if !ok || release == "" || strings.ContainsAny(release, " \t") {
 				return Port{}, false, fmt.Errorf("%s: %s names no release, as %s@v1.14.7",
 					file, Marker, Marker)
 			}
+
 			p.Reviewed, found, listing = release, true, true
+
 			continue
 		}
+
 		if !listing {
 			continue
 		}
+
 		source, ok := strings.CutPrefix(line, "// ")
 		if !ok || strings.TrimSpace(source) == "" || strings.ContainsAny(source, " \t") {
 			listing = false
+
 			continue
 		}
+
 		p.Sources = append(p.Sources, source)
 	}
+
 	if found && len(p.Sources) == 0 {
 		return Port{}, false, fmt.Errorf("%s: %s lists no Talos file below it", file, Marker)
 	}
+
 	return p, found, nil
 }
 
@@ -79,28 +89,37 @@ func Find(ctx context.Context, src *core.Directory) ([]Port, error) {
 	if err != nil {
 		return nil, fmt.Errorf("find ports of Talos code: %w", err)
 	}
+
 	var files []string
+
 	for i := range hits {
 		file, err := hits[i].FilePath(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		files = append(files, file)
 	}
+
 	slices.Sort(files)
+
 	var ports []Port
+
 	for _, file := range slices.Compact(files) {
 		code, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		p, ok, err := Parse(file, code)
 		if err != nil {
 			return nil, err
 		}
+
 		if ok {
 			ports = append(ports, p)
 		}
 	}
+
 	return ports, nil
 }

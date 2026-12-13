@@ -53,59 +53,76 @@ type Reached struct {
 // since what it was generated from reaches them.
 func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
 	l := &live{ws: ws}
+
 	gens, err := l.generators(ctx)
 	if err != nil {
 		return Reached{}, err
 	}
+
 	pending := map[string]bool{}
+
 	err = wake(ctx, l, change, gens, "", pending)
 	if err != nil {
 		return Reached{}, err
 	}
+
 	source := l.source()
+
 	found, err := discover.Discover(ctx, source, []string{workspace.GoEmbeds})
 	if err != nil {
 		return Reached{}, err
 	}
+
 	code, err := declared.ModuleCode(ctx, source, found[workspace.GoEmbeds])
 	if err != nil {
 		return Reached{}, err
 	}
+
 	byModule, err := changedCode(ctx, l, change.Filter(core.ChangesetFilterOpts{
 		Exclude: generatedCode(),
 	}), code)
 	if err != nil {
 		return Reached{}, err
 	}
+
 	r := Reached{Of: len(code), Why: map[string][]string{}}
+
 	for _, name := range woken(pending) {
 		g := gens[name]
 		if g.files.Network {
 			continue
 		}
+
 		paths, pathsErr := l.paths(ctx, change, slices.Concat(g.files.Read(), g.code))
 		if pathsErr != nil {
 			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}
+
 		r.Generators = append(r.Generators, name)
 		r.Why[name] = paths
 	}
+
 	for dir, paths := range byModule {
 		if len(paths) > 0 {
 			r.Modules = append(r.Modules, dir)
 		}
 	}
+
 	slices.Sort(r.Modules)
 	r.Through, r.Most = through(byModule)
+
 	config, err := source.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return Reached{}, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
+
 	clients, err := daggertoml.Clients(config)
 	if err != nil {
 		return Reached{}, err
 	}
+
 	r.Bindings = users(r.Modules, clients)
+
 	return r, nil
 }
 
@@ -114,15 +131,19 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 // among changed.
 func users(changed []string, clients map[string][]string) []string {
 	var out []string
+
 	for dir, used := range clients {
 		if slices.Contains(changed, dir) {
 			continue
 		}
+
 		if slices.ContainsFunc(used, func(c string) bool { return slices.Contains(changed, c) }) {
 			out = append(out, dir)
 		}
 	}
+
 	slices.Sort(out)
+
 	return out
 }
 
@@ -130,11 +151,13 @@ func users(changed []string, clients map[string][]string) []string {
 // writes whole.
 func generatedCode() []string {
 	var out []string
+
 	for _, o := range declared.GoSDK.Writes {
 		if o.Kind == workspace.Exclusive {
 			out = append(out, o.Paths...)
 		}
 	}
+
 	return out
 }
 
@@ -147,6 +170,7 @@ func changedCode(
 	dirs := slices.Sorted(maps.Keys(code))
 	paths := make([][]string, len(dirs))
 	errs := make([]error, len(dirs))
+
 	var wg sync.WaitGroup
 	for i, dir := range dirs {
 		wg.Go(func() {
@@ -156,14 +180,18 @@ func changedCode(
 			}
 		})
 	}
+
 	wg.Wait()
+
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+
 	out := make(map[string][]string, len(dirs))
 	for i, dir := range dirs {
 		out[dir] = paths[i]
 	}
+
 	return out, nil
 }
 
@@ -172,20 +200,24 @@ func changedCode(
 // reaches the most modules through. Ties go to the first directory in order.
 func through(byModule map[string][]string) (dir string, modules int) {
 	reaches := map[string]map[string]bool{}
+
 	for module, paths := range byModule {
 		for _, p := range paths {
 			parent := path.Dir(p)
 			if reaches[parent] == nil {
 				reaches[parent] = map[string]bool{}
 			}
+
 			reaches[parent][module] = true
 		}
 	}
+
 	for _, d := range slices.Sorted(maps.Keys(reaches)) {
 		if n := len(reaches[d]); n > modules {
 			dir, modules = d, n
 		}
 	}
+
 	return dir, modules
 }
 
@@ -193,16 +225,21 @@ func through(byModule map[string][]string) (dir string, modules int) {
 // what it reaches, then the generators and modules it names, folded away.
 func (r Reached) String() string {
 	var b strings.Builder
+
 	n := len(r.Generators)
 	fmt.Fprintf(&b, "**Reconcile:** wakes %d %s and generates the SDK code of %d of %d modules",
 		n, plural(n, "generator"), len(r.Modules), r.Of)
+
 	if r.Most > 0 {
 		fmt.Fprintf(&b, ", most through `%s` (%d)", r.Through, r.Most)
 	}
+
 	if users := len(r.Bindings); users > 0 {
 		fmt.Fprintf(&b, ", and the client bindings of %d more %s", users, plural(users, "module"))
 	}
+
 	b.WriteString(".\n")
+
 	for _, list := range []struct {
 		what  string
 		names []string
@@ -214,12 +251,16 @@ func (r Reached) String() string {
 		if len(list.names) == 0 {
 			continue
 		}
+
 		fmt.Fprintf(&b, "\n<details><summary>%s</summary>\n\n", list.what)
+
 		for _, name := range list.names {
 			fmt.Fprintf(&b, "- `%s`%s\n", name, by(r.Why[name]))
 		}
+
 		b.WriteString("\n</details>\n")
 	}
+
 	return b.String()
 }
 
@@ -232,11 +273,14 @@ func by(paths []string) string {
 	if len(paths) == 0 {
 		return ""
 	}
+
 	shown := paths[:min(len(paths), shownPaths)]
+
 	s := ", by `" + strings.Join(shown, "`, `") + "`"
 	if more := len(paths) - len(shown); more > 0 {
 		s += fmt.Sprintf(" and %d more", more)
 	}
+
 	return s
 }
 
@@ -245,5 +289,6 @@ func plural(n int, noun string) string {
 	if n == 1 {
 		return noun
 	}
+
 	return noun + "s"
 }

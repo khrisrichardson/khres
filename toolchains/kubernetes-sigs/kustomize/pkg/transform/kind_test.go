@@ -43,6 +43,7 @@ func (e *recordingEngine) Target(path string)              { e.targets = append(
 // governs the pins that name its source.
 func TestKind_BindsSettersByName(t *testing.T) {
 	const source = "https://example.invalid/org/repo.git"
+
 	items := []*yaml.RNode{
 		yaml.MustParse(`apiVersion: example.invalid/v1
 kind: Transformer
@@ -75,7 +76,9 @@ data:
 `),
 	}
 	explicit := &recordingEngine{}
+
 	var discovered []*recordingEngine
+
 	k := &Kind{
 		APIVersion: kindAPIVersion,
 		Hosts:      []string{kindHost},
@@ -86,6 +89,7 @@ data:
 		Discovered: func(setterURL string, _ *krm.Index) (Engine, string, error) {
 			e := &recordingEngine{}
 			discovered = append(discovered, e)
+
 			return e, setterURL, nil
 		},
 	}
@@ -105,6 +109,7 @@ data:
 // the bare URL nor source discovery reads the qualifier as a selector.
 func TestKind_BindsSettersToTheLongestName(t *testing.T) {
 	const source = "https://example.invalid/org/repo.git"
+
 	transformer := func(name string) *yaml.RNode {
 		return yaml.MustParse(`apiVersion: example.invalid/v1
 kind: Transformer
@@ -144,10 +149,12 @@ data:
 			Explicit: func(_ *framework.ResourceList, item *yaml.RNode, _ *krm.Index) (Engine, bool) {
 				e := &recordingEngine{}
 				engines[item.GetName()] = e
+
 				return e, true
 			},
 			Discovered: func(string, *krm.Index) (Engine, string, error) {
 				t.Fatal("a setter naming an explicit Transformer is discovered")
+
 				return nil, "", nil
 			},
 		}
@@ -170,6 +177,7 @@ data:
 			Discovered: func(setterURL string, _ *krm.Index) (Engine, string, error) {
 				e := &recordingEngine{}
 				discovered[setterURL] = e
+
 				return e, setterURL, nil
 			},
 		}
@@ -187,6 +195,7 @@ data:
 // another host, and none in a form neither reads.
 func TestKind_Claims(t *testing.T) {
 	host := regexp.QuoteMeta(kindHost)
+
 	k := &Kind{
 		Hosts:     []string{kindHost},
 		Signature: regexp.MustCompile(`\$\{(https://[^}?]+\.git)(?:\?[^}]+)?\}`),
@@ -203,6 +212,7 @@ func TestKind_Claims(t *testing.T) {
 			t.Errorf("Claims(%q) = %v, want %v", setter, got, want)
 		}
 	}
+
 	if (&Kind{}).Claims("https://" + kindHost + "/org/repo.git") {
 		t.Error("a kind with no patterns claims a setter")
 	}

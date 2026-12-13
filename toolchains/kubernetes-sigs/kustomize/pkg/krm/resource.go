@@ -32,6 +32,7 @@ func NewResource[T any, PT Resource[T]](gvk GVK, name string) PT {
 	r.SetName(name)
 	// Defaults fill in fields; an error is Validate's to report.
 	_ = r.Default()
+
 	return r
 }
 
@@ -43,6 +44,7 @@ func Schema(gvk GVK, crd string) (*spec.Schema, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s schema: %w", gvk.Kind, err)
 	}
+
 	return s, nil
 }
 
@@ -52,5 +54,6 @@ func DefaultTargets(targets []TargetSelector) []TargetSelector {
 	if len(targets) == 0 {
 		return []TargetSelector{{}}
 	}
+
 	return targets
 }

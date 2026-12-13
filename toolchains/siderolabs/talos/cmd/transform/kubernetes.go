@@ -86,45 +86,58 @@ func (*TalosTransform) Kubernetes(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := kubernetesFiles.Source(ws)
+
 	tags, err := talosTags(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	if len(tags) == 0 {
 		return src.Changes(src), nil
 	}
+
 	constraint, images, err := supported(ctx, tags)
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := kubernetesTransformers(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	out := src
+
 	var owner, gitRef string
+
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		capped, err := withConstraint(contents, constraint)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		out = out.WithNewFile(file, capped)
+
 		names, err := followed(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		for _, name := range names {
 			if gitRef != "" {
 				return nil, fmt.Errorf("images follow one Kubernetes Transformer, but %s in %s "+
 					"and %s in %s are both named by the repository", gitRef, owner, name, file)
 			}
+
 			owner, gitRef = file, name
 		}
 	}
+
 	return withImages(ctx, src, out, owner, gitRef, images)
 }
 
@@ -139,15 +152,18 @@ func withImages(
 		target = pathpkg.Join(pathpkg.Dir(owner), imagesFile)
 		out = out.WithNewFile(target, imageTransformers(gitRef, images))
 	}
+
 	existing, err := src.Glob(ctx, "**/"+imagesFile)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", imagesFile, err)
 	}
+
 	for _, file := range existing {
 		if file != target {
 			out = out.WithoutFile(file)
 		}
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -157,13 +173,16 @@ func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var tags []string
 	for i := range pins {
 		if pins[i].Setter == compat.Repo+".git" && !slices.Contains(tags, pins[i].Pinned()) {
 			tags = append(tags, pins[i].Pinned())
 		}
 	}
+
 	slices.Sort(tags)
+
 	return tags, nil
 }
 
@@ -173,28 +192,35 @@ func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
 // image any of them runs at the Kubernetes version, sorted.
 func supported(ctx context.Context, tags []string) (constraint string, images []string, err error) {
 	var lo, hi string
+
 	for _, tag := range tags {
 		oldest, bound, runs, err := kubernetesRelease(ctx, tag)
 		if err != nil {
 			return "", nil, fmt.Errorf("release %s of Talos: %w", tag, err)
 		}
+
 		for _, image := range runs {
 			if !slices.Contains(images, image) {
 				images = append(images, image)
 			}
 		}
+
 		if lo == "" || semver.Compare("v"+oldest, "v"+lo) > 0 {
 			lo = oldest
 		}
+
 		if hi == "" || semver.Compare("v"+bound, "v"+hi) < 0 {
 			hi = bound
 		}
 	}
+
 	if semver.Compare("v"+lo, "v"+hi) >= 0 {
 		return "", nil, fmt.Errorf("releases %s of Talos support no Kubernetes version in common",
 			strings.Join(tags, ", "))
 	}
+
 	slices.Sort(images)
+
 	return ">= " + lo + ", < " + hi, images, nil
 }
 
@@ -208,9 +234,11 @@ func kubernetesRelease(
 	if err != nil {
 		return "", "", nil, err
 	}
+
 	tree := core.Git(compat.Repo).Tag(tag).Tree().
 		WithNewFile(pathpkg.Join(compat.Machinery, compat.Dir, "main.go"), program)
 	bin := pathpkg.Join("/out", pathpkg.Base(compat.Dir))
+
 	out, err := gotool.New(gotool.GolangOpts{Source: tree}).
 		WithWorkDir(compat.Machinery).
 		Build().
@@ -221,6 +249,7 @@ func kubernetesRelease(
 	if err != nil {
 		return "", "", nil, workspace.Explain(err)
 	}
+
 	return parseRelease(out)
 }
 
@@ -228,15 +257,18 @@ func kubernetesRelease(
 // first line, then one image a line, of which there is at least one.
 func parseRelease(out string) (oldest, bound string, images []string, err error) {
 	first, rest, _ := strings.Cut(out, "\n")
+
 	fields := strings.Fields(first)
 	if len(fields) != 2 || !semver.IsValid("v"+fields[0]) || !semver.IsValid("v"+fields[1]) {
 		return "", "", nil, fmt.Errorf("its compatibility package answered %q, not two versions", first)
 	}
+
 	images = strings.Fields(rest)
 	if len(images) == 0 {
 		return "", "", nil, errors.New(
 			"its configuration generator tags no image with the Kubernetes version")
 	}
+
 	return fields[0], fields[1], images, nil
 }
 
@@ -245,15 +277,18 @@ func parseRelease(out string) (oldest, bound string, images []string, err error)
 // the images of Kubernetes follow.
 func followed(contents string) ([]string, error) {
 	var names []string
+
 	for rn, err := range gitTransformers(contents) {
 		if err != nil {
 			return nil, err
 		}
+
 		name := rn.GetName()
 		if isKubernetes(name) && !strings.Contains(name, "?") {
 			names = append(names, name)
 		}
 	}
+
 	return names, nil
 }
 
@@ -263,23 +298,30 @@ func followed(contents string) ([]string, error) {
 func gitTransformers(contents string) iter.Seq2[*kyaml.RNode, error] {
 	return func(yield func(*kyaml.RNode, error) bool) {
 		dec := yaml.NewDecoder(strings.NewReader(contents))
+
 		for {
 			var doc yaml.Node
+
 			err := dec.Decode(&doc)
 			if errors.Is(err, io.EOF) {
 				return
 			}
+
 			if err != nil {
 				yield(nil, err)
+
 				return
 			}
+
 			if len(doc.Content) == 0 {
 				continue
 			}
+
 			rn := kyaml.NewRNode(&doc)
 			if rn.GetApiVersion() != gitTransformer || rn.GetKind() != gitv1.KindTransformer {
 				continue
 			}
+
 			if !yield(rn, nil) {
 				return
 			}
@@ -298,13 +340,16 @@ func imageTransformers(gitRef string, images []string) string {
 # Kubernetes version its gitRef resolves and pinned by tag and digest, since a
 # node pulls by digest only what it is told to.
 `)
+
 	for i, image := range images {
 		if i > 0 {
 			b.WriteString("---\n")
 		}
+
 		fmt.Fprintf(&b, "apiVersion: %s\nkind: %s\nmetadata:\n  name: %s\nspec:\n  gitRef: %s\n",
 			imageTransformer, registryv1.KindTransformer, image, gitRef)
 	}
+
 	return b.String()
 }
 
@@ -316,23 +361,29 @@ func kubernetesTransformers(ctx context.Context, src *dagger.Directory) ([]strin
 	if err != nil {
 		return nil, err
 	}
+
 	hits, err := authored.Search(ctx, kubernetesPath, dagger.DirectorySearchOpts{
 		Globs: []string{"**/*.yaml"}, Literal: true, Insensitive: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find Kubernetes Transformers: %w", err)
 	}
+
 	var files []string
+
 	for i := range hits {
 		file, err := hits[i].FilePath(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		if !slices.Contains(files, file) {
 			files = append(files, file)
 		}
 	}
+
 	slices.Sort(files)
+
 	return files, nil
 }
 
@@ -342,35 +393,44 @@ func kubernetesTransformers(ctx context.Context, src *dagger.Directory) ([]strin
 // fails: it would track Kubernetes past what Talos supports.
 func withConstraint(contents, constraint string) (string, error) {
 	var rs []inplace.Replacement
+
 	for rn, err := range gitTransformers(contents) {
 		if err != nil {
 			return "", err
 		}
+
 		url, err := repository(rn)
 		if err != nil {
 			return "", err
 		}
+
 		if !isKubernetes(url) {
 			continue
 		}
+
 		found, err := rn.Pipe(kyaml.Lookup("spec", "policy", "semver", "constraints"))
 		if err != nil || found == nil || found.YNode().Kind != yaml.ScalarNode {
 			return "", errors.New("a Kubernetes Transformer sets no spec.policy.semver.constraints")
 		}
+
 		node := found.YNode()
 		written := *node
 		written.Value = constraint
 		old, okOld := inplace.Scalar(node)
+
 		repl, okNew := inplace.Scalar(&written)
 		if !okOld || !okNew {
 			return "", fmt.Errorf("line %d: the constraint does not fit on its line", node.Line)
 		}
+
 		rs = append(rs, inplace.Replacement{Line: node.Line, Column: node.Column, Old: old, New: repl})
 	}
+
 	out, ok := inplace.Replace(contents, rs)
 	if !ok {
 		return "", errors.New("the constraint is not where it was read")
 	}
+
 	return out, nil
 }
 
@@ -381,8 +441,10 @@ func repository(transformer *kyaml.RNode) (string, error) {
 	if err := transformer.YNode().Decode(&t); err != nil {
 		return "", fmt.Errorf("decode Git Transformer %s: %w", transformer.GetName(), err)
 	}
+
 	if err := t.Default(); err != nil {
 		return "", fmt.Errorf("default Git Transformer %s: %w", transformer.GetName(), err)
 	}
+
 	return t.Spec.GitRepository.URL, nil
 }

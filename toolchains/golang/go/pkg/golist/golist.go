@@ -26,16 +26,21 @@ import (
 // so a library a command uses does not make its imports the command's own.
 func OwnImports(listJSON string) ([]string, error) {
 	dec := json.NewDecoder(strings.NewReader(listJSON))
+
 	var imports []string
+
 	for {
 		var pkg listedPackage
+
 		err := dec.Decode(&pkg)
 		if errors.Is(err, io.EOF) {
 			return imports, nil
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("read go list -json: %w", err)
 		}
+
 		if pkg.own() {
 			imports = append(imports, pkg.Imports...)
 		}
@@ -54,15 +59,19 @@ func Reaches(listJSON string, prefixes ...string) (map[string]bool, error) {
 	}
 	dec := json.NewDecoder(strings.NewReader(listJSON))
 	reaches := map[string]bool{}
+
 	for {
 		var pkg listedPackage
+
 		err := dec.Decode(&pkg)
 		if errors.Is(err, io.EOF) {
 			return reaches, nil
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("read go list -json: %w", err)
 		}
+
 		if pkg.Module != nil && pkg.Module.Main {
 			reaches[pkg.ImportPath] = under(pkg.ImportPath) || slices.ContainsFunc(pkg.Deps, under)
 		}
@@ -91,5 +100,6 @@ type listedPackage struct {
 // by a directory.
 func (p *listedPackage) own() bool {
 	m := p.Module
+
 	return m != nil && (m.Main || m.Replace != nil && m.Replace.Version == "")
 }

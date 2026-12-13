@@ -20,12 +20,14 @@ const job = "check"
 func TestRun(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "spans.jsonl")
+
 	const spans = `{"resourceSpans":[{"scopeSpans":[{"spans":[` +
 		`{"spanId":"r","name":"dagger check","startTimeUnixNano":"0",` +
 		`"endTimeUnixNano":"3000000000"}]}]}]}`
 	if err := os.WriteFile(file, []byte(spans+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+
 	for _, tc := range []struct {
 		name, file string
 		seconds    float64
@@ -38,10 +40,12 @@ func TestRun(t *testing.T) {
 			if err := run([]string{"-job", job, tc.file}, &out); err != nil {
 				t.Fatal(err)
 			}
+
 			var got traced.Summary
 			if err := json.Unmarshal(out.Bytes(), &got); err != nil {
 				t.Fatal(err)
 			}
+
 			if got.Job != job || got.Seconds != tc.seconds {
 				t.Errorf("job, seconds = %q, %v, want %s, %v", got.Job, got.Seconds, job, tc.seconds)
 			}

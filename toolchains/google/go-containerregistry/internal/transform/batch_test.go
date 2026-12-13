@@ -35,8 +35,10 @@ func parseItems(t *testing.T, docs ...string) []*yaml.RNode {
 		if err != nil {
 			t.Fatalf("parse: %v", err)
 		}
+
 		items = append(items, node)
 	}
+
 	return items
 }
 
@@ -89,13 +91,16 @@ func TestProcessUpdatesImplicitSetter(t *testing.T) {
 	}
 
 	web := rl.Items[0].MustString()
+
 	want := "image: " + baseImage + ":1.10.1@" + batchDigest
 	if !strings.Contains(web, want) {
 		t.Errorf("web.yaml:\n%s\nwant %q", web, want)
 	}
+
 	if other := rl.Items[1].MustString(); !strings.Contains(other, "base:1.0.0\n") {
 		t.Errorf("other.yaml changed:\n%s", other)
 	}
+
 	if len(rl.Results) != 1 || !strings.Contains(rl.Results[0].Message, "updated to 1.10.1") {
 		t.Errorf("results = %v, want one update", rl.Results)
 	}
@@ -152,9 +157,11 @@ func TestProcessNothingToDo(t *testing.T) {
 	if err := newProcessor(lister).Process(context.Background(), rl); err != nil {
 		t.Fatalf("Process: %v", err)
 	}
+
 	if rl.Items[0].MustString() != parseItems(t, doc)[0].MustString() || len(rl.Results) != 0 {
 		t.Errorf("resource list changed: %v", rl.Results)
 	}
+
 	if lister.listed != 0 {
 		t.Errorf("lister called %d times, want none", lister.listed)
 	}
@@ -176,9 +183,11 @@ spec:
 	if err := newProcessor(lister).Process(context.Background(), rl); err != nil {
 		t.Fatalf("Process: %v", err)
 	}
+
 	if len(rl.Results) != 1 || rl.Results[0].Severity != framework.Error {
 		t.Errorf("results = %v, want one error for the invalid Transformer", rl.Results)
 	}
+
 	if lister.listed != 0 {
 		t.Errorf("lister called %d times, want none", lister.listed)
 	}
@@ -197,6 +206,7 @@ func TestProcessListFailureFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), listFailure) {
 		t.Fatalf("Process = %v, want the listing failure", err)
 	}
+
 	if !strings.Contains(rl.Items[0].MustString(), "base:1.0.0 #") {
 		t.Errorf("setter changed:\n%s", rl.Items[0].MustString())
 	}
@@ -214,6 +224,7 @@ func TestProcessDigestFailureFails(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no digest returned") {
 		t.Fatalf("Process = %v, want the digest failure", err)
 	}
+
 	if !strings.Contains(rl.Items[0].MustString(), "base:1.0.0@sha256:old #") {
 		t.Errorf("setter changed:\n%s", rl.Items[0].MustString())
 	}
@@ -253,10 +264,12 @@ func TestCheckSetters(t *testing.T) {
 	for _, tt := range tests {
 		node := yaml.MustParse(tt.line)
 		_ = node.PipeE(yaml.SetAnnotation("config.kubernetes.io/path", envPath))
+
 		err := newProcessor(failingLister()).CheckSetters([]*yaml.RNode{node})
 		if (err == nil) != tt.ok {
 			t.Errorf("%s: err = %v, want ok = %v", tt.line, err, tt.ok)
 		}
+
 		if err != nil && !strings.Contains(err.Error(), envPath) {
 			t.Errorf("%s: error %q does not name the file", tt.line, err)
 		}
@@ -274,6 +287,7 @@ func TestProcessFailsOnUnreadableSetter(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), webPath) {
 		t.Fatalf("Process = %v, want an unreadable setter error naming %s", err, webPath)
 	}
+
 	if lister.listed != 0 {
 		t.Errorf("lister called %d times, want none", lister.listed)
 	}

@@ -37,18 +37,22 @@ func Code(
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
+
 	inSource, _, err := place(names, config)
 	if err != nil {
 		return nil, err
 	}
+
 	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(inSource)), embedded)
 	if err != nil {
 		return nil, err
 	}
+
 	out := make(map[string][]string, len(inSource))
 	for name, dir := range inSource {
 		out[name] = byDir[dir]
 	}
+
 	return out, nil
 }
 
@@ -62,10 +66,12 @@ func ModuleCode(
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
+
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
 		return nil, err
 	}
+
 	return codeOf(ctx, source, slices.Collect(maps.Values(dirs)), embedded)
 }
 
@@ -79,16 +85,20 @@ func codeOf(
 		if _, ok := out[dir]; ok {
 			continue
 		}
+
 		contents, err := source.File(path.Join(dir, manifest)).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s of %s: %w", manifest, dir, err)
 		}
+
 		includes, err := Included(dir, contents)
 		if err != nil {
 			return nil, err
 		}
+
 		out[dir] = modulePatterns(dir, includes, embedded)
 	}
+
 	return out, nil
 }
 
@@ -97,15 +107,18 @@ func codeOf(
 // includes.
 func modulePatterns(dir string, includes, embedded []string) []string {
 	own := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, "**/" + manifest}
+
 	out := make([]string, 0, len(own)+len(includes))
 	for _, p := range own {
 		out = append(out, path.Join(dir, p))
 	}
+
 	for _, p := range embedded {
 		if strings.HasPrefix(p, dir+"/") {
 			out = append(out, p)
 		}
 	}
+
 	return append(out, includes...)
 }
 
@@ -118,20 +131,25 @@ func Entrypoints(ctx context.Context, source *core.Directory) ([]string, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	var out []string
+
 	for _, file := range manifests {
 		contents, err := source.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		p, err := entrypoint(path.Dir(file), contents)
 		if err != nil {
 			return nil, err
 		}
+
 		if p != "" {
 			out = append(out, p)
 		}
 	}
+
 	return out, nil
 }
 
@@ -146,9 +164,11 @@ func entrypoint(dir, contents string) (string, error) {
 	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
 		return "", fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
 	}
+
 	if m.Entrypoint.Source == "" {
 		return "", nil
 	}
+
 	return path.Join(dir, m.Entrypoint.Source, "**"), nil
 }
 
@@ -162,17 +182,22 @@ func Included(dir, contents string) ([]string, error) {
 	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
 	}
+
 	var out []string
+
 	for _, p := range m.Include {
 		if strings.HasPrefix(p, "!") {
 			continue
 		}
+
 		joined := path.Join(dir, p)
 		if joined == ".." || strings.HasPrefix(joined, "../") {
 			return nil, fmt.Errorf("%s includes %s, outside the workspace",
 				path.Join(dir, manifest), p)
 		}
+
 		out = append(out, joined)
 	}
+
 	return out, nil
 }

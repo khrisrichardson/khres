@@ -54,16 +54,21 @@ func (f *Finding) Tagged() bool {
 // order, skipping every other message.
 func Findings(stream io.Reader) ([]Finding, error) {
 	var found []Finding
+
 	dec := json.NewDecoder(stream)
+
 	for {
 		var m message
+
 		err := dec.Decode(&m)
 		if errors.Is(err, io.EOF) {
 			return found, nil
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("read the govulncheck JSON stream: %w", err)
 		}
+
 		if m.Finding != nil {
 			found = append(found, *m.Finding)
 		}

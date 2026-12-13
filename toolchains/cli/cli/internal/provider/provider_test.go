@@ -35,6 +35,7 @@ type pages struct {
 func (p *pages) RoundTrip(req *http.Request) (*http.Response, error) {
 	p.tokens = append(p.tokens, req.Header.Get("Authorization"))
 	body, ok := p.body[req.URL.String()]
+
 	resp := &http.Response{
 		StatusCode: http.StatusOK, Status: "200 OK", Header: http.Header{},
 		Body: io.NopCloser(strings.NewReader(body)), Request: req,
@@ -42,9 +43,11 @@ func (p *pages) RoundTrip(req *http.Request) (*http.Response, error) {
 	if !ok {
 		resp.StatusCode, resp.Status = http.StatusNotFound, "404 Not Found"
 	}
+
 	if req.URL.String() == first && p.body[second] != "" {
 		resp.Header.Set("Link", `<`+second+`>; rel="next", <`+second+`>; rel="last"`)
 	}
+
 	return resp, nil
 }
 
@@ -58,6 +61,7 @@ func TestList(t *testing.T) {
 		amd64 = `{"name":"tool-linux-amd64","digest":"`
 		arm64 = `{"name":"tool-linux-arm64","digest":"`
 	)
+
 	p := &pages{body: map[string]string{
 		first: `[` +
 			`{"tag_name":"v1.15.0","draft":true,"assets":[` + amd64 + digestA + `"}]},` +
@@ -71,6 +75,7 @@ func TestList(t *testing.T) {
 			`{"tag_name":"v1.14.4","assets":[` + amd64 + digestA + `"}]}]`,
 	}}
 	r := &v1alpha1.GitHubRelease{Owner: "example", Repo: toolRepo, Asset: "tool-linux-amd64"}
+
 	got, err := lister(p).List(context.Background(), r)
 	if err != nil {
 		t.Fatal(err)
@@ -82,12 +87,15 @@ func TestList(t *testing.T) {
 		got[2].Tag != "v1.14.4" {
 		t.Errorf("List = %+v, want v1.15.0-beta.1, v1.14.7 with its amd64 digest, v1.14.4", got)
 	}
+
 	if want := time.Date(2026, 12, 9, 10, 8, 22, 0, time.UTC); !got[1].Published.Equal(want) {
 		t.Errorf("v1.14.7 published %s, want %s", got[1].Published, want)
 	}
+
 	if m := got[1].GetMetadata(); m[":tag"] != "v1.14.7" || m["@digest"] != digestB {
 		t.Errorf("GetMetadata = %v", m)
 	}
+
 	for _, token := range p.tokens {
 		if token != "Bearer t" {
 			t.Errorf("a request carried %q, want the token", token)
@@ -114,6 +122,7 @@ func TestListFails(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			r := &v1alpha1.GitHubRelease{Owner: "example", Repo: toolRepo, Asset: tt.asset}
+
 			_, err := lister(&pages{body: map[string]string{first: tt.page}}).
 				List(context.Background(), r)
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
@@ -125,6 +134,7 @@ func TestListFails(t *testing.T) {
 
 func TestListReportsMissingRepository(t *testing.T) {
 	r := &v1alpha1.GitHubRelease{Owner: "x", Repo: "y", Asset: "z"}
+
 	_, err := lister(&pages{}).List(context.Background(), r)
 	if err == nil || !strings.Contains(err.Error(), "x/y: no such repository") {
 		t.Errorf("List error = %v, want the missing repository", err)

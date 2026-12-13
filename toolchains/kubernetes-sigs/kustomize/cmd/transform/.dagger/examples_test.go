@@ -35,14 +35,17 @@ func TestWithDigest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	want := strings.Replace(exampleYAML, "sha256:"+strings.Repeat("0", 64), digest, 1)
 	if got != want {
 		t.Errorf("withDigest =\n%s\nwant\n%s", got, want)
 	}
+
 	tagged := strings.Replace(exampleYAML, "@sha256:"+strings.Repeat("0", 64), ":v1", 1)
 	if got, err = withDigest(tagged, "khres-git-git", digest); err != nil || got != want {
 		t.Errorf("withDigest of a tagged image =\n%s, %v\nwant\n%s", got, err, want)
 	}
+
 	if _, err := withDigest(exampleYAML, "khres-cli-cli", digest); err == nil {
 		t.Error("withDigest pinned another function's image")
 	}

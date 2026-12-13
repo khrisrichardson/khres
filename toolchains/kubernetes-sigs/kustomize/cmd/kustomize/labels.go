@@ -42,15 +42,19 @@ type label struct{ key, value string }
 // what it is built from.
 func (f *KrmFunction) labels(ctx context.Context) ([]label, error) {
 	modFile := path.Join(f.Root, "go.mod")
+
 	mod, err := f.Repo.File(modFile).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", modFile, err)
 	}
+
 	mainFile := path.Join(f.Root, f.Paths.BuildContext, "main.go")
+
 	main, err := f.Repo.File(mainFile).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", mainFile, err)
 	}
+
 	return labelsOf(f.Root, f.ImageName(), mod, mainFile, main)
 }
 
@@ -59,25 +63,31 @@ func (f *KrmFunction) labels(ctx context.Context) ([]label, error) {
 // file, named file, holds main.
 func labelsOf(root, title, mod, file, main string) ([]label, error) {
 	module := modfile.ModulePath([]byte(mod))
+
 	repo, ok := strings.CutSuffix(module, "/"+root)
 	if !ok || !strings.HasPrefix(repo, "github.com/") {
 		return nil, fmt.Errorf("module %s, at %s, is not a GitHub repository's path joined to it",
 			module, root)
 	}
+
 	license := spdx.FindStringSubmatch(main)
 	if license == nil {
 		return nil, fmt.Errorf("%s has no SPDX-License-Identifier line", file)
 	}
+
 	parsed, err := parser.ParseFile(token.NewFileSet(), file, main,
 		parser.PackageClauseOnly|parser.ParseComments)
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
+
 	if parsed.Doc == nil {
 		return nil, fmt.Errorf("%s has no package doc", file)
 	}
+
 	source := "https://" + repo
 	dir := source + "/tree/HEAD/" + root
+
 	return []label{
 		{labelDescription, new(doc.Package).Synopsis(parsed.Doc.Text())},
 		{labelDocumentation, dir},

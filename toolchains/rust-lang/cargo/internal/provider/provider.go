@@ -77,33 +77,42 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 	defer cancel()
 
 	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(c.Name)
+
 	body, _, err := core.Get(ctx, x.Client, target, http.Header{"User-Agent": {userAgent}},
 		maxIndexFile)
 	if errors.Is(err, core.ErrNotFound) {
 		return nil, fmt.Errorf("crates.io index: no crate %s", c.Name)
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("crates.io index: %w", err)
 	}
 
 	var out []*Metadata
+
 	scanner := bufio.NewScanner(bytes.NewReader(body))
 	scanner.Buffer(nil, maxIndexFile)
+
 	for scanner.Scan() {
 		var e entry
 		if err := json.Unmarshal(scanner.Bytes(), &e); err != nil {
 			return nil, fmt.Errorf("crates.io index: %s: %w", c.Name, err)
 		}
+
 		if e.Yanked {
 			continue
 		}
+
 		out = append(out, &Metadata{Name: e.Name, Version: e.Version, Published: e.Pubtime})
 	}
+
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("crates.io index: %s: %w", c.Name, err)
 	}
+
 	if len(out) == 0 {
 		return nil, errors.New("crates.io index: " + c.Name + " has no versions that are not yanked")
 	}
+
 	return out, nil
 }

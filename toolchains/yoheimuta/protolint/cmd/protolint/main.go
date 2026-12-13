@@ -117,6 +117,7 @@ func wolfiPackages() ([]string, error) {
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return nil, err
 	}
+
 	return packages, nil
 }
 
@@ -127,6 +128,7 @@ func (*Protolint) Pinned() (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	return tag, nil
 }
 
@@ -147,6 +149,7 @@ func (m *Protolint) Run(ctx context.Context) (string, error) {
 // Check runs protolint and fails when it exits non-zero.
 func (m *Protolint) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
+
 	return workspace.Explain(err)
 }
 

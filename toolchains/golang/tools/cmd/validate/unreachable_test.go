@@ -14,6 +14,7 @@ import (
 
 func TestVerdict(t *testing.T) {
 	const lib = "example.com/lib"
+
 	v := &verdict{shared: map[string]bool{lib: true}, candidates: map[string]finding{}}
 	reached := finding{pkg: lib + "/ws", name: "Reached", pos: "lib/ws/a.go:1:1"}
 	dead := finding{pkg: lib + "/ws", name: "Dead", pos: "lib/ws/a.go:2:1"}
@@ -29,11 +30,13 @@ func TestVerdict(t *testing.T) {
 	if err == nil {
 		t.Fatal("no findings reported")
 	}
+
 	for _, want := range []string{"Dead", "Unloaded", "Own"} {
 		if !strings.Contains(err.Error(), "unreachable func: "+want) {
 			t.Errorf("%v\nwant %s reported", err, want)
 		}
 	}
+
 	if strings.Contains(err.Error(), "Reached") {
 		t.Errorf("%v\nreports Reached, which a module reaches", err)
 	}
@@ -46,6 +49,7 @@ const moduleA = "m/a"
 // requirements; one that shares none is a group of its own.
 func TestLibraryGroups(t *testing.T) {
 	const mb = "m/b"
+
 	libs := []workspace.GoModule{
 		{Path: "a", Module: moduleA, Requires: []string{mb, "x/y"}},
 		{Path: "b", Module: mb},
@@ -53,14 +57,17 @@ func TestLibraryGroups(t *testing.T) {
 		{Path: "d", Module: "m/d", Requires: []string{"x/y"}},
 	}
 	got := libraryGroups(libs)
+
 	names := make([][]string, 0, len(got))
 	for _, g := range got {
 		n := make([]string, 0, len(g))
 		for _, l := range g {
 			n = append(n, l.Path)
 		}
+
 		names = append(names, n)
 	}
+
 	want := [][]string{{"a", "b", "c"}, {"d"}}
 	if !slices.EqualFunc(names, want, slices.Equal[[]string]) {
 		t.Errorf("libraryGroups() = %v, want %v", names, want)
@@ -74,6 +81,7 @@ func TestGoWork(t *testing.T) {
 		{Path: "b/pkg", Module: "m/b", GoVersion: "1.27.4"},
 		{Path: "c/pkg", Module: "m/c"},
 	})
+
 	want := "go 1.27.4\n\nuse (\n\t./a/pkg\n\t./b/pkg\n\t./c/pkg\n)\n"
 	if err != nil || got != want {
 		t.Errorf("goWork() = %q, %v; want %q", got, err, want)

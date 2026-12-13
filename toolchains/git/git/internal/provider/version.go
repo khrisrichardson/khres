@@ -19,10 +19,12 @@ type GitMetadata struct {
 // hash reference, such as a peeled tag, is its commit.
 func (g GitMetadata) GetMetadata() map[string]string {
 	hash := g.Ref.Hash().String()
+
 	targetShort, target := hash[:7], hash
 	if g.Ref.Type() == plumbing.SymbolicReference {
 		targetShort, target = g.Ref.Target().Short(), g.Ref.Target().String()
 	}
+
 	return map[string]string{
 		v1alpha1.SuffixHashShort:    hash[:7],
 		v1alpha1.SuffixHashString:   hash,

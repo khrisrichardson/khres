@@ -59,6 +59,7 @@ func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) 
 	if err != nil {
 		return err
 	}
+
 	return analyze(ctx, codeql.New(codeql.CodeqlOpts{Source: src}), ".", actionsSuite,
 		"--language=actions", "--build-mode=none")
 }
@@ -84,6 +85,7 @@ func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error
 	if err != nil {
 		return err
 	}
+
 	ql := codeql.New()
 	bundle := ql.Bundle("go")
 	ctr := gotool.New().Ctr().
@@ -91,6 +93,7 @@ func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error
 		WithEntrypoint([]string{codeqlHome + "/codeql"}).
 		WithMountedDirectory(mount, src).
 		WithWorkdir(mount)
+
 	return analyze(ctx, ql.WithCtr(ctr), ".", goSuite, "--language=go", "--build-mode=autobuild")
 }
 
@@ -104,6 +107,7 @@ func analyze(
 		"database", "create", database, "--source-root=" + root,
 		"--threads=0",
 	}, extractor...)
+
 	sarif, err := ql.
 		WithExec(create).
 		WithExec([]string{
@@ -116,13 +120,16 @@ func analyze(
 	if err != nil {
 		return workspace.Explain(err)
 	}
+
 	found, err := findings(sarif, root)
 	if err != nil {
 		return err
 	}
+
 	if len(found) > 0 {
 		return fmt.Errorf("CodeQL found %d flaws:\n%s", len(found), strings.Join(found, "\n"))
 	}
+
 	return nil
 }
 
@@ -155,13 +162,17 @@ func findings(sarif, root string) ([]string, error) {
 	if err := json.Unmarshal([]byte(sarif), &l); err != nil {
 		return nil, fmt.Errorf("read CodeQL's results: %w", err)
 	}
+
 	if len(l.Runs) == 0 {
 		return nil, errors.New("read CodeQL's results: the log has no run")
 	}
+
 	var found []string
+
 	for _, run := range l.Runs {
 		for _, r := range run.Results {
 			where := "?"
+
 			if len(r.Locations) > 0 {
 				p := r.Locations[0].PhysicalLocation
 				where = fmt.Sprintf("%s:%d", path.Join(root, p.ArtifactLocation.URI), p.Region.StartLine)
@@ -172,5 +183,6 @@ func findings(sarif, root string) ([]string, error) {
 			found = append(found, fmt.Sprintf("%s: %s: %s", where, r.RuleID, message))
 		}
 	}
+
 	return found, nil
 }

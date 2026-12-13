@@ -28,17 +28,21 @@ func main() {
 
 func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet("traced", flag.ContinueOnError)
+
 	job := flags.String("job", "", "the job the spans are of")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
+
 	if *job == "" || flags.NArg() != 1 {
 		return errors.New("usage: traced -job NAME FILE")
 	}
+
 	spans, err := read(flags.Arg(0))
 	if err != nil {
 		return err
 	}
+
 	return json.NewEncoder(out).Encode(traced.Summarize(*job, spans))
 }
 
@@ -47,9 +51,12 @@ func read(path string) ([]traced.Span, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() { _ = f.Close() }()
+
 	return traced.Read(f)
 }

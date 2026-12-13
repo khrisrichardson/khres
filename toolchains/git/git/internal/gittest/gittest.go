@@ -33,9 +33,11 @@ type Repo struct {
 // (git-upload-pack) from the user's configuration and credentials.
 func Hermetic(t *testing.T) {
 	t.Helper()
+
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git binary not found; go-git's file:// transport runs git-upload-pack")
 	}
+
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", home)
@@ -52,6 +54,7 @@ func New(t *testing.T) *Repo {
 	dir := t.TempDir()
 	repo, err := gogit.PlainInit(dir, false)
 	require.NoError(t, err)
+
 	return &Repo{t: t, dir: dir, repo: repo}
 }
 
@@ -71,6 +74,7 @@ func signature() *object.Signature {
 // Commit writes a file with content and commits it, returning the commit hash.
 func (r *Repo) Commit(content string) plumbing.Hash {
 	r.t.Helper()
+
 	return r.CommitAt(content, signature().When)
 }
 
@@ -80,12 +84,15 @@ func (r *Repo) CommitAt(content string, when time.Time) plumbing.Hash {
 	wt, err := r.repo.Worktree()
 	require.NoError(r.t, err)
 	require.NoError(r.t, os.WriteFile(filepath.Join(r.dir, "file.txt"), []byte(content), fileMode))
+
 	_, err = wt.Add("file.txt")
 	require.NoError(r.t, err)
+
 	sig := signature()
 	sig.When = when
 	hash, err := wt.Commit(content, &gogit.CommitOptions{Author: sig})
 	require.NoError(r.t, err)
+
 	return hash
 }
 
@@ -99,12 +106,14 @@ func (r *Repo) LightweightTag(name string, hash plumbing.Hash) {
 // AnnotatedTag creates an annotated tag on hash and returns the tag object's hash.
 func (r *Repo) AnnotatedTag(name string, hash plumbing.Hash) plumbing.Hash {
 	r.t.Helper()
+
 	return r.AnnotatedTagAt(name, hash, signature().When)
 }
 
 // AnnotatedTagAt is AnnotatedTag, tagged at when.
 func (r *Repo) AnnotatedTagAt(name string, hash plumbing.Hash, when time.Time) plumbing.Hash {
 	r.t.Helper()
+
 	tagger := signature()
 	tagger.When = when
 	ref, err := r.repo.CreateTag(name, hash, &gogit.CreateTagOptions{
@@ -112,12 +121,14 @@ func (r *Repo) AnnotatedTagAt(name string, hash plumbing.Hash, when time.Time) p
 		Tagger:  tagger,
 	})
 	require.NoError(r.t, err)
+
 	return ref.Hash()
 }
 
 // Branch creates a branch on hash.
 func (r *Repo) Branch(name string, hash plumbing.Hash) {
 	r.t.Helper()
+
 	ref := plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash)
 	require.NoError(r.t, r.repo.Storer.SetReference(ref))
 }

@@ -31,6 +31,7 @@ func Reconcile(
 	if err := settle[*core.Changeset](ctx, s, start, opts); err != nil {
 		return nil, err
 	}
+
 	return s.ws.Changes(core.WorkspaceChangesOpts{From: ws}), nil
 }
 
@@ -49,30 +50,38 @@ func (l *live) source() *core.Directory {
 
 func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 	source := l.source()
+
 	gens, err := declared.Generators(ctx, source, l.ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
+
 	if l.entrypoints, err = declared.Entrypoints(ctx, source); err != nil {
 		return nil, err
 	}
+
 	var reads []string
 	for _, f := range gens {
 		reads = append(reads, f.Reads...)
 	}
+
 	found, err := discover.Discover(ctx, source, append(reads, workspace.GoEmbeds))
 	if err != nil {
 		return nil, err
 	}
+
 	names := slices.Sorted(maps.Keys(gens))
+
 	code, err := declared.Code(ctx, source, names, found[workspace.GoEmbeds])
 	if err != nil {
 		return nil, err
 	}
+
 	out := make(map[string]generator, len(gens))
 	for _, name := range names {
 		out[name] = generator{files: discover.WithDiscovered(gens[name], found), code: code[name]}
 	}
+
 	return out, nil
 }
 
@@ -93,21 +102,28 @@ func (l *live) run(
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", name, err)
 	}
+
 	if len(found) != 1 {
 		return nil, fmt.Errorf("found %d generators named %s", len(found), name)
 	}
+
 	began := time.Now()
+
 	c, err := found[0].Changeset().Sync(ctx)
 	if err != nil {
 		return nil, failed{err}
 	}
+
 	ran := time.Since(began)
 	began = time.Now()
+
 	if err := gens.Check(ctx, name, c); err != nil {
 		return nil, err
 	}
+
 	logf(l.log, "  %s ran in %s; its ownership check took %s\n",
 		name, ran.Round(precision), time.Since(began).Round(precision))
+
 	return c, nil
 }
 
@@ -120,6 +136,7 @@ func (*live) reaches(ctx context.Context, c *core.Changeset, patterns []string) 
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)
 	}
+
 	return !empty, nil
 }
 
@@ -129,6 +146,7 @@ func (l *live) digest(ctx context.Context) (string, error) {
 
 func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 	var out []string
+
 	for _, paths := range []func(context.Context) ([]string, error){
 		c.AddedPaths, c.ModifiedPaths, c.RemovedPaths,
 	} {
@@ -136,8 +154,10 @@ func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("list changes: %w", err)
 		}
+
 		out = append(out, p...)
 	}
+
 	return out, nil
 }
 
@@ -146,15 +166,18 @@ func (l *live) declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	if err != nil || config {
 		return config, err
 	}
+
 	attrs, err := l.source().File(workspace.Attributes).Contents(ctx)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", workspace.Attributes, err)
 	}
+
 	empty, err := c.Filter(core.ChangesetFilterOpts{
 		Include: []string{workspace.GoSources}, Exclude: workspace.Generated(attrs),
 	}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)
 	}
+
 	return !empty, nil
 }

@@ -15,6 +15,7 @@ func TestExplain(t *testing.T) {
 	if got := Explain(exec).Error(); got != "exit code 1:\nout\nbad patch" {
 		t.Errorf("Explain = %q", got)
 	}
+
 	other := errors.New("other")
 	if got := Explain(other); !errors.Is(got, other) || got.Error() != "other" {
 		t.Errorf("Explain(other) = %v, want it unchanged", got)

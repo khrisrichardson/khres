@@ -33,7 +33,7 @@ func (r *Markdownlint) WithGraphQLQuery(q *querybuilder.Selection) *Markdownlint
 }
 
 // Check runs markdownlint-cli2 and fails when it exits non-zero.
-func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:178:1)
+func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:185:1)
 	if r.check != nil {
 		return nil
 	}
@@ -44,7 +44,7 @@ func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../..
 
 // Directory runs markdownlint-cli2 with the configured arguments and returns the source
 // as markdownlint-cli2 left it.
-func (r *Markdownlint) Directory() *Directory { // markdownlint (../../main.go:185:1)
+func (r *Markdownlint) Directory() *Directory { // markdownlint (../../main.go:193:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -114,7 +114,7 @@ func (r *Markdownlint) UnmarshalJSON(bs []byte) error {
 // allows, so the lock follows env.yaml and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Markdownlint) Lock(ws *Workspace) *Changeset { // markdownlint (../../main.go:121:1)
+func (r *Markdownlint) Lock(ws *Workspace) *Changeset { // markdownlint (../../main.go:122:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
@@ -129,7 +129,7 @@ func (r *Markdownlint) Lock(ws *Workspace) *Changeset { // markdownlint (../../m
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Markdownlint) Overrides(ws *Workspace) *Changeset { // markdownlint (../../main.go:162:1)
+func (r *Markdownlint) Overrides(ws *Workspace) *Changeset { // markdownlint (../../main.go:168:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
@@ -139,7 +139,7 @@ func (r *Markdownlint) Overrides(ws *Workspace) *Changeset { // markdownlint (..
 
 // Pinned returns the version of markdownlint-cli2 pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdownlint (../../main.go:91:1)
+func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdownlint (../../main.go:92:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -153,7 +153,7 @@ func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdown
 
 // Run runs markdownlint-cli2 with the configured arguments and returns its output; it
 // fails when markdownlint-cli2 exits non-zero.
-func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlint (../../main.go:171:1)
+func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlint (../../main.go:178:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -166,7 +166,7 @@ func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlin
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.
-func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:192:1)
+func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:200:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

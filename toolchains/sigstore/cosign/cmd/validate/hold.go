@@ -44,22 +44,27 @@ func (*CosignValidate) Unverified(
 	if err != nil {
 		return nil, err
 	}
+
 	rules, err := policy.Read(files, func(file string) (string, error) {
 		return source.File(file).Contents(ctx)
 	})
 	if err != nil {
 		return nil, err
 	}
+
 	pins, err := workspace.Pins(ctx, source)
 	if err != nil {
 		return nil, err
 	}
+
 	found, err := candidates(pins, names)
 	if err != nil {
 		return nil, err
 	}
+
 	v := newVerifier()
 	reasons := map[string]string{}
+
 	for _, c := range found {
 		var err error
 		if c.asset != nil {
@@ -67,19 +72,23 @@ func (*CosignValidate) Unverified(
 		} else {
 			err = v.pinned(ctx, rules, c.image, []string{c.ref})
 		}
+
 		if err == nil {
 			continue
 		}
+
 		for _, s := range c.setters {
 			if _, seen := reasons[s]; !seen {
 				reasons[s] = err.Error()
 			}
 		}
 	}
+
 	out := make([]UnverifiedPin, 0, len(reasons))
 	for _, s := range slices.Sorted(maps.Keys(reasons)) {
 		out = append(out, UnverifiedPin{Setter: s, Reason: reasons[s]})
 	}
+
 	return out, nil
 }
 
@@ -97,7 +106,9 @@ type candidate struct {
 // its ?asset setter, that say which file it is.
 func candidates(pins []workspace.Pin, names []string) ([]candidate, error) {
 	var out []candidate
+
 	refs := map[string]int{}
+
 	for i := range pins {
 		named := slices.DeleteFunc(setters.Names(pins[i].Template), func(s string) bool {
 			return !slices.Contains(names, s)
@@ -105,38 +116,48 @@ func candidates(pins []workspace.Pin, names []string) ([]candidate, error) {
 		if len(named) == 0 {
 			continue
 		}
+
 		image, ref, ok := policy.Image(&pins[i])
 		if !ok || ref == "" {
 			continue
 		}
+
 		if j, seen := refs[ref]; seen {
 			for _, s := range named {
 				if !slices.Contains(out[j].setters, s) {
 					out[j].setters = append(out[j].setters, s)
 				}
 			}
+
 			continue
 		}
+
 		refs[ref] = len(out)
 		out = append(out, candidate{image: image, ref: ref, setters: named})
 	}
+
 	for _, name := range names {
 		pinned := map[string]string{}
+
 		for i := range pins {
 			if pins[i].Setter == name || strings.HasPrefix(pins[i].Setter, name+"?asset") {
 				pinned[pins[i].Setter] = pins[i].Pinned()
 			}
 		}
+
 		if _, ok := pinned[name]; !ok {
 			continue
 		}
+
 		assets, err := release.PinnedAssets(pinned)
 		if err != nil {
 			return nil, err
 		}
+
 		for i := range assets {
 			out = append(out, candidate{asset: &assets[i], setters: []string{name}})
 		}
 	}
+
 	return out, nil
 }

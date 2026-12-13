@@ -439,7 +439,7 @@ func (r *SyftCommand) Container() *Container { // syft (../../command.go:41:1)
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *SyftCommand) Directory() *Directory { // syft (../../command.go:60:1)
+func (r *SyftCommand) Directory() *Directory { // syft (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -510,7 +510,7 @@ func (r *SyftCommand) M() *Syft { // syft (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *SyftCommand) Stdout(ctx context.Context) (string, error) { // syft (../../command.go:50:1)
+func (r *SyftCommand) Stdout(ctx context.Context) (string, error) { // syft (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -523,14 +523,14 @@ func (r *SyftCommand) Stdout(ctx context.Context) (string, error) { // syft (../
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *SyftCommand) Sync() *Container { // syft (../../command.go:55:1)
+func (r *SyftCommand) Sync() *Container { // syft (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *SyftCommand) Terminal() *Container { // syft (../../command.go:65:1)
+func (r *SyftCommand) Terminal() *Container { // syft (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

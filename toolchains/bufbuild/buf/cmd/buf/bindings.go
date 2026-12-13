@@ -41,5 +41,6 @@ func (m *Buf) Bindings(
 ) (*dagger.Changeset, error) {
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Buf",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }

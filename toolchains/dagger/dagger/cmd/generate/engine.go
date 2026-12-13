@@ -89,34 +89,42 @@ func (*DaggerGenerate) Engine(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src := engineFiles.Source(ws)
+
 	config, err := src.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
+
 	version, err := daggertoml.TargetVersion(config)
 	if err != nil {
 		return nil, err
 	}
+
 	values, err := releaseValues(ctx, version)
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := pinnedFiles(ctx, src)
 	if err != nil {
 		return nil, err
 	}
+
 	out := src
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
+
 		pinned, err := pinEngine(contents, values)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+
 		out = out.WithNewFile(file, pinned)
 	}
+
 	return out.Changes(src), nil
 }
 
@@ -129,23 +137,29 @@ func releaseValues(ctx context.Context, version string) (map[string]string, erro
 	if err != nil {
 		return nil, err
 	}
+
 	desc, err := remote.Head(ref, remote.WithContext(ctx))
 	if err != nil {
 		return nil, fmt.Errorf("resolve %s: %w", ref, err)
 	}
+
 	values := map[string]string{versionSetter: version, digestSetter: desc.Digest.String()}
 	url := cliReleases + strings.TrimPrefix(version, "v") + "/checksums.txt"
+
 	checksums, _, err := khcore.Get(ctx, nil, url, nil, maxChecksums)
 	if err != nil {
 		return nil, err
 	}
+
 	for _, platform := range cliPlatforms {
 		sum, err := cliChecksum(string(checksums), version, platform)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", url, err)
 		}
+
 		values[cliSetter+platform] = sum
 	}
+
 	return values, nil
 }
 
@@ -158,9 +172,11 @@ func cliChecksum(checksums, version, platform string) (string, error) {
 			if len(sum) != sha256.Size*2 {
 				return "", fmt.Errorf("%s has no SHA-256: %q", archive, sum)
 			}
+
 			return sum, nil
 		}
 	}
+
 	return "", fmt.Errorf("lists no %s", archive)
 }
 
@@ -172,6 +188,7 @@ func pinnedFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	var files []string
 	for i := range pins {
 		if strings.HasPrefix(pins[i].Setter, versionSetter) && !slices.Contains(files, pins[i].File) {
@@ -184,13 +201,16 @@ func pinnedFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		for _, f := range found {
 			if !slices.Contains(files, f) {
 				files = append(files, f)
 			}
 		}
 	}
+
 	slices.Sort(files)
+
 	return files, nil
 }
 
@@ -204,23 +224,28 @@ func pinEngine(file string, values map[string]string) (string, error) {
 	if err := yaml.Unmarshal([]byte(file), &doc); err != nil {
 		return "", err
 	}
+
 	out, written, err := setters.Write(file, values)
 	if err != nil {
 		return "", err
 	}
+
 	if len(doc.Content) == 0 {
 		return out, nil
 	}
+
 	inputs, err := daggerInputs(doc.Content[0])
 	if err != nil || len(inputs) == 0 {
 		return out, err
 	}
+
 	for _, n := range inputs {
 		if !slices.Contains(written, n.Line) {
 			return "", fmt.Errorf("line %d: %q has no ${%s} setter, so nothing shows it is derived",
 				n.Line, n.Value, versionSetter)
 		}
 	}
+
 	return out, nil
 }
 
@@ -228,6 +253,7 @@ func pinEngine(file string, values map[string]string) (string, error) {
 // node that runs the Dagger action, and fails for a step that leaves one out.
 func daggerInputs(node *yaml.Node) ([]*yaml.Node, error) {
 	var out []*yaml.Node
+
 	rn := kyaml.NewRNode(node)
 	if uses := rn.Field("uses"); uses != nil && uses.Value.YNode().Value == daggerAction {
 		for _, input := range actionInputs {
@@ -236,15 +262,19 @@ func daggerInputs(node *yaml.Node) ([]*yaml.Node, error) {
 				return nil, fmt.Errorf("line %d: %s needs with.%s",
 					uses.Value.YNode().Line, daggerAction, input)
 			}
+
 			out = append(out, v.YNode())
 		}
 	}
+
 	for _, child := range node.Content {
 		in, err := daggerInputs(child)
 		if err != nil {
 			return nil, err
 		}
+
 		out = append(out, in...)
 	}
+
 	return out, nil
 }

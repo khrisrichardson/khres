@@ -22,7 +22,9 @@ func SourceFile(contents, tag, commit string) string {
 		if err != nil || n >= len(commit) {
 			return commit
 		}
+
 		return commit[:n]
 	})
+
 	return strings.NewReplacer("{tag}", tag, "{commit}", commit).Replace(contents)
 }

@@ -22,6 +22,7 @@ type stubDataCollector struct {
 func (s *stubDataCollector) Default() error { return s.defaultErr }
 func (s *stubDataCollector) CollectData(_ context.Context) error {
 	s.collected = true
+
 	return s.collectErr
 }
 

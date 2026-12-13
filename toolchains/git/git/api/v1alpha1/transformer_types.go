@@ -23,7 +23,7 @@ var TransformerCRD string
 // Transformer resolves the newest matching Git reference of a repository and writes it into
 // target resources.
 type Transformer struct {
-	metav1.TypeMeta   `json:",inline" yaml:",inline"`
+	metav1.TypeMeta   `json:",inline"  yaml:",inline"`
 	metav1.ObjectMeta `json:"metadata" yaml:"metadata"`
 
 	// Spec is the desired state of the transformer.

@@ -47,11 +47,14 @@ func (m *ControllerGen) Bindings(
 	if err != nil {
 		return nil, fmt.Errorf("controller-gen -hhhh: %w", err)
 	}
+
 	src, err := renderGenerators(out)
 	if err != nil {
 		return nil, err
 	}
+
 	file := core.NewDirectory().WithNewFile(bindingsFile, src).File(bindingsFile)
+
 	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
 }
 
@@ -89,10 +92,12 @@ func renderGenerators(help string) (string, error) {
 	}
 
 	var gens []generatorBinding
+
 	for _, c := range categories {
 		if c.Category != "generators" {
 			continue
 		}
+
 		for _, marker := range c.Markers {
 			g := generatorBinding{
 				Name:   marker.Name,
@@ -106,9 +111,11 @@ func renderGenerators(help string) (string, error) {
 					Help:   firstLine(f.Help),
 				})
 			}
+
 			gens = append(gens, g)
 		}
 	}
+
 	if len(gens) == 0 {
 		return "", errors.New("controller-gen -hhhh lists no generators")
 	}
@@ -117,16 +124,19 @@ func renderGenerators(help string) (string, error) {
 	if err := generatorsTemplate.Execute(&buf, gens); err != nil {
 		return "", fmt.Errorf("render: %w", err)
 	}
+
 	src, err := format.Source(buf.Bytes())
 	if err != nil {
 		return "", fmt.Errorf("gofmt generated code: %w", err)
 	}
+
 	return string(src), nil
 }
 
 // firstLine returns the first line of help, trimmed.
 func firstLine(help string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(help), "\n")
+
 	return strings.TrimSpace(line)
 }
 

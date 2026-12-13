@@ -32,6 +32,7 @@ func TestGetMetadata(t *testing.T) {
 	m := &ApkMetadata{
 		Version: gitV24710, Arch: archX8664, Branch: branchV323, Name: pkgGit, Repo: repoMain,
 	}
+
 	want := map[string]string{
 		"?arch": archX8664, "?branch": branchV323, "?name": pkgGit, "?repo": repoMain,
 		"?version": gitV24710,
@@ -55,14 +56,17 @@ func TestSigningKeys(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		if len(keys) != tt.keys {
 			t.Errorf("%+v: %d keys, want %d", tt.cfg, len(keys), tt.keys)
 		}
+
 		for name, key := range keys {
 			block, _ := pem.Decode(key)
 			if !strings.HasSuffix(name, ".rsa.pub") || block == nil || block.Type != "PUBLIC KEY" {
 				t.Fatalf("%s is not a PEM public key file", name)
 			}
+
 			if _, err := x509.ParsePKIXPublicKey(block.Bytes); err != nil {
 				t.Fatalf("%s does not parse: %v", name, err)
 			}

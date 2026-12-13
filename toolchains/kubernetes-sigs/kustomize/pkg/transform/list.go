@@ -75,8 +75,10 @@ func NewListEngine[M any](
 		if err != nil {
 			e.filterErr = fmt.Errorf("invalid filter regexp %q: %w", filter.RegExp.Expr, err)
 		}
+
 		e.FilterRe = re
 	}
+
 	return e
 }
 
@@ -85,6 +87,7 @@ func (e *ListEngine[M]) Default() error {
 	if e.Defaults == nil {
 		return nil
 	}
+
 	return e.Defaults()
 }
 
@@ -96,16 +99,19 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	if e.filterErr != nil {
 		return fmt.Errorf("%s: %w", e.Name, e.filterErr)
 	}
+
 	candidates, err := e.List(ctx)
 	if err != nil {
 		return fmt.Errorf("%s: list versions: %w", e.Name, err)
 	}
+
 	candidates = FilterCandidates(candidates, e.Base.NameFn, e.Filter, e.FilterRe)
 	if e.Cap != nil {
 		if candidates, err = e.Cap(ctx, candidates); err != nil {
 			return fmt.Errorf("%s: %w", e.Name, err)
 		}
 	}
+
 	e.Base.Status.Candidates = candidates
 
 	winner, latest, err := e.choose(candidates)
@@ -117,20 +123,24 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	if winner == nil {
 		return fmt.Errorf("%s: no version of %d candidates is selectable", e.Name, len(candidates))
 	}
+
 	e.Base.Status.Latest = latest
 	switch winner, err = e.oldEnough(ctx, candidates, winner); {
 	case errors.Is(err, ErrNoneOldEnough):
 		e.Base.Status.Held = true
+
 		return nil
 	case err != nil:
 		return fmt.Errorf("%s: %w", e.Name, err)
 	}
+
 	e.Base.Status.Resolved = winner
 	if e.Resolved != nil {
 		if err := e.Resolved(ctx, e.Base.Status.Resolved.Data); err != nil {
 			return fmt.Errorf("%s: %w", e.Name, err)
 		}
 	}
+
 	return nil
 }
 
@@ -145,6 +155,7 @@ func (e *ListEngine[M]) choose(candidates []M) (winner, latest *version.Version[
 		if w, newest, ok := e.Pick(candidates); ok {
 			return e.versionOf(w), e.versionOf(newest), nil
 		}
+
 		return nil, nil, nil
 	case e.Base.SelectionPolicy == nil:
 		return nil, nil, fmt.Errorf("%s: no selection policy", e.Name)
@@ -159,10 +170,12 @@ func (e *ListEngine[M]) choose(candidates []M) (winner, latest *version.Version[
 // when its name is a SemVer version.
 func (e *ListEngine[M]) versionOf(m M) *version.Version[M] {
 	name := e.Base.NameFn(m)
+
 	v := &version.Version[M]{Value: name, Data: m}
 	if sv, err := semver.NewVersion(name); err == nil {
 		v.SemVer = sv
 	}
+
 	return v
 }
 
@@ -172,6 +185,7 @@ func (e *ListEngine[M]) Apply(items []*yaml.RNode) error {
 		// A setter left unwritten would read as current, so it fails the run.
 		return fmt.Errorf("apply setters for %s: %w", e.Name, err)
 	}
+
 	return nil
 }
 
@@ -192,13 +206,16 @@ func BelowCeiling[M any](candidates []M, ceiling *semver.Version, name func(M) s
 	if ceiling == nil {
 		return candidates
 	}
+
 	kept := make([]M, 0, len(candidates))
 	for _, m := range candidates {
 		if sv, err := semver.NewVersion(name(m)); err == nil && sv.GreaterThan(ceiling) {
 			continue
 		}
+
 		kept = append(kept, m)
 	}
+
 	return kept
 }
 
@@ -210,23 +227,30 @@ func BelowCeiling[M any](candidates []M, ceiling *semver.Version, name func(M) s
 func StableOrNewest[M comparable](
 	candidates []M, name func(M) string, stable func(M) bool,
 ) (winner, newest M, ok bool) {
-	var best M
-	var bestV, newestV *semver.Version
+	var (
+		best           M
+		bestV, newestV *semver.Version
+	)
+
 	for _, m := range candidates {
 		sv, err := semver.NewVersion(name(m))
 		if err != nil {
 			continue
 		}
+
 		if newestV == nil || sv.GreaterThan(newestV) {
 			newest, newestV = m, sv
 		}
+
 		if sv.Prerelease() == "" && (stable == nil || stable(m)) &&
 			(bestV == nil || sv.GreaterThan(bestV)) {
 			best, bestV = m, sv
 		}
 	}
+
 	if bestV != nil {
 		return best, newest, true
 	}
+
 	return newest, newest, newestV != nil
 }

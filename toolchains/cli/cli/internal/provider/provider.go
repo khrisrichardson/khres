@@ -73,31 +73,39 @@ func (g *GitHub) List(ctx context.Context, r *v1alpha1.GitHubRelease) ([]*Metada
 	defer cancel()
 
 	repo := r.Owner + "/" + r.Repo
+
 	token := g.Token
 	if token == "" {
 		token, _ = ghauth.TokenForHost(githubHost)
 	}
+
 	all, err := releases.List(ctx, cmp.Or(g.Client, core.RetryClient), repo, token)
 	if err != nil {
 		return nil, fmt.Errorf("%s releases: %w", repo, err)
 	}
+
 	var list []*Metadata
+
 	for _, rel := range all {
 		if rel.Draft {
 			continue
 		}
+
 		m, ok, err := match(rel, r.Asset)
 		if err != nil {
 			return nil, fmt.Errorf("%s %s: %w", repo, rel.TagName, err)
 		}
+
 		if ok {
 			list = append(list, m)
 		}
 	}
+
 	if len(list) == 0 {
 		return nil, fmt.Errorf("%s has no published release with one asset %s that has a digest",
 			repo, r.Asset)
 	}
+
 	return list, nil
 }
 
@@ -109,16 +117,20 @@ func match(rel releases.Release, pattern string) (m *Metadata, ok bool, err erro
 		if err != nil {
 			return nil, false, err
 		}
+
 		if !matched {
 			continue
 		}
+
 		if m != nil {
 			return nil, false, fmt.Errorf("assets %s and %s both match %s", m.Asset, a.Name, pattern)
 		}
+
 		m = &Metadata{
 			Tag: rel.TagName, Prerelease: rel.Prerelease, Asset: a.Name, Digest: a.Digest,
 			Published: rel.PublishedAt,
 		}
 	}
+
 	return m, m != nil && releases.ValidDigest(m.Digest), nil
 }

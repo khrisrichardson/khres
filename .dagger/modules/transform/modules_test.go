@@ -7,11 +7,13 @@ import "testing"
 
 func TestDescribedBy(t *testing.T) {
 	const header = "\n// Copyright 2026 Example\n// SPDX-License-Identifier: Apache-2.0\n"
+
 	got, err := describedBy("main.go", "// Package main is a Dagger module for conform, the policy\n"+
 		"// enforcer.\n//\n// More.\npackage main\n"+header)
 	if want := "A Dagger module for conform, the policy enforcer"; err != nil || got != want {
 		t.Errorf("describedBy() = %q, %v; want %q", got, err, want)
 	}
+
 	for why, contents := range map[string]string{
 		"no package doc":     "package main\n",
 		"another summary":    "// Package main holds the checks.\npackage main\n",

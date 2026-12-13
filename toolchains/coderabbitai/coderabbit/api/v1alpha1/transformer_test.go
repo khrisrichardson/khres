@@ -18,6 +18,7 @@ func TestParseURL(t *testing.T) {
 	if got, err := ParseURL(cli); err != nil || got != "coderabbit-linux-x64.zip" {
 		t.Errorf("ParseURL(%q) = %q, %v; want coderabbit-linux-x64.zip", cli, got, err)
 	}
+
 	for _, bad := range []string{
 		Releases + "/0.9.9/coderabbit-linux-x64.zip",
 		"http://" + ReleaseHost + "/releases/latest/coderabbit-linux-x64.zip",
@@ -40,13 +41,17 @@ func TestDefaultValidate(t *testing.T) {
 	if err := tr.Default(); err != nil {
 		t.Fatal(err)
 	}
+
 	if r := tr.Spec.Release; r.URL != cli || r.Archive != "coderabbit-linux-x64.zip" {
 		t.Errorf("Default left release %+v", r)
 	}
+
 	if err := tr.Validate(); err != nil {
 		t.Errorf("Validate = %v, want nil", err)
 	}
+
 	bad := NewVirtualTransformer(Releases + "/latest/VERSION")
+
 	_ = bad.Default()
 	if err := bad.Validate(); err == nil || !strings.Contains(err.Error(), "spec.release.archive") {
 		t.Errorf("Validate = %v, want an error about spec.release.archive", err)

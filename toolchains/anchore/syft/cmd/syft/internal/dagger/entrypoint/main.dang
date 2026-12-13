@@ -137,22 +137,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the source mounted at /mnt after the subcommand has run.")
-            .withSourceMap(sourceMap("command.go", 60, 1))
+            .withSourceMap(sourceMap("command.go", 61, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the subcommand and returns its output; it fails when the command does.")
-            .withSourceMap(sourceMap("command.go", 50, 1))
+            .withSourceMap(sourceMap("command.go", 51, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 55, 1))
+            .withSourceMap(sourceMap("command.go", 56, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 65, 1))
+            .withSourceMap(sourceMap("command.go", 66, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("SyftCommand"))

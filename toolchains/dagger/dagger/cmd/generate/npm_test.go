@@ -48,10 +48,12 @@ func TestNpmBin(t *testing.T) {
 func TestRuntimePins(t *testing.T) {
 	latest := func(_ context.Context, name string) (string, error) { return name + "-v", nil }
 	got, err := runtimePins(context.Background(), []string{"b", "a"}, widget, latest)
+
 	want := []pin{{Name: "a", Version: "a-v"}, {Name: "b", Version: "b-v"}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("runtimePins = %v, %v; want %v", got, err, want)
 	}
+
 	for _, names := range [][]string{{"a", "a"}, {widget}} {
 		if _, err := runtimePins(context.Background(), names, widget, latest); err == nil {
 			t.Errorf("runtimePins accepted %v", names)
@@ -65,13 +67,16 @@ func TestRenderNpm(t *testing.T) {
 	tc := renderable(t, frameworkFlag, false, installNpm)
 	tc.Runtime = []pin{{Name: "widget-rules", Version: "5.1.4"}}
 	rendered := map[string]string{}
+
 	for _, name := range []string{flagTmpl, goModTmpl, envTmpl, readmeTmpl} {
 		src, err := render(name, tc)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
+
 		rendered[name] = src
 	}
+
 	checks := map[string]struct{ has, lacks []string }{
 		flagTmpl: {
 			has: []string{
@@ -100,6 +105,7 @@ func TestRenderNpm(t *testing.T) {
 				t.Errorf("%s lacks %q:\n%s", name, want, rendered[name])
 			}
 		}
+
 		for _, unwanted := range c.lacks {
 			if strings.Contains(rendered[name], unwanted) {
 				t.Errorf("%s has %q:\n%s", name, unwanted, rendered[name])

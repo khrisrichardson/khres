@@ -18,6 +18,7 @@ import (
 // secret, and one value set twice in a run is one secret.
 func SecretName(prefix string, content []byte) string {
 	sum := sha256.Sum256(content)
+
 	return prefix + "-" + hex.EncodeToString(sum[:8])
 }
 
@@ -36,5 +37,6 @@ func Certificate(
 	if err != nil {
 		return "", nil, err
 	}
+
 	return string(certPEM), Secret(prefix, certPEM, string(keyPEM)), nil
 }

@@ -16,17 +16,21 @@ func TestFindings(t *testing.T) {
 		`"trace":[{"module":"golang.org/x/net","function":"Get"},{"module":"example.com/m"}]}}
 {"finding":{"osv":"GO-2","trace":[{"module":"example.com/a"}]}}
 `
+
 	got, err := Findings(strings.NewReader(stream))
 	if err != nil || len(got) != 2 {
 		t.Fatalf("Findings = %+v, %v; want two findings", got, err)
 	}
+
 	if f := got[0]; f.OSV != "GO-1" || f.FixedVersion != "v0.38.0" || len(f.Trace) != 2 ||
 		f.Trace[0].Module != "golang.org/x/net" || !f.Reached() {
 		t.Errorf("first finding = %+v", f)
 	}
+
 	if f := got[1]; f.OSV != "GO-2" || f.Reached() || f.Tagged() {
 		t.Errorf("second finding = %+v: want one that is neither reached nor fixed", f)
 	}
+
 	if _, err := Findings(strings.NewReader("{not json")); err == nil {
 		t.Error("Findings read a stream that is not JSON")
 	}

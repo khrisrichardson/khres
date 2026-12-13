@@ -29,16 +29,20 @@ func TestWriteOnce(t *testing.T) {
 		a = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 		b = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	)
+
 	tag, err := imgname.NewTag("ghcr.io/o/khres-git-git:v0.2.0")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if ref, err := writeOnce(tag, "", a); ref != "" || err != nil {
 		t.Errorf("writeOnce(none) = %q, %v, want a push", ref, err)
 	}
+
 	if ref, err := writeOnce(tag, a, a); ref != "ghcr.io/o/khres-git-git@"+a || err != nil {
 		t.Errorf("writeOnce(same) = %q, %v, want the image by digest", ref, err)
 	}
+
 	if _, err := writeOnce(tag, b, a); err == nil {
 		t.Error("writeOnce(another) succeeded, want a failure")
 	}

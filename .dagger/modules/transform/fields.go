@@ -54,18 +54,23 @@ func (t *tables) fieldsTable(ctx context.Context, dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	rows, ok := byRoot[dir]
 	if !ok {
 		return "", fmt.Errorf("a fields table belongs in a pin transformer's README, and %s is none", dir)
 	}
+
 	shared := sharedRows(byRoot)
+
 	var b strings.Builder
 	b.WriteString(fieldsHeader)
+
 	for _, row := range rows {
 		if !slices.Contains(shared, row) {
 			b.WriteString(row)
 		}
 	}
+
 	return b.String(), nil
 }
 
@@ -77,10 +82,12 @@ func (t *tables) sharedFieldsTable(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	shared := sharedRows(byRoot)
 	if len(shared) == 0 {
 		return "", errors.New("the pin transformers share no field")
 	}
+
 	return fieldsHeader + strings.Join(shared, ""), nil
 }
 
@@ -91,13 +98,16 @@ func sharedRows(byRoot map[string][]string) []string {
 	if len(roots) == 0 {
 		return nil
 	}
+
 	var shared []string
+
 	for _, row := range byRoot[roots[0]] {
 		missing := func(r string) bool { return !slices.Contains(byRoot[r], row) }
 		if !slices.ContainsFunc(roots[1:], missing) {
 			shared = append(shared, row)
 		}
 	}
+
 	return shared
 }
 
@@ -109,23 +119,28 @@ func (t *tables) fieldRows(ctx context.Context) (map[string][]string, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		byRoot := make(map[string][]string, len(transformers))
 		for _, f := range transformers {
 			crds, err := t.source.Glob(ctx, path.Join(f.api, crdGlob))
 			if err != nil {
 				return nil, err
 			}
+
 			if len(crds) != 1 {
 				return nil, fmt.Errorf("a fields table needs one CRD in %s, not %d", f.api, len(crds))
 			}
+
 			contents, err := t.source.File(crds[0]).Contents(ctx)
 			if err != nil {
 				return nil, err
 			}
+
 			if byRoot[f.root], err = specFields(contents); err != nil {
 				return nil, fmt.Errorf("%s: %w", crds[0], err)
 			}
 		}
+
 		return byRoot, nil
 	})
 }
@@ -137,17 +152,21 @@ func specFields(contents string) ([]string, error) {
 	if err := yaml.Unmarshal([]byte(contents), &crd); err != nil {
 		return nil, err
 	}
+
 	if len(crd.Spec.Versions) != 1 {
 		return nil, errors.New("a fields table needs a CRD of one version")
 	}
+
 	spec, ok := crd.Spec.Versions[0].Schema.OpenAPIV3Schema.Properties["spec"]
 	if !ok {
 		return nil, errors.New("the CRD has no spec")
 	}
+
 	var b strings.Builder
 	if err := writeFields(&b, "spec", &spec); err != nil {
 		return nil, err
 	}
+
 	return slices.Collect(strings.Lines(b.String())), nil
 }
 
@@ -159,24 +178,31 @@ func writeFields(b *strings.Builder, p string, s *openAPISchema) error {
 		s = s.Items
 		p += "[]"
 	}
+
 	names := make([]string, 0, len(s.Properties))
 	for name := range s.Properties {
 		names = append(names, name)
 	}
+
 	slices.Sort(names)
+
 	for _, name := range names {
 		field := s.Properties[name]
+
 		at := p + "." + name
 		if field.Description == "" {
 			return fmt.Errorf("%s has no description: document its Go field", at)
 		}
+
 		fmt.Fprintf(b, "| `%s` | %s | %s |\n", at,
 			fieldType(&field, slices.Contains(s.Required, name)),
 			cell(strings.Join(strings.Fields(field.Description), " ")))
+
 		if err := writeFields(b, at, &field); err != nil {
 			return err
 		}
 	}
+
 	return nil
 }
 
@@ -191,6 +217,7 @@ func fieldType(s *openAPISchema, required bool) string {
 		for i, e := range s.Enum {
 			quoted[i] = "`" + e + "`"
 		}
+
 		what = quoted[len(quoted)-1]
 		if len(quoted) > 1 {
 			what = strings.Join(quoted[:len(quoted)-1], ", ") + " or " + what
@@ -198,8 +225,10 @@ func fieldType(s *openAPISchema, required bool) string {
 	case s.Pattern != "":
 		what += " matching `" + s.Pattern + "`"
 	}
+
 	if required {
 		what += ", required"
 	}
+
 	return cell(what)
 }

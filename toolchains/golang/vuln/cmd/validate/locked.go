@@ -44,6 +44,7 @@ func (a *accepted) lockOwner() (kind lockKind, owner string) {
 	case a.Npm != "":
 		return npmKind, a.Npm
 	}
+
 	return "", ""
 }
 
@@ -57,6 +58,7 @@ func lockFindings(
 	out := make([]lockFinding, 0, len(owners))
 	for _, owner := range owners {
 		byID := map[string]string{}
+
 		for _, p := range locked[owner] {
 			for id, versions := range fixed[p] {
 				if slices.ContainsFunc(versions, func(v string) bool { return semverAbove(v, p.Version) }) {
@@ -64,10 +66,12 @@ func lockFindings(
 				}
 			}
 		}
+
 		for _, id := range slices.Sorted(maps.Keys(byID)) {
 			out = append(out, lockFinding{kind: kind, owner: owner, id: id, dependency: byID[id]})
 		}
 	}
+
 	return out
 }
 
@@ -77,34 +81,43 @@ func lockFindings(
 // besides accepting them.
 func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) error {
 	entries := map[string]accepted{}
+
 	var errs []error
+
 	for _, a := range acc {
 		k, owner := a.lockOwner()
 		if k != kind {
 			continue
 		}
+
 		if strings.TrimSpace(a.Reason) == "" {
 			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", acceptedFile, kind, owner))
 		}
+
 		entries[owner] = a
 	}
+
 	seen := map[string]bool{}
 	byOwner := map[string][]string{}
+
 	for _, f := range found {
 		if f.kind != kind {
 			continue
 		}
+
 		seen[f.owner+" "+f.id] = true
 		if !slices.Contains(entries[f.owner].IDs, f.id) {
 			byOwner[f.owner] = append(byOwner[f.owner], f.id+" in "+f.dependency)
 		}
 	}
+
 	for _, o := range slices.Sorted(maps.Keys(byOwner)) {
 		errs = append(errs, fmt.Errorf(
 			"%s %s locks dependencies with vulnerabilities later versions fix (%s): %s, "+
 				"or accept their IDs for %s in %s with a reason",
 			kind, o, strings.Join(byOwner[o], ", "), remedy, o, acceptedFile))
 	}
+
 	for _, o := range slices.Sorted(maps.Keys(entries)) {
 		for _, id := range entries[o].IDs {
 			if !seen[o+" "+id] {
@@ -113,5 +126,6 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }

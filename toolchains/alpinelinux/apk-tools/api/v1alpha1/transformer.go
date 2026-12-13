@@ -35,18 +35,22 @@ func (t *Transformer) Default() error {
 	if t.Spec.ApkRepository == nil {
 		t.Spec.ApkRepository = &ApkRepository{}
 	}
+
 	r := t.Spec.ApkRepository
 	if r.URL == "" {
 		r.URL = t.Name
 	}
+
 	if q, err := query(r.URL); err == nil {
 		r.Branch = cmp.Or(r.Branch, q.Get("branch"))
 		r.Repo = cmp.Or(r.Repo, q.Get("repo"))
 		r.Name = cmp.Or(r.Name, q.Get("name"))
 		r.Arch = cmp.Or(r.Arch, q.Get("arch"))
 	}
+
 	r.Arch = cmp.Or(r.Arch, defaultArch)
 	t.Spec.Targets = krm.DefaultTargets(t.Spec.Targets)
+
 	return nil
 }
 
@@ -55,11 +59,13 @@ func (t *Transformer) Default() error {
 // the rules the schema cannot express.
 func (t *Transformer) Validate() error {
 	var errs []error
+
 	r := t.Spec.ApkRepository
 	if r == nil || r.Name == "" {
 		errs = append(errs, errors.New(
 			"spec.apkRepository.name: must be set, here or as the name query parameter"))
 	}
+
 	switch {
 	case r == nil:
 	case IsWolfi(r) && (r.Branch != "" || r.Repo != ""):
@@ -71,12 +77,15 @@ func (t *Transformer) Validate() error {
 		errs = append(errs, errors.New(
 			"spec.apkRepository: an Alpine package needs a branch and a repo"))
 	}
+
 	if t.Spec.Policy != nil {
 		errs = append(errs, errors.New(
 			"spec.policy: must be unset, since no policy orders apk versions as apk does; "+
 				"narrow them with spec.filter or spec.gitRef"))
 	}
+
 	errs = append(errs, version.ValidateSpec(t.Spec.Filter, nil))
+
 	return errors.Join(errs...)
 }
 
@@ -93,5 +102,6 @@ func query(rawURL string) (url.Values, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return url.ParseQuery(strings.ReplaceAll(u.RawQuery, "+", "%2B"))
 }

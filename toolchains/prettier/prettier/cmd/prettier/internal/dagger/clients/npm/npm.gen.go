@@ -98,7 +98,7 @@ func (r *Npm) UnmarshalJSON(bs []byte) error {
 // package.json does not depend on exactly what env.yaml pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
-func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:136:1)
+func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:144:1)
 	assertNotNil("source", source)
 	q := r.query.Select("install")
 	q = q.Arg("source", source)
@@ -131,12 +131,12 @@ type NpmPackageOpts struct {
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
 	//
-	Overrides *File // npm (../../main.go:86:2)
+	Overrides *File // npm (../../main.go:87:2)
 	//
 	// The package-lock.json Package wrote before, whose versions npm keeps
 	// where package.json still allows them.
 	//
-	Lock *File // npm (../../main.go:90:2)
+	Lock *File // npm (../../main.go:91:2)
 }
 
 // Package returns a package.json that depends on exactly the npm packages env,
@@ -147,7 +147,7 @@ type NpmPackageOpts struct {
 // locked that package.json still allows, so the lock moves only when a pin or
 // an override does, not whenever the registry publishes a newer release of
 // something they depend on.
-func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:77:1)
+func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:78:1)
 	assertNotNil("env", env)
 	q := r.query.Select("package")
 	for i := len(opts) - 1; i >= 0; i-- {

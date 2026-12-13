@@ -30,6 +30,7 @@ func GetAuthFromHelper(ctx context.Context, host string) (*http.BasicAuth, error
 			return &http.BasicAuth{Username: "oauth2", Password: token}, nil
 		}
 	}
+
 	return nil, nil
 }
 
@@ -37,6 +38,7 @@ func GetAuthFromHelper(ctx context.Context, host string) (*http.BasicAuth, error
 // GH_TOKEN, else GITHUB_TOKEN, else the CLI's stored login. It is "" when there is none.
 var githubToken = func(host string) string {
 	token, _ := ghauth.TokenForHost(host)
+
 	return token
 }
 
@@ -44,9 +46,11 @@ var runHelper = func(ctx context.Context, name string, args ...string) (string, 
 	//nolint:gosec // G204: name is chosen by internal callers only, and runs without a shell.
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Stderr = os.Stderr
+
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
 	}
+
 	return strings.TrimSpace(string(out)), nil
 }

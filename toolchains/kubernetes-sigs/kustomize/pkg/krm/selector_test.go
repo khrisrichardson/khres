@@ -142,6 +142,7 @@ namespace: prod
 labelSelector: app=web
 annotationSelector: team=platform
 `
+
 	var ts TargetSelector
 	require.NoError(t, yaml.Unmarshal([]byte(in), &ts))
 

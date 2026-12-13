@@ -23,11 +23,14 @@ package main
 // line and the first sentence of that package's doc.
 func TestLabelsOf(t *testing.T) {
 	mod := "module github.com/khrisrichardson/khres/" + npmRoot + "\n\ngo 1.27.4\n"
+
 	got, err := labelsOf(npmRoot, "khres-npm-cli", mod, "main.go", npmMain)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	dir := "https://github.com/khrisrichardson/khres/tree/HEAD/" + npmRoot
+
 	want := []label{
 		{labelDescription, "Command transform is the KRM function that keeps npm package pins current."},
 		{labelDocumentation, dir},
@@ -45,6 +48,7 @@ func TestLabelsOf(t *testing.T) {
 // SPDX line or no doc, gives no labels, rather than wrong ones.
 func TestLabelsOfRefuses(t *testing.T) {
 	mod := "module github.com/khrisrichardson/khres/" + npmRoot + "\n"
+
 	cases := map[string]struct{ root, mod, main string }{
 		"elsewhere":  {gitRoot, mod, npmMain},
 		"no license": {npmRoot, mod, "// Command transform does.\npackage main\n"},

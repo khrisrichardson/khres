@@ -1,61 +1,63 @@
 version: "2"
 linters:
-  default: none
+  # Every linter golangci-lint has is on. Turning one off takes a reason, one of:
+  #   deprecated: <replacement>      golangci-lint replaced it with another
+  #   contradicts: <linter|formatter> it demands the opposite of one that is on
+  #   style: <quote> <link>          it demands the opposite of Go's published
+  #                                  style, Effective Go or Go Code Review
+  #                                  Comments, quoted and linked
+  #   noise@<version>: <count>       measured at that golangci-lint version, and
+  #                                  measured again when the version moves
+  #   pending: <issue>               on once the issue named, which tracks
+  #                                  the change it waits for, is closed
+  # A linter that only adds a rule Go's style is silent on, such as wsl_v5's
+  # and nlreturn's blank lines, which gofmt neither sets nor forbids, stays on:
+  # silence is not a contradiction. A linter for one library, such as sloglint,
+  # stays on too: it reports nothing until the library is used.
+  default: all
   enable:
-  - bodyclose
   - daggerdoc
   - daggerkind
-  - contextcheck
-  - copyloopvar
-  - depguard
-  - dogsled
-  - dupl
-  - durationcheck
-  - errcheck
-  - errchkjson
-  - errname
-  - errorlint
-  - exhaustive
-  - forbidigo
-  - forcetypeassert
-  - funlen
-  - gocheckcompilerdirectives
-  - gochecknoinits
-  - goconst
-  - gocritic
-  - gocyclo
-  - goheader
-  - godot
-  - godox
-  - goprintffuncname
-  - gosec
-  - govet
-  - importas
-  - ineffassign
-  - intrange
-  - lll
-  - makezero
-  - misspell
-  - musttag
-  - mnd
-  - nakedret
-  - nilerr
-  - nilnil
-  - noctx
-  - nolintlint
-  - perfsprint
-  - prealloc
-  - predeclared
-  - revive
-  - staticcheck
-  - testifylint
-  - thelper
-  - unconvert
-  - unparam
-  - unused
-  - usestdlibvars
-  - wastedassign
-  - whitespace
+  disable:
+  # deprecated: exhaustruct_v5
+  - exhaustruct
+  # style: "it's helpful to arrange when designing your data structures that
+  # the zero value of each type can be used without further initialization."
+  # https://go.dev/doc/effective_go#allocation_new
+  - exhaustruct_v5
+  # pending: https://github.com/khrisrichardson/khres/issues/106, which makes
+  # the package-level declarations it reports Dagger-visible.
+  - gochecknoglobals
+  # deprecated: gomodguard_v2
+  - gomodguard
+  # style: if err := file.Chmod(0664); err != nil {
+  # https://go.dev/doc/effective_go#if
+  - noinlineerr
+  # style: "The return or result "parameters" of a Go function can be given
+  # names and used as regular variables, just like the incoming parameters."
+  # https://go.dev/doc/effective_go#named-results
+  - nonamedreturns
+  # style: "Variable names in Go should be short rather than long."
+  # https://go.dev/wiki/CodeReviewComments#variable-names
+  - varnamelen
+  # deprecated: wsl_v5
+  - wsl
+  # pending: https://github.com/khrisrichardson/khres/issues/107, which turns
+  # each of these on with its findings fixed, one pull request per linter.
+  - cyclop
+  - err113
+  - funcorder
+  - gocognit
+  - gosmopolitan
+  - ireturn
+  - nestif
+  - nosprintfhostport
+  - paralleltest
+  - recvcheck
+  - tagliatelle
+  - testpackage
+  - tparallel
+  - wrapcheck
   settings:
     goheader:
       # Every hand-written Go file opens with its copyright and license, as an
@@ -152,6 +154,10 @@ linters:
       # A Dagger directive, such as +check, ends the doc comment it belongs to.
       exclude:
       - ^\s*\+
+    # Go modules here depend on each other by relative path, each replacing
+    # the ones it imports with their directory; a local replacement is how.
+    gomoddirectives:
+      replace-local: true
     godox:
       keywords:
       - FIXME
@@ -258,6 +264,12 @@ linters:
     - path: toolchains/sigstore/cosign/cmd/validate/talos\.go
       linters:
       - goheader
+    # The validate module holds the libraries its port of Talos code reaches at
+    # the versions the pinned Talos release builds with, by replace directives;
+    # its go.mod says why.
+    - path: toolchains/sigstore/cosign/cmd/validate/go\.mod
+      linters:
+      - gomoddirectives
     # talos.go ports Talos's image verification and keeps its shape, so it can
     # be read against its source line by line. It passes cosign.CheckOpts by
     # value on purpose, as Talos does: each step sets NewBundleFormat on its

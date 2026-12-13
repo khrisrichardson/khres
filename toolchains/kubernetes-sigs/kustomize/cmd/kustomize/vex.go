@@ -30,14 +30,17 @@ func (f *KrmFunction) VEX(
 	if err != nil {
 		return nil, err
 	}
+
 	bin, err := f.Binary()
 	if err != nil {
 		return nil, err
 	}
+
 	digest, err := name.NewDigest(ref)
 	if err != nil {
 		return nil, fmt.Errorf("%q is not an image by digest: %w", ref, err)
 	}
+
 	return govulncheck.New().Openvex(bin, purl, digest.Context().Name()), nil
 }
 
@@ -48,10 +51,12 @@ func ociPURL(ref string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%q is not an image by digest: %w", ref, err)
 	}
+
 	repo := digest.Context()
 	qualifiers := packageurl.QualifiersFromMap(map[string]string{"repository_url": repo.Name()})
 	purl := packageurl.NewPackageURL(packageurl.TypeOCI, "", path.Base(repo.RepositoryStr()),
 		digest.DigestStr(), qualifiers, "")
+
 	return purl.ToString(), nil
 }
 
@@ -75,10 +80,12 @@ func reattestVEX(
 	if err != nil {
 		return err
 	}
+
 	restated, err := govulncheck.New().Restates(ctx, attested, vex)
 	if err != nil || restated {
 		return err
 	}
+
 	return cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
 		Openvex:          vex,
 		SigningKey:       signingKey,

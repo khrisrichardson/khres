@@ -117,9 +117,11 @@ func (m *Shfmt) Check(ctx context.Context) error {
 	if err != nil {
 		return workspace.Explain(err)
 	}
+
 	if strings.TrimSpace(out) != "" {
 		return fmt.Errorf("shfmt found issues:\n%s", out)
 	}
+
 	return nil
 }
 

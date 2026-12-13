@@ -144,7 +144,7 @@ func (r *CbomkitTheia) Image() *CbomkitTheiaCommand { // cbomkit-theia (../../co
 
 // Pinned returns the tag of cbomkit-theia pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:114:1)
+func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:115:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -157,14 +157,14 @@ func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:135:1)
+func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:137:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a CbomkitTheia running in ctr.
-func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:123:1)
+func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:125:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -176,7 +176,7 @@ func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia 
 }
 
 // WithExec runs cbomkit-theia with args and returns the CbomkitTheia left after it.
-func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:128:1)
+func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:130:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -240,7 +240,7 @@ func (r *CbomkitTheiaCommand) Container() *Container { // cbomkit-theia (../../c
 }
 
 // Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *CbomkitTheiaCommand) Directory() *Directory { // cbomkit-theia (../../command.go:60:1)
+func (r *CbomkitTheiaCommand) Directory() *Directory { // cbomkit-theia (../../command.go:61:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -311,7 +311,7 @@ func (r *CbomkitTheiaCommand) M() *CbomkitTheia { // cbomkit-theia (../../comman
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // cbomkit-theia (../../command.go:50:1)
+func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // cbomkit-theia (../../command.go:51:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -324,14 +324,14 @@ func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // c
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *CbomkitTheiaCommand) Sync() *Container { // cbomkit-theia (../../command.go:55:1)
+func (r *CbomkitTheiaCommand) Sync() *Container { // cbomkit-theia (../../command.go:56:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *CbomkitTheiaCommand) Terminal() *Container { // cbomkit-theia (../../command.go:65:1)
+func (r *CbomkitTheiaCommand) Terminal() *Container { // cbomkit-theia (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

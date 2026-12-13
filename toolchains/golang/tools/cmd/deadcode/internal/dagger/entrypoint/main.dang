@@ -54,33 +54,33 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs deadcode and fails when it prints anything, since deadcode exits\nzero even when it has findings.")
-            .withSourceMap(sourceMap("main.go", 152, 1))
+            .withSourceMap(sourceMap("main.go", 154, 1))
         )
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory runs deadcode with the configured arguments and returns the source\nas deadcode left it.")
-            .withSourceMap(sourceMap("main.go", 165, 1))
+            .withSourceMap(sourceMap("main.go", 169, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of deadcode pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 129, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs deadcode with the configured arguments and returns its output; it\nfails when deadcode exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 144, 1))
+            .withSourceMap(sourceMap("main.go", 146, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where deadcode would run.")
-            .withSourceMap(sourceMap("main.go", 172, 1))
+            .withSourceMap(sourceMap("main.go", 176, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Deadcode"))
             .withDescription("WithCtr returns a Deadcode running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 138, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 138, 28))
+            .withSourceMap(sourceMap("main.go", 140, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 140, 28))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with deadcode as its entrypoint.", sourceMap: sourceMap("main.go", 57, 2))
         .withConstructor(

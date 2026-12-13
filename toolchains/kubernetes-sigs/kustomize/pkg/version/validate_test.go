@@ -58,8 +58,10 @@ func TestPolicyValidate(t *testing.T) {
 			err := tt.policy.Validate()
 			if tt.wantErr == "" {
 				assert.NoError(t, err)
+
 				return
 			}
+
 			assert.ErrorContains(t, err, tt.wantErr)
 		})
 	}
@@ -86,8 +88,10 @@ func TestFilterValidate(t *testing.T) {
 			err := tt.filter.Validate()
 			if tt.wantErr == "" {
 				assert.NoError(t, err)
+
 				return
 			}
+
 			assert.ErrorContains(t, err, tt.wantErr)
 		})
 	}

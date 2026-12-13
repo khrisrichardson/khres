@@ -39,22 +39,28 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 	if err != nil {
 		return err
 	}
+
 	authored, err := workspace.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	ports, err := port.Find(ctx, authored)
 	if err != nil {
 		return err
 	}
+
 	if len(ports) == 0 {
 		return nil
 	}
+
 	pins, err := workspace.Pins(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	var errs []error
+
 	for _, tag := range talosTags(pins) {
 		for _, p := range ports {
 			if err := unchanged(ctx, p, tag); err != nil {
@@ -62,18 +68,22 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 			}
 		}
 	}
+
 	return errors.Join(errs...)
 }
 
 // talosTags returns the Talos releases pins name, sorted.
 func talosTags(pins []workspace.Pin) []string {
 	var tags []string
+
 	for i := range pins {
 		if pins[i].Setter == compat.Repo+".git" {
 			tags = append(tags, pins[i].Tag())
 		}
 	}
+
 	slices.Sort(tags)
+
 	return slices.Compact(tags)
 }
 
@@ -83,27 +93,33 @@ func unchanged(ctx context.Context, p port.Port, tag string) error {
 	if tag == p.Reviewed {
 		return nil
 	}
+
 	at := func(release string) *dagger.Directory {
 		return core.Git(compat.Repo).Tag(release).Tree().
 			Filter(core.DirectoryFilterOpts{Include: p.Sources})
 	}
+
 	reviewed, pinned := at(p.Reviewed), at(tag)
 	for _, source := range p.Sources {
 		ok, err := reviewed.Exists(ctx, source)
 		if err != nil {
 			return err
 		}
+
 		if !ok {
 			return fmt.Errorf("%s: Talos %s, which its mark names, has no %s", p.File, p.Reviewed, source)
 		}
 	}
+
 	patch, err := pinned.Changes(reviewed).AsPatch().Contents(ctx)
 	if err != nil {
 		return err
 	}
+
 	if patch == "" {
 		return nil
 	}
+
 	return fmt.Errorf("%s ports Talos %s, and Talos %s, which the pins name, changed what it "+
 		"ports: compare the port with this change, bring it up to date, then name %s in its "+
 		"mark:\n%s", p.File, p.Reviewed, tag, tag, patch)

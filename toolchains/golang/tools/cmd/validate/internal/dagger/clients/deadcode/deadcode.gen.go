@@ -50,7 +50,7 @@ func (r *Deadcode) Binary() *File { // deadcode (../../main.go:111:1)
 
 // Check runs deadcode and fails when it prints anything, since deadcode exits
 // zero even when it has findings.
-func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:152:1)
+func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:154:1)
 	if r.check != nil {
 		return nil
 	}
@@ -68,7 +68,7 @@ func (r *Deadcode) Ctr() *Container { // deadcode (../../main.go:57:2)
 
 // Directory runs deadcode with the configured arguments and returns the source
 // as deadcode left it.
-func (r *Deadcode) Directory() *Directory { // deadcode (../../main.go:165:1)
+func (r *Deadcode) Directory() *Directory { // deadcode (../../main.go:169:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -131,7 +131,7 @@ func (r *Deadcode) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of deadcode pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (../../main.go:128:1)
+func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (../../main.go:129:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -145,7 +145,7 @@ func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (..
 
 // Run runs deadcode with the configured arguments and returns its output; it
 // fails when deadcode exits non-zero.
-func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../../main.go:144:1)
+func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../../main.go:146:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -158,7 +158,7 @@ func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../..
 }
 
 // Terminal opens an interactive shell where deadcode would run.
-func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:172:1)
+func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:176:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -166,7 +166,7 @@ func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:172:1)
 
 // WithCtr returns a Deadcode running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Deadcode) WithCtr(ctr *Container) *Deadcode { // deadcode (../../main.go:138:1)
+func (r *Deadcode) WithCtr(ctr *Container) *Deadcode { // deadcode (../../main.go:140:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

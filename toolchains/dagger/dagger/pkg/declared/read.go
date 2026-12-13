@@ -36,8 +36,10 @@ func functions(
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", workspace.GoMods, err)
 	}
+
 	read := func(file string) (string, error) { return source.File(file).Contents(ctx) }
 	list := func(dir string) ([]string, error) { return source.Directory(dir).Glob(ctx, "*.go") }
+
 	return declared(read, list, mods, functions)
 }
 
@@ -64,30 +66,39 @@ func declared(
 		if err != nil {
 			return nil, err
 		}
+
 		e.modules[modfile.ModulePath([]byte(contents))] = path.Dir(mod)
 	}
+
 	out := ownership.Generators{}
+
 	for _, name := range slices.Sorted(maps.Keys(functions)) {
 		dir := functions[name]
+
 		_, fn, ok := strings.Cut(name, "/")
 		if !ok {
 			return nil, fmt.Errorf("%s names no function of a module", name)
 		}
+
 		p, err := e.load(dir)
 		if err != nil {
 			return nil, err
 		}
+
 		v, ok := p.vars[filesVar(fn)]
 		if !ok {
 			continue
 		}
+
 		val, err := e.evalTo(p, v.file, v.expr, filesType)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		files, _ := val.Interface().(workspace.Files)
+
+		files, _ := reflect.TypeAssert[workspace.Files](val)
 		out[name] = files.InDir(dir)
 	}
+
 	return out, nil
 }
 
@@ -96,18 +107,22 @@ func declared(
 // check of a collection's members, such as modules/lint, modulesLintFiles.
 func filesVar(fn string) string {
 	var b strings.Builder
+
 	upper := false
+
 	for _, r := range fn {
 		switch {
 		case r == '-' || r == '/':
 			upper = true
 		case upper:
 			b.WriteString(strings.ToUpper(string(r)))
+
 			upper = false
 		default:
 			b.WriteRune(r)
 		}
 	}
+
 	return b.String() + "Files"
 }
 
@@ -179,28 +194,37 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	if p, ok := e.pkgs[dir]; ok {
 		return p, nil
 	}
+
 	files, err := e.list(dir)
 	if err != nil {
 		return nil, fmt.Errorf("list %s: %w", dir, err)
 	}
+
 	selfDir, _ := e.dirOf(self)
 	p := &pkg{dir: dir, self: dir == selfDir, vars: map[string]spec{}}
+
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
+
 		file := path.Join(dir, f)
+
 		contents, err := e.read(file)
 		if err != nil {
 			return nil, err
 		}
+
 		parsed, err := parser.ParseFile(e.fset, file, contents, parser.SkipObjectResolution)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
+
 		addSpecs(p, parsed)
 	}
+
 	e.pkgs[dir] = p
+
 	return p, nil
 }
 
@@ -211,16 +235,19 @@ func addSpecs(p *pkg, file *ast.File) {
 		if !ok || (gen.Tok != token.CONST && gen.Tok != token.VAR) {
 			continue
 		}
+
 		for _, s := range gen.Specs {
 			vs, ok := s.(*ast.ValueSpec)
 			if !ok {
 				continue
 			}
+
 			for i, name := range vs.Names {
 				var expr ast.Expr
 				if i < len(vs.Values) {
 					expr = vs.Values[i]
 				}
+
 				p.vars[name.Name] = spec{file: file, expr: expr, typ: vs.Type}
 			}
 		}
@@ -236,9 +263,11 @@ func (e *evaluator) dirOf(importPath string) (string, bool) {
 			best = mod
 		}
 	}
+
 	if best == "" {
 		return "", false
 	}
+
 	return path.Join(e.modules[best], strings.TrimPrefix(importPath, best)), true
 }
 
@@ -249,14 +278,17 @@ func imported(file *ast.File, name string) (string, bool) {
 		if err != nil {
 			continue
 		}
+
 		local := path.Base(p)
 		if imp.Name != nil {
 			local = imp.Name.Name
 		}
+
 		if local == name {
 			return p, true
 		}
 	}
+
 	return "", false
 }
 
@@ -274,13 +306,16 @@ func (e *evaluator) evalTo(
 	if lit, ok := x.(*ast.CompositeLit); ok {
 		return e.composite(p, file, lit, t)
 	}
+
 	v, err := e.eval(p, file, x)
 	if err != nil {
 		return reflect.Value{}, err
 	}
+
 	if !v.Type().AssignableTo(t) {
 		return reflect.Value{}, e.errAt(x, "%s is a %s, not a %s", types.ExprString(x), v.Type(), t)
 	}
+
 	return v, nil
 }
 
@@ -296,27 +331,35 @@ func (e *evaluator) composite(
 			if err != nil {
 				return reflect.Value{}, err
 			}
+
 			out = reflect.Append(out, v)
 		}
+
 		return out, nil
 	case t.Kind() == reflect.Struct:
 		out := reflect.New(t).Elem()
+
 		for _, elt := range lit.Elts {
 			kv, ok := elt.(*ast.KeyValueExpr)
+
 			key, isIdent := kv.Key.(*ast.Ident)
 			if !ok || !isIdent {
 				return reflect.Value{}, e.errAt(elt, "a %s is declared with its fields named", t)
 			}
+
 			f, ok := t.FieldByName(key.Name)
 			if !ok || !f.IsExported() {
 				return reflect.Value{}, e.errAt(key, "a %s has no field %s", t, key.Name)
 			}
+
 			v, err := e.evalTo(p, file, kv.Value, f.Type)
 			if err != nil {
 				return reflect.Value{}, err
 			}
+
 			out.FieldByIndex(f.Index).Set(v)
 		}
+
 		return out, nil
 	default:
 		return reflect.Value{}, e.errAt(lit, "a %s is no composite literal", t)
@@ -329,26 +372,32 @@ func typeOf(file *ast.File, x ast.Expr) (reflect.Type, bool) {
 	switch x := x.(type) {
 	case *ast.Ident:
 		t, ok := named[x.Name]
+
 		return t, ok
 	case *ast.SelectorExpr:
 		pkgName, ok := x.X.(*ast.Ident)
 		if !ok {
 			return nil, false
 		}
+
 		if p, ok := imported(file, pkgName.Name); !ok || p != self {
 			return nil, false
 		}
+
 		return typeOf(file, x.Sel)
 	case *ast.ArrayType:
 		if x.Len != nil {
 			return nil, false
 		}
+
 		elem, ok := typeOf(file, x.Elt)
 		if !ok {
 			return nil, false
 		}
+
 		return reflect.SliceOf(elem), true
 	}
+
 	return nil, false
 }
 
@@ -361,16 +410,19 @@ func (e *evaluator) eval(p *pkg, file *ast.File, x ast.Expr) (reflect.Value, err
 		if x.Kind != token.STRING {
 			break
 		}
+
 		s, err := strconv.Unquote(x.Value)
 		if err != nil {
 			return reflect.Value{}, err
 		}
+
 		return reflect.ValueOf(s), nil
 	case *ast.CompositeLit:
 		t, ok := typeOf(file, x.Type)
 		if !ok {
 			break
 		}
+
 		return e.composite(p, file, x, t)
 	case *ast.Ident:
 		return e.ident(p, x.Name)
@@ -381,6 +433,7 @@ func (e *evaluator) eval(p *pkg, file *ast.File, x ast.Expr) (reflect.Value, err
 	case *ast.CallExpr:
 		return e.call(p, file, x)
 	}
+
 	return reflect.Value{}, e.errAt(x, "%s is none of what a declaration may use: "+
 		"literals, constants, package-level variables, +, append, slices.Concat and "+
 		"the workspace package's Part constructors", types.ExprString(x))
@@ -394,26 +447,32 @@ func (e *evaluator) ident(p *pkg, name string) (reflect.Value, error) {
 	case "false":
 		return reflect.ValueOf(false), nil
 	}
+
 	if p.self {
 		if v, ok := builtins[name]; ok {
 			return reflect.ValueOf(v), nil
 		}
 	}
+
 	s, ok := p.vars[name]
 	if !ok {
 		return reflect.Value{}, fmt.Errorf("%s declares no constant or variable %s", p.dir, name)
 	}
+
 	if s.expr == nil {
 		return reflect.Value{}, fmt.Errorf("%s declares %s with no value", p.dir, name)
 	}
+
 	if s.typ != nil {
 		t, ok := typeOf(s.file, s.typ)
 		if !ok {
 			return reflect.Value{}, fmt.Errorf("%s declares %s with a type a declaration "+
 				"cannot use", p.dir, name)
 		}
+
 		return e.evalTo(p, s.file, s.expr, t)
 	}
+
 	return e.eval(p, s.file, s.expr)
 }
 
@@ -424,23 +483,28 @@ func (e *evaluator) selector(file *ast.File, x *ast.SelectorExpr) (reflect.Value
 	if !ok {
 		return reflect.Value{}, e.errAt(x, "%s is no name of an imported package", types.ExprString(x))
 	}
+
 	importPath, ok := imported(file, pkgName.Name)
 	if !ok {
 		return reflect.Value{}, e.errAt(x, "no package %s is imported", pkgName.Name)
 	}
+
 	if importPath == self {
 		if v, found := builtins[x.Sel.Name]; found {
 			return reflect.ValueOf(v), nil
 		}
 	}
+
 	dir, ok := e.dirOf(importPath)
 	if !ok {
 		return reflect.Value{}, e.errAt(x, "%s is no package of the workspace", importPath)
 	}
+
 	p, err := e.load(dir)
 	if err != nil {
 		return reflect.Value{}, err
 	}
+
 	return e.ident(p, x.Sel.Name)
 }
 
@@ -449,14 +513,18 @@ func (e *evaluator) binary(p *pkg, file *ast.File, x *ast.BinaryExpr) (reflect.V
 	if x.Op != token.ADD {
 		return reflect.Value{}, e.errAt(x, "%s joins with %s, not +", types.ExprString(x), x.Op)
 	}
+
 	var parts [2]string
+
 	for i, side := range []ast.Expr{x.X, x.Y} {
 		v, err := e.evalTo(p, file, side, stringType)
 		if err != nil {
 			return reflect.Value{}, err
 		}
+
 		parts[i] = v.String()
 	}
+
 	return reflect.ValueOf(parts[0] + parts[1]), nil
 }
 
@@ -468,14 +536,17 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 		if err != nil {
 			return reflect.Value{}, err
 		}
+
 		args = append(args, v)
 	}
+
 	spread := x.Ellipsis.IsValid()
 	switch fn := x.Fun.(type) {
 	case *ast.Ident:
 		if fn.Name == "append" && len(args) > 0 {
 			return appended(args, spread)
 		}
+
 		if v, ok := builtins[fn.Name]; ok && p.self {
 			return construct(reflect.ValueOf(v), args, spread), nil
 		}
@@ -484,6 +555,7 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 			return v, nil
 		}
 	}
+
 	return reflect.Value{}, e.errAt(x, "%s calls what a declaration may not: only "+
 		"append, slices.Concat and the workspace package's Part constructors", types.ExprString(x))
 }
@@ -499,6 +571,7 @@ func importedCall(
 	if pkgName == nil {
 		return reflect.Value{}, false
 	}
+
 	importPath, _ := imported(file, pkgName.Name)
 	switch {
 	case importPath == "slices" && fn.Sel.Name == "Concat" && len(args) > 0:
@@ -506,12 +579,14 @@ func importedCall(
 		for _, a := range args {
 			out = reflect.AppendSlice(out, a)
 		}
+
 		return out, true
 	case importPath == self:
 		if v, ok := builtins[fn.Sel.Name]; ok && reflect.TypeOf(v).Kind() == reflect.Func {
 			return construct(reflect.ValueOf(v), args, spread), true
 		}
 	}
+
 	return reflect.Value{}, false
 }
 
@@ -521,8 +596,10 @@ func appended(args []reflect.Value, spread bool) (reflect.Value, error) {
 		if len(args) != 2 {
 			return reflect.Value{}, errors.New("append with ... takes two arguments")
 		}
+
 		return reflect.AppendSlice(args[0], args[1]), nil
 	}
+
 	return reflect.Append(args[0], args[1:]...), nil
 }
 
@@ -532,5 +609,6 @@ func construct(fn reflect.Value, args []reflect.Value, spread bool) reflect.Valu
 	if spread {
 		return fn.CallSlice(args)[0]
 	}
+
 	return fn.Call(args)[0]
 }

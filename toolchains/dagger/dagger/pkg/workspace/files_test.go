@@ -17,13 +17,16 @@ func TestInModule(t *testing.T) {
 	if !lock.writesInModule("package-lock.json") || lock.writesInModule("main.go") {
 		t.Error("writesInModule does not follow the declared outputs")
 	}
+
 	placed := lock.InDir("toolchains/npm/cli/cmd/npm")
+
 	want := []string{
 		"toolchains/npm/cli/cmd/npm/package.json", "toolchains/npm/cli/cmd/npm/package-lock.json",
 	}
 	if o := placed.Writes[0]; o.InModule || !slices.Equal(o.Paths, want) {
 		t.Errorf("InDir = %+v, want %v", o, want)
 	}
+
 	if lock.Writes[0].Paths[0] != "package.json" {
 		t.Error("InDir changed the Files it was given")
 	}
@@ -42,6 +45,7 @@ const (
 func TestGoPackagesBelow(t *testing.T) {
 	embedded := []string{"a/static", "a/static/**", "other/x"}
 	got := GoPackagesBelow([]string{"a", "lib"}, embedded, GoLayout{})
+
 	want := []string{
 		"a/**/*.go", "a/**/go.mod", "a/**/go.sum", "a/static", "a/static/**",
 		"lib/**/*.go", "lib/**/go.mod", "lib/**/go.sum",
@@ -49,10 +53,12 @@ func TestGoPackagesBelow(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("GoPackagesBelow = %v, want %v", got, want)
 	}
+
 	got = GoPackagesBelow([]string{"."}, nil, GoLayout{})
 	if !slices.Equal(got, []string{GoSources, GoMods, GoSums}) {
 		t.Errorf("GoPackagesBelow(.) = %v", got)
 	}
+
 	layout := GoLayout{
 		Modules:       []string{"t", tool, "t/cmd/transform", "u/cmd/u", uPkg},
 		DaggerModules: []string{tool, "u/cmd/u"},
@@ -62,6 +68,7 @@ func TestGoPackagesBelow(t *testing.T) {
 	}
 	embedded = []string{"t/cmd/transform/x.yaml", "t/cmd/tool/y.yaml"}
 	got = GoPackagesBelow([]string{"t", uPkg}, embedded, layout)
+
 	want = []string{
 		"t/*.go", "t/api/v1/*.go", "t/cmd/transform/*.go", "t/cmd/transform/go.mod",
 		"t/cmd/transform/go.sum", "t/cmd/transform/x.yaml", "t/go.mod", "t/go.sum",

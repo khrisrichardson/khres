@@ -49,9 +49,11 @@ func authored(
 	if err != nil {
 		return nil, err
 	}
+
 	if len(files) == 0 {
 		return source.Changes(source), nil
 	}
+
 	return format(files).Changes(source), nil
 }
 
@@ -59,6 +61,7 @@ func authored(
 func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	return authored(ctx, source, workspace.GoSources, func(files []string) *dagger.Directory {
 		args := append([]string{flagWrite}, files...)
+
 		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Directory()
 	})
 }
@@ -67,6 +70,7 @@ func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chang
 func taploFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	return authored(ctx, source, "**/*.toml", func(files []string) *dagger.Directory {
 		args := append([]string{"--colors", "never", "fmt"}, files...)
+
 		return taplo.New(taplo.TaploOpts{Source: source, Args: args}).Directory()
 	})
 }
@@ -78,13 +82,16 @@ func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 	if err != nil {
 		return nil, err
 	}
+
 	files, err := shfmt.New().Files(ctx, authored)
 	if err != nil {
 		return nil, err
 	}
+
 	if len(files) == 0 {
 		return source.Changes(source), nil
 	}
+
 	return shfmt.New(shfmt.ShfmtOpts{Source: source, Args: append([]string{flagWrite}, files...)}).
 		Directory().Changes(source), nil
 }
@@ -93,6 +100,7 @@ func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	return authored(ctx, source, "**/*.md", func(files []string) *dagger.Directory {
 		args := append([]string{"--write"}, files...)
+
 		return prettier.New(prettier.PrettierOpts{Source: source, Args: args}).Directory()
 	})
 }
@@ -116,10 +124,12 @@ func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset,
 	if err != nil {
 		return nil, err
 	}
+
 	sdk, err := daggertoml.TargetVersion(config)
 	if err != nil {
 		return nil, err
 	}
+
 	return gotool.New().Ctr().
 		WithDirectory(mount, source).
 		WithWorkdir(mount).
@@ -141,24 +151,30 @@ func crds(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, err
 	if err != nil {
 		return nil, err
 	}
+
 	hits, err := authored.Search(ctx, `^//go:generate controller-gen `, dagger.DirectorySearchOpts{
 		Globs: []string{workspace.GoSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find controller-gen directives: %w", err)
 	}
+
 	var packages []string
+
 	for i := range hits {
 		file, err := hits[i].FilePath(ctx)
 		if err != nil {
 			return nil, err
 		}
+
 		packages = append(packages, path.Dir(file))
 	}
+
 	slices.Sort(packages)
 	packages = slices.Compact(packages)
 
 	bin := controllergen.New().Ctr().File("/usr/bin/controller-gen")
+
 	return inParallel(ctx, source, packages, func(
 		ctx context.Context, source *dagger.Directory, pkg string,
 	) (*dagger.Changeset, error) {

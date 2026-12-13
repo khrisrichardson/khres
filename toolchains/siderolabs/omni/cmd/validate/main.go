@@ -39,16 +39,19 @@ func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error 
 	if err != nil {
 		return err
 	}
+
 	paths, err := workspace.AuthoredYAML(ctx, src)
 	if err != nil {
 		return err
 	}
+
 	templates, err := clustertemplate.Find(ctx, src, paths)
 	if err != nil {
 		return err
 	}
 
 	var errs []error
+
 	for _, t := range templates {
 		_, err := omnictl.New(omnictl.OmnictlOpts{Source: src}).
 			Cluster().
@@ -59,5 +62,6 @@ func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error 
 			errs = append(errs, fmt.Errorf("%s: %w", t.Path, workspace.Explain(err)))
 		}
 	}
+
 	return errors.Join(errs...)
 }
