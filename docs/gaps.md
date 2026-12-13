@@ -15,7 +15,7 @@ check covers, each with the reason and what stands in for it.
   [`koalaman/shellcheck`](../toolchains/koalaman/shellcheck).
 - CodeQL, which `codeql-action-validate` runs, is not open source: its terms
   allow it on open-source code, which this is, so a fork that is not open source
-  cannot run those checks. It is installed from `codeql-action`'s bundle
+  cannot run those analyses. It is installed from `codeql-action`'s bundle
   releases by digest alone, since GitHub's attestation of an asset says only
   that it belongs to an immutable release, with a rule in `policy.yaml` that
   skips its signature and says why, and for `linux/amd64` alone. See

@@ -1,6 +1,6 @@
 // Package main is a Dagger module that analyzes the workspace's GitHub
-// workflows and actions, and its Go modules, with CodeQL, as the codeql
-// workflow does.
+// workflows and actions, and on demand its Go modules, with CodeQL, as the
+// codeql workflow does.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -64,9 +64,8 @@ func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) 
 }
 
 // goFiles is what Go reads: the workspace's Go packages, with their modules and
-// the files they embed. The codeql workflow runs the same queries in CI, so the
-// check is Covered: CI runs no job of its own for it.
-var goFiles = workspace.Files{Reads: workspace.GoPackages, Covered: true}
+// the files they embed.
+var goFiles = workspace.Files{Reads: workspace.GoPackages}
 
 // Go fails when CodeQL finds a flaw in the workspace's Go code.
 //
@@ -75,7 +74,11 @@ var goFiles = workspace.Files{Reads: workspace.GoPackages, Covered: true}
 // builds every Go module with the workspace's Go toolchain. Like the workflow,
 // it makes one database of every module, so a flow is followed across the
 // modules a module replaces, and each package is extracted once.
-// +check
+//
+// It is not a check: one database of every module takes longer than the rest
+// of dagger check together, on a change to any Go code, and the codeql
+// workflow runs the same queries on each pull request. Call it to see before a
+// push what that scan will report.
 func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := discover.Resolved(ctx, ws, goFiles)
 	if err != nil {
