@@ -204,6 +204,27 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// Npm fails when an npm tool locks a package version that a later version fixes.
+//
+// A known vulnerability in such a package fails unless accepted.yaml accepts it
+// for that tool, by the directory of its package-lock.json.
+//
+// An npm tool installs exactly what its package-lock.json locks, so Npm asks
+// osv.dev, in one query, which vulnerabilities affect each version locked from
+// the npm registry. One no version fixes yet does not fail. One a later version
+// fixes clears when the tool's module's overrides generator, which the weekly
+// upgrade runs, overrides the version with its fix, and its lock follows. A
+// nightly run that fails here starts that upgrade early. An accepted list fails
+// once it names an ID the tool's lock no longer has, so it never outlives its
+// findings.
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:51:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("npm")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
 // It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
@@ -224,12 +245,12 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 
 // Pruned returns accepted.yaml, as source holds it, without what no longer
 // holds: a binary's entry once no pinned binary reaches its vulnerability, or
-// a tagged release fixes it, and a crate's ID once its locked dependencies no
-// longer have it, with the crate's entry once none is left. It reads the same
-// scans Binaries and Crates do, so the three agree. It only drops: an entry is
+// a tagged release fixes it, and a crate's or npm tool's ID once its locked
+// dependencies no longer have it, with the entry once none is left. It reads
+// the same scans Binaries, Crates and Npm do, so they agree. It only drops: an entry is
 // added by a person, with its reason. A file it drops nothing from comes back
 // as it was.
-func (r *VulnValidate) Pruned(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../prune.go:24:1)
+func (r *VulnValidate) Pruned(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../prune.go:25:1)
 	assertNotNil("source", source)
 	if r.pruned != nil {
 		return *r.pruned, nil

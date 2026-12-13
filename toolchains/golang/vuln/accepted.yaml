@@ -12,8 +12,13 @@
 # other such vulnerability, and on a listed ID the crate's dependencies no
 # longer have.
 #
-# vuln-transform/accepted drops an entry, or a crate's ID, once it no longer
-# holds, in the weekly upgrade. It never adds one.
+# An npm tool's: the vulnerabilities, by ID, of the packages its
+# package-lock.json locks, named by the lock's directory, which later versions
+# fix but its overrides cannot clear. vuln-validate/npm fails on any other such
+# vulnerability, and on a listed ID the lock no longer has.
+#
+# vuln-transform/accepted drops an entry, or a crate's or npm tool's ID, once it
+# no longer holds, in the weekly upgrade. It never adds one.
 accepted:
 - binary: cosign
   id: GO-2026-6225

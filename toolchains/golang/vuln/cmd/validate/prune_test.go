@@ -42,8 +42,8 @@ func TestPrune(t *testing.T) {
 	binaries = append(binaries,
 		finding{binary: "cosign", id: "GO-2026-0001"},
 		finding{binary: "syft", id: "GO-2026-0003", fixed: true})
-	crates := make([]crateFinding, 0, 3)
-	crates = append(crates, crateFinding{crate: taplo, id: "GHSA-0001"})
+	crates := make([]lockFinding, 0, 3)
+	crates = append(crates, lockFinding{kind: crateKind, owner: taplo, id: "GHSA-0001"})
 	got, err := prune(pruneInput, binaries, crates)
 	if err != nil {
 		t.Fatal(err)
@@ -63,8 +63,8 @@ accepted:
 	if got != want {
 		t.Errorf("prune =\n%s\nwant\n%s", got, want)
 	}
-	crates = append(crates, crateFinding{crate: taplo, id: "RUSTSEC-0002"},
-		crateFinding{crate: "other", id: "RUSTSEC-0003"})
+	crates = append(crates, lockFinding{kind: crateKind, owner: taplo, id: "RUSTSEC-0002"},
+		lockFinding{kind: crateKind, owner: "other", id: "RUSTSEC-0003"})
 	binaries = append(binaries, finding{binary: "grype", id: "GO-2026-0002"})
 	binaries[1].fixed = false
 	if same, sameErr := prune(pruneInput, binaries, crates); sameErr != nil || same != pruneInput {

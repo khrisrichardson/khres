@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"go.yaml.in/yaml/v3"
 
@@ -16,9 +17,9 @@ import (
 
 // Pruned returns accepted.yaml, as source holds it, without what no longer
 // holds: a binary's entry once no pinned binary reaches its vulnerability, or
-// a tagged release fixes it, and a crate's ID once its locked dependencies no
-// longer have it, with the crate's entry once none is left. It reads the same
-// scans Binaries and Crates do, so the three agree. It only drops: an entry is
+// a tagged release fixes it, and a crate's or npm tool's ID once its locked
+// dependencies no longer have it, with the entry once none is left. It reads
+// the same scans Binaries, Crates and Npm do, so they agree. It only drops: an entry is
 // added by a person, with its reason. A file it drops nothing from comes back
 // as it was.
 func (*VulnValidate) Pruned(ctx context.Context, source *dagger.Directory) (string, error) {
@@ -34,7 +35,11 @@ func (*VulnValidate) Pruned(ctx context.Context, source *dagger.Directory) (stri
 	if err != nil {
 		return "", err
 	}
-	pruned, err := prune(contents, binaries, crates)
+	npm, err := npmFindings(ctx, source)
+	if err != nil {
+		return "", err
+	}
+	pruned, err := prune(contents, binaries, slices.Concat(crates, npm))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", acceptedFile, err)
 	}
@@ -43,8 +48,8 @@ func (*VulnValidate) Pruned(ctx context.Context, source *dagger.Directory) (stri
 
 // prune returns contents, an accepted list, keeping a binary's entry only
 // while a finding of binaries matches it and no tagged release fixes that
-// finding, and a crate's IDs only while crates has each.
-func prune(contents string, binaries []finding, crates []crateFinding) (string, error) {
+// finding, and a crate's or npm tool's IDs only while locked has each.
+func prune(contents string, binaries []finding, locked []lockFinding) (string, error) {
 	doc, list, err := acceptedSequence(contents)
 	if err != nil {
 		return "", err
@@ -53,14 +58,14 @@ func prune(contents string, binaries []finding, crates []crateFinding) (string, 
 	for _, f := range binaries {
 		open[f.binary+" "+f.id] = !f.fixed
 	}
-	locked := map[string]bool{}
-	for _, f := range crates {
-		locked[f.crate+" "+f.id] = true
+	held := map[string]bool{}
+	for _, f := range locked {
+		held[string(f.kind)+" "+f.owner+" "+f.id] = true
 	}
 	changed := false
 	kept := list.Content[:0]
 	for _, n := range list.Content {
-		keep, dropped, entryErr := pruneEntry(n, open, locked)
+		keep, dropped, entryErr := pruneEntry(n, open, held)
 		if entryErr != nil {
 			return "", entryErr
 		}
@@ -79,10 +84,11 @@ func prune(contents string, binaries []finding, crates []crateFinding) (string, 
 }
 
 // pruneEntry drops what no longer holds of n, an entry of the accepted list:
-// a crate's IDs locked lacks, as crate and ID. It reports whether to keep the
-// entry, which a binary's open lacks, as binary and ID, or a crate's with no
-// ID left, does not; and whether it dropped anything.
-func pruneEntry(n *yaml.Node, open, locked map[string]bool) (keep, dropped bool, err error) {
+// a crate's or npm tool's IDs held lacks, as kind, owner and ID. It reports
+// whether to keep the entry, which a binary's open lacks, as binary and ID, or
+// a crate's or npm tool's with no ID left, does not; and whether it dropped
+// anything.
+func pruneEntry(n *yaml.Node, open, held map[string]bool) (keep, dropped bool, err error) {
 	var a accepted
 	if err = n.Decode(&a); err != nil {
 		return false, false, fmt.Errorf("line %d: %w", n.Line, err)
@@ -92,12 +98,13 @@ func pruneEntry(n *yaml.Node, open, locked map[string]bool) (keep, dropped bool,
 		return keep, !keep, nil
 	}
 	ids := mappingValue(n, "ids")
-	if a.Crate == "" || ids == nil {
+	kind, owner := a.lockOwner()
+	if kind == "" || ids == nil {
 		return true, false, nil
 	}
 	still := ids.Content[:0]
 	for _, id := range ids.Content {
-		if locked[a.Crate+" "+id.Value] {
+		if held[string(kind)+" "+owner+" "+id.Value] {
 			still = append(still, id)
 		}
 	}

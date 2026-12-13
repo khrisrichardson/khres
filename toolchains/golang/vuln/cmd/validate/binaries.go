@@ -288,15 +288,16 @@ func acceptedTable(list []accepted) string {
 	b.WriteString("| Pin | Vulnerabilities | Why they are accepted |\n| :--- | :--- | :--- |\n")
 	for _, a := range list {
 		reason := strings.Join(strings.Fields(a.Reason), " ")
-		// A crate's IDs are folded in a <details> element that counts them, as
-		// the workspace's long tables are, on one line, as a table cell needs.
-		if a.Crate != "" {
+		// A crate's or npm tool's IDs are folded in a <details> element that
+		// counts them, as the workspace's long tables are, on one line, as a
+		// table cell needs.
+		if kind, owner := a.lockOwner(); kind != "" {
 			links := make([]string, len(a.IDs))
 			for i, id := range a.IDs {
 				links[i] = fmt.Sprintf("[%s](https://osv.dev/vulnerability/%s)", id, id)
 			}
-			fmt.Fprintf(&b, "| crate `%s` | <details><summary>%d vulnerabilities</summary>"+
-				"%s</details> | %s |\n", a.Crate, len(a.IDs), strings.Join(links, " "), reason)
+			fmt.Fprintf(&b, "| %s `%s` | <details><summary>%d vulnerabilities</summary>"+
+				"%s</details> | %s |\n", kind, owner, len(a.IDs), strings.Join(links, " "), reason)
 			continue
 		}
 		fmt.Fprintf(&b, "| binary `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
@@ -319,6 +320,7 @@ type accepted struct {
 	Binary string   `yaml:"binary,omitempty"`
 	ID     string   `yaml:"id,omitempty"`
 	Crate  string   `yaml:"crate,omitempty"`
+	Npm    string   `yaml:"npm,omitempty"`
 	IDs    []string `yaml:"ids,omitempty"`
 	Reason string   `yaml:"reason"`
 }
