@@ -1,5 +1,6 @@
 // Package main is a Dagger module that analyzes the workspace's GitHub
-// workflows and actions with CodeQL, as the codeql workflow does.
+// workflows and actions, and its Go modules, with CodeQL, as the codeql
+// workflow does.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -10,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
@@ -17,6 +19,7 @@ import (
 
 	"dagger/codeql-action-validate/internal/dagger"
 	"dagger/codeql-action-validate/internal/dagger/clients/codeql"
+	gotool "dagger/codeql-action-validate/internal/dagger/clients/golang"
 )
 
 // CodeqlActionValidate analyzes the workspace with CodeQL.
@@ -36,6 +39,12 @@ const (
 	// actionsSuite is the suite of Actions queries the codeql workflow runs:
 	// codeql-action runs a language's code-scanning suite by default.
 	actionsSuite = "codeql/actions-queries:codeql-suites/actions-code-scanning.qls"
+	// goSuite is the suite of Go queries the codeql workflow runs.
+	goSuite = "codeql/go-queries:codeql-suites/go-code-scanning.qls"
+	// codeqlHome is where Go installs the Go bundle in the Go toolchain's
+	// container, with the CLI in it, and mount where it mounts the workspace.
+	codeqlHome = "/opt/codeql"
+	mount      = "/mnt"
 )
 
 // Actions fails when CodeQL finds a flaw in a workflow or a local action.
@@ -50,13 +59,52 @@ func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) 
 	if err != nil {
 		return err
 	}
-	sarif, err := codeql.New(codeql.CodeqlOpts{Source: src}).
+	return analyze(ctx, codeql.New(codeql.CodeqlOpts{Source: src}), ".", actionsSuite,
+		"--language=actions", "--build-mode=none")
+}
+
+// goFiles is what Go reads: the workspace's Go packages, with their modules and
+// the files they embed. The codeql workflow runs the same queries in CI, so the
+// check is Covered: CI runs no job of its own for it.
+var goFiles = workspace.Files{Reads: workspace.GoPackages, Covered: true}
+
+// Go fails when CodeQL finds a flaw in the workspace's Go code.
+//
+// It runs the queries the codeql workflow runs on Go, the default
+// code-scanning suite, with the Go bundle pinned beside the Actions one, and
+// builds every Go module with the workspace's Go toolchain. Like the workflow,
+// it makes one database of every module, so a flow is followed across the
+// modules a module replaces, and each package is extracted once.
+// +check
+func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
+	src, err := discover.Resolved(ctx, ws, goFiles)
+	if err != nil {
+		return err
+	}
+	ql := codeql.New()
+	bundle := ql.Bundle("go")
+	ctr := gotool.New().Ctr().
+		WithDirectory(codeqlHome, bundle).
+		WithEntrypoint([]string{codeqlHome + "/codeql"}).
+		WithMountedDirectory(mount, src).
+		WithWorkdir(mount)
+	return analyze(ctx, ql.WithCtr(ctr), ".", goSuite, "--language=go", "--build-mode=autobuild")
+}
+
+// analyze creates a CodeQL database of the source below root with the
+// extractor options given, runs suite on it, and fails on any result, each
+// named by its file in the workspace.
+func analyze(
+	ctx context.Context, ql *codeql.Codeql, root, suite string, extractor ...string,
+) error {
+	create := append([]string{
+		"database", "create", database, "--source-root=" + root,
+		"--threads=0",
+	}, extractor...)
+	sarif, err := ql.
+		WithExec(create).
 		WithExec([]string{
-			"database", "create", database, "--language=actions", "--build-mode=none",
-			"--source-root=.", "--threads=0",
-		}).
-		WithExec([]string{
-			"database", "analyze", database, actionsSuite,
+			"database", "analyze", database, suite,
 			"--format=sarif-latest", "--output=" + results, "--threads=0",
 		}).
 		Ctr().
@@ -65,7 +113,7 @@ func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) 
 	if err != nil {
 		return workspace.Explain(err)
 	}
-	found, err := findings(sarif)
+	found, err := findings(sarif, root)
 	if err != nil {
 		return err
 	}
@@ -97,9 +145,9 @@ type log struct {
 	} `json:"runs"`
 }
 
-// findings returns each result of a SARIF log as its file and line, its rule
-// and its message on one line, in the order the log lists them.
-func findings(sarif string) ([]string, error) {
+// findings returns each result of a SARIF log as its file below root and line,
+// its rule and its message on one line, in the order the log lists them.
+func findings(sarif, root string) ([]string, error) {
 	var l log
 	if err := json.Unmarshal([]byte(sarif), &l); err != nil {
 		return nil, fmt.Errorf("read CodeQL's results: %w", err)
@@ -113,7 +161,7 @@ func findings(sarif string) ([]string, error) {
 			where := "?"
 			if len(r.Locations) > 0 {
 				p := r.Locations[0].PhysicalLocation
-				where = fmt.Sprintf("%s:%d", p.ArtifactLocation.URI, p.Region.StartLine)
+				where = fmt.Sprintf("%s:%d", path.Join(root, p.ArtifactLocation.URI), p.Region.StartLine)
 			}
 			// A message names each source on a line of its own; one line per
 			// finding keeps them apart.

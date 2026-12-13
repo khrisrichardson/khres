@@ -37,9 +37,9 @@ rules:
 # before it would go unseen: nothing says who built the binary.
 - image: github.com/koalaman/shellcheck
   skip: true
-# The CodeQL bundle, a codeql-action release asset: GitHub attests it only as
+# The CodeQL bundles, codeql-action release assets: GitHub attests each only as
 # an asset of an immutable release, which says nothing of what built it, and
-# CodeQL is not open source, so Wolfi cannot package it. Its pinned digest is
+# CodeQL is not open source, so Wolfi cannot package it. Each pinned digest is
 # all that fixes its bytes; nothing says who built it.
 - image: github.com/github/codeql-action
   skip: true

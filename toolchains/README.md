@@ -182,13 +182,14 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>70 checks</summary>
+<details><summary>71 checks</summary>
 
 | Check                                                                                                | Fails when                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                         | actionlint finds a problem in a GitHub Actions workflow                         |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                   | betterleaks finds a secret in a file of the workspace                           |
-| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L48)                    | CodeQL finds a flaw in a workflow or a local action                             |
+| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L57)                    | CodeQL finds a flaw in a workflow or a local action                             |
+| [`codeql-action-validate/go`](github/codeql-action/cmd/validate/main.go#L79)                         | CodeQL finds a flaw in the workspace's Go code                                  |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L52)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                             | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/claims`](dagger/dagger/cmd/validate/claims.go#L29)                                 | two generators claim the same of a file                                         |
@@ -328,7 +329,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>74 dependencies</summary>
+<details><summary>75 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -351,6 +352,7 @@ flowchart LR
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
+  github_codeql_action[github/codeql-action] --> golang_go[golang/go]
   github_codeql_action[github/codeql-action] --> wolfi_dev_os[wolfi-dev/os]
   golang_go[golang/go] --> spf13_cobra[spf13/cobra]
   golang_go[golang/go] --> wolfi_dev_os[wolfi-dev/os]

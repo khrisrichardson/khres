@@ -40,40 +40,47 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for the CodeQL CLI, from the Actions-only\nbundle of github/codeql-action's release, pinned in env.yaml.\n\nIt is written by hand: CodeQL is not open source, so Wolfi packages it not,\nand dagger-generate, which writes modules for Go CLIs, cannot write it. It\ninstalls the bundle codeql-action releases as codeql-bundle-v<version>, the\nCLI with the queries for one language, by tag and digest. GitHub attests\neach asset only as part of an immutable release, which says nothing of what\nbuilt it, so the digest is all that fixes those bytes: the rule for it in\ntoolchains/sigstore/cosign/policy.yaml skips signature verification and says\nwhy."
+    "Package main is a Dagger module for the CodeQL CLI, from the one-language\nbundles of github/codeql-action's release, pinned in env.yaml.\n\nIt is written by hand: CodeQL is not open source, so Wolfi packages it not,\nand dagger-generate, which writes modules for Go CLIs, cannot write it. It\ninstalls a bundle codeql-action releases as codeql-bundle-v<version>, the\nCLI with the queries for one language, by tag and digest. GitHub attests\neach asset only as part of an immutable release, which says nothing of what\nbuilt it, so the digest is all that fixes those bytes: the rule for it in\ntoolchains/sigstore/cosign/policy.yaml skips signature verification and says\nwhy."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Codeql", description: "Codeql runs the CodeQL CLI in a container.", sourceMap: sourceMap("main.go", 53, 6))
+      typeDef.withObject("Codeql", description: "Codeql runs the CodeQL CLI in a container.", sourceMap: sourceMap("main.go", 50, 6))
+        .withFunction(
+          function("Bundle", typeDef.withObject("Directory"))
+            .withDescription("Bundle returns the CodeQL bundle of language pinned in env.yaml, unpacked:\nthe CLI, at codeql in it, and that language's queries, for a module to\ninstall in its own container, such as one with the toolchain the language's\nextractor builds with.")
+            .withSourceMap(sourceMap("main.go", 88, 1))
+            .withArg("language", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The language whose bundle to return, one env.yaml pins, such as go.", sourceMap: sourceMap("main.go", 91, 2))
+        )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the release of the CodeQL bundle pinned in env.yaml, such as\ncodeql-bundle-v2.27.6, for a module that must use the same one.")
-            .withSourceMap(sourceMap("main.go", 96, 1))
+            .withDescription("Pinned returns the release of the CodeQL bundle of language pinned in\nenv.yaml, such as codeql-bundle-v2.27.6, for a module that must use the\nsame one.")
+            .withSourceMap(sourceMap("main.go", 120, 1))
+            .withArg("language", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The language whose bundle to name.", defaultValue: ("\"actions\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 124, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 117, 1))
+            .withSourceMap(sourceMap("main.go", 146, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Codeql"))
             .withDescription("WithCtr returns a Codeql running in ctr.")
-            .withSourceMap(sourceMap("main.go", 105, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 105, 24))
+            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 134, 24))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Codeql"))
             .withDescription("WithExec runs codeql with args and returns the Codeql left after it.")
-            .withSourceMap(sourceMap("main.go", 110, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 110, 27))
+            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 139, 27))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with codeql as its entrypoint.", sourceMap: sourceMap("main.go", 55, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with codeql as its entrypoint.", sourceMap: sourceMap("main.go", 52, 2))
         .withConstructor(
           function("", typeDef.withObject("Codeql"))
-            .withDescription("New installs the CodeQL bundle pinned in env.yaml, with source mounted at\n/mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for codeql to work in.", sourceMap: sourceMap("main.go", 64, 2))
+            .withDescription("New installs the Actions bundle pinned in env.yaml, whose extractor needs no\nbuild, with source mounted at /mnt as the working directory when given. A\nlanguage whose extractor builds the code installs its Bundle in a container\nwith that toolchain, and runs there through WithCtr.")
+            .withSourceMap(sourceMap("main.go", 66, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for codeql to work in.", sourceMap: sourceMap("main.go", 70, 2))
         )
     ]
   }

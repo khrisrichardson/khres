@@ -80,13 +80,34 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "Bundle":
+			var parent Codeql
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var language string
+			if inputArgs["language"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["language"]), &language)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg language", err))
+				}
+			}
+			return (*Codeql).Bundle(&parent, ctx, language)
 		case "Pinned":
 			var parent Codeql
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Codeql).Pinned(&parent)
+			var language string
+			if inputArgs["language"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["language"]), &language)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg language", err))
+				}
+			}
+			return (*Codeql).Pinned(&parent, language)
 		case "Terminal":
 			var parent Codeql
 			err = json.Unmarshal(parentJSON, &parent)

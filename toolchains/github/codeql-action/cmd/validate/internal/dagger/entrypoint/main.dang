@@ -40,18 +40,25 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that analyzes the workspace's GitHub\nworkflows and actions with CodeQL, as the codeql workflow does."
+    "Package main is a Dagger module that analyzes the workspace's GitHub\nworkflows and actions, and its Go modules, with CodeQL, as the codeql\nworkflow does."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("CodeqlActionValidate", description: "CodeqlActionValidate analyzes the workspace with CodeQL.", sourceMap: sourceMap("main.go", 23, 6))
+      typeDef.withObject("CodeqlActionValidate", description: "CodeqlActionValidate analyzes the workspace with CodeQL.", sourceMap: sourceMap("main.go", 26, 6))
         .withFunction(
           function("Actions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Actions fails when CodeQL finds a flaw in a workflow or a local action.\n\nIt finds what code scanning would report on the pull request: it runs the\nqueries the codeql workflow runs, the default code-scanning suite, with the\nbundle the pin follows, the newest codeql-bundle release, which the\ncodeql-action the workflow pins adopts the same week.")
-            .withSourceMap(sourceMap("main.go", 48, 1))
+            .withSourceMap(sourceMap("main.go", 57, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 48, 59))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 57, 59))
+        )
+        .withFunction(
+          function("Go", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Go fails when CodeQL finds a flaw in the workspace's Go code.\n\nIt runs the queries the codeql workflow runs on Go, the default\ncode-scanning suite, with the Go bundle pinned beside the Actions one, and\nbuilds every Go module with the workspace's Go toolchain. Like the workflow,\nit makes one database of every module, so a flow is followed across the\nmodules a module replaces, and each package is extracted once.")
+            .withSourceMap(sourceMap("main.go", 79, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 79, 54))
         )
         .withConstructor(function("", typeDef.withObject("CodeqlActionValidate")))
     ]

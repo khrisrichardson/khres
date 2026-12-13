@@ -43,7 +43,8 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "codeql", Receiver: "Codeql", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "pinned", Receiver: "Codeql", FnName: "Pinned", Args: map[string]argumentSpec{}},
+	{Name: "bundle", Receiver: "Codeql", FnName: "Bundle", Args: map[string]argumentSpec{"language": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "pinned", Receiver: "Codeql", FnName: "Pinned", Args: map[string]argumentSpec{"language": {Required: false, Default: "\"actions\"", Encoding: "string"}}},
 	{Name: "terminal", Receiver: "Codeql", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Codeql", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Codeql", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},

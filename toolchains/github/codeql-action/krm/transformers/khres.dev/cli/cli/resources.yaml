@@ -1,12 +1,27 @@
-# The CodeQL bundle is released as codeql-action's codeql-bundle-v<version>
-# tags, beside the action's own v<version> releases. Its pin follows the bundle
-# that the codeql-action release the workflows pin adopts, as its
-# src/defaults.json names it, so this check runs the queries the pull request's
+# The CodeQL bundles are released as codeql-action's codeql-bundle-v<version>
+# tags, beside the action's own v<version> releases. Each language's pin follows
+# the bundle that the codeql-action release the workflows pin adopts, as its
+# src/defaults.json names it, so the checks run the queries the pull request's
 # scan does.
 apiVersion: cli.cli.khres.dev/v1alpha1
 kind: Transformer
 metadata:
   name: https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst
+spec:
+  filter:
+    regexp:
+      expr: ^codeql-bundle-v(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$
+  policy:
+    semver: {}
+  follows:
+    gitRef: https://github.com/github/codeql-action.git
+    file: src/defaults.json
+    key: bundleVersion
+---
+apiVersion: cli.cli.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-go-linux64.tar.zst
 spec:
   filter:
     regexp:
