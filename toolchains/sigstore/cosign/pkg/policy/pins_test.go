@@ -59,3 +59,31 @@ func TestDeniesAll(t *testing.T) {
 		}
 	}
 }
+
+// TestArchives checks that CodeRabbit's release directory is listed once,
+// however many of its archives a bare setter pins, and that its suffixed
+// setters, a release asset and an image add nothing.
+func TestArchives(t *testing.T) {
+	const d = "0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d"
+	got := Archives(slices.Concat(
+		pin(t, "a.yaml", "X64", d, "${"+crArchive+"}"),
+		pin(t, "a.yaml", "ARM64", d,
+			"${https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip}"),
+		pin(t, "b.yaml", "tag", "0.9.9", "${"+crArchive+":tag}"),
+		pin(t, "c.yaml", imageKey, "latest@sha256:82", "${"+wolfiBase+"}"),
+	))
+	if want := []string{crReleases}; !slices.Equal(got, want) {
+		t.Errorf("Archives() = %q; want %q", got, want)
+	}
+	if got := Archives(pin(t, "b.yaml", "tag", "0.9.9", "${"+crArchive+":tag}")); got != nil {
+		t.Errorf("Archives(suffixed only) = %q; want none", got)
+	}
+	rules, _, err := Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n" +
+		"- image: " + crReleases + "\n  skip: true\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, ok := Match(rules, crReleases); !ok || !r.Skip {
+		t.Errorf("Match(%q) = %+v, %v; want the rule that skips it", crReleases, r, ok)
+	}
+}

@@ -78,6 +78,7 @@ require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jedisct1/go-minisign v0.0.0-20230811132847-661be99b8267 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	// above what cosign v3.1.3 requires: GO-2026-6865, reachable here per govulncheck
@@ -156,6 +157,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../../cli/cli
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../../coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../golang/go/pkg

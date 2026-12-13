@@ -20,6 +20,13 @@ check covers, each with the reason and what stands in for it.
   that it belongs to an immutable release, with a rule in `policy.yaml` that
   skips its signature and says why, and for `linux/amd64` alone. See
   [`github/codeql-action`](../toolchains/github/codeql-action).
+- The CodeRabbit CLI, which `coderabbit`'s `review` runs, is not open source,
+  and a review runs on CodeRabbit's service, under its terms, with an API key.
+  It is installed from CodeRabbit's release directory by digest alone, since
+  CodeRabbit signs its checksums with keys only its install script publishes,
+  with a rule in `policy.yaml` that skips its signature and says why. No check
+  or CI job runs it. See
+  [`coderabbitai/coderabbit`](../toolchains/coderabbitai/coderabbit).
 - A tool with no Wolfi package at its newest release, and no binary its CI signs
   keyless, is built here from source, verified only by its pinned commit and
   `go.sum`: its module's description, in its project's README, says "built from

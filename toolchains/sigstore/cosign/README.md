@@ -33,7 +33,7 @@ dagger call cosign --source=. verify \
 
 The `cosign-validate/signatures` check verifies every image a Talos node is
 configured to pull against that node's own image verification policy, and every
-image and GitHub release asset the workspace pins against
+image, GitHub release asset and CodeRabbit archive the workspace pins against
 [`policy.yaml`](policy.yaml), each digest once per rule, with Sigstore's trusted
 root fetched once for the run. Talos nodes enforce an `ImageVerificationConfig`
 document on every pull. A fleet carries the rules Sidero documents: Kubernetes
@@ -109,6 +109,12 @@ a keyless signature by the rule's signer. With no rule for the repository, it
 fails and names the bundle's signer: the rule to add, once that is the signer
 the project says it is. An install then needs only the pinned digest.
 
+A CodeRabbit CLI archive, which
+[`coderabbitai/coderabbit`](../../coderabbitai/coderabbit) pins, is matched by
+its release directory, `cli.coderabbit.ai/releases`. CodeRabbit publishes no
+Sigstore bundle beside it, so the check requires a rule that skips it, and fails
+on none or on one that names a signer.
+
 `cosign-transform/policy` keeps `policy.yaml` to what it governs. It drops a
 rule, with the comment above it, once it is the first rule to match no pin,
 either because nothing it matches is pinned or because an earlier rule takes
@@ -122,18 +128,19 @@ and who must sign the release is declared here, never read from its signature.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                                                                                               | Plain Go |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/policy`](pkg/policy)     | Reads who may sign each image and GitHub release asset the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
-| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                          | yes      |
+| Package                        | What it does                                                                                                                                                                                                                                           | Plain Go |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/policy`](pkg/policy)     | Reads who may sign each image, GitHub release asset and CodeRabbit release archive the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
+| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                                      | yes      |
 
 <details><summary>pkg/policy</summary>
 
-Package policy reads who may sign each image and GitHub release asset the
-workspace pins, from rules in the format of Talos's ImageVerificationConfig, and
-matches each pin to the rule that governs it, as a Talos node matches an image.
-A check that verifies each pin against that rule and the READMEs' pins tables
-that name its signer share one reading, so the two cannot disagree.
+Package policy reads who may sign each image, GitHub release asset and
+CodeRabbit release archive the workspace pins, from rules in the format of
+Talos's ImageVerificationConfig, and matches each pin to the rule that governs
+it, as a Talos node matches an image. A check that verifies each pin against
+that rule and the READMEs' pins tables that name its signer share one reading,
+so the two cannot disagree.
 
 </details>
 

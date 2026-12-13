@@ -1,7 +1,17 @@
 # coderabbitai/coderabbit
 
+<!-- BEGIN modules -->
+
+| Module       | Path                               | What it is                                                                                                                                                      |
+| :----------- | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coderabbit` | [`cmd/coderabbit`](cmd/coderabbit) | A Dagger module for the CodeRabbit CLI, from the binary of its release, pinned in env.yaml, and for a CodeRabbit review of the workspace's changes, run locally |
+
+<!-- END modules -->
+
 `coderabbitai/coderabbit` is a KRM function that keeps CodeRabbit CLI pins at a
-release's version and the digest of one of its archives.
+release's version and the digest of one of its archives, and a Dagger module
+that installs the CLI at its pin and has CodeRabbit review the workspace's
+changes locally.
 
 | Path                             | What it is                        |
 | :------------------------------- | :-------------------------------- |
@@ -11,6 +21,32 @@ release's version and the digest of one of its archives.
 It is named for CodeRabbit's GitHub organization and its CLI. The CLI's source
 is not public, and CodeRabbit publishes its releases outside GitHub, at
 `https://cli.coderabbit.ai/releases`, so `cli/cli` cannot pin them.
+
+## Reviewing changes
+
+`coderabbit`'s `review` function has CodeRabbit review the workspace's
+uncommitted changes, or with `--base`, every change since that commit, and
+returns the CLI's review as NDJSON, one finding per line, for an agent to read:
+
+```bash
+dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY
+dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY \
+	--base=$(git merge-base origin/main HEAD)
+```
+
+It mounts the workspace beside a copy of its Git history, which the CLI reads
+the changes from. The review runs on CodeRabbit's service: the API key, a Dagger
+secret that reaches the CLI only through its environment, logs it in, and the
+Free plan allows a few reviews an hour. So it is a function, never a check, and
+no CI job runs it.
+
+The CLI is not open source, and the npm package `coderabbit` downloads the
+binary when it is installed, so the module installs the archive the release
+directory serves for the engine's platform, by its pinned digest:
+
+```yaml
+CLI_CODERABBIT_AI_RELEASES_LATEST_CODERABBIT_LINUX_X64_ZIP: 0.9.9@sha256:c3ad77b0… # kpt-set: ${https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip}
+```
 
 ## How a run works
 
@@ -92,7 +128,10 @@ A setter that names CodeRabbit's release host in any other form fails the run.
 
 The transformer pins a release's version and an archive's digest, and nothing
 more. CodeRabbit signs each release's `SHA256SUMS` with keys that only its
-install script publishes, so the pin is verified by its digest alone.
+install script publishes, so the pin is verified by its digest alone. The rule
+for `cli.coderabbit.ai/releases` in
+[`policy.yaml`](../../sigstore/cosign/policy.yaml) skips signature verification
+and says why, and `cosign-validate` fails on an archive pin with no such rule.
 
 ## Running it
 
@@ -102,5 +141,12 @@ install script publishes, so the pin is verified by its digest alone.
 | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
 | `dagger call kustomize function --name=coderabbitai/coderabbit changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
 | `dagger call kustomize function --name=coderabbitai/coderabbit digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call coderabbit --help`](cmd/coderabbit)                                  | lists the functions of `coderabbit`                                           |
+
+| Pin                                                                    | Pinned by                 | Verified by                                                         | Value                                                                           |
+| :--------------------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip` | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L61) | `0.9.9@sha256:3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e` |
+| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip`   | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L61) | `0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d` |
+| `https://packages.wolfi.dev/os?name=git`                               | `alpinelinux/apk-tools`   | its repository's signing key, which apk checks                      | `2.56.1-r4`                                                                     |
 
 <!-- END running -->

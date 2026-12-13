@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	dagger.io/dagger v1.0.0-beta.32
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000
 	github.com/ryanuber/go-glob v1.0.0
@@ -116,6 +117,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../cli/cli
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../golang/go/pkg

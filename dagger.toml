@@ -652,3 +652,11 @@ source = "toolchains/sigstore/cosign/cmd/transform"
 [sdks.go.scopes."toolchains/sigstore/cosign/cmd/transform"]
 is-module = true
 name = "cosign-transform"
+
+[modules.coderabbit]
+source = "toolchains/coderabbitai/coderabbit/cmd/coderabbit"
+
+[sdks.go.scopes."toolchains/coderabbitai/coderabbit/cmd/coderabbit"]
+is-module = true
+name = "coderabbit"
+clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]

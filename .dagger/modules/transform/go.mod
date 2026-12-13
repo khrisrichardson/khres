@@ -41,6 +41,7 @@ require (
 	github.com/iancoleman/strcase v0.3.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
@@ -83,6 +84,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../toolchains/cli/cli
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../toolchains/coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../toolchains/dagger/dagger/pkg
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../toolchains/git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../toolchains/golang/go/pkg

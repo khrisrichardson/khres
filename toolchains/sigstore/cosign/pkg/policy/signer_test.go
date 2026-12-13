@@ -46,7 +46,9 @@ func TestSigner(t *testing.T) {
 }
 
 // TestSource checks that an image setter, with or without a suffix, governs its
-// image, a release asset setter its repository, and any other setter nothing.
+// image, a release asset setter its repository, a CodeRabbit archive setter,
+// with or without a suffix, its release directory, and any other setter
+// nothing.
 func TestSource(t *testing.T) {
 	for setter, want := range map[string]string{
 		wolfiBase: wolfiBase,
@@ -54,6 +56,10 @@ func TestSource(t *testing.T) {
 		talosAsset: talosRepo,
 		"https://github.com/siderolabs/talos.git": "",
 		"https://packages.wolfi.dev/os?name=git":  "",
+		crArchive:                                 crReleases,
+		crArchive + ":tag":                        crReleases,
+		crArchive + "@digest":                     crReleases,
+		"https://cli.coderabbit.ai/releases/0.9.9/coderabbit-linux-x64.zip": "",
 	} {
 		got, ok := Source(setter)
 		if got != want || ok != (want != "") {
