@@ -12,7 +12,7 @@
 # disagree, and Go's builds are kept once rather than once a job.
 #
 #   cache-volumes.sh save <dir> <out> [<restored> <grown> [<keep>]]
-#     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar for each
+#     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar.zst for each
 #     namespace, keeping each file's owner and time, the slugs to <out>/slugs,
 #     and, in Markdown, what each holds and how much of it is kept. A volume is
 #     kept whole, but of a Go module cache, one that holds cache/download, only
@@ -28,11 +28,15 @@
 #     every entry, so its builds add to the cache until the next full run.
 #     With BASE_FILE, which names the list of files a job restored of the
 #     reconcile's caches, it keeps of a Go build cache only the entries not in
-#     that list, and its directories. It runs as root, since a container that
-#     is not root may own what it wrote.
+#     that list, and its directories. Each cache also holds, as
+#     dagger-cache-sizes/<saver>/<slug>, with SAVER the job saving it, the MB
+#     it keeps, as du measures them, so a restore reads its size rather than
+#     measure all it unpacked. It runs as root, since a container that is not
+#     root may own what it wrote.
 #
 #   cache-volumes.sh sizes <dir>
-#     prints each namespace's slug and the MB save would keep of it.
+#     prints each namespace's slug and the MB save would keep of it, for a
+#     restore of a cache that holds no size.
 #
 #   cache-volumes.sh prune
 #     deletes each cache main kept that a newer one of the same namespace and
@@ -46,7 +50,7 @@
 #     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
 #     newest caches main kept of each namespace, but those of skip, a JSON
 #     array of namespaces, as two JSON arrays in the same order: the
-#     reconcile's, then saver's own, each named <saver>/<slug>.tar, the path
+#     reconcile's, then saver's own, each named <saver>/<slug>.tar.zst, the path
 #     save wrote it at, since a cache is found by its path as well as its key.
 #     A job unpacks the reconcile's first and lays its own over them. It fails
 #     when there are more than slots.
@@ -64,6 +68,18 @@ slug() {
 }
 
 mb() { du -s --block-size=1M "$@" | awk '{ n += $1 } END { print n + 0 }'; }
+
+# kept prints the MB, as du measures them, of what the lists whole and beyond
+# name under parent: of whole, each path and all it holds, and of beyond, each
+# path alone.
+kept() {
+	local parent=$1 whole=$2 beyond=$3
+	(
+		cd "$parent"
+		tr '\n' '\0' <"$whole" | find -files0-from - -printf '%b\n'
+		tr '\n' '\0' <"$beyond" | find -files0-from - -maxdepth 0 -printf '%b\n'
+	) | awk '{ n += $1 } END { printf "%d\n", n * 512 / 1048576 }'
+}
 
 # gocache reports whether the volume vol holds a Go build cache, by the README
 # Go writes in one.
@@ -151,6 +167,7 @@ save() {
 	mkdir -p "$out"
 	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
+	local total=0
 	for list in "$lists"/*; do
 		[ -f "$list" ] || continue
 		local s now was=-
@@ -188,15 +205,23 @@ save() {
 				echo "$rel" >>"$whole"
 			fi
 		done <"$list"
-		tar -C "$parent" --numeric-owner -cpf "$out/$s.tar" -T "$whole"
+		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs
+		mbs=$(kept "$parent" "$whole" "$beyond")
+		mkdir -p "$(dirname "$parent/$size")"
+		echo "$mbs" >"$parent/$size"
+		echo "$size" >>"$whole"
+		# One stream, compressed on every core: of whole, each path with all
+		# it holds, and of beyond, each path alone.
+		tar -C "$parent" --numeric-owner -cpf - -T "$whole" --no-recursion -T "$beyond" |
+			zstd -q -T0 -f -o "$out/$s.tar.zst"
+		total=$((total + mbs))
 		if [ -s "$beyond" ]; then
-			tar -C "$parent" --numeric-owner --no-recursion -rpf "$out/$s.tar" -T "$beyond"
-			printf '%s\t%s\t%s\n' "$s" "$(mb "$out/$s.tar")" "$now" >>"$layered"
+			printf '%s\t%s\t%s\n' "$s" "$mbs" "$now" >>"$layered"
 		fi
 		echo "$s" >>"$out/slugs"
 		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
 	done
-	echo "**Cache volumes:** kept $(mb "$out") MB, before compression, of $(mb "$dir") MB, as $(wc -l <"$out/slugs") caches, one per namespace."
+	echo "**Cache volumes:** kept $total MB, $(mb "$out") MB compressed, of $(mb "$dir") MB, as $(wc -l <"$out/slugs") caches, one per namespace."
 	echo
 	if [ -n "$keep" ]; then
 		echo "A namespace is kept only when it is of the job's module or of its own clients."
@@ -263,9 +288,9 @@ keys() {
 			| (if ($k | length) == 3 then $reconcile else $k[2] end) as $by
 			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
 		| with_entries(select(.key as $s | $skip | index($s) | not))
-		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar", key: .value[$reconcile]}),
+		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar.zst", key: .value[$reconcile]}),
 			(if $saver == $reconcile then empty else
-				to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar", key: .value[$saver]} end)]
+				to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]} end)]
 		| "files=\(map(.file) | tojson)", "keys=\(map(.key) | tojson)"' \
 		"${skipped[@]}" <<<"$newest")
 	n=$(sed -n 's/^keys=//p' <<<"$out" | jq length)

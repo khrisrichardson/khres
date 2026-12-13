@@ -140,17 +140,19 @@ runs:
         # The reconcile's caches unpack first, then the job's own over them.
         unpack() {
           local tar
-          for tar in "$1"/*.tar; do
+          for tar in "$1"/*.tar.zst; do
             [ -f "$tar" ] || continue
             # As root, keeping each file's owner, since a container that is
             # not root may own what it wrote to a volume, and its time, by
             # which dagger/save tells the Go build cache entries the job's
-            # builds used.
-            sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf "$tar"
+            # builds used. It streams, so the archive is never on disk
+            # uncompressed.
+            zstd -dc "$tar" | sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf -
             rm -f "$tar"
             restored=$((restored + 1))
           done
         }
+        unpacking=$(date +%s)
         unpack "$RUNNER_TEMP/dagger-cache/reconcile"
         if [ "$SAVER" != reconcile ]; then
           # The files of the reconcile's caches, which dagger/save leaves out
@@ -158,10 +160,21 @@ runs:
           (cd "$RUNNER_TEMP" && sudo find dagger-cache-volumes -type f) | LC_ALL=C sort >"$RUNNER_TEMP/dagger-cache-base"
           unpack "$RUNNER_TEMP/dagger-cache/$SAVER"
         fi
-        sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
+        # The MB restored of each namespace, from the size each cache holds,
+        # or, when one holds none, measured. With nothing restored, there is
+        # nothing to read.
+        sizes=$RUNNER_TEMP/dagger-cache-sizes
+        sudo mkdir -p "$sizes"
+        if [ "$(find "$sizes" -type f 2>/dev/null | wc -l)" -eq "$restored" ]; then
+          find "$sizes" -type f -printf '%f ' -exec cat {} \; |
+            awk '{ n[$1] += $2 } END { for (s in n) print s, n[s] }' >"$RUNNER_TEMP/dagger-cache-restored"
+        else
+          sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
+        fi
+        sudo rm -rf "$sizes"
         if [ "$restored" -gt 0 ]; then
           # What a cache keeps is all a restore unpacks, so the sizes sum to it.
-          echo "Started from $(awk '{ n += $2 } END { print n + 0 }' "$RUNNER_TEMP/dagger-cache-restored") MB of cache volumes, of $restored caches"
+          echo "Started from $(awk '{ n += $2 } END { print n + 0 }' "$RUNNER_TEMP/dagger-cache-restored") MB of cache volumes, of $restored caches, unpacked in $(( $(date +%s) - unpacking ))s"
         else
           echo "No cache volumes to restore: the engine starts cold"
         fi
