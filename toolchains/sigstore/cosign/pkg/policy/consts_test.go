@@ -16,6 +16,10 @@ const (
 	// imageKey is the key an image pin sets, and cYAML a file with more than one pin.
 	imageKey = "image"
 	cYAML    = "c.yaml"
+	// crArchive is the setter of a CodeRabbit archive, and crReleases what a
+	// rule governs for it.
+	crArchive  = "https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip"
+	crReleases = "cli.coderabbit.ai/releases"
 )
 
 // pin returns the pins of a pin line in file, read as workspace.Pins reads them.

@@ -1,12 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package policy reads who may sign each image and GitHub release asset the
-// workspace pins, from rules in the format of Talos's ImageVerificationConfig,
-// and matches each pin to the rule that governs it, as a Talos node matches
-// an image. A check that verifies each pin against that rule and the READMEs'
-// pins tables that name its signer share one reading, so the two cannot
-// disagree.
+// Package policy reads who may sign each image, GitHub release asset and
+// CodeRabbit release archive the workspace pins, from rules in the format of
+// Talos's ImageVerificationConfig, and matches each pin to the rule that
+// governs it, as a Talos node matches an image. A check that verifies each
+// pin against that rule and the READMEs' pins tables that name its signer
+// share one reading, so the two cannot disagree.
 package policy
 
 import (
@@ -26,6 +26,7 @@ import (
 	"dagger.io/dagger/core"
 
 	release "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
+	coderabbit "github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	oci "github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
 )
@@ -304,6 +305,32 @@ func ReleaseAssets(pins []workspace.Pin) ([]release.Asset, error) {
 	return release.PinnedAssets(pinned)
 }
 
+// Archives returns what a rule governs for the release archives a bare setter
+// of pins pins outside GitHub, each once: CodeRabbit's release directory,
+// cli.coderabbit.ai/releases, when one of its archives is pinned. Such a host
+// publishes no Sigstore bundle beside an archive, so the rule that governs it
+// can only skip it.
+func Archives(pins []workspace.Pin) []string {
+	var sources []string
+	for i := range pins {
+		if source, ok := archiveSource(pins[i].Setter); ok && !slices.Contains(sources, source) {
+			sources = append(sources, source)
+		}
+	}
+	return sources
+}
+
+// archiveSource returns CodeRabbit's release directory, without its scheme,
+// for a setter that names one of its archives, as
+// https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip does, and
+// false for any other setter, a suffixed one included.
+func archiveSource(setter string) (string, bool) {
+	if _, err := coderabbit.ParseURL(setter); err != nil {
+		return "", false
+	}
+	return strings.TrimPrefix(coderabbit.Releases, "https://"), true
+}
+
 // Signer says, in a few words, who r holds a pin's signature to, as a pins
 // table shows it beside a link to r: a GitHub Actions workflow's repository and
 // file, the issuer of any other keyless identity, a public key, or that the pin
@@ -349,13 +376,24 @@ func unescape(expr string) string {
 
 // Source returns what a rule governs for the values setter writes: the image
 // a setter of the image transformer names, or the repository of the GitHub
-// release asset a setter of the release transformer names. It returns false
-// for any other setter.
+// release asset a setter of the release transformer names, or CodeRabbit's
+// release directory for one of its archives, with or without a suffix. It
+// returns false for any other setter.
 func Source(setter string) (string, bool) {
 	host, _, _ := strings.Cut(setter, "/")
 	if slices.Contains(oci.Hosts, host) {
 		image, _ := oci.SplitSetter(setter)
 		return image, true
+	}
+	bare := setter
+	for _, suffix := range slices.Concat(coderabbit.TagSuffixes, coderabbit.ContentSuffixes) {
+		if b, ok := strings.CutSuffix(setter, suffix); ok {
+			bare = b
+			break
+		}
+	}
+	if source, ok := archiveSource(bare); ok {
+		return source, true
 	}
 	rawURL, _ := release.SplitSetter(setter)
 	owner, repo, _, err := release.ParseURL(rawURL)

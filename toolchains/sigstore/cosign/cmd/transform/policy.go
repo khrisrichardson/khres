@@ -89,7 +89,8 @@ func (*CosignTransform) Policy(
 
 // pinnedRefs returns what a rule is matched against for each pin of pins: each
 // reference by digest an image is pinned to, or the image itself when it is
-// pinned by none, and the repository of each GitHub release asset.
+// pinned by none, the repository of each GitHub release asset, and the
+// release directory of each CodeRabbit archive.
 func pinnedRefs(pins []workspace.Pin) ([]string, error) {
 	images := policy.ImageRefs(pins)
 	var refs []string
@@ -106,7 +107,7 @@ func pinnedRefs(pins []workspace.Pin) ([]string, error) {
 	for i := range assets {
 		refs = append(refs, assets[i].Repository())
 	}
-	return refs, nil
+	return append(refs, policy.Archives(pins)...), nil
 }
 
 // chosenReleases returns the GitHub release repository, github.com/owner/repo,

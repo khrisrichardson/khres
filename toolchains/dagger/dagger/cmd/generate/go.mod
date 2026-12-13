@@ -133,6 +133,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../../cli/cli
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../../coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../pkg
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../golang/go/pkg

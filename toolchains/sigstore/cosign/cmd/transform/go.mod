@@ -34,6 +34,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
@@ -81,6 +82,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../../cli/cli
+	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../../coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/toolchains/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../../golang/go/pkg

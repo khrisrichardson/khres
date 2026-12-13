@@ -18,7 +18,8 @@ import (
 
 // pins verifies every image and GitHub release asset a setter in src pins,
 // outside examples/, against the first rule of the policy files that governs
-// it, as policy.Files finds them.
+// it, as policy.Files finds them, and holds each CodeRabbit release archive
+// to a rule that skips it.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
 // unsigned image needs a rule that skips it, with a comment saying why.
 func (v *verifier) pins(ctx context.Context, src *dagger.Directory) error {
@@ -52,7 +53,27 @@ func (v *verifier) pins(ctx context.Context, src *dagger.Directory) error {
 	for i := range assets {
 		errs = append(errs, v.release(ctx, rules, &assets[i]))
 	}
+	for _, source := range policy.Archives(all) {
+		errs = append(errs, archive(rules, source))
+	}
 	return errors.Join(errs...)
+}
+
+// archive fails unless the first rule that governs source, a release
+// directory policy.Archives names, skips it: such a host publishes no Sigstore
+// bundle beside an archive, so no signer can be verified, and only a rule that
+// says so, with a comment saying why, lets its pinned digest stand alone.
+func archive(rules []policy.Rule, source string) error {
+	r, ok := policy.Match(rules, source)
+	switch {
+	case !ok:
+		return fmt.Errorf("no rule of %s governs %s: add one skipping it, "+
+			"with a comment saying why", policy.File, source)
+	case !r.Skip:
+		return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
+			"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
+	}
+	return nil
 }
 
 // pinned verifies every reference image is pinned to against the first rule
