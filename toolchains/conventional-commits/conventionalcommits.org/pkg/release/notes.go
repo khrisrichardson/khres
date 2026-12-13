@@ -31,17 +31,13 @@ var sections = []section{
 	}},
 }
 
-// openUpTo is the most changes an area holds that the notes show expanded; an
-// area with more is collapsed, under its name and count.
-const openUpTo = 3
-
 // Notes returns the release notes of changes, newest first as a log lists them,
 // and of the people who wrote them.
 //
 // A line of counts comes first, then a section for each kind of change that
 // moves the version. Breaking changes are listed whole, with each one's
 // summary. Every other section is grouped by area, the larger areas first, each
-// a <details> block that is open only when it holds a few changes. An entry
+// a collapsed <details> block under its name and count. An entry
 // names the toolchain or cluster the change is to, or its scope when it has
 // none, then its description and its commit, which GitHub links. Changes that
 // move nothing, such as documentation, are left out. Contributors are listed by
@@ -79,8 +75,8 @@ func Notes(changes []Change, contributors []string) string {
 	return notes
 }
 
-// byArea returns changes grouped by area, each group a <details> block, the
-// groups with more changes first.
+// byArea returns changes grouped by area, each group a collapsed <details>
+// block, the groups with more changes first.
 func byArea(changes []Change) string {
 	groups := map[string][]Change{}
 	for _, c := range changes {
@@ -98,12 +94,8 @@ func byArea(changes []Change) string {
 		if i > 0 {
 			b.WriteString("\n")
 		}
-		open := ""
-		if len(groups[name]) <= openUpTo {
-			open = " open"
-		}
-		fmt.Fprintf(&b, "<details%s><summary>%s (%d)</summary>\n\n%s\n</details>\n",
-			open, name, len(groups[name]), entries(groups[name], false))
+		fmt.Fprintf(&b, "<details><summary>%s (%d)</summary>\n\n%s\n</details>\n",
+			name, len(groups[name]), entries(groups[name], false))
 	}
 	return b.String()
 }

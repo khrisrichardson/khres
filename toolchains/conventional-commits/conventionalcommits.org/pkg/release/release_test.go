@@ -4,7 +4,6 @@
 package release
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -126,14 +125,14 @@ func TestPlan(t *testing.T) {
 
 ## Features
 
-<details open><summary>CI and releases (2)</summary>
+<details><summary>CI and releases (2)</summary>
 
 - **ci:** cut releases (#35) c2
 - a workflow c0
 
 </details>
 
-<details open><summary>Workspace (1)</summary>
+<details><summary>Workspace (1)</summary>
 
 - stamp ` + "`@id`" + ` in each VEX c1
 
@@ -141,7 +140,7 @@ func TestPlan(t *testing.T) {
 
 ## Fixes
 
-<details open><summary>Checks (1)</summary>
+<details><summary>Checks (1)</summary>
 
 - **siderolabs/conform:** check a header without its number (#34) c3
 
@@ -159,19 +158,6 @@ func TestPlan(t *testing.T) {
 	}
 	if _, _, due, err := Plan("v0.1.0", commits[:1], Layout{}); due || err != nil {
 		t.Errorf("Plan of docs alone = %v, %v, want no release", due, err)
-	}
-}
-
-// TestCollapsed checks that an area with more changes than openUpTo is
-// collapsed.
-func TestCollapsed(t *testing.T) {
-	changes := make([]Change, openUpTo+1)
-	for i := range changes {
-		changes[i] = Change{Type: fix, Description: "a bug", Area: Libraries}
-	}
-	const collapsed = "<details><summary>Libraries (4)</summary>"
-	if notes := Notes(changes, nil); !strings.Contains(notes, collapsed) {
-		t.Errorf("notes =\n%s\nwant Libraries collapsed", notes)
 	}
 }
 
