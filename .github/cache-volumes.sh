@@ -6,7 +6,10 @@
 # Go never restores them. Each cache names the job that saved it: the
 # reconcile, which builds the most of what every job builds, or a check job
 # whose own checks fill a namespace, as go-validate fills Go's build cache
-# with its race builds and test results.
+# with its race builds and test results. A check job's cache of a Go build
+# cache holds only the entries the reconcile's does not, and a job restores it
+# over the reconcile's: Go names an entry by what it holds, so the two never
+# disagree, and Go's builds are kept once rather than once a job.
 #
 #   cache-volumes.sh save <dir> <out> [<restored> <grown> [<keep>]]
 #     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar for each
@@ -22,8 +25,11 @@
 #     the job used, since the Unix time in the file STARTED_FILE names: the
 #     cache for main as it stands, where Go keeps five days of builds, older
 #     mains' among them. A run that builds only what a change reaches keeps
-#     every entry, so its builds add to the cache until the next full run. It
-#     runs as root, since a container that is not root may own what it wrote.
+#     every entry, so its builds add to the cache until the next full run.
+#     With BASE_FILE, which names the list of files a job restored of the
+#     reconcile's caches, it keeps of a Go build cache only the entries not in
+#     that list, and its directories. It runs as root, since a container that
+#     is not root may own what it wrote.
 #
 #   cache-volumes.sh sizes <dir>
 #     prints each namespace's slug and the MB save would keep of it.
@@ -36,11 +42,14 @@
 #     is used only when the job runs, so without this a run of pushes that
 #     reach other jobs would evict it before the superseded copies.
 #
-#   cache-volumes.sh keys <skip> <saver>
-#     prints, as $GITHUB_OUTPUT lines, the slugs and the keys of the newest
-#     cache main kept for each namespace, but those of skip, a JSON array of
-#     namespaces, as two JSON arrays in the same order: of the caches saver
-#     saved, or else of the reconcile's.
+#   cache-volumes.sh keys <skip> <saver> <slots>
+#     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
+#     newest caches main kept of each namespace, but those of skip, a JSON
+#     array of namespaces, as two JSON arrays in the same order: the
+#     reconcile's, then saver's own, each named <saver>/<slug>.tar, the path
+#     save wrote it at, since a cache is found by its path as well as its key.
+#     A job unpacks the reconcile's first and lays its own over them. It fails
+#     when there are more than slots.
 set -euo pipefail
 
 # The cache keys: dagger-cache-volumes/<slug>/<saver>/<run>-<attempt>. A key
@@ -133,9 +142,12 @@ save() {
 	lists=$(mktemp -d)
 	rows=$(mktemp)
 	namespaces=$(mktemp)
-	local trimmed
+	local trimmed whole beyond layered
 	trimmed=$(mktemp)
-	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed"' RETURN
+	whole=$(mktemp)
+	beyond=$(mktemp)
+	layered=$(mktemp)
+	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed" "$whole" "$beyond" "$layered"' RETURN
 	mkdir -p "$out"
 	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
@@ -159,13 +171,28 @@ save() {
 			fi
 		fi
 		local rel vol
+		: >"$whole"
+		: >"$beyond"
 		while IFS= read -r rel; do
 			vol=$parent/$rel
 			if [ -n "$started" ] && [ -d "$vol" ] && gocache "$vol"; then
 				printf '%s\t%s\n' "$s" "$(trim "$vol" "$started")" >>"$trimmed"
 			fi
+			if [ -n "${BASE_FILE:-}" ] && [ -d "$vol" ] && gocache "$vol"; then
+				# Its directories, with their owners, and its meta.json, by
+				# which the engine finds it, then the entries the reconcile's
+				# cache lacks.
+				(cd "$parent" && find "$rel" -type d && echo "$rel/meta.json" &&
+					find "$rel" -type f | LC_ALL=C sort | LC_ALL=C comm -23 - "$BASE_FILE") >>"$beyond"
+			else
+				echo "$rel" >>"$whole"
+			fi
 		done <"$list"
-		tar -C "$parent" --numeric-owner -cpf "$out/$s.tar" -T "$list"
+		tar -C "$parent" --numeric-owner -cpf "$out/$s.tar" -T "$whole"
+		if [ -s "$beyond" ]; then
+			tar -C "$parent" --numeric-owner --no-recursion -rpf "$out/$s.tar" -T "$beyond"
+			printf '%s\t%s\t%s\n' "$s" "$(mb "$out/$s.tar")" "$now" >>"$layered"
+		fi
 		echo "$s" >>"$out/slugs"
 		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
 	done
@@ -196,6 +223,17 @@ save() {
 		done <"$trimmed"
 		echo
 	fi
+	if [ -s "$layered" ]; then
+		echo "Of each cache with a Go build cache, the MB kept: of that, only the entries"
+		echo "the reconcile's cache lacks, which a later job restores over it, of the MB now:"
+		echo
+		echo "| Cache | Kept | Of |"
+		echo "| :--- | ---: | ---: |"
+		while IFS="$(printf '\t')" read -r s kept all; do
+			echo "| \`$s\` | $kept | $all |"
+		done <"$layered"
+		echo
+	fi
 	echo "<details><summary>Each volume, the largest kept first</summary>"
 	echo
 	echo "| Volume | Cache | Kept, MB | Of, MB |"
@@ -210,13 +248,14 @@ save() {
 keys() {
 	local skip=${1:?gives the namespaces to skip, as a JSON array}
 	local saver=${2:?names the job restoring}
-	local skipped=() newest
+	local slots=${3:?gives how many caches a job can restore}
+	local skipped=() newest out n
 	while IFS= read -r namespace; do
 		skipped+=("$(slug "$namespace")")
 	done < <(jq -r '.[]' <<<"$skip")
 	newest=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
 		--sort created_at --order desc --json key --jq '[.[].key]')
-	jq -r --arg saver "$saver" --arg reconcile "$reconcile" --args '
+	out=$(jq -r --arg saver "$saver" --arg reconcile "$reconcile" --args '
 		($ARGS.positional) as $skip
 		# Newest first, so the first key of each slug and saver is its newest.
 		| reduce (.[] | split("/") | select(length == 3 or length == 4)) as $k ({};
@@ -224,10 +263,17 @@ keys() {
 			| (if ($k | length) == 3 then $reconcile else $k[2] end) as $by
 			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
 		| with_entries(select(.key as $s | $skip | index($s) | not))
-		| map_values(.[$saver] // .[$reconcile])
-		| with_entries(select(.value))
-		| "slugs=\(keys_unsorted | tojson)", "keys=\([.[]] | tojson)"' \
-		"${skipped[@]}" <<<"$newest"
+		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar", key: .value[$reconcile]}),
+			(if $saver == $reconcile then empty else
+				to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar", key: .value[$saver]} end)]
+		| "files=\(map(.file) | tojson)", "keys=\(map(.key) | tojson)"' \
+		"${skipped[@]}" <<<"$newest")
+	n=$(sed -n 's/^keys=//p' <<<"$out" | jq length)
+	if [ "$n" -gt "$slots" ]; then
+		echo "::error::$n caches of cache volumes to restore, but $slots slots: add slots to dagger" >&2
+		return 1
+	fi
+	printf '%s\n' "$out"
 }
 
 prune() {
@@ -271,6 +317,6 @@ prune)
 	prune
 	;;
 *)
-	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver> | prune" >&2; exit 2
+	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver> <slots> | prune" >&2; exit 2
 	;;
 esac
