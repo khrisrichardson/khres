@@ -47,6 +47,11 @@ type Files struct {
 	// History is true for one that reads the Git history, through Git: every
 	// change reaches it, since a change is a commit.
 	History bool
+	// Covered is true for a check whose analysis another workflow runs in CI
+	// already, such as one that uploads its results to code scanning, which the
+	// declaration names: transform plan leaves the check out of CI's jobs, and
+	// a local dagger check still runs it, to fail before a push.
+	Covered bool
 	// Members names the MemberDiscovery of a check that is a member of a
 	// collection, one check for each member, such as GoModulePackages: a member
 	// reads what the discovery finds it reads, besides Reads.

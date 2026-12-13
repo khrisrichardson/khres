@@ -23,8 +23,10 @@ import (
 type CodeqlActionValidate struct{}
 
 // actionsFiles is what Actions reads: the workflows and the local actions,
-// all of which CodeQL's Actions extractor reads from .github.
-var actionsFiles = workspace.Files{Reads: []string{".github/**"}}
+// all of which CodeQL's Actions extractor reads from .github. The codeql
+// workflow runs the same queries in CI, and uploads what they find to code
+// scanning, so the check is Covered: CI runs no job of its own for it.
+var actionsFiles = workspace.Files{Reads: []string{".github/**"}, Covered: true}
 
 const (
 	// database is where Actions creates the CodeQL database.

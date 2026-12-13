@@ -4,7 +4,8 @@
 # to main, and weekly, as its queries grow. Each Go module builds from the
 # checkout alone, since the code Dagger generates for it is committed.
 # codeql-action-validate/actions runs the Actions queries locally, so a flaw in a
-# workflow fails dagger check before it reaches this scan.
+# workflow fails dagger check before it reaches this scan. Its Files say Covered,
+# since this workflow runs the same queries, so check.yaml runs no job for it.
 name: codeql
 on:
   push:

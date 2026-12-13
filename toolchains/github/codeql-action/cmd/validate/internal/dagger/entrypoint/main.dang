@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Actions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Actions fails when CodeQL finds a flaw in a workflow or a local action.\n\nIt finds what code scanning would report on the pull request: it runs the\nqueries the codeql workflow runs, the default code-scanning suite, with the\nbundle the pin follows, the newest codeql-bundle release, which the\ncodeql-action the workflow pins adopts the same week.")
-            .withSourceMap(sourceMap("main.go", 46, 1))
+            .withSourceMap(sourceMap("main.go", 48, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 46, 59))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 48, 59))
         )
         .withConstructor(function("", typeDef.withObject("CodeqlActionValidate")))
     ]
