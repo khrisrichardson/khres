@@ -212,6 +212,7 @@ install:
 | [`pkg/ownership`](pkg/ownership)           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
 | [`pkg/ratchet`](pkg/ratchet)               | Holds a count that may only fall                                                                                                                                                                                                                                                      | yes      |
 | [`pkg/reconcile`](pkg/reconcile)           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
+| [`pkg/reference`](pkg/reference)           | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                      | yes      |
 | [`pkg/selfsigned`](pkg/selfsigned)         | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      | yes      |
 | [`pkg/toolchain`](pkg/toolchain)           | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
 | [`pkg/tree`](pkg/tree)                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
@@ -315,6 +316,49 @@ A generator that fails, as one may on a workspace another has yet to bring up to
 date, runs again when a change wakes it, as a controller is queued again; the
 reconcile fails only for a generator whose last run failed. A change a
 generator's declaration does not allow fails it at once.
+
+</details>
+
+<details><summary>pkg/reference</summary>
+
+Package reference parses and writes cross-references: a citation in code, a
+comment or a document of a rule, a decision, an issue or other code, in one
+grammar a machine can read.
+
+```text
+reference = kind ":" [ repository ] [ "//" path ] [ "#" anchor ] [ "@" stamp ]
+kind      = "code" | "decision" | "rule" | "issue" | "upstream"
+stamp     = "sha256:" 64 hex | 14 digits "-" 12 to 64 hex
+```
+
+The repository is named, such as github.com/owner/name, or left out to mean the
+repository the reference is written in, so a reference to its own repository
+needs no rewrite when the repository moves; In names it. Two slashes end the
+repository and start the path inside it, as go-getter, Terraform and kustomize
+write a repository's subdirectory, since a repository's own path may have any
+number of segments.
+
+An anchor is a stable name: a Go identifier such as Type.Method, a heading's
+explicit id, or a rule's key. A line number or a section number moves when the
+text around it does, so neither is an anchor. An issue has no path, and its
+anchor is its tracker's stable id: a forge's number, or the slug of a tracker
+kept in files, though never one cut short with a trailing dot. An upstream issue
+is always another repository's, so it names the repository:
+
+```text
+code:github.com/owner/name//pkg/tree#Files.Glob
+decision://docs/decisions/0014-releases.md#decision
+issue:github.com/owner/name#250
+issue:#2026-12-14-cache-split
+upstream:github.com/dagger/dagger#11072
+```
+
+A stamp makes a reference live or evidence. A live reference ("this implements
+X") carries the digest of the node it cites, and a change to that node makes it
+stale. An evidence reference ("measured at Y") carries the time and commit it
+was made at, in the form of a Go pseudo-version's suffix, and is frozen. A
+reference with no stamp names its target alone; tooling writes the stamp, never
+a person.
 
 </details>
 
