@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
 )
@@ -36,7 +37,8 @@ func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspa
 		return err
 	}
 
-	matches, err := workspace.Search(ctx, src, `kpt-set:`, "**/*.yaml", "**/*.yml", "**/*.md")
+	matches, err := workspace.Search(ctx, src, setters.Default.Search(),
+		"**/*.yaml", "**/*.yml", "**/*.md")
 	if err != nil {
 		return err
 	}

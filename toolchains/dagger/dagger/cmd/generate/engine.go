@@ -225,7 +225,7 @@ func pinEngine(file string, values map[string]string) (string, error) {
 		return "", err
 	}
 
-	out, written, err := setters.Write(file, values)
+	out, written, err := setters.Default.Write(file, values)
 	if err != nil {
 		return "", err
 	}

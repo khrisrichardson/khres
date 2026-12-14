@@ -23,7 +23,7 @@ func pinnedScalars(node *yaml.RNode) map[*yaml.Node][2]string {
 			return
 		}
 
-		if template, ok := setters.Template(n.LineComment); ok {
+		if template, ok := setters.Default.Template(n.LineComment); ok {
 			found[n] = [2]string{template, n.Value}
 		}
 	})

@@ -1,10 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package setters reads and writes kpt setters: a YAML scalar's line comment,
-// # kpt-set: <template>, whose template is the value with each part a setter
-// writes as ${setter}, as kpt's apply-setters function reads them. One library
-// reads and writes them, so every caller agrees on what a value's setters hold.
+// Package setters reads and writes setters: a YAML scalar's line comment,
+// # <key>: <template>, whose template is the value with each part a setter
+// writes as ${setter}, as kpt's apply-setters function reads them. A Marker is
+// the key; Default is kpt's, kpt-set. One library reads and writes them, so
+// every caller agrees on what a value's setters hold.
 package setters
 
 import (
@@ -22,21 +23,52 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg/inplace"
 )
 
-// comment is a line comment that holds a setter template, as YAML reads it.
-var comment = regexp.MustCompile(`^#\s*kpt-set:\s*(\S+)\s*$`)
-
 // ref is a setter in a template: ${setter}.
 var ref = regexp.MustCompile(`\$\{([^}]+)\}`)
 
+// Marker is the key of a setter's line comment, the <key> of # <key>: <template>.
+// A consumer chooses it, and every reader and writer of the consumer's setters
+// takes the one Marker, so none reads two keys.
+type Marker string
+
+// Default is the key a consumer has unless it names its own: kpt's, which the
+// setters began as.
+const Default Marker = "kpt-set"
+
+// space is what the comment's parts may be spaced with, as \s matches in RE2.
+const space = " \t\n\f\r"
+
+// Search returns text every line that holds one of m's comments contains, to
+// narrow a search by before Template reads each line it finds.
+func (m Marker) Search() string {
+	return string(m) + ":"
+}
+
+// Comment returns the line comment that holds template.
+func (m Marker) Comment(template string) string {
+	return "# " + m.Search() + " " + template
+}
+
 // Template returns the setter template a scalar's line comment holds, and false
-// when the comment is not a setter's.
-func Template(lineComment string) (string, bool) {
-	m := comment.FindStringSubmatch(strings.TrimSpace(lineComment))
-	if m == nil {
+// when the comment is not one of m's: #, the key and a colon, then the template,
+// one run of characters that are not spaces.
+func (m Marker) Template(lineComment string) (string, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(lineComment), "#")
+	if !ok {
 		return "", false
 	}
 
-	return m[1], true
+	rest, ok = strings.CutPrefix(strings.TrimLeft(rest, space), m.Search())
+	if !ok {
+		return "", false
+	}
+
+	template := strings.Trim(rest, space)
+	if template == "" || strings.ContainsAny(template, space) {
+		return "", false
+	}
+
+	return template, true
 }
 
 // Names returns the setters template names, each once, in the order it first
@@ -126,7 +158,9 @@ func Render(template string, values map[string]string) (string, bool) {
 //
 // It fails on a scalar its template does not match, since that value was not
 // written by its setters, and on one that does not fit on its line.
-func Write(contents string, values map[string]string) (written string, lines []int, err error) {
+func (m Marker) Write(
+	contents string, values map[string]string,
+) (written string, lines []int, err error) {
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
 
 	var rs []inplace.Replacement
@@ -150,7 +184,7 @@ func Write(contents string, values map[string]string) (written string, lines []i
 				return
 			}
 
-			r, ok, err := replacement(node, values)
+			r, ok, err := m.replacement(node, values)
 			if err != nil {
 				walkErr = err
 			} else if ok {
@@ -180,14 +214,14 @@ func Write(contents string, values map[string]string) (written string, lines []i
 
 // replacement returns how Write rewrites node, a scalar whose template names a
 // setter of values, and false for any other node.
-func replacement(
+func (m Marker) replacement(
 	node *yaml.Node, values map[string]string,
 ) (r inplace.Replacement, ok bool, err error) {
 	if node.Kind != yaml.ScalarNode {
 		return inplace.Replacement{}, false, nil
 	}
 
-	template, ok := Template(node.LineComment)
+	template, ok := m.Template(node.LineComment)
 	if !ok || !namesAny(template, values) {
 		return inplace.Replacement{}, false, nil
 	}

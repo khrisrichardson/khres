@@ -25,9 +25,9 @@ tagged: !!str 11 # kpt-set: ${tagged}
 untouched: v1
 `
 
-	got, lines, err := Write(in, map[string]string{
+	got, lines, err := Default.Write(in, map[string]string{
 		"count": "e3", "tagged": "12",
-		"dagger.toml": "v2", "dagger.toml@digest": "sha256:ff", "schematic.yaml": "def",
+		"dagger.toml": next, "dagger.toml@digest": "sha256:ff", "schematic.yaml": "def",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +55,7 @@ untouched: v1
 		"a value its template does not match": "a: other # kpt-set: img:${dagger.toml}\n",
 		"a block scalar":                      "a: | # kpt-set: ${dagger.toml}\n  v1\n",
 	} {
-		if _, _, err := Write(bad, map[string]string{"dagger.toml": "v2"}); err == nil {
+		if _, _, err := Default.Write(bad, map[string]string{"dagger.toml": next}); err == nil {
 			t.Errorf("Write accepted %s", name)
 		}
 	}
@@ -63,6 +63,9 @@ untouched: v1
 
 // version is a value the tests write.
 const version = "v1"
+
+// next is the value a test writes in place of the one it reads.
+const next = "v2"
 
 func TestRender(t *testing.T) {
 	const template = "f.dev/installer/${schematic.yaml}:${t.git}"
@@ -117,12 +120,41 @@ func TestNames(t *testing.T) {
 
 // Only a setter comment holds a template.
 func TestTemplate(t *testing.T) {
-	if got, ok := Template(" #  kpt-set: ${a}  "); !ok || got != "${a}" {
+	if got, ok := Default.Template(" #  kpt-set: ${a}  "); !ok || got != "${a}" {
 		t.Errorf("Template = %q, %v; want ${a}", got, ok)
 	}
 
-	if _, ok := Template("# a comment"); ok {
+	if _, ok := Default.Template("# a comment"); ok {
 		t.Error("Template read a template from a plain comment")
+	}
+}
+
+// A Marker reads only its own key's comments, and writes comments it reads.
+func TestMarker(t *testing.T) {
+	own := Marker("example.com/set")
+
+	if got, ok := own.Template(own.Comment("v${a}")); !ok || got != "v${a}" {
+		t.Errorf("Template(Comment(v${a})) = %q, %v", got, ok)
+	}
+
+	for _, comment := range []string{
+		Default.Comment("${a}"),
+		"# example.com/set:",
+		"# example.com/set: ${a} ${b}",
+		"# example.com/set ${a}",
+		"example.com/set: ${a}",
+	} {
+		if got, ok := own.Template(comment); ok {
+			t.Errorf("Template(%q) = %q, want no template", comment, got)
+		}
+	}
+
+	in := "a: v1 # example.com/set: ${x}\nb: v1 # kpt-set: ${x}\n"
+
+	got, lines, err := own.Write(in, map[string]string{"x": next})
+	if err != nil || got != "a: v2 # example.com/set: ${x}\nb: v1 # kpt-set: ${x}\n" ||
+		len(lines) != 1 {
+		t.Errorf("Write = %q, %v, %v; want only its own key's line written", got, lines, err)
 	}
 }
 

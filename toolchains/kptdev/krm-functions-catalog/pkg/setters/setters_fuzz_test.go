@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -65,7 +66,7 @@ func FuzzWrite(f *testing.F) {
 	f.Fuzz(func(t *testing.T, contents, value string) {
 		values := map[string]string{talos: value}
 
-		out, lines, err := Write(contents, values)
+		out, lines, err := Default.Write(contents, values)
 		if err != nil {
 			return
 		}
@@ -81,7 +82,7 @@ func FuzzWrite(f *testing.F) {
 			}
 		}
 
-		if again, _, err := Write(out, values); err != nil || again != out {
+		if again, _, err := Default.Write(out, values); err != nil || again != out {
 			t.Errorf("Write(Write(%q)) = %q, %v; want %q", contents, again, err, out)
 		}
 
@@ -109,7 +110,7 @@ func holds(t *testing.T, out, value string) {
 		}
 
 		Walk(&doc, func(node *yaml.Node) {
-			template, ok := Template(node.LineComment)
+			template, ok := Default.Template(node.LineComment)
 			if node.Kind != yaml.ScalarNode || !ok || !slices.Contains(Names(template), talos) {
 				return
 			}
@@ -119,4 +120,30 @@ func holds(t *testing.T, out, value string) {
 			}
 		})
 	}
+}
+
+// FuzzTemplate checks that Default reads a comment as kpt's own pattern for a
+// setter comment does, so a key read without a pattern reads the same comments.
+func FuzzTemplate(f *testing.F) {
+	kpt := regexp.MustCompile(`^#\s*kpt-set:\s*(\S+)\s*$`)
+
+	for _, seed := range []string{
+		"# kpt-set: ${a}", " #\tkpt-set:${a}\f", "# kpt-set: a b", "#kpt-set:", "# kpt-set: \u00a0x",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, comment string) {
+		var want string
+
+		m := kpt.FindStringSubmatch(strings.TrimSpace(comment))
+		if m != nil {
+			want = m[1]
+		}
+
+		got, ok := Default.Template(comment)
+		if ok != (m != nil) || got != want {
+			t.Errorf("Template(%q) = %q, %v; the pattern reads %q, %v", comment, got, ok, want, m != nil)
+		}
+	})
 }

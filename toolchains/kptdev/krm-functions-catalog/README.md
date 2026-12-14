@@ -36,14 +36,15 @@ written.
 | Package                          | What it does                                                                                                                                                                                                                | Plain Go |
 | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/krmignore`](pkg/krmignore) | Reads a package's .krmignore as kyaml's LocalPackageReader does when a KRM function reads the package, with the gitignore matcher kyaml reads it with, so whatever looks for what the functions change skips what they skip | yes      |
-| [`pkg/setters`](pkg/setters)     | Reads and writes kpt setters: a YAML scalar's line comment, # kpt-set: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                     | yes      |
+| [`pkg/setters`](pkg/setters)     | Reads and writes setters: a YAML scalar's line comment, # \<key>: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                          | yes      |
 
 <details><summary>pkg/setters</summary>
 
-Package setters reads and writes kpt setters: a YAML scalar's line comment, #
-kpt-set: \<template>, whose template is the value with each part a setter writes
-as ${setter}, as kpt's apply-setters function reads them. One library reads and
-writes them, so every caller agrees on what a value's setters hold.
+Package setters reads and writes setters: a YAML scalar's line comment, #
+\<key>: \<template>, whose template is the value with each part a setter writes
+as ${setter}, as kpt's apply-setters function reads them. A Marker is the key;
+Default is kpt's, kpt-set. One library reads and writes them, so every caller
+agrees on what a value's setters hold.
 
 </details>
 
@@ -60,7 +61,7 @@ cd toolchains/kptdev/krm-functions-catalog/pkg && go test ./...
 | Command                                                                              | What it does                                                       |
 | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | [`dagger call krm-functions-catalog-validate --help`](cmd/validate)                  | lists the functions of `krm-functions-catalog-validate`            |
-| [`dagger check krm-functions-catalog-validate/keys`](cmd/validate/keys.go#L33)       | fails when a pinned value's key does not mirror its kpt-set setter |
+| [`dagger check krm-functions-catalog-validate/keys`](cmd/validate/keys.go#L34)       | fails when a pinned value's key does not mirror its kpt-set setter |
 | [`dagger check krm-functions-catalog-validate/setters`](cmd/validate/setters.go#L34) | fails when a kpt-set setter names neither its source nor a file    |
 | [`dagger check krm-functions-catalog-validate/values`](cmd/validate/values.go#L37)   | fails when a kpt-set setter writes two values                      |
 

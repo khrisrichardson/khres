@@ -14,10 +14,8 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore"
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 )
-
-// pinLine matches a line that names a setter, the lines workspace.Pins reads.
-const pinLine = `kpt-set:`
 
 // holding reports whether pattern is the stand-in of a Discovery with Holds.
 func holding(pattern string) bool {
@@ -65,7 +63,7 @@ func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[str
 		return out, nil
 	}
 
-	matches, err := workspace.Search(ctx, dir, pinLine, yamls...)
+	matches, err := workspace.Search(ctx, dir, setters.Default.Search(), yamls...)
 	if err != nil {
 		return nil, err
 	}

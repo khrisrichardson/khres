@@ -123,7 +123,7 @@ func writeSetters(
 			return nil, err
 		}
 
-		written, _, err := setters.Write(contents, values)
+		written, _, err := setters.Default.Write(contents, values)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f, err)
 		}

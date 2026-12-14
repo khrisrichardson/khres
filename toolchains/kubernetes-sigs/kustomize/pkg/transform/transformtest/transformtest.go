@@ -19,6 +19,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 )
@@ -289,11 +290,11 @@ metadata:
   annotations:
     config.kubernetes.io/path: app.yaml
 data:
-  pin: ` + unpinned + ` # kpt-set: ${` + name + `}
+  pin: ` + unpinned + ` ` + setters.Default.Comment("${"+name+"}") + `
 `)
 
 	for _, o := range others {
-		fmt.Fprintf(&cm, "  %s: %s # kpt-set: ${%s}\n", o, unpinned, o)
+		fmt.Fprintf(&cm, "  %s: %s %s\n", o, unpinned, setters.Default.Comment("${"+o+"}"))
 	}
 
 	docs := append(strings.Split(transformers, "---\n"), cm.String())

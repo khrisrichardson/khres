@@ -6,6 +6,8 @@ package workspace
 import (
 	"fmt"
 	"strings"
+
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // EnvPins returns the packages of one kind that env, the contents of an
@@ -31,7 +33,7 @@ func EnvPins(
 	pins := map[string]string{}
 
 	for line := range strings.Lines(string(env)) {
-		if !strings.Contains(line, "kpt-set:") {
+		if !strings.Contains(line, setters.Default.Search()) {
 			continue
 		}
 
