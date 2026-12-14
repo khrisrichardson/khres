@@ -18,6 +18,7 @@ linters:
   enable:
   - daggerdoc
   - daggerkind
+  - naming
   disable:
   # deprecated: exhaustruct_v5
   - exhaustruct
@@ -80,6 +81,24 @@ linters:
       daggerkind:
         type: module
         description: Dagger modules keep the contract of their kind
+      # Package names are whole words, with the import path carrying the
+      # domain, as encoding/json does; built in from linters/naming. A package's
+      # words come from its own comments and identifiers. A term is a name that
+      # runs words together for a reason of its own, which starts upstream:,
+      # initialism:, convention: or domain: (a term docs/glossary.md defines).
+      naming:
+        type: module
+        description: Package names are whole words, and names stay within 80 characters
+        settings:
+          terms:
+          - term: coderabbit
+            reason: "upstream: CodeRabbit's own name for its CLI"
+          - term: importvet
+            reason: "upstream: Sidero Labs' own name for the tool"
+          - term: krmignore
+            reason: "upstream: kpt's .krmignore file"
+          - term: shellcheck
+            reason: "upstream: ShellCheck's own name for its CLI"
     depguard:
       rules:
         # The engine every check and generator is built on depends on no
@@ -251,6 +270,12 @@ linters:
     # they are left out of its reports, not of its source.
     generated: lax
     rules:
+    # Packages named before the naming check, each to be renamed into whole
+    # words; the list only shrinks.
+    # pending: https://github.com/khrisrichardson/khres/issues/204
+    - path: (toolchains/kubernetes-sigs/kustomize/pkg/core/util|toolchains/siderolabs/omni/pkg/clustertemplate|toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/dagger(doc|kind)|toolchains/dagger/dagger/pkg/(daggername|daggertoml|selfsigned)|toolchains/kubernetes-sigs/kustomize/pkg/pintransformers)/
+      linters:
+      - naming
     # The file that declares a Dagger module's main object opens with its
     # package doc, which Dagger shows as the module's description, and the
     # license header follows the package clause; daggerdoc holds it to that.
