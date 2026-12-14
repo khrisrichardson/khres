@@ -78,6 +78,8 @@ The top level holds what the workspace manages and how:
   each was weighed against;
 - [`docs/demo/`](docs/demo), each part at work;
 - [`docs/gaps.md`](docs/gaps.md), what no check holds yet;
+- [`docs/glossary.md`](docs/glossary.md), one word for each concept, and where
+  each comes from;
 - [`.devcontainer/`](.devcontainer), a dev container with the pinned Dagger CLI;
 - [`.github/workflows/`](.github/workflows), CI, which runs the checks a change
   reaches, the cluster boot among them, reconciles the generated files, creates
