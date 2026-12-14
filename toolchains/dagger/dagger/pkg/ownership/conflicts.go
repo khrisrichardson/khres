@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"dagger.io/dagger/core"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -20,7 +20,7 @@ import (
 // claim that yields to every other, a normalizer's or a Cleanup, conflicts with
 // none. Check holds each generator to its claims as it runs; Conflicts holds
 // the claims to one another before any runs.
-func (g Generators) Conflicts(ctx context.Context, source *core.Directory) error {
+func (g Generators) Conflicts(ctx context.Context, source tree.Tree) error {
 	byFile := map[string][]claim{}
 
 	for _, name := range sortedKeys(g) {
@@ -37,7 +37,7 @@ func (g Generators) Conflicts(ctx context.Context, source *core.Directory) error
 	}
 
 	return conflicts(byFile, func(file string) (string, error) {
-		return source.File(file).Contents(ctx)
+		return source.Contents(ctx, file)
 	})
 }
 
@@ -52,7 +52,7 @@ type Write struct {
 // each a Shared one owns something of, as the file stands, a part of it. A
 // setter's claim on a file with no such setter writes nothing of it.
 func Written(
-	ctx context.Context, f workspace.Files, source *core.Directory, among func(file string) bool,
+	ctx context.Context, f workspace.Files, source tree.Tree, among func(file string) bool,
 ) ([]Write, error) {
 	owning, err := owned(ctx, f, source)
 	if err != nil {
@@ -73,7 +73,7 @@ func Written(
 				continue
 			}
 
-			contents, err := source.File(file).Contents(ctx)
+			contents, err := source.Contents(ctx, file)
 			if err != nil {
 				return nil, fmt.Errorf("read %s: %w", file, err)
 			}
@@ -101,7 +101,7 @@ type output struct {
 
 // owned returns f's outputs that do not yield, each with the files of source
 // it names.
-func owned(ctx context.Context, f workspace.Files, source *core.Directory) ([]output, error) {
+func owned(ctx context.Context, f workspace.Files, source tree.Tree) ([]output, error) {
 	writes, err := resolve(ctx, f.Writes, source)
 	if err != nil {
 		return nil, err
@@ -114,7 +114,7 @@ func owned(ctx context.Context, f workspace.Files, source *core.Directory) ([]ou
 			continue
 		}
 
-		files, err := workspace.Matching(ctx, source, o.Paths)
+		files, err := source.Matching(ctx, o.Paths)
 		if err != nil {
 			return nil, err
 		}

@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -92,7 +93,7 @@ func (l *live) matching(ctx context.Context, patterns []string) ([]string, error
 func (l *live) written(
 	ctx context.Context, f workspace.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
-	return ownership.Written(ctx, f, l.source(), among)
+	return ownership.Written(ctx, f, directory.Tree{Directory: l.source()}, among)
 }
 
 func (l *live) run(
@@ -117,7 +118,7 @@ func (l *live) run(
 	ran := time.Since(began)
 	began = time.Now()
 
-	if err := gens.Check(ctx, name, c); err != nil {
+	if err := gens.Check(ctx, name, directory.Changes{Changeset: c}); err != nil {
 		return nil, err
 	}
 
