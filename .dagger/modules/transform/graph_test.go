@@ -49,7 +49,7 @@ func TestMermaid(t *testing.T) {
 }
 
 // A transformer that runs after none starts from the workspace, and one none
-// runs after ends in the changeset.
+// runs after ends in the diff.
 func TestOrder(t *testing.T) {
 	got := order([]pinTransformer{
 		{name: "git/git", pins: "Git tags"},
@@ -66,7 +66,7 @@ func TestOrder(t *testing.T) {
 		"        git_git --> npm_cli\n" +
 		"    end\n" +
 		"    npm_cli --> cs\n" +
-		"    cs[\"one changeset\"] -->|dagger generate| ws\n" +
+		"    cs[\"one diff\"] -->|dagger generate| ws\n" +
 		"```\n"
 	if got != want {
 		t.Errorf("order() =\n%s\nwant\n%s", got, want)

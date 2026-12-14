@@ -88,7 +88,7 @@ flowchart LR
     google_go_containerregistry --> cs
     npm_cli --> cs
     rust_lang_cargo --> cs
-    cs["one changeset"] -->|dagger generate| ws
+    cs["one diff"] -->|dagger generate| ws
 ```
 
 <!-- END order -->

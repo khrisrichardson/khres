@@ -163,7 +163,7 @@ func (t *tables) transformersList(ctx context.Context, dir string) (string, erro
 // orderGraph returns a Mermaid flowchart of the order transform/pins runs the
 // pin transformers in: from the workspace to each that runs after no other,
 // from each to those that run after it, and from each that none runs after to
-// the one changeset dagger generate applies.
+// the one diff dagger generate applies.
 func (t *tables) orderGraph(ctx context.Context) (string, error) {
 	transformers, err := t.pinTransformers(ctx)
 	if err != nil {
@@ -205,6 +205,6 @@ func order(transformers []pinTransformer) string {
 		nodes.String() + edges.String() +
 		"    end\n" +
 		last.String() +
-		"    cs[\"one changeset\"] -->|dagger generate| ws\n" +
+		"    cs[\"one diff\"] -->|dagger generate| ws\n" +
 		"```\n"
 }

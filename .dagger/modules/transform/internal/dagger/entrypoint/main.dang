@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module of the workspace's own generators: pins,\nformat, go fix, update, workspace replaces, CRDs and the README's reference\ntables.\nDagger runs generators in parallel against the same workspace, so a\ngenerator per pin transformer could not build on another's output; Pins runs\nthe pin transformers in order, each on the previous one's result, and\nreturns a single changeset."
+    "Package main is a Dagger module of the workspace's own generators: pins,\nformat, go fix, update, workspace replaces, CRDs and the README's reference\ntables.\nDagger runs generators in parallel against the same workspace, so a\ngenerator per pin transformer could not build on another's output; Pins runs\nthe pin transformers in order, each on the previous one's result, and\nreturns a single diff."
   }
 
   pub types: [TypeDef!]! {

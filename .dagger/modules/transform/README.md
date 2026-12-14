@@ -1,8 +1,8 @@
 # transform
 
 The workspace's own module: the generators that span every project, each
-returning one changeset over the whole workspace. Every other module lives under
-the project it wraps, in [`toolchains`](../../../toolchains).
+returning one diff over the whole Dagger workspace. Every other module lives
+under the project it wraps, in [`toolchains`](../../../toolchains).
 
 <!-- BEGIN generators -->
 
@@ -26,8 +26,8 @@ the project it wraps, in [`toolchains`](../../../toolchains).
 
 `transform/pins` runs every pin transformer the
 [kustomize module](../../../toolchains/kubernetes-sigs/kustomize) finds, each on
-the previous one's output, after those its module depends on, so one changeset
-holds every moved pin.
+the previous one's output, after those its module depends on, so one diff holds
+every moved pin.
 
 A pin moved to an image or GitHub release asset that its signature rule rejects,
 such as a release published unsigned, stays where it was. `transform/pins` asks
