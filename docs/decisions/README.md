@@ -25,3 +25,27 @@ marked at its top with the one that replaced it.
 - [15. A library builds with both supported Go releases](0015-a-library-builds-with-the-two-supported-go-releases.md)
 
 <!-- END decisions -->
+
+## Declined
+
+Proposals weighed and declined without a record of their own, each with why and
+what would reopen it, so a declined idea comes back only with something new. An
+option a record weighed is in that record's Alternatives.
+
+- **A deprecation policy.** With no repository outside this one importing a
+  library module, every change may move the API freely, and a policy would bind
+  nothing. Reopen when the first outside repository imports one.
+- **A coverage percentage gate.** Tests that cannot fail satisfy it.
+  [Mutation testing](https://github.com/khrisrichardson/khres/issues/161)
+  measures what coverage only stands in for. Reopen if mutation testing proves
+  too slow to run on each change.
+- **Issue templates.** Issues here are written to one shape already, a problem,
+  the gate that holds it and its controls, which a template's fields would
+  contradict. Reopen when issues from outside show what a template should ask.
+- **Retracting published state with tombstones.** Generators already delete the
+  files their declarations no longer call for, and published images are
+  immutable by digest. Reopen if the library publishes state that can be
+  withdrawn.
+- **Priority labels.** What to work on next follows from the issues' "blocked
+  by" links: the open issues nothing blocks, ranked by how many they unblock.
+  Reopen if two unblocked issues compete and the graph cannot order them.
