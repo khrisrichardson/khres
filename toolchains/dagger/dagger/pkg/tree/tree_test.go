@@ -1,0 +1,50 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package tree_test
+
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree"
+)
+
+func TestContentsOfADirectory(t *testing.T) {
+	t.Parallel()
+
+	if _, err := (tree.Files{"a/b": "x"}).Contents(t.Context(), "a"); err == nil {
+		t.Error("Contents of a directory = nil error, want one")
+	}
+}
+
+func TestBadPattern(t *testing.T) {
+	t.Parallel()
+
+	files := tree.Files{"a": "x"}
+
+	if _, err := files.Glob(t.Context(), "["); err == nil {
+		t.Error("Glob with a malformed pattern = nil error, want one")
+	}
+
+	diff := tree.Diff{From: files, To: files}
+	if _, err := diff.Changed(t.Context(), []string{"["}, nil); err == nil {
+		t.Error("Changed with a malformed pattern = nil error, want one")
+	}
+
+	if _, err := files.Matching(t.Context(), []string{"["}); err == nil {
+		t.Error("Matching with a malformed pattern = nil error, want one")
+	}
+}
+
+func TestBeforeAfter(t *testing.T) {
+	t.Parallel()
+
+	d := tree.Diff{From: tree.Files{"x": "1"}, To: tree.Files{"x": "2"}}
+
+	before, _ := d.Before().Contents(t.Context(), "x")
+	after, _ := d.After().Contents(t.Context(), "x")
+
+	if before != "1" || after != "2" {
+		t.Errorf("Before, After = %q, %q; want 1, 2", before, after)
+	}
+}

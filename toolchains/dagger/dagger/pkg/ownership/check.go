@@ -5,7 +5,8 @@
 // it writes: what a generator changes beyond its declared outputs, and which
 // files, or parts of files, two generators both claim to write.
 //
-// It rests on workspace.
+// It rests on workspace and tree, and imports no Dagger: tree/directory adapts
+// Dagger's Changeset for a caller that has one.
 package ownership
 
 import (
@@ -15,7 +16,7 @@ import (
 	"slices"
 	"strings"
 
-	"dagger.io/dagger/core"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 
@@ -25,7 +26,7 @@ type Generators map[string]workspace.Files
 
 // Check fails unless every change of cs is one generator may make: to a file an
 // output of its own names, and, for a file it shares, to what it owns of it.
-func (g Generators) Check(ctx context.Context, generator string, cs *core.Changeset) error {
+func (g Generators) Check(ctx context.Context, generator string, cs tree.Changes) error {
 	f, ok := g[generator]
 	if !ok {
 		return fmt.Errorf("%s declares no Files", generator)
@@ -41,14 +42,14 @@ func (g Generators) Check(ctx context.Context, generator string, cs *core.Change
 		all = append(all, o.Paths...)
 	}
 
-	undeclared, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Exclude: all}))
+	undeclared, err := cs.Changed(ctx, nil, all)
 	if err != nil {
 		return err
 	}
 
 	if len(undeclared) > 0 {
 		var every []string
-		if every, err = changed(ctx, cs); err != nil {
+		if every, err = cs.Changed(ctx, nil, nil); err != nil {
 			return err
 		}
 
@@ -76,7 +77,7 @@ func (g Generators) Check(ctx context.Context, generator string, cs *core.Change
 
 // checkFile checks the change cs makes to file, which outputs of generator name.
 func (g Generators) checkFile(
-	ctx context.Context, generator string, cs *core.Changeset, file string, outputs []workspace.Output,
+	ctx context.Context, generator string, cs tree.Changes, file string, outputs []workspace.Output,
 ) error {
 	exclusive := func(o workspace.Output) bool { return o.Kind == workspace.Exclusive }
 	if slices.ContainsFunc(outputs, exclusive) {
@@ -243,7 +244,7 @@ func checkChange(
 // resolve returns outputs with the Paths of each that has Beside joined to
 // each directory a marker it finds is in, in any of dirs.
 func resolve(
-	ctx context.Context, outputs []workspace.Output, dirs ...*core.Directory,
+	ctx context.Context, outputs []workspace.Output, dirs ...tree.Tree,
 ) ([]workspace.Output, error) {
 	resolved := slices.Clone(outputs)
 	for i, o := range resolved {
@@ -289,7 +290,7 @@ func resolve(
 // covered returns the files cs changes that outputs name, each with the outputs
 // that name it.
 func covered(
-	ctx context.Context, cs *core.Changeset, outputs []workspace.Output,
+	ctx context.Context, cs tree.Changes, outputs []workspace.Output,
 ) (map[string][]workspace.Output, error) {
 	byFile := map[string][]workspace.Output{}
 
@@ -299,7 +300,7 @@ func covered(
 			continue
 		}
 
-		files, err := changed(ctx, cs.Filter(core.ChangesetFilterOpts{Include: o.Paths}))
+		files, err := cs.Changed(ctx, o.Paths, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -312,37 +313,17 @@ func covered(
 	return byFile, nil
 }
 
-// changed returns the paths cs adds, modifies or removes, sorted.
-func changed(ctx context.Context, cs *core.Changeset) ([]string, error) {
-	var all []string
-
-	for _, list := range []func(context.Context) ([]string, error){
-		cs.AddedPaths, cs.ModifiedPaths, cs.RemovedPaths,
-	} {
-		paths, err := list(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("list changes: %w", err)
-		}
-
-		all = append(all, paths...)
-	}
-
-	slices.Sort(all)
-
-	return slices.Compact(all), nil
-}
-
 // contents returns file before and after cs, empty where it does not exist.
 func contents(
-	ctx context.Context, cs *core.Changeset, file string,
+	ctx context.Context, cs tree.Changes, file string,
 ) (before, after string, err error) {
-	read := func(dir *core.Directory) (string, error) {
+	read := func(dir tree.Tree) (string, error) {
 		exists, existsErr := dir.Exists(ctx, file)
 		if existsErr != nil || !exists {
 			return "", existsErr
 		}
 
-		return dir.File(file).Contents(ctx)
+		return dir.Contents(ctx, file)
 	}
 	if before, err = read(cs.Before()); err != nil {
 		return "", "", fmt.Errorf("read %s before: %w", file, err)

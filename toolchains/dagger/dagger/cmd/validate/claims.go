@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-validate/internal/dagger"
@@ -34,5 +35,5 @@ func (*DaggerValidate) Claims(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	return generators.Conflicts(ctx, source)
+	return generators.Conflicts(ctx, directory.Tree{Directory: source})
 }
