@@ -25,10 +25,11 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                                                                                 | Plain Go |
-| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/cbom`](pkg/cbom)     | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it | yes      |
-| [`pkg/golist`](pkg/golist) | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                  | yes      |
+| Package                          | What it does                                                                                                                                                                                                                 | Plain Go |
+| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/cbom`](pkg/cbom)           | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it | yes      |
+| [`pkg/golist`](pkg/golist)       | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                  | yes      |
+| [`pkg/stability`](pkg/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                   | yes      |
 
 <details><summary>pkg/cbom</summary>
 
@@ -68,6 +69,25 @@ as the go command writes it.
 It tells which imports are a command's own, from its main module and any module
 a replace points at a directory, and which come with its dependencies, and which
 of a module's packages depend on a given one.
+
+</details>
+
+<details><summary>pkg/stability</summary>
+
+Package stability measures how stable each package of a repository is, and
+reports a package that depends on a less stable one, after Robert Martin's
+Stable Dependencies and Stable Abstractions principles.
+
+A package's instability is its efferent couplings (the repository's packages it
+imports) over its total couplings (those plus the repository's packages that
+import it): 0 is depended on and depends on nothing, 1 the reverse. Its
+abstractness is the share of its named types that are interfaces. Its distance
+from the main sequence, |abstractness + instability - 1|, is 0 for a package as
+abstract as it is stable, and grows for one that is concrete and depended on, or
+abstract and depended on by nothing.
+
+Only the repository's own packages count: a dependency outside it is neither an
+efferent coupling nor measured.
 
 </details>
 
