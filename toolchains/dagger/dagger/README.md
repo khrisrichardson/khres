@@ -210,6 +210,7 @@ install:
 | [`pkg/discover`](pkg/discover)             | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
 | [`pkg/members`](pkg/members)               | Finds the members of a collection a workspace.Files declares a check for each member of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each member                                                                              | no       |
 | [`pkg/ownership`](pkg/ownership)           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
+| [`pkg/ratchet`](pkg/ratchet)               | Holds a count that may only fall                                                                                                                                                                                                                                                      | yes      |
 | [`pkg/reconcile`](pkg/reconcile)           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
 | [`pkg/selfsigned`](pkg/selfsigned)         | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      | yes      |
 | [`pkg/toolchain`](pkg/toolchain)           | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
@@ -271,6 +272,26 @@ or parts of files, two generators both claim to write.
 
 It rests on workspace and tree, and imports no Dagger: tree/directory adapts
 Dagger's Changeset for a caller that has one.
+
+</details>
+
+<details><summary>pkg/ratchet</summary>
+
+Package ratchet holds a count that may only fall. A ratchet is a counter, code
+that counts something in a tree such as unknown values or oversized files, and a
+bound: the most the count may be. A change may lower a bound, never raise it,
+and the count may never exceed it, so a backlog that can't be fixed at once can
+only shrink.
+
+Bounds are data written by one writer, Tighten, which lowers each bound to its
+count; a staleness check of that writer keeps the bounds tight, so a count that
+falls takes its bound with it.
+
+A change that edits a counter is judged by the counter it brings, not the one it
+replaces, and must not move that counter's bound in the same change when the two
+counters disagree on the tree: otherwise a change could redefine what it is
+measured by and lower the bar to pass, or be measured by the old counter and
+fail every change after it.
 
 </details>
 
