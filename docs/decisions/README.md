@@ -22,5 +22,6 @@ marked at its top with the one that replaced it.
 - [12. The Go SDK comes from a fork that mounts Go caches](0012-the-go-sdk-from-a-fork-with-go-caches.md)
 - [13. A check holds what it reads](0013-a-check-holds-what-it-reads.md)
 - [14. Releases are cut weekly, from the commits](0014-releases-are-cut-weekly-from-the-commits.md)
+- [15. A library builds with both supported Go releases](0015-a-library-builds-with-the-two-supported-go-releases.md)
 
 <!-- END decisions -->
