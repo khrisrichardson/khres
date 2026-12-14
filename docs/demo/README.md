@@ -135,6 +135,7 @@ properties, not just the absence of panics:
 | [`FuzzDiscoveryHostAllowlist`](../../toolchains/kubernetes-sigs/kustomize/pkg/transform/discovery_fuzz_test.go#L18) | A URL found in a setter comment is part of the comment, and that its host is on the allowlist: no lookalike such as github.com.evil.example or evil.example/github.com gets through.                   |
 | [`FuzzIndex`](../../toolchains/kubernetes-sigs/kustomize/pkg/krm/fuzz_test.go#L17)                                  | A resource whose metadata reads is found by its own apiVersion, kind and name, by its name, and by its namespace, and that one whose metadata does not read is left out rather than failing the index. |
 | [`FuzzPrefixedTagVersion`](../../toolchains/git/git/internal/transform/tagversion_fuzz_test.go#L15)                 | A version read out of a tag name is the tag's own suffix, as written, after a prefix with no digits, and is at least major.minor.                                                                      |
+| [`FuzzRead`](../../toolchains/dagger/dagger/pkg/ratchet/bounds_test.go#L95)                                         | Whatever Read accepts, Write writes as a file that Read reads back as the same bounds.                                                                                                                 |
 
 <!-- END fuzz -->
 
