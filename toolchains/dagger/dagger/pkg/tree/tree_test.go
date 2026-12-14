@@ -4,7 +4,10 @@
 package tree_test
 
 import (
+	"io/fs"
+	"slices"
 	"testing"
+	"testing/fstest"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/tree"
 )
@@ -46,5 +49,28 @@ func TestBeforeAfter(t *testing.T) {
 
 	if before != "1" || after != "2" {
 		t.Errorf("Before, After = %q, %q; want 1, 2", before, after)
+	}
+}
+
+// An fs.FS may hold an empty directory, as Dagger's Directory may: it exists,
+// globs with a trailing slash, and a change that adds it lists it.
+func TestEmptyDirectory(t *testing.T) {
+	t.Parallel()
+
+	empty := fstest.MapFS{"e": {Mode: fs.ModeDir}}
+	ctx := t.Context()
+
+	if ok, err := (tree.FS{FS: empty}).Exists(ctx, "e"); err != nil || !ok {
+		t.Errorf("Exists(e) = %v, %v; want true", ok, err)
+	}
+
+	glob, err := tree.FS{FS: empty}.Glob(ctx, "*")
+	if err != nil || !slices.Equal(glob, []string{"e/"}) {
+		t.Errorf("Glob(*) = %q, %v; want [e/]", glob, err)
+	}
+
+	got, err := tree.Diff{From: fstest.MapFS{}, To: empty}.Changed(ctx, nil, nil)
+	if err != nil || !slices.Equal(got, []string{"e/"}) {
+		t.Errorf("Changed() = %q, %v; want [e/]", got, err)
 	}
 }
