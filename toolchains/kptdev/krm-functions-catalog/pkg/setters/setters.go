@@ -78,7 +78,14 @@ func Values(template, value string) (map[string]string, bool) {
 	pattern.WriteString(regexp.QuoteMeta(template[last:]))
 	pattern.WriteString("$")
 
-	m := regexp.MustCompile(pattern.String()).FindStringSubmatch(value)
+	// A template is read from a file, so one that cannot compile, such as one
+	// that is not UTF-8, reads no value rather than panicking.
+	re, err := regexp.Compile(pattern.String())
+	if err != nil {
+		return nil, false
+	}
+
+	m := re.FindStringSubmatch(value)
 	if m == nil {
 		return nil, false
 	}
@@ -139,42 +146,16 @@ func Write(contents string, values map[string]string) (written string, lines []i
 		var walkErr error
 
 		Walk(&doc, func(node *yaml.Node) {
-			if walkErr != nil || node.Kind != yaml.ScalarNode {
+			if walkErr != nil {
 				return
 			}
 
-			template, ok := Template(node.LineComment)
-			if !ok || !namesAny(template, values) {
-				return
+			r, ok, err := replacement(node, values)
+			if err != nil {
+				walkErr = err
+			} else if ok {
+				rs = append(rs, r)
 			}
-
-			current, ok := Values(template, node.Value)
-			if !ok {
-				walkErr = fmt.Errorf("line %d: %q is not what %s writes", node.Line, node.Value, template)
-
-				return
-			}
-
-			maps.Copy(current, values)
-			value, _ := Render(template, current)
-			written := *node
-			written.Value = value
-			// The value takes the type its text reads as in the scalar's style,
-			// unless the file tags it, as it would if it were typed in.
-			if node.Style&yaml.TaggedStyle == 0 {
-				written.Tag = ""
-			}
-
-			old, okOld := inplace.Scalar(node)
-
-			repl, okNew := inplace.Scalar(&written)
-			if !okOld || !okNew {
-				walkErr = fmt.Errorf("line %d: the value does not fit on its line", node.Line)
-
-				return
-			}
-
-			rs = append(rs, inplace.Replacement{Line: node.Line, Column: node.Column, Old: old, New: repl})
 		})
 
 		if walkErr != nil {
@@ -195,6 +176,77 @@ func Write(contents string, values map[string]string) (written string, lines []i
 	slices.Sort(lines)
 
 	return out, lines, nil
+}
+
+// replacement returns how Write rewrites node, a scalar whose template names a
+// setter of values, and false for any other node.
+func replacement(
+	node *yaml.Node, values map[string]string,
+) (r inplace.Replacement, ok bool, err error) {
+	if node.Kind != yaml.ScalarNode {
+		return inplace.Replacement{}, false, nil
+	}
+
+	template, ok := Template(node.LineComment)
+	if !ok || !namesAny(template, values) {
+		return inplace.Replacement{}, false, nil
+	}
+
+	current, ok := Values(template, node.Value)
+	if !ok {
+		return inplace.Replacement{}, false,
+			fmt.Errorf("line %d: %q is not what %s writes", node.Line, node.Value, template)
+	}
+
+	maps.Copy(current, values)
+	value, _ := Render(template, current)
+	written := *node
+	written.Value = value
+	// The value takes the type its text reads as in the scalar's style,
+	// unless the file tags it, as it would if it were typed in.
+	if node.Style&yaml.TaggedStyle == 0 {
+		written.Tag = ""
+	}
+
+	old, okOld := inplace.Scalar(node)
+
+	repl, okNew := inplace.Scalar(&written)
+	if !okOld || !okNew {
+		return inplace.Replacement{}, false,
+			fmt.Errorf("line %d: the value does not fit on its line", node.Line)
+	}
+
+	if !readsBack(repl, template, value, current) {
+		return inplace.Replacement{}, false,
+			fmt.Errorf("line %d: %q would not read back as written", node.Line, value)
+	}
+
+	return inplace.Replacement{Line: node.Line, Column: node.Column, Old: old, New: repl}, true, nil
+}
+
+// readsBack reports whether repl, a scalar as the encoder writes it, reads as
+// value, and value as the values of template's setters in values: a value that is not
+// UTF-8 is written as base64 binary, and one a setter leaves empty, or that
+// template cannot tell apart, would not be read the same way again.
+func readsBack(repl, template, value string, values map[string]string) bool {
+	var doc yaml.Node
+	if yaml.Unmarshal([]byte(repl), &doc) != nil || len(doc.Content) != 1 ||
+		doc.Content[0].Value != value {
+		return false
+	}
+
+	back, ok := Values(template, value)
+	if !ok {
+		return false
+	}
+
+	for _, name := range Names(template) {
+		if back[name] != values[name] {
+			return false
+		}
+	}
+
+	return true
 }
 
 // namesAny reports whether template names a setter of values.
