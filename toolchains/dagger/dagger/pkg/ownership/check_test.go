@@ -334,10 +334,12 @@ name = "cosign"
 // formatter must leave alone.
 func TestCleanup(t *testing.T) {
 	cleanup := []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{"**"}, Part: workspace.Cleanup(),
+		Kind: workspace.Shared, Paths: []string{everyFile}, Part: workspace.Cleanup(),
 	}}
 
-	seed := []workspace.Output{{Kind: workspace.Shared, Paths: []string{"**"}, Part: workspace.Seed()}}
+	seed := []workspace.Output{
+		{Kind: workspace.Shared, Paths: []string{everyFile}, Part: workspace.Seed()},
+	}
 	for _, c := range []struct {
 		name    string
 		outputs []workspace.Output
