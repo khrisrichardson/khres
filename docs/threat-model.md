@@ -1,0 +1,65 @@
+# Threat model
+
+The engine runs tools named by whatever repository uses it, on that repository's
+files, with that repository's secrets. This document names what it trusts, where
+each trust boundary is, and the check or design choice that holds each one. A
+boundary with no check is listed as a gap, with the issue that closes it.
+
+## What is protected
+
+- **The repository's files.** A generator may write only what it declares, and
+  nothing may change a file people review without that change showing in review.
+- **The secrets a run is given**: registry and forge tokens, the signing
+  identity, keys.
+- **What a release publishes**: images, their signatures, SBOMs and provenance,
+  which other people run.
+- **The verdict.** A check that passes must have examined what it claims to,
+  with the tool it claims to have run.
+
+## Who is not trusted
+
+- **Upstream projects and registries.** A tag can move, an archive can be
+  replaced, a package can be rebuilt, and a release can carry a vulnerability.
+- **The content of a pull request**, including one from a fork: its files, its
+  generators, its checks and its CI changes.
+- **Text a tool reads**: YAML, Go source, tool output and registry responses,
+  any of which can be malformed or hostile.
+
+Trusted, and named as such: the Dagger engine and CLI at their pinned versions,
+Go's toolchain, the forge's runners and its identity service, and Sigstore's
+public-good instance.
+
+## Boundaries
+
+| #   | Boundary                        | Threat (STRIDE)                                                                    | What holds it                                                                                                                                                                                                                                                   |
+| :-- | :------------------------------ | :--------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Upstream artifacts into a build | Tampering: a moved tag, a replaced archive, a rebuilt package                      | Every input is pinned by digest, commit or exact version, and a moved tag fails the run ([decision 4](decisions/0004-every-input-is-content-addressed.md)). Checksums are committed, never fetched beside the archive.                                          |
+| 2   | Upstream artifacts into a build | Spoofing: an artifact from someone other than its publisher                        | `cosign-validate/signatures` checks every pin against a policy in the node's format, with the node's own verifier ([decision 7](decisions/0007-verify-as-the-node-verifies.md)). Each unsigned exception is a policy rule with its reason.                      |
+| 3   | Upstream artifacts into a build | Elevation: a known vulnerability in a pinned binary                                | Each pinned binary is read with `govulncheck -mode binary`, and an accepted finding expires once a release fixes it ([decision 6](decisions/0006-judge-the-binary-that-ships.md)).                                                                              |
+| 4   | Generator into the working tree | Tampering: a generator writes outside what it owns                                 | A reconcile checks each changeset against the generator's declared outputs before applying it, and two declarations of one part fail before anything runs (`ownership.Check`, `ownership.Conflicts`).                                                           |
+| 5   | Generator into the working tree | Repudiation: a generated change passes review unseen                               | Every generated file is marked `linguist-generated`, and its staleness check fails a hand edit, so a generated file changes only through its generator.                                                                                                         |
+| 6   | Check into its inputs           | Tampering: a check reads more than it declares, so a change it depends on skips it | A collection's item is built from its declaration and reads nothing else ([decision 13](decisions/0013-a-check-holds-what-it-reads.md)); `daggerkind` refuses a check that reads the Dagger workspace outside its declared inputs.                              |
+| 7   | Check into the network          | Tampering: a verdict follows the network without saying so                         | **Gap.** `Network` is declared per check and decides when it runs, but nothing stops an undeclared check from reaching the network.                                                                                                                             |
+| 8   | Pull request into CI            | Elevation: fork code runs with write access or secrets                             | A pull request from a fork gets a read-only token and no secrets. Every job declares its permissions. Only main's runs keep caches, and only the prune job, from main's checkout, may delete them.                                                              |
+| 9   | Cache into a later run          | Tampering: a poisoned cache feeds main's build                                     | Only main's runs save caches, and a pull request's run only restores main's, so main never restores a cache a pull request wrote. Go's build cache trusts its entries, so a cache is exactly as trusted as the main run that saved it.                          |
+| 10  | Release into consumers          | Spoofing and tampering: an image not built from this source                        | Builds are reproducible and checked from scratch; images are signed keyless by a reusable workflow, and their provenance is attested by a job that runs none of the build ([decision 10](decisions/0010-reproducible-and-attested-by-an-isolated-workflow.md)). |
+| 11  | Secrets into a run              | Information disclosure: a secret in a log, a file or a layer                       | Secrets are passed as Dagger `Secret`s, which Dagger scrubs from logs and keeps out of image layers. **Gap:** nothing yet refuses a secret typed as a string, or a `Plaintext` call outside an allowlist.                                                       |
+| 12  | Tool output into a parser       | Tampering and denial of service: malformed input crashes or misleads a parser      | Parsers are typed Go over syntax trees and YAML nodes. **Gap:** not every parser of external text is fuzzed yet.                                                                                                                                                |
+| 13  | The Dagger engine and CLI       | Spoofing: an engine or CLI not built by Dagger                                     | **Gap, accepted.** Dagger signs neither. Both are pinned by digest and checksum, so they are immutable, but nothing verifies who built them ([the gaps](gaps.md)).                                                                                              |
+| 14  | A local `dagger generate`       | Tampering: Dagger applies a changeset without the ownership check                  | **Gap.** Only a reconcile checks changesets against declarations. A plain `dagger generate -y` applies what the generator returns; its staleness check catches the result only when the check next runs.                                                        |
+
+## Gaps
+
+| Boundary | Gap                                                 | Issue                                                       |
+| :------- | :-------------------------------------------------- | :---------------------------------------------------------- |
+| 7        | Network access is declared, not enforced            | [#205](https://github.com/khrisrichardson/khres/issues/205) |
+| 11       | Secrets as strings and stray `Plaintext` calls      | [#201](https://github.com/khrisrichardson/khres/issues/201) |
+| 12       | Unfuzzed parsers                                    | [#162](https://github.com/khrisrichardson/khres/issues/162) |
+| 13       | Unsigned Dagger engine and CLI                      | accepted until Dagger signs them; see [the gaps](gaps.md)   |
+| 14       | A plain `dagger generate` skips the ownership check | [#206](https://github.com/khrisrichardson/khres/issues/206) |
+
+## Keeping this current
+
+A change that adds a kind of input, a secret, a published artifact or a workflow
+permission adds or updates its row here, and a new gap names the issue that
+closes it.
