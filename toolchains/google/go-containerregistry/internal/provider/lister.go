@@ -17,6 +17,14 @@ type Lister interface {
 	Digest(ctx context.Context, cfg *v1alpha1.OciRepository, tag string) (string, error)
 }
 
+// Annotator is a Lister that also reads the annotations of the manifest a
+// digest of the image names: the index's, for a multi-platform image.
+type Annotator interface {
+	Annotations(
+		ctx context.Context, cfg *v1alpha1.OciRepository, digest string,
+	) (map[string]string, error)
+}
+
 // Dater is a Lister that also reads when an image was built: the created time
 // its linux/amd64 config records, the zero time when it records none, as an
 // image built reproducibly may not.
