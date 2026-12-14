@@ -108,6 +108,7 @@ linters:
         # the deny in lax mode, so the list can only shrink. Direct imports
         # only: with the list empty, the engine imports nothing that could
         # reach a toolchain.
+        # pending: https://github.com/khrisrichardson/khres/issues/108, which empties the list
         engine:
           list-mode: lax
           files:
@@ -118,13 +119,16 @@ linters:
           allow:
           - github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg
           # Go discovery, which the engine will own.
+          # pending: https://github.com/khrisrichardson/khres/issues/110
           - github.com/khrisrichardson/khres/toolchains/golang/go/pkg/golist
           # Pins and their markers, to move out of the engine with the parts
           # they own.
+          # pending: https://github.com/khrisrichardson/khres/issues/109
           - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters
           # Discoveries the engine lists itself, until their toolchains
           # register them.
+          # pending: https://github.com/khrisrichardson/khres/issues/109
           - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization
           - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers
           - github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate
