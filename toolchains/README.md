@@ -74,8 +74,8 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
 
 - A module whose name ends in `-transform` holds generators, functions marked
   `+generate`, and no check.
-- Each returns the changeset that brings the files it owns up to date, and its
-  doc comment opens with a one-line summary of what it writes.
+- Each returns the diff that brings the files it owns up to date, and its doc
+  comment opens with a one-line summary of what it writes.
 - Its validation is the reconcile: `transform reconciled` fails when it, or any
   generator a change reaches, would change a committed file. Dagger's
   `<generator>/stale` check asks the same of it alone.

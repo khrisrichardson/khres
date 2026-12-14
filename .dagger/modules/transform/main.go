@@ -4,7 +4,7 @@
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
 // the pin transformers in order, each on the previous one's result, and
-// returns a single changeset.
+// returns a single diff.
 package main
 
 // Copyright 2026 Khris Richardson

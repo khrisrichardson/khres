@@ -214,8 +214,8 @@ func Each(ctx context.Context, mods []GoModule, fn func(context.Context, GoModul
 	return err
 }
 
-// EachChange computes fn's changeset in every module at once, and returns them
-// merged onto src, or every failure: fn's own, or its changeset's.
+// EachChange computes fn's diff in every module at once, and returns them
+// merged onto src, or every failure: fn's own, or its diff's.
 func EachChange(
 	ctx context.Context, src *core.Directory, mods []GoModule,
 	fn func(context.Context, GoModule) (*core.Changeset, error),
@@ -225,7 +225,7 @@ func EachChange(
 		if err != nil {
 			return nil, err
 		}
-		// Sync evaluates the changeset now, so a module's failure is reported
+		// Sync evaluates the diff now, so a module's failure is reported
 		// as that module's.
 		return changes.Sync(ctx)
 	})

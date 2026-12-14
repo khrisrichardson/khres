@@ -33,8 +33,8 @@ import (
 type Files struct {
 	// Reads are the patterns of the files it reads, besides those it writes.
 	Reads []string
-	// Writes are what it writes, which it reads too: a changeset is the
-	// difference from the files it writes, and a part is written within its
+	// Writes are what it writes, which it reads too: a diff is the
+	// change to the files it writes, and a part is written within its
 	// file.
 	Writes []Output
 	// Network is true for a generator whose output follows the network, such as
