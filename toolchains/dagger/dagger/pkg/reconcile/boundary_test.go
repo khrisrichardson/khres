@@ -22,7 +22,8 @@ const engine = toolchains + "dagger/dagger/pkg"
 // only what a package imports itself, so without this, an allowed package
 // could pull in more of a toolchain unseen. Each goes when the rule's does;
 // with the rule's list empty, the engine reaches no toolchain through
-// anything, and this test goes too.
+// anything, and this test goes too. Emptying it is
+// https://github.com/khrisrichardson/khres/issues/108.
 var reachable = []string{
 	toolchains + "golang/go/pkg/golist",
 	toolchains + "kptdev/krm-functions-catalog/pkg/krmignore",
