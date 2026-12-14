@@ -37,6 +37,13 @@ another repository's configuration runs without them:
   its name, as [the toolchains README](../../README.md#contracts) gives them,
   and a check or generator of any module reads the workspace only through the
   `workspace.Files` it declares.
+- `naming`: a package name is whole words, with the import path carrying the
+  domain, as `encoding/json` does; a name that runs words together is reported
+  with the split it suggests. A package's words come from its own comments and
+  identifiers, and a repository adds terms of its own, each with a reason that
+  starts `upstream:`, `initialism:`, `convention:` or `domain:`. It also reports
+  names that say nothing (`util`, `common`, `misc`), and any path element or
+  identifier over 80 characters.
 
 ## Running it
 
