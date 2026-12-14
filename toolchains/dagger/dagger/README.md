@@ -334,7 +334,8 @@ Package tree defines what the engine's model reads of a file tree and of a
 change to one, with no Dagger in it: the model is plain Go over these ports, and
 tree/directory adapts Dagger's Directory and Changeset to them.
 
-Files and Diff are trees held in memory, for tests and for any caller with the
+FS and Diff implement the ports once, over io/fs: os.DirFS reads the host's
+files, and Files holds a tree in memory, for tests and for any caller with the
 files at hand. They match paths with moby/patternmatcher, which Dagger's own
 matcher is forked from, matching each path as Dagger's Directory.glob does.
 treetest holds every implementation to the same results.

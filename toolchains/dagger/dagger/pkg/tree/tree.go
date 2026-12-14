@@ -5,18 +5,23 @@
 // change to one, with no Dagger in it: the model is plain Go over these ports,
 // and tree/directory adapts Dagger's Directory and Changeset to them.
 //
-// Files and Diff are trees held in memory, for tests and for any caller with
+// FS and Diff implement the ports once, over io/fs: os.DirFS reads the host's
+// files, and Files holds a tree in memory, for tests and for any caller with
 // the files at hand. They match paths with moby/patternmatcher, which Dagger's
 // own matcher is forked from, matching each path as Dagger's Directory.glob
 // does. treetest holds every implementation to the same results.
 package tree
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"slices"
 	"strings"
+	"testing/fstest"
 
 	"github.com/moby/patternmatcher"
 )
@@ -48,35 +53,48 @@ type Changes interface {
 	Changed(ctx context.Context, include, exclude []string) ([]string, error)
 }
 
-// Files is a tree held in memory: each file's contents by its slash-separated
-// path, with directories implied by the files in them.
-type Files map[string]string
-
-// Exists reports whether name is a file of f or a directory holding one.
-func (f Files) Exists(_ context.Context, name string) (bool, error) {
-	if _, ok := f[name]; ok {
-		return true, nil
-	}
-
-	return f.directories()[name], nil
+// FS is a tree read through io/fs, by slash-separated paths: os.DirFS for a
+// directory on the host, Files for one held in memory. Unlike Files, an
+// fs.FS may hold empty directories, as Dagger's Directory may.
+type FS struct {
+	FS fs.FS
 }
 
-// Contents returns the file at name.
-func (f Files) Contents(_ context.Context, name string) (string, error) {
-	contents, ok := f[name]
-	if !ok {
-		return "", fmt.Errorf("%s: no such file", name)
+// Exists reports whether a file or directory is at name.
+func (t FS) Exists(_ context.Context, name string) (bool, error) {
+	_, err := fs.Stat(open(t.FS), name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
 	}
 
-	return contents, nil
+	if err != nil {
+		return false, fmt.Errorf("stat %s: %w", name, err)
+	}
+
+	return true, nil
 }
 
-// Glob returns the files and directories of f that pattern matches, sorted,
-// each directory with a trailing slash.
-func (f Files) Glob(_ context.Context, pattern string) ([]string, error) {
+// Contents returns the file at name; a directory is an error.
+func (t FS) Contents(_ context.Context, name string) (string, error) {
+	data, err := fs.ReadFile(open(t.FS), name)
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", name, err)
+	}
+
+	return string(data), nil
+}
+
+// Glob returns the files and directories that pattern matches, sorted, each
+// directory with a trailing slash.
+func (t FS) Glob(_ context.Context, pattern string) ([]string, error) {
 	pm, err := patternmatcher.New([]string{pattern})
 	if err != nil {
 		return nil, fmt.Errorf("glob %s: %w", pattern, err)
+	}
+
+	files, dirs, err := entries(open(t.FS))
+	if err != nil {
+		return nil, err
 	}
 
 	var found []string
@@ -97,13 +115,13 @@ func (f Files) Glob(_ context.Context, pattern string) ([]string, error) {
 		return nil
 	}
 
-	for name := range f {
+	for _, name := range files {
 		if err := match(name, ""); err != nil {
 			return nil, err
 		}
 	}
 
-	for dir := range f.directories() {
+	for dir := range dirs {
 		if err := match(dir, "/"); err != nil {
 			return nil, err
 		}
@@ -114,55 +132,77 @@ func (f Files) Glob(_ context.Context, pattern string) ([]string, error) {
 	return found, nil
 }
 
-// Matching returns the files of f that patterns match as include patterns, sorted.
-func (f Files) Matching(_ context.Context, patterns []string) ([]string, error) {
-	kept, _, err := f.filter(patterns, nil)
+// Matching returns the files that patterns match as include patterns, sorted.
+func (t FS) Matching(_ context.Context, patterns []string) ([]string, error) {
+	kept, _, err := filter(open(t.FS), patterns, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	found := names(kept)
-	slices.Sort(found)
+	slices.Sort(kept)
 
-	return found, nil
+	return kept, nil
 }
 
-// directories returns every directory that holds a file of f, at any depth.
-func (f Files) directories() map[string]bool {
-	dirs := map[string]bool{}
+// entries returns the files and the directories of fsys, at any depth.
+func entries(fsys fs.FS) (files []string, dirs map[string]bool, err error) {
+	dirs = map[string]bool{}
 
-	for name := range f {
-		for dir := path.Dir(name); dir != "." && dir != "/"; dir = path.Dir(dir) {
-			dirs[dir] = true
+	err = fs.WalkDir(fsys, ".", func(name string, d fs.DirEntry, walkErr error) error {
+		switch {
+		case walkErr != nil:
+			return walkErr
+		case name == ".":
+		case d.IsDir():
+			dirs[name] = true
+		default:
+			files = append(files, name)
 		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("walk: %w", err)
 	}
 
-	return dirs
+	return files, dirs, nil
 }
 
-// filter returns the files of f that include matches (all when it is empty)
-// and exclude does not, a file matching where it or a directory above it does,
-// and the directories that remain: those exclude does not match that include
-// matches, or that hold a file kept. Dagger's filter keeps a directory whose
-// files it drops, so a change that adds one lists it.
-func (f Files) filter(include, exclude []string) (Files, map[string]bool, error) {
-	kept := Files{}
+// filter returns the files of fsys that include matches (all when it is
+// empty) and exclude does not, a file matching where it or a directory above
+// it does, and the directories that remain: those exclude does not match that
+// include matches, or that hold a file kept. Dagger's filter keeps a directory
+// whose files it drops, so a change that adds one lists it.
+func filter(
+	fsys fs.FS, include, exclude []string,
+) (kept []string, remain map[string]bool, err error) {
+	files, dirs, err := entries(fsys)
+	if err != nil {
+		return nil, nil, err
+	}
 
-	for name, contents := range f {
+	held := map[string]bool{}
+
+	for _, name := range files {
 		ok, err := keeps(name, include, exclude)
 		if err != nil {
 			return nil, nil, err
 		}
 
-		if ok {
-			kept[name] = contents
+		if !ok {
+			continue
+		}
+
+		kept = append(kept, name)
+
+		for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+			held[dir] = true
 		}
 	}
 
-	held := kept.directories()
-	dirs := map[string]bool{}
+	remain = map[string]bool{}
 
-	for dir := range f.directories() {
+	for dir := range dirs {
 		ok, err := keeps(dir, include, exclude)
 		if err != nil {
 			return nil, nil, err
@@ -178,11 +218,11 @@ func (f Files) filter(include, exclude []string) (Files, map[string]bool, error)
 		}
 
 		if ok {
-			dirs[dir] = true
+			remain[dir] = true
 		}
 	}
 
-	return kept, dirs, nil
+	return kept, remain, nil
 }
 
 // keeps reports whether include matches name (always, when it is empty) and
@@ -214,41 +254,59 @@ func matches(name string, patterns []string, empty bool) (bool, error) {
 	return ok, nil
 }
 
-// Diff is a change between two trees held in memory.
+// Diff is a change between two trees read through io/fs.
 type Diff struct {
-	From, To Files
+	From, To fs.FS
 }
 
 // Before returns the tree the change is from.
-func (d Diff) Before() Tree { return d.From }
+func (d Diff) Before() Tree { return FS{FS: d.From} }
 
 // After returns the tree the change is to.
-func (d Diff) After() Tree { return d.To }
+func (d Diff) After() Tree { return FS{FS: d.To} }
 
 // Changed returns what the change adds, modifies or removes, as Changes says.
 func (d Diff) Changed(_ context.Context, include, exclude []string) ([]string, error) {
-	from, fromDirs, err := d.From.filter(include, exclude)
+	from, to := open(d.From), open(d.To)
+
+	fromFiles, fromDirs, err := filter(from, include, exclude)
 	if err != nil {
 		return nil, err
 	}
 
-	to, toDirs, err := d.To.filter(include, exclude)
+	toFiles, toDirs, err := filter(to, include, exclude)
 	if err != nil {
 		return nil, err
+	}
+
+	was := map[string]bool{}
+	for _, name := range fromFiles {
+		was[name] = true
 	}
 
 	var changed []string
 
-	for name, contents := range to {
-		if was, ok := from[name]; !ok || was != contents {
+	for _, name := range toFiles {
+		if !was[name] {
+			changed = append(changed, name)
+
+			continue
+		}
+
+		delete(was, name)
+
+		same, err := equal(from, to, name)
+		if err != nil {
+			return nil, err
+		}
+
+		if !same {
 			changed = append(changed, name)
 		}
 	}
 
-	for name := range from {
-		if _, ok := to[name]; !ok {
-			changed = append(changed, name)
-		}
+	for name := range was {
+		changed = append(changed, name)
 	}
 
 	for dir := range toDirs {
@@ -268,18 +326,78 @@ func (d Diff) Changed(_ context.Context, include, exclude []string) ([]string, e
 	return slices.Compact(changed), nil
 }
 
-func names[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
+// equal reports whether the file at name has the same contents in a and b.
+func equal(a, b fs.FS, name string) (bool, error) {
+	before, err := fs.ReadFile(a, name)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", name, err)
 	}
 
-	return keys
+	after, err := fs.ReadFile(b, name)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", name, err)
+	}
+
+	return bytes.Equal(before, after), nil
+}
+
+// Files is a tree held in memory: each file's contents by its slash-separated
+// path, with directories implied by the files in them. It is an fs.FS, and a
+// Tree as FS reads it.
+type Files map[string]string
+
+// Open opens name, as fs.FS does.
+func (f Files) Open(name string) (fs.File, error) {
+	return f.fs().Open(name)
+}
+
+// Exists reports whether name is a file of f or a directory holding one.
+func (f Files) Exists(ctx context.Context, name string) (bool, error) {
+	return FS{FS: f}.Exists(ctx, name)
+}
+
+// Contents returns the file at name.
+func (f Files) Contents(ctx context.Context, name string) (string, error) {
+	return FS{FS: f}.Contents(ctx, name)
+}
+
+// Glob returns the files and directories of f that pattern matches, as FS does.
+func (f Files) Glob(ctx context.Context, pattern string) ([]string, error) {
+	return FS{FS: f}.Glob(ctx, pattern)
+}
+
+// Matching returns the files of f that patterns match, as FS does.
+func (f Files) Matching(ctx context.Context, patterns []string) ([]string, error) {
+	return FS{FS: f}.Matching(ctx, patterns)
+}
+
+// fs returns f as an fs.FS, its directories implied by its files.
+func (f Files) fs() fstest.MapFS {
+	m := make(fstest.MapFS, len(f))
+	for name, contents := range f {
+		m[name] = &fstest.MapFile{Data: []byte(contents)}
+	}
+
+	return m
+}
+
+// open returns fsys to read, converting Files once rather than on every
+// file it opens.
+func open(fsys fs.FS) fs.FS {
+	if f, ok := fsys.(Files); ok {
+		return f.fs()
+	}
+
+	return fsys
 }
 
 // String lists the files of f, for test failures.
 func (f Files) String() string {
-	keys := names(f)
+	keys := make([]string, 0, len(f))
+	for k := range f {
+		keys = append(keys, k)
+	}
+
 	slices.Sort(keys)
 
 	return "{" + strings.Join(keys, " ") + "}"
