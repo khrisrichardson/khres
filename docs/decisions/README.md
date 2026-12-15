@@ -32,6 +32,7 @@ marked at its top with the one that replaced it.
 - [22. Names are whole words from established sources](0022-names-are-whole-words-from-established-sources.md)
 - [23. CI logic is Go behind a forge port](0023-ci-logic-is-go-behind-a-forge-port.md)
 - [24. A library module meets the bar it ships](0024-a-library-module-meets-the-bar-it-ships.md)
+- [25. Every path has one storage class](0025-every-path-has-one-storage-class.md)
 
 <!-- END decisions -->
 
