@@ -12,7 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/omni-validate/internal/dagger"
 	"dagger/omni-validate/internal/dagger/clients/omnictl"
@@ -45,7 +45,7 @@ func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error 
 		return err
 	}
 
-	templates, err := clustertemplate.Find(ctx, src, paths)
+	templates, err := template.Find(ctx, src, paths)
 	if err != nil {
 		return err
 	}

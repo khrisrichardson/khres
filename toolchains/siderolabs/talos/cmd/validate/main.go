@@ -23,7 +23,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
 
 	"github.com/google/go-containerregistry/pkg/name"
@@ -473,7 +473,7 @@ func nextTalosctl(tag string, src *dagger.Directory) *dagger.Container {
 
 // validate renders and validates the machine configs of one template.
 func validate(
-	ctx context.Context, ctl *dagger.Container, path string, t *clustertemplate.Template,
+	ctx context.Context, ctl *dagger.Container, path string, t *template.Template,
 ) error {
 	endpoint, err := clusterEndpoint(ctx, t.Name+".invalid")
 	if err != nil {
@@ -505,7 +505,7 @@ func validate(
 // and worker patches apply as Omni applies them, then extra, files in ctl, to
 // every node.
 func render(
-	ctl *dagger.Container, path string, t *clustertemplate.Template, endpoint string,
+	ctl *dagger.Container, path string, t *template.Template, endpoint string,
 	extra ...string,
 ) (*dagger.Container, error) {
 	if t.MachinePatches {
@@ -525,7 +525,7 @@ func render(
 	}
 	for _, role := range []struct {
 		flag    string
-		patches []clustertemplate.Patch
+		patches []template.Patch
 	}{
 		{"--config-patch", t.Cluster},
 		{"--config-patch-control-plane", t.ControlPlane},
@@ -561,27 +561,27 @@ func render(
 }
 
 // clusterTemplates returns the Omni cluster templates in src, as
-// clustertemplate.Find finds them among the YAML no generator writes, by path
+// template.Find finds them among the YAML no generator writes, by path
 // and parsed, in the order of their paths, so a check reports its errors in
 // the same order every run.
 func clusterTemplates(
 	ctx context.Context, src *dagger.Directory,
-) (iter.Seq2[string, *clustertemplate.Template], error) {
+) (iter.Seq2[string, *template.Template], error) {
 	paths, err := workspace.AuthoredYAML(ctx, src)
 	if err != nil {
 		return nil, err
 	}
 
-	files, err := clustertemplate.Find(ctx, src, paths)
+	files, err := template.Find(ctx, src, paths)
 	if err != nil {
 		return nil, err
 	}
 
-	templates := map[string]*clustertemplate.Template{}
+	templates := map[string]*template.Template{}
 
 	for _, f := range files {
-		t, err := clustertemplate.Parse(f.Contents)
-		if errors.Is(err, clustertemplate.ErrNotTemplate) {
+		t, err := template.Parse(f.Contents)
+		if errors.Is(err, template.ErrNotTemplate) {
 			continue
 		}
 
@@ -592,7 +592,7 @@ func clusterTemplates(
 		templates[f.Path] = t
 	}
 
-	return func(yield func(string, *clustertemplate.Template) bool) {
+	return func(yield func(string, *template.Template) bool) {
 		for _, path := range slices.Sorted(maps.Keys(templates)) {
 			if !yield(path, templates[path]) {
 				return

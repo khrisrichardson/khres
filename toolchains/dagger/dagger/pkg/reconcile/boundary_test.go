@@ -30,7 +30,7 @@ var reachable = []string{
 	toolchains + "kptdev/krm-functions-catalog/pkg/setters",
 	toolchains + "kubernetes-sigs/kustomize/pkg/kustomization",
 	toolchains + "kubernetes-sigs/kustomize/pkg/pintransformers",
-	toolchains + "siderolabs/omni/pkg/clustertemplate",
+	toolchains + "siderolabs/omni/pkg/cluster/template",
 	toolchains + "siderolabs/talos/pkg/fleet",
 	toolchains + "yaml/go-yaml/pkg/inplace",
 }

@@ -18,7 +18,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/talos-validate/internal/dagger"
 	discoveryservice "dagger/talos-validate/internal/dagger/clients/discovery-service"
@@ -101,7 +101,7 @@ func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
 
 // boot boots one template's cluster and runs the suite against it.
 func boot(
-	ctx context.Context, src *dagger.Directory, path string, t *clustertemplate.Template,
+	ctx context.Context, src *dagger.Directory, path string, t *template.Template,
 ) error {
 	// Every run renders fresh secrets, so no two runs share a cluster's identity.
 	run := rand.Text()

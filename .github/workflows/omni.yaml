@@ -27,7 +27,7 @@ on:
     - toolchains/kptdev/krm-functions-catalog/pkg/setters/*
     - toolchains/siderolabs/omni/cmd/omni/**
     - toolchains/siderolabs/omni/cmd/omnictl/**
-    - toolchains/siderolabs/omni/pkg/clustertemplate/*
+    - toolchains/siderolabs/omni/pkg/cluster/template/*
     - toolchains/siderolabs/omni/pkg/go.mod
     - toolchains/siderolabs/talemu/cmd/talemu/**
     - toolchains/spf13/cobra/cmd/generate/**

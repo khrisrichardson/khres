@@ -80,15 +80,15 @@ Omni instance.
 
 <!-- BEGIN library -->
 
-| Package                                      | What it does                                                                                                                                                                        | Plain Go |
-| :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/clustertemplate`](pkg/clustertemplate) | Finds and reads Omni cluster templates in this workspace, so that what makes a YAML file a template, and what a template holds, is stated once, here, for every check of a template | no       |
+| Package                                        | What it does                                                                                                                                                                        | Plain Go |
+| :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/cluster/template`](pkg/cluster/template) | Finds and reads Omni cluster templates in this workspace, so that what makes a YAML file a template, and what a template holds, is stated once, here, for every check of a template | no       |
 
-<details><summary>pkg/clustertemplate</summary>
+<details><summary>pkg/cluster/template</summary>
 
-Package clustertemplate finds and reads Omni cluster templates in this
-workspace, so that what makes a YAML file a template, and what a template holds,
-is stated once, here, for every check of a template.
+Package template finds and reads Omni cluster templates in this workspace, so
+that what makes a YAML file a template, and what a template holds, is stated
+once, here, for every check of a template.
 
 It is a Go package, not a Dagger module, like the workspace package of
 toolchains/dagger/dagger/pkg. Its types are the core API's, which every module's
@@ -105,7 +105,7 @@ unified client bindings alias.
 | Command                                                                          | What it does                                                            |
 | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | [`dagger call omni --help`](cmd/omni)                                            | lists the functions of `omni`                                           |
-| [`dagger call omni service up`](cmd/omni/main.go#L179)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
+| [`dagger call omni service up`](cmd/omni/main.go#L177)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
 | [`dagger call omni-validate --help`](cmd/validate)                               | lists the functions of `omni-validate`                                  |
 | [`dagger call omnictl --help`](cmd/omnictl)                                      | lists the functions of `omnictl`                                        |
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L37)               | fails when an Omni cluster template breaks Omni's rules                 |
