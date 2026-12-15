@@ -70,7 +70,7 @@ type Settings struct {
 }
 
 // Analyzer is the analyzer with no terms and the default length limit.
-var Analyzer = mustAnalyzer(Settings{})
+var Analyzer = analyzer(checker{terms: map[string]bool{}, limit: defaultMaxLength})
 
 // plugin is the golangci-lint module plugin.
 type plugin struct{ analyzer *analysis.Analyzer }
@@ -119,22 +119,15 @@ func NewAnalyzer(s Settings) (*analysis.Analyzer, error) {
 		limit = defaultMaxLength
 	}
 
-	c := checker{terms: terms, limit: limit}
+	return analyzer(checker{terms: terms, limit: limit}), nil
+}
 
+func analyzer(c checker) *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "naming",
 		Doc:  "checks that package names are whole words and that names stay within a length limit",
 		Run:  c.run,
-	}, nil
-}
-
-func mustAnalyzer(s Settings) *analysis.Analyzer {
-	a, err := NewAnalyzer(s)
-	if err != nil {
-		panic(err)
 	}
-
-	return a
 }
 
 func hasReason(reason string) bool {
