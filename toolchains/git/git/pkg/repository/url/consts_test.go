@@ -1,9 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package util
+package url
 
-// Shared fixture values for the util tests.
+// Shared fixture values for the url tests.
 const (
 	urlExampleRepoGit = "https://example.com/org/repo.git"
 	urlUnparsable     = "http://[::1/"

@@ -12,7 +12,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/toolchains/git/git/api/v1alpha1"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core/util"
+	"github.com/khrisrichardson/khres/toolchains/git/git/pkg/repository/url"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -97,11 +97,11 @@ data:
 	for path, resources := range idx.ByPath {
 		for _, n := range resources {
 			urls := d.ScanAST(n.YNode())
-			for _, url := range urls {
-				if _, exists := enginesMap[url]; !exists {
-					vt := v1alpha1.NewVirtualTransformer(url)
+			for _, address := range urls {
+				if _, exists := enginesMap[address]; !exists {
+					vt := v1alpha1.NewVirtualTransformer(address)
 					vt.Spec.Targets = []krm.TargetSelector{{Path: path}}
-					enginesMap[url] = NewGitEngine(vt, idx)
+					enginesMap[address] = NewGitEngine(vt, idx)
 				}
 			}
 		}
@@ -132,7 +132,7 @@ func TestNormalizeURL_EdgeCases(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		assert.Equal(t, tt.expected, util.NormalizeURL(tt.input), "Input: %s", tt.input)
+		assert.Equal(t, tt.expected, url.NormalizeURL(tt.input), "Input: %s", tt.input)
 	}
 }
 

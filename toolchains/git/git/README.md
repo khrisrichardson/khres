@@ -163,9 +163,10 @@ express, such as one policy at most.
 
 <!-- BEGIN library -->
 
-| Package                          | What it does                                                                                                              | Plain Go |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------- |
-| [`pkg/transform`](pkg/transform) | Resolves the version a Git transformer pins, and caps the versions of a transformer with a gitRef at the Git tag it names | yes      |
+| Package                                    | What it does                                                                                                                        | Plain Go |
+| :----------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/repository/url`](pkg/repository/url) | Normalizes the repository URLs the KRM function libraries key their registries and caches by, and hides their passwords for logging | yes      |
+| [`pkg/transform`](pkg/transform)           | Resolves the version a Git transformer pins, and caps the versions of a transformer with a gitRef at the Git tag it names           | yes      |
 
 <!-- END library -->
 
