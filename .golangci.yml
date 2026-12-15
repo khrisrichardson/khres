@@ -299,6 +299,14 @@ linters:
       source: ^// Package main
       linters:
       - goheader
+    # A toolchain module's main.go is generated from templates/main.go.tmpl,
+    # which writes the package doc, so golangci-lint leaves it out of its
+    # reports, and revive then asks a hand-written file of the package for a
+    # doc it already has.
+    - path: (^|/)toolchains/[^/]+/[^/]+/cmd/[^/]+/[^/]+\.go$
+      text: "package-comments: should have a package comment"
+      linters:
+      - revive
     # talos.go ports Talos's image verification, so it stays under Talos's
     # license, MPL-2.0, with Talos's notice, not this repository's Apache-2.0
     # header.
