@@ -23,6 +23,7 @@ marked at its top with the one that replaced it.
 - [13. A check holds what it reads](0013-a-check-holds-what-it-reads.md)
 - [14. Releases are cut weekly, from the commits](0014-releases-are-cut-weekly-from-the-commits.md)
 - [15. A library builds with both supported Go releases](0015-a-library-builds-with-the-two-supported-go-releases.md)
+- [16. An incompatible change is a breaking release](0016-an-incompatible-change-is-a-breaking-release.md)
 
 <!-- END decisions -->
 
@@ -32,9 +33,6 @@ Proposals weighed and declined without a record of their own, each with why and
 what would reopen it, so a declined idea comes back only with something new. An
 option a record weighed is in that record's Alternatives.
 
-- **A deprecation policy.** With no repository outside this one importing a
-  library module, every change may move the API freely, and a policy would bind
-  nothing. Reopen when the first outside repository imports one.
 - **A coverage percentage gate.** Tests that cannot fail satisfy it.
   [Mutation testing](https://github.com/khrisrichardson/khres/issues/161)
   measures what coverage only stands in for. Reopen if mutation testing proves
