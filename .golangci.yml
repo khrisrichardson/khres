@@ -158,6 +158,12 @@ linters:
       - pattern: ^http\.(DefaultClient|Get|Head|Post|PostForm)$
         pkg: ^net/http$
         msg: "retries nothing; use core.Get or core.RetryClient"
+      # Code returns errors, so a caller decides what a failure means. Every
+      # Dagger module is a main package, so main gets no exemption: a panic
+      # there crashes the function call instead of returning its error. Tests
+      # and test-support packages may panic; see the exclusion below.
+      - pattern: ^panic$
+        msg: "return an error instead"
     funlen:
       lines: -1
       statements: 50
@@ -280,6 +286,12 @@ linters:
     - path: (toolchains/kubernetes-sigs/kustomize/pkg/core/util|toolchains/siderolabs/omni/pkg/clustertemplate|toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/dagger(doc|kind)|toolchains/dagger/dagger/pkg/(daggername|daggertoml|selfsigned)|toolchains/kubernetes-sigs/kustomize/pkg/pintransformers)/
       linters:
       - naming
+    # A test, or a test-support package named by Go's <package>test
+    # convention such as providertest, may panic on a broken fixture.
+    - path: (_test\.go$|(^|/)[a-z]+test/[^/]+\.go$)
+      text: return an error instead
+      linters:
+      - forbidigo
     # The file that declares a Dagger module's main object opens with its
     # package doc, which Dagger shows as the module's description, and the
     # license header follows the package clause; daggerdoc holds it to that.
