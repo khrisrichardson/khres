@@ -101,7 +101,20 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 }).ParseFS(templates, "templates/*.tmpl"))
 
 // DaggerGenerate writes Dagger modules for this repository.
-type DaggerGenerate struct{}
+type DaggerGenerate struct {
+	// +private
+	GitHubToken *dagger.Secret
+}
+
+// New takes the token the release lookups send to GitHub.
+func New(
+	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
+	// hour; Toolchain and Installs need it when they look up a release.
+	// +optional
+	githubToken *dagger.Secret,
+) *DaggerGenerate {
+	return &DaggerGenerate{GitHubToken: githubToken}
+}
 
 // toolchain is what the templates are rendered with.
 type toolchain struct {
@@ -179,7 +192,7 @@ type pin struct {
 //
 //	dagger call dagger-generate toolchain --repo=github.com/example/widget \
 //	  --pkg=. --install=npm --npm-package=widget -y
-func (*DaggerGenerate) Toolchain(
+func (m *DaggerGenerate) Toolchain(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// Git repository of the CLI, e.g. "github.com/example/widget" or
@@ -292,7 +305,7 @@ func (*DaggerGenerate) Toolchain(
 	if install == installNpm {
 		err = withNpm(ctx, t, framework, npmPackage, packages)
 	} else {
-		err = withGo(ctx, t, tag, branch, pkg, framework, install, packages)
+		err = withGo(ctx, t, tag, branch, pkg, framework, install, packages, m.GitHubToken)
 	}
 
 	if err != nil {
@@ -318,10 +331,10 @@ func (*DaggerGenerate) Toolchain(
 
 // withGo fills in t for a Go CLI built from tag or branch of its repository at
 // pkg, with the framework it reads its commands with, how it is installed, and
-// the Wolfi packages it runs with.
+// the Wolfi packages it runs with. token authenticates its release lookup.
 func withGo(
 	ctx context.Context, t *toolchain, tag, branch, pkg, framework, install string,
-	packages []string,
+	packages []string, token *dagger.Secret,
 ) error {
 	var err error
 	if t.Ref, t.Commit, t.Module, t.Pkg, err = resolve(ctx, t.Repo, tag, branch, pkg); err != nil {
@@ -333,7 +346,7 @@ func withGo(
 		return err
 	}
 
-	err = choose(ctx, t, install)
+	err = choose(ctx, t, install, token)
 	if err != nil {
 		return err
 	}
