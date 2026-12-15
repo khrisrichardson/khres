@@ -12,7 +12,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/toolchains/git/git/api/v1alpha1"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core/util"
+	"github.com/khrisrichardson/khres/toolchains/git/git/pkg/repository/url"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -63,14 +63,14 @@ func NewKind(opts ...Option) *ktransform.Kind {
 				return nil, false
 			}
 
-			t.Spec.GitRepository.URL = util.NormalizeURL(t.Spec.GitRepository.URL)
+			t.Spec.GitRepository.URL = url.NormalizeURL(t.Spec.GitRepository.URL)
 			e := NewGitEngine(t, idx)
 			e.Base.Setters = []string{t.Name}
 
 			return e, true
 		},
 		Discovered: func(setterURL string, idx *krm.Index) (ktransform.Engine, string, error) {
-			return newVirtualEngine(setterURL, util.NormalizeURL(setterURL), idx), setterURL, nil
+			return newVirtualEngine(setterURL, url.NormalizeURL(setterURL), idx), setterURL, nil
 		},
 	}
 }

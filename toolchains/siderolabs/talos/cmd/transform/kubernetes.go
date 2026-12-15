@@ -19,8 +19,8 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	gitv1 "github.com/khrisrichardson/khres/toolchains/git/git/api/v1alpha1"
+	"github.com/khrisrichardson/khres/toolchains/git/git/pkg/repository/url"
 	registryv1 "github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core/util"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg/inplace"
 
@@ -45,10 +45,10 @@ const (
 	imagesFile = "kubernetes-images.yaml"
 )
 
-// isKubernetes reports whether url names kubernetesRepo, as the Git Transformer
+// isKubernetes reports whether remote names kubernetesRepo, as the Git Transformer
 // matches a Transformer's repository to its setter: by their normalized URLs.
-func isKubernetes(url string) bool {
-	return util.NormalizeURL(url) == util.NormalizeURL(kubernetesRepo)
+func isKubernetes(remote string) bool {
+	return url.NormalizeURL(remote) == url.NormalizeURL(kubernetesRepo)
 }
 
 // kubernetesFiles is what Kubernetes reads, the pins that name Talos, the
@@ -399,12 +399,12 @@ func withConstraint(contents, constraint string) (string, error) {
 			return "", err
 		}
 
-		url, err := repository(rn)
+		remote, err := repository(rn)
 		if err != nil {
 			return "", err
 		}
 
-		if !isKubernetes(url) {
+		if !isKubernetes(remote) {
 			continue
 		}
 

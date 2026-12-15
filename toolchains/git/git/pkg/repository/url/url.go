@@ -1,9 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package util normalizes the repository URLs the KRM function libraries key
+// Package url normalizes the repository URLs the KRM function libraries key
 // their registries and caches by, and hides their passwords for logging.
-package util
+package url
 
 import (
 	"net/url"

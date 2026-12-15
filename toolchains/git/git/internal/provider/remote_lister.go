@@ -20,7 +20,7 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/khrisrichardson/khres/toolchains/git/git/api/v1alpha1"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core/util"
+	"github.com/khrisrichardson/khres/toolchains/git/git/pkg/repository/url"
 )
 
 // Reference types of v1alpha1.GitRef.Type other than the default, tag.
@@ -39,16 +39,16 @@ type RemoteLister struct {
 	Auth       transport.AuthMethod
 }
 
-// Exists reports whether the remote at url answers a reference listing
+// Exists reports whether the remote at address answers a reference listing
 // within three seconds.
-func (l *RemoteLister) Exists(ctx context.Context, url string) bool {
+func (l *RemoteLister) Exists(ctx context.Context, address string) bool {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
 	// An ls-remote against a missing repository fails fast.
 	_, err := gogit.NewRemote(memory.NewStorage(), &config.RemoteConfig{
 		Name: "probe",
-		URLs: []string{url},
+		URLs: []string{address},
 	}).ListContext(ctx, &gogit.ListOptions{
 		Auth: l.Auth,
 	})
@@ -67,7 +67,7 @@ func (l *RemoteLister) List(
 	ctx context.Context, g *v1alpha1.GitRepository,
 ) ([]*plumbing.Reference, error) {
 	targetURL := g.URL
-	klog.V(2).InfoS("remote list start", "url", util.SanitizeURL(targetURL), "type", g.Ref.Type)
+	klog.V(2).InfoS("remote list start", "url", url.SanitizeURL(targetURL), "type", g.Ref.Type)
 
 	rem := gogit.NewRemote(memory.NewStorage(), &config.RemoteConfig{
 		Name: "origin",
@@ -88,7 +88,7 @@ func (l *RemoteLister) List(
 		backoff.WithMaxElapsedTime(2*time.Minute),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("git list failed for %s: %w", util.SanitizeURL(targetURL), err)
+		return nil, fmt.Errorf("git list failed for %s: %w", url.SanitizeURL(targetURL), err)
 	}
 
 	switch g.Ref.Type {
@@ -106,7 +106,7 @@ func (l *RemoteLister) List(
 		return strings.Compare(b.Name().Short(), a.Name().Short())
 	})
 
-	klog.V(2).InfoS("fetch complete", "url", util.SanitizeURL(targetURL), "count", len(rfs))
+	klog.V(2).InfoS("fetch complete", "url", url.SanitizeURL(targetURL), "count", len(rfs))
 
 	return rfs, nil
 }
