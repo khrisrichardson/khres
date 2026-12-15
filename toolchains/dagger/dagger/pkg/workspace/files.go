@@ -740,7 +740,7 @@ func maskSetters(contents string, mine func(setter string) bool) (Masked, error)
 		}
 
 		prefix, _, _ := strings.Cut(line, p.Key+":")
-		fmt.Fprintf(&b, "%s%s: %s # kpt-set: %s\n", prefix, p.Key, value, p.Template)
+		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, setters.Default.Comment(p.Template))
 	}
 
 	return Masked{b.String(), names}, nil

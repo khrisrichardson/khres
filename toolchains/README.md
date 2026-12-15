@@ -205,7 +205,7 @@ taplo, needs no module beyond its toolchain.
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L41)                                    | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)              | the factory does not start and store a schematic                                |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L41)                        | a package imports a path an .importvet.yaml rule denies                         |
-| [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L33)       | a pinned value's key does not mirror its kpt-set setter                         |
+| [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L34)       | a pinned value's key does not mirror its kpt-set setter                         |
 | [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L34) | a kpt-set setter names neither its source nor a file                            |
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)   | a kpt-set setter writes two values                                              |
 | [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L84)                     | a kustomization does not build, or nothing builds it                            |

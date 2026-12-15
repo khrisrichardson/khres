@@ -213,7 +213,7 @@ func schematicID(contents string) (string, error) {
 // ${schematic.yaml} written with id there, the other setters keeping their
 // values, in place, in the scalar's own style.
 func withSchematic(contents, id string) (string, error) {
-	out, _, err := setters.Write(contents, map[string]string{schematicSetter: id})
+	out, _, err := setters.Default.Write(contents, map[string]string{schematicSetter: id})
 
 	return out, err
 }

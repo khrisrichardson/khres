@@ -25,6 +25,7 @@ import (
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore"
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
@@ -190,7 +191,7 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 		return nil, err
 	}
 
-	matches, err := workspace.Search(ctx, dir, pinLine, workspace.YAMLFiles...)
+	matches, err := workspace.Search(ctx, dir, setters.Default.Search(), workspace.YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}

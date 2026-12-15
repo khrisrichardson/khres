@@ -44,7 +44,7 @@ func TestWriteHeldSetter(t *testing.T) {
 	contents := "image: registry.example/app:v2@sha256:new # kpt-set: " +
 		"registry.example/app:${git}@${registry.example/app@digest}\n"
 
-	got, _, err := setters.Write(contents,
+	got, _, err := setters.Default.Write(contents,
 		map[string]string{"registry.example/app@digest": "sha256:old"})
 	if err != nil {
 		t.Fatal(err)

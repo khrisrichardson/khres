@@ -64,7 +64,7 @@ func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
 		return nil, err
 	}
 
-	matches, err := Search(ctx, dir, `kpt-set:`, YAMLFiles...)
+	matches, err := Search(ctx, dir, setters.Default.Search(), YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func ParsePins(line string) ([]Pin, bool) {
 		return nil, false
 	}
 
-	template, ok := setters.Template(comment)
+	template, ok := setters.Default.Template(comment)
 	if !ok {
 		return nil, false
 	}
@@ -131,7 +131,7 @@ func ParsePins(line string) ([]Pin, bool) {
 // item, and returns the key, the value as YAML reads it, and the value's line
 // comment. It is false for any other line.
 func pinNode(line string) (key, value, comment string, ok bool) {
-	if !strings.Contains(line, "kpt-set") {
+	if !strings.Contains(line, setters.Default.Search()) {
 		return "", "", "", false
 	}
 

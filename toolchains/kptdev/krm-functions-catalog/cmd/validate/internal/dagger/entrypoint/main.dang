@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Keys", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Keys fails when a pinned value's key does not mirror its kpt-set setter.\n\nA key whose value a setter alone writes is named after the setter, as\nworkspace.Key names it, so the key says where its value comes from:\nPACKAGES_WOLFI_DEV_OS_NAME_GIT for ${https://packages.wolfi.dev/os?name=git}.\nIt reads every hand-written YAML file, and the YAML in every Markdown file, so\nan example in a README is held to the rule the files it shows are. A key in\nlower case, such as a schema's version field, and one whose template holds\nmore than the setter, such as an engine image's, are names someone else chose.")
-            .withSourceMap(sourceMap("keys.go", 33, 1))
+            .withSourceMap(sourceMap("keys.go", 34, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("keys.go", 33, 63))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("keys.go", 34, 63))
         )
         .withFunction(
           function("Setters", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

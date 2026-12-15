@@ -6,6 +6,8 @@ package workspace
 import (
 	"fmt"
 	"runtime/debug"
+
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // envFile is the file a module pins its tools in.
@@ -47,6 +49,6 @@ func envNameOf(path string) string {
 // how to pin it: template is how the pin's comment writes it.
 func pinOnce(found int, template string) error {
 	return fmt.Errorf("%d values are pinned by %s, want 1: write it once, as "+
-		"KEY: VALUE # kpt-set: %s, with VALUE the value the setter pins",
-		found, template, template)
+		"KEY: VALUE %s, with VALUE the value the setter pins",
+		found, template, setters.Default.Comment(template))
 }
