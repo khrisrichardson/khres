@@ -144,12 +144,12 @@ from it and the current templates, so a template change reaches every module,
 not only the next one. It writes what the templates own for good, the Go sources
 and `.gitignore`, the layout of `toolchain.yaml` itself, rewritten from the same
 record, and a `.gitattributes` that marks each of those files
-`khres-written-by=dagger-generate/toolchains`, so a reviewer can tell them from
-the module's hand-written files. A new module also gets what it starts from,
-where it is missing: a `dagger-module.toml`, which the SDK fills in, a tidied
-`go.mod` and `go.sum`, which dependency updates move, and its project's README.
-It leaves `env.yaml` to the pin transformers. Its stale check fails on a module
-that drifted from its templates.
+`linguist-generated`, so a reviewer can tell them from the module's hand-written
+files. A new module also gets what it starts from, where it is missing: a
+`dagger-module.toml`, which the SDK fills in, a tidied `go.mod` and `go.sum`,
+which dependency updates move, and its project's README. It leaves `env.yaml` to
+the pin transformers. Its stale check fails on a module that drifted from its
+templates.
 
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move

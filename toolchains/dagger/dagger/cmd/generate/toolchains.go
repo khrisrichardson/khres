@@ -155,7 +155,7 @@ const projectReadme = "../../README.md"
 // Toolchain records each module in toolchain.yaml, so a change to the templates
 // reaches every module written from them, not only the next one. It rewrites
 // the files the templates own: the Go sources, .gitignore, and a
-// .gitattributes that marks each of them khres-written-by, for a reviewer. A
+// .gitattributes that marks each of them linguist-generated. A
 // new module also gets what it starts from, which others own once written: a
 // dagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which
 // dependency updates move; and, for a project without one, a README saying what
@@ -332,21 +332,21 @@ func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
 // attributesFile is the .gitattributes Toolchains writes into a module.
 const attributesFile = workspace.Attributes
 
-// writtenBy is the attribute that names the generator that writes a file a
-// reviewer still reads as source, unlike one marked linguist-generated.
-const writtenBy = "khres-written-by=dagger-generate/toolchains"
+// generatedAttribute is the established attribute for a file a generator
+// writes. Which generator writes it stays in that generator's declaration.
+const generatedAttribute = "linguist-generated=true"
 
 // attributes returns a module's .gitattributes, which marks files, the ones
-// Toolchains writes, as its own: so a reviewer can tell them from the module's
-// hand-written files, with git check-attr, and know an edit to one belongs in
-// its template.
+// Toolchains writes, as generated: so a reviewer can tell them from the
+// module's hand-written files, with git check-attr, and know an edit to one
+// belongs in its template.
 func attributes(files []string) string {
 	var b strings.Builder
 	b.WriteString("# dagger-generate/toolchains writes these files, from its templates and\n" +
 		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n")
 
 	for _, f := range slices.Sorted(slices.Values(files)) {
-		b.WriteString("/" + f + " " + writtenBy + "\n")
+		b.WriteString("/" + f + " " + generatedAttribute + "\n")
 	}
 
 	return b.String()
