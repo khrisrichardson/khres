@@ -25,6 +25,7 @@ marked at its top with the one that replaced it.
 - [15. A library builds with both supported Go releases](0015-a-library-builds-with-the-two-supported-go-releases.md)
 - [16. An incompatible change is a breaking release](0016-an-incompatible-change-is-a-breaking-release.md)
 - [17. Repositories couple only through pins](0017-repositories-couple-only-through-pins.md)
+- [18. The engine, the library and the admission bar](0018-engine-library-and-bar.md)
 
 <!-- END decisions -->
 

@@ -1,0 +1,81 @@
+# 18. The engine, the library and the admission bar
+
+## Context
+
+This repository holds three kinds of code. One plans and runs checks and
+generators: it finds what a change reaches, who owns each path, and runs
+generators to a fixed point. One is the Dagger modules that wrap tools and check
+or generate one kind of file each. One is the set of checks a repository adopts
+to hold itself to the modules' conventions. Any repository should be able to use
+each kind without taking the others' assumptions, and without this repository's
+own data or policy coming along.
+
+Code that mixes these kinds can't be reused apart. A planner that imports a
+module's package needs that module to run. A model of ownership written against
+a framework's types can only be tested with that framework running, and has to
+change when the framework does.
+
+## Decision
+
+The code is three layers, and each depends only on the layers below it.
+
+- **The engine.** It plans and runs checks and generators.
+  - **It depends on no Dagger module.** A depguard rule denies the engine every
+    module's packages. Its allowlist holds each dependency still to be inverted,
+    each with the issue that removes it, and can only shrink. A test of the
+    engine's import closure catches what an allowed package pulls in. When the
+    allowlist is empty, the test goes (#108).
+  - **It finds modules by discovery and registration.** It reads `dagger.toml`
+    and `go list`, never a path layout (#110). A module registers what the
+    engine needs from it, such as the kinds of file it owns, so the engine holds
+    no list of them (#109).
+  - **Its model has no framework in it.** What a change affects, who owns which
+    path, and the fixed point of generators are plain Go in packages that import
+    no Dagger SDK. Thin adapters translate between them and Dagger. A depguard
+    rule denies those packages the SDK and the generated clients, with an
+    allowlist that only shrinks (#158).
+  - **It is its own Go module** (#146).
+- **The library.** Dagger modules any repository can import, each owning one
+  subject. A module holds no consumer's data or policy (#148). It may use the
+  engine; the engine never uses it.
+- **The admission bar.** The checks a repository adopts. Each proves it can fail
+  (decision 19). The bar may use the library and the engine; neither uses it.
+
+A part names what it rests on, never what rests on it: no engine or library code
+names a consumer's path (#111).
+
+## Alternatives
+
+- **One layer**, every package free to import any other. Its best case is the
+  least code to move. No part can be used without the rest, and a consumer takes
+  this repository's policy along with its modules.
+- **Two layers, engine and modules**, with the checks a repository adopts as
+  ordinary modules. Its best case is one fewer boundary. A repository could not
+  adopt the conventions without adopting every module, and the checks that hold
+  the modules to the bar would sit beside what they judge.
+- **The model in Dagger's types.** Its best case is no adapter code. The model
+  could only be tested with an engine running, and every SDK change would reach
+  it.
+
+## Costs
+
+- **Adapters.** Each engine package with Dagger at its edge splits into a model
+  package and an adapter.
+- **Registration.** A module that owns a kind of file declares it, instead of
+  the engine listing it.
+- **The allowlists are debts.** Each entry names the issue that removes it, and
+  the layering holds fully only when both lists are empty.
+
+## Evidence
+
+- `.golangci.yml`, depguard's `engine` rule: the deny, and each allow with the
+  issue that removes it.
+- `toolchains/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
+  engine's import closure.
+- [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer
+  allow beats a deny, so a dependency stays out unless allowed by name.
+
+## Revisit when
+
+- Dagger provides a model of checks and generators that a non-Dagger engine can
+  run, so the engine's model could rest on it.
