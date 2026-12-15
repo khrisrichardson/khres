@@ -24,6 +24,7 @@ marked at its top with the one that replaced it.
 - [14. Releases are cut weekly, from the commits](0014-releases-are-cut-weekly-from-the-commits.md)
 - [15. A library builds with both supported Go releases](0015-a-library-builds-with-the-two-supported-go-releases.md)
 - [16. An incompatible change is a breaking release](0016-an-incompatible-change-is-a-breaking-release.md)
+- [17. Repositories couple only through pins](0017-repositories-couple-only-through-pins.md)
 
 <!-- END decisions -->
 
