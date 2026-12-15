@@ -142,13 +142,12 @@ with.
 
 About a third of the files are a generator's output, which GitHub collapses in a
 diff: [`.gitattributes`](.gitattributes) marks them `linguist-generated`, and a
-stale check fails when one no longer matches its sources. A few more are written
-by a generator but reviewed as source, and are marked `khres-written-by` with
-the generator's name. This lists the rest, the files written by hand:
+stale check fails when one no longer matches its sources. This lists the rest,
+the files written by hand:
 
 ```bash
-git ls-files | git check-attr --stdin linguist-generated khres-written-by |
-	awk -F': ' '$3 == "unspecified" && ++n[$1] == 2 { print $1 }'
+git ls-files | git check-attr --stdin linguist-generated |
+	awk -F': ' '$3 == "unspecified" { print $1 }'
 ```
 
 ## Getting started

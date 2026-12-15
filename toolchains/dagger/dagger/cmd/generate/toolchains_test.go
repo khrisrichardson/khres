@@ -72,9 +72,9 @@ func TestAttributes(t *testing.T) {
 
 	const want = "# dagger-generate/toolchains writes these files, from its templates and\n" +
 		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n" +
-		"/.gitignore " + writtenBy + "\n" +
-		"/main.go " + writtenBy + "\n" +
-		"/toolchain.yaml " + writtenBy + "\n"
+		"/.gitignore " + generatedAttribute + "\n" +
+		"/main.go " + generatedAttribute + "\n" +
+		"/toolchain.yaml " + generatedAttribute + "\n"
 	if got != want {
 		t.Errorf("attributes = %q, want %q", got, want)
 	}
