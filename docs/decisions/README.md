@@ -26,6 +26,7 @@ marked at its top with the one that replaced it.
 - [16. An incompatible change is a breaking release](0016-an-incompatible-change-is-a-breaking-release.md)
 - [17. Repositories couple only through pins](0017-repositories-couple-only-through-pins.md)
 - [18. The engine, the library and the admission bar](0018-engine-library-and-bar.md)
+- [19. A check proves it ran and that it can fail](0019-a-check-proves-it-ran-and-can-fail.md)
 
 <!-- END decisions -->
 
