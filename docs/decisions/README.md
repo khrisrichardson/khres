@@ -30,6 +30,7 @@ marked at its top with the one that replaced it.
 - [20. A decision is a check, a doc or a record](0020-a-decision-is-a-check-a-doc-or-a-record.md)
 - [21. A reference is stamped by what it cites](0021-a-reference-is-stamped-by-what-it-cites.md)
 - [22. Names are whole words from established sources](0022-names-are-whole-words-from-established-sources.md)
+- [23. CI logic is Go behind a forge port](0023-ci-logic-is-go-behind-a-forge-port.md)
 
 <!-- END decisions -->
 
