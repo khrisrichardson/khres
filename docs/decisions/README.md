@@ -27,6 +27,7 @@ marked at its top with the one that replaced it.
 - [17. Repositories couple only through pins](0017-repositories-couple-only-through-pins.md)
 - [18. The engine, the library and the admission bar](0018-engine-library-and-bar.md)
 - [19. A check proves it ran and that it can fail](0019-a-check-proves-it-ran-and-can-fail.md)
+- [20. A decision is a check, a doc or a record](0020-a-decision-is-a-check-a-doc-or-a-record.md)
 
 <!-- END decisions -->
 
