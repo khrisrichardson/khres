@@ -208,6 +208,7 @@ install:
 | [`pkg/daggertoml`](pkg/daggertoml)         | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | no       |
 | [`pkg/declared`](pkg/declared)             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
 | [`pkg/discover`](pkg/discover)             | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
+| [`pkg/issue`](pkg/issue)                   | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                         | yes      |
 | [`pkg/members`](pkg/members)               | Finds the members of a collection a workspace.Files declares a check for each member of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each member                                                                              | no       |
 | [`pkg/ownership`](pkg/ownership)           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
 | [`pkg/ratchet`](pkg/ratchet)               | Holds a count that may only fall                                                                                                                                                                                                                                                      | yes      |
@@ -252,6 +253,24 @@ in place of each stand-in the Files reads.
 It rests on workspace and on the packages that parse each kind: Talos's fleets,
 Omni's cluster templates, kustomize's kustomizations and pin transformers, and
 krmignore. The declarations in workspace need none of them.
+
+</details>
+
+<details><summary>pkg/issue</summary>
+
+Package issue orders issues by the blockers each one declares, on any forge.
+
+An issue declares its blockers in one line of its body, in the reference grammar
+of package reference:
+
+```text
+blocked-by: issue:#250, issue:github.com/owner/name#12, upstream:github.com/dagger/dagger#11072
+```
+
+A reference that leaves the repository out means the issue's own repository. The
+line travels with the issue's text, so it reads the same on every forge,
+whatever links the forge keeps or enforces. Order reports, across the issues it
+is given, which are ready, which wait and on what, and every cycle.
 
 </details>
 
