@@ -28,9 +28,9 @@ func TestParseWrites(t *testing.T) {
 		"code:github.com/owner/name//pkg/tree#Files.Glob": {
 			Kind: Code, Repository: repository, Path: "pkg/tree", Anchor: "Files.Glob",
 		},
-		"decision:github.com/owner/name//docs/decisions/0014-releases.md": {
+		"decision:github.com/owner/name//releases-are-cut-weekly": {
 			Kind: Decision, Repository: repository,
-			Path: "docs/decisions/0014-releases.md",
+			Path: "releases-are-cut-weekly",
 		},
 		"rule:github.com/owner/name//.golangci.yml#lll@sha256:" + checksum: {
 			Kind: Rule, Repository: repository, Path: ".golangci.yml", Anchor: "lll",
@@ -43,8 +43,8 @@ func TestParseWrites(t *testing.T) {
 		"code:git.example.com:8443/team/name//x": {
 			Kind: Code, Repository: "git.example.com:8443/team/name", Path: "x",
 		},
-		"decision://docs/decisions/0014-releases.md#decision": {
-			Kind: Decision, Path: "docs/decisions/0014-releases.md", Anchor: "decision",
+		"decision://releases-are-cut-weekly#decision": {
+			Kind: Decision, Path: "releases-are-cut-weekly", Anchor: "decision",
 		},
 		"issue:#2026-12-14-cache-split": {Kind: Issue, Anchor: "2026-12-14-cache-split"},
 		"issue:github.com/owner/name#v1.2_beta": {
@@ -152,6 +152,9 @@ func TestParseRefuses(t *testing.T) {
 		"code:#Files",
 		"code:///x",
 		"rule:",
+		"decision://docs/decisions/0014-releases.md",
+		"decision://0014-releases-are-cut-weekly",
+		"decision://Releases",
 		"issue:github.com/owner/name//x#250",
 		"issue:github.com/owner/name//#250",
 		"issue:github.com/owner/name#250@sha256:" + checksum,
@@ -201,7 +204,7 @@ func FuzzParse(f *testing.F) {
 	for _, seed := range []string{
 		"code:github.com/owner/name//pkg/tree#Files.Glob",
 		"rule:github.com/owner/name//.golangci.yml#lll@sha256:" + checksum,
-		"decision:github.com/owner/name//d.md@20261214093000-48f7875b0c1d",
+		"decision:github.com/owner/name//d@20261214093000-48f7875b0c1d",
 		"issue:#2026-12-14-cache-split",
 		"code:github.com/owner/name//x#L12",
 	} {

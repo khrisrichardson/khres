@@ -27,11 +27,12 @@ written. A bug fix or a documentation change can go straight to a pull request.
   check, which fails when the committed files differ from what the generator
   writes.
 - **A passing `dagger check`.** CI runs every check the change reaches on each
-  pull request, as
-  [decision 11](docs/decisions/0011-a-change-runs-what-it-reaches.md) describes;
-  run them locally first, as [Getting started](README.md#getting-started) shows.
-  Among them are golangci-lint, govulncheck, Grype, the secret scan and the
-  stale checks of the generators; CodeQL also analyzes each pull request.
+  pull request, as the decision
+  [a change runs what it reaches](docs/decisions/0009-a-change-runs-what-it-reaches.md)
+  describes; run them locally first, as
+  [Getting started](README.md#getting-started) shows. Among them are
+  golangci-lint, govulncheck, Grype, the secret scan and the stale checks of the
+  generators; CodeQL also analyzes each pull request.
 - **Generated files left to their generators.** A file a generator writes says
   so at its top, and names the template or source to edit instead. Edit that,
   then run the generator, as `dagger generate --generator=<name> -y`.

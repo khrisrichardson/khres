@@ -2,7 +2,7 @@
 # workspace on Wolfi, the base every toolchain runs on, with the Dagger CLI
 # install.sh installs. Its engine runs as a service beside it, the release
 # dagger.toml targets, by digest, bounded to as many containers at once as the
-# host has CPUs, as decision 3 records. The CLI reaches the engine through the
+# host has CPUs, as `decision://concurrency-is-bounded-once-at-the-engine` records. The CLI reaches the engine through the
 # host's Docker socket, so no Docker runs inside the dev container.
 services:
   dev:

@@ -8,7 +8,7 @@
 
 <!-- END modules -->
 
-[`pkg/release`](pkg/release) reads commits written as
+[`pkg/release`](pkg/release) reads commits written as the decision
 [Conventional Commits](https://www.conventionalcommits.org), as
 `conform-validate/commits` holds every commit here to, and decides from those
 since the last release whether another is due, its semantic version, and its
@@ -16,8 +16,8 @@ notes. It reads no repository: its caller gives it the commits.
 
 The `release` module, [`cmd/release`](cmd/release), gives it the workspace's
 history through Dagger's Git API, and `release.yaml` cuts the release it plans
-each week, as
-[decision 14](../../../docs/decisions/0014-releases-are-cut-weekly-from-the-commits.md)
+each week, as the decision
+[releases are cut weekly, from the commits](../../../docs/decisions/0012-releases-are-cut-weekly-from-the-commits.md)
 says.
 
 ```bash

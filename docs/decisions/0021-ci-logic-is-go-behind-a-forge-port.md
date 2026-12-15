@@ -1,4 +1,4 @@
-# 23. CI logic is Go behind a forge port
+# 21. CI logic is Go behind a forge port
 
 ## Context
 

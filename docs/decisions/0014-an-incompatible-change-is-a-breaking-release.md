@@ -1,4 +1,4 @@
-# 16. An incompatible change is a breaking release
+# 14. An incompatible change is a breaking release
 
 ## Context
 
@@ -17,10 +17,11 @@ module here has none, so every pseudo-version Go computes for it is v0, which
 promises nothing. Dagger has no promise of its own for function signatures.
 
 So the one version a consumer can read is the release's, and the one signal of a
-break is the release notes. Decision 14 already moves the major version on a
-breaking change, or the minor while the major is 0. It knows a change is
-breaking only when the commit header says so, and nothing checks the header
-against the change.
+break is the release notes. The decision
+[releases are cut weekly, from the commits](0012-releases-are-cut-weekly-from-the-commits.md)
+already moves the major version on a breaking change, or the minor while the
+major is 0. It knows a change is breaking only when the commit header says so,
+and nothing checks the header against the change.
 
 ## Decision
 
@@ -28,7 +29,8 @@ An incompatible change to what a consumer uses is a breaking change, at every
 version, 0.x included, and a check holds each commit to it.
 
 - **What a consumer uses.**
-  - The exported Go API of each library module, found by decision 15's rule.
+  - The exported Go API of each library module, found by the rule of
+    [a library builds with both supported Go releases](0013-a-library-builds-with-the-two-supported-go-releases.md).
     `internal` packages are left out, since no other module can import them.
   - Each Dagger module's interface: its objects and their functions, fields,
     arguments, types and defaults. Checks and generators are included, since a
@@ -45,8 +47,10 @@ version, 0.x included, and a check holds each commit to it.
 - **What the check compares.** It compares the change against the newest release
   tag's commit, the base `release plan` reads. An incompatible change fails
   unless its commit is marked breaking, with `!` in the header or a
-  `BREAKING CHANGE:` footer. The mark is what moves the version under
-  decision 14. A change that adds without removing passes unmarked.
+  `BREAKING CHANGE:` footer. The mark is what moves the version under the
+  decision
+  [releases are cut weekly, from the commits](0012-releases-are-cut-weekly-from-the-commits.md).
+  A change that adds without removing passes unmarked.
 - **What consumers get.** They read a break in the release notes before they
   move a pin. Breaking changes are listed whole, so a consumer reads each one's
   summary. Nothing breaks silently between two releases with the same major
@@ -101,7 +105,9 @@ it, not one or more releases ahead of it.
   at any time in major version zero.
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
   a breaking change is marked with `!` or a `BREAKING CHANGE:` footer.
-- 18 library modules here by decision 15's rule, and 67 Dagger modules.
+- 18 library modules here by the rule of
+  [a library builds with both supported Go releases](0013-a-library-builds-with-the-two-supported-go-releases.md),
+  and 67 Dagger modules.
 
 ## Revisit when
 

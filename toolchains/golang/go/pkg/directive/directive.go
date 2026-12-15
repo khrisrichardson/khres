@@ -1,10 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package directive checks the go directives of a repository's library
-// modules against record 0015: a library module, one another Go module
-// requires, names the oldest supported Go release at its first patch, so a
-// consumer on either supported release can build it.
+// Package directive checks the go directives of a repository's library modules
+// against `decision://a-library-builds-with-the-two-supported-go-releases`: a
+// library module, one another Go module requires, names the oldest supported Go
+// release at its first patch, so a consumer on either supported release can
+// build it.
 //
 // Library modules are found from the require and replace directives of the
 // repository's go.mod files, never from a path: a module another requires by

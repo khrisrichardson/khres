@@ -1,4 +1,4 @@
-# 10. Reproducible builds, attested by a workflow that runs none of them
+# 8. Reproducible builds, attested by a workflow that runs none of them
 
 ## Context
 
@@ -54,8 +54,9 @@ rebuild the image and compare.
   and sharing no cache, beside the cached one everything else uses. It is among
   the most expensive checks in the workspace, and the price of the property. A
   pull request runs it only when it changes what the functions are built from
-  ([11](0011-a-change-runs-what-it-reaches.md)), a push to main when its change
-  since main last passed does, and the nightly run always.
+  ([a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)), a
+  push to main when its change since main last passed does, and the nightly run
+  always.
 - **GitHub is part of the trust root**: its OIDC tokens, its attestation
   service, and its hosted runners as the build platform. Verifying names the
   workflow, `gh attestation verify --signer-workflow`, and a consumer who does

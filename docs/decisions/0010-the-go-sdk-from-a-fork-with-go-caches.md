@@ -1,4 +1,4 @@
-# 12. The Go SDK comes from a fork that mounts Go caches
+# 10. The Go SDK comes from a fork that mounts Go caches
 
 ## Context
 

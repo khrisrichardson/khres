@@ -18,7 +18,8 @@ commit policy, and checks that pass on kres's own repository unchanged. Another
 repository adopts a module by naming it in a `dagger.toml` of its own, and can
 try one first with no change to it
 ([the demo](docs/demo#2-khres-runs-against-kres)). Why Dagger, and at what cost,
-is [decision 1](docs/decisions/0001-the-build-is-dagger-modules.md).
+is the decision
+[the build is Dagger modules](docs/decisions/0001-the-build-is-dagger-modules.md).
 
 Nothing but `dagger` and a container runtime is needed on the host. Every tool,
 from the Go toolchain to golangci-lint and talosctl, runs at a version pinned

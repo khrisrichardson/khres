@@ -2,7 +2,7 @@
 # install.sh does: the release dagger.toml targets, checked against the SHA-256
 # of its archive. It then starts that release's engine, by digest, as a
 # container the CLI connects to for the rest of the job, bounded to as many
-# containers at once as the runner has CPUs, as decision 3 records: a check that
+# containers at once as the runner has CPUs, as `decision://concurrency-is-bounded-once-at-the-engine` records: a check that
 # runs a step in every Go module starts them all, and the engine queues the
 # rest. The CLI sends Dagger no usage telemetry, as DO_NOT_TRACK asks.
 # dagger-generate/engine writes the version, the SHA-256 and the engine into

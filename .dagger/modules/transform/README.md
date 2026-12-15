@@ -72,8 +72,8 @@ does. Files that `.gitattributes` marks generated are left alone, including each
 module's `dagger-module.toml`, which the SDK generator writes in its own layout
 and whose stale check covers it.
 
-`transform/update` upgrades the Go modules as
-[decision 9](../../../docs/decisions/0009-upgrades-move-only-the-edges-chosen.md)
+`transform/update` upgrades the Go modules as the decision
+[upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
 says. `transform/fix` runs `go fix` in every Go module, Dagger modules included,
 so a change to Go code, or a go directive an upgrade moves, gets its rewrites in
 the same reconcile.
@@ -109,8 +109,8 @@ fails. A generator that writes a file another reads, or is built from, runs
 first, so an edit to a module's Go code runs `go-sdk/generate` before the
 module's own generators, and `transform/docs`, which reads what the others
 write, runs after them. A new generator, in a new module or an existing one, is
-found and run in the same reconcile.
-[Decision 11](../../../docs/decisions/0011-a-change-runs-what-it-reaches.md)
+found and run in the same reconcile. The decision
+[a change runs what it reaches](../../../docs/decisions/0009-a-change-runs-what-it-reaches.md)
 says why.
 
 CI asks the same of a pull request, from the commit it is based on, and of a

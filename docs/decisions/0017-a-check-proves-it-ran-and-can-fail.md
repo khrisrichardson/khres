@@ -1,4 +1,4 @@
-# 19. A check proves it ran and that it can fail
+# 17. A check proves it ran and that it can fail
 
 ## Context
 
@@ -24,9 +24,11 @@ fail.
   - An error branch that returns a zero value with a nil error is refused by
     lint, since it turns a failure into a clean result.
 - **Examining nothing is not clean.** A check runs only when a change reaches
-  what it reads (decision 11). If it then examines nothing, its inputs or its
-  tool are wrong, and it could not run. A generator whose inputs matched nothing
-  is reported the same way (#126, #127).
+  what it reads (the decision
+  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)). If it
+  then examines nothing, its inputs or its tool are wrong, and it could not run.
+  A generator whose inputs matched nothing is reported the same way (#126,
+  #127).
 - **Two controls per findings check.** Each check that reports findings runs on
   a planted finding it must report, the positive control, and on an input it
   must not report, the negative control. A parser of a tool's output is tested
@@ -44,8 +46,10 @@ fail.
 - **Pass unless findings**, as most tools report. Its best case is the least
   code per check. Every way a check can fail to run reads as a pass.
 - **Skip as a fourth outcome.** Its best case is an honest report when a check
-  doesn't apply. Under decision 11 a check that doesn't apply doesn't run, so a
-  skip from a check that did run hides a fault.
+  doesn't apply. Under the decision
+  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md) a check
+  that doesn't apply doesn't run, so a skip from a check that did run hides a
+  fault.
 - **Controls in CI only.** Its best case is no gate on publishing. A consumer
   takes the published check, so a check whose controls fail would still reach
   them.

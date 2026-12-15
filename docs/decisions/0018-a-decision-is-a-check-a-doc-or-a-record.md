@@ -1,4 +1,4 @@
-# 20. A decision is a check, a doc or a record
+# 18. A decision is a check, a doc or a record
 
 ## Context
 
@@ -7,7 +7,9 @@ remade differently the next time, and nothing notices. Writing it down doesn't
 make it hold: a record that nothing checks drifts from the code, and a reader
 can't tell which records are still in force.
 
-The strongest form of a decision is one that fails when it's broken. Decision 5
+The strongest form of a decision is one that fails when it's broken. The
+decision
+[generated, discovered or checked, not merely conventional](0005-generated-discovered-or-checked.md)
 holds the repository's files to that: generated, discovered or checked, never
 merely conventional. The same order applies to the decisions themselves.
 

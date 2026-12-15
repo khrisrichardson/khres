@@ -1,4 +1,4 @@
-# 25. Every path has one storage class
+# 23. Every path has one storage class
 
 ## Context
 
@@ -30,7 +30,9 @@ each other (#249).
   - a path with no class.
 - **A record cites what will outlive it.** Evidence a record rests on is moved
   to a durable path, or cited by an evidence reference stamped with the commit
-  it was taken at (decision 21), before the record cites it.
+  it was taken at (the decision
+  [a reference is stamped by what it cites](0019-a-reference-is-stamped-by-what-it-cites.md)),
+  before the record cites it.
 
 ## Alternatives
 
@@ -56,7 +58,8 @@ each other (#249).
 - `.gitignore`: the paths excluded from the repository, without saying why each
   is.
 - [git notes](https://git-scm.com/docs/git-notes): operational state attached to
-  commits, which CI keeps as a cache (decision 23).
+  commits, which CI keeps as a cache (the decision
+  [CI logic is Go behind a forge port](0021-ci-logic-is-go-behind-a-forge-port.md)).
 
 ## Revisit when
 

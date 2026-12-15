@@ -1,4 +1,4 @@
-# 24. A library module meets the bar it ships
+# 22. A library module meets the bar it ships
 
 ## Context
 
@@ -37,7 +37,9 @@ tracked by the issue named.
 - **Mutation testing on a sample.** A sample of the engine's model packages is
   mutated, and each surviving mutant is killed by a new test or explained
   (#161).
-- **The compatibility promise**, at every version, as decision 16 sets it.
+- **The compatibility promise**, at every version, as the decision
+  [an incompatible change is a breaking release](0014-an-incompatible-change-is-a-breaking-release.md)
+  sets it.
 
 ## Alternatives
 

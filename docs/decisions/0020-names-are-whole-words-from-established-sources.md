@@ -1,4 +1,4 @@
-# 22. Names are whole words from established sources
+# 20. Names are whole words from established sources
 
 ## Context
 
@@ -58,8 +58,9 @@ packages into a hierarchy instead, as `encoding/json` does.
 
 - **Longer import paths.** Two short elements replace one run-together name.
 - **Renames break consumers.** Each rename of a library path or Dagger name is a
-  breaking change under decision 16. Grouping them in one release limits the
-  count.
+  breaking change under the decision
+  [an incompatible change is a breaking release](0014-an-incompatible-change-is-a-breaking-release.md).
+  Grouping them in one release limits the count.
 - **A glossary to keep.** A new concept needs an entry before its word is used.
 
 ## Evidence

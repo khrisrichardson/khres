@@ -1,4 +1,4 @@
-# 14. Releases are cut weekly, from the commits
+# 12. Releases are cut weekly, from the commits
 
 ## Context
 
