@@ -46,13 +46,13 @@ func TestLatest(t *testing.T) {
 		{"name":"x-linux-arm64","digest":"sha256:aa"},
 		{"name":"notes.txt"}]}`}
 
-	r, found, err := Latest(context.Background(), &http.Client{Transport: rt}, "o/x")
+	r, found, err := Latest(context.Background(), &http.Client{Transport: rt}, "o/x", "t")
 	if err != nil || !found {
 		t.Fatalf("Latest = %v, %v", found, err)
 	}
 
-	if rt.path != "/repos/o/x/releases/latest" {
-		t.Errorf("asked for %s", rt.path)
+	if rt.path != "/repos/o/x/releases/latest" || rt.auth != "Bearer t" {
+		t.Errorf("asked for %s with %q", rt.path, rt.auth)
 	}
 
 	if r.TagName != "v1.2.3" {
@@ -67,12 +67,12 @@ func TestLatest(t *testing.T) {
 
 func TestLatestNone(t *testing.T) {
 	client := &http.Client{Transport: &roundTrip{status: http.StatusNotFound}}
-	if _, found, err := Latest(context.Background(), client, "o/x"); err != nil || found {
+	if _, found, err := Latest(context.Background(), client, "o/x", ""); err != nil || found {
 		t.Errorf("Latest of a repository with no release = %v, %v", found, err)
 	}
 
 	client = &http.Client{Transport: &roundTrip{status: http.StatusForbidden}}
-	if _, _, err := Latest(context.Background(), client, "o/x"); err == nil {
+	if _, _, err := Latest(context.Background(), client, "o/x", ""); err == nil {
 		t.Error("Latest took a 403 for an answer")
 	}
 }

@@ -57,12 +57,13 @@ func ValidDigest(d string) bool {
 
 // Latest returns the latest release of repo, owner/name, with found false
 // when repo publishes none, which GitHub answers with a 404, and which is not
-// a failure to read it.
+// a failure to read it. token, when set, authenticates the read, which GitHub
+// otherwise limits to 60 an hour.
 func Latest(
-	ctx context.Context, client *http.Client, repo string,
+	ctx context.Context, client *http.Client, repo, token string,
 ) (r Release, found bool, err error) {
 	address := api + "/repos/" + repo + "/releases/latest"
-	found, _, err = get(ctx, client, address, "", &r)
+	found, _, err = get(ctx, client, address, token, &r)
 
 	return r, found, err
 }

@@ -73,7 +73,7 @@ var installsFiles = workspace.Files{
 // Toolchains writes the module from, and the CLI's pins in env.yaml, which
 // the pin transformers keep current from then on.
 // +generate
-func (*DaggerGenerate) Installs(
+func (m *DaggerGenerate) Installs(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*dagger.Changeset, error) {
 	src, err := discover.Resolved(ctx, ws, installsFiles)
@@ -90,7 +90,7 @@ func (*DaggerGenerate) Installs(
 
 	out := src
 	for _, file := range files {
-		if out, err = reinstall(ctx, out, file); err != nil {
+		if out, err = reinstall(ctx, out, file, m.GitHubToken); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 	}
@@ -99,8 +99,11 @@ func (*DaggerGenerate) Installs(
 }
 
 // reinstall returns src with the toolchain module recorded at file installing
-// its CLI the way rechoose finds, when its form was chosen.
-func reinstall(ctx context.Context, src *dagger.Directory, file string) (*dagger.Directory, error) {
+// its CLI the way rechoose finds, when its form was chosen. token authenticates
+// the release lookup.
+func reinstall(
+	ctx context.Context, src *dagger.Directory, file string, token *dagger.Secret,
+) (*dagger.Directory, error) {
 	r, err := readRecord(ctx, src, file)
 	if err != nil || !r.Install.Chosen() {
 		return src, err
@@ -122,7 +125,7 @@ func reinstall(ctx context.Context, src *dagger.Directory, file string) (*dagger
 		return nil, err
 	}
 
-	now, why, err := rechoose(ctx, was, r.CLI.Pkg)
+	now, why, err := rechoose(ctx, was, r.CLI.Pkg, token)
 	if err != nil {
 		return nil, err
 	}
@@ -171,11 +174,11 @@ type reason struct {
 // first of a Wolfi package and a release asset that qualifies and whose binary
 // reaches no vulnerability a tagged release fixes, else a build from source,
 // with the floors those vulnerabilities call for, and why. pkg is the CLI's
-// main package, as its record has it.
-func rechoose(ctx context.Context, t *toolchain, pkg string) (*toolchain, reason, error) {
-	forms := map[string]func(context.Context, *toolchain) error{
-		installWolfi: fromWolfi, installRelease: fromRelease,
-	}
+// main package, as its record has it, and token authenticates the release lookup.
+func rechoose(
+	ctx context.Context, t *toolchain, pkg string, token *dagger.Secret,
+) (*toolchain, reason, error) {
+	forms := installForms(token)
 
 	var reached, unqualifiedBy []string
 

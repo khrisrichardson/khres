@@ -46,11 +46,10 @@ type asset struct {
 // choose fills in how t installs its CLI. Auto takes the first form that qualifies:
 // a Wolfi package of the release, then a signed GitHub release asset, then a build
 // from source. A form asked for by name must qualify, or Toolchain fails, saying why.
-func choose(ctx context.Context, t *toolchain, install string) error {
-	forms := map[string]func(context.Context, *toolchain) error{
-		installWolfi:   fromWolfi,
-		installRelease: fromRelease,
-	}
+// token authenticates the release lookup.
+func choose(ctx context.Context, t *toolchain, install string, token *dagger.Secret) error {
+	forms := installForms(token)
+
 	switch install {
 	case installSource:
 		t.Install = installSource
@@ -217,12 +216,23 @@ func wolfiPackage(ctx context.Context, t *toolchain, name string) (string, error
 	return "", nil
 }
 
+// installForms returns each prebuilt form's qualifier, by form, with the release
+// lookup authenticated by token.
+func installForms(token *dagger.Secret) map[string]func(context.Context, *toolchain) error {
+	return map[string]func(context.Context, *toolchain) error{
+		installWolfi: fromWolfi,
+		installRelease: func(ctx context.Context, t *toolchain) error {
+			return fromRelease(ctx, t, token)
+		},
+	}
+}
+
 // fromRelease qualifies the GitHub release of t's pinned tag when it is the latest,
 // with <bin>-linux-amd64 and <bin>-linux-arm64 assets and a Sigstore bundle for each,
 // all with sha256 digests, and the amd64 bundle signed keyless by a GitHub Actions
 // workflow of the repository at that tag. The module pins each asset's digest;
 // who must sign it is not the module's to declare.
-func fromRelease(ctx context.Context, t *toolchain) error {
+func fromRelease(ctx context.Context, t *toolchain, token *dagger.Secret) error {
 	u, err := url.Parse(t.Repo)
 	if err != nil || u.Host != "github.com" {
 		return unqualified("%s is not on github.com", t.Repo)
@@ -230,7 +240,7 @@ func fromRelease(ctx context.Context, t *toolchain) error {
 
 	repo := strings.TrimPrefix(u.Path, "/")
 
-	digests, err := latestDigests(ctx, repo, t.Ref)
+	digests, err := latestDigests(ctx, repo, t.Ref, token)
 	if err != nil {
 		return err
 	}
@@ -257,9 +267,22 @@ func fromRelease(ctx context.Context, t *toolchain) error {
 
 // latestDigests returns the sha256 digest of each asset of repo's latest GitHub
 // release, by file name, when that release is tag: only the latest qualifies, so
-// the module pins what the project currently ships.
-func latestDigests(ctx context.Context, repo, tag string) (map[string]string, error) {
-	latest, found, err := releases.Latest(ctx, nil, repo)
+// the module pins what the project currently ships. token, when set,
+// authenticates the read; it is resolved only here, so a run that looks up no
+// release never reads it.
+func latestDigests(
+	ctx context.Context, repo, tag string, token *dagger.Secret,
+) (map[string]string, error) {
+	var plain string
+
+	if token != nil {
+		var err error
+		if plain, err = token.Plaintext(ctx); err != nil {
+			return nil, fmt.Errorf("read the GitHub token: %w", err)
+		}
+	}
+
+	latest, found, err := releases.Latest(ctx, nil, repo, plain)
 	if err != nil {
 		return nil, fmt.Errorf("read the latest release: %w", err)
 	}

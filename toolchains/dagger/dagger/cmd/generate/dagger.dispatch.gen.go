@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "daggerGenerate", Receiver: "DaggerGenerate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "daggerGenerate", Receiver: "DaggerGenerate", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "config", Receiver: "DaggerGenerate", FnName: "Config", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "engine", Receiver: "DaggerGenerate", FnName: "Engine", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "installs", Receiver: "DaggerGenerate", FnName: "Installs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

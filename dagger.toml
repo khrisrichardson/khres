@@ -178,6 +178,12 @@ clients = [
 [modules.dagger-generate]
 source = "toolchains/dagger/dagger/cmd/generate"
 
+# Toolchain and Installs read a toolchain's latest GitHub release from GitHub's
+# API, which limits unauthenticated reads to 60 an hour. As for transform, the
+# token is resolved only when a lookup runs.
+[modules.dagger-generate.settings]
+githubToken = "env://GITHUB_TOKEN"
+
 [sdks.go.scopes."toolchains/dagger/dagger/cmd/generate"]
 is-module = true
 name = "dagger-generate"

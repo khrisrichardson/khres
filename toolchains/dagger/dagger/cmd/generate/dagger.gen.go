@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r DaggerGenerate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		GitHubToken *dagger.Secret
+	}
+	concrete.GitHubToken = r.GitHubToken
 	return json.Marshal(&concrete)
 }
 
 func (r *DaggerGenerate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		GitHubToken *dagger.Secret
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.GitHubToken = concrete.GitHubToken
 	return nil
 }
 
@@ -74,8 +80,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &DaggerGenerate{}, nil
 		case "Config":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -265,6 +269,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*DaggerGenerate).Toolchains(&parent, ctx, ws)
+		case "":
+			var parent DaggerGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var githubToken *core.Secret
+			if inputArgs["githubToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["githubToken"]), &githubToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
+				}
+			}
+			return New(githubToken), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
