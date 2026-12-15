@@ -12,11 +12,13 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	gtransform "github.com/khrisrichardson/khres/toolchains/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/google/go-containerregistry/internal/provider"
+	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/version"
@@ -24,7 +26,7 @@ import (
 
 // form is the setter form the transformer reads.
 const form = "${<registry>/<image>}, optionally ending in :tag, @digest, :tag@digest, " +
-	"?name, ?name:tag, ?name@digest or ?name:tag@digest"
+	"?name, ?name:tag, ?name@digest, ?name:tag@digest or ?annotation/<key>"
 
 // Option configures the Kind NewKind returns.
 type Option = ktransform.Option[provider.Lister]
@@ -87,7 +89,13 @@ func New(
 	}
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, name)
 	e.Resolved = func(ctx context.Context, winner *provider.OciMetadata) error {
-		return fetchDigest(ctx, lister, t.Spec.OciRepository, winner)
+		if err := fetchDigest(ctx, lister, t.Spec.OciRepository, winner); err != nil {
+			return err
+		}
+
+		keys := annotationKeys(idx, t.Name, t.Spec.OciRepository.Name)
+
+		return fetchAnnotations(ctx, lister, t.Spec.OciRepository, winner, keys)
 	}
 	// A tag its publisher moves on purpose, such as latest, keeps no older build
 	// to wait on, so it moves as published.
@@ -108,6 +116,67 @@ func value(m *provider.OciMetadata) string {
 	}
 
 	return m.Tag
+}
+
+// annotationKeys returns the keys of the ?annotation/<key> setters in idx that
+// name one of names, each once and in order, so the manifest is read only for a
+// tag whose annotations a setter writes.
+func annotationKeys(idx *krm.Index, names ...string) []string {
+	var keys []string
+
+	for _, item := range idx.ByGVKName {
+		text, err := item.String()
+		if err != nil {
+			continue
+		}
+
+		for _, setter := range setters.Names(text) {
+			image, suffix := v1alpha1.SplitSetter(setter)
+
+			key, ok := strings.CutPrefix(suffix, v1alpha1.SuffixAnnotation)
+			if ok && slices.Contains(names, image) && !slices.Contains(keys, key) {
+				keys = append(keys, key)
+			}
+		}
+	}
+
+	slices.Sort(keys)
+
+	return keys
+}
+
+// fetchAnnotations sets the annotations of winner's manifest, read by its digest
+// so they are the pinned manifest's, when keys names any. A key the manifest
+// does not carry, or a lister that reads no annotations, fails: the setter would
+// be left unwritten, its pin looking current while it went stale.
+func fetchAnnotations(
+	ctx context.Context, lister provider.Lister, repo *v1alpha1.OciRepository,
+	winner *provider.OciMetadata, keys []string,
+) error {
+	if len(keys) == 0 {
+		return nil
+	}
+
+	annotator, ok := lister.(provider.Annotator)
+	if !ok {
+		return fmt.Errorf("read the annotations of %s@%s: the lister reads none",
+			repo.Name, winner.Digest)
+	}
+
+	annotations, err := annotator.Annotations(ctx, repo, winner.Digest)
+	if err != nil {
+		return fmt.Errorf("read the annotations of %s@%s: %w", repo.Name, winner.Digest, err)
+	}
+
+	for _, key := range keys {
+		if annotations[key] == "" {
+			return fmt.Errorf("%s:%s carries no annotation %s", repo.Name, winner.Tag, key)
+		}
+	}
+
+	winner.Annotations = annotations
+
+	return nil
 }
 
 // fetchDigest pins winner to its digest. A digest that cannot be fetched, such as

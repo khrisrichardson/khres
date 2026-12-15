@@ -23,16 +23,17 @@ It runs as every pin transformer does, through the KRM library: see
 
 <details><summary>Setter forms</summary>
 
-| Setter                       | Example                            |
-| :--------------------------- | :--------------------------------- |
-| `${<image>}`                 | `3.23.8@sha256:…`                  |
-| `${<image>:tag}`             | `3.23.8`                           |
-| `${<image>@digest}`          | `sha256:…`                         |
-| `${<image>:tag@digest}`      | `3.23.8@sha256:…`                  |
-| `${<image>?name}`            | `docker.io/alpine`                 |
-| `${<image>?name:tag}`        | `docker.io/alpine:3.23.8`          |
-| `${<image>?name@digest}`     | `docker.io/alpine@sha256:…`        |
-| `${<image>?name:tag@digest}` | `docker.io/alpine:3.23.8@sha256:…` |
+| Setter                        | Example                            |
+| :---------------------------- | :--------------------------------- |
+| `${<image>}`                  | `3.23.8@sha256:…`                  |
+| `${<image>:tag}`              | `3.23.8`                           |
+| `${<image>@digest}`           | `sha256:…`                         |
+| `${<image>:tag@digest}`       | `3.23.8@sha256:…`                  |
+| `${<image>?name}`             | `docker.io/alpine`                 |
+| `${<image>?name:tag}`         | `docker.io/alpine:3.23.8`          |
+| `${<image>?name@digest}`      | `docker.io/alpine@sha256:…`        |
+| `${<image>?name:tag@digest}`  | `docker.io/alpine:3.23.8@sha256:…` |
+| `${<image>?annotation/<key>}` | `0123abc…`, the manifest's `<key>` |
 
 </details>
 
@@ -45,6 +46,26 @@ DOCKER_IO_ALPINE: 3.23.8@sha256:469c9ea4… # kpt-set: ${docker.io/alpine}
 The digest is the one the registry reports for the winning tag: the index's, for
 a multi-platform tag. When that lookup fails, or the image's tags cannot be
 listed, the run fails, and the pin is never downgraded to a bare tag.
+
+A `?annotation/<key>` setter writes one annotation of the manifest the winning
+tag names, read by its digest: the index's, for a multi-platform tag. So a
+layerless artifact can stand for a version of something an image can't carry,
+such as a commit:
+
+```yaml
+source: github.com/owner/name/module@0123abc… # kpt-set: github.com/owner/name/module@${ghcr.io/owner/name/modules/module?annotation/org.opencontainers.image.revision}
+```
+
+The manifest is read only when a setter names one of its annotations, and a
+manifest that doesn't carry the annotation fails the run.
+
+A commit carries no tag, so a pointer whose tag is moved would go unseen. Pin
+the pointer itself beside it, as `tag@digest`, and a moved tag fails the run as
+a moved image tag does:
+
+```yaml
+pointer: v0.2.0@sha256:… # kpt-set: ${ghcr.io/owner/name/modules/module}
+```
 
 ## Transformer
 

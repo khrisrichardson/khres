@@ -37,6 +37,20 @@ type fakeLister struct {
 	listed int
 	// digestTags records the tag of every Digest call.
 	digestTags []string
+	// annotations are what Annotations returns for every digest, and
+	// annotated records the digest of every Annotations call.
+	annotations map[string]string
+	annotated   []string
+}
+
+func (f *fakeLister) Annotations(
+	_ context.Context, _ *v1alpha1.OciRepository, digest string,
+) (map[string]string, error) {
+	f.mu.Lock()
+	f.annotated = append(f.annotated, digest)
+	f.mu.Unlock()
+
+	return f.annotations, nil
 }
 
 func (f *fakeLister) List(

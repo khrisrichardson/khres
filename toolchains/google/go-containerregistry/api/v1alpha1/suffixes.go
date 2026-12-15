@@ -20,6 +20,10 @@ const (
 	SuffixNameDigest = "?name@digest"
 	// SuffixNameTagDigest is the image's name, tag and digest.
 	SuffixNameTagDigest = "?name:tag@digest"
+	// SuffixAnnotation starts the suffix of one annotation of the manifest the
+	// tag names, ?annotation/<key>, such as
+	// ?annotation/org.opencontainers.image.revision.
+	SuffixAnnotation = "?annotation/"
 )
 
 var (

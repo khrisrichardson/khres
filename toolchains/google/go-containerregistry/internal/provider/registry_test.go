@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 	"log"
+	"maps"
 	"net/http/httptest"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/registry"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
@@ -189,4 +191,86 @@ func TestRemoteListerCreated(t *testing.T) {
 	if err != nil || !got.Equal(built) {
 		t.Errorf("Created = %s, %v; want %s", got, err, built)
 	}
+}
+
+// revisionKey is the annotation a version pointer names its commit by.
+const revisionKey = "org.opencontainers.image.revision"
+
+// Annotations reads the annotations of the manifest a digest names: a layerless
+// pointer's image manifest, and a multi-platform tag's index, not a platform's.
+func TestRemoteListerAnnotations(t *testing.T) {
+	repo := startRegistry(t)
+	ctx := context.Background()
+	cfg := &v1alpha1.OciRepository{Name: repo}
+	want := map[string]string{
+		revisionKey:                       "0123456789abcdef0123456789abcdef01234567",
+		"org.opencontainers.image.source": "https://github.com/owner/name",
+	}
+
+	pointer, ok := mutate.Annotations(empty.Image, want).(ggcrv1.Image)
+	if !ok {
+		t.Fatal("annotated image is not an image")
+	}
+
+	idx, err := random.Index(layerBytes, 1, platforms)
+	if err != nil {
+		t.Fatalf("random index: %v", err)
+	}
+
+	annotated, ok := mutate.Annotations(idx, want).(ggcrv1.ImageIndex)
+	if !ok {
+		t.Fatal("annotated index is not an index")
+	}
+
+	for tag, digest := range map[string]ggcrv1.Hash{
+		"v0.2.0": write(t, repo+":v0.2.0", pointer),
+		tag3238:  write(t, repo+":"+tag3238, annotated),
+	} {
+		listed, listErr := (&RemoteLister{}).Annotations(ctx, cfg, digest.String())
+		if listErr != nil || !maps.Equal(listed, want) {
+			t.Errorf("Annotations(%s) = %v, %v; want %v", tag, listed, listErr, want)
+		}
+	}
+
+	bare := pushImage(t, repo, tag3220)
+
+	got, err := (&RemoteLister{}).Annotations(ctx, cfg, bare.String())
+	if err != nil || len(got) != 0 {
+		t.Errorf("Annotations(unannotated) = %v, %v; want none", got, err)
+	}
+
+	_, err = (&RemoteLister{}).Annotations(ctx, cfg, "sha256:"+strings.Repeat("0", 64))
+	if err == nil || !strings.HasPrefix(err.Error(), "read the manifest of ") {
+		t.Errorf("missing digest: err = %v, want a manifest failure", err)
+	}
+}
+
+// write pushes an image or an index to ref and returns its digest.
+func write(
+	t *testing.T, ref string, artifact interface{ Digest() (ggcrv1.Hash, error) },
+) ggcrv1.Hash {
+	t.Helper()
+
+	parsed, err := name.ParseReference(ref)
+	if err != nil {
+		t.Fatalf("parse ref: %v", err)
+	}
+
+	switch a := artifact.(type) {
+	case ggcrv1.Image:
+		err = remote.Write(parsed, a)
+	case ggcrv1.ImageIndex:
+		err = remote.WriteIndex(parsed, a)
+	}
+
+	if err != nil {
+		t.Fatalf("push %s: %v", ref, err)
+	}
+
+	digest, err := artifact.Digest()
+	if err != nil {
+		t.Fatalf("digest: %v", err)
+	}
+
+	return digest
 }

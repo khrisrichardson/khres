@@ -63,6 +63,32 @@ func (*RemoteLister) Digest(
 	return digest, nil
 }
 
+// Annotations returns the annotations of the manifest the given digest of the
+// image names, as the registry serves it: the index's, for a multi-platform
+// image, and none when it carries none.
+func (*RemoteLister) Annotations(
+	ctx context.Context, cfg *v1alpha1.OciRepository, digest string,
+) (map[string]string, error) {
+	img := cfg.Name + "@" + digest
+	klog.V(2).InfoS("reading OCI annotations", "img", img)
+
+	raw, err := crane.Manifest(img, options(ctx)...)
+	if err != nil {
+		return nil, fmt.Errorf("read the manifest of %s: %w", img, err)
+	}
+
+	// An image manifest and an index both keep their annotations in one
+	// top-level field.
+	var manifest struct {
+		Annotations map[string]string `json:"annotations"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		return nil, fmt.Errorf("read the manifest of %s: %w", img, err)
+	}
+
+	return manifest.Annotations, nil
+}
+
 // amd64 is the platform whose config Created reads from a multi-platform tag.
 var amd64 = &ggcrv1.Platform{OS: "linux", Architecture: "amd64"}
 

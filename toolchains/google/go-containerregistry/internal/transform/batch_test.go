@@ -106,6 +106,95 @@ func TestProcessUpdatesImplicitSetter(t *testing.T) {
 	}
 }
 
+// moduleRevision is the commit a version pointer's annotation names.
+const moduleRevision = "0123456789abcdef0123456789abcdef01234567"
+
+// pointerDeployment is a deployment whose image pins a module by the commit the
+// ?annotation/org.opencontainers.image.revision of baseImage names.
+func pointerDeployment() string {
+	return deployment("web", webPath, "github.com/owner/name/module@0000000 # kpt-set: "+
+		"github.com/owner/name/module@${"+baseImage+"?annotation/org.opencontainers.image.revision}")
+}
+
+// A ?annotation/<key> setter writes that annotation of the winning tag's
+// manifest, read once, by its pinned digest.
+func TestProcessWritesAnnotation(t *testing.T) {
+	lister := batchLister()
+	lister.annotations = map[string]string{"org.opencontainers.image.revision": moduleRevision}
+
+	rl := &framework.ResourceList{Items: parseItems(t, pointerDeployment())}
+	if err := newProcessor(lister).Process(context.Background(), rl); err != nil {
+		t.Fatalf("Process: %v", err)
+	}
+
+	want := "image: github.com/owner/name/module@" + moduleRevision
+	if web := rl.Items[0].MustString(); !strings.Contains(web, want) {
+		t.Errorf("web.yaml:\n%s\nwant %q", web, want)
+	}
+
+	if len(lister.annotated) != 1 || lister.annotated[0] != batchDigest {
+		t.Errorf("Annotations read for %v, want once, for %s", lister.annotated, batchDigest)
+	}
+}
+
+// A manifest without the annotation a setter names fails the run, rather than
+// leave the setter unwritten.
+func TestProcessFailsOnMissingAnnotation(t *testing.T) {
+	lister := batchLister()
+	lister.annotations = map[string]string{"org.opencontainers.image.source": "x"}
+
+	rl := &framework.ResourceList{Items: parseItems(t, pointerDeployment())}
+
+	err := newProcessor(lister).Process(context.Background(), rl)
+	if err == nil || !strings.Contains(err.Error(), "carries no annotation") {
+		t.Errorf("Process: err = %v, want a missing annotation", err)
+	}
+}
+
+// A pointer pinned by tag@digest beside the commit its annotation names makes
+// a moved pointer tag fail the run, as a moved image tag does, and a failed run
+// writes nothing, so the commit is never written from a manifest the tag was
+// moved to.
+func TestProcessFailsOnMovedPointer(t *testing.T) {
+	lister := &fakeLister{
+		tags: []string{"v0.2.0"}, digest: batchDigest,
+		annotations: map[string]string{"org.opencontainers.image.revision": moduleRevision},
+	}
+
+	rl := &framework.ResourceList{Items: parseItems(t, `apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: module
+  annotations:
+    config.kubernetes.io/path: module.yaml
+data:
+  pointer: v0.2.0@sha256:0ld # kpt-set: ${`+baseImage+`}
+  source: github.com/owner/name/module@0000000 # kpt-set: github.com/owner/name/module@${`+
+		baseImage+`?annotation/org.opencontainers.image.revision}
+`)}
+
+	err := newProcessor(lister).Process(context.Background(), rl)
+	if err == nil || !strings.Contains(err.Error(), "tag v0.2.0 moved") {
+		t.Errorf("Process: err = %v, want the moved tag", err)
+	}
+}
+
+// A run whose setters name no annotation reads no manifest.
+func TestProcessReadsNoAnnotationsUnasked(t *testing.T) {
+	lister := batchLister()
+
+	rl := &framework.ResourceList{Items: parseItems(t,
+		deployment("web", webPath, baseImage+":1.0.0 # kpt-set: ${"+baseImage+"?name:tag@digest}"),
+	)}
+	if err := newProcessor(lister).Process(context.Background(), rl); err != nil {
+		t.Fatalf("Process: %v", err)
+	}
+
+	if len(lister.annotated) != 0 {
+		t.Errorf("Annotations read for %v, want none", lister.annotated)
+	}
+}
+
 // A setter that names a Transformer resource is written by it, so its filter
 // applies, and the setter's file is added to its targets.
 func TestProcessExplicitTransformer(t *testing.T) {

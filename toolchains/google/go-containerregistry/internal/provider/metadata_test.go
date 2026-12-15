@@ -24,3 +24,16 @@ func TestGetMetadataSetterSuffixes(t *testing.T) {
 		t.Errorf("GetMetadata() = %v, want %v", got, want)
 	}
 }
+
+// Each annotation read from the manifest is a setter suffix of its own.
+func TestGetMetadataAnnotations(t *testing.T) {
+	m := &OciMetadata{
+		Tag: tag3238, Digest: testDigest, Name: testImage,
+		Annotations: map[string]string{revisionKey: "abc123"},
+	}
+
+	got := m.GetMetadata()
+	if got["?annotation/"+revisionKey] != "abc123" || len(got) != 8 {
+		t.Errorf("GetMetadata() = %v, want the seven fixed suffixes and the annotation", got)
+	}
+}
