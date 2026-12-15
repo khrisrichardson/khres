@@ -21,7 +21,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"path"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -32,7 +31,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
 
 	"dagger/omni/internal/dagger"
 	"dagger/omni/internal/dagger/clients/dex"
@@ -368,30 +366,6 @@ func clusterScript(ids []string) string {
 		`omnictl cluster template sync -f "$EMULATED"`,
 		`exec omnictl cluster template status -f "$EMULATED" --wait "$WAIT"`,
 	}, "\n")
-}
-
-// machineID matches the machine IDs a template may name: UUIDs.
-var machineID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-
-// templateMachines returns the machines an Omni cluster template names, its
-// control plane's first, and the Talos version of its cluster.
-func templateMachines(contents string) (ids []string, talos string, err error) {
-	t, err := clustertemplate.Parse(contents)
-	if err != nil {
-		return nil, "", err
-	}
-
-	for _, id := range t.Machines {
-		if !machineID.MatchString(id) {
-			return nil, "", fmt.Errorf("machine %q is not a UUID", id)
-		}
-	}
-
-	if t.Talos == "" || len(t.Machines) == 0 {
-		return nil, "", fmt.Errorf("names %d machines and Talos version %q", len(t.Machines), t.Talos)
-	}
-
-	return t.Machines, t.Talos, nil
 }
 
 // config returns Omni's configuration, which holds the EULA's email and the

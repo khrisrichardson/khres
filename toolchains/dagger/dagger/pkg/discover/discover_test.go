@@ -14,8 +14,8 @@ import (
 // with what the discovery reads to find it, and changes nothing that reads
 // none.
 
-// template is a cluster template the tests find.
-const template = "c/a.yaml"
+// clusterTemplate is a cluster template the tests find.
+const clusterTemplate = "c/a.yaml"
 
 func TestWithDiscovered(t *testing.T) {
 	found := map[string][]string{
@@ -56,12 +56,12 @@ func TestDiscoveriesStandIns(t *testing.T) {
 // WithFound puts what each discovery found, at either end of a change, where
 // its stand-in stood, and nothing of what the discovery reads to find it.
 func TestWithFound(t *testing.T) {
-	before := map[string][]string{workspace.ClusterTemplates: {template, "c/p.yaml"}}
-	after := map[string][]string{workspace.ClusterTemplates: {template, "c/q.yaml"}}
+	before := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/p.yaml"}}
+	after := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/q.yaml"}}
 	reads := []string{workspace.ClusterTemplates, workspace.Attributes}
 	f := WithFound(workspace.Files{Reads: reads}, before, after)
 
-	want := []string{workspace.Attributes, template, "c/p.yaml", "c/q.yaml"}
+	want := []string{workspace.Attributes, clusterTemplate, "c/p.yaml", "c/q.yaml"}
 	if !slices.Equal(f.Reads, want) {
 		t.Errorf("Reads = %q, want %q", f.Reads, want)
 	}
@@ -76,10 +76,10 @@ func TestWithFound(t *testing.T) {
 // and ignores the discoveries it does not read.
 func TestRefound(t *testing.T) {
 	before := map[string][]string{
-		workspace.ClusterTemplates: {template}, workspace.TalosFleets: {"f/**"},
+		workspace.ClusterTemplates: {clusterTemplate}, workspace.TalosFleets: {"f/**"},
 	}
 	same := map[string][]string{
-		workspace.ClusterTemplates: {template}, workspace.TalosFleets: {"g/**"},
+		workspace.ClusterTemplates: {clusterTemplate}, workspace.TalosFleets: {"g/**"},
 	}
 
 	f := workspace.Files{Reads: []string{workspace.ClusterTemplates, workspace.Attributes}}
@@ -87,7 +87,7 @@ func TestRefound(t *testing.T) {
 		t.Error("Refound = true for a discovery f does not read")
 	}
 
-	moved := map[string][]string{workspace.ClusterTemplates: {template, "c/b.yaml"}}
+	moved := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/b.yaml"}}
 	if !Refound(f, before, moved) {
 		t.Error("Refound = false for a template found only after")
 	}

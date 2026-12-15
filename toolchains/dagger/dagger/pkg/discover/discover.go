@@ -28,7 +28,7 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
-	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/clustertemplate"
+	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
 )
 
@@ -216,7 +216,7 @@ func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, e
 		return nil, err
 	}
 
-	templates, err := clustertemplate.Find(ctx, dir, paths)
+	templates, err := template.Find(ctx, dir, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +224,7 @@ func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, e
 	var out []string
 
 	for _, f := range templates {
-		t, err := clustertemplate.Parse(f.Contents)
+		t, err := template.Parse(f.Contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f.Path, err)
 		}

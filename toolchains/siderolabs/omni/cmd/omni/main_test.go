@@ -11,8 +11,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// template is a cluster template shaped as cluster.yaml is.
-const template = `kind: Cluster
+// clusterTemplate is a cluster template shaped as cluster.yaml is.
+const clusterTemplate = `kind: Cluster
 name: khres
 talos:
   version: v1.14.7
@@ -28,7 +28,7 @@ machines:
 `
 
 func TestTemplateMachines(t *testing.T) {
-	ids, talos, err := templateMachines(template)
+	ids, talos, err := templateMachines(clusterTemplate)
 
 	want := []string{
 		"4c4c4544-0000-1000-8000-000000000001",
@@ -40,9 +40,9 @@ func TestTemplateMachines(t *testing.T) {
 	}
 
 	for name, bad := range map[string]string{
-		"a machine that is not a UUID": strings.Replace(template,
+		"a machine that is not a UUID": strings.Replace(clusterTemplate,
 			"4c4c4544-0000-1000-8000-000000000003", "worker-1", 1),
-		"no Talos version": strings.Replace(template, "  version: v1.14.7\n", "", 1),
+		"no Talos version": strings.Replace(clusterTemplate, "  version: v1.14.7\n", "", 1),
 		"no machines":      "kind: Cluster\ntalos:\n  version: v1.14.7\n",
 		"not YAML":         "kind: [",
 	} {

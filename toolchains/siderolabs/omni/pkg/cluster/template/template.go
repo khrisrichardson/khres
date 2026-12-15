@@ -1,14 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package clustertemplate finds and reads Omni cluster templates in this
+// Package template finds and reads Omni cluster templates in this
 // workspace, so that what makes a YAML file a template, and what a template
 // holds, is stated once, here, for every check of a template.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
 // toolchains/dagger/dagger/pkg. Its types are the core API's, which every
 // module's unified client bindings alias.
-package clustertemplate
+package template
 
 import (
 	"bytes"
