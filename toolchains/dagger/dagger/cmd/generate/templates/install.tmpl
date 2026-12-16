@@ -155,7 +155,7 @@ main.go.tmpl and flag.go.tmpl:
 	// toolchain.yaml.
 {{- range $path, $contents := .Files}}
 	src = src.WithNewFile({{printf "%q" $path}},
-		toolchain.SourceFile({{printf "%q" $contents}}, tag, commit))
+		cli.SourceFile({{printf "%q" $contents}}, tag, commit))
 {{- end}}
 {{- end}}
 	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()

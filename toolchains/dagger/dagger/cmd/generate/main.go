@@ -24,8 +24,8 @@ import (
 	"strings"
 	"text/template"
 
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 	"go.yaml.in/yaml/v3"

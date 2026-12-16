@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/mod/modfile"
 
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-generate/internal/dagger"

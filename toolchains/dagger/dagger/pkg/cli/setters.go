@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package toolchain
+package cli
 
 // AssetSetter returns the setter of the tag and digest of the asset name of the
 // latest release of repo, owner/name, as a release install pins it. The setter
