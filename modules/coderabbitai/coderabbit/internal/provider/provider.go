@@ -1,0 +1,182 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package provider reads the releases of the CodeRabbit CLI from where CodeRabbit
+// serves them: latest/VERSION names the newest, and its SHA256SUMS the digest of
+// each archive.
+package provider
+
+import (
+	"bufio"
+	"bytes"
+	"cmp"
+	"context"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+)
+
+const (
+	// timeout bounds the reads of one release.
+	timeout = 2 * time.Minute
+	// maxSize bounds a file the provider reads whole, VERSION or SHA256SUMS.
+	maxSize = 1 << 16
+)
+
+// Metadata is one release, and the digest of its archive.
+type Metadata struct {
+	// Tag is the release's version, which the policy compares.
+	Tag string
+	// Digest is the sha256 digest SHA256SUMS records of the archive, sha256:<hex>.
+	Digest string
+	// Published is when the archive was published, as its Last-Modified says.
+	Published time.Time
+}
+
+// GetMetadata returns the setter values keyed by suffix; each key starts with its
+// separator, and the caller prefixes it with the engine name. The setter's bare value is
+// version@digest.
+func (m *Metadata) GetMetadata() map[string]string {
+	return map[string]string{
+		v1alpha1.SuffixTag:    m.Tag,
+		v1alpha1.SuffixDigest: m.Digest,
+	}
+}
+
+// Lister lists the releases of the CodeRabbit CLI that have the archive.
+type Lister interface {
+	List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, error)
+}
+
+// HTTP reads releases from where CodeRabbit serves them.
+type HTTP struct {
+	// Client sends the requests, core.RetryClient when nil.
+	Client *http.Client
+	// Releases is where the releases are served, v1alpha1.Releases when empty.
+	Releases string
+}
+
+// List returns the newest release, which is the only one CodeRabbit names, with
+// the digest SHA256SUMS records of r's archive. A release with no such archive,
+// or whose SHA256SUMS records no sha256 digest of it, fails.
+func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	base := cmp.Or(h.Releases, v1alpha1.Releases)
+	client := cmp.Or(h.Client, core.RetryClient)
+
+	latest, err := h.read(ctx, client, base+"/latest/VERSION")
+	if err != nil {
+		return nil, err
+	}
+
+	tag := strings.TrimSpace(string(latest))
+	if tag == "" || strings.ContainsAny(tag, "/\\ \t\n") {
+		return nil, fmt.Errorf("%s/latest/VERSION names no version: %q", base, latest)
+	}
+
+	sums, err := h.read(ctx, client, base+"/"+tag+"/SHA256SUMS")
+	if err != nil {
+		return nil, err
+	}
+
+	digest, err := digestOf(sums, r.Archive)
+	if err != nil {
+		return nil, fmt.Errorf("%s/%s/SHA256SUMS: %w", base, tag, err)
+	}
+
+	published, err := lastModified(ctx, client, base+"/"+tag+"/"+r.Archive)
+	if err != nil {
+		return nil, err
+	}
+
+	return []*Metadata{{Tag: tag, Digest: digest, Published: published}}, nil
+}
+
+// read returns the body of a GET of rawURL, failing on any status but 200 or a
+// body larger than maxSize.
+func (*HTTP) read(ctx context.Context, client *http.Client, rawURL string) ([]byte, error) {
+	resp, err := do(ctx, client, http.MethodGet, rawURL)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSize+1))
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", rawURL, err)
+	}
+
+	if len(body) > maxSize {
+		return nil, fmt.Errorf("%s is larger than %d bytes", rawURL, maxSize)
+	}
+
+	return body, nil
+}
+
+// lastModified returns when rawURL was last modified, from a HEAD's
+// Last-Modified, which the release-age floor reads as when it was published.
+func lastModified(ctx context.Context, client *http.Client, rawURL string) (time.Time, error) {
+	resp, err := do(ctx, client, http.MethodHead, rawURL)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	_ = resp.Body.Close()
+
+	t, err := http.ParseTime(resp.Header.Get("Last-Modified"))
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%s has no Last-Modified to date its release: %w", rawURL, err)
+	}
+
+	return t, nil
+}
+
+// do sends a request with method to rawURL, failing on any status but 200.
+func do(ctx context.Context, client *http.Client, method, rawURL string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, rawURL, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%s %s: %w", method, rawURL, err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+
+		return nil, fmt.Errorf("%s %s: %s", method, rawURL, resp.Status)
+	}
+
+	return resp, nil
+}
+
+// digestOf returns the sha256 digest a SHA256SUMS file records of archive, as
+// sha256:<hex>. Its lines are "<hex>  ./<name>", as sha256sum writes them; the
+// name may also be bare.
+func digestOf(sums []byte, archive string) (string, error) {
+	scanner := bufio.NewScanner(bytes.NewReader(sums))
+	for scanner.Scan() {
+		sum, name, ok := strings.Cut(scanner.Text(), "  ")
+		if !ok || strings.TrimPrefix(name, "./") != archive {
+			continue
+		}
+
+		if b, err := hex.DecodeString(sum); err != nil || len(b) != 32 {
+			return "", fmt.Errorf("%s has no sha256 digest: %q", archive, sum)
+		}
+
+		return "sha256:" + strings.ToLower(sum), nil
+	}
+
+	return "", fmt.Errorf("records no digest of %s", archive)
+}

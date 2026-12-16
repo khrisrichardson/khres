@@ -1,6 +1,6 @@
 # Summarizes where the job's dagger commands spent their time, from the spans
 # the collector .github/actions/dagger started with trace wrote on the runner,
-# by cmd/traced of toolchains/open-telemetry/opentelemetry-collector, which
+# by cmd/traced of modules/open-telemetry/opentelemetry-collector, which
 # runs on the runner, so a job that never built the transform module does not
 # build it to be summarized. It stops the collector, so its file is complete,
 # and keeps the summary, a row of the table the run's summary gets, as an
@@ -29,7 +29,7 @@ runs:
       docker stop otel-collector >/dev/null
       slug=$(tr -c 'A-Za-z0-9-' '-' <<<"$JOB" | sed 's/-*$//')
       mkdir -p "$RUNNER_TEMP/traced"
-      cd "$GITHUB_WORKSPACE/toolchains/open-telemetry/opentelemetry-collector"
+      cd "$GITHUB_WORKSPACE/modules/open-telemetry/opentelemetry-collector"
       go run ./cmd/traced -job "$JOB" "$RUNNER_TEMP/dagger-spans/spans.jsonl" >"$RUNNER_TEMP/traced/$slug.json"
       echo "slug=$slug" >>"$GITHUB_OUTPUT"
   - if: steps.summary.outputs.slug != ''

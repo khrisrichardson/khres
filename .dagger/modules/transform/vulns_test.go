@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/mod/module"
 
-	"github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 )
 
 // TestMovable checks that a fix may move every requirement, direct or
@@ -21,13 +21,13 @@ go 1.27.4
 
 require (
 	dagger.io/dagger v0.20.0
-	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	golang.org/x/mod v0.43.0
 )
 
 require golang.org/x/net v0.61.0 // indirect
 
-replace github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../pkg
+replace github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../pkg
 `))
 	if err != nil {
 		t.Fatal(err)

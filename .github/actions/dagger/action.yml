@@ -25,7 +25,7 @@
 # when there are more caches than slots.
 #
 # With trace set, it also starts an OpenTelemetry collector, as the
-# collector's config.yaml under toolchains/open-telemetry/opentelemetry-collector
+# collector's config.yaml under modules/open-telemetry/opentelemetry-collector
 # configures it, and points the Dagger CLI at it, so every dagger command of the
 # job writes its spans to $RUNNER_TEMP/dagger-spans/spans.jsonl, which stays on
 # the runner. Tracing never fails the job: when the collector does not start,
@@ -197,7 +197,7 @@ runs:
       image=$GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST
       if ! bash .github/retry.sh docker pull -q "$image" >/dev/null ||
         ! docker run -d --name otel-collector -p 127.0.0.1:4318:4318 \
-          -v "$GITHUB_WORKSPACE/toolchains/open-telemetry/opentelemetry-collector/config.yaml:/etc/otelcol/config.yaml:ro" \
+          -v "$GITHUB_WORKSPACE/modules/open-telemetry/opentelemetry-collector/config.yaml:/etc/otelcol/config.yaml:ro" \
           -v "$spans:/spans" "$image" --config /etc/otelcol/config.yaml >/dev/null; then
         # A container docker run made but could not start would read, to
         # dagger/traced, as a collector that ran.

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	"dagger/transform/internal/dagger"
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"

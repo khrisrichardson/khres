@@ -10,8 +10,8 @@ import (
 	"path"
 	"slices"
 
-	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"

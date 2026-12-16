@@ -72,7 +72,7 @@ names a consumer's path (#111).
 
 - `.golangci.yml`, depguard's `engine` rule: the deny, and each allow with the
   issue that removes it.
-- `toolchains/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
+- `modules/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
   engine's import closure.
 - [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer
   allow beats a deny, so a dependency stays out unless allowed by name.

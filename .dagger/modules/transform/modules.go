@@ -15,8 +15,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // describedAs opens the summary of every module's package doc, so the rest

@@ -65,8 +65,8 @@ packages into a hierarchy instead, as `encoding/json` does.
 
 ## Evidence
 
-- `toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/naming`: the
-  linter, with its positive and negative cases.
+- `modules/golangci/golangci-lint/cmd/golangci-lint/linters/naming`: the linter,
+  with its positive and negative cases.
 - `docs/glossary.md`: the terms, and how a word is chosen.
 - [Package names](https://go.dev/blog/package-names), the Go blog: short, lower
   case, and "avoid meaningless package names" such as util, common and misc.

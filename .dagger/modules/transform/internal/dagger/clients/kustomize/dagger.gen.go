@@ -50,7 +50,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../toolchains/kubernetes-sigs/kustomize/cmd/kustomize", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../modules/kubernetes-sigs/kustomize/cmd/kustomize", ""))
 	return &Client{Query: &Query{query: q}}
 }
 

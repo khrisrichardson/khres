@@ -72,9 +72,9 @@ one member per unit.
 ## Costs
 
 - **A change to a shared module still reaches most members.** A member holds the
-  modules it replaces, so a change to `toolchains/dagger/dagger/pkg` reaches
-  every module that builds on it, three in four of them. The narrowing helps
-  most where it is least needed, an edit in one leaf module.
+  modules it replaces, so a change to `modules/dagger/dagger/pkg` reaches every
+  module that builds on it, three in four of them. The narrowing helps most
+  where it is least needed, an edit in one leaf module.
 - **A member is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
   nightly run, as a declaration that misses a read does under the decision
@@ -108,7 +108,7 @@ against pull request 5's 831 s of lint and 567 s of tests:
 - **An edit to a module most others replace runs most members.** Pull request 11
   changed kustomize's module and two leaf modules, and lint ran 67 members in
   680 s.
-- **An edit to `toolchains/dagger/dagger/pkg/workspace` runs each collection
+- **An edit to `modules/dagger/dagger/pkg/workspace` runs each collection
   whole.** On pull request 13, lint took 1,043 s and the tests 531 s. Whole lint
   runs took 741 s to 1,043 s across these pull requests, on the same kind of
   runner.

@@ -30,8 +30,7 @@ the last word of its name, and its name follows from its path. A check module
 holds no generator; a generator module or a writer holds no check; and a
 toolchain holds no check, and its generators write only its own directory. A pin
 transformer's `cmd/transform` holds a KRM function, no Dagger module. The
-[toolchains README](../../toolchains/README.md#contracts) gives each kind's
-contract.
+[modules README](../../modules/README.md#contracts) gives each kind's contract.
 
 `dagger-validate/module-names` checks that each name is the one its path gives,
 equality rather than a pattern, and the `daggerkind` linter, built into

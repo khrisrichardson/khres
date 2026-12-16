@@ -8,8 +8,8 @@ publishes it, once a fix has merged.
 
 ## What is in scope
 
-- The toolchains and their modules under `toolchains/`, and what they check,
-  build and sign.
+- The toolchains and their modules under `modules/`, and what they check, build
+  and sign.
 - The workflows under `.github/`, and what they may write: the images on
   ghcr.io, their signatures and attestations, the cache, and the upgrade branch.
 - The images each release publishes, and the cluster configuration under

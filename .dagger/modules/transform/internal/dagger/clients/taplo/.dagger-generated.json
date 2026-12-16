@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "dagger.gen.go": "7db3575c0a16dd50e9ec8b54f2aa35c720f88896f5d3c7761b3e6d0da0b49414",
+    "dagger.gen.go": "9f423820523850ecf7a251e8230a6630059518faefd6ec5d2202917eae9b2536",
     "taplo.gen.go": "b8d5360eae9728e7df7cd33ac3c3a5ecb52da926c35e3fd8d2abf54e567a4d1f"
   }
 }

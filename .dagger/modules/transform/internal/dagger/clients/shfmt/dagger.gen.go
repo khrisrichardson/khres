@@ -47,7 +47,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../toolchains/mvdan/sh/cmd/shfmt", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../modules/mvdan/sh/cmd/shfmt", ""))
 	return &Client{Query: &Query{query: q}}
 }
 

@@ -46,7 +46,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../toolchains/golangci/golangci-lint/cmd/golangci-lint", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../modules/golangci/golangci-lint/cmd/golangci-lint", ""))
 	return &Client{Query: &Query{query: q}}
 }
 

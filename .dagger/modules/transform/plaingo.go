@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 
 	gotool "dagger/transform/internal/dagger/clients/golang"
 )

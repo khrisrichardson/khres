@@ -2,7 +2,7 @@
 
 The workspace's own module: the generators that span every project, each
 returning one diff over the whole Dagger workspace. Every other module lives
-under the project it wraps, in [`toolchains`](../../../toolchains).
+under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
@@ -25,13 +25,13 @@ under the project it wraps, in [`toolchains`](../../../toolchains).
 <!-- END generators -->
 
 `transform/pins` runs every pin transformer the
-[kustomize module](../../../toolchains/kubernetes-sigs/kustomize) finds, each on
+[kustomize module](../../../modules/kubernetes-sigs/kustomize) finds, each on
 the previous one's output, after those its module depends on, so one diff holds
 every moved pin.
 
 A pin moved to an image or GitHub release asset that its signature rule rejects,
 such as a release published unsigned, stays where it was. `transform/pins` asks
-[`cosign-validate`](../../../toolchains/sigstore/cosign)'s `unverified`, the
+[`cosign-validate`](../../../modules/sigstore/cosign)'s `unverified`, the
 signature check's own verification, about each pin it moved, writes each
 rejected one back, with the setters of its digest and asset name. The next run
 asks again, so the pin moves once its release passes.
@@ -40,7 +40,7 @@ A pin moves only to a release published at least three days before the day
 `transform/pins` runs: a compromised release is usually found and pulled within
 days, so the floor keeps one out of the weekly upgrade. Each pin transformer
 gets the cutoff and moves its pin to the newest release published by then, as
-the [kustomize module](../../../toolchains/kubernetes-sigs/kustomize) describes.
+the [kustomize module](../../../modules/kubernetes-sigs/kustomize) describes.
 
 `transform/pins` and `transform/update` read the network, so their output
 changes over time without any change to the repository. They are the two
@@ -84,7 +84,7 @@ the same reconcile.
 `transform/docs` writes each project README's tables of its modules, of the Go
 packages of its `pkg` directory, and of the commands that run them, between
 `BEGIN` and `END` markers, adding each pair to a README that lacks it, and draws
-the dependency graph of `toolchains/README.md` from the clients `dagger.toml`
+the dependency graph of `modules/README.md` from the clients `dagger.toml`
 records. It writes only into READMEs that exist, so
 `dagger-validate/project-readmes` fails on a project with none.
 

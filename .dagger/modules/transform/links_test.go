@@ -13,14 +13,14 @@ func TestLinkTo(t *testing.T) {
 		want      string
 	}{
 		{
-			".", "toolchains/kptdev/krm-functions-catalog/cmd/validate/keys.go", 23,
-			"[x](toolchains/kptdev/krm-functions-catalog/cmd/validate/keys.go#L23)",
+			".", "modules/kptdev/krm-functions-catalog/cmd/validate/keys.go", 23,
+			"[x](modules/kptdev/krm-functions-catalog/cmd/validate/keys.go#L23)",
 		},
 		{
-			"toolchains/dagger/dagger", "toolchains/dagger/dagger/cmd/validate", 0,
+			"modules/dagger/dagger", "modules/dagger/dagger/cmd/validate", 0,
 			"[x](cmd/validate)",
 		},
-		{"toolchains", "toolchains/anchore/grype/cmd/grype", 0, "[x](anchore/grype/cmd/grype)"},
+		{"modules", "modules/anchore/grype/cmd/grype", 0, "[x](anchore/grype/cmd/grype)"},
 	} {
 		got, err := linkTo(tt.dir, "x", tt.file, tt.line)
 		if err != nil || got != tt.want {

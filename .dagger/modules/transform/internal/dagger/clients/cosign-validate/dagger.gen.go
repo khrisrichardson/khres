@@ -44,7 +44,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../toolchains/sigstore/cosign/cmd/validate", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../modules/sigstore/cosign/cmd/validate", ""))
 	return &Client{Query: &Query{query: q}}
 }
 

@@ -1418,7 +1418,7 @@ func (r *KustomizeKrmFunction) After(ctx context.Context) ([]string, error) { //
 }
 
 // The repository path of the function's Transformer API package, such as
-// toolchains/git/git/api/v1alpha1, for one Functions found.
+// modules/git/git/api/v1alpha1, for one Functions found.
 func (r *KustomizeKrmFunction) API(ctx context.Context) (string, error) { // kustomize (../../function.go:69:2)
 	if r.api != nil {
 		return *r.api, nil
@@ -1899,7 +1899,7 @@ func (r *KustomizeKrmFunction) Reproducible(ctx context.Context, opts ...Kustomi
 }
 
 // The repository path of the function's own module, its toolchain's
-// directory, such as toolchains/git/git.
+// directory, such as modules/git/git.
 func (r *KustomizeKrmFunction) Root(ctx context.Context) (string, error) { // kustomize (../../function.go:65:2)
 	if r.root != nil {
 		return *r.root, nil

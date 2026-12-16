@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // A library lists each package once, in order, but not its tests, nor
@@ -71,9 +71,9 @@ func TestPackageDoc(t *testing.T) {
 // Each row links to its package from the README's directory, and a package
 // whose doc says more than its summary has that folded below the table.
 func TestLibraryRows(t *testing.T) {
-	got, err := libraryRows("toolchains/a/b", []libraryPackage{
-		{dir: "toolchains/a/b/pkg/x", summary: "Reads `x.yaml`", body: "It caches.\n", plainGo: true},
-		{dir: "toolchains/a/b/pkg/x/y", summary: "Writes y"},
+	got, err := libraryRows("modules/a/b", []libraryPackage{
+		{dir: "modules/a/b/pkg/x", summary: "Reads `x.yaml`", body: "It caches.\n", plainGo: true},
+		{dir: "modules/a/b/pkg/x/y", summary: "Writes y"},
 	})
 	if err != nil {
 		t.Fatal(err)

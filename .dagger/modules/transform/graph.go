@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // dependenciesName is the name of the graph of the projects' dependencies.
@@ -26,7 +26,7 @@ type projectEdge struct {
 }
 
 // dependencyGraph returns a Mermaid flowchart of the projects under
-// toolchains/, with an arrow from each to every project whose module one of
+// modules/, with an arrow from each to every project whose module one of
 // its modules calls, as the clients dagger.toml records say. dagger-generate/config
 // writes those from the code's imports, so the graph is the code's.
 func (t *tables) dependencyGraph(ctx context.Context) (string, error) {
@@ -43,7 +43,7 @@ func (t *tables) dependencyGraph(ctx context.Context) (string, error) {
 	return mermaid(edges), nil
 }
 
-// projectEdges returns the dependencies between the projects under toolchains/
+// projectEdges returns the dependencies between the projects under modules/
 // that the clients of config, a dagger.toml, record, sorted and each once.
 func projectEdges(config string) ([]projectEdge, error) {
 	clients, err := daggertoml.Clients(config)

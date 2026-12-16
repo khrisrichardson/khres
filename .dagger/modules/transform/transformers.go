@@ -28,9 +28,9 @@ var verifiesDoc = regexp.MustCompile(`Each pin is verified by ([^.]+)\.`)
 
 // pinTransformer is a pin transformer as the docs show it.
 type pinTransformer struct {
-	// name is its name, such as git/git, and its project's under toolchains/.
+	// name is its name, such as git/git, and its project's under modules/.
 	name string
-	// root is its project's directory, such as toolchains/git/git.
+	// root is its project's directory, such as modules/git/git.
 	root string
 	// api is its Transformer API package's directory.
 	api string

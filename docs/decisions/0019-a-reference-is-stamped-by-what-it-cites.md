@@ -69,7 +69,7 @@ Every cross-reference is written in one grammar, and tooling stamps it.
 
 ## Evidence
 
-- `toolchains/dagger/dagger/pkg/reference`: the grammar, its parser and its
+- `modules/dagger/dagger/pkg/reference`: the grammar, its parser and its
   canonical writer.
 - [go-getter subdirectories](https://github.com/hashicorp/go-getter#subdirectories):
   `//` marks a path inside a repository, as Terraform and kustomize also write

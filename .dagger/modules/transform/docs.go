@@ -14,8 +14,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	krmfunction "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -43,7 +43,7 @@ var docsFiles = workspace.Files{
 var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 
 // projectReadme matches a project's README, which holds its running table.
-var projectReadme = regexp.MustCompile(`^toolchains/[^/]+/[^/]+/README\.md$`)
+var projectReadme = regexp.MustCompile(`^modules/[^/]+/[^/]+/README\.md$`)
 
 // runningBegin and runningEnd mark a project README's running table.
 const (
@@ -620,7 +620,7 @@ func replaceBetween(contents, name, table string) (string, error) {
 }
 
 // projectModules returns the names of each project's modules, by the
-// project's directory, such as toolchains/sigstore/cosign, read once.
+// project's directory, such as modules/sigstore/cosign, read once.
 func (t *tables) projectModules(ctx context.Context) (map[string][]string, error) {
 	return t.modules.get(func() (map[string][]string, error) { return t.readProjectModules(ctx) })
 }
@@ -648,7 +648,7 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 	return byProject, nil
 }
 
-// projectsTable returns a Markdown table of the projects under toolchains/, each
+// projectsTable returns a Markdown table of the projects under modules/, each
 // linked to its README from dir, the directory of the README that holds it,
 // with what it holds: its modules, each marked when it has bindings, its KRM
 // function, which the kustomize module finds, as it does to build and run them,

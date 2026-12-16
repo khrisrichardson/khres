@@ -7,7 +7,7 @@ which part of the resolved version it takes. The workspace's own pin updates
 skip this directory (see [`.krmignore`](../../.krmignore)), so running a
 transformer here shows a change whenever its source has moved. Each transformer
 is run by name, as
-[`kubernetes-sigs/kustomize`](../../toolchains/kubernetes-sigs/kustomize#pin-transformers)
+[`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
 lists them, such as `git/git`:
 
 ```bash

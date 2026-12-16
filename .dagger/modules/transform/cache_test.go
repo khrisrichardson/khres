@@ -12,25 +12,25 @@ import (
 // not.
 const testConfig = `
 [modules.check]
-source = "toolchains/a/check"
+source = "modules/a/check"
 
 [modules.golang]
-source = "toolchains/golang"
+source = "modules/golang"
 
 [modules.wolfi]
-source = "toolchains/wolfi"
+source = "modules/wolfi"
 
 [modules.cargo]
-source = "toolchains/cargo"
+source = "modules/cargo"
 
 [modules.go-sdk]
 source = "github.com/example/go-sdk@abc"
 
-[sdks.go.scopes."toolchains/a/check"]
-clients = ["./toolchains/golang"]
+[sdks.go.scopes."modules/a/check"]
+clients = ["./modules/golang"]
 
-[sdks.go.scopes."toolchains/golang"]
-clients = ["./toolchains/wolfi"]
+[sdks.go.scopes."modules/golang"]
+clients = ["./modules/wolfi"]
 `
 
 // A module skips the volumes of every module it does not reach through its
@@ -41,7 +41,7 @@ func TestSkipped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := []string{"mod(cargotoolchains/cargo)"}; !slices.Equal(got, want) {
+	if want := []string{"mod(cargomodules/cargo)"}; !slices.Equal(got, want) {
 		t.Errorf("skipped = %q, want %q", got, want)
 	}
 
@@ -51,7 +51,7 @@ func TestSkipped(t *testing.T) {
 	}
 
 	want := []string{
-		"mod(checktoolchains/a/check)", "mod(golangtoolchains/golang)", "mod(wolfitoolchains/wolfi)",
+		"mod(checkmodules/a/check)", "mod(golangmodules/golang)", "mod(wolfimodules/wolfi)",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("skipped = %q, want %q", got, want)
@@ -70,7 +70,7 @@ func TestKept(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []string{"mod(checktoolchains/a/check)", "mod(golangtoolchains/golang)"}
+	want := []string{"mod(checkmodules/a/check)", "mod(golangmodules/golang)"}
 	if !slices.Equal(got, want) {
 		t.Errorf("kept = %q, want %q", got, want)
 	}

@@ -74,7 +74,7 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // and dependencies its packager chose, so govulncheck -mode binary reads each one: its
 // symbol table shows which vulnerable functions it can reach. A vulnerability with a fix
 // in a tagged release fails: the binary must be updated or built here instead. One that
-// only an untagged commit fixes can be accepted in toolchains/golang/vuln/accepted.yaml,
+// only an untagged commit fixes can be accepted in modules/golang/vuln/accepted.yaml,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
 // reaches it, until vuln-transform/accepted drops it, so the list never outlives its
 // findings.

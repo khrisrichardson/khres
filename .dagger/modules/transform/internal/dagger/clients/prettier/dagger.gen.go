@@ -48,7 +48,7 @@ func Connect(connections ...*dagger.Client) *Client {
 	if len(connections) == 1 {
 		connection = connections[0]
 	}
-	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../toolchains/prettier/prettier/cmd/prettier", ""))
+	q := querybuilder.Query().Client(dagger.ModuleGraphQLClient(connection, "../../../modules/prettier/prettier/cmd/prettier", ""))
 	return &Client{Query: &Query{query: q}}
 }
 

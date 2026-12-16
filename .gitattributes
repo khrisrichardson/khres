@@ -25,8 +25,8 @@
 
 # importvet-transform/rules: the import rules of the KRM functions and their
 # library, from the pin transformers kustomize finds.
-toolchains/*/*/.importvet.yaml linguist-generated=true
-toolchains/*/*/api/.importvet.yaml linguist-generated=true
+modules/*/*/.importvet.yaml linguist-generated=true
+modules/*/*/api/.importvet.yaml linguist-generated=true
 
 # talos-transform/kubernetes: the Transformers of the images a Talos node runs at
 # the Kubernetes version, which follow the Kubernetes Transformer beside them.

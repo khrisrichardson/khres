@@ -29,9 +29,9 @@ dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. \
 dagger call transform reconcile -y
 ```
 
-[`dagger/dagger`](../../toolchains/dagger/dagger#daggertoml) says how an install
-is chosen and how `dagger.toml` and every toolchain module stay in step with
-their sources.
+[`dagger/dagger`](../../modules/dagger/dagger#daggertoml) says how an install is
+chosen and how `dagger.toml` and every toolchain module stay in step with their
+sources.
 
 ## 2. khres runs against kres
 
@@ -40,7 +40,7 @@ repository with no change to it. kres, whose conventions khres follows, is the
 natural one to try:
 
 ```bash
-dagger check -W github.com/siderolabs/kres -m ./toolchains/golangci/golangci-lint/cmd/validate
+dagger check -W github.com/siderolabs/kres -m ./modules/golangci/golangci-lint/cmd/validate
 dagger call gofumpt --source=https://github.com/siderolabs/kres --args=-l,. check
 ```
 
@@ -50,7 +50,7 @@ names its module in a `dagger.toml` of its own:
 
 ```toml
 [modules.golangci-lint-validate]
-source = "github.com/khrisrichardson/khres/toolchains/golangci/golangci-lint/cmd/validate"
+source = "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/validate"
 ```
 
 ## 3. Keep pins current
@@ -62,9 +62,9 @@ the pins' change, and what that change reaches, before applying it:
 dagger call transform reconcile --network
 ```
 
-[`kubernetes-sigs/kustomize`](../../toolchains/kubernetes-sigs/kustomize#pin-transformers)
+[`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
 says how the pin transformers are found and the order they run in, and
-[`git/git`](../../toolchains/git/git) gives the setter forms and how to run a
+[`git/git`](../../modules/git/git) gives the setter forms and how to run a
 transformer under kustomize.
 
 ## 4. Why setters
@@ -98,9 +98,9 @@ dagger check talos-validate
 dagger check cosign-validate
 ```
 
-[`siderolabs/talos`](../../toolchains/siderolabs/talos#talos-validate) says what
+[`siderolabs/talos`](../../modules/siderolabs/talos#talos-validate) says what
 each check holds and what the boot's integration suite asserts, and
-[`sigstore/cosign`](../../toolchains/sigstore/cosign#cosign-validate) how
+[`sigstore/cosign`](../../modules/sigstore/cosign#cosign-validate) how
 signatures are checked as a node checks them.
 
 ## 6. Minimal images, scanned, signed, with SBOMs and CBOMs
@@ -111,10 +111,10 @@ dagger call kustomize function --name=git/git \
 	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
 ```
 
-[`kubernetes-sigs/kustomize`](../../toolchains/kubernetes-sigs/kustomize#minimal-images)
+[`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#minimal-images)
 says what an image holds, how it is signed and attested, and how to verify it;
-[`golang/vuln`](../../toolchains/golang/vuln#prebuilt-binaries) how the tools
-the workspace installs are scanned.
+[`golang/vuln`](../../modules/golang/vuln#prebuilt-binaries) how the tools the
+workspace installs are scanned.
 
 ## 7. CI runs the same checks
 
@@ -130,21 +130,21 @@ properties, not just the absence of panics:
 
 <!-- BEGIN fuzz -->
 
-| Target                                                                                                              | Property                                                                                                                                                                                               |
-| :------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`FuzzCompletions`](../../toolchains/spf13/cobra/cmd/generate/completions_fuzz_test.go#L14)                         | What a CLI's __complete prints yields only subcommands: never a directive, a flag, help or completion, and never a verb or help that runs onto another line.                                           |
-| [`FuzzDateTagVersion`](../../toolchains/git/git/internal/transform/tagversion_fuzz_test.go#L54)                     | A dated tag is read as year.month.day, with a month and a day in range, and that nothing else is read as a date.                                                                                       |
-| [`FuzzDiscoveryHostAllowlist`](../../toolchains/kubernetes-sigs/kustomize/pkg/transform/discovery_fuzz_test.go#L18) | A URL found in a setter comment is part of the comment, and that its host is on the allowlist: no lookalike such as github.com.evil.example or evil.example/github.com gets through.                   |
-| [`FuzzIndex`](../../toolchains/kubernetes-sigs/kustomize/pkg/krm/fuzz_test.go#L17)                                  | A resource whose metadata reads is found by its own apiVersion, kind and name, by its name, and by its namespace, and that one whose metadata does not read is left out rather than failing the index. |
-| [`FuzzLoad`](../../toolchains/golang/go/pkg/stability/stability_fuzz_test.go#L14)                                   | Go list -json output and the source it names, however malformed, load or fail without a panic, and that what loads analyzes.                                                                           |
-| [`FuzzParse`](../../toolchains/dagger/dagger/pkg/reference/reference_test.go#L203)                                  | Every text Parse accepts writes back unchanged, so a reference has one spelling.                                                                                                                       |
-| [`FuzzParsePins`](../../toolchains/dagger/dagger/pkg/workspace/parse_fuzz_test.go#L16)                              | A pin line read as pins renders back to its value: each setter's pinned value, put back in the template, is the value the line holds.                                                                  |
-| [`FuzzPrefixedTagVersion`](../../toolchains/git/git/internal/transform/tagversion_fuzz_test.go#L15)                 | A version read out of a tag name is the tag's own suffix, as written, after a prefix with no digits, and is at least major.minor.                                                                      |
-| [`FuzzRead`](../../toolchains/dagger/dagger/pkg/ratchet/bounds_test.go#L95)                                         | Whatever Read accepts, Write writes as a file that Read reads back as the same bounds.                                                                                                                 |
-| [`FuzzRegions`](../../toolchains/dagger/dagger/pkg/workspace/parse_fuzz_test.go#L52)                                | A line added inside a region changes that region's content and nothing of the text around it, which is what lets a generator own a region of a file another owns the rest of.                          |
-| [`FuzzTemplate`](../../toolchains/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L127)               | Default reads a comment as kpt's own pattern for a setter comment does, so a key read without a pattern reads the same comments.                                                                       |
-| [`FuzzValues`](../../toolchains/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L20)                  | A value read against a template renders back to itself: Render undoes Values wherever Values reads one.                                                                                                |
-| [`FuzzWrite`](../../toolchains/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L54)                   | A setter's value written into YAML in place reads back as that value at every scalar whose template names it, that no line Write does not report changes, and that writing again changes nothing.      |
+| Target                                                                                                           | Property                                                                                                                                                                                               |
+| :--------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`FuzzCompletions`](../../modules/spf13/cobra/cmd/generate/completions_fuzz_test.go#L14)                         | What a CLI's __complete prints yields only subcommands: never a directive, a flag, help or completion, and never a verb or help that runs onto another line.                                           |
+| [`FuzzDateTagVersion`](../../modules/git/git/internal/transform/tagversion_fuzz_test.go#L54)                     | A dated tag is read as year.month.day, with a month and a day in range, and that nothing else is read as a date.                                                                                       |
+| [`FuzzDiscoveryHostAllowlist`](../../modules/kubernetes-sigs/kustomize/pkg/transform/discovery_fuzz_test.go#L18) | A URL found in a setter comment is part of the comment, and that its host is on the allowlist: no lookalike such as github.com.evil.example or evil.example/github.com gets through.                   |
+| [`FuzzIndex`](../../modules/kubernetes-sigs/kustomize/pkg/krm/fuzz_test.go#L17)                                  | A resource whose metadata reads is found by its own apiVersion, kind and name, by its name, and by its namespace, and that one whose metadata does not read is left out rather than failing the index. |
+| [`FuzzLoad`](../../modules/golang/go/pkg/stability/stability_fuzz_test.go#L14)                                   | Go list -json output and the source it names, however malformed, load or fail without a panic, and that what loads analyzes.                                                                           |
+| [`FuzzParse`](../../modules/dagger/dagger/pkg/reference/reference_test.go#L203)                                  | Every text Parse accepts writes back unchanged, so a reference has one spelling.                                                                                                                       |
+| [`FuzzParsePins`](../../modules/dagger/dagger/pkg/workspace/parse_fuzz_test.go#L16)                              | A pin line read as pins renders back to its value: each setter's pinned value, put back in the template, is the value the line holds.                                                                  |
+| [`FuzzPrefixedTagVersion`](../../modules/git/git/internal/transform/tagversion_fuzz_test.go#L15)                 | A version read out of a tag name is the tag's own suffix, as written, after a prefix with no digits, and is at least major.minor.                                                                      |
+| [`FuzzRead`](../../modules/dagger/dagger/pkg/ratchet/bounds_test.go#L95)                                         | Whatever Read accepts, Write writes as a file that Read reads back as the same bounds.                                                                                                                 |
+| [`FuzzRegions`](../../modules/dagger/dagger/pkg/workspace/parse_fuzz_test.go#L52)                                | A line added inside a region changes that region's content and nothing of the text around it, which is what lets a generator own a region of a file another owns the rest of.                          |
+| [`FuzzTemplate`](../../modules/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L127)               | Default reads a comment as kpt's own pattern for a setter comment does, so a key read without a pattern reads the same comments.                                                                       |
+| [`FuzzValues`](../../modules/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L20)                  | A value read against a template renders back to itself: Render undoes Values wherever Values reads one.                                                                                                |
+| [`FuzzWrite`](../../modules/kptdev/krm-functions-catalog/pkg/setters/setters_fuzz_test.go#L54)                   | A setter's value written into YAML in place reads back as that value at every scalar whose template names it, that no line Write does not report changes, and that writing again changes nothing.      |
 
 <!-- END fuzz -->
 
@@ -153,6 +153,6 @@ one, through the golang module:
 
 ```bash
 dagger call golang --source=. \
-	with-work-dir --path=toolchains/git/git/internal/transform test \
+	with-work-dir --path=modules/git/git/internal/transform test \
 	with-exec --args=.,-run,^$,-fuzz,PrefixedTagVersion,-fuzztime,2m stdout
 ```

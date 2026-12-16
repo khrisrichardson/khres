@@ -72,7 +72,7 @@ linters:
     custom:
       # A Dagger check or generator opens its doc comment with a one-line
       # summary, the line Dagger shows; built in by the golangci-lint toolchain
-      # from toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/dagger/doc.
+      # from modules/golangci/golangci-lint/cmd/golangci-lint/linters/dagger/doc.
       daggerdoc:
         type: module
         description: Dagger checks and generators open with a one-line summary, and a module describes itself by its package doc
@@ -114,27 +114,27 @@ linters:
         engine:
           list-mode: lax
           files:
-          - "**/toolchains/dagger/dagger/pkg/**"
+          - "**/modules/dagger/dagger/pkg/**"
           deny:
-          - pkg: github.com/khrisrichardson/khres/toolchains
+          - pkg: github.com/khrisrichardson/khres/modules
             desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
           allow:
-          - github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           # Go discovery, which the engine will own.
           # pending: https://github.com/khrisrichardson/khres/issues/110
-          - github.com/khrisrichardson/khres/toolchains/golang/go/pkg/golist
+          - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
           # Pins and their markers, to move out of the engine with the parts
           # they own.
           # pending: https://github.com/khrisrichardson/khres/issues/109
-          - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore
-          - github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters
+          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
+          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           # Discoveries the engine lists itself, until their toolchains
           # register them.
           # pending: https://github.com/khrisrichardson/khres/issues/109
-          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization
-          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function
-          - github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template
-          - github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet
+          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization
+          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
+          - github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template
+          - github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet
         deprecated:
           deny:
           - pkg: io/ioutil
@@ -299,27 +299,27 @@ linters:
     # which writes the package doc, so golangci-lint leaves it out of its
     # reports, and revive then asks a hand-written file of the package for a
     # doc it already has.
-    - path: (^|/)toolchains/[^/]+/[^/]+/cmd/[^/]+/[^/]+\.go$
+    - path: (^|/)modules/[^/]+/[^/]+/cmd/[^/]+/[^/]+\.go$
       text: "package-comments: should have a package comment"
       linters:
       - revive
     # talos.go ports Talos's image verification, so it stays under Talos's
     # license, MPL-2.0, with Talos's notice, not this repository's Apache-2.0
     # header.
-    - path: toolchains/sigstore/cosign/cmd/validate/talos\.go
+    - path: modules/sigstore/cosign/cmd/validate/talos\.go
       linters:
       - goheader
     # The validate module holds the libraries its port of Talos code reaches at
     # the versions the pinned Talos release builds with, by replace directives;
     # its go.mod says why.
-    - path: toolchains/sigstore/cosign/cmd/validate/go\.mod
+    - path: modules/sigstore/cosign/cmd/validate/go\.mod
       linters:
       - gomoddirectives
     # talos.go ports Talos's image verification and keeps its shape, so it can
     # be read against its source line by line. It passes cosign.CheckOpts by
     # value on purpose, as Talos does: each step sets NewBundleFormat on its
     # own copy, and a pointer would carry one step's setting into the next.
-    - path: toolchains/sigstore/cosign/cmd/validate/talos\.go
+    - path: modules/sigstore/cosign/cmd/validate/talos\.go
       linters:
       - exhaustive
       - gocritic

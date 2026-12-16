@@ -14,8 +14,8 @@ import (
 	"slices"
 	"strings"
 
-	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
-	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
+	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 )
 
 // declaration is where a module's function is declared: its file, from the
