@@ -43,21 +43,17 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "transform", Receiver: "Transform", FnName: "", Args: map[string]argumentSpec{"sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "caches", Receiver: "Transform", FnName: "Caches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "crds", Receiver: "Transform", FnName: "Crds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "docs", Receiver: "Transform", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fix", Receiver: "Transform", FnName: "Fix", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "format", Receiver: "Transform", FnName: "Format", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Transform", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "plan", Receiver: "Transform", FnName: "Plan", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "network": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "reach", Receiver: "Transform", FnName: "Reach", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: true, Default: "", Encoding: "string"}}},
-	{Name: "reconcile", Receiver: "Transform", FnName: "Reconcile", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "all": {Required: false, Default: "", Encoding: "json"}, "network": {Required: false, Default: "", Encoding: "json"}, "reverse": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "reconciled", Receiver: "Transform", FnName: "Reconciled", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "all": {Required: false, Default: "", Encoding: "json"}, "reverse": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "replaces", Receiver: "Transform", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "tidy", Receiver: "Transform", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "triggers", Receiver: "Transform", FnName: "Triggers", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "update", Receiver: "Transform", FnName: "Update", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "upgradeNotes", Receiver: "Transform", FnName: "UpgradeNotes", Args: map[string]argumentSpec{"log": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "wakes", Receiver: "Transform", FnName: "Wakes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "since": {Required: true, Default: "", Encoding: "string"}, "until": {Required: false, Default: "", Encoding: "string"}, "durations": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

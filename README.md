@@ -68,9 +68,12 @@ flowchart TD
 The top level holds what the workspace manages and how:
 
 - [`modules/`](modules), every module, under the upstream project it wraps;
-- [`.dagger/modules/transform`](.dagger/modules/transform), the workspace's own
-  module, with the generators that span every project, such as `transform/docs`
-  and `transform/format`;
+- [`.dagger/modules/transform`](.dagger/modules/transform), one of the
+  workspace's own modules, with the generators that span every project, such as
+  `transform/docs` and `transform/format`;
+- [`.dagger/modules/reconcile`](.dagger/modules/reconcile), the other, which
+  runs every module's generators to a fixed point and plans the checks a change
+  reaches;
 - [`clusters/`](clusters), the Talos and Omni configuration;
 - [`examples/setters/`](examples/setters), setters of every kind, out of date on
   purpose, to run a pin transformer on;
@@ -410,13 +413,14 @@ dagger generate -l                            # list the generators
 dagger generate --no-apply                    # show what they would change
 dagger generate -y                            # apply every change
 dagger generate --generator=transform/docs -y # apply one, by name
-dagger call transform reconcile -y            # run what local changes reach
+dagger call reconcile workspace -y            # run what local changes reach
 ```
 
 The [modules README](modules#checks) lists every toolchain's checks and
 generators, with what each holds or writes, and
-[transform's](.dagger/modules/transform) lists the workspace's own, with how a
-reconcile runs the generators a change reaches.
+[transform's](.dagger/modules/transform) lists the workspace's own, and
+[reconcile's](.dagger/modules/reconcile) says how a reconcile runs the
+generators a change reaches.
 
 ## Demo
 

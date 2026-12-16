@@ -37,7 +37,7 @@ anything is built. Two checks hold them:
 - **`dagger-validate/conflicts`** fails when two generators own the same of a
   file, as the files stand, before any runs.
 
-`transform reconcile` runs what a change reaches: the checkout's uncommitted
+`reconcile workspace` runs what a change reaches: the checkout's uncommitted
 changes wake each generator that reads what they changed, or whose code they
 changed, and what those write wakes the next, until no generator changes
 anything. The order follows from the declarations. A generator that writes a
@@ -52,7 +52,7 @@ queued again; the reconcile fails for one whose last run failed. One that reads
 the network runs only when asked, as a weekly run asks, which leaves what it
 moved in one pull request.
 
-A change reaches a check the same way: `transform plan` lists the checks that
+A change reaches a check the same way: `reconcile plan` lists the checks that
 read what a pull request changed, or whose code it changed, and CI runs those,
 with one reconcile from the pull request's base in place of a stale check per
 generator. A push to main does the same from main's last commit that passed, so
@@ -60,7 +60,7 @@ it reaches everything since, however many pushes came between and whether their
 runs failed. A nightly run runs every check and every generator but those that
 read the network, in both orders. A check whose `Files` say `Covered` runs only
 locally: another workflow runs its analysis in CI already, such as `codeql`,
-which uploads what it finds to code scanning, so `transform plan` lists it for
+which uploads what it finds to code scanning, so `reconcile plan` lists it for
 no job.
 
 ## Alternatives
@@ -117,7 +117,7 @@ no job.
 
 ## Evidence
 
-- `transform reconcile --all` runs every generator that does not read the
+- `reconcile workspace --all` runs every generator that does not read the
   network, each held to its declaration, and leaves a generated workspace
   unchanged.
 - The reconciler's model test checks it against every schedule of every system

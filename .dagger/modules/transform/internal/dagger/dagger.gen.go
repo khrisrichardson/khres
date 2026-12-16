@@ -15,15 +15,12 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
-
 type Artifacts = core.Artifacts
 type Changeset = core.Changeset
 type ContainerWithNewFileOpts = core.ContainerWithNewFileOpts
 type Directory = core.Directory
 type DirectorySearchOpts = core.DirectorySearchOpts
 type File = core.File
-type GitRefLogOpts = core.GitRefLogOpts
 type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret

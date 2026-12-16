@@ -14,7 +14,7 @@ runs, so a flaw the pull request's scan would report shows locally first:
 
 - **`actions`**, a check, analyzes `.github/` with the Actions extractor, which
   needs no build. It runs only locally: its `Files` say `Covered`, since the
-  workflow runs the same queries in CI, so `transform plan` gives it no job.
+  workflow runs the same queries in CI, so `reconcile plan` gives it no job.
 - **`go`**, a function you call, analyzes every Go module as one database, as
   the workflow does, so a flow is followed across the modules a module replaces
   and each package is extracted once. It installs the Go bundle, which the

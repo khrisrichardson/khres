@@ -1,7 +1,10 @@
+// Package main is a Dagger module that brings every generated file of a
+// Dagger workspace up to date, running each generator a change reaches until
+// none changes anything, and plans the checks a change reaches.
+package main
+
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
-
-package main
 
 import (
 	"cmp"
@@ -19,18 +22,22 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	// The concepts this repository's Files name, each registering its
 	// stand-in, so the planner finds what every function reads.
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
-	"dagger/transform/internal/dagger"
+	"dagger/reconcile/internal/dagger"
 )
 
-// Reconcile returns the change that brings every generated file up to date
-// with the checkout's uncommitted changes, or with what changed since base.
+// Reconcile runs a Dagger workspace's generators to a fixed point, and plans
+// its checks, by what a change reaches.
+type Reconcile struct{}
+
+// Workspace reconciles the workspace: it returns the change that regenerates
+// what a change leaves out of date, the checkout's uncommitted changes or
+// everything changed since base.
 //
 // The changes wake each generator that reads what they change, or whose code
 // they change, and what those write wakes the next, until no generator changes
@@ -40,7 +47,7 @@ import (
 // such as the pins, whose sources publish new versions. With reverse, every
 // tie of the order goes the other way. It logs each generator it runs, what it
 // did and how long it took.
-func (*Transform) Reconcile(
+func (*Reconcile) Workspace(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base, to
@@ -62,7 +69,7 @@ func (*Transform) Reconcile(
 	})
 }
 
-// reconcileLogged runs the reconcile Reconcile describes, from the uncommitted
+// reconcileLogged runs the reconcile Workspace describes, from the uncommitted
 // changes or from what changed since base, with opts.
 func reconcileLogged(
 	ctx context.Context, ws *dagger.Workspace, base string, opts reconcile.Options,
@@ -80,12 +87,12 @@ func reconcileLogged(
 	return reconcile.Reconcile(ctx, ws, start, opts)
 }
 
-// Reconciled fails when Reconcile, with the same arguments, would change
+// Reconciled fails when Workspace, with the same arguments, would change
 // anything: when a generated file is not what its generator writes from the
 // workspace. The error holds the change, as a patch, and the reconcile's log.
 // Otherwise it returns the log, in Markdown, for a pull request's summary: each
 // generator it ran, what it did and how long it took.
-func (*Transform) Reconciled(
+func (*Reconcile) Reconciled(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base, to
@@ -122,7 +129,7 @@ func (*Transform) Reconciled(
 		}
 
 		return "", errors.New("these generated files are not what their generators write; " +
-			"run dagger call transform reconcile -y:\n" + patch + "\nThe reconcile's log:\n" + log.String())
+			"run dagger call reconcile workspace -y:\n" + patch + "\nThe reconcile's log:\n" + log.String())
 	}
 
 	return reconciledSummary(time.Since(began), log.String()), nil
@@ -182,15 +189,12 @@ func generatorRuns(log string) []generatorRun {
 // module's order, and its collections: for each check of a collection's items
 // that the change reaches only some items of, the check, the dimension that
 // selects items, and their keys, to run as dagger check <check>
-// --<dimension>=<key>..., the namespaces of the cache volumes its job has no
-// use for, of the modules it does not reach through its clients, and those
-// its job keeps for its own later runs, of the module and its own clients. A
-// change reaches a check as it wakes a generator: through what the check
+// --<dimension>=<key>.... A change reaches a check as it wakes a generator: through what the check
 // declares it reads, or the files it is built from.
 // With no base, it returns every check. With network, it returns instead the
 // checks whose verdict follows the network, as their Files declare, for a run
 // on a schedule to find what changed with no change here.
-func (*Transform) Plan(
+func (*Reconcile) Plan(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base.
@@ -229,14 +233,6 @@ func (*Transform) Plan(
 		Module      string       `json:"module"`
 		Checks      []string     `json:"checks"`
 		Collections []collection `json:"collections"`
-		Skip        []string     `json:"skip"`
-		Keep        []string     `json:"keep"`
-	}
-
-	config, err := workspace.Files{Inputs: []string{workspace.Config}}.Source(ws).
-		File(workspace.Config).Contents(ctx)
-	if err != nil {
-		return "", err
 	}
 
 	out := []module{}
@@ -244,19 +240,7 @@ func (*Transform) Plan(
 	for _, p := range planned {
 		m, _, _ := strings.Cut(p.Name, "/")
 		if len(out) == 0 || out[len(out)-1].Module != m {
-			skip, serr := skipped(m, config)
-			if serr != nil {
-				return "", serr
-			}
-
-			keep, kerr := kept(m, config)
-			if kerr != nil {
-				return "", kerr
-			}
-
-			out = append(out, module{
-				Module: m, Checks: []string{}, Collections: []collection{}, Skip: skip, Keep: keep,
-			})
+			out = append(out, module{Module: m, Checks: []string{}, Collections: []collection{}})
 		}
 
 		last := &out[len(out)-1]
@@ -285,7 +269,7 @@ func (*Transform) Plan(
 // modules whose SDK code it generates again, and the directory the change
 // reaches the most of those through. What the woken generators write may wake
 // more.
-func (*Transform) Reach(
+func (*Reconcile) Reach(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base.
@@ -311,7 +295,7 @@ const maxWakes = 1000
 // durations, the seconds each module's check job took, as a JSON object such
 // as .github/checks-durations.sh prints, it adds the minutes of CI each
 // module's check job took over those commits.
-func (*Transform) Wakes(
+func (*Reconcile) Wakes(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history: the commits after it are replayed.

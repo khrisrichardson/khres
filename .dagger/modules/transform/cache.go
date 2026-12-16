@@ -4,11 +4,71 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+
+	"dagger/transform/internal/dagger"
 )
+
+// Caches returns plan, as reconcile plan gives it, with the cache volumes of
+// each module's check job: skip, the namespaces of the volumes the job has no
+// use for, of the modules it does not reach through its clients, and keep,
+// those it keeps for its own later runs, of the module and its own clients.
+// Which volumes a job restores and saves is this repository's CI policy, to
+// keep its caches within what GitHub keeps for a repository, so it lives here,
+// not in the plan.
+func (*Transform) Caches(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// The plan, as JSON, as reconcile plan returns it.
+	plan string,
+) (string, error) {
+	config, err := workspace.Files{Inputs: []string{workspace.Config}}.Source(ws).
+		File(workspace.Config).Contents(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return withCaches(plan, config)
+}
+
+// withCaches returns plan with each module's skip and keep, as config, the
+// workspace's dagger.toml, records the modules. It keeps every other field of
+// each module as plan has it.
+func withCaches(plan, config string) (string, error) {
+	var modules []map[string]any
+	if err := json.Unmarshal([]byte(plan), &modules); err != nil {
+		return "", fmt.Errorf("read the plan: %w", err)
+	}
+
+	for _, m := range modules {
+		name, ok := m["module"].(string)
+		if !ok {
+			return "", fmt.Errorf("a module of the plan has no name: %v", m)
+		}
+
+		skip, err := skipped(name, config)
+		if err != nil {
+			return "", err
+		}
+
+		keep, err := kept(name, config)
+		if err != nil {
+			return "", err
+		}
+
+		m["skip"], m["keep"] = skip, keep
+	}
+
+	b, err := json.Marshal(modules)
+
+	return string(b), err
+}
 
 // skipped returns the namespaces of the cache volumes that the module named
 // name has no use for, as config, the workspace's dagger.toml, records the
