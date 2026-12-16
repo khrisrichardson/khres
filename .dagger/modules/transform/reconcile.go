@@ -23,6 +23,7 @@ import (
 
 	// The concepts this repository's Files name, each registering its
 	// stand-in, so the planner finds what every function reads.
+	_ "github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"dagger/transform/internal/dagger"

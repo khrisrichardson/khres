@@ -262,16 +262,16 @@ the dagger/toml package reads with the workspace package.
 <details><summary>pkg/discover</summary>
 
 Package discover finds what each stand-in a Files reads stands for. A stand-in
-is registered by the package that owns its concept, as Talos's fleets are, and
-the engine registers those it still holds: the files Go packages embed, the
-files kustomizations reference, the files of the Go modules, the cluster
-templates, the pinned YAML files and the shell scripts. Resolved reads the
+is registered by the package that owns its concept, as Talos's fleets and Omni's
+cluster templates are, and the engine registers those it still holds: the files
+Go packages embed, the files kustomizations reference, the files of the Go
+modules, the pinned YAML files and the shell scripts. Resolved reads the
 workspace through a Files with what it finds in place of each stand-in the Files
 reads.
 
 It rests on workspace and on the packages that parse each kind it still holds:
-Omni's cluster templates, kustomize's kustomizations and pin transformers, and
-krmignore. The declarations in workspace need none of them.
+kustomize's kustomizations and pin transformers, and krmignore. The declarations
+in workspace need none of them.
 
 </details>
 

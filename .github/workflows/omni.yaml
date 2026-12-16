@@ -20,6 +20,7 @@ on:
     - modules/dagger/dagger/pkg/certificate/selfsigned/*
     - modules/dagger/dagger/pkg/dagger/toml/*
     - modules/dagger/dagger/pkg/declared/*
+    - modules/dagger/dagger/pkg/discover/*
     - modules/dagger/dagger/pkg/go.mod
     - modules/dagger/dagger/pkg/ownership/*
     - modules/dagger/dagger/pkg/tree/*
@@ -30,6 +31,9 @@ on:
     - modules/kptdev/krm-functions-catalog/pkg/go.mod
     - modules/kptdev/krm-functions-catalog/pkg/krmignore/*
     - modules/kptdev/krm-functions-catalog/pkg/setters/*
+    - modules/kubernetes-sigs/kustomize/go.mod
+    - modules/kubernetes-sigs/kustomize/pkg/krm/function/*
+    - modules/kubernetes-sigs/kustomize/pkg/kustomization/*
     - modules/siderolabs/omni/cmd/omni/**
     - modules/siderolabs/omni/cmd/omnictl/**
     - modules/siderolabs/omni/pkg/cluster/template/*

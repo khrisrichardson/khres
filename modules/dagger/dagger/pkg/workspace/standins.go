@@ -20,11 +20,6 @@ const KustomizeReferences = "kustomize:references"
 // below each directory with a go.mod.
 const GoModuleFiles = "go:modules"
 
-// ClusterTemplates stands, among the patterns a Files reads, for the
-// workspace's Omni cluster templates, among the YAML no generator writes, and
-// the patch files they name.
-const ClusterTemplates = "omni:templates"
-
 // PinnedFiles stands, among the patterns a Files reads, for what Pins reads
 // that bears on its pins: the .krmignore, and each YAML file it does not
 // ignore with a line that names a setter, of which a reader holds only those

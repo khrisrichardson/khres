@@ -18,8 +18,8 @@ import (
 // with what the discovery reads to find it, and changes nothing that reads
 // none.
 
-// clusterTemplate is a cluster template the tests find.
-const clusterTemplate = "c/a.yaml"
+// moduleFile is a file of a Go module the tests find.
+const moduleFile = "c/a.yaml"
 
 func TestWithDiscovered(t *testing.T) {
 	found := map[string][]string{
@@ -60,17 +60,17 @@ func TestDiscoveriesStandIns(t *testing.T) {
 // WithFound puts what each discovery found, at either end of a change, where
 // its stand-in stood, and nothing of what the discovery reads to find it.
 func TestWithFound(t *testing.T) {
-	before := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/p.yaml"}}
-	after := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/q.yaml"}}
-	reads := []string{workspace.ClusterTemplates, workspace.Attributes}
+	before := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/p.yaml"}}
+	after := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/q.yaml"}}
+	reads := []string{workspace.GoModuleFiles, workspace.Attributes}
 	f := WithFound(workspace.Files{Inputs: reads}, before, after)
 
-	want := []string{workspace.Attributes, clusterTemplate, "c/p.yaml", "c/q.yaml"}
+	want := []string{workspace.Attributes, moduleFile, "c/p.yaml", "c/q.yaml"}
 	if !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithFound(workspace.Files{Inputs: []string{workspace.ShellScripts}}, before, after)
+	g := WithFound(workspace.Files{Inputs: []string{workspace.GoEmbeds}}, before, after)
 	if len(g.Inputs) != 0 {
 		t.Errorf("Inputs = %q, want none: nothing found", g.Inputs)
 	}
@@ -80,20 +80,20 @@ func TestWithFound(t *testing.T) {
 // and ignores the discoveries it does not read.
 func TestRefound(t *testing.T) {
 	before := map[string][]string{
-		workspace.ClusterTemplates: {clusterTemplate}, workspace.ShellScripts: {"f/**"},
+		workspace.GoModuleFiles: {moduleFile}, workspace.GoEmbeds: {"f/**"},
 	}
 	same := map[string][]string{
-		workspace.ClusterTemplates: {clusterTemplate}, workspace.ShellScripts: {"g/**"},
+		workspace.GoModuleFiles: {moduleFile}, workspace.GoEmbeds: {"g/**"},
 	}
 
-	f := workspace.Files{Inputs: []string{workspace.ClusterTemplates, workspace.Attributes}}
+	f := workspace.Files{Inputs: []string{workspace.GoModuleFiles, workspace.Attributes}}
 	if Refound(f, before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}
 
-	moved := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/b.yaml"}}
+	moved := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/b.yaml"}}
 	if !Refound(f, before, moved) {
-		t.Error("Refound = false for a template found only after")
+		t.Error("Refound = false for a file found only after")
 	}
 }
 

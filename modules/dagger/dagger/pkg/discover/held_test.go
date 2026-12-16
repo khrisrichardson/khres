@@ -16,7 +16,7 @@ func TestHolding(t *testing.T) {
 		t.Errorf("%s is not held by part", workspace.PinnedFiles)
 	}
 
-	for _, r := range []string{workspace.ClusterTemplates, workspace.GoEmbeds, workspace.GoSources} {
+	for _, r := range []string{workspace.GoModuleFiles, workspace.GoEmbeds, workspace.GoSources} {
 		if holding(r) {
 			t.Errorf("%s is held by part", r)
 		}

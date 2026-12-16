@@ -22,7 +22,54 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
+
+// Files stands, among the patterns a Files reads, for the workspace's Omni
+// cluster templates, among the YAML no generator writes, and the patch files
+// they name.
+const Files = "omni:templates"
+
+//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+func init() {
+	discover.Register(&discover.Discovery{
+		StandsIn: Files,
+		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+		Find:     files,
+	})
+}
+
+// files returns the patterns of the Omni cluster templates of dir, among the
+// YAML no generator writes, and of the patch files each names.
+func files(ctx context.Context, dir *core.Directory) ([]string, error) {
+	paths, err := workspace.AuthoredYAML(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	templates, err := Find(ctx, dir, paths)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []string
+
+	for _, f := range templates {
+		t, err := Parse(f.Contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Path, err)
+		}
+
+		out = append(out, f.Path)
+		out = append(out, t.PatchFiles(f.Path)...)
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
 
 // File is an Omni cluster template: its path in the source and its contents.
 type File struct {
