@@ -818,7 +818,7 @@ func maskField(contents string, keys []string) (Masked, error) {
 		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + owned + "\n"
 		for i := first + 1; i < len(lines); i++ {
 			text := strings.TrimRight(lines[i], "\n")
-			if strings.TrimSpace(text) != "" && indent(text) <= key.Column {
+			if strings.TrimSpace(text) != "" && !continues(text, key.Column, node) {
 				break
 			}
 
@@ -908,6 +908,21 @@ func lookup(doc *yaml.Node, keys []string) (key, value *yaml.Node) {
 // indent returns the column, from 1, of line's first non-space character.
 func indent(line string) int {
 	return len(line) - len(strings.TrimLeft(line, " ")) + 1
+}
+
+// continues reports whether line, not blank, is part of the value of the key
+// at column: indented past the key, or, for a sequence, an item at the key's
+// own indent, as YAML allows and yaml.v3 writes it.
+func continues(line string, column int, value *yaml.Node) bool {
+	at := indent(line)
+	if at > column {
+		return true
+	}
+
+	item := strings.TrimLeft(line, " ")
+
+	return at == column && value.Kind == yaml.SequenceNode &&
+		(item == "-" || strings.HasPrefix(item, "- "))
 }
 
 // Keeps reports whether a normalizer's change, from was to is, the values of p

@@ -139,8 +139,15 @@ spec:
 		Kind: workspace.Shared, Paths: []string{"**/transformer.yaml"},
 		Part: workspace.Field("metadata", "annotations", "config.kubernetes.io/function"),
 	}}
+	// spec.paths is a sequence whose items sit at its key's own indent.
+	paths := []workspace.Output{{
+		Kind: workspace.Shared, Paths: []string{"**/transformer.yaml"},
+		Part: workspace.Field("spec", "paths"),
+	}}
 	before := transformer("ghcr.io/x@sha256:111", "")
 	checkChanges(t, "transformer.yaml", before, []change{
+		{"paths adds a path", transformer("ghcr.io/x@sha256:111", "\n  - data.other"), paths, nil, true},
+		{"paths moves the digest", transformer("ghcr.io/x@sha256:222", ""), paths, nil, false},
 		{"examples moves the digest", transformer("ghcr.io/x@sha256:222", ""), examples, nil, true},
 		{
 			"examples adds a path", transformer("ghcr.io/x@sha256:222", "\n  - data.other"),
