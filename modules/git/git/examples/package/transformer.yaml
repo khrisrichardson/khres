@@ -12,7 +12,7 @@ metadata:
   annotations:
     config.kubernetes.io/function: |
       container:
-        image: ghcr.io/khrisrichardson/khres-git-git@sha256:b21a4454cc661eb1f80f0c482031fe54d313f58c831aa1d1eb1909107f84802e
+        image: ghcr.io/khrisrichardson/khres-git-git@sha256:f93bec8b1b8e491da1d2ec55510b6f10cc884d591f082159da4fb9e5f5fda0bc
         network: true
 spec:
   targets:
