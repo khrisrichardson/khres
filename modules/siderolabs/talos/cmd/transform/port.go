@@ -426,6 +426,7 @@ func freeModules(graph packageGraph, held map[string]string) map[string]bool {
 		}
 
 		free[module] = true
+
 		stack = append(stack, graph.imports[pkg]...)
 	}
 

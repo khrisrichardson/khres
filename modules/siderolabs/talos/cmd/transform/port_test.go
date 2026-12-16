@@ -54,13 +54,13 @@ require (
 
 // portPackages is what go list prints for the port's module: its own package
 // reaches grpc itself, and go-tuf only through sigstore.
-const portPackages = "dagger/port dagger/port true|" +
-	"github.com/sigstore/sigstore/pkg/cryptoutils google.golang.org/grpc\n" +
+const portPackages = "dagger/port/verify dagger/port true|" +
+	"github.com/sigstore/sigstore/pkg/cryptoutils google.golang.org/grpc/codes\n" +
 	"github.com/sigstore/sigstore/pkg/cryptoutils github.com/sigstore/sigstore false|" +
 	"github.com/theupdateframework/go-tuf/v2/metadata\n" +
 	"github.com/theupdateframework/go-tuf/v2/metadata " +
 	"github.com/theupdateframework/go-tuf/v2 false|\n" +
-	"google.golang.org/grpc google.golang.org/grpc false|\n" +
+	"google.golang.org/grpc/codes google.golang.org/grpc false|\n" +
 	"fmt|\n"
 
 // Each module the port reaches, from a publisher of a module it imports, that
