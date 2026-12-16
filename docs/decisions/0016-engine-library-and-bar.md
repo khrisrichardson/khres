@@ -36,15 +36,22 @@ The code is three layers, and each depends only on the layers below it.
     allowlist that only shrinks (#158).
   - **It is its own Go module** (#146).
 - **The library.** Dagger modules any repository can import, each owning one
-  subject. A module holds no consumer's data or policy (#148). It may use the
-  engine; the engine never uses it.
-- **The admission bar.** The checks a repository adopts. Each proves it can fail
-  (the decision
+  subject. A module that wraps a tool lives under the project that publishes the
+  tool, `modules/<owner>/<project>/`; a concept this repository owns lives under
+  its own project, `modules/khrisrichardson/khres/pkg`, as the citation grammar
+  `reference` and the forge model `forge` do. A module holds no consumer's data
+  or policy (#148). It may use the engine; the engine never uses it, except the
+  citation grammar, which depends on nothing here.
+- **The admission bar.** The checks a repository adopts, in
+  `modules/khrisrichardson/khres/pkg/checks`. Each proves it can fail (the
+  decision
   [a check proves it ran and that it can fail](0017-a-check-proves-it-ran-and-can-fail.md)).
   The bar may use the library and the engine; neither uses it.
 
 A part names what it rests on, never what rests on it: no engine or library code
-names a consumer's path (#111).
+names a consumer's path (#111). A depguard rule per directory holds each layer
+to the ones below it: the engine, `reference`, `forge` and `checks` each have
+one, so an import upward fails lint.
 
 ## Alternatives
 

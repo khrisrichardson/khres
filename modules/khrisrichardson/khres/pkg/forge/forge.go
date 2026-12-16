@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package issue orders issues by the blockers each one declares, on any forge.
+// Package forge orders issues by the blockers each one declares, on any forge.
 //
 // An issue declares its blockers in one line of its body, in the reference
 // grammar of package reference:
@@ -12,7 +12,7 @@
 // The line travels with the issue's text, so it reads the same on every forge,
 // whatever links the forge keeps or enforces. Order reports, across the issues
 // it is given, which are ready, which wait and on what, and every cycle.
-package issue
+package forge
 
 import (
 	"cmp"
@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reference"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference"
 )
 
 // Field opens the line that declares an issue's blockers.

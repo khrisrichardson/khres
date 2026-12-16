@@ -210,12 +210,9 @@ install:
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | no       |
 | [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
 | [`pkg/discover`](pkg/discover)                             | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
-| [`pkg/issue`](pkg/issue)                                   | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                         | yes      |
 | [`pkg/members`](pkg/members)                               | Finds the members of a collection a workspace.Files declares a check for each member of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each member                                                                              | no       |
 | [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
-| [`pkg/ratchet`](pkg/ratchet)                               | Holds a count that may only fall                                                                                                                                                                                                                                                      | yes      |
 | [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
-| [`pkg/reference`](pkg/reference)                           | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                      | yes      |
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                       | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                   | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                 | yes      |
@@ -266,24 +263,6 @@ krmignore. The declarations in workspace need none of them.
 
 </details>
 
-<details><summary>pkg/issue</summary>
-
-Package issue orders issues by the blockers each one declares, on any forge.
-
-An issue declares its blockers in one line of its body, in the reference grammar
-of package reference:
-
-```text
-blocked-by: issue:#250, issue:github.com/owner/name#12, upstream:github.com/dagger/dagger#11072
-```
-
-A reference that leaves the repository out means the issue's own repository. The
-line travels with the issue's text, so it reads the same on every forge,
-whatever links the forge keeps or enforces. Order reports, across the issues it
-is given, which are ready, which wait and on what, and every cycle.
-
-</details>
-
 <details><summary>pkg/members</summary>
 
 Package members finds the members of a collection a workspace.Files declares a
@@ -302,26 +281,6 @@ or parts of files, two generators both claim to write.
 
 It rests on workspace and tree, and imports no Dagger: tree/directory adapts
 Dagger's Changeset for a caller that has one.
-
-</details>
-
-<details><summary>pkg/ratchet</summary>
-
-Package ratchet holds a count that may only fall. A ratchet is a counter, code
-that counts something in a tree such as unknown values or oversized files, and a
-bound: the most the count may be. A change may lower a bound, never raise it,
-and the count may never exceed it, so a backlog that can't be fixed at once can
-only shrink.
-
-Bounds are data written by one writer, Tighten, which lowers each bound to its
-count; a staleness check of that writer keeps the bounds tight, so a count that
-falls takes its bound with it.
-
-A change that edits a counter is judged by the counter it brings, not the one it
-replaces, and must not move that counter's bound in the same change when the two
-counters disagree on the tree: otherwise a change could redefine what it is
-measured by and lower the bar to pass, or be measured by the old counter and
-fail every change after it.
 
 </details>
 
@@ -345,53 +304,6 @@ A generator that fails, as one may on a workspace another has yet to bring up to
 date, runs again when a change wakes it, as a controller is queued again; the
 reconcile fails only for a generator whose last run failed. A change a
 generator's declaration does not allow fails it at once.
-
-</details>
-
-<details><summary>pkg/reference</summary>
-
-Package reference parses and writes cross-references: a citation in code, a
-comment or a document of a rule, a decision, an issue or other code, in one
-grammar a machine can read.
-
-```text
-reference = kind ":" [ repository ] [ "//" path ] [ "#" anchor ] [ "@" stamp ]
-kind      = "code" | "decision" | "rule" | "issue" | "upstream"
-stamp     = "sha256:" 64 hex | 14 digits "-" 12 to 64 hex
-```
-
-The repository is named, such as github.com/owner/name, or left out to mean the
-repository the reference is written in, so a reference to its own repository
-needs no rewrite when the repository moves; In names it. Two slashes end the
-repository and start the path inside it, as go-getter, Terraform and kustomize
-write a repository's subdirectory, since a repository's own path may have any
-number of segments.
-
-A decision is named, not numbered: its path is the record's name, the file name
-without its number or extension, so renumbering the records moves no reference
-to them.
-
-An anchor is a stable name: a Go identifier such as Type.Method, a heading's
-explicit id, or a rule's key. A line number or a section number moves when the
-text around it does, so neither is an anchor. An issue has no path, and its
-anchor is its tracker's stable id: a forge's number, or the slug of a tracker
-kept in files, though never one cut short with a trailing dot. An upstream issue
-is always another repository's, so it names the repository:
-
-```text
-code:github.com/owner/name//pkg/tree#Files.Glob
-decision://releases-are-cut-weekly-from-the-commits#decision
-issue:github.com/owner/name#250
-issue:#2026-12-14-cache-split
-upstream:github.com/dagger/dagger#11072
-```
-
-A stamp makes a reference live or evidence. A live reference ("this implements
-X") carries the digest of the node it cites, and a change to that node makes it
-stale. An evidence reference ("measured at Y") carries the time and commit it
-was made at, in the form of a Go pseudo-version's suffix, and is frozen. A
-reference with no stamp names its target alone; tooling writes the stamp, never
-a person.
 
 </details>
 
