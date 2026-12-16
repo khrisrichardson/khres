@@ -43,7 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "daggerValidate", Receiver: "DaggerValidate", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "claims", Receiver: "DaggerValidate", FnName: "Claims", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "conflicts", Receiver: "DaggerValidate", FnName: "Conflicts", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "emptyDirectories", Receiver: "DaggerValidate", FnName: "EmptyDirectories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "frameworks", Receiver: "DaggerValidate", FnName: "Frameworks", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "moduleNames", Receiver: "DaggerValidate", FnName: "ModuleNames", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

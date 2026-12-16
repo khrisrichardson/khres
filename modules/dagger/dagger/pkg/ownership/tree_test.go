@@ -26,7 +26,7 @@ const (
 func TestCheckTree(t *testing.T) {
 	t.Parallel()
 
-	gens := Generators{
+	gens := Declarations{
 		tablesGen: {Outputs: []workspace.Output{{
 			Kind: workspace.Shared, Paths: []string{"**/README.md"}, Part: workspace.Regions(),
 		}}},
@@ -140,12 +140,12 @@ func TestConflictsTree(t *testing.T) {
 		return workspace.Files{Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
 	}
 
-	same := Generators{"a": whole(goSum), "b": whole("**/go.sum")}
+	same := Declarations{"a": whole(goSum), "b": whole("**/go.sum")}
 	if err := same.Conflicts(t.Context(), source); err == nil {
 		t.Error("Conflicts() of two whole writers of go.sum = nil, want an error")
 	}
 
-	apart := Generators{"a": whole(goSum), "b": whole(pinnedReadme)}
+	apart := Declarations{"a": whole(goSum), "b": whole(pinnedReadme)}
 	if err := apart.Conflicts(t.Context(), source); err != nil {
 		t.Errorf("Conflicts() of writers of different files = %v, want nil", err)
 	}

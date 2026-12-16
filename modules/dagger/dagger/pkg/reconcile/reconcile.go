@@ -75,7 +75,7 @@ type state[C any] interface {
 	// run runs the generator name, which declares gens[name], and returns its
 	// change, failing when the change is not one its declaration allows. When
 	// the generator itself fails, the error is a failed.
-	run(ctx context.Context, name string, gens ownership.Generators) (C, error)
+	run(ctx context.Context, name string, gens ownership.Declarations) (C, error)
 	// apply makes c the workspace's.
 	apply(c C)
 	// reaches reports whether c changes a file patterns match; with no
@@ -314,7 +314,7 @@ type result[C any] struct {
 // runAll runs each of names at once, each against the workspace as it stands,
 // and returns their results in the order of names.
 func runAll[C any](
-	ctx context.Context, s state[C], names []string, gens ownership.Generators,
+	ctx context.Context, s state[C], names []string, gens ownership.Declarations,
 ) []result[C] {
 	out := make([]result[C], len(names))
 
@@ -428,8 +428,8 @@ func repeats[C any](
 }
 
 // declarations returns what each of gens declares.
-func declarations(gens map[string]generator) ownership.Generators {
-	out := ownership.Generators{}
+func declarations(gens map[string]generator) ownership.Declarations {
+	out := ownership.Declarations{}
 	for name, g := range gens {
 		out[name] = g.files
 	}

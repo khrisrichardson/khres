@@ -97,7 +97,7 @@ func (l *live) written(
 }
 
 func (l *live) run(
-	ctx context.Context, name string, gens ownership.Generators,
+	ctx context.Context, name string, gens ownership.Declarations,
 ) (*core.Changeset, error) {
 	found, err := l.ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
 	if err != nil {

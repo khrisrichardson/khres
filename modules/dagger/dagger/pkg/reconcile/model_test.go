@@ -370,7 +370,7 @@ func TestModelExhaustive(t *testing.T) {
 					a := gens[i]
 					for _, b := range gens[i+1:] {
 						if a.out == b.out && (a.whole || b.whole) {
-							continue // two writers of one file whole: the claims check refuses them
+							continue // two writers of one file whole: the conflicts check refuses them
 						}
 
 						if err := (system{files, []modelGen{a, b}}).check(&own); err != nil {
@@ -423,7 +423,7 @@ func TestModelRandom(t *testing.T) {
 }
 
 // distinctWholes reports whether no file of sys is written whole by one
-// generator and written at all by another, as the claims check requires.
+// generator and written at all by another, as the conflicts check requires.
 func distinctWholes(sys system) bool {
 	for i, a := range sys.gens {
 		for _, b := range sys.gens[i+1:] {

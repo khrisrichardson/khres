@@ -243,13 +243,13 @@ func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 // uncovered deletes from checks each check whose Files say another workflow
 // covers it: CI runs that workflow, so a job of its own would run the same
 // analysis twice.
-func uncovered(checks ownership.Generators) {
+func uncovered(checks ownership.Declarations) {
 	maps.DeleteFunc(checks, func(_ string, f workspace.Files) bool { return f.Covered })
 }
 
 // networkChecks returns the names of the checks whose Files say Network,
 // sorted.
-func networkChecks(checks ownership.Generators) []string {
+func networkChecks(checks ownership.Declarations) []string {
 	var names []string
 
 	for name, f := range checks {

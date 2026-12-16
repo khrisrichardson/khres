@@ -54,7 +54,7 @@ const staleCheck = "stale"
 // which is the Go SDK's.
 func Generators(
 	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
-) (ownership.Generators, error) {
+) (ownership.Declarations, error) {
 	names, err := listed(ctx, artifacts, "generate")
 	if err != nil {
 		return nil, err
@@ -87,7 +87,7 @@ func Generators(
 // each module is.
 func Checks(
 	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
-) (ownership.Generators, error) {
+) (ownership.Declarations, error) {
 	all, err := listed(ctx, artifacts, "check")
 	if err != nil {
 		return nil, err
@@ -167,7 +167,7 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 // holds, each with its module's directory, and those of an SDK, with what
 // each declares, as the dagger.toml text config records them. Any other is
 // one nothing declares for.
-func place(names []string, config string) (map[string]string, ownership.Generators, error) {
+func place(names []string, config string) (map[string]string, ownership.Declarations, error) {
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
 		return nil, nil, err
@@ -178,7 +178,7 @@ func place(names []string, config string) (map[string]string, ownership.Generato
 		return nil, nil, err
 	}
 
-	inSource, builtin := map[string]string{}, ownership.Generators{}
+	inSource, builtin := map[string]string{}, ownership.Declarations{}
 
 	for _, name := range names {
 		module, fn, _ := strings.Cut(name, "/")
@@ -198,7 +198,9 @@ func place(names []string, config string) (map[string]string, ownership.Generato
 
 // complete returns found with builtin added, failing unless every generator
 // of names declares what it writes.
-func complete(found, builtin ownership.Generators, names []string) (ownership.Generators, error) {
+func complete(
+	found, builtin ownership.Declarations, names []string,
+) (ownership.Declarations, error) {
 	maps.Copy(found, builtin)
 
 	var undeclared []string

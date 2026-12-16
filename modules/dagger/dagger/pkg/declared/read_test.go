@@ -126,7 +126,7 @@ func TestDeclared(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := ownership.Generators{
+	want := ownership.Declarations{
 		xPins: {
 			Inputs:  []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
 			Network: true,

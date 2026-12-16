@@ -31,7 +31,7 @@ import (
 // one's module, and source the workspace's files.
 func functions(
 	ctx context.Context, source *core.Directory, functions map[string]string,
-) (ownership.Generators, error) {
+) (ownership.Declarations, error) {
 	mods, err := source.Glob(ctx, workspace.GoMods)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", workspace.GoMods, err)
@@ -56,7 +56,7 @@ func functions(
 func declared(
 	read func(string) (string, error), list func(string) ([]string, error),
 	mods []string, functions map[string]string,
-) (ownership.Generators, error) {
+) (ownership.Declarations, error) {
 	e := &evaluator{
 		read: read, list: list, fset: token.NewFileSet(),
 		modules: map[string]string{}, pkgs: map[string]*pkg{},
@@ -70,7 +70,7 @@ func declared(
 		e.modules[modfile.ModulePath([]byte(contents))] = path.Dir(mod)
 	}
 
-	out := ownership.Generators{}
+	out := ownership.Declarations{}
 
 	for _, name := range slices.Sorted(maps.Keys(functions)) {
 		dir := functions[name]
