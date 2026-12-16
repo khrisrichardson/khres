@@ -25,7 +25,7 @@ type ActionlintValidate struct{}
 
 // workflowsFiles is what Workflows reads: the workflows, and the local
 // actions, whose action.yml says what inputs a step that uses one may pass.
-var workflowsFiles = workspace.Files{Reads: append([]string{".github/actions/**"}, workflows...)}
+var workflowsFiles = workspace.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
 
 // Workflows fails when actionlint finds a problem in a GitHub Actions workflow.
 //

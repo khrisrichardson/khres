@@ -28,7 +28,7 @@ type CosignValidate struct{}
 // .gitattributes, which says which files are generated, and the signatures and
 // transparency log, which change with no change here.
 var signaturesFiles = workspace.Files{
-	Reads:   slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Inputs:  slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
 	Network: true,
 }
 

@@ -23,7 +23,7 @@ type ShellcheckValidate struct{}
 // a shebang as well as by a name, ShellCheck's configuration, and
 // .gitattributes, which says which scripts are generated.
 var scriptsFiles = workspace.Files{
-	Reads: []string{workspace.ShellScripts, "**/.shellcheckrc", workspace.Attributes},
+	Inputs: []string{workspace.ShellScripts, "**/.shellcheckrc", workspace.Attributes},
 }
 
 // Scripts fails when ShellCheck finds a problem in a hand-written shell script.

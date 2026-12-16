@@ -21,7 +21,7 @@ type MarkdownlintCli2Validate struct{}
 
 // lintFiles is what Lint reads: every file, since a relative link may name any,
 // besides the Markdown, markdownlint's configuration and .gitattributes.
-var lintFiles = workspace.Files{Reads: workspace.AllFiles}
+var lintFiles = workspace.Files{Inputs: workspace.AllFiles}
 
 // Lint fails when markdownlint reports a problem in a Markdown file.
 //

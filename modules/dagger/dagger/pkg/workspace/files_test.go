@@ -11,7 +11,7 @@ import (
 // A module's own outputs are named in its directory, which InDir gives them,
 // and are the only files its module writers write.
 func TestInModule(t *testing.T) {
-	lock := Files{Writes: []Output{{
+	lock := Files{Outputs: []Output{{
 		Kind: Exclusive, InModule: true, Paths: []string{"package.json", "package-lock.json"},
 	}}}
 	if !lock.writesInModule("package-lock.json") || lock.writesInModule("main.go") {
@@ -23,11 +23,11 @@ func TestInModule(t *testing.T) {
 	want := []string{
 		"modules/npm/cli/cmd/npm/package.json", "modules/npm/cli/cmd/npm/package-lock.json",
 	}
-	if o := placed.Writes[0]; o.InModule || !slices.Equal(o.Paths, want) {
+	if o := placed.Outputs[0]; o.InModule || !slices.Equal(o.Paths, want) {
 		t.Errorf("InDir = %+v, want %v", o, want)
 	}
 
-	if lock.Writes[0].Paths[0] != "package.json" {
+	if lock.Outputs[0].Paths[0] != "package.json" {
 		t.Error("InDir changed the Files it was given")
 	}
 }

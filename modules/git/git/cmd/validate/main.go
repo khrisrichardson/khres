@@ -23,7 +23,7 @@ type GitValidate struct{}
 
 // conflictMarkersFiles is what ConflictMarkers reads: every file, since a
 // conflict may be left in any.
-var conflictMarkersFiles = workspace.Files{Reads: workspace.AllFiles}
+var conflictMarkersFiles = workspace.Files{Inputs: workspace.AllFiles}
 
 // ConflictMarkers fails when a file holds a conflict marker Git left.
 //

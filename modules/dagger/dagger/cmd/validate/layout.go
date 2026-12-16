@@ -19,7 +19,7 @@ import (
 )
 
 // projectReadmesFiles is what ProjectReadmes reads: what each project holds.
-var projectReadmesFiles = workspace.Files{Reads: []string{workspace.Modules + "/*/*/*"}}
+var projectReadmesFiles = workspace.Files{Inputs: []string{workspace.Modules + "/*/*/*"}}
 
 // ProjectReadmes fails when a project under modules has no README.
 //
@@ -51,7 +51,7 @@ func (*DaggerValidate) ProjectReadmes(ctx context.Context, ws *dagger.Workspace)
 }
 
 // moduleNamesFiles is what ModuleNames reads: the modules dagger.toml records.
-var moduleNamesFiles = workspace.Files{Reads: []string{workspace.Config}}
+var moduleNamesFiles = workspace.Files{Inputs: []string{workspace.Config}}
 
 // ModuleNames fails when a module is not named for its directory.
 //

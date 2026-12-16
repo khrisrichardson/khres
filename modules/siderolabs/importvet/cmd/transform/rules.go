@@ -40,8 +40,8 @@ type function struct {
 // rulesFiles is what Rules reads, the pin transformers' sources, and writes:
 // the rule files of their modules.
 var rulesFiles = workspace.Files{
-	Reads: discover.PinTransformers,
-	Writes: []workspace.Output{{
+	Inputs: discover.PinTransformers,
+	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"modules/**/" + config},
 	}},
 }

@@ -694,7 +694,7 @@ func derive[C any](
 		return nil, nil, err
 	}
 
-	readFiles, _, err := filesOf(ctx, s, gens, func(g generator) []string { return g.files.Reads })
+	readFiles, _, err := filesOf(ctx, s, gens, func(g generator) []string { return g.files.Inputs })
 	if err != nil {
 		return nil, nil, err
 	}

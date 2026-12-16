@@ -24,7 +24,7 @@ import (
 type KustomizeValidate struct{}
 
 // reproducibleFiles is what Reproducible reads: the pin transformers' sources.
-var reproducibleFiles = workspace.Files{Reads: discover.PinTransformers}
+var reproducibleFiles = workspace.Files{Inputs: discover.PinTransformers}
 
 // Reproducible fails when a KRM function image does not build reproducibly.
 //
@@ -68,7 +68,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 // from, and the pin transformers' sources, from which a kustomization's
 // functions run.
 var buildFiles = workspace.Files{
-	Reads: slices.Concat(discover.PinTransformers, []string{workspace.KustomizeReferences}),
+	Inputs: slices.Concat(discover.PinTransformers, []string{workspace.KustomizeReferences}),
 }
 
 // Build fails when a kustomization does not build, or nothing builds it.

@@ -23,7 +23,7 @@ import (
 )
 
 // Functions returns the pin transformers in source, in the order they run.
-// source holds at least the files krmfunction.Reads names, and the Go
+// source holds at least the files krmfunction.Inputs names, and the Go
 // modules of each toolchain they find and of what its go.mod replaces.
 //
 // A pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its

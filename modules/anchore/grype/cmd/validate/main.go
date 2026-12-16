@@ -29,7 +29,7 @@ type GrypeValidate struct{}
 
 // imagesFiles is what Images reads: the pin transformers' sources, which their
 // SBOMs are built from, and grype's database, which changes with no change here.
-var imagesFiles = workspace.Files{Reads: discover.PinTransformers, Network: true}
+var imagesFiles = workspace.Files{Inputs: discover.PinTransformers, Network: true}
 
 // Images fails when a published KRM function image has a vulnerability with a fix.
 //

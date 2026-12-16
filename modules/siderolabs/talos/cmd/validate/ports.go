@@ -22,7 +22,7 @@ import (
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
 var portsFiles = workspace.Files{
-	Reads: []string{workspace.GoSources, workspace.Attributes, workspace.PinnedFiles},
+	Inputs: []string{workspace.GoSources, workspace.Attributes, workspace.PinnedFiles},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.

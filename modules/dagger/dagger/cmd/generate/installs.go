@@ -42,7 +42,7 @@ const stdlib = "stdlib"
 // value of a pin it keeps. It reads the network: Wolfi, GitHub's releases and
 // the vulnerability database.
 var installsFiles = workspace.Files{
-	Writes: []workspace.Output{
+	Outputs: []workspace.Output{
 		{
 			Kind: workspace.Shared, Beside: "**/" + record.File,
 			Paths: []string{record.File}, Part: workspace.Field("install"),

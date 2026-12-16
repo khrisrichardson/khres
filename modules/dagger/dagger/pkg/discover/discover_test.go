@@ -23,19 +23,19 @@ func TestWithDiscovered(t *testing.T) {
 		workspace.KustomizeReferences: {"k/**"},
 	}
 	reads := slices.Concat(workspace.GoPackages, []string{workspace.KustomizeReferences})
-	f := WithDiscovered(workspace.Files{Reads: reads}, found)
+	f := WithDiscovered(workspace.Files{Inputs: reads}, found)
 	want := slices.Concat([]string{
 		workspace.GoSources, workspace.GoMods, workspace.GoSums, "a/env.yaml", "k/**",
 	}, kustomizations())
 	slices.Sort(want)
 
-	if !slices.Equal(f.Reads, want) {
-		t.Errorf("Reads = %q, want %q", f.Reads, want)
+	if !slices.Equal(f.Inputs, want) {
+		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithDiscovered(workspace.Files{Reads: workspace.AllFiles}, found)
-	if !slices.Equal(g.Reads, workspace.AllFiles) {
-		t.Errorf("Reads = %q", g.Reads)
+	g := WithDiscovered(workspace.Files{Inputs: workspace.AllFiles}, found)
+	if !slices.Equal(g.Inputs, workspace.AllFiles) {
+		t.Errorf("Inputs = %q", g.Inputs)
 	}
 
 	packages := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.GoEmbeds}
@@ -59,16 +59,16 @@ func TestWithFound(t *testing.T) {
 	before := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/p.yaml"}}
 	after := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/q.yaml"}}
 	reads := []string{workspace.ClusterTemplates, workspace.Attributes}
-	f := WithFound(workspace.Files{Reads: reads}, before, after)
+	f := WithFound(workspace.Files{Inputs: reads}, before, after)
 
 	want := []string{workspace.Attributes, clusterTemplate, "c/p.yaml", "c/q.yaml"}
-	if !slices.Equal(f.Reads, want) {
-		t.Errorf("Reads = %q, want %q", f.Reads, want)
+	if !slices.Equal(f.Inputs, want) {
+		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithFound(workspace.Files{Reads: []string{workspace.TalosFleets}}, before, after)
-	if len(g.Reads) != 0 {
-		t.Errorf("Reads = %q, want none: nothing found", g.Reads)
+	g := WithFound(workspace.Files{Inputs: []string{workspace.TalosFleets}}, before, after)
+	if len(g.Inputs) != 0 {
+		t.Errorf("Inputs = %q, want none: nothing found", g.Inputs)
 	}
 }
 
@@ -82,7 +82,7 @@ func TestRefound(t *testing.T) {
 		workspace.ClusterTemplates: {clusterTemplate}, workspace.TalosFleets: {"g/**"},
 	}
 
-	f := workspace.Files{Reads: []string{workspace.ClusterTemplates, workspace.Attributes}}
+	f := workspace.Files{Inputs: []string{workspace.ClusterTemplates, workspace.Attributes}}
 	if Refound(f, before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}

@@ -12,7 +12,7 @@ import (
 type ReadsTransform struct{}
 
 var (
-	goodFiles    = workspace.Files{Reads: []string{"**/*.go"}}
+	goodFiles    = workspace.Files{Inputs: []string{"**/*.go"}}
 	otherFiles   = workspace.Files{}
 	directFiles  = workspace.Files{}
 	foreignFiles = workspace.Files{}

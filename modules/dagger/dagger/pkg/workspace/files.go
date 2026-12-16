@@ -31,12 +31,12 @@ import (
 // ran in. Paths are Dagger's include patterns, which the engine matches, so a
 // pattern means here what it means to the filter a generator reads through.
 type Files struct {
-	// Reads are the patterns of the files it reads, besides those it writes.
-	Reads []string
-	// Writes are what it writes, which it reads too: a diff is the
+	// Inputs are the patterns of the files it reads, besides those it writes.
+	Inputs []string
+	// Outputs are what it writes, which it reads too: a diff is the
 	// change to the files it writes, and a part is written within its
 	// file.
-	Writes []Output
+	Outputs []Output
 	// Network is true for a generator whose output follows the network, such as
 	// one that resolves the newest version of something: no change wakes it, so
 	// it runs only when asked to.
@@ -54,7 +54,7 @@ type Files struct {
 	Covered bool
 	// Collection names the collection of a check that runs once for each of
 	// its items, such as GoModulePackages: an item reads what the collection's
-	// discovery finds it reads, besides Reads.
+	// discovery finds it reads, besides Inputs.
 	Collection string
 }
 
@@ -204,11 +204,11 @@ func (f Files) Source(ws *core.Workspace) *core.Directory {
 	})
 }
 
-// Read returns the patterns of the files f reads: its Reads, and the paths of
-// its Writes.
+// Read returns the patterns of the files f reads: its Inputs, and the paths of
+// its Outputs.
 func (f Files) Read() []string {
-	read := slices.Clone(f.Reads)
-	for _, o := range f.Writes {
+	read := slices.Clone(f.Inputs)
+	for _, o := range f.Outputs {
 		if o.Beside == "" && !o.InModule {
 			read = append(read, o.Paths...)
 
@@ -235,8 +235,8 @@ func (f Files) Read() []string {
 // InDir returns f with the paths of its outputs in its module joined to dir,
 // the directory of the module that declares f.
 func (f Files) InDir(dir string) Files {
-	f.Writes = slices.Clone(f.Writes)
-	for i, o := range f.Writes {
+	f.Outputs = slices.Clone(f.Outputs)
+	for i, o := range f.Outputs {
 		if !o.InModule {
 			continue
 		}
@@ -246,7 +246,7 @@ func (f Files) InDir(dir string) Files {
 			paths = append(paths, path.Join(dir, p))
 		}
 
-		f.Writes[i].Paths, f.Writes[i].InModule = paths, false
+		f.Outputs[i].Paths, f.Outputs[i].InModule = paths, false
 	}
 
 	return f
@@ -255,7 +255,7 @@ func (f Files) InDir(dir string) Files {
 // writesInModule reports whether f declares an output in its module that
 // names file, a path in the module's directory.
 func (f Files) writesInModule(file string) bool {
-	return slices.ContainsFunc(f.Writes, func(o Output) bool {
+	return slices.ContainsFunc(f.Outputs, func(o Output) bool {
 		return o.InModule && slices.ContainsFunc(o.Paths, func(p string) bool {
 			ok, err := path.Match(p, file)
 

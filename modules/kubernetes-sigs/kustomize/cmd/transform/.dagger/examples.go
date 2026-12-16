@@ -32,8 +32,8 @@ const functionAnnotation = "config.kubernetes.io/function"
 // examplesFiles is what Examples reads, the pin transformers' sources, their
 // examples among them, and writes: the function annotation of each example.
 var examplesFiles = workspace.Files{
-	Reads: discover.PinTransformers,
-	Writes: []workspace.Output{{
+	Inputs: discover.PinTransformers,
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{"modules/*/*/" + example},
 		Part: workspace.Field("metadata", "annotations", functionAnnotation),
 	}},

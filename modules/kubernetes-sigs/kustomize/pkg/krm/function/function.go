@@ -15,12 +15,12 @@ const (
 	Function = "cmd/transform"
 )
 
-// Reads are the patterns of the files that say which toolchains are pin
+// Inputs are the patterns of the files that say which toolchains are pin
 // transformers, and what each is built with: each toolchain's go.mod, whose
 // replace directives name the directories it is built with, the files of its
 // Transformer API, and its function's main package. What a pin transformer is
 // built from is found from them: discover.PinTransformers stands for it.
-var Reads = []string{
+var Inputs = []string{
 	"modules/*/*/go.mod",
 	"modules/*/*/" + API + "/*",
 	"modules/*/*/" + Function + "/main.go",

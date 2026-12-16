@@ -32,7 +32,7 @@ import (
 type ToolsValidate struct{}
 
 // unreachableFiles is what Unreachable reads: the Go packages.
-var unreachableFiles = workspace.Files{Reads: workspace.GoPackages}
+var unreachableFiles = workspace.Files{Inputs: workspace.GoPackages}
 
 // Unreachable fails when deadcode finds a function that nothing reaches.
 //

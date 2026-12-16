@@ -27,16 +27,16 @@ func TestCheckTree(t *testing.T) {
 	t.Parallel()
 
 	gens := Generators{
-		tablesGen: {Writes: []workspace.Output{{
+		tablesGen: {Outputs: []workspace.Output{{
 			Kind: workspace.Shared, Paths: []string{"**/README.md"}, Part: workspace.Regions(),
 		}}},
-		tidyGen: {Writes: []workspace.Output{{
+		tidyGen: {Outputs: []workspace.Output{{
 			Kind: workspace.Exclusive, Paths: []string{"**/go.sum"},
 		}}},
-		seedGen: {Writes: []workspace.Output{{
+		seedGen: {Outputs: []workspace.Output{{
 			Kind: workspace.Shared, Paths: []string{"**/notes.txt"}, Part: workspace.Seed(),
 		}}},
-		besideGen: {Writes: []workspace.Output{{
+		besideGen: {Outputs: []workspace.Output{{
 			Kind: workspace.Exclusive, Paths: []string{"main.go"}, Beside: "**/dagger.json",
 		}}},
 	}
@@ -137,7 +137,7 @@ func TestConflictsTree(t *testing.T) {
 
 	source := tree.Files{goSum: "x v1\n", pinnedReadme: "# m\n"}
 	whole := func(paths ...string) workspace.Files {
-		return workspace.Files{Writes: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
+		return workspace.Files{Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
 	}
 
 	same := Generators{"a": whole(goSum), "b": whole("**/go.sum")}

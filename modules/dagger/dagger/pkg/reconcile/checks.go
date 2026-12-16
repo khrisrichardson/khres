@@ -93,7 +93,7 @@ func Checks(
 
 	var reads []string
 	for _, f := range checks {
-		reads = append(reads, f.Reads...)
+		reads = append(reads, f.Inputs...)
 	}
 
 	found, err := discover.Discover(ctx, after, reads)

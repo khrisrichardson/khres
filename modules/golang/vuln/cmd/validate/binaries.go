@@ -41,7 +41,7 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // that name the binaries, and the vulnerability database, which changes with no
 // change here.
 var binariesFiles = workspace.Files{
-	Reads:   []string{acceptedFile, workspace.PinnedFiles},
+	Inputs:  []string{acceptedFile, workspace.PinnedFiles},
 	Network: true,
 }
 

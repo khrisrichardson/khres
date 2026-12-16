@@ -20,8 +20,8 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // crates, the npm tools' locks, and the vulnerability databases, which change
 // with no change here; and what it writes: the entries of accepted.yaml.
 var acceptedFiles = workspace.Files{
-	Reads: []string{workspace.PinnedFiles, "**/package-lock.json"},
-	Writes: []workspace.Output{{
+	Inputs: []string{workspace.PinnedFiles, "**/package-lock.json"},
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{acceptedFile}, Part: workspace.Field("accepted"),
 	}},
 	Network: true,

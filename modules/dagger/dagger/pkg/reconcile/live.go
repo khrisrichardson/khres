@@ -63,7 +63,7 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 
 	var reads []string
 	for _, f := range gens {
-		reads = append(reads, f.Reads...)
+		reads = append(reads, f.Inputs...)
 	}
 
 	found, err := discover.Discover(ctx, source, append(reads, workspace.GoEmbeds))

@@ -23,7 +23,7 @@ import (
 
 // frameworksFiles is what Frameworks reads: each toolchain record, and the
 // env.yaml beside it that pins the version whose imports it reads.
-var frameworksFiles = workspace.Files{Reads: []string{"**/" + record.File, "**/env.yaml"}}
+var frameworksFiles = workspace.Files{Inputs: []string{"**/" + record.File, "**/env.yaml"}}
 
 // Frameworks fails when a toolchain record names a framework its CLI does not use.
 //

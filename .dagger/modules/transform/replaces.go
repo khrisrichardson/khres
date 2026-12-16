@@ -17,8 +17,8 @@ import (
 // replacesFiles is what Replaces reads, every go.mod, and writes: each one's
 // replaces of the workspace's own modules by their directories.
 var replacesFiles = workspace.Files{
-	Reads: []string{workspace.GoMods},
-	Writes: []workspace.Output{{
+	Inputs: []string{workspace.GoMods},
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Replaces(),
 	}},
 }

@@ -101,8 +101,8 @@ const overridesFile = "overrides.json"
 // derives from env.yaml, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.
 var lockFiles = workspace.Files{
-	Reads: []string{"**/" + overridesFile},
-	Writes: []workspace.Output{{
+	Inputs: []string{"**/" + overridesFile},
+	Outputs: []workspace.Output{{
 		Kind:     workspace.Exclusive,
 		InModule: true,
 		Paths:    []string{"package.json", "package-lock.json"},
@@ -150,7 +150,7 @@ func (*Markdownlint) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Ch
 // osv.dev rather than the workspace.
 var overridesFiles = workspace.Files{
 	Network: true,
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind:     workspace.Exclusive,
 		InModule: true,
 		Paths:    []string{overridesFile},

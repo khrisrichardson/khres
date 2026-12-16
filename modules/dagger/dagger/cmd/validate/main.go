@@ -22,7 +22,7 @@ import (
 type DaggerValidate struct{}
 
 // emptyDirectoriesFiles is what EmptyDirectories reads: every path.
-var emptyDirectoriesFiles = workspace.Files{Reads: workspace.AllFiles}
+var emptyDirectoriesFiles = workspace.Files{Inputs: workspace.AllFiles}
 
 // EmptyDirectories fails when the workspace has an empty directory.
 //

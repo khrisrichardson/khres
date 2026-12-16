@@ -29,7 +29,7 @@ const (
 // shellWidthFiles is what ShellWidth reads: the Markdown, Prettier's
 // configuration, and .gitattributes, which says which Markdown is generated.
 var shellWidthFiles = workspace.Files{
-	Reads: []string{"**/*.md", prettierConfig, workspace.Attributes},
+	Inputs: []string{"**/*.md", prettierConfig, workspace.Attributes},
 }
 
 // ShellWidth fails when a shell block in hand-written Markdown has a line past Prettier's width.

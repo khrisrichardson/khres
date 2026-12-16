@@ -43,9 +43,9 @@ const lock = "lock.json"
 var manifests = []string{"**/*.yaml"}
 
 var pinsFiles = workspace.Files{
-	Reads:   slices.Concat(manifests, names.Reads, workspace.GoModFiles),
+	Inputs:   slices.Concat(manifests, names.Inputs, workspace.GoModFiles),
 	Network: true,
-	Writes: []workspace.Output{
+	Outputs: []workspace.Output{
 		{Kind: workspace.Shared, Paths: manifests, Part: workspace.SourceSetters()},
 		{Kind: workspace.Exclusive, InModule: true, Paths: []string{lock}},
 		{
@@ -56,13 +56,13 @@ var pinsFiles = workspace.Files{
 	},
 }
 
-var projectReadmesFiles = workspace.Files{Reads: workspace.AllFiles}
+var projectReadmesFiles = workspace.Files{Inputs: workspace.AllFiles}
 
-var badFiles = workspace.Files{Reads: strings.Fields("a b")}
+var badFiles = workspace.Files{Inputs: strings.Fields("a b")}
 `,
 	"cmd/x/pkg/names/names.go": `package names
 
-var Reads = append([]string{"x/**"}, "y/**")
+var Inputs = append([]string{"x/**"}, "y/**")
 `,
 }
 
@@ -128,9 +128,9 @@ func TestDeclared(t *testing.T) {
 
 	want := ownership.Generators{
 		xPins: {
-			Reads:   []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
+			Inputs:  []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
 			Network: true,
-			Writes: []workspace.Output{{
+			Outputs: []workspace.Output{{
 				Kind: workspace.Shared, Paths: []string{"**/*.yaml"}, Part: workspace.SourceSetters(),
 			}, {
 				Kind: workspace.Exclusive, Paths: []string{"cmd/x/lock.json"},
@@ -139,7 +139,7 @@ func TestDeclared(t *testing.T) {
 				Part: workspace.Regions("a", "b"),
 			}},
 		},
-		"x/project-readmes": {Reads: workspace.AllFiles},
+		"x/project-readmes": {Inputs: workspace.AllFiles},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("declared =\n%#v\nwant\n%#v", got, want)

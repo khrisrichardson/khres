@@ -49,7 +49,7 @@ const (
 // .gitattributes, which says which is generated, and the integration suite's
 // module.
 var bootFiles = workspace.Files{
-	Reads: []string{workspace.ClusterTemplates, workspace.Attributes, suite + "/**"},
+	Inputs: []string{workspace.ClusterTemplates, workspace.Attributes, suite + "/**"},
 }
 
 // Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.

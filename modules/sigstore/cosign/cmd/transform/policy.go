@@ -23,9 +23,9 @@ import (
 // generated, and the toolchain modules' records; and what it writes: the rules
 // of policy.yaml.
 var policyFiles = workspace.Files{
-	Reads: slices.Concat(workspace.PinFiles,
+	Inputs: slices.Concat(workspace.PinFiles,
 		[]string{workspace.Attributes, "**/" + cli.File}),
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{policy.File}, Part: workspace.Field("rules"),
 	}},
 }

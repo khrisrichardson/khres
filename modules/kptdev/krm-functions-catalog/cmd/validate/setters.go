@@ -17,7 +17,7 @@ import (
 // settersFiles is what Setters reads: the pins, and .gitattributes, which says
 // which files are generated.
 var settersFiles = workspace.Files{
-	Reads: []string{workspace.PinnedFiles, workspace.Attributes},
+	Inputs: []string{workspace.PinnedFiles, workspace.Attributes},
 }
 
 // Setters fails when a kpt-set setter names neither its source nor a file.

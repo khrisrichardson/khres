@@ -228,7 +228,7 @@ func (*Transform) Plan(
 		Keep        []string     `json:"keep"`
 	}
 
-	config, err := workspace.Files{Reads: []string{workspace.Config}}.Source(ws).
+	config, err := workspace.Files{Inputs: []string{workspace.Config}}.Source(ws).
 		File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return "", err

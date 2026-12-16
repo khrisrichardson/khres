@@ -72,16 +72,16 @@ func TestPackageDoc(t *testing.T) {
 // whose doc says more than its summary has that folded below the table.
 func TestLibraryRows(t *testing.T) {
 	got, err := libraryRows("modules/a/b", []libraryPackage{
-		{dir: "modules/a/b/pkg/x", summary: "Reads `x.yaml`", body: "It caches.\n", plainGo: true},
-		{dir: "modules/a/b/pkg/x/y", summary: "Writes y"},
+		{dir: "modules/a/b/pkg/x", summary: "Inputs `x.yaml`", body: "It caches.\n", plainGo: true},
+		{dir: "modules/a/b/pkg/x/y", summary: "Outputs y"},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := "| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n" +
-		"| [`pkg/x`](pkg/x) | Reads `x.yaml` | yes |\n" +
-		"| [`pkg/x/y`](pkg/x/y) | Writes y | no |\n" +
+		"| [`pkg/x`](pkg/x) | Inputs `x.yaml` | yes |\n" +
+		"| [`pkg/x/y`](pkg/x/y) | Outputs y | no |\n" +
 		"\n<details><summary>pkg/x</summary>\n\nIt caches.\n\n</details>\n"
 	if got != want {
 		t.Errorf("libraryRows =\n%s\nwant\n%s", got, want)
@@ -107,9 +107,9 @@ func TestWithLibrarySection(t *testing.T) {
 // abbreviation or inside a file name.
 func TestFirstSentence(t *testing.T) {
 	for in, want := range map[string]string{
-		"Reads values, e.g. a tag. More.":       "Reads values, e.g. a tag",
+		"Inputs values, e.g. a tag. More.":      "Inputs values, e.g. a tag",
 		"A module for conform. dagger wrote it": "A module for conform",
-		"Reads env.yaml and go.mod.":            "Reads env.yaml and go.mod",
+		"Inputs env.yaml and go.mod.":           "Inputs env.yaml and go.mod",
 		"No period":                             "No period",
 		"Lists them (i.e. all). Then more.":     "Lists them (i.e. all)",
 	} {

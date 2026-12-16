@@ -18,7 +18,7 @@ import (
 // keysFiles is what Keys reads: the YAML and Markdown a setter may be in, and
 // .gitattributes, which says which are generated.
 var keysFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{"**/*.md", workspace.Attributes}),
+	Inputs: slices.Concat(workspace.YAMLFiles, []string{"**/*.md", workspace.Attributes}),
 }
 
 // Keys fails when a pinned value's key does not mirror its kpt-set setter.

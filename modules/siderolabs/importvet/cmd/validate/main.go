@@ -28,7 +28,7 @@ type ImportvetValidate struct{}
 // importsFiles is what Imports reads: the rule files, and the Go packages they
 // govern.
 var importsFiles = workspace.Files{
-	Reads: slices.Concat(workspace.GoPackages, []string{"**/.importvet.yaml"}),
+	Inputs: slices.Concat(workspace.GoPackages, []string{"**/.importvet.yaml"}),
 }
 
 // Imports fails when a package imports a path an .importvet.yaml rule denies.

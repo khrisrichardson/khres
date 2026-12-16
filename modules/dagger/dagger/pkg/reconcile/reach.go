@@ -152,7 +152,7 @@ func users(changed []string, clients map[string][]string) []string {
 func generatedCode() []string {
 	var out []string
 
-	for _, o := range declared.GoSDK.Writes {
+	for _, o := range declared.GoSDK.Outputs {
 		if o.Kind == workspace.Exclusive {
 			out = append(out, o.Paths...)
 		}

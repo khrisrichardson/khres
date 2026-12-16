@@ -30,7 +30,7 @@ func TestReheld(t *testing.T) {
 
 	pin := "- uses: actions/checkout@abc # kpt-set: ${actions/checkout}\n"
 	before := map[string]map[string]string{workspace.PinnedFiles: {upgrade: pin}}
-	f := workspace.Files{Reads: []string{workspace.PinnedFiles, workspace.Attributes}}
+	f := workspace.Files{Inputs: []string{workspace.PinnedFiles, workspace.Attributes}}
 
 	tests := []struct {
 		name  string
@@ -54,7 +54,7 @@ func TestReheld(t *testing.T) {
 		}
 	}
 
-	other := workspace.Files{Reads: []string{workspace.Attributes}}
+	other := workspace.Files{Inputs: []string{workspace.Attributes}}
 	if Reheld(other, before, map[string]map[string]string{}) {
 		t.Error("Reheld reached a reader that reads no pins")
 	}
@@ -66,8 +66,8 @@ func TestWithFoundHeld(t *testing.T) {
 	found := map[string][]string{workspace.PinnedFiles: {"env.yaml"}}
 	reads := []string{workspace.PinnedFiles, workspace.Attributes}
 
-	f := WithFound(workspace.Files{Reads: reads}, found, found)
-	if want := []string{workspace.Attributes}; len(f.Reads) != 1 || f.Reads[0] != want[0] {
-		t.Errorf("Reads = %q, want %q", f.Reads, want)
+	f := WithFound(workspace.Files{Inputs: reads}, found, found)
+	if want := []string{workspace.Attributes}; len(f.Inputs) != 1 || f.Inputs[0] != want[0] {
+		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 }

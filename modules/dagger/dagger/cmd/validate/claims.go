@@ -15,7 +15,7 @@ import (
 
 // claimsFiles is what Claims reads: every file, since a generator may claim
 // any, and the modules, whose generators Dagger finds.
-var claimsFiles = workspace.Files{Reads: workspace.AllFiles, Modules: true}
+var claimsFiles = workspace.Files{Inputs: workspace.AllFiles, Modules: true}
 
 // Claims fails when two generators claim the same of a file.
 //

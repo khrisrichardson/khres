@@ -10,7 +10,7 @@ import (
 func Sources(ws *core.Workspace) *core.Directory { return nil }
 
 // Files stands in for what a check or generator declares it reads and writes.
-type Files struct{ Reads []string }
+type Files struct{ Inputs []string }
 
 func (Files) Source(ws *core.Workspace) *core.Directory { return nil }
 

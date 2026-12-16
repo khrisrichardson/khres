@@ -113,7 +113,7 @@ func Held(
 // than in after, each as Held returns it for one tree: a file found or no
 // longer found, or a part it holds that changed.
 func Reheld(f workspace.Files, before, after map[string]map[string]string) bool {
-	for _, r := range f.Reads {
+	for _, r := range f.Inputs {
 		if !maps.Equal(before[r], after[r]) {
 			return true
 		}
