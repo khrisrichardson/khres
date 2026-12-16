@@ -57,7 +57,7 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 			return "", fmt.Errorf("module %s: %w", m, err)
 		}
 
-		shown := workspace.ModuleHome(source)
+		shown := workspace.DaggerModuleHome(source)
 		rel := strings.TrimPrefix(strings.TrimPrefix(shown, dir), "/")
 
 		link, err := linkTo(dir, "`"+rel+"`", shown, 0)

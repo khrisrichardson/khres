@@ -25,5 +25,5 @@ func (m *Kustomize) Examples() error { return nil } // want `Examples is a check
 // Pins writes the examples.
 // +generate
 func (m *Kustomize) Pins(source *dagger.Directory) *dagger.Changeset {
-	return &dagger.Changeset{} // want `Pins is a generator of a module that does no job for its project: it returns the WithModuleFile or WithModuleDirectory of its workspace.Files, which writes only the module's own directory`
+	return &dagger.Changeset{} // want `Pins is a generator of a module that does no job for its project: it returns the WithDaggerModuleFile or WithDaggerModuleDirectory of its workspace.Files, which writes only the module's own directory`
 }

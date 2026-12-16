@@ -6,17 +6,18 @@
 //
 // A module's kind is the last word of its name. A validate module holds checks
 // and no generator; a transform or generate module holds generators and no
-// check; and every other module, a tool, a runtime or a service, holds no check,
-// since its checks belong in its project's validate module, and its generators
-// write only its own directory, through the WithModuleFile or
-// WithModuleDirectory of their workspace.Files, since a generator that writes
-// elsewhere does a job for the project and belongs in its transform module.
+// check; and every other module, a tool, a runtime or a service, holds no
+// check, since its checks belong in its project's validate module, and its
+// generators write only its own directory, through the WithDaggerModuleFile or
+// WithDaggerModuleDirectory of their workspace.Files, since a generator that
+// writes elsewhere does a job for the project and belongs in its transform
+// module.
 //
 // A module that wraps a tool, one whose main object has a Ctr, the container
-// with the tool as its entrypoint, or whose New takes a source, takes its source
-// only through New(source, path, args), each optional and in that order, after
-// the context if it takes one, never through a method such as WithSource; and
-// reports the version it pins through Pinned. One with a Ctr can be rebuilt
+// with the tool as its entrypoint, or whose New takes a source, takes its
+// source only through New(source, path, args), each optional and in that order,
+// after the context if it takes one, never through a method such as WithSource;
+// and reports the version it pins through Pinned. One with a Ctr can be rebuilt
 // around another container through WithCtr; one without builds its container
 // when it runs, as a tool whose install its own generator writes must, since an
 // install that fails on a stale lock would otherwise fail that generator too.
@@ -109,7 +110,7 @@ var (
 
 	// moduleWriters are the methods of workspace.Files that write the calling
 	// module's own directory, and nothing else.
-	moduleWriters = []string{"WithModuleFile", "WithModuleDirectory"}
+	moduleWriters = []string{"WithDaggerModuleFile", "WithDaggerModuleDirectory"}
 
 	// serviceFields are the string fields a service module's main object
 	// gives callers: the name it is bound under, and the address they reach

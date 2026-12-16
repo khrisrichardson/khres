@@ -15,7 +15,7 @@ import (
 
 // conflictsFiles is what Conflicts reads: every file, since a generator may
 // own any, and the modules, whose generators Dagger finds.
-var conflictsFiles = workspace.Files{Inputs: workspace.AllFiles, Modules: true}
+var conflictsFiles = workspace.Files{Inputs: workspace.AllFiles, DaggerModules: true}
 
 // Conflicts fails when two generators own the same of a file.
 //

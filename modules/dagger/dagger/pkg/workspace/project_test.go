@@ -34,8 +34,8 @@ func TestLocalModule(t *testing.T) {
 		"../m":                     true,
 		"github.com/dagger/go-sdk": false,
 	} {
-		if got := LocalModule(source); got != want {
-			t.Errorf("LocalModule(%q) = %v, want %v", source, got, want)
+		if got := LocalDaggerModule(source); got != want {
+			t.Errorf("LocalDaggerModule(%q) = %v, want %v", source, got, want)
 		}
 	}
 }

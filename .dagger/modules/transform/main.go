@@ -358,9 +358,9 @@ const lockFile = "dagger.lock"
 // requirements, and what go mod tidy derives from them. It follows the network,
 // so no change wakes it.
 var updateFiles = workspace.Files{
-	Inputs:  workspace.AllFiles,
-	Modules: true,
-	Network: true,
+	Inputs:        workspace.AllFiles,
+	DaggerModules: true,
+	Network:       true,
 	Outputs: []workspace.Output{
 		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},

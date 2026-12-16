@@ -24,5 +24,5 @@ func (m *Gofumpt) WithCtr(ctr *dagger.Container) *Gofumpt { return m }
 // Bindings regenerates the bindings.
 // +generate
 func (m *Gofumpt) Bindings(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
-	return bindingsFiles.WithModuleFile(ctx, ws, "commands.gen.go", nil)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, "commands.gen.go", nil)
 }

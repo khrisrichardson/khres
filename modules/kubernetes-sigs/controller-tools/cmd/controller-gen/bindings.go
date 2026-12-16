@@ -55,7 +55,7 @@ func (m *ControllerGen) Bindings(
 
 	file := core.NewDirectory().WithNewFile(bindingsFile, src).File(bindingsFile)
 
-	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }
 
 // markerHelp is the part of controller-gen's -hhhh JSON that describes one

@@ -42,5 +42,5 @@ func (m *Conform) Bindings(
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Conform",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
 
-	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

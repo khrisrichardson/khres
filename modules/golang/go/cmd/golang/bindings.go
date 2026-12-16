@@ -48,7 +48,7 @@ func (m *Golang) Bindings(
 	file := cobragenerate.New().Render(goBinary, "Golang", commands,
 		cobragenerate.CobraGenerateRenderOpts{Generator: bindingsGenerator})
 
-	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }
 
 // helpCommands lists the subcommands "go help" shows under parents, one level

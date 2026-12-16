@@ -28,8 +28,8 @@ import (
 // among them, writes each Dagger module's SDK code and manifest whole, and
 // tidies its go.mod and go.sum.
 var GoSDK = workspace.Files{
-	Inputs:  slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
-	Modules: true,
+	Inputs:        slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
+	DaggerModules: true,
 	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive,
 		Paths: []string{

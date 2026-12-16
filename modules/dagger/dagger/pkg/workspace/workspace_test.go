@@ -91,8 +91,8 @@ func TestModuleHome(t *testing.T) {
 		"modules/o/r/cmd/transform/.dagger": "modules/o/r/cmd/transform",
 		"modules/o/r/cmd/r":                 "modules/o/r/cmd/r",
 	} {
-		if got := ModuleHome(source); got != want {
-			t.Errorf("ModuleHome(%q) = %q, want %q", source, got, want)
+		if got := DaggerModuleHome(source); got != want {
+			t.Errorf("DaggerModuleHome(%q) = %q, want %q", source, got, want)
 		}
 	}
 }
