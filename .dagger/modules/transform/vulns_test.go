@@ -4,8 +4,8 @@
 package main
 
 import (
+	"maps"
 	"slices"
-	"strings"
 	"testing"
 
 	"golang.org/x/mod/module"
@@ -94,52 +94,72 @@ func TestRequiresBelow(t *testing.T) {
 	}
 }
 
-// TestRaisedHold checks that a fix is refused when its go get raised a
-// requirement a replace holds at a version, as go-tuf v2.6.0 raises
-// sigstore/sigstore above the version cosign holds, and only then: a
-// requirement already above its hold before the fix, a hold the fix left alone,
-// and a replace by a directory don't refuse it.
-func TestRaisedHold(t *testing.T) {
-	const before = `module dagger/x
+// TestHolds checks that a replace with a version holds its requirement at that
+// version, and a replace by a directory holds none.
+func TestHolds(t *testing.T) {
+	got, err := holds("go.mod", []byte(`module dagger/x
 
 go 1.27.4
 
 require (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
-	github.com/sigstore/sigstore v1.11.2
-	github.com/theupdateframework/go-tuf/v2 v2.4.2
+	github.com/sigstore/sigstore v1.11.4
 )
 
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../pkg
 	github.com/sigstore/sigstore => github.com/sigstore/sigstore v1.10.9
 )
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]string{"github.com/sigstore/sigstore": "v1.10.9"}
+	if !maps.Equal(got, want) {
+		t.Errorf("holds = %v, want %v", got, want)
+	}
+}
+
+// TestOutgrows checks that a release outgrows a hold when its go.mod requires
+// the held module above the held version, as go-tuf v2.6.0 requires
+// sigstore/sigstore v1.11.3 where cosign holds v1.10.9, and only then.
+func TestOutgrows(t *testing.T) {
+	const release = `module github.com/theupdateframework/go-tuf/v2
+
+go 1.24.0
+
+require (
+	github.com/sigstore/sigstore v1.11.3
+	golang.org/x/crypto v0.60.0
+)
 `
+
+	held := "github.com/sigstore/sigstore"
+
 	for _, c := range []struct {
-		name, after, want string
+		hold, want string
 	}{
-		{"unchanged", before, ""},
-		{"fix leaves the hold", strings.Replace(before, "go-tuf/v2 v2.4.2", "go-tuf/v2 v2.5.0", 1), ""},
-		{
-			"fix raises the hold",
-			strings.NewReplacer("go-tuf/v2 v2.4.2", "go-tuf/v2 v2.6.0",
-				"sigstore/sigstore v1.11.2", "sigstore/sigstore v1.11.3").Replace(before),
-			"github.com/sigstore/sigstore",
-		},
-		{
-			"fix raises a directory replace",
-			strings.Replace(before, "pkg v0.0.0-00010101000000-000000000000",
-				"pkg v0.0.1", 1),
-			"",
-		},
+		{"v1.10.9", held},
+		{"v1.11.3", ""},
+		{"v1.11.4", ""},
 	} {
-		got, err := raisedHold("go.mod", []byte(before), []byte(c.after))
+		got, err := outgrows("go.mod", []byte(release), map[string]string{held: c.hold})
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		if got != c.want {
-			t.Errorf("%s: raisedHold = %q, want %q", c.name, got, c.want)
+			t.Errorf("outgrows with %s held at %s = %q, want %q", held, c.hold, got, c.want)
 		}
+	}
+
+	got, err := outgrows("go.mod", []byte(release), map[string]string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != "" {
+		t.Errorf("outgrows with nothing held = %q, want \"\"", got)
 	}
 }

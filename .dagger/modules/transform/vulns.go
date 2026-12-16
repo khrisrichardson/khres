@@ -63,29 +63,9 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 		return nil, err
 	}
 
-	gets := map[string][]module.Version{}
-	releases := map[osv.Package]string{}
-
-	for _, m := range mods {
-		for _, p := range requires[m.Path] {
-			fix, ok := fixes[p]
-			if !ok {
-				continue
-			}
-
-			v, ok := releases[p]
-			if !ok {
-				if v, err = release(ctx, fetch.RetryClient, p.Name, fix); err != nil {
-					return nil, err
-				}
-
-				releases[p] = v
-			}
-
-			if v != "" {
-				gets[m.Path] = append(gets[m.Path], module.Version{Path: p.Name, Version: v})
-			}
-		}
+	gets, err := planFixes(ctx, source, mods, requires, fixes)
+	if err != nil {
+		return nil, err
 	}
 
 	return workspace.EachChange(ctx, source, mods,
@@ -95,8 +75,7 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 }
 
 // fixIn applies fixes to the Go module in dir of source, each only while
-// go.mod requires its module below it and only when its go get raises no held
-// requirement, and returns what they change, tidied.
+// go.mod requires its module below it, and returns what they change, tidied.
 func fixIn(
 	ctx context.Context, source *dagger.Directory, dir string, fixes []module.Version,
 ) (*dagger.Changeset, error) {
@@ -117,29 +96,10 @@ func fixIn(
 			return nil, err
 		}
 
-		if !below {
-			continue
+		if below {
+			fixed = goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
+			moved = true
 		}
-
-		got := goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
-
-		after, err := got.File(file).Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
-		}
-
-		held, err := raisedHold(file, []byte(contents), []byte(after))
-		if err != nil {
-			return nil, err
-		}
-
-		// The fix needs a held requirement newer than its hold gives, so it
-		// waits for the port to move.
-		if held != "" {
-			continue
-		}
-
-		fixed, moved = got, true
 	}
 
 	if !moved {
@@ -166,44 +126,155 @@ func requiresBelow(file string, contents []byte, fix module.Version) (bool, erro
 	return false, nil
 }
 
-// raisedHold returns the first requirement of file that a replace holds at a
-// version and that a fix raised, from before to after, the go.mod's contents on
-// each side of it, or "" when the fix raised none. A fix's release can require
-// a newer version of a requirement a port holds, as go-tuf v2.6.0 requires a
-// newer sigstore/sigstore than cosign holds, and go get raises the requirement
-// while the replace keeps the held code, so the module no longer builds. A
-// replace by a directory holds no version, so raising it is never refused.
-func raisedHold(file string, before, after []byte) (string, error) {
-	was, err := modfile.Parse(file, before, nil)
-	if err != nil {
-		return "", fmt.Errorf("parse %s: %w", file, err)
-	}
+// planFixes returns, for each of mods by its directory, the release each of
+// its requirements that has a fix moves to. A release is left out while it
+// requires a newer version of a requirement the module holds than its hold
+// gives, as go-tuf v2.6.0 requires a newer sigstore/sigstore than cosign
+// holds: go get would raise the requirement while the replace keeps the held
+// code, and the module would no longer build.
+func planFixes(
+	ctx context.Context, source *dagger.Directory, mods []workspace.GoModule,
+	requires map[string][]osv.Package, fixes map[osv.Package]string,
+) (map[string][]module.Version, error) {
+	gets := map[string][]module.Version{}
+	releases := map[osv.Package]string{}
+	required := map[module.Version][]byte{}
 
-	now, err := modfile.Parse(file, after, nil)
-	if err != nil {
-		return "", fmt.Errorf("parse %s: %w", file, err)
-	}
+	for _, m := range mods {
+		holds, err := holdsIn(ctx, source, m.Path)
+		if err != nil {
+			return nil, err
+		}
 
-	held := map[string]bool{}
+		for _, p := range requires[m.Path] {
+			fix, ok := fixes[p]
+			if !ok {
+				continue
+			}
 
-	for _, r := range now.Replace {
-		if r.Old.Version == "" && r.New.Version != "" {
-			held[r.Old.Path] = true
+			v, ok := releases[p]
+			if !ok {
+				if v, err = release(ctx, fetch.RetryClient, p.Name, fix); err != nil {
+					return nil, err
+				}
+
+				releases[p] = v
+			}
+
+			if v == "" {
+				continue
+			}
+
+			to := module.Version{Path: p.Name, Version: v}
+
+			fits, err := fitsHolds(ctx, to, holds, required)
+			if err != nil {
+				return nil, err
+			}
+
+			if fits {
+				gets[m.Path] = append(gets[m.Path], to)
+			}
 		}
 	}
 
-	required := map[string]string{}
-	for _, r := range was.Require {
-		required[r.Mod.Path] = r.Mod.Version
+	return gets, nil
+}
+
+// fitsHolds reports whether release to requires no newer version of a held
+// requirement than holds gives, reading its go.mod from the module proxy once
+// into required.
+func fitsHolds(
+	ctx context.Context, to module.Version, holds map[string]string,
+	required map[module.Version][]byte,
+) (bool, error) {
+	if len(holds) == 0 {
+		return true, nil
 	}
 
-	for _, r := range now.Require {
-		if held[r.Mod.Path] && semver.Compare(r.Mod.Version, required[r.Mod.Path]) > 0 {
+	mod, ok := required[to]
+	if !ok {
+		var err error
+		if mod, err = releaseMod(ctx, fetch.RetryClient, to); err != nil {
+			return false, err
+		}
+
+		required[to] = mod
+	}
+
+	out, err := outgrows(to.String()+"/go.mod", mod, holds)
+
+	return out == "", err
+}
+
+// holdsIn returns what the go.mod in dir of source holds, as holds says.
+func holdsIn(ctx context.Context, source *dagger.Directory, dir string) (map[string]string, error) {
+	file := path.Join(dir, "go.mod")
+
+	contents, err := source.File(file).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", file, err)
+	}
+
+	return holds(file, []byte(contents))
+}
+
+// holds returns each requirement file, a go.mod with contents, replaces with a
+// version, and that version: the code the module builds, whatever version it
+// requires. A replace by a directory holds no version.
+func holds(file string, contents []byte) (map[string]string, error) {
+	f, err := modfile.Parse(file, contents, nil)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	held := map[string]string{}
+
+	for _, r := range f.Replace {
+		if r.Old.Version == "" && r.New.Version != "" {
+			held[r.Old.Path] = r.New.Version
+		}
+	}
+
+	return held, nil
+}
+
+// outgrows returns the first requirement of file, a release's go.mod with
+// contents, that asks for a newer version than held gives, or "" when none
+// does.
+func outgrows(file string, contents []byte, held map[string]string) (string, error) {
+	f, err := modfile.Parse(file, contents, nil)
+	if err != nil {
+		return "", fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	for _, r := range f.Require {
+		if v, ok := held[r.Mod.Path]; ok && semver.Compare(r.Mod.Version, v) > 0 {
 			return r.Mod.Path, nil
 		}
 	}
 
 	return "", nil
+}
+
+// releaseMod returns the go.mod of release v from the module proxy.
+func releaseMod(ctx context.Context, client *http.Client, v module.Version) ([]byte, error) {
+	escaped, err := module.EscapeVersion(v.Version)
+	if err != nil {
+		return nil, err
+	}
+
+	pathEscaped, err := module.EscapePath(v.Path)
+	if err != nil {
+		return nil, err
+	}
+
+	mod, _, err := fetch.Get(ctx, client, proxy+"/"+pathEscaped+"/@v/"+escaped+".mod", nil, proxyLimit)
+	if err != nil {
+		return nil, fmt.Errorf("read the go.mod of %s: %w", v, err)
+	}
+
+	return mod, nil
 }
 
 // movableIn returns the requirements a vulnerability fix may move in each of
