@@ -63,9 +63,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
             .withDescription("Fix runs go fix in every Go module.\n\ngo fix rewrites code to the idioms the module's go directive allows, such as\nmaps.Copy for a loop that copies a map, keeping what the code does.\n\nIts stale check fails when go fix would still rewrite a Go file.")
-            .withSourceMap(sourceMap("main.go", 481, 1))
+            .withSourceMap(sourceMap("main.go", 489, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 481, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 489, 44))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
@@ -126,9 +126,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
-            .withSourceMap(sourceMap("main.go", 439, 1))
+            .withSourceMap(sourceMap("main.go", 440, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 440, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 441, 23))
         )
         .withFunction(
           function("Triggers", typeDef.withObject("Changeset"))

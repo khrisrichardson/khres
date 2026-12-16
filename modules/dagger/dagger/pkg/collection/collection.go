@@ -44,12 +44,13 @@ type Discovery struct {
 var Discoveries = []Discovery{
 	{
 		Kind:   workspace.GoModulePackages,
-		From:   []string{workspace.GoMods, workspace.GoSources},
+		From:   []string{workspace.GoMods, workspace.GoSources, workspace.Config},
 		Within: workspace.GoPackages,
 		Find:   goModuleItems,
 	},
 	{
-		Kind: workspace.GoModuleTests, From: []string{workspace.GoMods, workspace.GoSources},
+		Kind:   workspace.GoModuleTests,
+		From:   []string{workspace.GoMods, workspace.GoSources, workspace.Config},
 		Within: slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
 		Find:   goModuleTests,
 	},

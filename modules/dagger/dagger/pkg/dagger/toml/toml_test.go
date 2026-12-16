@@ -104,3 +104,18 @@ name = "tool"
 		t.Error("SDKModules parsed a malformed dagger.toml")
 	}
 }
+
+// A source in the workspace is a path; one elsewhere starts with a host.
+func TestLocal(t *testing.T) {
+	for source, want := range map[string]bool{
+		"modules/o/r/cmd/tool":     true,
+		".dagger/modules/mod":      true,
+		"./m":                      true,
+		"../m":                     true,
+		"github.com/dagger/go-sdk": false,
+	} {
+		if got := local(source); got != want {
+			t.Errorf("local(%q) = %v, want %v", source, got, want)
+		}
+	}
+}

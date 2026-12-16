@@ -418,11 +418,12 @@ func (*Transform) Crds(
 	return changes.Sync(ctx)
 }
 
-// tidyFiles is what Tidy reads, the Go packages, and writes: what go mod tidy
-// derives in each module. The module proxy serves a version as it was first
-// published, so only a change here changes what it writes.
+// tidyFiles is what Tidy reads, the Go packages and the dagger.toml that names
+// the Dagger modules it leaves out, and writes: what go mod tidy derives in
+// each module. The module proxy serves a version as it was first published, so
+// only a change here changes what it writes.
 var tidyFiles = workspace.Files{
-	Inputs: workspace.GoPackages,
+	Inputs: slices.Concat(workspace.GoPackages, []string{workspace.Config}),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy(),
 	}},
@@ -451,7 +452,14 @@ func (*Transform) Tidy(
 		return nil, err
 	}
 
-	mods = slices.DeleteFunc(mods, workspace.GoModule.Dagger)
+	daggerModules, err := workspace.DaggerModuleDirs(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
+	mods = slices.DeleteFunc(mods, func(m workspace.GoModule) bool {
+		return slices.Contains(daggerModules, m.Path)
+	})
 
 	return workspace.EachChange(ctx, src, mods,
 		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {

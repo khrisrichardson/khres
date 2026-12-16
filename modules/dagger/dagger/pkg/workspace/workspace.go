@@ -140,21 +140,13 @@ func Generated(attrs string) []string {
 type GoModule struct {
 	// Path is the directory, relative to the source root ("." for the root).
 	Path string
-	// Module is its module path, such as dagger/<module> for a Dagger module.
+	// Module is its module path.
 	Module string
 	// GoVersion is the version its go directive declares, such as 1.27.4.
 	GoVersion string
 	// Requires are the module paths its require directives name, in the
 	// order go.mod writes them.
 	Requires []string
-}
-
-// Dagger reports whether m is a Dagger module, by the module path Dagger names
-// it with.
-func (m GoModule) Dagger() bool {
-	_, ok := DaggerModuleName(m.Module)
-
-	return ok
 }
 
 // GoModules lists the Go modules in src, sorted by path.
