@@ -33,8 +33,8 @@ var pullRequestPaths = []string{"on", "pull_request", "paths"}
 // say what each module is built from and which modules it calls, and writes:
 // the paths each workflow's pull_request trigger filters on.
 var triggersFiles = workspace.Files{
-	Reads: slices.Concat([]string{workflows}, workspace.ModuleConfig),
-	Writes: []workspace.Output{{
+	Inputs: slices.Concat([]string{workflows}, workspace.ModuleConfig),
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{workflows}, Part: workspace.Field(pullRequestPaths...),
 	}},
 }

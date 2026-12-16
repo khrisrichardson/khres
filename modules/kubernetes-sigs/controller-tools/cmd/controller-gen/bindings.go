@@ -27,7 +27,7 @@ const bindingsFile = "commands.gen.go"
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned controller-gen rather than from the workspace.
 var bindingsFiles = workspace.Files{
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }

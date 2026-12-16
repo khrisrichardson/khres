@@ -36,7 +36,7 @@ import (
 // can name ahead of time, since other files name them: it finds them by
 // reading those.
 type Discovery struct {
-	// StandsIn is the pattern of a Files' Reads the files found replace.
+	// StandsIn is the pattern of a Files' Inputs the files found replace.
 	StandsIn string
 	// From are the patterns of the files Find reads.
 	From []string
@@ -89,7 +89,7 @@ var Discoveries = []Discovery{
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 	{
 		StandsIn: workspace.PinTransformers,
-		From:     krmfunction.Reads,
+		From:     krmfunction.Inputs,
 		Within: []string{
 			workspace.ProjectDir(workspace.GoSources),
 			workspace.ProjectDir(workspace.GoMods),
@@ -370,8 +370,8 @@ func Discover(
 // patterns of the files its Discovery reads to find them: a change to those,
 // such as a kustomization removed, changes what is found.
 func WithDiscovered(f workspace.Files, found map[string][]string) workspace.Files {
-	reads := make([]string, 0, len(f.Reads))
-	for _, r := range f.Reads {
+	reads := make([]string, 0, len(f.Inputs))
+	for _, r := range f.Inputs {
 		patterns, ok := found[r]
 		if !ok {
 			reads = append(reads, r)
@@ -389,7 +389,7 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 	}
 
 	slices.Sort(reads)
-	f.Reads = slices.Compact(reads)
+	f.Inputs = slices.Compact(reads)
 
 	return f
 }
@@ -400,8 +400,8 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 // it adds nothing of what the Discovery reads to find them; Refound says
 // whether that changed what it finds.
 func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files {
-	reads := make([]string, 0, len(f.Reads))
-	for _, r := range f.Reads {
+	reads := make([]string, 0, len(f.Inputs))
+	for _, r := range f.Inputs {
 		if holding(r) {
 			continue
 		}
@@ -418,7 +418,7 @@ func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files 
 	}
 
 	slices.Sort(reads)
-	f.Reads = slices.Compact(reads)
+	f.Inputs = slices.Compact(reads)
 
 	return f
 }
@@ -427,7 +427,7 @@ func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files 
 // in before than in after, each as Discover returns it for one tree: a file
 // that became, or stopped being, one f reads.
 func Refound(f workspace.Files, before, after map[string][]string) bool {
-	for _, r := range f.Reads {
+	for _, r := range f.Inputs {
 		if !slices.Equal(before[r], after[r]) {
 			return true
 		}
@@ -445,11 +445,11 @@ func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core
 	held := map[string]string{}
 
 	for _, d := range Discoveries {
-		if !slices.Contains(f.Reads, d.StandsIn) {
+		if !slices.Contains(f.Inputs, d.StandsIn) {
 			continue
 		}
 
-		dir := workspace.Files{Reads: slices.Concat(d.From, d.Within)}.Source(ws)
+		dir := workspace.Files{Inputs: slices.Concat(d.From, d.Within)}.Source(ws)
 
 		patterns, err := d.Find(ctx, dir)
 		if err != nil {
@@ -472,14 +472,14 @@ func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core
 
 	whole := f
 
-	whole.Reads = slices.DeleteFunc(slices.Clone(f.Reads), holding)
+	whole.Inputs = slices.DeleteFunc(slices.Clone(f.Inputs), holding)
 	if len(held) == 0 {
 		return WithDiscovered(whole, found).Source(ws), nil
 	}
 
 	files := slices.Sorted(maps.Keys(held))
 
-	src := workspace.Files{Reads: files}.Source(ws)
+	src := workspace.Files{Inputs: files}.Source(ws)
 	for _, file := range files {
 		src = src.WithNewFile(file, held[file])
 	}

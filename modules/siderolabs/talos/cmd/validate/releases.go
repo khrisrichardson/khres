@@ -22,7 +22,7 @@ import (
 const talosImage = "ghcr.io/siderolabs/talos"
 
 // releasesFiles is what Releases reads: the pins.
-var releasesFiles = workspace.Files{Reads: []string{workspace.PinnedFiles}}
+var releasesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}}
 
 // Releases fails when talosctl or the boot image is not the clusters' newest Talos.
 //

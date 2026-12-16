@@ -26,7 +26,7 @@ const npmLock = "package-lock.json"
 // npmFiles is what Npm reads: the accepted vulnerabilities, the npm tools'
 // locks, and osv.dev, which changes with no change here.
 var npmFiles = workspace.Files{
-	Reads:   []string{acceptedFile, "**/" + npmLock},
+	Inputs:  []string{acceptedFile, "**/" + npmLock},
 	Network: true,
 }
 

@@ -39,8 +39,8 @@ type TalosTransform struct{}
 // renderFiles is what Render reads, what the workspace's kustomizations build
 // from, and writes: each fleet's rendered directory.
 var renderFiles = workspace.Files{
-	Reads: []string{workspace.KustomizeReferences},
-	Writes: []workspace.Output{{
+	Inputs: []string{workspace.KustomizeReferences},
+	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"**/" + fleet.Rendered + "/**"},
 	}},
 }

@@ -38,8 +38,8 @@ const digestSetter = schematicSetter + "@digest"
 // setters that name a schematic. The digests it fetches are fixed by the
 // schematic and the release, so only a change here changes what it writes.
 var schematicFiles = workspace.Files{
-	Reads: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
-	Writes: []workspace.Output{{
+	Inputs: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.FileSetters(fleet.Schematic),
 	}},
 }

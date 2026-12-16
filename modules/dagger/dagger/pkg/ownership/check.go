@@ -32,7 +32,7 @@ func (g Generators) Check(ctx context.Context, generator string, cs tree.Changes
 		return fmt.Errorf("%s declares no Files", generator)
 	}
 
-	writes, err := resolve(ctx, f.Writes, cs.Before(), cs.After())
+	writes, err := resolve(ctx, f.Outputs, cs.Before(), cs.After())
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func (g Generators) checkFile(
 				continue
 			}
 
-			writes, err := resolve(ctx, g[name].Writes, cs.Before(), cs.After())
+			writes, err := resolve(ctx, g[name].Outputs, cs.Before(), cs.After())
 			if err != nil {
 				return err
 			}

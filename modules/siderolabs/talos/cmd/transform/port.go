@@ -32,8 +32,8 @@ import (
 // generated, and writes: the versions their modules hold, and what tidying
 // them derives.
 var portFiles = workspace.Files{
-	Reads: slices.Concat(workspace.GoPackages, workspace.PinFiles, []string{workspace.Attributes}),
-	Writes: []workspace.Output{
+	Inputs: slices.Concat(workspace.GoPackages, workspace.PinFiles, []string{workspace.Attributes}),
+	Outputs: []workspace.Output{
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoReplaces()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
 	},

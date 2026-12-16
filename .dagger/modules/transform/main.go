@@ -74,9 +74,9 @@ func New(
 // transformers it runs, and what it writes: the values of the setters that name
 // a source. It follows the network, so no change wakes it.
 var pinsFiles = workspace.Files{
-	Reads:   workspace.AllFiles,
+	Inputs:  workspace.AllFiles,
 	Network: true,
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{"**/*.yaml", "**/*.yml"},
 		Part: workspace.SourceSetters(),
 	}},
@@ -250,8 +250,8 @@ func (*Transform) Format(ctx context.Context, ws *dagger.Workspace) (*dagger.Cha
 // line. A layout yields to every other claim: a file a generator writes whole,
 // and what a generator owns of a file, stay as that generator wrote them.
 var formatFiles = workspace.Files{
-	Reads: workspace.AllFiles,
-	Writes: []workspace.Output{{
+	Inputs: workspace.AllFiles,
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.AllFiles, Part: workspace.Layout(),
 	}},
 }
@@ -358,10 +358,10 @@ const lockFile = "dagger.lock"
 // requirements, and what go mod tidy derives from them. It follows the network,
 // so no change wakes it.
 var updateFiles = workspace.Files{
-	Reads:   workspace.AllFiles,
+	Inputs:  workspace.AllFiles,
 	Modules: true,
 	Network: true,
-	Writes: []workspace.Output{
+	Outputs: []workspace.Output{
 		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
@@ -372,8 +372,8 @@ var updateFiles = workspace.Files{
 // and .gitattributes, which says which Go files are generated, and the CRDs it
 // writes.
 var crdsFiles = workspace.Files{
-	Reads: []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.Attributes},
-	Writes: []workspace.Output{{
+	Inputs: []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.Attributes},
+	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"**/api/*/*_transformers.yaml"},
 	}},
 }
@@ -396,8 +396,8 @@ func (*Transform) Crds(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 // derives in each module. The module proxy serves a version as it was first
 // published, so only a change here changes what it writes.
 var tidyFiles = workspace.Files{
-	Reads: workspace.GoPackages,
-	Writes: []workspace.Output{{
+	Inputs: workspace.GoPackages,
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy(),
 	}},
 }
@@ -435,8 +435,8 @@ func (*Transform) Tidy(ctx context.Context, ws *dagger.Workspace) (*dagger.Chang
 // from the code and the go directive alone, so only a change here changes
 // what it writes.
 var fixFiles = workspace.Files{
-	Reads: workspace.GoPackages,
-	Writes: []workspace.Output{{
+	Inputs: workspace.GoPackages,
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{workspace.GoSources}, Part: workspace.Layout(),
 	}},
 }

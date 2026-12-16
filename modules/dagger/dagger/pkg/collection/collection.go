@@ -24,7 +24,7 @@ import (
 // A Discovery finds the items of a collection whose every item is a
 // check of its own, such as a lint for each Go module, and what each reads,
 // so a change reaches the items it reaches, not the whole collection. A
-// Files names one as its Collection, and its Reads are then what every item
+// Files names one as its Collection, and its Inputs are then what every item
 // reads besides its own.
 type Discovery struct {
 	// Kind is the name a Files' Collection gives it.
@@ -167,7 +167,7 @@ func reached(from string, replaces map[string][]string) []string {
 
 // Root returns the keys of the items of the collection f declares a
 // check for each item of, found in ws, sorted, and the directory of every
-// file an item may read, with f's Reads: what Source reads an item's
+// file an item may read, with f's Inputs: what Source reads an item's
 // files from. A collection holds the root, not each item's files beside its
 // keys, since narrowing a collection to some items narrows only its keys.
 func Root(
@@ -178,7 +178,7 @@ func Root(
 		return nil, nil, err
 	}
 
-	root, err := discover.Resolved(ctx, ws, workspace.Files{Reads: slices.Concat(f.Reads, d.Within)})
+	root, err := discover.Resolved(ctx, ws, workspace.Files{Inputs: slices.Concat(f.Inputs, d.Within)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -193,7 +193,7 @@ func Root(
 
 // Source returns the files the item key of the collection f declares
 // a check for each item of reads, from root, as Root returns it: f's
-// Reads and the item's own.
+// Inputs and the item's own.
 func Source(
 	ctx context.Context, root *core.Directory, f workspace.Files, key string,
 ) (*core.Directory, error) {
@@ -207,5 +207,5 @@ func Source(
 		return nil, fmt.Errorf("no item of %s is keyed %s", f.Collection, key)
 	}
 
-	return root.Filter(core.DirectoryFilterOpts{Include: slices.Concat(f.Reads, patterns)}), nil
+	return root.Filter(core.DirectoryFilterOpts{Include: slices.Concat(f.Inputs, patterns)}), nil
 }

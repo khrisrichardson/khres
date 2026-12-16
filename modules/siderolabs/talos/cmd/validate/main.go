@@ -61,7 +61,7 @@ type TalosValidate struct{}
 // clustersFiles is what Clusters reads: the cluster templates and their
 // patches, and .gitattributes, which says which is generated.
 var clustersFiles = workspace.Files{
-	Reads: []string{workspace.ClusterTemplates, workspace.Attributes},
+	Inputs: []string{workspace.ClusterTemplates, workspace.Attributes},
 }
 
 // Clusters fails when an Omni cluster template's Talos configuration is invalid.
@@ -125,7 +125,7 @@ func supported(ctx context.Context, talos, kubernetes string) error {
 // and their patches among it, and .gitattributes, which says which is
 // generated.
 var patchesFiles = workspace.Files{
-	Reads: []string{workspace.ClusterTemplates, workspace.Attributes},
+	Inputs: []string{workspace.ClusterTemplates, workspace.Attributes},
 }
 
 // Patches fails when a Talos config patch is not a single typed document.
@@ -186,7 +186,7 @@ func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
-var fleetsFiles = workspace.Files{Reads: []string{workspace.TalosFleets}}
+var fleetsFiles = workspace.Files{Inputs: []string{workspace.TalosFleets}}
 
 // Fleets fails when a node of a Talos fleet has an invalid configuration.
 //
@@ -383,7 +383,7 @@ func stable(src *dagger.Directory) *dagger.Container {
 // nextFiles is what Next reads: the cluster templates, their patches and the
 // fleets, and .gitattributes, which says which is generated.
 var nextFiles = workspace.Files{
-	Reads: []string{workspace.ClusterTemplates, workspace.TalosFleets, workspace.Attributes},
+	Inputs: []string{workspace.ClusterTemplates, workspace.TalosFleets, workspace.Attributes},
 }
 
 // Next fails when a cluster would not survive the next Talos release.

@@ -24,7 +24,7 @@ import (
 
 // packagesFiles is what Packages reads: the pins, and osv.dev, which changes
 // with no change here.
-var packagesFiles = workspace.Files{Reads: []string{workspace.PinnedFiles}, Network: true}
+var packagesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}, Network: true}
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //

@@ -59,8 +59,8 @@ var actionInputs = []string{"version", "sha256", "engine"}
 // digests it fetches are fixed by its version, so only a change here changes
 // what it writes.
 var engineFiles = workspace.Files{
-	Reads: slices.Concat([]string{workspace.Config}, workspace.PinFiles),
-	Writes: []workspace.Output{{
+	Inputs: slices.Concat([]string{workspace.Config}, workspace.PinFiles),
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.FileSetters(workspace.Config),
 	}},
 }

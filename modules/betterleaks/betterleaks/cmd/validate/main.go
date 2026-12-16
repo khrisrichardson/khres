@@ -22,7 +22,7 @@ const config = ".betterleaks.toml"
 type BetterleaksValidate struct{}
 
 // secretsFiles is what Secrets reads: every file, since a secret may be in any.
-var secretsFiles = workspace.Files{Reads: workspace.AllFiles}
+var secretsFiles = workspace.Files{Inputs: workspace.AllFiles}
 
 // Secrets fails when betterleaks finds a secret in a file of the workspace.
 //

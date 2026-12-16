@@ -26,8 +26,8 @@ var manifests = []string{"**/kustomization.yaml", "**/resources.yaml"}
 // formatFiles is what Format reads, the manifests and the transformer's source,
 // and lays out: the manifests.
 var formatFiles = workspace.Files{
-	Reads: slices.Concat(manifests, discover.PinTransformers),
-	Writes: []workspace.Output{{
+	Inputs: slices.Concat(manifests, discover.PinTransformers),
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: manifests, Part: workspace.Layout(),
 	}},
 }

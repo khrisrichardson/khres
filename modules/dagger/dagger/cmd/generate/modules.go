@@ -31,9 +31,9 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 // toolchain.yaml of a module Toolchains writes, and writes: the go.mod and
 // go.sum a hand-written module starts from, which others own once written.
 var modulesFiles = workspace.Files{
-	Reads: slices.Concat(workspace.GoPackages,
+	Inputs: slices.Concat(workspace.GoPackages,
 		[]string{workspace.Attributes, "**/" + moduleFile, "**/" + record.File}),
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Beside: "**/" + moduleFile,
 		Paths: []string{goModFile, "go.sum"}, Part: workspace.Seed(),
 	}},

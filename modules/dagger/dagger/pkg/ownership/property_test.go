@@ -112,7 +112,7 @@ func TestNoPartHasTwoManagers(t *testing.T) {
 				writes = append(writes, pool[r.IntN(len(pool))])
 			}
 
-			gens[fmt.Sprintf("g%d", g)] = workspace.Files{Writes: writes}
+			gens[fmt.Sprintf("g%d", g)] = workspace.Files{Outputs: writes}
 		}
 
 		conflict := gens.Conflicts(ctx, propertyBase)
@@ -155,7 +155,7 @@ func describe(gens Generators) string {
 	for _, name := range sortedKeys(gens) {
 		fmt.Fprintf(&b, "%s:", name)
 
-		for _, o := range gens[name].Writes {
+		for _, o := range gens[name].Outputs {
 			kind := "Exclusive"
 			if o.Kind == workspace.Shared {
 				kind = "Shared"

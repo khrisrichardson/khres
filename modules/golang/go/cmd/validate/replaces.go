@@ -18,7 +18,7 @@ import (
 
 // replacesFiles is what Replaces reads: each go.mod, and .gitattributes, which
 // says which are generated.
-var replacesFiles = workspace.Files{Reads: []string{workspace.GoMods, workspace.Attributes}}
+var replacesFiles = workspace.Files{Inputs: []string{workspace.GoMods, workspace.Attributes}}
 
 // Replaces fails when a replace directive in any go.mod has no reason.
 //

@@ -94,7 +94,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Functions", typeDef.withListOf(typeDef.withObject("KrmFunction")))
-            .withDescription("Functions returns the pin transformers in source, in the order they run.\nsource holds at least the files krmfunction.Reads names, and the Go\nmodules of each toolchain they find and of what its go.mod replaces.\n\nA pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its\nKRM function in cmd/transform. It is built with the modules its go.mod replaces,\nand runs on the static runtime. Each runs after the functions its module depends on,\nso their pins are current when it reads them, then by name.")
+            .withDescription("Functions returns the pin transformers in source, in the order they run.\nsource holds at least the files krmfunction.Inputs names, and the Go\nmodules of each toolchain they find and of what its go.mod replaces.\n\nA pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its\nKRM function in cmd/transform. It is built with the modules its go.mod replaces,\nand runs on the static runtime. Each runs after the functions its module depends on,\nso their pins are current when it reads them, then by name.")
             .withSourceMap(sourceMap("functions.go", 33, 1))
             .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("functions.go", 34, 23))
         )

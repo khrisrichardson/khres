@@ -24,7 +24,7 @@ type ConformValidate struct{}
 
 // commitsFiles is what Commits reads: .conform.yaml, and the history it holds
 // HEAD's commits to.
-var commitsFiles = workspace.Files{Reads: []string{".conform.yaml"}, History: true}
+var commitsFiles = workspace.Files{Inputs: []string{".conform.yaml"}, History: true}
 
 // messageFile is where Commits writes the message conform checks, inside .git
 // so the work tree is left as it was. Git writes a commit's message there too.

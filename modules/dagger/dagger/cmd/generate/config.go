@@ -46,8 +46,8 @@ const clientSearch = `dagger/[a-z0-9-]+/internal/dagger/clients/`
 // with taplo, and the client directories no recorded client generates, which
 // it removes.
 var configFiles = workspace.Files{
-	Reads: slices.Concat(workspace.ModuleFiles, []string{workspace.Attributes}),
-	Writes: []workspace.Output{
+	Inputs: slices.Concat(workspace.ModuleFiles, []string{workspace.Attributes}),
+	Outputs: []workspace.Output{
 		{
 			Kind: workspace.Shared, Paths: []string{workspace.Config},
 			Part: workspace.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),

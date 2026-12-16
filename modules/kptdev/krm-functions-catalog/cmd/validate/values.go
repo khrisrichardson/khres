@@ -19,7 +19,7 @@ import (
 // valuesFiles is what Values reads: the pins, and .gitattributes, which says
 // which files are generated.
 var valuesFiles = workspace.Files{
-	Reads: []string{workspace.PinnedFiles, workspace.Attributes},
+	Inputs: []string{workspace.PinnedFiles, workspace.Attributes},
 }
 
 // Values fails when a kpt-set setter writes two values.

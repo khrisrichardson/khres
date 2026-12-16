@@ -112,7 +112,7 @@ func (f *fake) written(
 ) ([]ownership.Write, error) {
 	var out []ownership.Write
 
-	for _, o := range files.Writes {
+	for _, o := range files.Outputs {
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
 				out = append(out, ownership.Write{File: file, Whole: o.Kind == workspace.Exclusive})
@@ -186,8 +186,8 @@ func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error
 func copies(from, to, suffix string) fakeGen {
 	return fakeGen{
 		files: workspace.Files{
-			Reads:  []string{from},
-			Writes: []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{to}}},
+			Inputs:  []string{from},
+			Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{to}}},
 		},
 		do: func(files map[string]string) delta { return delta{to: files[from] + suffix} },
 	}
@@ -254,7 +254,7 @@ func TestReconcileRequeues(t *testing.T) {
 			files: map[string]string{inFile: "1", "ready": "", outFile: ""},
 			gens: func(map[string]string) map[string]fakeGen {
 				build := copies(inFile, outFile, "+")
-				build.files.Reads = append(build.files.Reads, "ready")
+				build.files.Inputs = append(build.files.Inputs, "ready")
 				build.fail = func(files map[string]string) error {
 					if files["ready"] != "yes" {
 						return failed{errors.New("not ready")}
@@ -271,7 +271,7 @@ func TestReconcileRequeues(t *testing.T) {
 				// other, and build runs first by name.
 				check := copies(inFile, "ready", "")
 				check.writeOnly("ready", ready)
-				check.files.Reads = append(check.files.Reads, outFile)
+				check.files.Inputs = append(check.files.Inputs, outFile)
 
 				return map[string]fakeGen{buildGen: build, "b/ready": check}
 			},
@@ -332,7 +332,7 @@ func sortedBatches(ran []string, i, j int) []string {
 
 // writeOnly makes g write contents to file, whatever it reads.
 func (g *fakeGen) writeOnly(file, contents string) {
-	g.files.Writes = []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{file}}}
+	g.files.Outputs = []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{file}}}
 	g.do = func(map[string]string) delta { return delta{file: contents} }
 }
 
@@ -463,8 +463,8 @@ func TestReconcileCycle(t *testing.T) {
 func shares(from, to, value string, code ...string) fakeGen {
 	return fakeGen{
 		files: workspace.Files{
-			Reads: []string{from},
-			Writes: []workspace.Output{{
+			Inputs: []string{from},
+			Outputs: []workspace.Output{{
 				Kind: workspace.Shared, Paths: []string{to}, Part: workspace.GoRequires(),
 			}},
 		},

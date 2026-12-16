@@ -23,7 +23,7 @@ type GolangciLintValidate struct{}
 // configuration, and the module's Go packages and those of the modules it
 // replaces, which GoModulePackages finds.
 var modulesLintFiles = workspace.Files{
-	Reads:      []string{".golangci.yml"},
+	Inputs:     []string{".golangci.yml"},
 	Collection: workspace.GoModulePackages,
 }
 

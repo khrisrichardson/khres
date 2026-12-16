@@ -27,7 +27,7 @@ const bindingsDepth = {{.Depth}}
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned {{.Bin}} rather than from the workspace.
 var bindingsFiles = workspace.Files{
-	Writes: []workspace.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
+	Outputs: []workspace.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
 		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }

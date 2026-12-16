@@ -35,7 +35,7 @@ import (
 // cratesFiles is what Crates reads: the accepted vulnerabilities, the pins, and
 // crates.io and osv.dev, which change with no change here.
 var cratesFiles = workspace.Files{
-	Reads:   []string{acceptedFile, workspace.PinnedFiles},
+	Inputs:  []string{acceptedFile, workspace.PinnedFiles},
 	Network: true,
 }
 

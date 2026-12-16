@@ -55,8 +55,8 @@ func isKubernetes(remote string) bool {
 // Kubernetes Transformers, and .gitattributes, which says which are generated,
 // and writes: their SemVer constraints, and the Transformers of the images.
 var kubernetesFiles = workspace.Files{
-	Reads: slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
-	Writes: []workspace.Output{
+	Inputs: slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Outputs: []workspace.Output{
 		{
 			Kind: workspace.Shared, Paths: workspace.YAMLFiles,
 			Part: workspace.Field("spec", "policy", "semver", "constraints"),

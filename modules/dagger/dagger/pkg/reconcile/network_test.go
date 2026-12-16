@@ -16,10 +16,10 @@ import (
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
 	got := networkChecks(ownership.Generators{
-		"vuln-validate/packages": {Reads: []string{workspace.PinnedFiles}, Network: true},
+		"vuln-validate/packages": {Inputs: []string{workspace.PinnedFiles}, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
-		"go-validate/test":       {Reads: workspace.GoPackages},
+		"go-validate/test":       {Inputs: workspace.GoPackages},
 	})
 
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
@@ -32,9 +32,9 @@ func TestNetworkChecks(t *testing.T) {
 // keeps every other.
 func TestUncovered(t *testing.T) {
 	checks := ownership.Generators{
-		"codeql-action-validate/actions": {Reads: []string{".github/**"}, Covered: true},
+		"codeql-action-validate/actions": {Inputs: []string{".github/**"}, Covered: true},
 		"betterleaks-validate/leaks":     {Network: true, Covered: true},
-		"go-validate/test":               {Reads: workspace.GoPackages},
+		"go-validate/test":               {Inputs: workspace.GoPackages},
 	}
 	uncovered(checks)
 

@@ -28,9 +28,9 @@ import (
 // among them, writes each Dagger module's SDK code and manifest whole, and
 // tidies its go.mod and go.sum.
 var GoSDK = workspace.Files{
-	Reads:   slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
+	Inputs:  slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
 	Modules: true,
-	Writes: []workspace.Output{{
+	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive,
 		Paths: []string{
 			"**/dagger-module.toml", "**/dagger.gen.go", "**/dagger.dispatch.gen.go",
