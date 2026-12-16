@@ -58,17 +58,112 @@ func (r *ShellcheckValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Scripts) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Scripts) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r Script) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *Script) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "Script", "script":
+			parentName = "Script"
+			fnName = ""
+		case "Scripts", "scripts":
+			parentName = "Scripts"
+			fnName = ""
 		case "ShellcheckValidate", "shellcheckValidate":
 			parentName = "ShellcheckValidate"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "Script":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Script{}, nil
+		case "Lint":
+			var parent Script
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Script).Lint(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Scripts":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Scripts{}, nil
+		case "Script":
+			var parent Scripts
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*Scripts).Script(&parent, ctx, path)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "ShellcheckValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -89,7 +184,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*ShellcheckValidate).Scripts(&parent, ctx, ws)
+			return (*ShellcheckValidate).Scripts(&parent, ctx, ws)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

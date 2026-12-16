@@ -214,7 +214,7 @@ taplo, needs no module beyond its toolchain.
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L33)                          | markdownlint reports a problem in a Markdown file                               |
 | [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L44)                  | a shell block in hand-written Markdown has a line past Prettier's width         |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                               | an Omni cluster template breaks Omni's rules                                    |
-| [`shellcheck-validate/scripts`](koalaman/shellcheck/cmd/validate/main.go#L34)                                       | ShellCheck finds a problem in a hand-written shell script                       |
+| [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L74)                                  | ShellCheck finds a problem in the script                                        |
 | [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                                  | an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L76)                                              | an Omni cluster template's Talos configuration is invalid                       |
 | [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L201)                                               | a node of a Talos fleet has an invalid configuration                            |

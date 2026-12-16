@@ -54,6 +54,12 @@ var Discoveries = []Discovery{
 		Within: slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
 		Find:   goModuleTests,
 	},
+	{
+		Kind:   workspace.ShellScriptFiles,
+		From:   []string{workspace.ShellScripts, workspace.Attributes},
+		Within: []string{workspace.ShellScripts, workspace.Attributes},
+		Find:   shellScriptItems,
+	},
 }
 
 // Find returns the items of the collection kind names in dir, as its
@@ -133,6 +139,36 @@ func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]strin
 		patterns = append(patterns, workspace.Below(key, "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
+	}
+
+	return out, nil
+}
+
+// shellScriptItems returns the hand-written shell scripts of dir, each keyed by
+// its path and reading only itself: the files discover.ShellScripts finds
+// that .gitattributes does not mark generated.
+func shellScriptItems(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
+	authored, err := workspace.WithoutGenerated(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	patterns, err := discover.ShellScripts(ctx, authored)
+	if err != nil {
+		return nil, err
+	}
+
+	out := map[string][]string{}
+
+	for _, p := range patterns {
+		files, err := authored.Glob(ctx, p)
+		if err != nil {
+			return nil, fmt.Errorf("find %s: %w", p, err)
+		}
+
+		for _, f := range files {
+			out[f] = []string{f}
+		}
 	}
 
 	return out, nil
