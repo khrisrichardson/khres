@@ -17,6 +17,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	pathpkg "path"
+	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
@@ -89,12 +90,12 @@ func New(
 	// built with.
 	linters := core.NewCurrentModule().Source().Directory("linters")
 
-	entries, err := linters.Entries(ctx)
+	files, err := linters.Glob(ctx, "**/*.go")
 	if err != nil {
 		return nil, fmt.Errorf("linters: %w", err)
 	}
 
-	config, err := customConfig(tag, entries)
+	config, err := customConfig(tag, files)
 	if err != nil {
 		return nil, err
 	}
@@ -204,17 +205,32 @@ type plugin struct {
 }
 
 // customConfig returns the .custom-gcl.yml that builds golangci-lint version
-// with the module plugins of linters/, whose entries, as Entries lists them,
-// are given: each directory but internal/ is a plugin's package.
-func customConfig(version string, entries []string) (string, error) {
+// with the module plugins of linters/, whose Go files, relative to it, are
+// given: each directory holding a Go file that is not a test is a plugin's
+// package, except internal/ and testdata/ and what they hold, and the module's
+// own root.
+func customConfig(version string, files []string) (string, error) {
 	c := custom{Version: version, Name: binName, Destination: "./out"}
 
-	for _, entry := range entries {
-		dir, isDir := strings.CutSuffix(entry, "/")
-		if !isDir || dir == "internal" {
+	var dirs []string
+
+	for _, file := range files {
+		dir := pathpkg.Dir(file)
+		if dir == "." || strings.HasSuffix(file, "_test.go") {
 			continue
 		}
 
+		elements := strings.Split(dir, "/")
+		if elements[0] == "internal" || slices.Contains(elements, "testdata") {
+			continue
+		}
+
+		dirs = append(dirs, dir)
+	}
+
+	slices.Sort(dirs)
+
+	for _, dir := range slices.Compact(dirs) {
 		c.Plugins = append(c.Plugins, plugin{
 			Module: linters, Import: linters + "/" + dir, Path: "./linters",
 		})

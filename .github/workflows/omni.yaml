@@ -17,8 +17,8 @@ on:
     - .github/workflows/omni.yaml
     - dagger.toml
     - clusters/**
+    - toolchains/dagger/dagger/pkg/certificate/selfsigned/*
     - toolchains/dagger/dagger/pkg/go.mod
-    - toolchains/dagger/dagger/pkg/selfsigned/*
     - toolchains/dagger/dagger/pkg/workspace/*
     - toolchains/dexidp/dex/cmd/dex/**
     - toolchains/golang/go/cmd/golang/**

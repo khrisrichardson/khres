@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggername"
+	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )
 

@@ -26,8 +26,8 @@ import (
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+	krmfunction "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet"
 )
@@ -89,7 +89,7 @@ var Discoveries = []Discovery{
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 	{
 		StandsIn: workspace.PinTransformers,
-		From:     pintransformers.Reads,
+		From:     krmfunction.Reads,
 		Within: []string{
 			workspace.ProjectDir(workspace.GoSources),
 			workspace.ProjectDir(workspace.GoMods),
@@ -105,7 +105,7 @@ var Discoveries = []Discovery{
 // embed. Go reads only the replaces of the module it builds, so those of the
 // directories it replaces add nothing.
 func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	apis, err := dir.Glob(ctx, workspace.ProjectDir("*/*/"+pintransformers.API+"/"))
+	apis, err := dir.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
@@ -113,7 +113,7 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 	var built []string
 
 	for _, api := range apis {
-		root := strings.TrimSuffix(path.Clean(api), "/"+pintransformers.API)
+		root := strings.TrimSuffix(path.Clean(api), "/"+krmfunction.API)
 
 		dirs, builtErr := builtWith(ctx, dir, root)
 		if builtErr != nil {
@@ -142,7 +142,7 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 // toolchain at root has a KRM function and so is a pin transformer, and
 // nothing when it has none.
 func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string, error) {
-	ok, err := dir.Exists(ctx, path.Join(root, pintransformers.Function, "main.go"))
+	ok, err := dir.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
 	if err != nil || !ok {
 		return nil, err
 	}

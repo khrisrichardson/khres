@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package daggertoml reads what a workspace's dagger.toml records.
-package daggertoml
+// Package toml reads what a workspace's dagger.toml records.
+package toml
 
 import (
 	"errors"

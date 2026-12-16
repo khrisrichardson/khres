@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package daggerkind
+package doc
 
 import (
 	"testing"
@@ -16,7 +16,6 @@ func TestAnalyzer(t *testing.T) {
 	// sync/atomic that the GOPATH-style testdata cannot resolve.
 	t.Setenv("GOFLAGS", "")
 	analysistest.Run(t, analysistest.TestData(), Analyzer,
-		"dagger/gofumpt", "dagger/kustomize", "dagger/markdownlint", "dagger/npm",
-		"dagger/importvet-validate", "dagger/talos-transform", "dagger/kustomize-transform",
-		"dagger/shellcheck", "dagger/taplo", "dagger/dex", "dagger/registry", "dagger/reads-transform")
+		"a", "dagger/good-module", "dagger/header-first", "dagger/no-header",
+		"dagger/elsewhere")
 }

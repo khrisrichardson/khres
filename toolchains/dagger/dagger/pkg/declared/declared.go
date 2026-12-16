@@ -6,7 +6,7 @@
 // for the generator of the Go SDK, which is Dagger's, GoSDK.
 //
 // It is its own package, apart from workspace, since it reads dagger.toml,
-// which daggertoml reads with the workspace package.
+// which the dagger/toml package reads with the workspace package.
 package declared
 
 import (
@@ -18,7 +18,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
+	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 )

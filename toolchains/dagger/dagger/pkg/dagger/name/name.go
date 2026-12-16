@@ -1,12 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package daggername derives the names Dagger gives a module's parts from the
+// Package name derives the names Dagger gives a module's parts from the
 // module's own name.
 //
 // It is its own package, apart from workspace, so only a module that derives
 // a name requires the case-conversion library Dagger derives it with.
-package daggername
+package name
 
 import "github.com/iancoleman/strcase"
 

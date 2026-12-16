@@ -10,7 +10,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/selfsigned"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/certificate/selfsigned"
 )
 
 // SecretName returns the name of the secret prefix and content name: prefix,

@@ -1,11 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package pintransformers names what finding the workspace's pin transformers
-// reads, as the kustomize module's Functions finds them, so a check or
+// Package function names what finding the workspace's KRM functions reads,
+// as the kustomize module's Functions finds them, so a check or
 // generator that runs them declares the reads it rests on rather than
 // repeating them.
-package pintransformers
+package function
 
 const (
 	// API is the package of a toolchain's Transformer API, which, with its

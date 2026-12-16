@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "a53f775a174c30f4b566e0c0a2bfdcc37659a490a23a26ade158c644922a5309",
-    "golangci-lint.gen.go": "c70ae7431877f8732758d57a3d4ff54f6d631b6fc6bd1588831d28e9983f0ac4"
+    "golangci-lint.gen.go": "ea66e4c1b21b5bb7c90159f474abfc08de1fa846016df7ff62179dfe3b84d31f"
   }
 }
