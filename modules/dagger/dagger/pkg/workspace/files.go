@@ -74,8 +74,8 @@ type GoLayout struct {
 	Packages      []string
 }
 
-// GoLayoutOf returns where the Go code of src lies, from its go.mod files, its
-// dagger.toml and its Go files.
+// GoLayoutOf returns where the Go code of src lies, from its go.mod files
+// outside a vendor directory, its dagger.toml and its Go files.
 func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 	var l GoLayout
 	for _, d := range []struct {
@@ -90,6 +90,10 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 		}
 
 		for _, f := range files {
+			if d.pattern == GoMods && vendored(f) {
+				continue
+			}
+
 			*d.dirs = append(*d.dirs, path.Dir(f))
 		}
 

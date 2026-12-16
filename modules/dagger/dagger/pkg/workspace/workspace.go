@@ -149,13 +149,15 @@ type GoModule struct {
 	Requires []string
 }
 
-// GoModules lists the Go modules in src, sorted by path.
+// GoModules lists the Go modules in src, sorted by path: each go.mod outside a
+// vendor directory, as go work use -r finds them.
 func GoModules(ctx context.Context, src *core.Directory) ([]GoModule, error) {
 	matches, err := src.Glob(ctx, "**/go.mod")
 	if err != nil {
 		return nil, fmt.Errorf("find go.mod files: %w", err)
 	}
 
+	matches = slices.DeleteFunc(matches, vendored)
 	slices.Sort(matches)
 
 	mods := make([]GoModule, 0, len(matches))
@@ -275,4 +277,11 @@ func runEach[T any](
 	}
 
 	return results, nil
+}
+
+// vendored reports whether file lies in a vendor directory, whose go.mod Go
+// never reads as a module of its own: go work use -r skips it, and go mod
+// vendor writes none.
+func vendored(file string) bool {
+	return slices.Contains(strings.Split(path.Dir(file), "/"), "vendor")
 }

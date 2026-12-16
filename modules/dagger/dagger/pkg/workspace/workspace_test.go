@@ -96,3 +96,20 @@ func TestModuleHome(t *testing.T) {
 		}
 	}
 }
+
+// A go.mod in a vendor directory, at any depth, is no module; one in a
+// directory that only starts with vendor, or in testdata, is.
+func TestVendored(t *testing.T) {
+	for file, want := range map[string]bool{
+		"vendor/x/go.mod":     true,
+		"a/vendor/b/go.mod":   true,
+		"vendor/go.mod":       true,
+		"go.mod":              false,
+		"vendors/x/go.mod":    false,
+		"a/testdata/m/go.mod": false,
+	} {
+		if got := vendored(file); got != want {
+			t.Errorf("vendored(%q) = %v, want %v", file, got, want)
+		}
+	}
+}
