@@ -53,8 +53,19 @@ const Attributes = ".gitattributes"
 // WithoutGenerated returns dir without the files its .gitattributes marks
 // linguist-generated: the ones a generator writes, whose stale check, not a
 // formatter or linter, decides whether they are right. The same list tells
-// GitHub to collapse them in reviews, so there is one list.
+// GitHub to collapse them in reviews, so there is one list. A tree with no
+// .gitattributes, or one that marks nothing, has no generated files, so it is
+// returned whole.
 func WithoutGenerated(ctx context.Context, dir *core.Directory) (*core.Directory, error) {
+	ok, err := dir.Exists(ctx, Attributes)
+	if err != nil {
+		return nil, fmt.Errorf("look for %s: %w", Attributes, err)
+	}
+
+	if !ok {
+		return dir, nil
+	}
+
 	attrs, err := dir.File(Attributes).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", Attributes, err)
@@ -62,7 +73,7 @@ func WithoutGenerated(ctx context.Context, dir *core.Directory) (*core.Directory
 
 	patterns := Generated(attrs)
 	if len(patterns) == 0 {
-		return nil, errors.New(".gitattributes marks nothing linguist-generated")
+		return dir, nil
 	}
 
 	return dir.Filter(core.DirectoryFilterOpts{Exclude: patterns}), nil
