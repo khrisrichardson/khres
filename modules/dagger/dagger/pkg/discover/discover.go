@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -70,8 +71,10 @@ const shellShebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|z
 // workspace's pin transformers reads.
 var PinTransformers = []string{workspace.PinTransformers}
 
-// Discoveries are the files a Files may read that are found, not named.
-var Discoveries = []Discovery{
+// engine are the Discoveries the engine registers itself: those of the
+// concepts it still holds. Each other goes to the package that owns its
+// concept, which registers it.
+var engine = []Discovery{
 	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
 	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
@@ -96,6 +99,81 @@ var Discoveries = []Discovery{
 		},
 		Find: pinTransformerFiles,
 	},
+}
+
+// standInPattern is the form of a stand-in, scheme:name, which no pattern of
+// a file takes, so one no Discovery is registered for is never read as a
+// pattern of files.
+var standInPattern = regexp.MustCompile(`^[a-z]+:[a-z-]+$`)
+
+// registry holds each registered Discovery by its stand-in.
+var registry = func() map[string]Discovery {
+	r := map[string]Discovery{}
+	for _, d := range engine {
+		register(r, d)
+	}
+
+	return r
+}()
+
+// Register makes d a Discovery a Files may read through its stand-in. The
+// package that owns a concept registers its Discovery from its init, as a
+// database/sql driver registers itself, so a process whose Files names the
+// stand-in, by its owner's constant, imports the owner and so has it. It
+// panics on a stand-in that is not of the form scheme:name, on one already
+// registered, and on a Discovery that reads nothing or finds nothing.
+func Register(d Discovery) {
+	register(registry, d)
+}
+
+// register adds d to r, or panics as Register does.
+func register(r map[string]Discovery, d Discovery) {
+	if !standInPattern.MatchString(d.StandsIn) {
+		panic(fmt.Sprintf("discover: stand-in %q is not of the form scheme:name", d.StandsIn))
+	}
+
+	if _, ok := r[d.StandsIn]; ok {
+		panic(fmt.Sprintf("discover: %s is registered twice", d.StandsIn))
+	}
+
+	if d.Find == nil || len(d.From) == 0 {
+		panic(fmt.Sprintf("discover: %s reads nothing or finds nothing", d.StandsIn))
+	}
+
+	r[d.StandsIn] = d
+}
+
+// Registered returns every registered Discovery, by its stand-in, in order.
+func Registered() []Discovery {
+	out := make([]Discovery, 0, len(registry))
+	for _, k := range slices.Sorted(maps.Keys(registry)) {
+		out = append(out, registry[k])
+	}
+
+	return out
+}
+
+// Unregistered returns an error naming each of reads that has the form of a
+// stand-in but no registered Discovery: a Files that names one reads nothing
+// through it until the package that owns it is imported.
+func Unregistered(reads []string) error {
+	var missing []string
+
+	for _, r := range reads {
+		if _, ok := registry[r]; !ok && standInPattern.MatchString(r) {
+			missing = append(missing, r)
+		}
+	}
+
+	if len(missing) == 0 {
+		return nil
+	}
+
+	slices.Sort(missing)
+
+	return fmt.Errorf("%s: registered by no package this module imports; "+
+		"import the package that owns each",
+		strings.Join(slices.Compact(missing), ", "))
 }
 
 // pinTransformerFiles returns the patterns of what the pin transformers of dir
@@ -346,9 +424,13 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 func Discover(
 	ctx context.Context, dir *core.Directory, reads []string,
 ) (map[string][]string, error) {
+	if err := Unregistered(reads); err != nil {
+		return nil, err
+	}
+
 	found := map[string][]string{}
 
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if !slices.Contains(reads, d.StandsIn) {
 			continue
 		}
@@ -380,10 +462,8 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 
 		reads = append(reads, patterns...)
 
-		for _, d := range Discoveries {
-			if d.StandsIn == r {
-				reads = append(reads, d.From...)
-			}
+		if d, ok := registry[r]; ok {
+			reads = append(reads, d.From...)
 		}
 	}
 
@@ -405,7 +485,7 @@ func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files 
 			continue
 		}
 
-		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
+		if _, ok := registry[r]; !ok {
 			reads = append(reads, r)
 
 			continue
@@ -440,10 +520,14 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 // file a Discovery with Holds finds, it holds only that part, unless f reads
 // the file whole through another pattern.
 func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
+	if err := Unregistered(f.Inputs); err != nil {
+		return nil, err
+	}
+
 	found := map[string][]string{}
 	held := map[string]string{}
 
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if !slices.Contains(f.Inputs, d.StandsIn) {
 			continue
 		}

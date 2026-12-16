@@ -4,8 +4,12 @@
 package discover
 
 import (
+	"context"
 	"slices"
+	"strings"
 	"testing"
+
+	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
@@ -46,7 +50,7 @@ func TestWithDiscovered(t *testing.T) {
 
 // Each discovery names what it stands in for, what it reads and how it finds.
 func TestDiscoveriesStandIns(t *testing.T) {
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if d.StandsIn == "" || d.Find == nil || len(d.From) == 0 {
 			t.Errorf("discovery %q is incomplete", d.StandsIn)
 		}
@@ -90,5 +94,60 @@ func TestRefound(t *testing.T) {
 	moved := map[string][]string{workspace.ClusterTemplates: {clusterTemplate, "c/b.yaml"}}
 	if !Refound(f, before, moved) {
 		t.Error("Refound = false for a template found only after")
+	}
+}
+
+// A stand-in is registered once, in the form scheme:name, by a Discovery
+// that reads and finds something; any other registration panics.
+func TestRegister(t *testing.T) {
+	find := func(context.Context, *core.Directory) ([]string, error) { return nil, nil }
+	good := Discovery{StandsIn: "x:files", From: []string{"**/x"}, Find: find}
+
+	for name, d := range map[string]Discovery{
+		"pattern":  {StandsIn: "**/x", From: good.From, Find: find},
+		"no find":  {StandsIn: "x:other", From: good.From},
+		"no from":  {StandsIn: "x:other", Find: find},
+		"twice":    good,
+		"no name":  {StandsIn: "x:", From: good.From, Find: find},
+		"no colon": {StandsIn: "x", From: good.From, Find: find},
+	} {
+		r := map[string]Discovery{}
+		register(r, good)
+
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: register did not panic", name)
+				}
+			}()
+
+			register(r, d)
+		}()
+	}
+}
+
+// A stand-in no Discovery is registered for is an error, which names it; a
+// pattern of files and a registered stand-in are not.
+func TestUnregistered(t *testing.T) {
+	if err := Unregistered([]string{"**/*.go", workspace.GoEmbeds}); err != nil {
+		t.Errorf("Unregistered = %v, want nil", err)
+	}
+
+	err := Unregistered([]string{"x:files", "**/*.go", "x:files"})
+	if err == nil || !strings.HasPrefix(err.Error(), "x:files: ") {
+		t.Errorf("Unregistered = %v, want an error naming x:files once", err)
+	}
+}
+
+// Registered lists each Discovery once, in the order of its stand-in.
+func TestRegistered(t *testing.T) {
+	got := Registered()
+	byStandIn := func(a, b Discovery) int { return strings.Compare(a.StandsIn, b.StandsIn) }
+	if !slices.IsSortedFunc(got, byStandIn) {
+		t.Error("Registered is not in the order of its stand-ins")
+	}
+
+	if len(got) != len(engine) {
+		t.Errorf("Registered has %d, want the engine's %d", len(got), len(engine))
 	}
 }
