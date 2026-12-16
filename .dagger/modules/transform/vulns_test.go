@@ -134,6 +134,7 @@ require (
 	golang.org/x/crypto v0.60.0
 )
 `
+
 	held := "github.com/sigstore/sigstore"
 
 	for _, c := range []struct {
