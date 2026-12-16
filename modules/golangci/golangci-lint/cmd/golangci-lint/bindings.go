@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/golangci-lint/internal/dagger"
@@ -31,7 +32,9 @@ var bindingsFiles = workspace.Files{
 func (m *GolangciLint) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+
 	commands := cobragenerate.New().Commands(m.Ctr, "golangci-lint", "GolangciLint")
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, commands)

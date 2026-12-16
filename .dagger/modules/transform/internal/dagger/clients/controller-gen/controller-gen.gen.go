@@ -52,7 +52,7 @@ func (r *ControllerGen) Applyconfiguration() *ControllerGenCommand { // controll
 //
 // A method per generator and per generator option. Its stale check fails when
 // the pin moved and the bindings were not regenerated.
-func (r *ControllerGen) Bindings(ws *Workspace) *Changeset { // controller-gen (../../bindings.go:40:1)
+func (r *ControllerGen) Bindings(ws *Workspace) *Changeset { // controller-gen (../../bindings.go:41:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

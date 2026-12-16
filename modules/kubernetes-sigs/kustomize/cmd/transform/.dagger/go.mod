@@ -29,6 +29,7 @@ require (
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
+	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect

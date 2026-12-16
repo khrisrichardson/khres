@@ -10,6 +10,7 @@ import (
 	"context"
 	"path"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/betterleaks/internal/dagger"
@@ -38,7 +39,8 @@ var bindingsFiles = workspace.Files{
 func (m *Betterleaks) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Betterleaks",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
 

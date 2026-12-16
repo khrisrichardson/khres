@@ -5,6 +5,7 @@ import (
 	"context"
 	"dagger/reads-transform/internal/dagger"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
@@ -18,11 +19,15 @@ var (
 	foreignFiles = workspace.Files{}
 	helpedFiles  = workspace.Files{}
 	libraryFiles = workspace.Files{}
+	unheldFiles  = workspace.Files{}
+	misheldFiles = workspace.Files{}
 )
 
 // Good reads through its own Files, and writes its module's own directory.
 // +generate
-func (*ReadsTransform) Good(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*ReadsTransform) Good(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, goodFiles, &cs, &err)
+
 	_ = goodFiles.Source(ws)
 	return goodFiles.WithDaggerModuleFile(ctx, ws, "f", nil)
 }
@@ -92,4 +97,18 @@ func (*ReadsTransform) Entry(ws *dagger.Workspace) *dagger.Directory {
 // unreached takes the workspace, but no check or generator passes it one.
 func unreached(ws *dagger.Workspace) *dagger.Directory {
 	return ws.Directory("/")
+}
+
+// Unheld declares its Files but does not hold itself to them.
+// +generate
+func (*ReadsTransform) Unheld(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) { // want `Unheld is a generator: its first statement defers declared.Hold with unheldFiles`
+	return unheldFiles.WithDaggerModuleFile(ctx, ws, "f", nil)
+}
+
+// Misheld holds itself to another generator's Files.
+// +generate
+func (*ReadsTransform) Misheld(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) { // want `Misheld is a generator: its first statement defers declared.Hold with misheldFiles`
+	defer declared.Hold(ctx, goodFiles, &cs, &err) // want `Misheld passes a workspace.Files that is not its own`
+
+	return misheldFiles.WithDaggerModuleFile(ctx, ws, "f", nil)
 }

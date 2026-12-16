@@ -171,8 +171,8 @@ shares one reading of it.
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                           |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
 | [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L53)                   | fails when a pin or a node's image is not signed by whom it must be |
-| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L46) | drops from policy.yaml every rule that governs nothing              |
-| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L38)          | regenerates commands.gen.go from the pinned cosign                  |
+| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L47) | drops from policy.yaml every rule that governs nothing              |
+| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L39)          | regenerates commands.gen.go from the pinned cosign                  |
 
 | Pin                                           | Pinned by               | Verified by                                    | Value      |
 | :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |

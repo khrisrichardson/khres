@@ -10,6 +10,7 @@ import (
 	"context"
 	"path"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/conform/internal/dagger"
@@ -38,7 +39,8 @@ var bindingsFiles = workspace.Files{
 func (m *Conform) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Conform",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
 

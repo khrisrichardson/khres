@@ -50,7 +50,7 @@ func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:96:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Betterleaks) Bindings(ws *Workspace) *Changeset { // betterleaks (../../bindings.go:38:1)
+func (r *Betterleaks) Bindings(ws *Workspace) *Changeset { // betterleaks (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

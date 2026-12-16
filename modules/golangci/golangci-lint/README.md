@@ -36,7 +36,9 @@ another repository's configuration runs without them:
 - `daggerkind`: a Dagger module keeps the contract of its kind, the last word of
   its name, as [the modules README](../../README.md#contracts) gives them, and a
   check or generator of any module reads the workspace only through the
-  `workspace.Files` it declares.
+  `workspace.Files` it declares. A generator's first statement defers
+  `declared.Hold` with those Files, so it refuses a change outside them however
+  it runs.
 - `layout`: library code names no top-level directory of the repository's own
   layout, which the repository lists; a string literal whose first path element
   is one of them is reported, and struct tags are left alone. The repository's
@@ -58,7 +60,7 @@ another repository's configuration runs without them:
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                     |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`            |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L75)               | fails when golangci-lint reports anything in the Go module |
-| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L31) | regenerates commands.gen.go from the pinned golangci-lint  |
+| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint  |
 
 | Pin                                                | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

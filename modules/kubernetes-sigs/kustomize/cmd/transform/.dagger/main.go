@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
@@ -39,7 +40,9 @@ var formatFiles = workspace.Files{
 // +generate
 func (*KustomizeTransform) Format(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, formatFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, formatFiles)
 	if err != nil {
 		return nil, err

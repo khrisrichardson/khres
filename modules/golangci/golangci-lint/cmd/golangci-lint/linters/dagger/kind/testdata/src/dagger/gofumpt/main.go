@@ -6,6 +6,7 @@ import (
 	"context"
 	"dagger/gofumpt/internal/dagger"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -23,6 +24,8 @@ func (m *Gofumpt) WithCtr(ctr *dagger.Container) *Gofumpt { return m }
 
 // Bindings regenerates the bindings.
 // +generate
-func (m *Gofumpt) Bindings(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (m *Gofumpt) Bindings(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, "commands.gen.go", nil)
 }

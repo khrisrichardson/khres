@@ -135,7 +135,7 @@ func (r *Cosign) Binary() *File { // cosign (../../main.go:69:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Cosign) Bindings(ws *Workspace) *Changeset { // cosign (../../bindings.go:38:1)
+func (r *Cosign) Bindings(ws *Workspace) *Changeset { // cosign (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

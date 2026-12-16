@@ -84,7 +84,7 @@ func (r *Talemu) Binary() *File { // talemu (../../main.go:96:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Talemu) Bindings(ws *Workspace) *Changeset { // talemu (../../bindings.go:38:1)
+func (r *Talemu) Bindings(ws *Workspace) *Changeset { // talemu (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

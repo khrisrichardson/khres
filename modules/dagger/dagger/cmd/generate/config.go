@@ -19,6 +19,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -76,7 +77,9 @@ var configFiles = workspace.Files{
 // +generate
 func (*DaggerGenerate) Config(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, configFiles, &cs, &err)
+
 	src := configFiles.Source(ws)
 
 	want, err := discoverConfig(ctx, src)

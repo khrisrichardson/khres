@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
@@ -62,7 +63,9 @@ var rulesFiles = workspace.Files{
 // +generate
 func (*ImportvetTransform) Rules(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, rulesFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, rulesFiles)
 	if err != nil {
 		return nil, err

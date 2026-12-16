@@ -18,6 +18,7 @@ import (
 
 	clirelease "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -75,7 +76,9 @@ var installsFiles = workspace.Files{
 // +generate
 func (m *DaggerGenerate) Installs(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, installsFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, installsFiles)
 	if err != nil {
 		return nil, err

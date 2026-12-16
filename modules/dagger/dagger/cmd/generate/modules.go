@@ -17,6 +17,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -51,11 +52,13 @@ var modulesFiles = workspace.Files{
 // +generate
 func (*DaggerGenerate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, modulesFiles, &cs, &err)
+
 	src := modulesFiles.Source(ws)
 
 	names := map[string]string{}
-	if _, err := moduleNames(ctx, src, names); err != nil {
+	if _, err = moduleNames(ctx, src, names); err != nil {
 		return nil, err
 	}
 

@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
@@ -127,7 +128,11 @@ func withModulesSection(contents string) string {
 // longest tables are folded in a <details> element that counts their rows. Its stale
 // check fails when a committed table no longer matches.
 // +generate
-func (*Transform) Docs(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Docs(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, docsFiles, &cs, &err)
+
 	source := docsFiles.Source(ws)
 
 	var files []string

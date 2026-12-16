@@ -22,6 +22,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
@@ -95,7 +96,11 @@ var pinsFiles = workspace.Files{
 // UpgradeNotes reads.
 // +generate
 // +cache="session"
-func (t *Transform) Pins(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (t *Transform) Pins(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, pinsFiles, &cs, &err)
+
 	source := pinsFiles.Source(ws)
 
 	functions, err := kustomize.New().Functions(ctx, source)
@@ -241,7 +246,11 @@ func (*Transform) UpgradeNotes(
 // so they run at once. Its stale check fails when a committed file is
 // unformatted.
 // +generate
-func (*Transform) Format(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Format(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, formatFiles, &cs, &err)
+
 	return inParallel(ctx, formatFiles.Source(ws), formatters, inTurn)
 }
 
@@ -321,7 +330,11 @@ func inParallel[T any](
 // moves in the same reviewed change as the modules.
 // +generate
 // +cache="session"
-func (*Transform) Update(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Update(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, updateFiles, &cs, &err)
+
 	source := updateFiles.Source(ws)
 
 	changes, err := goUpdate(ctx, source)
@@ -383,7 +396,11 @@ var crdsFiles = workspace.Files{
 // It runs the pinned controller-gen. Its stale check fails when a committed CRD
 // no longer matches the types it is generated from.
 // +generate
-func (*Transform) Crds(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Crds(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, crdsFiles, &cs, &err)
+
 	changes, err := crds(ctx, crdsFiles.Source(ws))
 	if err != nil {
 		return nil, err
@@ -410,7 +427,11 @@ var tidyFiles = workspace.Files{
 //
 // Its stale check fails when a go.mod or go.sum is not what tidying writes.
 // +generate
-func (*Transform) Tidy(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Tidy(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, tidyFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, tidyFiles)
 	if err != nil {
 		return nil, err
@@ -448,7 +469,9 @@ var fixFiles = workspace.Files{
 //
 // Its stale check fails when go fix would still rewrite a Go file.
 // +generate
-func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, fixFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, fixFiles)
 	if err != nil {
 		return nil, err

@@ -22,6 +22,7 @@ import (
 	_ "embed"
 	pathpkg "path"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger.io/dagger/core"
@@ -119,7 +120,9 @@ var lockFiles = workspace.Files{
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
 // +generate
-func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, lockFiles, &cs, &err)
+
 	dir, err := workspace.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
@@ -167,7 +170,9 @@ var overridesFiles = workspace.Files{
 // +generate
 func (*Prettier) Overrides(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, overridesFiles, &cs, &err)
+
 	env := core.NewCurrentModule().Source().File("env.yaml")
 
 	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))

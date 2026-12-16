@@ -17,6 +17,7 @@ import (
 	"golang.org/x/mod/semver"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gitv1 "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
@@ -84,7 +85,9 @@ var kubernetesFiles = workspace.Files{
 // +generate
 func (*TalosTransform) Kubernetes(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, kubernetesFiles, &cs, &err)
+
 	src := kubernetesFiles.Source(ws)
 
 	tags, err := talosTags(ctx, src)

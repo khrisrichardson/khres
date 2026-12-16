@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
@@ -50,7 +51,9 @@ var examplesFiles = workspace.Files{
 func (*KustomizeTransform) Examples(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, examplesFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, examplesFiles)
 	if err != nil {
 		return nil, err

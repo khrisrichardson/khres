@@ -109,7 +109,7 @@ unified client bindings alias.
 | [`dagger call omni-validate --help`](cmd/validate)                               | lists the functions of `omni-validate`                                  |
 | [`dagger call omnictl --help`](cmd/omnictl)                                      | lists the functions of `omnictl`                                        |
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L37)               | fails when an Omni cluster template breaks Omni's rules                 |
-| [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L38) | regenerates commands.gen.go from the pinned omnictl                     |
+| [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L39) | regenerates commands.gen.go from the pinned omnictl                     |
 
 | Pin                                      | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
 | :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
