@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/golang/internal/dagger"
@@ -39,7 +40,9 @@ var bindingsFiles = workspace.Files{
 func (m *Golang) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+
 	commands, err := helpCommands(ctx, m.Ctr, nil)
 	if err != nil {
 		return nil, err

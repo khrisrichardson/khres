@@ -1,0 +1,79 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package kind
+
+import (
+	"go/ast"
+	"go/token"
+	"go/types"
+
+	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/types/typeutil"
+)
+
+// declaredPackage is the library whose Hold holds a generator to the
+// workspace.Files it declares.
+const declaredPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+
+// reportUnheld reports a generator fn that returns a change and an error, and
+// declares own, its workspace.Files, unless its first statement defers
+// declared.Hold with own and its two results. Hold then refuses a change
+// outside what fn declares however it runs, under a reconcile or a plain
+// dagger generate.
+func reportUnheld(pass *analysis.Pass, fn *ast.FuncDecl, own types.Object) {
+	results := fn.Type.Results
+	if own == nil || fn.Body == nil || results == nil || results.NumFields() != 2 {
+		return
+	}
+
+	if len(fn.Body.List) > 0 && defersHold(pass, fn.Body.List[0], own, results) {
+		return
+	}
+
+	pass.Reportf(fn.Name.Pos(), "%s is a generator: its first statement defers declared.Hold "+
+		"with %s and its named results, so it refuses a change outside what it declares "+
+		"however it runs", fn.Name.Name, own.Name())
+}
+
+// defersHold reports whether stmt is defer declared.Hold(ctx, own, &a, &b),
+// a and b the results.
+func defersHold(pass *analysis.Pass, stmt ast.Stmt, own types.Object, results *ast.FieldList) bool {
+	d, ok := stmt.(*ast.DeferStmt)
+	if !ok || len(d.Call.Args) != 4 {
+		return false
+	}
+
+	callee, ok := typeutil.Callee(pass.TypesInfo, d.Call).(*types.Func)
+	if !ok || callee.Name() != "Hold" || callee.Pkg() == nil ||
+		callee.Pkg().Path() != declaredPackage {
+		return false
+	}
+
+	if id, ok := ast.Unparen(d.Call.Args[1]).(*ast.Ident); !ok || pass.TypesInfo.Uses[id] != own {
+		return false
+	}
+
+	var names []*ast.Ident
+	for _, field := range results.List {
+		names = append(names, field.Names...)
+	}
+
+	if len(names) != 2 {
+		return false
+	}
+
+	for i, arg := range d.Call.Args[2:] {
+		u, ok := ast.Unparen(arg).(*ast.UnaryExpr)
+		if !ok || u.Op != token.AND {
+			return false
+		}
+
+		id, ok := u.X.(*ast.Ident)
+		if !ok || pass.TypesInfo.Uses[id] != pass.TypesInfo.Defs[names[i]] {
+			return false
+		}
+	}
+
+	return true
+}

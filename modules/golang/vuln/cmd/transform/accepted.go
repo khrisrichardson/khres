@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
@@ -40,7 +41,9 @@ var acceptedFiles = workspace.Files{
 // +generate
 func (*VulnTransform) Accepted(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, acceptedFiles, &cs, &err)
+
 	src, err := discover.Resolved(ctx, ws, acceptedFiles)
 	if err != nil {
 		return nil, err

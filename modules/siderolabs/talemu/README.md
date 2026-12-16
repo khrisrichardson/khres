@@ -26,7 +26,7 @@ interface, so the exec runs with root capabilities.
 | Command                                                                        | What it does                                       |
 | :----------------------------------------------------------------------------- | :------------------------------------------------- |
 | [`dagger call talemu --help`](cmd/talemu)                                      | lists the functions of `talemu`                    |
-| [`dagger generate --generator=talemu/bindings -y`](cmd/talemu/bindings.go#L38) | regenerates commands.gen.go from the pinned talemu |
+| [`dagger generate --generator=talemu/bindings -y`](cmd/talemu/bindings.go#L39) | regenerates commands.gen.go from the pinned talemu |
 
 | Pin                                        | Pinned by                      | Verified by                                   | Value                                                |
 | :----------------------------------------- | :----------------------------- | :-------------------------------------------- | :--------------------------------------------------- |

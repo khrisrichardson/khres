@@ -14,6 +14,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/crane"
 	"github.com/siderolabs/image-factory/pkg/schematic"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -66,7 +67,9 @@ var schematicFiles = workspace.Files{
 // +cache="session"
 func (*TalosTransform) Schematic(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, schematicFiles, &cs, &err)
+
 	src := schematicFiles.Source(ws)
 
 	files, err := schematicSetters(ctx, src)

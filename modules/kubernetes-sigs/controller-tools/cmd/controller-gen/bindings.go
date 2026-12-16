@@ -16,6 +16,7 @@ import (
 	"dagger.io/dagger/core"
 	"github.com/iancoleman/strcase"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/controller-gen/internal/dagger"
@@ -40,7 +41,9 @@ var bindingsFiles = workspace.Files{
 func (m *ControllerGen) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+
 	out, err := m.Ctr.
 		WithExec([]string{"-hhhh"}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 		Stdout(ctx)

@@ -15,7 +15,7 @@
 | Command                                                                  | What it does                                    |
 | :----------------------------------------------------------------------- | :---------------------------------------------- |
 | [`dagger call buf --help`](cmd/buf)                                      | lists the functions of `buf`                    |
-| [`dagger generate --generator=buf/bindings -y`](cmd/buf/bindings.go#L38) | regenerates commands.gen.go from the pinned buf |
+| [`dagger generate --generator=buf/bindings -y`](cmd/buf/bindings.go#L39) | regenerates commands.gen.go from the pinned buf |
 
 | Pin                                      | Pinned by               | Verified by                                    | Value       |
 | :--------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

@@ -16,6 +16,7 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
@@ -87,7 +88,9 @@ var engineFiles = workspace.Files{
 // +generate
 func (*DaggerGenerate) Engine(
 	ctx context.Context, ws *dagger.Workspace,
-) (*dagger.Changeset, error) {
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, engineFiles, &cs, &err)
+
 	src := engineFiles.Source(ws)
 
 	config, err := src.File(workspace.Config).Contents(ctx)

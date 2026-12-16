@@ -74,6 +74,10 @@ func reportWorkspaceReads(pass *analysis.Pass, m *module) {
 			}
 		}
 
+		if slices.Contains(m.gens, fn) {
+			reportUnheld(pass, fn, own)
+		}
+
 		for _, callee := range reportReadsIn(pass, m, fn, own) {
 			if decl := decls[callee]; decl != nil {
 				queue = append(queue, decl)

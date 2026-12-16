@@ -72,7 +72,7 @@ func (r *Omnictl) Binary() *File { // omnictl (../../main.go:95:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Omnictl) Bindings(ws *Workspace) *Changeset { // omnictl (../../bindings.go:38:1)
+func (r *Omnictl) Bindings(ws *Workspace) *Changeset { // omnictl (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)

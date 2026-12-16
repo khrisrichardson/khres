@@ -20,7 +20,7 @@ itself.
 | Command                                                                    | What it does                                     |
 | :------------------------------------------------------------------------- | :----------------------------------------------- |
 | [`dagger call syft --help`](cmd/syft)                                      | lists the functions of `syft`                    |
-| [`dagger generate --generator=syft/bindings -y`](cmd/syft/bindings.go#L38) | regenerates commands.gen.go from the pinned syft |
+| [`dagger generate --generator=syft/bindings -y`](cmd/syft/bindings.go#L39) | regenerates commands.gen.go from the pinned syft |
 
 | Pin                                       | Pinned by               | Verified by                                    | Value       |
 | :---------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

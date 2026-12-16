@@ -49,7 +49,7 @@ workspace without a HEAD commit has no history to read, and fails.
 | [`dagger call conform --help`](cmd/conform)                                      | lists the functions of `conform`                                   |
 | [`dagger call conform-validate --help`](cmd/validate)                            | lists the functions of `conform-validate`                          |
 | [`dagger check conform-validate/commits`](cmd/validate/main.go#L52)              | fails when the commit at HEAD breaks the workspace's .conform.yaml |
-| [`dagger generate --generator=conform/bindings -y`](cmd/conform/bindings.go#L38) | regenerates commands.gen.go from the pinned conform                |
+| [`dagger generate --generator=conform/bindings -y`](cmd/conform/bindings.go#L39) | regenerates commands.gen.go from the pinned conform                |
 
 | Pin                                         | Pinned by            | Verified by                                   | Value                                                           |
 | :------------------------------------------ | :------------------- | :-------------------------------------------- | :-------------------------------------------------------------- |

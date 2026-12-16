@@ -23,7 +23,7 @@ dagger generate --generator=transform/crds -y
 | Command                                                                                        | What it does                                               |
 | :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
 | [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                    |
-| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L40) | regenerates commands.gen.go from the pinned controller-gen |
+| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen |
 
 | Pin                                                 | Pinned by               | Verified by                                    | Value       |
 | :-------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

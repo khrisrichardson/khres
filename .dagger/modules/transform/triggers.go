@@ -51,7 +51,11 @@ var triggersFiles = workspace.Files{
 //
 // Its stale check fails when a workflow's paths are not those.
 // +generate
-func (*Transform) Triggers(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Triggers(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, triggersFiles, &cs, &err)
+
 	source := triggersFiles.Source(ws)
 
 	config, err := source.File(workspace.Config).Contents(ctx)

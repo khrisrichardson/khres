@@ -23,7 +23,7 @@ certificates of the CA bundle, with their keys and signature algorithms.
 | Command                                                                                      | What it does                                              |
 | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
 | [`dagger call cbomkit-theia --help`](cmd/cbomkit-theia)                                      | lists the functions of `cbomkit-theia`                    |
-| [`dagger generate --generator=cbomkit-theia/bindings -y`](cmd/cbomkit-theia/bindings.go#L38) | regenerates commands.gen.go from the pinned cbomkit-theia |
+| [`dagger generate --generator=cbomkit-theia/bindings -y`](cmd/cbomkit-theia/bindings.go#L39) | regenerates commands.gen.go from the pinned cbomkit-theia |
 
 | Pin                                            | Pinned by            | Verified by                                   | Value                                                  |
 | :--------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |

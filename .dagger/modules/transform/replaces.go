@@ -9,6 +9,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -32,7 +33,11 @@ var replacesFiles = workspace.Files{
 // Its stale check fails when a go.mod's replaces are not those its
 // requirements give.
 // +generate
-func (*Transform) Replaces(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
+func (*Transform) Replaces(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, replacesFiles, &cs, &err)
+
 	source := replacesFiles.Source(ws)
 
 	mods, err := workspace.GoModContents(ctx, source)

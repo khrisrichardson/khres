@@ -18,7 +18,12 @@ on:
     - dagger.toml
     - clusters/**
     - modules/dagger/dagger/pkg/certificate/selfsigned/*
+    - modules/dagger/dagger/pkg/dagger/toml/*
+    - modules/dagger/dagger/pkg/declared/*
     - modules/dagger/dagger/pkg/go.mod
+    - modules/dagger/dagger/pkg/ownership/*
+    - modules/dagger/dagger/pkg/tree/*
+    - modules/dagger/dagger/pkg/tree/directory/*
     - modules/dagger/dagger/pkg/workspace/*
     - modules/dexidp/dex/cmd/dex/**
     - modules/golang/go/cmd/golang/**

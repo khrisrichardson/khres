@@ -385,10 +385,10 @@ the path from the name.
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L37)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L66)                      | fails when a module is not named for its directory                             |
 | [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under modules has no README                               |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L77)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
-| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L88)          | pins every Dagger CLI and engine the workspace names to one release            |
-| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L76)      | chooses again how each toolchain module installs its CLI                       |
-| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L52)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L168) | writes each toolchain module from its toolchain.yaml and the current templates |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L78)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
+| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L89)          | pins every Dagger CLI and engine the workspace names to one release            |
+| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L77)      | chooses again how each toolchain module installs its CLI                       |
+| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L53)        | writes the go.mod and go.sum of each hand-written module that has none         |
+| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L169) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->
