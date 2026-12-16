@@ -1,4 +1,4 @@
-module dagger/transform
+module github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/cmd/transform
 
 go 1.27.5
 
