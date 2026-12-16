@@ -59,6 +59,16 @@ func TestMisnamedModules(t *testing.T) {
 		{"tool", map[string]string{"tool": proj + "tool"}, nil},
 		{"role", map[string]string{"r-validate": proj + "validate"}, nil},
 		{
+			"role of a dotted repo",
+			map[string]string{"r-org-validate": "modules/o/r.org/cmd/validate"},
+			nil,
+		},
+		{
+			"role of a dotted repo misnamed",
+			map[string]string{"r.org-validate": "modules/o/r.org/cmd/validate"},
+			[]string{"modules/o/r.org/cmd/validate: r.org-validate, want r-org-validate"},
+		},
+		{
 			"krm function",
 			map[string]string{"q-transform": qfn},
 			nil,
