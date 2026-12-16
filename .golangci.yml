@@ -120,6 +120,7 @@ linters:
             desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
           # Go discovery, which the engine will own.
           # pending: https://github.com/khrisrichardson/khres/issues/110
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
@@ -135,6 +136,37 @@ linters:
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
           - github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template
           - github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet
+        # The concepts this repository owns depend downward only: the citation
+        # grammar on nothing here, the forge model on the grammar, and the checks
+        # a repository adopts on the forge model, the grammar and the engine.
+        reference:
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/reference/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "the citation grammar depends on nothing in this repository"
+        forge:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/forge/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "the forge model depends only on the citation grammar"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/forge
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
+        checks:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/checks/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "the checks depend only on the engine, the forge model and the citation grammar"
+          allow:
+          - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/checks
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/forge
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
         deprecated:
           deny:
           - pkg: io/ioutil

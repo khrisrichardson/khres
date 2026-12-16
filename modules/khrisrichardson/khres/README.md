@@ -1,0 +1,105 @@
+# khrisrichardson/khres
+
+The concepts this repository owns, rather than a tool it wraps. Each package is
+named for what it does, in established words, and depends only on the packages
+below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
+`forge`, `reference` and the engine.
+
+<!-- BEGIN library -->
+
+| Package                                    | What it does                                                                                                                                                     | Plain Go |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/checks/ratchet`](pkg/checks/ratchet) | Holds a count that may only fall                                                                                                                                 | yes      |
+| [`pkg/forge`](pkg/forge)                   | Orders issues by the blockers each one declares, on any forge                                                                                                    | yes      |
+| [`pkg/reference`](pkg/reference)           | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read | yes      |
+
+<details><summary>pkg/checks/ratchet</summary>
+
+Package ratchet holds a count that may only fall. A ratchet is a counter, code
+that counts something in a tree such as unknown values or oversized files, and a
+bound: the most the count may be. A change may lower a bound, never raise it,
+and the count may never exceed it, so a backlog that can't be fixed at once can
+only shrink.
+
+Bounds are data written by one writer, Tighten, which lowers each bound to its
+count; a staleness check of that writer keeps the bounds tight, so a count that
+falls takes its bound with it.
+
+A change that edits a counter is judged by the counter it brings, not the one it
+replaces, and must not move that counter's bound in the same change when the two
+counters disagree on the tree: otherwise a change could redefine what it is
+measured by and lower the bar to pass, or be measured by the old counter and
+fail every change after it.
+
+</details>
+
+<details><summary>pkg/forge</summary>
+
+Package forge orders issues by the blockers each one declares, on any forge.
+
+An issue declares its blockers in one line of its body, in the reference grammar
+of package reference:
+
+```text
+blocked-by: issue:#250, issue:github.com/owner/name#12, upstream:github.com/dagger/dagger#11072
+```
+
+A reference that leaves the repository out means the issue's own repository. The
+line travels with the issue's text, so it reads the same on every forge,
+whatever links the forge keeps or enforces. Order reports, across the issues it
+is given, which are ready, which wait and on what, and every cycle.
+
+</details>
+
+<details><summary>pkg/reference</summary>
+
+Package reference parses and writes cross-references: a citation in code, a
+comment or a document of a rule, a decision, an issue or other code, in one
+grammar a machine can read.
+
+```text
+reference = kind ":" [ repository ] [ "//" path ] [ "#" anchor ] [ "@" stamp ]
+kind      = "code" | "decision" | "rule" | "issue" | "upstream"
+stamp     = "sha256:" 64 hex | 14 digits "-" 12 to 64 hex
+```
+
+The repository is named, such as github.com/owner/name, or left out to mean the
+repository the reference is written in, so a reference to its own repository
+needs no rewrite when the repository moves; In names it. Two slashes end the
+repository and start the path inside it, as go-getter, Terraform and kustomize
+write a repository's subdirectory, since a repository's own path may have any
+number of segments.
+
+A decision is named, not numbered: its path is the record's name, the file name
+without its number or extension, so renumbering the records moves no reference
+to them.
+
+An anchor is a stable name: a Go identifier such as Type.Method, a heading's
+explicit id, or a rule's key. A line number or a section number moves when the
+text around it does, so neither is an anchor. An issue has no path, and its
+anchor is its tracker's stable id: a forge's number, or the slug of a tracker
+kept in files, though never one cut short with a trailing dot. An upstream issue
+is always another repository's, so it names the repository:
+
+```text
+code:github.com/owner/name//pkg/tree#Files.Glob
+decision://releases-are-cut-weekly-from-the-commits#decision
+issue:github.com/owner/name#250
+issue:#2026-12-14-cache-split
+upstream:github.com/dagger/dagger#11072
+```
+
+A stamp makes a reference live or evidence. A live reference ("this implements
+X") carries the digest of the node it cites, and a change to that node makes it
+stale. An evidence reference ("measured at Y") carries the time and commit it
+was made at, in the form of a Go pseudo-version's suffix, and is frozen. A
+reference with no stamp names its target alone; tooling writes the stamp, never
+a person.
+
+</details>
+
+<!-- END library -->
+
+```bash
+cd modules/khrisrichardson/khres/pkg && go test ./...
+```

@@ -29,12 +29,12 @@ Dependencies point one way: a consumer depends on the library, and the library
 on the engine. Neither the engine nor the library names a consumer's layout,
 content or policy.
 
-| Term              | Meaning                                                                                                                                                                      |
-| :---------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **engine**        | Plans which checks and generators a change affects, and runs generators until nothing changes. Its Dagger module is `reconcile`.                                             |
-| **library**       | The Dagger modules any repository can import, each wrapping a tool or owning a concept.                                                                                      |
-| **admission bar** | The checks a repository adopts to hold itself to these conventions. Each is proven by a positive and a negative control.                                                     |
-| **consumer**      | Any repository that uses the library. What only a consumer has (its clusters, its layout, which images it publishes, which workflow runs which check) stays in the consumer. |
+| Term              | Meaning                                                                                                                                                                                                                   |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **engine**        | Plans which checks and generators a change affects, and runs generators until nothing changes. Its Dagger module is `reconcile`.                                                                                          |
+| **library**       | The Dagger modules any repository can import, each wrapping a tool or owning a concept. A tool's module lives under `modules/<owner>/<project>/`; a concept this repository owns, under `modules/khrisrichardson/khres/`. |
+| **admission bar** | The checks a repository adopts to hold itself to these conventions. Each is proven by a positive and a negative control.                                                                                                  |
+| **consumer**      | Any repository that uses the library. What only a consumer has (its clusters, its layout, which images it publishes, which workflow runs which check) stays in the consumer.                                              |
 
 ## Terms
 

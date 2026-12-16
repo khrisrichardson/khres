@@ -1,14 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package issue
+package forge
 
 import (
 	"errors"
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reference"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference"
 )
 
 // repo is the repository the tests' issues belong to.
