@@ -97,12 +97,18 @@ var (
 	aesCTR  = inMode("AES-CTR", block, cdx.CryptoAlgorithmModeCTR)
 	aesGCM  = inMode("AES-GCM", ae, cdx.CryptoAlgorithmModeGCM)
 	hkdf    = alg("HKDF", kdf, "")
+	eddsa   = alg("EdDSA", signature, "")
+	slhdsa  = alg("SLH-DSA", signature, "")
 
 	mlkem768  = paramSet("ML-KEM-768", kem, "768", "2.16.840.1.101.3.4.4.2")
 	mlkem1024 = paramSet("ML-KEM-1024", kem, "1024", "2.16.840.1.101.3.4.4.3")
 	mldsa44   = paramSet("ML-DSA-44", signature, "44", "2.16.840.1.101.3.4.3.17")
 	mldsa65   = paramSet("ML-DSA-65", signature, "65", "2.16.840.1.101.3.4.3.18")
 	mldsa87   = paramSet("ML-DSA-87", signature, "87", "2.16.840.1.101.3.4.3.19")
+	// Kyber is the round-3 submission ML-KEM was standardized from; circl
+	// keeps its CPA-secure public-key encryption.
+	kyber768  = paramSet("Kyber-768", pke, "768", "")
+	kyber1024 = paramSet("Kyber-1024", pke, "1024", "")
 
 	rsassaPSS   = alg("RSASSA-PSS", signature, "1.2.840.113549.1.1.10")
 	rsassaPKCS1 = alg("RSASSA-PKCS1-v1_5", signature, "")
@@ -369,30 +375,49 @@ var moduleRules = []rule{
 	pkg(circl + "math/fp448"),
 	pkg(circl + "math/mlsbset"),
 	pkg(circl + "pke/kyber/internal/common"),
+	pkg(circl+"pke/kyber/kyber768", kyber768),
+	pkg(circl+"pke/kyber/kyber768/internal", kyber768),
+	pkg(circl+"pke/kyber/kyber1024", kyber1024),
+	pkg(circl+"pke/kyber/kyber1024/internal", kyber1024),
 	pkg(circl+"sign/ed25519", ed25519),
 	pkg(circl+"sign/ed448", ed448),
+	pkg(circl + "sign/internal/dilithium"),
 	pkg(circl+"sign/mldsa/mldsa44", mldsa44),
 	pkg(circl+"sign/mldsa/mldsa44/internal", mldsa44),
 	pkg(circl+"sign/mldsa/mldsa65", mldsa65),
 	pkg(circl+"sign/mldsa/mldsa65/internal", mldsa65),
 	pkg(circl+"sign/mldsa/mldsa87", mldsa87),
 	pkg(circl+"sign/mldsa/mldsa87/internal", mldsa87),
+	pkg(circl+"sign/slhdsa", slhdsa),
 	pkg(circl + "simd/keccakf1600"),
 
 	pkg(proton + "bitcurves"),
 	pkg(proton + "brainpool"),
 	pkg(proton+"eax", alg("EAX", ae, "")),
+	pkg(proton + "internal/byteutil"),
 	pkg(proton+"ocb", alg("OCB", ae, "")),
 	pkg(proton+"openpgp", openpgp),
 	pkg(proton+"openpgp/aes/keywrap", alg("AES-KW", keyWrap, "")),
 	pkg(proton + "openpgp/armor"),
+	pkg(proton+"openpgp/ecdh", ecdh),
+	pkg(proton+"openpgp/ecdsa", ecdsa),
+	pkg(proton+"openpgp/ed25519", ed25519),
+	pkg(proton+"openpgp/ed448", ed448),
+	pkg(proton+"openpgp/eddsa", eddsa),
 	pkg(proton+"openpgp/elgamal", alg("ElGamal", pke, "")),
 	pkg(proton + "openpgp/errors"),
 	pkg(proton + "openpgp/internal/algorithm"),
 	pkg(proton + "openpgp/internal/ecc"),
 	pkg(proton + "openpgp/internal/encoding"),
+	// The composite schemes of OpenPGP's post-quantum extension: ML-DSA with
+	// EdDSA, and ML-KEM with ECDH.
+	pkg(proton+"openpgp/mldsa_eddsa", mldsa, eddsa),
+	pkg(proton+"openpgp/mlkem_ecdh", mlkem, ecdh),
 	pkg(proton + "openpgp/packet"),
 	pkg(proton+"openpgp/s2k", alg("OpenPGP S2K", kdf, "")),
+	pkg(proton+"openpgp/slhdsa", slhdsa),
+	pkg(proton+"openpgp/x25519", x25519),
+	pkg(proton+"openpgp/x448", x448),
 
 	pkg(sha1cd, sha1),
 	pkg(sha1cd + "/internal/cpu"),
