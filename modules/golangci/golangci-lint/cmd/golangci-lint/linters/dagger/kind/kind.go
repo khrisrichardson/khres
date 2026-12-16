@@ -52,8 +52,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters/internal/directive"
 )
 
-// nolint:gochecknoinits // a golangci-lint module plugin registers itself in
-// init
+//nolint:gochecknoinits // a golangci-lint module plugin registers itself in init
 func init() {
 	register.Plugin("daggerkind", New)
 }
