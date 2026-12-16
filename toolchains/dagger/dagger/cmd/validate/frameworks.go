@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 

@@ -17,8 +17,8 @@ import (
 	"dagger.io/dagger/core"
 
 	clirelease "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 

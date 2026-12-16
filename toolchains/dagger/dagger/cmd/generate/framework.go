@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 
 	"dagger.io/dagger/core"
 

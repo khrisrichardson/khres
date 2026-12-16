@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/discover"
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/policy"
 
@@ -24,7 +24,7 @@ import (
 // of policy.yaml.
 var policyFiles = workspace.Files{
 	Reads: slices.Concat(workspace.PinFiles,
-		[]string{workspace.Attributes, "**/" + toolchain.File}),
+		[]string{workspace.Attributes, "**/" + cli.File}),
 	Writes: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{policy.File}, Part: workspace.Field("rules"),
 	}},
@@ -130,7 +130,7 @@ func pinnedRefs(pins []workspace.Pin) ([]string, error) {
 // of every toolchain module in src whose install form was chosen, as its
 // record says, so may be chosen again.
 func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	files, err := src.Glob(ctx, "**/"+toolchain.File)
+	files, err := src.Glob(ctx, "**/"+cli.File)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +143,7 @@ func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error
 			return nil, err
 		}
 
-		r, err := toolchain.Parse(contents)
+		r, err := cli.Parse(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}

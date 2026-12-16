@@ -14,7 +14,7 @@ import (
 
 	clirelease "github.com/khrisrichardson/khres/toolchains/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/toolchains/cli/cli/pkg/releases"
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/sigstore"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 

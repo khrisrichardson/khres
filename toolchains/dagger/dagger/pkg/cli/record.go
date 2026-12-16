@@ -1,12 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package toolchain reads and writes the record of how dagger-generate wrote a
+// Package cli reads and writes the record of how dagger-generate wrote a
 // toolchain module, its toolchain.yaml, and says which command-line framework
 // a CLI reads its commands with. dagger-generate writes a module from its
 // record, which keeps what dagger-generate resolved, so that whether it still
 // holds at the version env.yaml pins can be checked again.
-package toolchain
+package cli
 
 import (
 	"fmt"

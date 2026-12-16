@@ -20,7 +20,7 @@ import (
 	_ "embed"
 	"errors"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"
 
@@ -79,11 +79,11 @@ func New(
 	// What the project's own build writes for its code to embed, from
 	// toolchain.yaml.
 	src = src.WithNewFile("pkg/machinery/gendata/data/sha",
-		toolchain.SourceFile("{commit:8}", tag, commit))
+		cli.SourceFile("{commit:8}", tag, commit))
 	src = src.WithNewFile("pkg/machinery/gendata/data/tag",
-		toolchain.SourceFile("{tag}", tag, commit))
+		cli.SourceFile("{tag}", tag, commit))
 	src = src.WithNewFile("pkg/machinery/gendata/data/username",
-		toolchain.SourceFile("siderolabs", tag, commit))
+		cli.SourceFile("siderolabs", tag, commit))
 	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()
 	// The least version of each Go module the build takes, from toolchain.yaml:
 	// such as the release that fixes a known vulnerability the pinned go.mod

@@ -156,7 +156,7 @@ the CLI may move to another one, and the version a module installs can move
 without `toolchain` writing it again. `dagger-validate/frameworks` reads the
 CLI's imports again at the version `env.yaml` pins, as `toolchain` did, and
 fails on a record that names another framework. The record model and that rule
-live in [`pkg/toolchain`](pkg/toolchain), which both modules import.
+live in [`pkg/cli`](pkg/cli), which both modules import.
 
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form
@@ -205,6 +205,7 @@ install:
 | Package                                                    | What it does                                                                                                                                                                                                                                                                          | Plain Go |
 | :--------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
 | [`pkg/certificate/selfsigned`](pkg/certificate/selfsigned) | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      | yes      |
+| [`pkg/cli`](pkg/cli)                                       | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
 | [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                            | yes      |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | no       |
 | [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
@@ -215,11 +216,20 @@ install:
 | [`pkg/ratchet`](pkg/ratchet)                               | Holds a count that may only fall                                                                                                                                                                                                                                                      | yes      |
 | [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
 | [`pkg/reference`](pkg/reference)                           | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                      | yes      |
-| [`pkg/toolchain`](pkg/toolchain)                           | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                       | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                   | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                 | yes      |
 | [`pkg/workspace`](pkg/workspace)                           | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written | no       |
+
+<details><summary>pkg/cli</summary>
+
+Package cli reads and writes the record of how dagger-generate wrote a toolchain
+module, its toolchain.yaml, and says which command-line framework a CLI reads
+its commands with. dagger-generate writes a module from its record, which keeps
+what dagger-generate resolved, so that whether it still holds at the version
+env.yaml pins can be checked again.
+
+</details>
 
 <details><summary>pkg/dagger/name</summary>
 
@@ -382,16 +392,6 @@ stale. An evidence reference ("measured at Y") carries the time and commit it
 was made at, in the form of a Go pseudo-version's suffix, and is frozen. A
 reference with no stamp names its target alone; tooling writes the stamp, never
 a person.
-
-</details>
-
-<details><summary>pkg/toolchain</summary>
-
-Package toolchain reads and writes the record of how dagger-generate wrote a
-toolchain module, its toolchain.yaml, and says which command-line framework a
-CLI reads its commands with. dagger-generate writes a module from its record,
-which keeps what dagger-generate resolved, so that whether it still holds at the
-version env.yaml pins can be checked again.
 
 </details>
 

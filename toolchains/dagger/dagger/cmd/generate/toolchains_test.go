@@ -6,7 +6,7 @@ package main
 import (
 	"testing"
 
-	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
+	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/cli"
 )
 
 // A module written again from its record renders as when it was first written.
