@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"testing/fstest"
@@ -39,6 +40,19 @@ type Tree interface {
 	// include patterns, sorted: a file matches where it or a directory above it
 	// does.
 	Matching(ctx context.Context, patterns []string) ([]string, error)
+	// Search returns each line that pattern, a regular expression, matches,
+	// of the files globs match as Matching matches them, or of every file
+	// when there are none: a Match a line, sorted by file and then by line.
+	Search(ctx context.Context, pattern string, globs []string) ([]Match, error)
+}
+
+// A Match is a line of a file that a search matches.
+type Match struct {
+	// File is the file's path.
+	File string
+	// Lines is the line, ending in a newline even where the file's last line
+	// has none.
+	Lines string
 }
 
 // Changes are a change from one tree to another.
@@ -142,6 +156,44 @@ func (t FS) Matching(_ context.Context, patterns []string) ([]string, error) {
 	slices.Sort(kept)
 
 	return kept, nil
+}
+
+// Search returns each line of the files globs match that pattern matches,
+// sorted by file and then by line.
+func (t FS) Search(ctx context.Context, pattern string, globs []string) ([]Match, error) {
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("search for %s: %w", pattern, err)
+	}
+
+	var files []string
+	if len(globs) == 0 {
+		files, _, err = entries(open(t.FS))
+		slices.Sort(files)
+	} else {
+		files, err = t.Matching(ctx, globs)
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	var found []Match
+
+	for _, name := range files {
+		contents, err := t.Contents(ctx, name)
+		if err != nil {
+			return nil, err
+		}
+
+		for line := range strings.Lines(contents) {
+			if re.MatchString(strings.TrimSuffix(line, "\n")) {
+				found = append(found, Match{File: name, Lines: strings.TrimSuffix(line, "\n") + "\n"})
+			}
+		}
+	}
+
+	return found, nil
 }
 
 // entries returns the files and the directories of fsys, at any depth.
@@ -369,6 +421,11 @@ func (f Files) Glob(ctx context.Context, pattern string) ([]string, error) {
 // Matching returns the files of f that patterns match, as FS does.
 func (f Files) Matching(ctx context.Context, patterns []string) ([]string, error) {
 	return FS{FS: f}.Matching(ctx, patterns)
+}
+
+// Search returns each line of the files of f that pattern matches, as FS does.
+func (f Files) Search(ctx context.Context, pattern string, globs []string) ([]Match, error) {
+	return FS{FS: f}.Search(ctx, pattern, globs)
 }
 
 // fs returns f as an fs.FS, its directories implied by its files.
