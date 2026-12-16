@@ -57,5 +57,5 @@ dagger generate --generator=talos-transform/render -y
 dagger check kustomize-validate/build
 ```
 
-[`siderolabs/talos`](../toolchains/siderolabs/talos#fleets-kustomize-for-talos-without-omni)
+[`siderolabs/talos`](../modules/siderolabs/talos#fleets-kustomize-for-talos-without-omni)
 describes the render.

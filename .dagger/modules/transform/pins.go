@@ -15,8 +15,8 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/kio"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg/policy"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
 // component is one line of the versions list: what the workspace builds on,

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // gitPins is the git pin transformer, as the docs name it.

@@ -13,9 +13,9 @@ import (
 const (
 	triggerWorkflow = ".github/workflows/e2e.yaml"
 	appName         = "app"
-	appDir          = "toolchains/a/app/cmd/app"
-	libDir          = "toolchains/b/lib/cmd/lib"
-	baseDir         = "toolchains/c/base/cmd/base"
+	appDir          = "modules/a/app/cmd/app"
+	libDir          = "modules/b/lib/cmd/lib"
+	baseDir         = "modules/c/base/cmd/base"
 )
 
 // testClosure is three modules, app calling lib and lib calling base, where
@@ -23,12 +23,12 @@ const (
 func testClosure() closure {
 	return closure{
 		modules: map[string]string{
-			appName: appDir, "lib": libDir, "base": baseDir, "other": "toolchains/d/o",
+			appName: appDir, "lib": libDir, "base": baseDir, "other": "modules/d/o",
 		},
 		clients: map[string][]string{appDir: {libDir}, libDir: {baseDir}},
 		includes: map[string][]string{
 			appDir: {
-				"toolchains/shared/pkg/go.mod", "toolchains/shared/pkg/x/*.go", "toolchains/shared/pkg/x/*.s",
+				"modules/shared/pkg/go.mod", "modules/shared/pkg/x/*.go", "modules/shared/pkg/x/*.s",
 				appDir + "/**/*_test.go",
 			},
 		},
@@ -45,7 +45,7 @@ func TestClosurePaths(t *testing.T) {
 
 	want := []string{
 		appDir + "/**", libDir + "/**", baseDir + "/**",
-		"toolchains/shared/pkg/go.mod", "toolchains/shared/pkg/x/*",
+		"modules/shared/pkg/go.mod", "modules/shared/pkg/x/*",
 	}
 	slices.Sort(want)
 
@@ -87,7 +87,7 @@ on:
   pull_request:
     paths:
     - .github/workflows/e2e.yaml
-    - toolchains/a/**
+    - modules/a/**
   schedule:
   - cron: "47 6 * * *"
 jobs:
@@ -108,15 +108,15 @@ func TestWithTriggers(t *testing.T) {
 	}
 
 	want := strings.Replace(e2eWorkflow, `    - .github/workflows/e2e.yaml
-    - toolchains/a/**
+    - modules/a/**
 `, `    - .github/workflows/e2e.yaml
     - dagger.toml
     - clusters/**
-    - toolchains/a/app/cmd/app/**
-    - toolchains/b/lib/cmd/lib/**
-    - toolchains/c/base/cmd/base/**
-    - toolchains/shared/pkg/go.mod
-    - toolchains/shared/pkg/x/*
+    - modules/a/app/cmd/app/**
+    - modules/b/lib/cmd/lib/**
+    - modules/c/base/cmd/base/**
+    - modules/shared/pkg/go.mod
+    - modules/shared/pkg/x/*
 `, 1)
 	if got != want {
 		t.Errorf("withTriggers =\n%s\nwant\n%s", got, want)

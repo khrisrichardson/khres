@@ -9,18 +9,18 @@ import (
 )
 
 // An arrow joins two projects once, however many of their modules call each
-// other; a module calling its own project's, and one outside toolchains/, add
+// other; a module calling its own project's, and one outside modules/, add
 // none.
 func TestProjectEdges(t *testing.T) {
 	const config = `
-[sdks.go.scopes."toolchains/sigstore/cosign/cmd/cosign"]
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+[sdks.go.scopes."modules/sigstore/cosign/cmd/cosign"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
-[sdks.go.scopes."toolchains/sigstore/cosign/cmd/validate"]
-clients = ["./toolchains/sigstore/cosign/cmd/cosign", "./toolchains/wolfi-dev/os/cmd/wolfi"]
+[sdks.go.scopes."modules/sigstore/cosign/cmd/validate"]
+clients = ["./modules/sigstore/cosign/cmd/cosign", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [sdks.go.scopes.".dagger/modules/transform"]
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 `
 
 	edges, err := projectEdges(config)

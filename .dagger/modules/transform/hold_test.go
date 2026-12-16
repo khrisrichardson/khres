@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 const (

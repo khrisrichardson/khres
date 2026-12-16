@@ -14,9 +14,9 @@ import (
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/semver"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
 
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"

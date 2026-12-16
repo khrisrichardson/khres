@@ -17,13 +17,13 @@ func TestSourcesIn(t *testing.T) {
 		"# A package, not built here.\n" +
 		"X_APK: x=1.2.3-r0 # kpt-set: ${x}\n"
 
-	got, err := sourcesIn("toolchains/x/x/cmd/x/env.yaml", contents)
+	got, err := sourcesIn("modules/x/x/cmd/x/env.yaml", contents)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := builtFromSource{
-		dir:    "toolchains/x/x/cmd/x",
+		dir:    "modules/x/x/cmd/x",
 		reason: "its releases carry checksum files alone, unsigned",
 	}
 	if len(got) != 1 || got[0] != want {

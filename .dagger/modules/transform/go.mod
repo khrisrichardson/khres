@@ -7,12 +7,12 @@ require (
 	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
-	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/toolchains/golang/go/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.65
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
@@ -40,12 +40,12 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/iancoleman/strcase v0.3.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
-	github.com/khrisrichardson/khres/toolchains/cli/cli v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
@@ -84,17 +84,17 @@ require (
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
-	github.com/khrisrichardson/khres/toolchains/cli/cli => ../../../toolchains/cli/cli
-	github.com/khrisrichardson/khres/toolchains/coderabbitai/coderabbit => ../../../toolchains/coderabbitai/coderabbit
-	github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg => ../../../toolchains/dagger/dagger/pkg
-	github.com/khrisrichardson/khres/toolchains/git/git => ../../../toolchains/git/git
-	github.com/khrisrichardson/khres/toolchains/golang/go/pkg => ../../../toolchains/golang/go/pkg
-	github.com/khrisrichardson/khres/toolchains/google/go-containerregistry => ../../../toolchains/google/go-containerregistry
-	github.com/khrisrichardson/khres/toolchains/google/osv.dev/pkg => ../../../toolchains/google/osv.dev/pkg
-	github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg => ../../../toolchains/kptdev/krm-functions-catalog/pkg
-	github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize => ../../../toolchains/kubernetes-sigs/kustomize
-	github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg => ../../../toolchains/siderolabs/omni/pkg
-	github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg => ../../../toolchains/siderolabs/talos/pkg
-	github.com/khrisrichardson/khres/toolchains/sigstore/cosign/pkg => ../../../toolchains/sigstore/cosign/pkg
-	github.com/khrisrichardson/khres/toolchains/yaml/go-yaml/pkg => ../../../toolchains/yaml/go-yaml/pkg
+	github.com/khrisrichardson/khres/modules/cli/cli => ../../../modules/cli/cli
+	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit => ../../../modules/coderabbitai/coderabbit
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../modules/dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/git/git => ../../../modules/git/git
+	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../modules/golang/go/pkg
+	github.com/khrisrichardson/khres/modules/google/go-containerregistry => ../../../modules/google/go-containerregistry
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../modules/google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
+	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
+	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../modules/sigstore/cosign/pkg
+	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../modules/yaml/go-yaml/pkg
 )

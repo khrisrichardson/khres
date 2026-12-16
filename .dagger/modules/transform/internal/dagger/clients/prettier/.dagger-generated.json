@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "dagger.gen.go": "a40f3088e6c7c3cdae463eb73ec608c61b4476e69bfc5241c68d3fd3041f1eba",
+    "dagger.gen.go": "240e2db6feefa110193d65aaf0f435fac26436edd6319d342b0a6b36008a4f1e",
     "prettier.gen.go": "4ce62cc3ffa8cd47e65fa60b450310016dc9a6cb5cb33eeede3ef907268a7572"
   }
 }

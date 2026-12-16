@@ -43,21 +43,21 @@ func TestCollapse(t *testing.T) {
 // its plain commands, but not a module, one that holds a module, nor its KRM
 // function.
 func TestPlainParts(t *testing.T) {
-	const project = "toolchains/o/r"
+	const project = "modules/o/r"
 
 	goFiles := []string{
 		project + "/pkg/a/a.go",
 		project + "/pkg/a/a_test.go",
 		project + "/pkg/b/internal/c/c.go",
 		project + "/pkg/b/testdata/d.go",
-		"toolchains/o/other/pkg/e/e.go",
+		"modules/o/other/pkg/e/e.go",
 	}
 	mains := []string{
 		project + "/cmd/module/main.go",
 		project + "/cmd/held/main.go",
 		project + "/cmd/plain/main.go",
 		project + "/cmd/transform/main.go",
-		"toolchains/o/other/cmd/plain/main.go",
+		"modules/o/other/cmd/plain/main.go",
 	}
 	modules := map[string]string{
 		"module": project + "/cmd/module",

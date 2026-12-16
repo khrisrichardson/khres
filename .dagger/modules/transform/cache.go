@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"slices"
 
-	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 )
 
 // skipped returns the namespaces of the cache volumes that the module named

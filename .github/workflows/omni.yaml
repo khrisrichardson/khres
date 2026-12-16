@@ -17,25 +17,25 @@ on:
     - .github/workflows/omni.yaml
     - dagger.toml
     - clusters/**
-    - toolchains/dagger/dagger/pkg/certificate/selfsigned/*
-    - toolchains/dagger/dagger/pkg/go.mod
-    - toolchains/dagger/dagger/pkg/workspace/*
-    - toolchains/dexidp/dex/cmd/dex/**
-    - toolchains/golang/go/cmd/golang/**
-    - toolchains/kptdev/krm-functions-catalog/pkg/go.mod
-    - toolchains/kptdev/krm-functions-catalog/pkg/krmignore/*
-    - toolchains/kptdev/krm-functions-catalog/pkg/setters/*
-    - toolchains/siderolabs/omni/cmd/omni/**
-    - toolchains/siderolabs/omni/cmd/omnictl/**
-    - toolchains/siderolabs/omni/pkg/cluster/template/*
-    - toolchains/siderolabs/omni/pkg/go.mod
-    - toolchains/siderolabs/talemu/cmd/talemu/**
-    - toolchains/spf13/cobra/cmd/generate/**
-    - toolchains/wolfi-dev/os/cmd/wolfi/**
-    - toolchains/wolfi-dev/os/pkg/go.mod
-    - toolchains/wolfi-dev/os/pkg/wolfios/*
-    - toolchains/yaml/go-yaml/pkg/go.mod
-    - toolchains/yaml/go-yaml/pkg/inplace/*
+    - modules/dagger/dagger/pkg/certificate/selfsigned/*
+    - modules/dagger/dagger/pkg/go.mod
+    - modules/dagger/dagger/pkg/workspace/*
+    - modules/dexidp/dex/cmd/dex/**
+    - modules/golang/go/cmd/golang/**
+    - modules/kptdev/krm-functions-catalog/pkg/go.mod
+    - modules/kptdev/krm-functions-catalog/pkg/krmignore/*
+    - modules/kptdev/krm-functions-catalog/pkg/setters/*
+    - modules/siderolabs/omni/cmd/omni/**
+    - modules/siderolabs/omni/cmd/omnictl/**
+    - modules/siderolabs/omni/pkg/cluster/template/*
+    - modules/siderolabs/omni/pkg/go.mod
+    - modules/siderolabs/talemu/cmd/talemu/**
+    - modules/spf13/cobra/cmd/generate/**
+    - modules/wolfi-dev/os/cmd/wolfi/**
+    - modules/wolfi-dev/os/pkg/go.mod
+    - modules/wolfi-dev/os/pkg/wolfios/*
+    - modules/yaml/go-yaml/pkg/go.mod
+    - modules/yaml/go-yaml/pkg/inplace/*
   schedule:
   - cron: "47 6 * * *"
   workflow_dispatch:

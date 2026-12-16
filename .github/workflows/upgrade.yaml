@@ -95,7 +95,7 @@ jobs:
         sha256: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a679df84de06ab841a92a4255580e6b1262538a8b684b3087b4c483ee3 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     # wolfi-base's pin as it was, for the packages a moved digest moves.
-    - run: cp toolchains/wolfi-dev/os/cmd/wolfi/env.yaml "$RUNNER_TEMP/wolfi-env.yaml"
+    - run: cp modules/wolfi-dev/os/cmd/wolfi/env.yaml "$RUNNER_TEMP/wolfi-env.yaml"
     # Plain progress prints the reconcile's log, which names each generator it ran,
     # and NO_COLOR keeps Dagger's colors out of it; a named bash adds pipefail, so
     # a failed reconcile fails the step. retry.sh runs it again after a failure on
@@ -163,7 +163,7 @@ jobs:
           "$fence" "$(git diff --stat HEAD~1)" "$fence")
         # Wolfi is rolling, so a moved wolfi-base digest names no release: the
         # packages it moved are its changelog.
-        if ! cmp -s "$RUNNER_TEMP/wolfi-env.yaml" toolchains/wolfi-dev/os/cmd/wolfi/env.yaml; then
+        if ! cmp -s "$RUNNER_TEMP/wolfi-env.yaml" modules/wolfi-dev/os/cmd/wolfi/env.yaml; then
           packages=$(bash .github/retry.sh dagger call wolfi base-changes --from="$RUNNER_TEMP/wolfi-env.yaml")
           body=$(printf '%s\n\nThe packages wolfi-base moved:\n\n%s\n%s\n%s\n' \
             "$body" "$fence" "${packages:-none}" "$fence")

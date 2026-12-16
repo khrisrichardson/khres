@@ -29,7 +29,7 @@ that ships, read in process.
   its packager chose, and its symbol table shows what it can reach.
 - **Accepted findings expire.** A reachable vulnerability that no tagged release
   fixes yet may be accepted in
-  [`accepted.yaml`](../../toolchains/golang/vuln/accepted.yaml), with a reason.
+  [`accepted.yaml`](../../modules/golang/vuln/accepted.yaml), with a reason.
   `vuln-validate/binaries` fails on an accepted entry once a tagged release
   fixes it, or once no binary reaches it, so the list does not outlive its
   findings.

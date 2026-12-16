@@ -20,96 +20,90 @@ targetVersion = "v1.0.0-beta.32"
 module = "go-sdk"
 
 [modules.golang]
-source = "toolchains/golang/go/cmd/golang"
+source = "modules/golang/go/cmd/golang"
 
-[sdks.go.scopes."toolchains/golang/go/cmd/golang"]
+[sdks.go.scopes."modules/golang/go/cmd/golang"]
 is-module = true
 name = "golang"
 clients = [
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.controller-gen]
-source = "toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen"
+source = "modules/kubernetes-sigs/controller-tools/cmd/controller-gen"
 
-[sdks.go.scopes."toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen"]
+[sdks.go.scopes."modules/kubernetes-sigs/controller-tools/cmd/controller-gen"]
 is-module = true
 name = "controller-gen"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.kustomize]
-source = "toolchains/kubernetes-sigs/kustomize/cmd/kustomize"
+source = "modules/kubernetes-sigs/kustomize/cmd/kustomize"
 
-[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+[sdks.go.scopes."modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 is-module = true
 name = "kustomize"
 clients = [
-  "./toolchains/anchore/syft/cmd/syft",
-  "./toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia",
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/golang/vuln/cmd/govulncheck",
-  "./toolchains/sigstore/cosign/cmd/cosign",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/anchore/syft/cmd/syft",
+  "./modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia",
+  "./modules/golang/go/cmd/golang",
+  "./modules/golang/vuln/cmd/govulncheck",
+  "./modules/sigstore/cosign/cmd/cosign",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.cobra-generate]
-source = "toolchains/spf13/cobra/cmd/generate"
+source = "modules/spf13/cobra/cmd/generate"
 
-[sdks.go.scopes."toolchains/spf13/cobra/cmd/generate"]
+[sdks.go.scopes."modules/spf13/cobra/cmd/generate"]
 is-module = true
 name = "cobra-generate"
 
 [modules.deadcode]
-source = "toolchains/golang/tools/cmd/deadcode"
+source = "modules/golang/tools/cmd/deadcode"
 
-[sdks.go.scopes."toolchains/golang/tools/cmd/deadcode"]
+[sdks.go.scopes."modules/golang/tools/cmd/deadcode"]
 is-module = true
 name = "deadcode"
-clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.govulncheck]
-source = "toolchains/golang/vuln/cmd/govulncheck"
+source = "modules/golang/vuln/cmd/govulncheck"
 
-[sdks.go.scopes."toolchains/golang/vuln/cmd/govulncheck"]
+[sdks.go.scopes."modules/golang/vuln/cmd/govulncheck"]
 is-module = true
 name = "govulncheck"
-clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.golangci-lint]
-source = "toolchains/golangci/golangci-lint/cmd/golangci-lint"
+source = "modules/golangci/golangci-lint/cmd/golangci-lint"
 
-[sdks.go.scopes."toolchains/golangci/golangci-lint/cmd/golangci-lint"]
+[sdks.go.scopes."modules/golangci/golangci-lint/cmd/golangci-lint"]
 is-module = true
 name = "golangci-lint"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.kingpin-generate]
-source = "toolchains/alecthomas/kingpin/cmd/generate"
+source = "modules/alecthomas/kingpin/cmd/generate"
 
-[sdks.go.scopes."toolchains/alecthomas/kingpin/cmd/generate"]
+[sdks.go.scopes."modules/alecthomas/kingpin/cmd/generate"]
 is-module = true
 name = "kingpin-generate"
-clients = ["./toolchains/spf13/cobra/cmd/generate"]
+clients = ["./modules/spf13/cobra/cmd/generate"]
 
 [modules.kustomize-transform]
-source = "toolchains/kubernetes-sigs/kustomize/cmd/transform/.dagger"
+source = "modules/kubernetes-sigs/kustomize/cmd/transform/.dagger"
 
-[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/transform/.dagger"]
+[sdks.go.scopes."modules/kubernetes-sigs/kustomize/cmd/transform/.dagger"]
 is-module = true
 name = "kustomize-transform"
-clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 
 [modules.transform]
 source = ".dagger/modules/transform"
@@ -128,55 +122,55 @@ githubToken = "env://GITHUB_TOKEN"
 is-module = true
 name = "transform"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/golang/vuln/cmd/validate",
-  "./toolchains/golangci/golangci-lint/cmd/golangci-lint",
-  "./toolchains/kubernetes-sigs/controller-tools/cmd/controller-gen",
-  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
-  "./toolchains/mvdan/gofumpt/cmd/gofumpt",
-  "./toolchains/mvdan/sh/cmd/shfmt",
-  "./toolchains/prettier/prettier/cmd/prettier",
-  "./toolchains/sigstore/cosign/cmd/validate",
-  "./toolchains/tamasfe/taplo/cmd/taplo",
+  "./modules/golang/go/cmd/golang",
+  "./modules/golang/vuln/cmd/validate",
+  "./modules/golangci/golangci-lint/cmd/golangci-lint",
+  "./modules/kubernetes-sigs/controller-tools/cmd/controller-gen",
+  "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
+  "./modules/mvdan/gofumpt/cmd/gofumpt",
+  "./modules/mvdan/sh/cmd/shfmt",
+  "./modules/prettier/prettier/cmd/prettier",
+  "./modules/sigstore/cosign/cmd/validate",
+  "./modules/tamasfe/taplo/cmd/taplo",
 ]
 
 [modules.go-validate]
-source = "toolchains/golang/go/cmd/validate"
+source = "modules/golang/go/cmd/validate"
 
-[sdks.go.scopes."toolchains/golang/go/cmd/validate"]
+[sdks.go.scopes."modules/golang/go/cmd/validate"]
 is-module = true
 name = "go-validate"
-clients = ["./toolchains/golang/go/cmd/golang"]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.golangci-lint-validate]
-source = "toolchains/golangci/golangci-lint/cmd/validate"
+source = "modules/golangci/golangci-lint/cmd/validate"
 
-[sdks.go.scopes."toolchains/golangci/golangci-lint/cmd/validate"]
+[sdks.go.scopes."modules/golangci/golangci-lint/cmd/validate"]
 is-module = true
 name = "golangci-lint-validate"
-clients = ["./toolchains/golangci/golangci-lint/cmd/golangci-lint"]
+clients = ["./modules/golangci/golangci-lint/cmd/golangci-lint"]
 
 [modules.tools-validate]
-source = "toolchains/golang/tools/cmd/validate"
+source = "modules/golang/tools/cmd/validate"
 
-[sdks.go.scopes."toolchains/golang/tools/cmd/validate"]
+[sdks.go.scopes."modules/golang/tools/cmd/validate"]
 is-module = true
 name = "tools-validate"
-clients = ["./toolchains/golang/tools/cmd/deadcode"]
+clients = ["./modules/golang/tools/cmd/deadcode"]
 
 [modules.vuln-validate]
-source = "toolchains/golang/vuln/cmd/validate"
+source = "modules/golang/vuln/cmd/validate"
 
-[sdks.go.scopes."toolchains/golang/vuln/cmd/validate"]
+[sdks.go.scopes."modules/golang/vuln/cmd/validate"]
 is-module = true
 name = "vuln-validate"
 clients = [
-  "./toolchains/golang/vuln/cmd/govulncheck",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/vuln/cmd/govulncheck",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.dagger-generate]
-source = "toolchains/dagger/dagger/cmd/generate"
+source = "modules/dagger/dagger/cmd/generate"
 
 # Toolchain and Installs read a toolchain's latest GitHub release from GitHub's
 # API, which limits unauthenticated reads to 60 an hour. As for transform, the
@@ -184,485 +178,482 @@ source = "toolchains/dagger/dagger/cmd/generate"
 [modules.dagger-generate.settings]
 githubToken = "env://GITHUB_TOKEN"
 
-[sdks.go.scopes."toolchains/dagger/dagger/cmd/generate"]
+[sdks.go.scopes."modules/dagger/dagger/cmd/generate"]
 is-module = true
 name = "dagger-generate"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/golang/vuln/cmd/validate",
-  "./toolchains/tamasfe/taplo/cmd/taplo",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/golang/vuln/cmd/validate",
+  "./modules/tamasfe/taplo/cmd/taplo",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.dagger-validate]
-source = "toolchains/dagger/dagger/cmd/validate"
+source = "modules/dagger/dagger/cmd/validate"
 
-[sdks.go.scopes."toolchains/dagger/dagger/cmd/validate"]
+[sdks.go.scopes."modules/dagger/dagger/cmd/validate"]
 is-module = true
 name = "dagger-validate"
-clients = ["./toolchains/golang/go/cmd/golang"]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.talosctl]
-source = "toolchains/siderolabs/talos/cmd/talosctl"
+source = "modules/siderolabs/talos/cmd/talosctl"
 
-[sdks.go.scopes."toolchains/siderolabs/talos/cmd/talosctl"]
+[sdks.go.scopes."modules/siderolabs/talos/cmd/talosctl"]
 is-module = true
 name = "talosctl"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.omnictl]
-source = "toolchains/siderolabs/omni/cmd/omnictl"
+source = "modules/siderolabs/omni/cmd/omnictl"
 
-[sdks.go.scopes."toolchains/siderolabs/omni/cmd/omnictl"]
+[sdks.go.scopes."modules/siderolabs/omni/cmd/omnictl"]
 is-module = true
 name = "omnictl"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.conform]
-source = "toolchains/siderolabs/conform/cmd/conform"
+source = "modules/siderolabs/conform/cmd/conform"
 
-[sdks.go.scopes."toolchains/siderolabs/conform/cmd/conform"]
+[sdks.go.scopes."modules/siderolabs/conform/cmd/conform"]
 is-module = true
 name = "conform"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.gofumpt]
-source = "toolchains/mvdan/gofumpt/cmd/gofumpt"
+source = "modules/mvdan/gofumpt/cmd/gofumpt"
 
-[sdks.go.scopes."toolchains/mvdan/gofumpt/cmd/gofumpt"]
+[sdks.go.scopes."modules/mvdan/gofumpt/cmd/gofumpt"]
 is-module = true
 name = "gofumpt"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.shfmt]
-source = "toolchains/mvdan/sh/cmd/shfmt"
+source = "modules/mvdan/sh/cmd/shfmt"
 
-[sdks.go.scopes."toolchains/mvdan/sh/cmd/shfmt"]
+[sdks.go.scopes."modules/mvdan/sh/cmd/shfmt"]
 is-module = true
 name = "shfmt"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.taplo]
-source = "toolchains/tamasfe/taplo/cmd/taplo"
+source = "modules/tamasfe/taplo/cmd/taplo"
 
-[sdks.go.scopes."toolchains/tamasfe/taplo/cmd/taplo"]
+[sdks.go.scopes."modules/tamasfe/taplo/cmd/taplo"]
 is-module = true
 name = "taplo"
 clients = [
-  "./toolchains/rust-lang/cargo/cmd/cargo",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/rust-lang/cargo/cmd/cargo",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.prettier]
-source = "toolchains/prettier/prettier/cmd/prettier"
+source = "modules/prettier/prettier/cmd/prettier"
 
-[sdks.go.scopes."toolchains/prettier/prettier/cmd/prettier"]
+[sdks.go.scopes."modules/prettier/prettier/cmd/prettier"]
 is-module = true
 name = "prettier"
-clients = ["./toolchains/npm/cli/cmd/npm"]
+clients = ["./modules/npm/cli/cmd/npm"]
 
 [modules.talos-validate]
-source = "toolchains/siderolabs/talos/cmd/validate"
+source = "modules/siderolabs/talos/cmd/validate"
 
-[sdks.go.scopes."toolchains/siderolabs/talos/cmd/validate"]
+[sdks.go.scopes."modules/siderolabs/talos/cmd/validate"]
 is-module = true
 name = "talos-validate"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/siderolabs/discovery-service/cmd/discovery-service",
-  "./toolchains/siderolabs/talos/cmd/talos",
-  "./toolchains/siderolabs/talos/cmd/talosctl",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/siderolabs/discovery-service/cmd/discovery-service",
+  "./modules/siderolabs/talos/cmd/talos",
+  "./modules/siderolabs/talos/cmd/talosctl",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.omni-validate]
-source = "toolchains/siderolabs/omni/cmd/validate"
+source = "modules/siderolabs/omni/cmd/validate"
 
-[sdks.go.scopes."toolchains/siderolabs/omni/cmd/validate"]
+[sdks.go.scopes."modules/siderolabs/omni/cmd/validate"]
 is-module = true
 name = "omni-validate"
-clients = ["./toolchains/siderolabs/omni/cmd/omnictl"]
+clients = ["./modules/siderolabs/omni/cmd/omnictl"]
 
 [modules.actionlint]
-source = "toolchains/rhysd/actionlint/cmd/actionlint"
+source = "modules/rhysd/actionlint/cmd/actionlint"
 
-[sdks.go.scopes."toolchains/rhysd/actionlint/cmd/actionlint"]
+[sdks.go.scopes."modules/rhysd/actionlint/cmd/actionlint"]
 is-module = true
 name = "actionlint"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.actionlint-validate]
-source = "toolchains/rhysd/actionlint/cmd/validate"
+source = "modules/rhysd/actionlint/cmd/validate"
 
-[sdks.go.scopes."toolchains/rhysd/actionlint/cmd/validate"]
+[sdks.go.scopes."modules/rhysd/actionlint/cmd/validate"]
 is-module = true
 name = "actionlint-validate"
 clients = [
-  "./toolchains/koalaman/shellcheck/cmd/shellcheck",
-  "./toolchains/rhysd/actionlint/cmd/actionlint",
+  "./modules/koalaman/shellcheck/cmd/shellcheck",
+  "./modules/rhysd/actionlint/cmd/actionlint",
 ]
 
 [modules.codeql]
-source = "toolchains/github/codeql-action/cmd/codeql"
+source = "modules/github/codeql-action/cmd/codeql"
 
-[sdks.go.scopes."toolchains/github/codeql-action/cmd/codeql"]
+[sdks.go.scopes."modules/github/codeql-action/cmd/codeql"]
 is-module = true
 name = "codeql"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.codeql-action-validate]
-source = "toolchains/github/codeql-action/cmd/validate"
+source = "modules/github/codeql-action/cmd/validate"
 
-[sdks.go.scopes."toolchains/github/codeql-action/cmd/validate"]
+[sdks.go.scopes."modules/github/codeql-action/cmd/validate"]
 is-module = true
 name = "codeql-action-validate"
 clients = [
-  "./toolchains/github/codeql-action/cmd/codeql",
-  "./toolchains/golang/go/cmd/golang",
+  "./modules/github/codeql-action/cmd/codeql",
+  "./modules/golang/go/cmd/golang",
 ]
 
 [modules.shellcheck]
-source = "toolchains/koalaman/shellcheck/cmd/shellcheck"
+source = "modules/koalaman/shellcheck/cmd/shellcheck"
 
-[sdks.go.scopes."toolchains/koalaman/shellcheck/cmd/shellcheck"]
+[sdks.go.scopes."modules/koalaman/shellcheck/cmd/shellcheck"]
 is-module = true
 name = "shellcheck"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.shellcheck-validate]
-source = "toolchains/koalaman/shellcheck/cmd/validate"
+source = "modules/koalaman/shellcheck/cmd/validate"
 
-[sdks.go.scopes."toolchains/koalaman/shellcheck/cmd/validate"]
+[sdks.go.scopes."modules/koalaman/shellcheck/cmd/validate"]
 is-module = true
 name = "shellcheck-validate"
 clients = [
-  "./toolchains/koalaman/shellcheck/cmd/shellcheck",
-  "./toolchains/mvdan/sh/cmd/shfmt",
+  "./modules/koalaman/shellcheck/cmd/shellcheck",
+  "./modules/mvdan/sh/cmd/shfmt",
 ]
 
 [modules.syft]
-source = "toolchains/anchore/syft/cmd/syft"
+source = "modules/anchore/syft/cmd/syft"
 
-[sdks.go.scopes."toolchains/anchore/syft/cmd/syft"]
+[sdks.go.scopes."modules/anchore/syft/cmd/syft"]
 is-module = true
 name = "syft"
 clients = [
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.cosign]
-source = "toolchains/sigstore/cosign/cmd/cosign"
+source = "modules/sigstore/cosign/cmd/cosign"
 
-[sdks.go.scopes."toolchains/sigstore/cosign/cmd/cosign"]
+[sdks.go.scopes."modules/sigstore/cosign/cmd/cosign"]
 is-module = true
 name = "cosign"
 clients = [
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.talos-transform]
-source = "toolchains/siderolabs/talos/cmd/transform"
+source = "modules/siderolabs/talos/cmd/transform"
 
-[sdks.go.scopes."toolchains/siderolabs/talos/cmd/transform"]
+[sdks.go.scopes."modules/siderolabs/talos/cmd/transform"]
 is-module = true
 name = "talos-transform"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
+  "./modules/golang/go/cmd/golang",
+  "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
 ]
 
 [modules.grype]
-source = "toolchains/anchore/grype/cmd/grype"
+source = "modules/anchore/grype/cmd/grype"
 
-[sdks.go.scopes."toolchains/anchore/grype/cmd/grype"]
+[sdks.go.scopes."modules/anchore/grype/cmd/grype"]
 is-module = true
 name = "grype"
 clients = [
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.wolfi]
-source = "toolchains/wolfi-dev/os/cmd/wolfi"
+source = "modules/wolfi-dev/os/cmd/wolfi"
 
-[sdks.go.scopes."toolchains/wolfi-dev/os/cmd/wolfi"]
+[sdks.go.scopes."modules/wolfi-dev/os/cmd/wolfi"]
 is-module = true
 name = "wolfi"
 
 [modules.grype-validate]
-source = "toolchains/anchore/grype/cmd/validate"
+source = "modules/anchore/grype/cmd/validate"
 
-[sdks.go.scopes."toolchains/anchore/grype/cmd/validate"]
+[sdks.go.scopes."modules/anchore/grype/cmd/validate"]
 is-module = true
 name = "grype-validate"
 clients = [
-  "./toolchains/anchore/grype/cmd/grype",
-  "./toolchains/kubernetes-sigs/kustomize/cmd/kustomize",
+  "./modules/anchore/grype/cmd/grype",
+  "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
 ]
 
 [modules.cosign-validate]
-source = "toolchains/sigstore/cosign/cmd/validate"
+source = "modules/sigstore/cosign/cmd/validate"
 
-[sdks.go.scopes."toolchains/sigstore/cosign/cmd/validate"]
+[sdks.go.scopes."modules/sigstore/cosign/cmd/validate"]
 is-module = true
 name = "cosign-validate"
 
 [modules.kustomize-validate]
-source = "toolchains/kubernetes-sigs/kustomize/cmd/validate"
+source = "modules/kubernetes-sigs/kustomize/cmd/validate"
 
-[sdks.go.scopes."toolchains/kubernetes-sigs/kustomize/cmd/validate"]
+[sdks.go.scopes."modules/kubernetes-sigs/kustomize/cmd/validate"]
 is-module = true
 name = "kustomize-validate"
-clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 
 [modules.conform-validate]
-source = "toolchains/siderolabs/conform/cmd/validate"
+source = "modules/siderolabs/conform/cmd/validate"
 
-[sdks.go.scopes."toolchains/siderolabs/conform/cmd/validate"]
+[sdks.go.scopes."modules/siderolabs/conform/cmd/validate"]
 is-module = true
 name = "conform-validate"
-clients = ["./toolchains/siderolabs/conform/cmd/conform"]
+clients = ["./modules/siderolabs/conform/cmd/conform"]
 
 [modules.release]
-source = "toolchains/conventional-commits/conventionalcommits.org/cmd/release"
+source = "modules/conventional-commits/conventionalcommits.org/cmd/release"
 
-[sdks.go.scopes."toolchains/conventional-commits/conventionalcommits.org/cmd/release"]
+[sdks.go.scopes."modules/conventional-commits/conventionalcommits.org/cmd/release"]
 is-module = true
 name = "release"
 
 [modules.npm]
-source = "toolchains/npm/cli/cmd/npm"
+source = "modules/npm/cli/cmd/npm"
 
-[sdks.go.scopes."toolchains/npm/cli/cmd/npm"]
+[sdks.go.scopes."modules/npm/cli/cmd/npm"]
 is-module = true
 name = "npm"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.markdownlint]
-source = "toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"
+source = "modules/davidanson/markdownlint-cli2/cmd/markdownlint"
 
-[sdks.go.scopes."toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"]
+[sdks.go.scopes."modules/davidanson/markdownlint-cli2/cmd/markdownlint"]
 is-module = true
 name = "markdownlint"
-clients = ["./toolchains/npm/cli/cmd/npm"]
+clients = ["./modules/npm/cli/cmd/npm"]
 
 [modules.markdownlint-cli2-validate]
-source = "toolchains/davidanson/markdownlint-cli2/cmd/validate"
+source = "modules/davidanson/markdownlint-cli2/cmd/validate"
 
-[sdks.go.scopes."toolchains/davidanson/markdownlint-cli2/cmd/validate"]
+[sdks.go.scopes."modules/davidanson/markdownlint-cli2/cmd/validate"]
 is-module = true
 name = "markdownlint-cli2-validate"
-clients = ["./toolchains/davidanson/markdownlint-cli2/cmd/markdownlint"]
+clients = ["./modules/davidanson/markdownlint-cli2/cmd/markdownlint"]
 
 [modules.importvet]
-source = "toolchains/siderolabs/importvet/cmd/importvet"
+source = "modules/siderolabs/importvet/cmd/importvet"
 
-[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/importvet"]
+[sdks.go.scopes."modules/siderolabs/importvet/cmd/importvet"]
 is-module = true
 name = "importvet"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/golang/tools/cmd/deadcode",
+  "./modules/golang/go/cmd/golang",
+  "./modules/golang/tools/cmd/deadcode",
 ]
 
 [modules.importvet-validate]
-source = "toolchains/siderolabs/importvet/cmd/validate"
+source = "modules/siderolabs/importvet/cmd/validate"
 
-[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/validate"]
+[sdks.go.scopes."modules/siderolabs/importvet/cmd/validate"]
 is-module = true
 name = "importvet-validate"
-clients = ["./toolchains/siderolabs/importvet/cmd/importvet"]
+clients = ["./modules/siderolabs/importvet/cmd/importvet"]
 
 [modules.cargo]
-source = "toolchains/rust-lang/cargo/cmd/cargo"
+source = "modules/rust-lang/cargo/cmd/cargo"
 
-[sdks.go.scopes."toolchains/rust-lang/cargo/cmd/cargo"]
+[sdks.go.scopes."modules/rust-lang/cargo/cmd/cargo"]
 is-module = true
 name = "cargo"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.discovery-service]
-source = "toolchains/siderolabs/discovery-service/cmd/discovery-service"
+source = "modules/siderolabs/discovery-service/cmd/discovery-service"
 
-[sdks.go.scopes."toolchains/siderolabs/discovery-service/cmd/discovery-service"]
+[sdks.go.scopes."modules/siderolabs/discovery-service/cmd/discovery-service"]
 is-module = true
 name = "discovery-service"
 
 [modules.talos]
-source = "toolchains/siderolabs/talos/cmd/talos"
+source = "modules/siderolabs/talos/cmd/talos"
 
-[sdks.go.scopes."toolchains/siderolabs/talos/cmd/talos"]
+[sdks.go.scopes."modules/siderolabs/talos/cmd/talos"]
 is-module = true
 name = "talos"
-clients = ["./toolchains/golang/go/cmd/golang"]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.zot]
-source = "toolchains/project-zot/zot/cmd/zot"
+source = "modules/project-zot/zot/cmd/zot"
 
-[sdks.go.scopes."toolchains/project-zot/zot/cmd/zot"]
+[sdks.go.scopes."modules/project-zot/zot/cmd/zot"]
 is-module = true
 name = "zot"
-clients = ["./toolchains/golang/go/cmd/golang"]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.image-factory]
-source = "toolchains/siderolabs/image-factory/cmd/image-factory"
+source = "modules/siderolabs/image-factory/cmd/image-factory"
 
-[sdks.go.scopes."toolchains/siderolabs/image-factory/cmd/image-factory"]
+[sdks.go.scopes."modules/siderolabs/image-factory/cmd/image-factory"]
 is-module = true
 name = "image-factory"
-clients = ["./toolchains/project-zot/zot/cmd/zot"]
+clients = ["./modules/project-zot/zot/cmd/zot"]
 
 [modules.image-factory-validate]
-source = "toolchains/siderolabs/image-factory/cmd/validate"
+source = "modules/siderolabs/image-factory/cmd/validate"
 
-[sdks.go.scopes."toolchains/siderolabs/image-factory/cmd/validate"]
+[sdks.go.scopes."modules/siderolabs/image-factory/cmd/validate"]
 is-module = true
 name = "image-factory-validate"
 clients = [
-  "./toolchains/siderolabs/image-factory/cmd/image-factory",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/siderolabs/image-factory/cmd/image-factory",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.importvet-transform]
-source = "toolchains/siderolabs/importvet/cmd/transform"
+source = "modules/siderolabs/importvet/cmd/transform"
 
-[sdks.go.scopes."toolchains/siderolabs/importvet/cmd/transform"]
+[sdks.go.scopes."modules/siderolabs/importvet/cmd/transform"]
 is-module = true
 name = "importvet-transform"
-clients = ["./toolchains/kubernetes-sigs/kustomize/cmd/kustomize"]
+clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 
 [modules.buf]
-source = "toolchains/bufbuild/buf/cmd/buf"
+source = "modules/bufbuild/buf/cmd/buf"
 
-[sdks.go.scopes."toolchains/bufbuild/buf/cmd/buf"]
+[sdks.go.scopes."modules/bufbuild/buf/cmd/buf"]
 is-module = true
 name = "buf"
 clients = [
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.cbomkit-theia]
-source = "toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"
+source = "modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia"
 
-[sdks.go.scopes."toolchains/cbomkit/cbomkit-theia/cmd/cbomkit-theia"]
+[sdks.go.scopes."modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia"]
 is-module = true
 name = "cbomkit-theia"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.protolint]
-source = "toolchains/yoheimuta/protolint/cmd/protolint"
+source = "modules/yoheimuta/protolint/cmd/protolint"
 
-[sdks.go.scopes."toolchains/yoheimuta/protolint/cmd/protolint"]
+[sdks.go.scopes."modules/yoheimuta/protolint/cmd/protolint"]
 is-module = true
 name = "protolint"
-clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.betterleaks]
-source = "toolchains/betterleaks/betterleaks/cmd/betterleaks"
+source = "modules/betterleaks/betterleaks/cmd/betterleaks"
 
-[sdks.go.scopes."toolchains/betterleaks/betterleaks/cmd/betterleaks"]
+[sdks.go.scopes."modules/betterleaks/betterleaks/cmd/betterleaks"]
 is-module = true
 name = "betterleaks"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.betterleaks-validate]
-source = "toolchains/betterleaks/betterleaks/cmd/validate"
+source = "modules/betterleaks/betterleaks/cmd/validate"
 
-[sdks.go.scopes."toolchains/betterleaks/betterleaks/cmd/validate"]
+[sdks.go.scopes."modules/betterleaks/betterleaks/cmd/validate"]
 is-module = true
 name = "betterleaks-validate"
-clients = ["./toolchains/betterleaks/betterleaks/cmd/betterleaks"]
+clients = ["./modules/betterleaks/betterleaks/cmd/betterleaks"]
 
 [modules.omni]
-source = "toolchains/siderolabs/omni/cmd/omni"
+source = "modules/siderolabs/omni/cmd/omni"
 
-[sdks.go.scopes."toolchains/siderolabs/omni/cmd/omni"]
+[sdks.go.scopes."modules/siderolabs/omni/cmd/omni"]
 is-module = true
 name = "omni"
 clients = [
-  "./toolchains/dexidp/dex/cmd/dex",
-  "./toolchains/siderolabs/omni/cmd/omnictl",
-  "./toolchains/siderolabs/talemu/cmd/talemu",
+  "./modules/dexidp/dex/cmd/dex",
+  "./modules/siderolabs/omni/cmd/omnictl",
+  "./modules/siderolabs/talemu/cmd/talemu",
 ]
 
 [modules.dex]
-source = "toolchains/dexidp/dex/cmd/dex"
+source = "modules/dexidp/dex/cmd/dex"
 
-[sdks.go.scopes."toolchains/dexidp/dex/cmd/dex"]
+[sdks.go.scopes."modules/dexidp/dex/cmd/dex"]
 is-module = true
 name = "dex"
 
 [modules.talemu]
-source = "toolchains/siderolabs/talemu/cmd/talemu"
+source = "modules/siderolabs/talemu/cmd/talemu"
 
-[sdks.go.scopes."toolchains/siderolabs/talemu/cmd/talemu"]
+[sdks.go.scopes."modules/siderolabs/talemu/cmd/talemu"]
 is-module = true
 name = "talemu"
 clients = [
-  "./toolchains/golang/go/cmd/golang",
-  "./toolchains/spf13/cobra/cmd/generate",
-  "./toolchains/wolfi-dev/os/cmd/wolfi",
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.krm-functions-catalog-validate]
-source = "toolchains/kptdev/krm-functions-catalog/cmd/validate"
+source = "modules/kptdev/krm-functions-catalog/cmd/validate"
 
-[sdks.go.scopes."toolchains/kptdev/krm-functions-catalog/cmd/validate"]
+[sdks.go.scopes."modules/kptdev/krm-functions-catalog/cmd/validate"]
 is-module = true
 name = "krm-functions-catalog-validate"
 
 [modules.git-validate]
-source = "toolchains/git/git/cmd/validate"
+source = "modules/git/git/cmd/validate"
 
-[sdks.go.scopes."toolchains/git/git/cmd/validate"]
+[sdks.go.scopes."modules/git/git/cmd/validate"]
 is-module = true
 name = "git-validate"
 
 [modules.vuln-transform]
-source = "toolchains/golang/vuln/cmd/transform"
+source = "modules/golang/vuln/cmd/transform"
 
-[sdks.go.scopes."toolchains/golang/vuln/cmd/transform"]
+[sdks.go.scopes."modules/golang/vuln/cmd/transform"]
 is-module = true
 name = "vuln-transform"
-clients = ["./toolchains/golang/vuln/cmd/validate"]
+clients = ["./modules/golang/vuln/cmd/validate"]
 
 [modules.cosign-transform]
-source = "toolchains/sigstore/cosign/cmd/transform"
+source = "modules/sigstore/cosign/cmd/transform"
 
-[sdks.go.scopes."toolchains/sigstore/cosign/cmd/transform"]
+[sdks.go.scopes."modules/sigstore/cosign/cmd/transform"]
 is-module = true
 name = "cosign-transform"
 
 [modules.coderabbit]
-source = "toolchains/coderabbitai/coderabbit/cmd/coderabbit"
+source = "modules/coderabbitai/coderabbit/cmd/coderabbit"
 
-[sdks.go.scopes."toolchains/coderabbitai/coderabbit/cmd/coderabbit"]
+[sdks.go.scopes."modules/coderabbitai/coderabbit/cmd/coderabbit"]
 is-module = true
 name = "coderabbit"
-clients = ["./toolchains/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
