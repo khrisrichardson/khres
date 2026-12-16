@@ -53,6 +53,16 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   pushes: the image this build gives, as on a rerun, is not pushed again, and
   any other fails rather than move the tag.
 
+Weekly is the cadence of the published version, for those who take releases. A
+repository built on this one does not wait for it: it pins a commit through a
+signed OCI pointer, as the decision
+[repositories couple only through pins](0015-repositories-couple-only-through-pins.md)
+has it, and moves when it chooses. A break is found by the compatibility check
+of
+[an incompatible change is a breaking release](0014-an-incompatible-change-is-a-breaking-release.md),
+which requires the breaking mark on the commit that makes it, so the version a
+release takes rests on the check, not on the mark alone.
+
 The weekly upgrade's commit is a `fix(deps)`, since what it moves is what the
 images are built from, so a week whose only change is the upgrade is released.
 

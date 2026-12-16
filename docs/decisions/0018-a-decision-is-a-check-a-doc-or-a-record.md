@@ -27,14 +27,18 @@ merely conventional. The same order applies to the decisions themselves.
 - **Every record is in force.** A record describes the design as decided. When
   later work changes a cost or a detail the decision still holds, the record is
   rewritten to match, not amended with a note.
-- **A replaced decision keeps its record.** A new record makes the new decision,
-  and the old one is marked at its top with the record that replaced it.
-- **A rewrite never quietly changes the decision.** A change to a record's
-  choice, scope or enforcing check makes a new record that replaces the old one.
-  A check holds this: a change to a record's Decision section fails unless it
-  marks the record replaced and names the replacing record, or its commit
-  carries a `Decision-Reason:` trailer saying why the decision changed in place
-  (#276).
+- **A changed decision is rewritten in place, with its reason.** When a record's
+  choice, scope or enforcing check changes, the record is rewritten into the new
+  decision. Its commit carries a `Decision-Reason:` trailer saying why, and a
+  `Link:` trailer naming the issue that decided it, so the record's log leads to
+  the discussion. A check holds this on the commit that lands: a change to a
+  record's Decision section fails without both trailers (#276). A change that
+  only renumbers records or rewrites references to them is recognised from its
+  diff as mechanical and needs neither.
+- **A decision that leaves, moves.** A record whose decision belongs to another
+  repository moves there, and the records after it are renumbered with no gap. A
+  reference names a record by its name, `decision:<repo>//<name>`, never by its
+  number, so renumbering moves no reference (#250).
 - **Revisit when.** Each record names what would reopen it, so a reader can tell
   when it no longer applies.
 - **Declined proposals are listed.** A proposal weighed and declined without a
@@ -62,9 +66,9 @@ merely conventional. The same order applies to the decisions themselves.
 
 - **A record moves with the code.** A change that alters what a record says
   rewrites the record in the same change.
-- **A Decision edit needs a reason.** Even a wording fix in the Decision section
-  carries a `Decision-Reason:` trailer, since the check can't tell wording from
-  substance.
+- **A Decision edit needs a reason and an issue.** Even a wording fix in the
+  Decision section carries the `Decision-Reason:` and `Link:` trailers, since
+  the check can't tell wording from substance.
 - **History is in git, not in the records.** A reader who wants to know how a
   decision changed reads the record's log.
 

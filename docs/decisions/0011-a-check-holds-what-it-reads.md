@@ -14,15 +14,15 @@ Nothing inside a check knows the change. A check receives the whole workspace
 and narrows it to what it declares, so it can't tell which of its modules a
 change touched. Two ways are known to tell it:
 
-- **Arguments from a runner outside the engine.** autotroph's gate works out the
-  changed files from Git on the host and passes each tool its share, as
-  `--files` or `--package-path`.
+- **Arguments from a runner outside the engine.** A runner works out the changed
+  files from Git on the host and passes each tool its share, as `--files` or
+  `--package-path`.
 - **The engine compares the check itself.**
-  [dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325), open as of
-  this record, adds `dagger check --since=REV`. The engine makes each check's
-  object twice, without the change and with it, and runs the ones that differ. A
-  check is selected by what it holds: one that takes the whole workspace is
-  selected by every change, and a collection's members are selected one by one.
+  [dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325) proposes
+  `dagger check --since=REV`. The engine makes each check's object twice,
+  without the change and with it, and runs the ones that differ. A check is
+  selected by what it holds: one that takes the whole workspace is selected by
+  every change, and a collection's members are selected one by one.
 
 ## Decision
 
@@ -43,18 +43,21 @@ one member per unit.
 - **`transform plan` reaches members as it reaches checks**, from what each
   member holds, and lists the members it reaches. A change to one Go module runs
   that module's members and those of the modules that replace it.
-- **When `dagger check --since` is in a release the workspace pins,** CI selects
-  checks with it. `transform plan` keeps what the engine does not do: ordering
-  generators for a reconcile, and the reconciled check. Until then, the plan
-  selects from the declarations, which the objects now match.
+- **The plan selects, until the engine is measured to do it as well.** CI
+  selects checks with `dagger check --since` only once it is in a release the
+  workspace pins and a measurement on the same changes shows it at least as fast
+  as the plan and as fine-grained, member for member (#145). `transform plan`
+  keeps what the engine does not do either way: ordering generators for a
+  reconcile, and the reconciled check. Until that measurement, the plan selects
+  from the declarations, which the objects match.
 - **The nightly run still runs every check and every member.**
 
 ## Alternatives
 
-- **The scope as arguments, as autotroph passes it.** Its best case is a runner
-  outside the engine that already knows the change. `dagger check` passes a
-  check no arguments, and a scope the engine cannot see means #15325 would
-  select every such check.
+- **The scope as arguments, from a runner outside the engine.** Its best case is
+  a runner outside the engine that already knows the change. `dagger check`
+  passes a check no arguments, and a scope the engine cannot see means #15325
+  would select every such check.
 - **A base ref that the check reads**, written by CI as `refs/khres/base`, for
   the check to diff against. Its best case is that no check changes shape. A
   check that reads the history is reached by every change, under the plan and
@@ -62,9 +65,9 @@ one member per unit.
 - **One generated check function per module.** Its best case is that it needs no
   collections. It means a function per Go module for each tool, whose names
   change as modules come and go, which is what a collection's keys already do.
-- **Blocking only findings on lines the change adds**, as autotroph's
-  golangci-lint gate does. It complements this decision rather than replacing
-  it, and buys little while main lints clean. It stays open.
+- **Blocking only findings on lines the change adds**, as golangci-lint's
+  `--new-from-rev` does. It complements this decision rather than replacing it,
+  and buys little while main lints clean. It stays open.
 
 ## Costs
 
@@ -78,9 +81,9 @@ one member per unit.
   [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md).
 - **Making a check's object reads the workspace**: discovering the modules, and
   resolving each member's source. A plan pays that for every listed check.
-- **The engine selects a collection whole, for now.** As #15325 has it, the
-  engine identifies a member by its whole collection and its key, so a change to
-  any member's files makes every member a different object. Until members are
+- **The engine selects a collection whole.** As #15325 has it, the engine
+  identifies a member by its whole collection and its key, so a change to any
+  member's files makes every member a different object. Until members are
   identified by what each holds, the plan narrows to members and the engine does
   not, and a collection selected by `dagger check --since` runs every member.
 - **Members run in a dagger check of their own.** A member filter, such as
@@ -117,8 +120,8 @@ against pull request 5's 831 s of lint and 567 s of tests:
 
 ## Revisit when
 
-- #15325 lands in another shape, or is closed: the plan then stays the selector
-  or follows what replaces it.
+- #15325 lands, which starts the measurement; or it lands in another shape, or
+  is closed, and the plan stays the selector or follows what replaces it.
 - The Go SDK's collections change their pragmas or their identity rules.
 - Lint findings on main become common enough that blocking only those on lines a
   change adds is worth its own decision.

@@ -17,27 +17,30 @@ repository moves.
 ## Decision
 
 - **Which modules.** A library module is a Go module that another Go module
-  requires: what a Dagger module replaces with a directory today, and what any
-  repository can require once the library is published. It is found from the
-  `require` and `replace` directives of the repository's `go.mod` files, never
-  from a path.
+  requires: what a Dagger module here replaces with a directory, and what
+  another repository requires by its path. It is found from the `require` and
+  `replace` directives of the repository's `go.mod` files, never from a path.
 - **Their directive.** A library module's `go` directive is the oldest supported
   minor release, at its first patch: `go 1.26.0` while Go 1.27 is the newest.
   Code in it uses only what that release has.
 - **Everything else** keeps the pinned toolchain's version, as the update
-  generator writes it now.
+  generator writes it.
 - **Held by a check.** A library module whose directive names a newer release
   than the oldest supported one fails, and so does one that no longer builds
   with that release's toolchain.
 - **Moved with Go.** When a Go release ships, the upgrade that moves the pinned
   toolchain also moves every library module's directive to the new oldest
-  supported release.
+  supported release. The directive moves even while the pinned toolchain's own
+  move waits for golangci-lint to be built with the new release (#302): the
+  directive needs only the oldest supported release, which the pinned toolchain
+  already builds, so the wait never leaves a library module on a release Go no
+  longer supports.
 
 ## Alternatives
 
-- **The pinned toolchain's version everywhere**, as now. Its best case is one
-  rule and the newest language features in every module. It makes every consumer
-  upgrade Go whenever this repository does, including on a patch release.
+- **The pinned toolchain's version everywhere.** Its best case is one rule and
+  the newest language features in every module. It makes every consumer upgrade
+  Go whenever this repository does, including on a patch release.
 - **The oldest release any dependency allows.** Its best case is the widest
   reach. It supports Go releases that no longer get security fixes, and it moves
   only when a dependency forces it, so nothing says when.
