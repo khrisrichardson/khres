@@ -123,7 +123,7 @@ func (f *fake) written(
 	return out, nil
 }
 
-func (f *fake) run(_ context.Context, name string, _ ownership.Generators) (delta, error) {
+func (f *fake) run(_ context.Context, name string, _ ownership.Declarations) (delta, error) {
 	f.mu.Lock()
 	f.ran = append(f.ran, name)
 	f.mu.Unlock()

@@ -192,7 +192,7 @@ taplo, needs no module beyond its toolchain.
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L57)                    | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L52)                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                             | a pin or a node's image is not signed by whom it must be                        |
-| [`dagger-validate/claims`](dagger/dagger/cmd/validate/claims.go#L30)                                 | two generators claim the same of a file                                         |
+| [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L30)                           | two generators own the same of a file                                           |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                        | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L37)                         | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L66)                           | a module is not named for its directory                                         |

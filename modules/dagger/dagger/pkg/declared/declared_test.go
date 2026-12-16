@@ -49,7 +49,7 @@ func TestPlace(t *testing.T) {
 		t.Errorf("in source = %v, want %v", inSource, want)
 	}
 
-	if want := (ownership.Generators{goSDKGen: GoSDK}); !reflect.DeepEqual(builtin, want) {
+	if want := (ownership.Declarations{goSDKGen: GoSDK}); !reflect.DeepEqual(builtin, want) {
 		t.Errorf("builtin = %v, want %v", builtin, want)
 	}
 }
@@ -69,13 +69,13 @@ func TestPlaceRefuses(t *testing.T) {
 
 // complete adds the builtins and fails when a generator declares nothing.
 func TestComplete(t *testing.T) {
-	got, err := complete(ownership.Generators{xA: {}}, ownership.Generators{goSDKGen: GoSDK},
+	got, err := complete(ownership.Declarations{xA: {}}, ownership.Declarations{goSDKGen: GoSDK},
 		[]string{xA, goSDKGen})
 	if err != nil || len(got) != 2 {
 		t.Errorf("complete = %v, %v", got, err)
 	}
 
-	_, err = complete(ownership.Generators{}, nil, []string{"x/b", xA})
+	_, err = complete(ownership.Declarations{}, nil, []string{"x/b", xA})
 	if err == nil || !strings.HasSuffix(err.Error(), "x/a, x/b") {
 		t.Errorf("complete = %v, want x/a and x/b undeclared", err)
 	}

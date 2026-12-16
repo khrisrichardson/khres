@@ -34,7 +34,7 @@ anything is built. Two checks hold them:
 
 - **Each run** of a generator is held to its declaration: a change to a file it
   does not write, or to a part of one that another owns, fails it.
-- **`dagger-validate/claims`** fails when two generators claim the same of a
+- **`dagger-validate/conflicts`** fails when two generators own the same of a
   file, as the files stand, before any runs.
 
 `transform reconcile` runs what a change reaches: the checkout's uncommitted
@@ -125,7 +125,7 @@ no job.
   where every schedule settles, refuses a system only for a loop through a file
   written whole, and reports a system that never settles only when one would go
   round for ever.
-- `dagger-validate/claims` holds the pins and the engine's generator to
+- `dagger-validate/conflicts` holds the pins and the engine's generator to
   different setters in the same files, and `dagger.toml`'s keys and layout to
   their owners.
 

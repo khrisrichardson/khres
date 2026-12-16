@@ -211,7 +211,7 @@ install:
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | no       |
 | [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
 | [`pkg/discover`](pkg/discover)                             | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
-| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both claim to write                                                                                     | no       |
+| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                    | no       |
 | [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                       | no       |
@@ -277,7 +277,7 @@ krmignore. The declarations in workspace need none of them.
 
 Package ownership holds the generators of a workspace to what each declares it
 writes: what a generator changes beyond its declared outputs, and which files,
-or parts of files, two generators both claim to write.
+or parts of files, two generators both own: a conflict.
 
 It rests on workspace and tree, and imports no Dagger: tree/directory adapts
 Dagger's Changeset for a caller that has one.
@@ -380,7 +380,7 @@ the path from the name.
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
-| [`dagger check dagger-validate/claims`](cmd/validate/claims.go#L30)                            | fails when two generators claim the same of a file                             |
+| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L30)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L37)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L66)                      | fails when a module is not named for its directory                             |

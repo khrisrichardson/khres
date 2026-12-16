@@ -15,7 +15,7 @@ import (
 // networkChecks keeps the checks whose Files say Network, sorted, and leaves
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
-	got := networkChecks(ownership.Generators{
+	got := networkChecks(ownership.Declarations{
 		"vuln-validate/packages": {Inputs: []string{workspace.PinnedFiles}, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
@@ -31,7 +31,7 @@ func TestNetworkChecks(t *testing.T) {
 // uncovered leaves out a check another workflow covers, network or not, and
 // keeps every other.
 func TestUncovered(t *testing.T) {
-	checks := ownership.Generators{
+	checks := ownership.Declarations{
 		"codeql-action-validate/actions": {Inputs: []string{".github/**"}, Covered: true},
 		"betterleaks-validate/leaks":     {Network: true, Covered: true},
 		"go-validate/test":               {Inputs: workspace.GoPackages},

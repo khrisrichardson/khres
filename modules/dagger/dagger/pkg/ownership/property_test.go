@@ -102,7 +102,7 @@ func TestNoPartHasTwoManagers(t *testing.T) {
 	var passed, refused int
 
 	for range 3000 {
-		gens := Generators{}
+		gens := Declarations{}
 
 		for g := range 2 + r.IntN(2) {
 			n := 1 + r.IntN(2)
@@ -149,7 +149,7 @@ func TestNoPartHasTwoManagers(t *testing.T) {
 }
 
 // describe lists each generator's outputs, for a failure.
-func describe(gens Generators) string {
+func describe(gens Declarations) string {
 	var b strings.Builder
 
 	for _, name := range sortedKeys(gens) {

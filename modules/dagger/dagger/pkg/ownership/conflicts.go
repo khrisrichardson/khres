@@ -20,7 +20,7 @@ import (
 // claim that yields to every other, a normalizer's or a Cleanup, conflicts with
 // none. Check holds each generator to its claims as it runs; Conflicts holds
 // the claims to one another before any runs.
-func (g Generators) Conflicts(ctx context.Context, source tree.Tree) error {
+func (g Declarations) Conflicts(ctx context.Context, source tree.Tree) error {
 	byFile := map[string][]claim{}
 
 	for _, name := range sortedKeys(g) {

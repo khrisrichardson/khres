@@ -3,7 +3,7 @@
 
 // Package ownership holds the generators of a workspace to what each declares
 // it writes: what a generator changes beyond its declared outputs, and which
-// files, or parts of files, two generators both claim to write.
+// files, or parts of files, two generators both own: a conflict.
 //
 // It rests on workspace and tree, and imports no Dagger: tree/directory adapts
 // Dagger's Changeset for a caller that has one.
@@ -20,13 +20,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
-// Generators are the generators of a workspace, each by its name,
-// <module>/<function>, with what it declares.
-type Generators map[string]workspace.Files
+// Declarations are what the generators of a workspace declare, each by its
+// manager's name, <module>/<function>.
+type Declarations map[string]workspace.Files
 
 // Check fails unless every change of cs is one generator may make: to a file an
 // output of its own names, and, for a file it shares, to what it owns of it.
-func (g Generators) Check(ctx context.Context, generator string, cs tree.Changes) error {
+func (g Declarations) Check(ctx context.Context, generator string, cs tree.Changes) error {
 	f, ok := g[generator]
 	if !ok {
 		return fmt.Errorf("%s declares no Files", generator)
@@ -76,7 +76,7 @@ func (g Generators) Check(ctx context.Context, generator string, cs tree.Changes
 }
 
 // checkFile checks the change cs makes to file, which outputs of generator name.
-func (g Generators) checkFile(
+func (g Declarations) checkFile(
 	ctx context.Context, generator string, cs tree.Changes, file string, outputs []workspace.Output,
 ) error {
 	exclusive := func(o workspace.Output) bool { return o.Kind == workspace.Exclusive }
