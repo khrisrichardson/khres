@@ -32,7 +32,9 @@ import (
 type ToolsValidate struct{}
 
 // unreachableFiles is what Unreachable reads: the Go packages.
-var unreachableFiles = workspace.Files{Inputs: workspace.GoPackages}
+var unreachableFiles = workspace.Files{
+	Inputs: slices.Concat(workspace.GoPackages, []string{workspace.Config}),
+}
 
 // Unreachable fails when deadcode finds a function that nothing reaches.
 //
@@ -57,7 +59,12 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	libraries, standalone := partition(mods)
+	daggerModules, err := workspace.DaggerModuleDirs(ctx, src)
+	if err != nil {
+		return err
+	}
+
+	libraries, standalone := partition(mods, daggerModules)
 	v := &verdict{
 		shared:     sharedLibraries(libraries, standalone),
 		candidates: map[string]finding{},
@@ -148,10 +155,13 @@ func deadcodeArgs(filter string, patterns ...string) []string {
 }
 
 // partition splits the modules into libraries, analyzed together, and Dagger
-// modules, each analyzed on its own.
-func partition(mods []workspace.GoModule) (libraries, standalone []workspace.GoModule) {
+// modules, those whose directory is among daggerModules, each analyzed on its
+// own.
+func partition(
+	mods []workspace.GoModule, daggerModules []string,
+) (libraries, standalone []workspace.GoModule) {
 	for _, t := range mods {
-		if !t.Dagger() {
+		if !slices.Contains(daggerModules, t.Path) {
 			libraries = append(libraries, t)
 		} else {
 			standalone = append(standalone, t)
@@ -173,11 +183,11 @@ func deadcodeIn(src *core.Directory, t workspace.GoModule, args []string) *deadc
 }
 
 // goWorkOf returns the GOWORK deadcode runs with in t: for a group of libraries,
-// analyzed together from the root, the go.work its module path names, and off
-// for a Dagger module, which a go.work at the root must not reach, since Dagger
-// builds it on its own.
+// analyzed together from the root as a module whose path is its go.work, that
+// go.work, and off for a Dagger module, which a go.work at the root must not
+// reach, since Dagger builds it on its own.
 func goWorkOf(t workspace.GoModule) string {
-	if t.Dagger() {
+	if path.Ext(t.Module) != ".work" {
 		return "off"
 	}
 

@@ -8,10 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"strings"
 
 	"github.com/pelletier/go-toml/v2"
-
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Modules returns the workspace's own modules, by name, with each one's
@@ -30,12 +29,21 @@ func Modules(contents string) (map[string]string, error) {
 
 	dirs := make(map[string]string, len(config.Modules))
 	for name, m := range config.Modules {
-		if workspace.LocalDaggerModule(m.Source) {
+		if local(m.Source) {
 			dirs[name] = path.Clean(m.Source)
 		}
 	}
 
 	return dirs, nil
+}
+
+// local reports whether a module source names a directory of the workspace,
+// not a module elsewhere: a path whose first element holds no dot, as a host
+// does, or starts with one, as ./ and .dagger do.
+func local(source string) bool {
+	first, _, _ := strings.Cut(source, "/")
+
+	return !strings.Contains(first, ".") || strings.HasPrefix(first, ".")
 }
 
 // Clients returns the clients the dagger.toml text in contents records, by

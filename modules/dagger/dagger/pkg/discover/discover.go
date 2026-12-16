@@ -89,11 +89,10 @@ var Discoveries = []Discovery{
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 	{
 		StandsIn: workspace.PinTransformers,
-		From:     krmfunction.Inputs,
+		From:     slices.Concat(krmfunction.Inputs, []string{workspace.Config}),
 		Within: []string{
 			workspace.ProjectDir(workspace.GoSources),
 			workspace.ProjectDir(workspace.GoMods),
-			workspace.ProjectDir(workspace.DaggerModuleConfigs),
 		},
 		Find: pinTransformerFiles,
 	},

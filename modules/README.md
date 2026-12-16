@@ -220,7 +220,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L139)                               | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L37)                                 | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L36)                           | talosctl or the boot image is not the clusters' newest Talos                    |
-| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L49)                                | deadcode finds a function that nothing reaches                                  |
+| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L51)                                | deadcode finds a function that nothing reaches                                  |
 | [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L61)                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L60)                                     | a pinned crate locks a dependency that a later version fixes                    |
 | [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L79)                      | the module's code reaches a known vulnerability                                 |

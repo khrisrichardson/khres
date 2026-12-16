@@ -6,22 +6,42 @@ package workspace
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
+
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 )
 
-// DaggerModuleName returns the name of the Dagger module whose Go module path
-// is modulePath, as Dagger names it, dagger/<name>, and false for any other Go
-// module.
-func DaggerModuleName(modulePath string) (string, bool) {
-	name, ok := strings.CutPrefix(modulePath, "dagger/")
-	if !ok || name == "" {
-		return "", false
+// DaggerModuleDirs returns the directories of the workspace's own Dagger
+// modules, sorted, as the dagger.toml of src lists them: a module elsewhere,
+// such as one on github.com, is left out. A src with no dagger.toml has none.
+// Dagger reads that file to find a module, so it is the one list; a Go module
+// path or a file name says nothing Dagger does not.
+func DaggerModuleDirs(ctx context.Context, src *core.Directory) ([]string, error) {
+	ok, err := src.Exists(ctx, Config)
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", Config, err)
 	}
 
-	return name, true
+	if !ok {
+		return nil, nil
+	}
+
+	contents, err := src.File(Config).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", Config, err)
+	}
+
+	modules, err := daggertoml.Modules(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.Sorted(maps.Values(modules)), nil
 }
 
 // DaggerModuleHome returns the directory a module's source stands for: the

@@ -74,18 +74,15 @@ type GoLayout struct {
 	Packages      []string
 }
 
-// DaggerModuleConfigs are the workspace's Dagger modules' own configuration.
-const DaggerModuleConfigs = "**/dagger-module.toml"
-
 // GoLayoutOf returns where the Go code of src lies, from its go.mod files, its
-// Dagger modules' configuration and its Go files.
+// dagger.toml and its Go files.
 func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 	var l GoLayout
 	for _, d := range []struct {
 		pattern string
 		dirs    *[]string
 	}{
-		{GoMods, &l.Modules}, {DaggerModuleConfigs, &l.DaggerModules}, {GoSources, &l.Packages},
+		{GoMods, &l.Modules}, {GoSources, &l.Packages},
 	} {
 		files, err := src.Glob(ctx, d.pattern)
 		if err != nil {
@@ -98,6 +95,11 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 
 		slices.Sort(*d.dirs)
 		*d.dirs = slices.Compact(*d.dirs)
+	}
+
+	var err error
+	if l.DaggerModules, err = DaggerModuleDirs(ctx, src); err != nil {
+		return GoLayout{}, err
 	}
 
 	return l, nil

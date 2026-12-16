@@ -111,11 +111,17 @@ func (t *tables) plainGoTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
+	daggerModules, err := workspace.DaggerModuleDirs(ctx, t.source)
+	if err != nil {
+		return "", err
+	}
+
 	var b strings.Builder
 	b.WriteString("| Go module |\n| :--- |\n")
 
 	for _, m := range mods {
-		if m.Dagger() || slices.Contains(strings.Split(m.Path, "/"), "testdata") {
+		if slices.Contains(daggerModules, m.Path) ||
+			slices.Contains(strings.Split(m.Path, "/"), "testdata") {
 			continue
 		}
 

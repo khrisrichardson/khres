@@ -6,6 +6,7 @@ package workspace
 import (
 	"fmt"
 	"runtime/debug"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -35,10 +36,12 @@ func envName() string {
 	return envNameOf(info.Main.Path)
 }
 
-// envNameOf returns how InEnv names the env.yaml of the Go module path.
+// envNameOf returns how InEnv names the env.yaml of the Go module path: by
+// the module's name, for the dagger/<name> path the Go SDK gives a Dagger
+// module, and plainly for any other.
 func envNameOf(path string) string {
-	name, ok := DaggerModuleName(path)
-	if !ok {
+	name, ok := strings.CutPrefix(path, "dagger/")
+	if !ok || name == "" {
 		return envFile
 	}
 

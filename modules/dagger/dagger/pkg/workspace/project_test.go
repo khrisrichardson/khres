@@ -26,20 +26,6 @@ func TestProject(t *testing.T) {
 	}
 }
 
-func TestLocalModule(t *testing.T) {
-	for source, want := range map[string]bool{
-		"modules/o/r/cmd/tool":     true,
-		".dagger/modules/mod":      true,
-		"./m":                      true,
-		"../m":                     true,
-		"github.com/dagger/go-sdk": false,
-	} {
-		if got := LocalDaggerModule(source); got != want {
-			t.Errorf("LocalDaggerModule(%q) = %v, want %v", source, got, want)
-		}
-	}
-}
-
 func TestWithin(t *testing.T) {
 	const lab = "apps/web"
 	for _, tt := range []struct {

@@ -9,6 +9,9 @@ import (
 	"testing"
 )
 
+// toolDir is the directory of the tests' tool module.
+const toolDir = "modules/o/r/cmd/tool"
+
 func TestModules(t *testing.T) {
 	got, err := Modules(`
 [modules.tool]
@@ -23,7 +26,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 `)
 
 	want := map[string]string{
-		"tool": "modules/o/r/cmd/tool",
+		"tool": toolDir,
 		"mod":  ".dagger/modules/mod",
 	}
 	if err != nil || !maps.Equal(got, want) {
@@ -69,7 +72,7 @@ name = "mod"
 `)
 
 	want := map[string][]string{
-		"modules/o/r/cmd/tool": {
+		toolDir: {
 			"modules/p/q/cmd/a", "modules/p/q/cmd/b",
 		},
 	}
@@ -102,5 +105,20 @@ name = "tool"
 
 	if _, err := SDKModules("[sdks"); err == nil {
 		t.Error("SDKModules parsed a malformed dagger.toml")
+	}
+}
+
+// A source in the workspace is a path; one elsewhere starts with a host.
+func TestLocal(t *testing.T) {
+	for source, want := range map[string]bool{
+		toolDir:                    true,
+		".dagger/modules/mod":      true,
+		"./m":                      true,
+		"../m":                     true,
+		"github.com/dagger/go-sdk": false,
+	} {
+		if got := local(source); got != want {
+			t.Errorf("local(%q) = %v, want %v", source, got, want)
+		}
 	}
 }
