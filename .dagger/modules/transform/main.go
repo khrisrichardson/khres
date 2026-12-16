@@ -224,7 +224,16 @@ func (*Transform) UpgradeNotes(
 	// The reconciles' log, as their standard error printed it.
 	log *dagger.File,
 ) (string, error) {
-	contents, err := log.Contents(ctx)
+	// A run's log can outgrow what File.contents reads, so only the lines
+	// that can hold a record are read, which grep picks out; grep's exit 1
+	// means none.
+	contents, err := gotool.New().Ctr().
+		WithMountedFile("/reconcile.log", log).
+		WithExec([]string{
+			"sh", "-c", `grep -F "$1" /reconcile.log || [ $? -eq 1 ]`,
+			"sh", "] | " + recordPrefix + "{",
+		}).
+		Stdout(ctx)
 	if err != nil {
 		return "", err
 	}
