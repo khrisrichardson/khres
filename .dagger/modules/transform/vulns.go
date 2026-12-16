@@ -90,54 +90,63 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 
 	return workspace.EachChange(ctx, source, mods,
 		func(ctx context.Context, t workspace.GoModule) (*dagger.Changeset, error) {
-			goIn := func(dir *dagger.Directory) *gotool.Golang {
-				return gotool.New(gotool.GolangOpts{Source: dir}).WithWorkDir(t.Path)
-			}
-			file := path.Join(t.Path, "go.mod")
-
-			fixed, moved := source, false
-			for _, fix := range gets[t.Path] {
-				contents, err := fixed.File(file).Contents(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("read %s: %w", file, err)
-				}
-
-				below, err := requiresBelow(file, []byte(contents), fix)
-				if err != nil {
-					return nil, err
-				}
-
-				if !below {
-					continue
-				}
-
-				got := goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
-
-				after, err := got.File(file).Contents(ctx)
-				if err != nil {
-					return nil, fmt.Errorf("read %s: %w", file, err)
-				}
-
-				held, err := raisedHold(file, []byte(contents), []byte(after))
-				if err != nil {
-					return nil, err
-				}
-
-				// The fix needs a held requirement newer than its hold gives,
-				// so it waits for the port to move.
-				if held != "" {
-					continue
-				}
-
-				fixed, moved = got, true
-			}
-
-			if !moved {
-				return source.Changes(source), nil
-			}
-
-			return goIn(fixed).Mod().Tidy().Directory().Changes(source), nil
+			return fixIn(ctx, source, t.Path, gets[t.Path])
 		})
+}
+
+// fixIn applies fixes to the Go module in dir of source, each only while
+// go.mod requires its module below it and only when its go get raises no held
+// requirement, and returns what they change, tidied.
+func fixIn(
+	ctx context.Context, source *dagger.Directory, dir string, fixes []module.Version,
+) (*dagger.Changeset, error) {
+	goIn := func(d *dagger.Directory) *gotool.Golang {
+		return gotool.New(gotool.GolangOpts{Source: d}).WithWorkDir(dir)
+	}
+	file := path.Join(dir, "go.mod")
+
+	fixed, moved := source, false
+	for _, fix := range fixes {
+		contents, err := fixed.File(file).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		below, err := requiresBelow(file, []byte(contents), fix)
+		if err != nil {
+			return nil, err
+		}
+
+		if !below {
+			continue
+		}
+
+		got := goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
+
+		after, err := got.File(file).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		held, err := raisedHold(file, []byte(contents), []byte(after))
+		if err != nil {
+			return nil, err
+		}
+
+		// The fix needs a held requirement newer than its hold gives, so it
+		// waits for the port to move.
+		if held != "" {
+			continue
+		}
+
+		fixed, moved = got, true
+	}
+
+	if !moved {
+		return source.Changes(source), nil
+	}
+
+	return goIn(fixed).Mod().Tidy().Directory().Changes(source), nil
 }
 
 // requiresBelow reports whether file, a go.mod with contents, requires fix's
