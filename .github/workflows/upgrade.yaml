@@ -151,9 +151,9 @@ jobs:
           -m "The week's upgrade: the pins whose sources published new releases, the Go modules' direct requirements, and what a known vulnerability affects, moved to its fix." \
           -m "reconcile --network, which ran these generators:" \
           -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
-            FNR == 1 { flush() } /failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
+            FNR == 1 { flush() } /^::warning::.* failed on the network, attempt [0-9]+ of 3/ { n = 0; next } { line[n++] = $0 }
             END { flush() }' "$RUNNER_TEMP"/reconcile-*.log |
-            grep -E ': (changed the workspace|failed)' | sed 's/^.*| //')"
+            grep -E '\| [a-z0-9-]+/[a-z0-9-]+: (changed the workspace|failed)' | sed 's/^.*| //')"
         bash .github/push-signed.sh upgrades
         # A Markdown code fence, from octal escapes: backticks in a single-quoted
         # string read as a command substitution that never runs.
