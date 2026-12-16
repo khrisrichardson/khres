@@ -48,9 +48,12 @@ the other methods of a function, which build, run, scan and describe its image;
 each that builds the image takes an optional `--runtime` in place of the one the
 function declares. Each image is named `khres-<org>-<project>`, such as
 `khres-git-git` or `khres-google-go-containerregistry`. `publish-all` pushes
-every transformer as `<registry>/khres-<org>-<project>:<tag>`. The `ttl.sh`
-lines above push your own copy without a registry account; the build is
-reproducible, so the digest is the same as anyone else's.
+every transformer as `<registry>/khres-<org>-<project>:<tag>`. A release tag,
+such as `v0.2.0`, is written once and last: every image is first published,
+signed and attested under its `--version`, and the release tag is written only
+when all of them have been, so a failed release leaves no release tag behind.
+The `ttl.sh` lines above push your own copy without a registry account; the
+build is reproducible, so the digest is the same as anyone else's.
 
 The run order comes from the `replace` directives in each transformer's
 `go.mod`: a transformer runs after every other transformer its module replaces

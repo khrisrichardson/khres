@@ -47,3 +47,23 @@ func TestWriteOnce(t *testing.T) {
 		t.Error("writeOnce(another) succeeded, want a failure")
 	}
 }
+
+// TestCandidateTag checks that an image is published first under the build's
+// version, a valid tag that is no release tag.
+func TestCandidateTag(t *testing.T) {
+	for _, c := range []struct{ version, want string }{
+		{"v0.0.0-20261216120000-1cdfc5b73e43", "v0.0.0-20261216120000-1cdfc5b73e43"},
+		{"v1.2.3+incompatible", "v1.2.3-incompatible"},
+		{"", "v0.2.0-candidate"},
+		{"v0.2.0", "v0.2.0-candidate"},
+	} {
+		got := candidateTag("v0.2.0", c.version)
+		if got != c.want {
+			t.Errorf("candidateTag(v0.2.0, %q) = %q, want %q", c.version, got, c.want)
+		}
+
+		if _, err := imgname.NewTag("ghcr.io/o/khres-git-git:" + got); err != nil {
+			t.Errorf("candidateTag(v0.2.0, %q) = %q, not a tag: %v", c.version, got, err)
+		}
+	}
+}
