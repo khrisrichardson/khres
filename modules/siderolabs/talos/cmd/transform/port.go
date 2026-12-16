@@ -47,10 +47,13 @@ var portFiles = workspace.Files{
 // the libraries that decide what the port accepts: every module its imports
 // reach, from the publishers of the modules it imports directly, that the
 // pinned Talos release requires, at the version Talos's go.mod requires. It
-// drops any other held version, then tidies the module. General libraries the
-// port also reaches, such as grpc or golang.org/x, keep their own versions and
-// fixes. So the port moves with the Talos pin, and an update of one library cannot
-// move it apart. Its stale check fails when a held version differs from Talos's.
+// also holds each module Talos requires that the module reaches only through
+// those, such as go-tuf behind sigstore: they were built against its Talos
+// version, and nothing else in the module needs another. It drops any other
+// held version, then tidies the module. A general library the module also
+// reaches by another path keeps its own version and fixes. So the port moves
+// with the Talos pin, and an update of one library cannot move it apart. Its
+// stale check fails when a held version differs from Talos's.
 // +generate
 func (*TalosTransform) Port(
 	ctx context.Context, ws *dagger.Workspace,
@@ -157,7 +160,12 @@ func heldModule(
 		return nil, err
 	}
 
-	edited, err := holdVersions(imports, reached, mod, talos)
+	graph, err := packagesOf(ctx, src, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	edited, err := holdVersions(imports, reached, graph, mod, talos)
 	if err != nil {
 		return nil, err
 	}
@@ -232,10 +240,11 @@ func publisher(module string) string {
 
 // holdVersions returns go.mod mod with a replace holding, at talos's version,
 // each module reached that talos requires and whose publisher publishes a module
-// imports come from, and without any other replace that holds a module at a
+// imports come from, and each module talos requires that graph reaches only
+// through those, and without any other replace that holds a module at a
 // version: a port follows Talos alone.
 func holdVersions(
-	imports []string, reached map[string]bool, mod string, talos *modfile.File,
+	imports []string, reached map[string]bool, graph packageGraph, mod string, talos *modfile.File,
 ) (string, error) {
 	f, err := modfile.Parse("go.mod", []byte(mod), nil)
 	if err != nil {
@@ -257,6 +266,8 @@ func holdVersions(
 			held[r.Mod.Path] = r.Mod.Version
 		}
 	}
+
+	holdConfined(held, graph, talos)
 
 	for _, r := range slices.Clone(f.Replace) {
 		if r.New.Version != "" && r.Old.Path == r.New.Path {
@@ -288,8 +299,9 @@ func holdVersions(
 // heldComment heads the replace block Port writes, giving the reason the replaces
 // check asks of every replace.
 const heldComment = `// The libraries this module's port of Talos code reaches from the publishers
-// of its imports, held at the versions the pinned Talos release builds with,
-// so the port behaves as a Talos node does.
+// of its imports, and those the module reaches only through them, held at the
+// versions the pinned Talos release builds with, so the port behaves as a
+// Talos node does.
 `
 
 // requiredModule returns the module of f's requirements that provides package
@@ -305,4 +317,117 @@ func requiredModule(f *modfile.File, path string) string {
 	}
 
 	return best
+}
+
+// packageGraph is the Go packages a module builds: the module of each, what
+// each imports, and which are the module's own.
+type packageGraph struct {
+	module  map[string]string
+	imports map[string][]string
+	own     []string
+}
+
+// packagesFormat is the go list template that prints a package, its module,
+// whether that is the main module, and its imports.
+const packagesFormat = `{{.ImportPath}} {{with .Module}}{{.Path}} {{.Main}}{{end}}|` +
+	`{{join .Imports " "}}`
+
+// packagesOf returns the package graph of the module at dir of src, as go list
+// reports it.
+func packagesOf(ctx context.Context, src *dagger.Directory, dir string) (packageGraph, error) {
+	out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).Ctr().
+		WithEnvVariable("GOWORK", "off").
+		WithExec([]string{"go", "list", "-deps", "-f", packagesFormat, "./..."}).
+		Stdout(ctx)
+	if err != nil {
+		return packageGraph{}, fmt.Errorf("list the module's packages: %w", workspace.Explain(err))
+	}
+
+	return parsePackages(out), nil
+}
+
+// parsePackages reads the lines packagesFormat prints.
+func parsePackages(out string) packageGraph {
+	g := packageGraph{module: map[string]string{}, imports: map[string][]string{}}
+
+	for line := range strings.Lines(out) {
+		head, imports, _ := strings.Cut(strings.TrimSpace(line), "|")
+		fields := strings.Fields(head)
+
+		if len(fields) == 0 {
+			continue
+		}
+
+		pkg := fields[0]
+		if len(fields) > 1 {
+			g.module[pkg] = fields[1]
+		}
+
+		if len(fields) > 2 && fields[2] == "true" {
+			g.own = append(g.own, pkg)
+		}
+
+		g.imports[pkg] = strings.Fields(imports)
+	}
+
+	return g
+}
+
+// holdConfined adds to held, at talos's version, each module talos requires
+// that graph reaches only through held modules: one every import path to it
+// passes through a held module, such as a library only a held one uses. The
+// held modules were built and tested against it at that version, and nothing
+// else in the module needs it at another. Holding one can confine another, so
+// it repeats until none is added.
+func holdConfined(held map[string]string, graph packageGraph, talos *modfile.File) {
+	built := map[string]bool{}
+	for _, module := range graph.module {
+		built[module] = true
+	}
+
+	for {
+		free := freeModules(graph, held)
+		added := false
+
+		for _, r := range talos.Require {
+			_, isHeld := held[r.Mod.Path]
+			if !isHeld && built[r.Mod.Path] && !free[r.Mod.Path] {
+				held[r.Mod.Path] = r.Mod.Version
+				added = true
+			}
+		}
+
+		if !added {
+			return
+		}
+	}
+}
+
+// freeModules returns the modules graph reaches from its own packages without
+// passing through a package of a held module.
+func freeModules(graph packageGraph, held map[string]string) map[string]bool {
+	free := map[string]bool{}
+	seen := map[string]bool{}
+	stack := slices.Clone(graph.own)
+
+	for len(stack) > 0 {
+		pkg := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+
+		if seen[pkg] {
+			continue
+		}
+
+		seen[pkg] = true
+
+		module := graph.module[pkg]
+		if _, isHeld := held[module]; isHeld {
+			continue
+		}
+
+		free[module] = true
+		stack = append(stack, graph.imports[pkg]...)
+	}
+
+	return free
 }

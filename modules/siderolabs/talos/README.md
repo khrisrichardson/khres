@@ -109,8 +109,9 @@ which builds a small program inside Talos's machinery module at that tag, and
 - `talos-transform/port` holds a Go module that ports Talos code, marked
   `//khres:ports github.com/siderolabs/talos@<release>`, at the versions the
   pinned release builds with: every module its imports reach from the publishers
-  of the modules it imports directly. It fails when the pins name more than one
-  Talos release, since a port matches one.
+  of the modules it imports directly, and every module the Go module reaches
+  only through those. It fails when the pins name more than one Talos release,
+  since a port matches one.
 - `talos-transform/schematic` writes the `${schematic.yaml}` setter, the ID of
   an Image Factory schematic, into every reference to an image built from it,
   such as an installer:
@@ -302,7 +303,7 @@ with what those files hold at a newer release.
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L37)                               | fails when Talos has changed a file a port copies since the release it was compared with   |
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L36)                         | fails when talosctl or the boot image is not the clusters' newest Talos                    |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L85) | caps each Kubernetes Transformer, and the images following it, at what Talos supports      |
-| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L55)             | holds each module that ports Talos code at the versions Talos builds with                  |
+| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L58)             | holds each module that ports Talos code at the versions Talos builds with                  |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L60)           | writes each node's configuration for every Talos fleet in the workspace                    |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L67)   | writes each Image Factory schematic's ID into its images' setters                          |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L38)             | regenerates commands.gen.go from the pinned talosctl                                       |
