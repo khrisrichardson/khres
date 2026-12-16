@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/go-git/go-billy/v5 v5.9.2
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/google/go-containerregistry v0.22.1
 	github.com/khrisrichardson/khres/modules/git/git v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
