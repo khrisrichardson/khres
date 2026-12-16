@@ -46,16 +46,16 @@ const PinTransformers = "kustomize:pin-transformers"
 // shebang that names one.
 const ShellScripts = "shell:scripts"
 
-// The collections: what a Files may name in its Members, a check for each
-// member of a collection.
+// The collections: what a Files may name as its Collection, a check for each
+// item of a collection.
 
 // GoModulePackages are the workspace's Go modules, each keyed by its directory.
-// A member reads the Go packages of its module and of every module its go.mod
+// An item reads the Go packages of its module and of every module its go.mod
 // replaces with a directory of the workspace, to the end of that chain, since
 // loading its packages loads theirs.
 const GoModulePackages = "go:module-packages"
 
 // GoModuleTests are the workspace's Go modules, each keyed by its directory,
-// as their tests read them: what a member of GoModulePackages reads, and every
+// as their tests read them: what an item of GoModulePackages reads, and every
 // file of its own module, which a test may open as it runs.
 const GoModuleTests = "go:module-tests"

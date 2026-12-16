@@ -153,8 +153,8 @@ jobs:
         job: plan
   check:
     # One job per module the change reaches, running its checks that the
-    # change reaches, and of a check for each member of a collection, the
-    # members it reaches. Each job builds what its module needs from its pinned
+    # change reaches, and of a check for each item of a collection, the
+    # items it reaches. Each job builds what its module needs from its pinned
     # sources, starting from the cache volumes main last kept of the modules it
     # uses, the job's own where it kept some, or else the reconcile's, and the
     # jobs run side by side. A cold job takes
@@ -196,16 +196,16 @@ jobs:
         if [ "${#checks[@]}" -gt 0 ]; then
           bash .github/retry.sh dagger check "${checks[@]}" || status=1
         fi
-        # The members of a collection the change reaches only some of run in a
-        # dagger check of their own: a member filter narrows the whole command.
-        while read -r members; do
-          mapfile -t args < <(jq -r '.check, (.dimension as $d | .keys[] | "--\($d)=\(.)")' <<<"$members")
+        # The items of a collection the change reaches only some of run in a
+        # dagger check of their own: an item filter narrows the whole command.
+        while read -r collection; do
+          mapfile -t args < <(jq -r '.check, (.dimension as $d | .keys[] | "--\($d)=\(.)")' <<<"$collection")
           bash .github/retry.sh dagger check "${args[@]}" || status=1
-        done < <(jq -c '.[]' <<<"$MEMBERS")
+        done < <(jq -c '.[]' <<<"$COLLECTIONS")
         exit "$status"
       env:
         CHECKS: ${{ toJSON(matrix.checks) }}
-        MEMBERS: ${{ toJSON(matrix.members) }}
+        COLLECTIONS: ${{ toJSON(matrix.collections) }}
     - if: always()
       continue-on-error: true
       uses: ./.github/actions/dagger/traced

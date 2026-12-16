@@ -174,9 +174,9 @@ func generatorRuns(log string) []generatorRun {
 
 // Plan returns, as JSON, the checks that what changed since base reaches, by
 // module: an array of objects, each a module, the names of its checks, in the
-// module's order, and its members: for each check of a collection's members
-// that the change reaches only some members of, the check, the dimension that
-// selects members, and their keys, to run as dagger check <check>
+// module's order, and its collections: for each check of a collection's items
+// that the change reaches only some items of, the check, the dimension that
+// selects items, and their keys, to run as dagger check <check>
 // --<dimension>=<key>..., the namespaces of the cache volumes its job has no
 // use for, of the modules it does not reach through its clients, and those
 // its job keeps for its own later runs, of the module and its own clients. A
@@ -214,18 +214,18 @@ func (*Transform) Plan(
 		return "", err
 	}
 
-	type members struct {
+	type collection struct {
 		Check     string   `json:"check"`
 		Dimension string   `json:"dimension"`
 		Keys      []string `json:"keys"`
 	}
 
 	type module struct {
-		Module  string    `json:"module"`
-		Checks  []string  `json:"checks"`
-		Members []members `json:"members"`
-		Skip    []string  `json:"skip"`
-		Keep    []string  `json:"keep"`
+		Module      string       `json:"module"`
+		Checks      []string     `json:"checks"`
+		Collections []collection `json:"collections"`
+		Skip        []string     `json:"skip"`
+		Keep        []string     `json:"keep"`
 	}
 
 	config, err := workspace.Files{Reads: []string{workspace.Config}}.Source(ws).
@@ -250,12 +250,12 @@ func (*Transform) Plan(
 			}
 
 			out = append(out, module{
-				Module: m, Checks: []string{}, Members: []members{}, Skip: skip, Keep: keep,
+				Module: m, Checks: []string{}, Collections: []collection{}, Skip: skip, Keep: keep,
 			})
 		}
 
 		last := &out[len(out)-1]
-		if p.Members == nil {
+		if p.Keys == nil {
 			last.Checks = append(last.Checks, p.Name)
 
 			continue
@@ -266,7 +266,7 @@ func (*Transform) Plan(
 			return "", derr
 		}
 
-		last.Members = append(last.Members, members{Check: p.Name, Dimension: dim, Keys: p.Members})
+		last.Collections = append(last.Collections, collection{Check: p.Name, Dimension: dim, Keys: p.Keys})
 	}
 
 	b, err := json.Marshal(out)
@@ -348,12 +348,12 @@ func (*Transform) Wakes(
 	return reconcile.Tally(wakes, seconds), nil
 }
 
-// dimension returns the name of the dimension that selects the members of the
+// dimension returns the name of the dimension that selects the items of the
 // collection whose check name is, as dagger check takes it as a flag.
 func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, error) {
 	defs, err := ws.Artifacts().FilterPath(strings.Split(name, "/")).DimensionDefinitions(ctx)
 	if err != nil {
-		return "", fmt.Errorf("find the members of %s: %w", name, err)
+		return "", fmt.Errorf("find the items of %s: %w", name, err)
 	}
 
 	var collections []string
@@ -377,7 +377,7 @@ func dimension(ctx context.Context, ws *dagger.Workspace, name string) (string, 
 	}
 
 	if len(collections) != 1 {
-		return "", fmt.Errorf("%s is a member of %d collections, not one", name, len(collections))
+		return "", fmt.Errorf("%s is a check of %d collections, not one", name, len(collections))
 	}
 
 	return collections[0], nil

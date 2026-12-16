@@ -11,7 +11,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/members"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/go-validate/internal/dagger"
@@ -25,12 +25,12 @@ type GoValidate struct{}
 // packages, those of the modules it replaces, and every file of its own
 // module, which its tests may open as they run, as GoModuleTests finds them. A
 // test that opens a file outside its own module finds nothing there.
-var modulesTestFiles = workspace.Files{Members: workspace.GoModuleTests}
+var modulesTestFiles = workspace.Files{Collection: workspace.GoModuleTests}
 
 // Modules returns the workspace's Go modules, each tested by a check of its
 // own that holds the files its tests read.
 func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := members.Root(ctx, ws, modulesTestFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesTestFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +51,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := members.Source(ctx, m.Root, modulesTestFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesTestFiles, path)
 	if err != nil {
 		return nil, err
 	}

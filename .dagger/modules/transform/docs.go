@@ -467,7 +467,7 @@ func entries(ctx context.Context, artifacts *dagger.Artifacts, directive string)
 	}
 
 	slices.SortFunc(out, func(a, b entry) int { return strings.Compare(a.name, b.name) })
-	// Each member of a collection lists its check: the check is one entry.
+	// Each item of a collection lists its check: the check is one entry.
 	return slices.CompactFunc(out, func(a, b entry) bool { return a.name == b.name }), nil
 }
 

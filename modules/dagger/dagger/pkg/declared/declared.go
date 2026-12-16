@@ -157,7 +157,7 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 
 		names = append(names, strings.Join(segments, "/"))
 	}
-	// Each member of a collection lists its function: the function is one name.
+	// Each item of a collection lists its function: the function is one name.
 	slices.Sort(names)
 
 	return slices.Compact(names), nil

@@ -52,10 +52,10 @@ type Files struct {
 	// declaration names: transform plan leaves the check out of CI's jobs, and
 	// a local dagger check still runs it, to fail before a push.
 	Covered bool
-	// Members names the MemberDiscovery of a check that is a member of a
-	// collection, one check for each member, such as GoModulePackages: a member
-	// reads what the discovery finds it reads, besides Reads.
-	Members string
+	// Collection names the collection of a check that runs once for each of
+	// its items, such as GoModulePackages: an item reads what the collection's
+	// discovery finds it reads, besides Reads.
+	Collection string
 }
 
 // AllFiles is every file of the workspace.

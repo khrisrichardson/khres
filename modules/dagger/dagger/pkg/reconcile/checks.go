@@ -12,9 +12,9 @@ import (
 	"dagger.io/dagger/core"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/members"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
@@ -32,15 +32,15 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 }
 
 // A Planned is a check a change reaches. For the check of a collection's
-// members, Members holds the keys of the members the change reaches, sorted,
+// items, Keys holds the keys of the items the change reaches, sorted,
 // and is nil when it reaches every one. Why holds the paths of the change that
 // woke it, sorted: those among what it reads, or of its code, or of the
-// members it reaches. It is empty for a check that reads the Git history, which
+// items it reaches. It is empty for a check that reads the Git history, which
 // every change reaches.
 type Planned struct {
-	Name    string
-	Members []string
-	Why     []string
+	Name string
+	Keys []string
+	Why  []string
 }
 
 // Checks returns the checks of ws that change reaches, sorted, as a change
@@ -53,8 +53,8 @@ type Planned struct {
 // what the check holds of them: an edit to a YAML file that leaves its pins
 // alone reaches no check of the pins. Every change reaches a check that reads
 // the Git history, since a change is a commit, or one to come. A change to what
-// every member of a collection reads, or to the code of its module, reaches
-// each member; otherwise one reaches a member that is new, gone, reads other
+// every item of a collection reads, or to the code of its module, reaches
+// each item; otherwise one reaches an item that is new, gone, reads other
 // files than before, or reads a file it changes. With all, change is ignored
 // and every check is returned. The checks, and the code each is built from,
 // are those ws declares now; what the discoveries find after change is found
@@ -129,12 +129,12 @@ func Checks(
 		switch {
 		case reached:
 			out = append(out, Planned{Name: name, Why: why})
-		case f.Members != "":
+		case f.Collection != "":
 			var (
 				p    Planned
 				some bool
 			)
-			if p, some, err = m.planned(ctx, name, f.Members); err != nil {
+			if p, some, err = m.planned(ctx, name, f.Collection); err != nil {
 				return nil, err
 			}
 
@@ -184,7 +184,7 @@ func endsOf(
 
 // reachesCheck reports whether change, empty or not, reaches the check that
 // declares f and is built from code, with what the discoveries find at each
-// end of change in at: as Checks says, short of its members. When it does, it
+// end of change in at: as Checks says, short of its items. When it does, it
 // returns the paths of change among what the check reads, or of its code.
 func (l *live) reachesCheck(
 	ctx context.Context, change *core.Changeset, f *workspace.Files, code []string,
@@ -263,7 +263,7 @@ func networkChecks(checks ownership.Generators) []string {
 	return names
 }
 
-// whole returns each check of names, every member included.
+// whole returns each check of names, every item included.
 func whole(names []string) []Planned {
 	out := make([]Planned, 0, len(names))
 	for _, name := range names {
@@ -273,8 +273,8 @@ func whole(names []string) []Planned {
 	return out
 }
 
-// collections finds which members of a collection a change reaches, finding each
-// collection's members once, at both ends of the change.
+// collections finds which items of a collection a change reaches, finding each
+// collection's items once, at both ends of the change.
 type collections struct {
 	l      *live
 	change *core.Changeset
@@ -282,8 +282,8 @@ type collections struct {
 	found  map[string][2]map[string][]string
 }
 
-// planned returns the check name, a member of each member of the collection
-// kind names, narrowed to the members the change reaches: whole when it
+// planned returns the check name, an item of each item of the collection
+// kind names, narrowed to the items the change reaches: whole when it
 // reaches every one. It reports whether the change reaches any.
 func (m *collections) planned(ctx context.Context, name, kind string) (Planned, bool, error) {
 	keys, patterns, every, err := m.reached(ctx, kind)
@@ -300,22 +300,22 @@ func (m *collections) planned(ctx context.Context, name, kind string) (Planned, 
 		return Planned{Name: name, Why: why}, true, nil
 	}
 
-	return Planned{Name: name, Members: keys, Why: why}, true, nil
+	return Planned{Name: name, Keys: keys, Why: why}, true, nil
 }
 
-// reached returns the keys of the members of the collection kind names that
+// reached returns the keys of the items of the collection kind names that
 // the change reaches, sorted, what those read at either end of it, and
-// whether that is every member.
+// whether that is every item.
 func (m *collections) reached(
 	ctx context.Context, kind string,
 ) (keys, patterns []string, every bool, err error) {
 	ends, ok := m.found[kind]
 	if !ok {
-		if ends[0], err = members.Find(ctx, m.change.Before(), kind); err != nil {
+		if ends[0], err = collection.Find(ctx, m.change.Before(), kind); err != nil {
 			return nil, nil, false, err
 		}
 
-		if ends[1], err = members.Find(ctx, m.now, kind); err != nil {
+		if ends[1], err = collection.Find(ctx, m.now, kind); err != nil {
 			return nil, nil, false, err
 		}
 
