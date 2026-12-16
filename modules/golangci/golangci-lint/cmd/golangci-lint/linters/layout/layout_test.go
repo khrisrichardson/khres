@@ -1,0 +1,32 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package layout
+
+import (
+	"testing"
+
+	"golang.org/x/tools/go/analysis/analysistest"
+)
+
+func TestAnalyzer(t *testing.T) {
+	// The packages analysistest loads inherit GOFLAGS, and coverage
+	// instrumentation would add an import the GOPATH-style testdata cannot
+	// resolve; see daggerdoc's test.
+	t.Setenv("GOFLAGS", "")
+
+	a, err := NewAnalyzer(Settings{Directories: []string{"modules", "docs", "clusters", ".github"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	analysistest.Run(t, analysistest.TestData(), a, "library", "tagged")
+}
+
+func TestDirectories(t *testing.T) {
+	for _, directories := range [][]string{nil, {""}, {"modules/x"}} {
+		if _, err := NewAnalyzer(Settings{Directories: directories}); err == nil {
+			t.Errorf("NewAnalyzer(%q) = nil error, want one", directories)
+		}
+	}
+}

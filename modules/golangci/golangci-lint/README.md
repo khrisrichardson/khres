@@ -37,6 +37,10 @@ another repository's configuration runs without them:
   its name, as [the modules README](../../README.md#contracts) gives them, and a
   check or generator of any module reads the workspace only through the
   `workspace.Files` it declares.
+- `layout`: library code names no top-level directory of the repository's own
+  layout, which the repository lists; a string literal whose first path element
+  is one of them is reported, and struct tags are left alone. The repository's
+  configuration says which files are library code.
 - `naming`: a package name is whole words, with the import path carrying the
   domain, as `encoding/json` does; a name that runs words together is reported
   with the split it suggests. A package's words come from its own comments and
