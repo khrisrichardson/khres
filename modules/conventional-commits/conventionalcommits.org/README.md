@@ -2,9 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module    | Path                         | What it is                                                                                                              |
-| :-------- | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `release` | [`cmd/release`](cmd/release) | A Dagger module that plans the workspace's next release from its history: whether one is due, its version and its notes |
+| Module                             | Path                           | What it is                                                                                                              |
+| :--------------------------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `conventionalcommits-org-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the repository's commits with the grammar releases read them by                             |
+| `release`                          | [`cmd/release`](cmd/release)   | A Dagger module that plans the workspace's next release from its history: whether one is due, its version and its notes |
 
 <!-- END modules -->
 
@@ -48,8 +49,10 @@ notes. It reads no repository: its caller gives it the commits.
 
 <!-- BEGIN running -->
 
-| Command                                     | What it does                     |
-| :------------------------------------------ | :------------------------------- |
-| [`dagger call release --help`](cmd/release) | lists the functions of `release` |
+| Command                                                                             | What it does                                              |
+| :---------------------------------------------------------------------------------- | :-------------------------------------------------------- |
+| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate` |
+| [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                          |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L50) | fails when HEAD's header is not one a release counts      |
 
 <!-- END running -->

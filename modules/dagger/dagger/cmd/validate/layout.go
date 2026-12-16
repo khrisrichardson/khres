@@ -108,7 +108,9 @@ func missingReadmes(paths, readmes []string) []string {
 }
 
 // moduleName returns the name of the module whose source is source, a
-// directory under modules: <dir> for a tool's, <repo>-<dir> for a role's.
+// directory under modules: <dir> for a tool's, <repo>-<dir> for a role's, with
+// a hyphen for each dot of the repo's name, such as conventionalcommits.org,
+// since a module's name becomes the name of its main type, which holds none.
 func moduleName(source string) string {
 	dir := path.Base(workspace.DaggerModuleHome(source))
 	if !workspace.IsRole(dir) {
@@ -117,7 +119,7 @@ func moduleName(source string) string {
 
 	p, _ := workspace.Project(source)
 
-	return path.Base(p) + "-" + dir
+	return strings.ReplaceAll(path.Base(p), ".", "-") + "-" + dir
 }
 
 // misnamedModules returns, sorted, each module under modules whose name does not
