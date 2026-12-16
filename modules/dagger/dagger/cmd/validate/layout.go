@@ -110,7 +110,7 @@ func missingReadmes(paths, readmes []string) []string {
 // moduleName returns the name of the module whose source is source, a
 // directory under modules: <dir> for a tool's, <repo>-<dir> for a role's.
 func moduleName(source string) string {
-	dir := path.Base(workspace.ModuleHome(source))
+	dir := path.Base(workspace.DaggerModuleHome(source))
 	if !workspace.IsRole(dir) {
 		return dir
 	}

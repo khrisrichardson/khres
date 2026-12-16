@@ -30,7 +30,7 @@ func Modules(contents string) (map[string]string, error) {
 
 	dirs := make(map[string]string, len(config.Modules))
 	for name, m := range config.Modules {
-		if workspace.LocalModule(m.Source) {
+		if workspace.LocalDaggerModule(m.Source) {
 			dirs[name] = path.Clean(m.Source)
 		}
 	}

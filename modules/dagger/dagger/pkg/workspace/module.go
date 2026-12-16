@@ -12,8 +12,8 @@ import (
 	"dagger.io/dagger/core"
 )
 
-// DaggerModuleName returns the name of the Dagger module whose Go module path is
-// modulePath, as Dagger names it, dagger/<name>, and false for any other Go
+// DaggerModuleName returns the name of the Dagger module whose Go module path
+// is modulePath, as Dagger names it, dagger/<name>, and false for any other Go
 // module.
 func DaggerModuleName(modulePath string) (string, bool) {
 	name, ok := strings.CutPrefix(modulePath, "dagger/")
@@ -24,17 +24,17 @@ func DaggerModuleName(modulePath string) (string, bool) {
 	return name, true
 }
 
-// ModuleHome returns the directory a module's source stands for: the source
-// itself, or, for a module whose code sits in a .dagger directory beside what
-// it builds, as a KRM function's does, the directory that holds it. A module
-// is named, and its README names it, by that directory.
-func ModuleHome(source string) string {
+// DaggerModuleHome returns the directory a module's source stands for: the
+// source itself, or, for a module whose code sits in a .dagger directory beside
+// what it builds, as a KRM function's does, the directory that holds it. A
+// module is named, and its README names it, by that directory.
+func DaggerModuleHome(source string) string {
 	return strings.TrimSuffix(source, "/.dagger")
 }
 
-// ModuleDir returns the directory of the calling module in the workspace, such
-// as modules/o/r/cmd/tool, so a module never spells its own path.
-func ModuleDir(ctx context.Context) (string, error) {
+// DaggerModuleDir returns the directory of the calling module in the workspace,
+// such as modules/o/r/cmd/tool, so a module never spells its own path.
+func DaggerModuleDir(ctx context.Context) (string, error) {
 	dir, err := core.NewCurrentModule().SourceSubpath(ctx)
 	if err != nil {
 		return "", fmt.Errorf("locate module: %w", err)
@@ -43,11 +43,11 @@ func ModuleDir(ctx context.Context) (string, error) {
 	return dir, nil
 }
 
-// WithModuleFile returns the change that writes file as name in the calling
-// module's directory, the way a module's generator writes its own generated
-// file, such as commands.gen.go. It reads nothing of the workspace but that
-// file, which f must declare an output in its module.
-func (f Files) WithModuleFile(
+// WithDaggerModuleFile returns the change that writes file as name in the
+// calling module's directory, the way a module's generator writes its own
+// generated file, such as commands.gen.go. It reads nothing of the workspace
+// but that file, which f must declare an output in its module.
+func (f Files) WithDaggerModuleFile(
 	ctx context.Context,
 	ws *core.Workspace,
 	name string,
@@ -57,7 +57,7 @@ func (f Files) WithModuleFile(
 		return nil, fmt.Errorf("%s is no output its Files declares in its module", name)
 	}
 
-	dir, err := ModuleDir(ctx)
+	dir, err := DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -68,12 +68,12 @@ func (f Files) WithModuleFile(
 	return base.WithFile(target, file).Changes(base), nil
 }
 
-// WithModuleDirectory returns the change that writes the files of dir into the
-// calling module's directory, keeping the files dir does not hold, the way a
-// module's generator writes several of its own files, such as an npm lock. It
-// reads nothing of the workspace but the module's directory, and each file of
-// dir must be an output f declares in its module.
-func (f Files) WithModuleDirectory(
+// WithDaggerModuleDirectory returns the change that writes the files of dir
+// into the calling module's directory, keeping the files dir does not hold, the
+// way a module's generator writes several of its own files, such as an npm
+// lock. It reads nothing of the workspace but the module's directory, and each
+// file of dir must be an output f declares in its module.
+func (f Files) WithDaggerModuleDirectory(
 	ctx context.Context,
 	ws *core.Workspace,
 	dir *core.Directory,
@@ -89,7 +89,7 @@ func (f Files) WithModuleDirectory(
 		}
 	}
 
-	module, err := ModuleDir(ctx)
+	module, err := DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}

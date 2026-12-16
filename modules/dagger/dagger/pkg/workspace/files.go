@@ -41,9 +41,9 @@ type Files struct {
 	// one that resolves the newest version of something: no change wakes it, so
 	// it runs only when asked to.
 	Network bool
-	// Modules is true for one that reads the workspace's modules, through
-	// Artifacts: it reads what Modules lists.
-	Modules bool
+	// DaggerModules is true for one that reads the workspace's Dagger modules,
+	// through Artifacts: it reads what DaggerModules lists.
+	DaggerModules bool
 	// History is true for one that reads the Git history, through Git: every
 	// change reaches it, since a change is a commit.
 	History bool
@@ -265,7 +265,7 @@ func (f Files) writesInModule(file string) bool {
 }
 
 // Artifacts returns the workspace's modules' artifacts, such as their checks and
-// generators, for one that declares Modules.
+// generators, for one that declares DaggerModules.
 func (Files) Artifacts(ws *core.Workspace) *core.Artifacts {
 	return ws.Artifacts()
 }
@@ -282,7 +282,7 @@ func (Files) Workspace(ws *core.Workspace) *core.Workspace {
 }
 
 // WithUpdatedLock returns ws with its lock file brought up to date, for one
-// that declares Modules and writes the lock file.
+// that declares DaggerModules and writes the lock file.
 func (Files) WithUpdatedLock(
 	ws *core.Workspace, opts ...core.WorkspaceWithUpdatedLockOpts,
 ) *core.Workspace {

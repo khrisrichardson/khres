@@ -24,7 +24,7 @@ var (
 // +generate
 func (*ReadsTransform) Good(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
 	_ = goodFiles.Source(ws)
-	return goodFiles.WithModuleFile(ctx, ws, "f", nil)
+	return goodFiles.WithDaggerModuleFile(ctx, ws, "f", nil)
 }
 
 // Undeclared has no Files.

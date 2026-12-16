@@ -31,8 +31,8 @@ var tabled = []string{"**/README.md", "docs/*.md"}
 // file of tabled, and the layout of each that holds one, which Prettier lays
 // out as transform/format does.
 var docsFiles = workspace.Files{
-	Inputs:  workspace.AllFiles,
-	Modules: true,
+	Inputs:        workspace.AllFiles,
+	DaggerModules: true,
 	Outputs: []workspace.Output{
 		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Regions()},
 		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Layout()},

@@ -42,10 +42,10 @@ func ProjectDir(name string) string {
 	return path.Join(Modules, name)
 }
 
-// LocalModule reports whether a module source names a directory of the workspace,
-// not a module elsewhere: a path whose first element holds no dot, as a host
-// does, or starts with one, as ./ and .dagger do.
-func LocalModule(source string) bool {
+// LocalDaggerModule reports whether a module source names a directory of the
+// workspace, not a module elsewhere: a path whose first element holds no dot,
+// as a host does, or starts with one, as ./ and .dagger do.
+func LocalDaggerModule(source string) bool {
 	first, _, _ := strings.Cut(source, "/")
 
 	return !strings.Contains(first, ".") || strings.HasPrefix(first, ".")

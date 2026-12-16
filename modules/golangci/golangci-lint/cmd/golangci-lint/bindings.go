@@ -34,5 +34,5 @@ func (m *GolangciLint) Bindings(
 ) (*dagger.Changeset, error) {
 	commands := cobragenerate.New().Commands(m.Ctr, "golangci-lint", "GolangciLint")
 
-	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, commands)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, commands)
 }

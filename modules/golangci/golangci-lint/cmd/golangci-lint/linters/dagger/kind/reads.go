@@ -30,14 +30,14 @@ func filesName(fn *ast.FuncDecl) string {
 // reads is all it can read. A check or generator declares its Files in a
 // package-level variable named for it, when it takes the workspace, and calls
 // only that variable's methods. It passes the workspace only to a method of
-// that Files, such as Source, or WithModuleFile, which writes the module's own
-// directory; to a call that also takes that Files, such as discover.Resolved,
-// which reads the workspace through it; and to a function of the package,
-// which takes a workspace.Files too and is held to the same rule, calling only
-// that parameter's methods. Since Dagger
-// calls New before any check or generator, a module that holds one takes no
-// workspace in New. Any other function, such as one a person calls with the
-// workspace, reads it as it likes.
+// that Files, such as Source, or WithDaggerModuleFile, which writes the
+// module's own directory; to a call that also takes that Files, such as
+// discover.Resolved, which reads the workspace through it; and to a function of
+// the package, which takes a workspace.Files too and is held to the same rule,
+// calling only that parameter's methods. Since Dagger calls New before any
+// check or generator, a module that holds one takes no workspace in New. Any
+// other function, such as one a person calls with the workspace, reads it as it
+// likes.
 func reportWorkspaceReads(pass *analysis.Pass, m *module) {
 	declares := slices.Concat(m.checks, m.gens)
 	if len(declares) == 0 {

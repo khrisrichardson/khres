@@ -14,10 +14,10 @@ type Files struct{ Inputs []string }
 
 func (Files) Source(ws *core.Workspace) *core.Directory { return nil }
 
-func (Files) WithModuleFile(ctx context.Context, ws *core.Workspace, name string, file *core.File) (*core.Changeset, error) {
+func (Files) WithDaggerModuleFile(ctx context.Context, ws *core.Workspace, name string, file *core.File) (*core.Changeset, error) {
 	return nil, nil
 }
 
-func (Files) WithModuleDirectory(ctx context.Context, ws *core.Workspace, dir *core.Directory) (*core.Changeset, error) {
+func (Files) WithDaggerModuleDirectory(ctx context.Context, ws *core.Workspace, dir *core.Directory) (*core.Changeset, error) {
 	return nil, nil
 }

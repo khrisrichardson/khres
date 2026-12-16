@@ -120,7 +120,7 @@ var lockFiles = workspace.Files{
 // lock did not.
 // +generate
 func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Changeset, error) {
-	dir, err := workspace.ModuleDir(ctx)
+	dir, err := workspace.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +143,7 @@ func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (*dagger.Change
 
 	env := core.NewCurrentModule().Source().File("env.yaml")
 
-	return lockFiles.WithModuleDirectory(ctx, ws, npm.New().Package(env, opts))
+	return lockFiles.WithDaggerModuleDirectory(ctx, ws, npm.New().Package(env, opts))
 }
 
 // overridesFiles is what Overrides writes, overrides.json, which follows
@@ -170,7 +170,7 @@ func (*Prettier) Overrides(
 ) (*dagger.Changeset, error) {
 	env := core.NewCurrentModule().Source().File("env.yaml")
 
-	return overridesFiles.WithModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
+	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
 }
 
 // Run runs prettier with the configured arguments and returns its output; it

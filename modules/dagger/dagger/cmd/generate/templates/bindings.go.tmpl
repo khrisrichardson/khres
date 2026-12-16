@@ -48,5 +48,5 @@ func (m *{{.Type}}) Bindings(
 	file := kingpingenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}")
 {{- end}}
 
-	return bindingsFiles.WithModuleFile(ctx, ws, bindingsFile, file)
+	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

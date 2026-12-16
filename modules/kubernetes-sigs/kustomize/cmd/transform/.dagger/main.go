@@ -73,7 +73,7 @@ func (*KustomizeTransform) Changes(
 func changes(ctx context.Context, repo, source *dagger.Directory) (*dagger.Changeset, error) {
 	owned := source.Filter(dagger.DirectoryFilterOpts{Include: manifests})
 
-	dir, err := workspace.ModuleDir(ctx)
+	dir, err := workspace.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
