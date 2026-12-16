@@ -15,7 +15,7 @@ import (
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	// Dagger's generated code in this package imports its own core.
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore"
 )
@@ -130,8 +130,8 @@ func fetchBundle(ctx context.Context, url string) (*bundle.Bundle, error) {
 // get returns the body at url, with found false when there is none. A body
 // longer than maxBundleSize fails rather than being cut short.
 func get(ctx context.Context, url string) (body []byte, found bool, err error) {
-	body, _, err = khcore.Get(ctx, nil, url, nil, maxBundleSize)
-	if errors.Is(err, khcore.ErrNotFound) {
+	body, _, err = fetch.Get(ctx, nil, url, nil, maxBundleSize)
+	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, false, nil
 	}
 

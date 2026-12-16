@@ -14,13 +14,13 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 // Engine is one source's engine, as Kind.Process drives it.
 type Engine interface {
-	core.DataCollector
+	fetch.DataCollector
 	// Apply writes the resolved version into the resources the engine targets.
 	Apply(items []*yaml.RNode) error
 	// Results returns what Apply reported.
@@ -83,12 +83,12 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 		return nil
 	}
 
-	collectors := make([]core.DataCollector, len(engines))
+	collectors := make([]fetch.DataCollector, len(engines))
 	for i, e := range engines {
 		collectors[i] = e
 	}
 
-	if err := core.FetchAll(ctx, collectors); err != nil {
+	if err := fetch.All(ctx, collectors); err != nil {
 		return err
 	}
 

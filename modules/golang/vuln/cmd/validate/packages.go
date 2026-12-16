@@ -16,7 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -58,7 +58,7 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 		return errors.New("no Wolfi package is pinned; the search must be wrong")
 	}
 
-	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, pkgs)
+	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, pkgs)
 	if err != nil {
 		return err
 	}

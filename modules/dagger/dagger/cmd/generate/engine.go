@@ -20,7 +20,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	// Dagger's generated code in this package imports its own core.
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 
 	"dagger/dagger-generate/internal/dagger"
 )
@@ -146,7 +146,7 @@ func releaseValues(ctx context.Context, version string) (map[string]string, erro
 	values := map[string]string{versionSetter: version, digestSetter: desc.Digest.String()}
 	url := cliReleases + strings.TrimPrefix(version, "v") + "/checksums.txt"
 
-	checksums, _, err := khcore.Get(ctx, nil, url, nil, maxChecksums)
+	checksums, _, err := fetch.Get(ctx, nil, url, nil, maxChecksums)
 	if err != nil {
 		return nil, err
 	}

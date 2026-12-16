@@ -15,7 +15,7 @@ import (
 	"k8s.io/klog/v2"
 
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 const (
@@ -110,7 +110,7 @@ func (l *RemoteLister) List(
 	klog.V(2).InfoS("listing apk versions", "name", cfg.Name, "branch", cfg.Branch, "repo", cfg.Repo)
 
 	indexes, err := apk.GetRepositoryIndexes(ctx, []string{repo}, keys, cfg.Arch,
-		apk.WithHTTPClient(core.RetryClient))
+		apk.WithHTTPClient(fetch.RetryClient))
 	if err != nil {
 		return nil, fmt.Errorf("read the index of %s: %w", repo, err)
 	}

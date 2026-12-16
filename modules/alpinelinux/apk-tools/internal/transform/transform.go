@@ -17,8 +17,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/internal/provider"
 	gtransform "github.com/khrisrichardson/khres/modules/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
@@ -163,6 +163,6 @@ func vulnerable(
 	name := r.Name
 
 	return func(ctx context.Context, versions []string) (map[string][]string, error) {
-		return osv.Versions(ctx, khcore.RetryClient, ecosystem, name, versions)
+		return osv.Versions(ctx, fetch.RetryClient, ecosystem, name, versions)
 	}
 }

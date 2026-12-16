@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 // api is the GitHub REST API's root.
@@ -104,8 +104,8 @@ func get(
 		header.Set("Authorization", "Bearer "+token)
 	}
 
-	body, respHeader, err := core.Get(ctx, client, address, header, maxResponse)
-	if errors.Is(err, core.ErrNotFound) {
+	body, respHeader, err := fetch.Get(ctx, client, address, header, maxResponse)
+	if errors.Is(err, fetch.ErrNotFound) {
 		return false, "", nil
 	}
 

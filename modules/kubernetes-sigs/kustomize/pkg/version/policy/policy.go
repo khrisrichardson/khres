@@ -3,6 +3,10 @@
 
 // Package policy selects one version from a list of candidates, in SemVer,
 // numerical or alphabetical order.
+//
+// The three orders and their names are Flux's image policies, as
+// image-reflector-controller's internal/policy defines them; the code is this
+// repository's own, generic over what a candidate carries.
 package policy
 
 import (

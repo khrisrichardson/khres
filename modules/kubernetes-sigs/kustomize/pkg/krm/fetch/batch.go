@@ -1,9 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package core collects what KRM functions read concurrently, over HTTP reads
+// Package fetch collects what KRM functions read concurrently, over HTTP reads
 // that retry with backoff.
-package core
+package fetch
 
 import (
 	"context"
@@ -20,8 +20,8 @@ type DataCollector interface {
 	CollectData(ctx context.Context) error
 }
 
-// FetchAll defaults and collects every collector concurrently, returning the first error.
-func FetchAll(ctx context.Context, collectors []DataCollector) error {
+// All defaults and collects every collector concurrently, returning the first error.
+func All(ctx context.Context, collectors []DataCollector) error {
 	g, ctx := errgroup.WithContext(ctx)
 
 	for _, c := range collectors {

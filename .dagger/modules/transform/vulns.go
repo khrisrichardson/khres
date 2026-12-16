@@ -16,7 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
@@ -56,7 +56,7 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 		return nil, err
 	}
 
-	fixes, err := osv.Fixes(ctx, khcore.RetryClient, all)
+	fixes, err := osv.Fixes(ctx, fetch.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 
 			v, ok := releases[p]
 			if !ok {
-				if v, err = release(ctx, khcore.RetryClient, p.Name, fix); err != nil {
+				if v, err = release(ctx, fetch.RetryClient, p.Name, fix); err != nil {
 					return nil, err
 				}
 
@@ -221,7 +221,7 @@ func release(ctx context.Context, client *http.Client, mod, fix string) (string,
 		return "", err
 	}
 
-	list, _, err := khcore.Get(ctx, client, proxy+"/"+escaped+"/@v/list", nil, proxyLimit)
+	list, _, err := fetch.Get(ctx, client, proxy+"/"+escaped+"/@v/list", nil, proxyLimit)
 	if err != nil {
 		return "", fmt.Errorf("list %s: %w", mod, err)
 	}
