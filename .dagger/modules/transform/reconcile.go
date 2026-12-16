@@ -266,7 +266,8 @@ func (*Transform) Plan(
 			return "", derr
 		}
 
-		last.Collections = append(last.Collections, collection{Check: p.Name, Dimension: dim, Keys: p.Keys})
+		last.Collections = append(last.Collections,
+			collection{Check: p.Name, Dimension: dim, Keys: p.Keys})
 	}
 
 	b, err := json.Marshal(out)
