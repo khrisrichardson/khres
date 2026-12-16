@@ -171,13 +171,59 @@ replace (
 )
 
 // The libraries this module's port of Talos code reaches from the publishers
-// of its imports, held at the versions the pinned Talos release builds with,
-// so the port behaves as a Talos node does.
+// of its imports, and those the module reaches only through them, held at the
+// versions the pinned Talos release builds with, so the port behaves as a
+// Talos node does.
 replace (
+	github.com/ProtonMail/go-crypto => github.com/ProtonMail/go-crypto v1.4.1
+	github.com/asaskevich/govalidator => github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2
+	github.com/cenkalti/backoff/v5 => github.com/cenkalti/backoff/v5 v5.0.3
+	github.com/cloudflare/circl => github.com/cloudflare/circl v1.6.4
+	github.com/coreos/go-oidc/v3 => github.com/coreos/go-oidc/v3 v3.20.0
+	github.com/cyberphone/json-canonicalization => github.com/cyberphone/json-canonicalization v0.0.0-20241213102144-19d51d7fe467
+	github.com/digitorus/pkcs7 => github.com/digitorus/pkcs7 v0.0.0-20250730155240-ffadbf3f398c
+	github.com/digitorus/timestamp => github.com/digitorus/timestamp v0.0.0-20250524132541-c45532741eea
+	github.com/docker/cli => github.com/docker/cli v29.7.2+incompatible
+	github.com/docker/docker-credential-helpers => github.com/docker/docker-credential-helpers v0.9.8
+	github.com/dustin/go-humanize => github.com/dustin/go-humanize v1.0.1
+	github.com/go-chi/chi/v5 => github.com/go-chi/chi/v5 v5.4.0
+	github.com/go-jose/go-jose/v4 => github.com/go-jose/go-jose/v4 v4.1.7
+	github.com/go-openapi/analysis => github.com/go-openapi/analysis v0.26.0
+	github.com/go-openapi/errors => github.com/go-openapi/errors v0.22.8
+	github.com/go-openapi/loads => github.com/go-openapi/loads v0.25.1
+	github.com/go-openapi/runtime => github.com/go-openapi/runtime v0.33.0
+	github.com/go-openapi/runtime/server-middleware => github.com/go-openapi/runtime/server-middleware v0.32.4
+	github.com/go-openapi/spec => github.com/go-openapi/spec v0.22.9
+	github.com/go-openapi/strfmt => github.com/go-openapi/strfmt v0.27.0
+	github.com/go-openapi/swag/fileutils => github.com/go-openapi/swag/fileutils v0.28.0
+	github.com/go-openapi/swag/loading => github.com/go-openapi/swag/loading v0.28.0
+	github.com/go-openapi/swag/mangling => github.com/go-openapi/swag/mangling v0.28.0
+	github.com/go-openapi/swag/stringutils => github.com/go-openapi/swag/stringutils v0.28.0
+	github.com/go-openapi/swag/yamlutils => github.com/go-openapi/swag/yamlutils v0.28.0
+	github.com/go-openapi/validate => github.com/go-openapi/validate v0.26.3
+	github.com/go-viper/mapstructure/v2 => github.com/go-viper/mapstructure/v2 v2.5.0
+	github.com/golang/snappy => github.com/golang/snappy v1.0.0
 	github.com/google/certificate-transparency-go => github.com/google/certificate-transparency-go v1.3.3
 	github.com/google/gnostic-models => github.com/google/gnostic-models v0.7.1
 	github.com/google/go-containerregistry => github.com/google/go-containerregistry v0.21.9
 	github.com/google/uuid => github.com/google/uuid v1.6.0
+	github.com/grpc-ecosystem/grpc-gateway/v2 => github.com/grpc-ecosystem/grpc-gateway/v2 v2.30.0
+	github.com/hashicorp/go-cleanhttp => github.com/hashicorp/go-cleanhttp v0.5.2
+	github.com/hashicorp/go-retryablehttp => github.com/hashicorp/go-retryablehttp v0.7.8
+	github.com/in-toto/attestation => github.com/in-toto/attestation v1.2.0
+	github.com/in-toto/in-toto-golang => github.com/in-toto/in-toto-golang v0.11.0
+	github.com/jedisct1/go-minisign => github.com/jedisct1/go-minisign v0.0.0-20260527172527-a09352b57a22
+	github.com/klauspost/compress => github.com/klauspost/compress v1.20.2
+	github.com/moby/term => github.com/moby/term v0.5.2
+	github.com/nozzle/throttler => github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481
+	github.com/oklog/ulid/v2 => github.com/oklog/ulid/v2 v2.1.1
+	github.com/opencontainers/go-digest => github.com/opencontainers/go-digest v1.0.0
+	github.com/opencontainers/image-spec => github.com/opencontainers/image-spec v1.1.1
+	github.com/pkg/browser => github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
+	github.com/pkg/errors => github.com/pkg/errors v0.9.1
+	github.com/sassoftware/relic/v8 => github.com/sassoftware/relic/v8 v8.2.0
+	github.com/secure-systems-lab/go-securesystemslib => github.com/secure-systems-lab/go-securesystemslib v0.11.0
+	github.com/shibumi/go-pathspec => github.com/shibumi/go-pathspec v1.3.0
 	github.com/sigstore/cosign/v3 => github.com/sigstore/cosign/v3 v3.1.3
 	github.com/sigstore/protobuf-specs => github.com/sigstore/protobuf-specs v0.5.1
 	github.com/sigstore/rekor => github.com/sigstore/rekor v1.5.4
@@ -185,4 +231,21 @@ replace (
 	github.com/sigstore/sigstore => github.com/sigstore/sigstore v1.10.9
 	github.com/sigstore/sigstore-go => github.com/sigstore/sigstore-go v1.3.0
 	github.com/sigstore/timestamp-authority/v2 => github.com/sigstore/timestamp-authority/v2 v2.1.3
+	github.com/sirupsen/logrus => github.com/sirupsen/logrus v1.9.4
+	github.com/spf13/cobra => github.com/spf13/cobra v1.10.2
+	github.com/spf13/pflag => github.com/spf13/pflag v1.0.10
+	github.com/syndtr/goleveldb => github.com/syndtr/goleveldb v1.0.1-0.20220721030215-126854af5e6d
+	github.com/theupdateframework/go-tuf => github.com/theupdateframework/go-tuf v0.7.0
+	github.com/theupdateframework/go-tuf/v2 => github.com/theupdateframework/go-tuf/v2 v2.4.2
+	github.com/transparency-dev/formats => github.com/transparency-dev/formats v0.1.1
+	github.com/transparency-dev/merkle => github.com/transparency-dev/merkle v0.0.2
+	github.com/youmark/pkcs8 => github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78
+	go.uber.org/multierr => go.uber.org/multierr v1.11.0
+	go.uber.org/zap => go.uber.org/zap v1.28.0
+	golang.org/x/crypto => golang.org/x/crypto v0.58.0
+	golang.org/x/oauth2 => golang.org/x/oauth2 v0.36.0
+	golang.org/x/term => golang.org/x/term v0.47.0
+	google.golang.org/genproto/googleapis/api => google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc
+	google.golang.org/genproto/googleapis/rpc => google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc
+	google.golang.org/grpc => google.golang.org/grpc v1.83.2
 )
