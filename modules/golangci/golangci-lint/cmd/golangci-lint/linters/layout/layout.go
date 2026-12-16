@@ -70,7 +70,8 @@ func (plugin) GetLoadMode() string {
 // empty or more than one path element.
 func NewAnalyzer(s Settings) (*analysis.Analyzer, error) {
 	if len(s.Directories) == 0 {
-		return nil, errors.New("layout: directories lists none; name the repository's top-level directories")
+		return nil, errors.New(
+			"layout: directories lists none; name the repository's top-level directories")
 	}
 
 	directories := map[string]bool{}
