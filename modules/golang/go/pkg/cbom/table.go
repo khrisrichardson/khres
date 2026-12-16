@@ -61,7 +61,6 @@ const (
 	keyAgree  = cdx.CryptoPrimitiveKeyAgree
 	kdf       = cdx.CryptoPrimitiveKDF
 	drbg      = cdx.CryptoPrimitiveDRBG
-	keyWrap   = cdx.CryptoPrimitiveKeyWrap
 	other     = cdx.CryptoPrimitiveOther
 )
 
@@ -397,7 +396,8 @@ var moduleRules = []rule{
 	pkg(proton + "internal/byteutil"),
 	pkg(proton+"ocb", alg("OCB", ae, "")),
 	pkg(proton+"openpgp", openpgp),
-	pkg(proton+"openpgp/aes/keywrap", alg("AES-KW", keyWrap, "")),
+	// CycloneDX 1.6 has no key-wrap primitive; 1.7 adds one.
+	pkg(proton+"openpgp/aes/keywrap", alg("AES-KW", other, "")),
 	pkg(proton + "openpgp/armor"),
 	pkg(proton+"openpgp/ecdh", ecdh),
 	pkg(proton+"openpgp/ecdsa", ecdsa),
