@@ -357,6 +357,10 @@ repository and start the path inside it, as go-getter, Terraform and kustomize
 write a repository's subdirectory, since a repository's own path may have any
 number of segments.
 
+A decision is named, not numbered: its path is the record's name, the file name
+without its number or extension, so renumbering the records moves no reference
+to them.
+
 An anchor is a stable name: a Go identifier such as Type.Method, a heading's
 explicit id, or a rule's key. A line number or a section number moves when the
 text around it does, so neither is an anchor. An issue has no path, and its
@@ -366,7 +370,7 @@ is always another repository's, so it names the repository:
 
 ```text
 code:github.com/owner/name//pkg/tree#Files.Glob
-decision://docs/decisions/0014-releases.md#decision
+decision://releases-are-cut-weekly-from-the-commits#decision
 issue:github.com/owner/name#250
 issue:#2026-12-14-cache-split
 upstream:github.com/dagger/dagger#11072

@@ -16,6 +16,10 @@
 // Terraform and kustomize write a repository's subdirectory, since a
 // repository's own path may have any number of segments.
 //
+// A decision is named, not numbered: its path is the record's name, the file
+// name without its number or extension, so renumbering the records moves no
+// reference to them.
+//
 // An anchor is a stable name: a Go identifier such as Type.Method, a heading's
 // explicit id, or a rule's key. A line number or a section number moves when
 // the text around it does, so neither is an anchor. An issue has no path, and
@@ -24,7 +28,7 @@
 // upstream issue is always another repository's, so it names the repository:
 //
 //	code:github.com/owner/name//pkg/tree#Files.Glob
-//	decision://docs/decisions/0014-releases.md#decision
+//	decision://releases-are-cut-weekly-from-the-commits#decision
 //	issue:github.com/owner/name#250
 //	issue:#2026-12-14-cache-split
 //	upstream:github.com/dagger/dagger#11072
@@ -126,6 +130,7 @@ var (
 	number   = regexp.MustCompile(`^[1-9]\d*$`)
 	slug     = regexp.MustCompile(`^[A-Za-z\d][\w.-]*$`)
 	lineLike = regexp.MustCompile(`^L\d+(-L?\d+)?$`)
+	record   = regexp.MustCompile(`^[a-z][a-z\d]*(-[a-z\d]+)*$`)
 	hex      = regexp.MustCompile(`^[\da-f]+$`)
 	digits   = regexp.MustCompile(`^\d+$`)
 )
@@ -226,6 +231,11 @@ func (r *Reference) validate() error {
 
 	if err := segments(strings.Split(r.Path, "/")); err != nil {
 		return fmt.Errorf("path %q: %w", r.Path, err)
+	}
+
+	if r.Kind == Decision && !record.MatchString(r.Path) {
+		return fmt.Errorf("decision %q: want the record's name, such as %s, not its file or number",
+			r.Path, "the-build-is-dagger-modules")
 	}
 
 	if r.Anchor != "" && (!anchor.MatchString(r.Anchor) || lineLike.MatchString(r.Anchor)) {

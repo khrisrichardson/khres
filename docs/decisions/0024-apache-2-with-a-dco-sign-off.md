@@ -1,4 +1,4 @@
-# 26. Apache-2.0, with a DCO sign-off on every commit
+# 24. Apache-2.0, with a DCO sign-off on every commit
 
 ## Context
 

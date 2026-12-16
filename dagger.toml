@@ -1,6 +1,6 @@
 # The Go SDK, from a fork: v1.13.0 with one change, which mounts Go cache
 # volumes around the go build of every module built without dagger/go
-# (dagger/go-sdk#122). Decision 12 says when it returns to dagger/go-sdk.
+# (dagger/go-sdk#122). `decision://the-go-sdk-from-a-fork-with-go-caches` says when it returns to dagger/go-sdk.
 [modules.go-sdk]
 source = "github.com/khrisrichardson/go-sdk@cec6dd9899f3a796241015cc494cd7467c0def32"
 

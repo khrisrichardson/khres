@@ -39,7 +39,7 @@ Every input a run uses is fixed by the commit, by content.
   module builds from, in `dagger.lock`, which is committed. A command that
   resolves something new adds it; only a deliberate upgrade moves what is there.
   The Go SDK, from a fork, is pinned by commit in `dagger.toml` itself
-  ([12](0012-the-go-sdk-from-a-fork-with-go-caches.md)).
+  ([the Go SDK comes from a fork that mounts Go caches](0010-the-go-sdk-from-a-fork-with-go-caches.md)).
 - **Inputs in a stable order.** Wolfi packages are installed sorted by name, so
   `apk add`, and the cache key Dagger derives from it, is the same however a
   file orders them.
@@ -66,8 +66,9 @@ Every input a run uses is fixed by the commit, by content.
 
 ## Costs
 
-- **Pins to keep current**, through their setters (decision 2), and diffs that
-  change a digest whenever a mutable tag moves.
+- **Pins to keep current**, through their setters (the decision
+  [pins are setters, bound by name](0002-pins-are-setters-bound-by-name.md)),
+  and diffs that change a digest whenever a mutable tag moves.
 - **Upgrades of `wolfi-base` are not versions.** Wolfi is rolling, so the pin
   follows the tag's digest, which names no release. The weekly upgrade's pull
   request lists the packages a moved digest moved, as `wolfi base-changes` reads

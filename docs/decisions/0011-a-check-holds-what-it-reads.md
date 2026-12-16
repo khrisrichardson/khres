@@ -1,11 +1,13 @@
-# 13. A check holds what it reads
+# 11. A check holds what it reads
 
 ## Context
 
-Decision 11 plans by check: a change reaches a check or it doesn't, and a check
-that is reached runs whole. Most checks are small, so whole is cheap. Two are
-not. `golangci-lint-validate/lint` and `go-validate/test` each go through every
-Go module of the workspace, 78 of them then, for any change to any Go file, and
+The decision
+[a change runs what it reaches](0009-a-change-runs-what-it-reaches.md) plans by
+check: a change reaches a check or it doesn't, and a check that is reached runs
+whole. Most checks are small, so whole is cheap. Two are not.
+`golangci-lint-validate/lint` and `go-validate/test` each go through every Go
+module of the workspace, 78 of them then, for any change to any Go file, and
 they set how long a pull request waits: 831 s and 567 s on pull request 5.
 
 Nothing inside a check knows the change. A check receives the whole workspace
@@ -72,7 +74,8 @@ one member per unit.
   most where it is least needed, an edit in one leaf module.
 - **A member is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
-  nightly run, as a declaration that misses a read does under decision 11.
+  nightly run, as a declaration that misses a read does under the decision
+  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md).
 - **Making a check's object reads the workspace**: discovering the modules, and
   resolving each member's source. A plan pays that for every listed check.
 - **The engine selects a collection whole, for now.** As #15325 has it, the

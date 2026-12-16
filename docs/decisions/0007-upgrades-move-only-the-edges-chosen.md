@@ -1,4 +1,4 @@
-# 9. Upgrades move only the edges chosen
+# 7. Upgrades move only the edges chosen
 
 ## Context
 
@@ -76,7 +76,7 @@ replaces would otherwise be installed.
   run against the result.
 - **A held edge is a decision to stay behind.** The Talos port keeps Talos's
   versions of the libraries it ports, so it carries any defect Talos carries, as
-  a Talos node does; that is the point of the port (decision 7).
+  a Talos node does; that is the point of the port.
 
 ## Evidence
 

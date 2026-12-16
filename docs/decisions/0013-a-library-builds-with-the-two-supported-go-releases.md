@@ -1,4 +1,4 @@
-# 15. A library builds with both supported Go releases
+# 13. A library builds with both supported Go releases
 
 ## Context
 

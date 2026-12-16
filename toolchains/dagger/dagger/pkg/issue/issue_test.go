@@ -75,7 +75,7 @@ func TestBlockedByRefuses(t *testing.T) {
 	}
 
 	for _, body := range []string{
-		"blocked-by: decision://docs/decisions/0001.md#decision\n",
+		"blocked-by: decision://the-build-is-dagger-modules#decision\n",
 		"blocked-by: #250\n",
 		"blocked-by: issue:#01\n",
 	} {

@@ -25,12 +25,12 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 
 <!-- BEGIN library -->
 
-| Package                          | What it does                                                                                                                                                                                                                                       | Plain Go |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/cbom`](pkg/cbom)           | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                       | yes      |
-| [`pkg/directive`](pkg/directive) | Checks the go directives of a repository's library modules against record 0015: a library module, one another Go module requires, names the oldest supported Go release at its first patch, so a consumer on either supported release can build it | yes      |
-| [`pkg/golist`](pkg/golist)       | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                        | yes      |
-| [`pkg/stability`](pkg/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                         | yes      |
+| Package                          | What it does                                                                                                                                                                                                                                                                                            | Plain Go |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/cbom`](pkg/cbom)           | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                            | yes      |
+| [`pkg/directive`](pkg/directive) | Checks the go directives of a repository's library modules against `decision://a-library-builds-with-the-two-supported-go-releases`: a library module, one another Go module requires, names the oldest supported Go release at its first patch, so a consumer on either supported release can build it | yes      |
+| [`pkg/golist`](pkg/golist)       | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                             | yes      |
+| [`pkg/stability`](pkg/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                              | yes      |
 
 <details><summary>pkg/cbom</summary>
 
@@ -65,9 +65,10 @@ Go release adds one.
 <details><summary>pkg/directive</summary>
 
 Package directive checks the go directives of a repository's library modules
-against record 0015: a library module, one another Go module requires, names the
-oldest supported Go release at its first patch, so a consumer on either
-supported release can build it.
+against \`decision://a-library-builds-with-the-two-supported-go-releases\`: a
+library module, one another Go module requires, names the oldest supported Go
+release at its first patch, so a consumer on either supported release can build
+it.
 
 Library modules are found from the require and replace directives of the
 repository's go.mod files, never from a path: a module another requires by its

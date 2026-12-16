@@ -1,4 +1,4 @@
-# 21. A reference is stamped by what it cites
+# 19. A reference is stamped by what it cites
 
 ## Context
 
@@ -63,7 +63,7 @@ Every cross-reference is written in one grammar, and tooling stamps it.
 - **A digester per kind.** Each kind defines what its node is, so code, sections
   and rules each need their own.
 - **References are longer than prose.** A reader sees `decision://...#...` where
-  a sentence would have said "decision 14".
+  a sentence would have named the decision in a few words.
 - **Acknowledging staleness is a step.** A changed target flags its references
   until someone re-stamps them.
 

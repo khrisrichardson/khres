@@ -1,13 +1,14 @@
-# 17. Repositories couple only through pins
+# 15. Repositories couple only through pins
 
 ## Context
 
 Another repository uses this one by importing a library module's Go packages and
 by calling a Dagger module's functions. Inside this repository, every version
 that moves is a pin: a value a setter writes, bound by name, which a pin
-transformer resolves and an upgrade moves (decision 2). Between repositories,
-the same rule applies, or a consumer holds something no transformer can see or
-move.
+transformer resolves and an upgrade moves (the decision
+[pins are setters, bound by name](0002-pins-are-setters-bound-by-name.md)).
+Between repositories, the same rule applies, or a consumer holds something no
+transformer can see or move.
 
 A version has to name exact code, stay findable, and cost the producing
 repository little. Go gives a module in a subdirectory a version only through a
@@ -24,7 +25,9 @@ A consumer reaches this repository's code only through a pin, and the pin is a
 commit.
 
 - **One version per release.** A release is one `v<semver>` tag for the whole
-  repository (decision 14). No module has a tag of its own.
+  repository (the decision
+  [releases are cut weekly, from the commits](0012-releases-are-cut-weekly-from-the-commits.md)).
+  No module has a tag of its own.
 - **The pin is a commit.** A Go consumer requires `<module>@<commit>`, which Go
   turns into a pseudo-version and `go.sum` makes exact. A Dagger consumer
   installs `<repo>/<dir>@<commit>`.

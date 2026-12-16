@@ -1,4 +1,4 @@
-# 18. The engine, the library and the admission bar
+# 16. The engine, the library and the admission bar
 
 ## Context
 
@@ -39,7 +39,9 @@ The code is three layers, and each depends only on the layers below it.
   subject. A module holds no consumer's data or policy (#148). It may use the
   engine; the engine never uses it.
 - **The admission bar.** The checks a repository adopts. Each proves it can fail
-  (decision 19). The bar may use the library and the engine; neither uses it.
+  (the decision
+  [a check proves it ran and that it can fail](0017-a-check-proves-it-ran-and-can-fail.md)).
+  The bar may use the library and the engine; neither uses it.
 
 A part names what it rests on, never what rests on it: no engine or library code
 names a consumer's path (#111).

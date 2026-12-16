@@ -76,7 +76,8 @@ deliberately stale manifests:
 dagger call kustomize function --name=git/git changes --source=examples/setters
 ```
 
-[Decision 2](../decisions/0002-pins-are-setters-bound-by-name.md#alternatives)
+The decision
+[pins are setters, bound by name](../decisions/0002-pins-are-setters-bound-by-name.md#alternatives)
 weighs setters against Dependabot and Renovate.
 
 ## 5. A Talos cluster, kept current and checked
@@ -136,7 +137,7 @@ properties, not just the absence of panics:
 | [`FuzzDiscoveryHostAllowlist`](../../toolchains/kubernetes-sigs/kustomize/pkg/transform/discovery_fuzz_test.go#L18) | A URL found in a setter comment is part of the comment, and that its host is on the allowlist: no lookalike such as github.com.evil.example or evil.example/github.com gets through.                   |
 | [`FuzzIndex`](../../toolchains/kubernetes-sigs/kustomize/pkg/krm/fuzz_test.go#L17)                                  | A resource whose metadata reads is found by its own apiVersion, kind and name, by its name, and by its namespace, and that one whose metadata does not read is left out rather than failing the index. |
 | [`FuzzLoad`](../../toolchains/golang/go/pkg/stability/stability_fuzz_test.go#L14)                                   | Go list -json output and the source it names, however malformed, load or fail without a panic, and that what loads analyzes.                                                                           |
-| [`FuzzParse`](../../toolchains/dagger/dagger/pkg/reference/reference_test.go#L200)                                  | Every text Parse accepts writes back unchanged, so a reference has one spelling.                                                                                                                       |
+| [`FuzzParse`](../../toolchains/dagger/dagger/pkg/reference/reference_test.go#L203)                                  | Every text Parse accepts writes back unchanged, so a reference has one spelling.                                                                                                                       |
 | [`FuzzParsePins`](../../toolchains/dagger/dagger/pkg/workspace/parse_fuzz_test.go#L16)                              | A pin line read as pins renders back to its value: each setter's pinned value, put back in the template, is the value the line holds.                                                                  |
 | [`FuzzPrefixedTagVersion`](../../toolchains/git/git/internal/transform/tagversion_fuzz_test.go#L15)                 | A version read out of a tag name is the tag's own suffix, as written, after a prefix with no digits, and is at least major.minor.                                                                      |
 | [`FuzzRead`](../../toolchains/dagger/dagger/pkg/ratchet/bounds_test.go#L95)                                         | Whatever Read accepts, Write writes as a file that Read reads back as the same bounds.                                                                                                                 |
