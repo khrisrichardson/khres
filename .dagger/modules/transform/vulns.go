@@ -38,7 +38,9 @@ const proxyLimit = 1 << 20
 // Scorecard counts, lists every requirement go.mod names. A fix osv.dev names
 // as an untagged commit moves to the first tagged release at or above it, and
 // waits for one. A requirement go.mod replaces, such as a workspace module or a
-// library a port holds, and the Dagger SDK, are held, and do not move.
+// library a port holds, and the Dagger SDK, are held, and do not move. Nor does
+// a fix whose release needs a newer version of a held requirement: it waits
+// until the port moves the hold.
 //
 // Each fix is a floor, not a pin. One fix's release may require a newer
 // version of another fixed requirement, as golang.org/x/net v0.64.0 requires
@@ -105,10 +107,29 @@ func vulnFix(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, 
 					return nil, err
 				}
 
-				if below {
-					fixed = goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
-					moved = true
+				if !below {
+					continue
 				}
+
+				got := goIn(fixed).Get().WithExec([]string{fix.String()}).Directory()
+
+				after, err := got.File(file).Contents(ctx)
+				if err != nil {
+					return nil, fmt.Errorf("read %s: %w", file, err)
+				}
+
+				held, err := raisedHold(file, []byte(contents), []byte(after))
+				if err != nil {
+					return nil, err
+				}
+
+				// The fix needs a held requirement newer than its hold gives,
+				// so it waits for the port to move.
+				if held != "" {
+					continue
+				}
+
+				fixed, moved = got, true
 			}
 
 			if !moved {
@@ -134,6 +155,46 @@ func requiresBelow(file string, contents []byte, fix module.Version) (bool, erro
 	}
 
 	return false, nil
+}
+
+// raisedHold returns the first requirement of file that a replace holds at a
+// version and that a fix raised, from before to after, the go.mod's contents on
+// each side of it, or "" when the fix raised none. A fix's release can require
+// a newer version of a requirement a port holds, as go-tuf v2.6.0 requires a
+// newer sigstore/sigstore than cosign holds, and go get raises the requirement
+// while the replace keeps the held code, so the module no longer builds. A
+// replace by a directory holds no version, so raising it is never refused.
+func raisedHold(file string, before, after []byte) (string, error) {
+	was, err := modfile.Parse(file, before, nil)
+	if err != nil {
+		return "", fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	now, err := modfile.Parse(file, after, nil)
+	if err != nil {
+		return "", fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	held := map[string]bool{}
+
+	for _, r := range now.Replace {
+		if r.Old.Version == "" && r.New.Version != "" {
+			held[r.Old.Path] = true
+		}
+	}
+
+	required := map[string]string{}
+	for _, r := range was.Require {
+		required[r.Mod.Path] = r.Mod.Version
+	}
+
+	for _, r := range now.Require {
+		if held[r.Mod.Path] && semver.Compare(r.Mod.Version, required[r.Mod.Path]) > 0 {
+			return r.Mod.Path, nil
+		}
+	}
+
+	return "", nil
 }
 
 // movableIn returns the requirements a vulnerability fix may move in each of
