@@ -148,7 +148,6 @@ linters:
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
           - github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template
-          - github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet
         # The concepts this repository owns depend downward only: the citation
         # grammar on nothing here, the forge model on the grammar, and the checks
         # a repository adopts on the forge model, the grammar and the engine.

@@ -20,6 +20,8 @@ import (
 	"strings"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 )
 
 const (
@@ -34,6 +36,37 @@ const (
 	// document, and no kustomization loads it.
 	Schematic = "schematic.yaml"
 )
+
+// Files stands, among the patterns a Files reads, for every file of the
+// workspace's Talos fleets: everything below each fleet's root.
+const Files = "talos:fleets"
+
+//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+func init() {
+	discover.Register(&discover.Discovery{
+		StandsIn: Files,
+		From:     []string{"**/" + Nodes + "/*/*/kustomization.yaml"},
+		Find:     files,
+	})
+}
+
+// files returns the patterns of every file of the Talos fleets of dir:
+// everything below each fleet's root.
+func files(ctx context.Context, dir *core.Directory) ([]string, error) {
+	fleets, err := Find(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]string, 0, len(fleets))
+	for _, f := range fleets {
+		out = append(out, path.Join(f.Root, "**"))
+	}
+
+	slices.Sort(out)
+
+	return out, nil
+}
 
 // Roles are the roles a node may have, the machine types talosctl gen config
 // writes a configuration for.

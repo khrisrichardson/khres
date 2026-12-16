@@ -53,7 +53,6 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../omni/pkg
-	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../../wolfi-dev/os/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg
 )

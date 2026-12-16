@@ -27,7 +27,6 @@ require (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
@@ -56,6 +55,5 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../..
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../../../siderolabs/omni/pkg
-	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../../../siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../../yaml/go-yaml/pkg
 )
