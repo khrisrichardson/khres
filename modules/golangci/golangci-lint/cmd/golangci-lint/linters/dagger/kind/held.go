@@ -54,6 +54,12 @@ func defersHold(pass *analysis.Pass, stmt ast.Stmt, own types.Object, results *a
 		return false
 	}
 
+	return addressesResults(pass, d.Call.Args[2:], results)
+}
+
+// addressesResults reports whether args are &a, &b, a and b the two named
+// results.
+func addressesResults(pass *analysis.Pass, args []ast.Expr, results *ast.FieldList) bool {
 	var names []*ast.Ident
 	for _, field := range results.List {
 		names = append(names, field.Names...)
@@ -63,7 +69,7 @@ func defersHold(pass *analysis.Pass, stmt ast.Stmt, own types.Object, results *a
 		return false
 	}
 
-	for i, arg := range d.Call.Args[2:] {
+	for i, arg := range args {
 		u, ok := ast.Unparen(arg).(*ast.UnaryExpr)
 		if !ok || u.Op != token.AND {
 			return false

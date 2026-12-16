@@ -58,7 +58,7 @@ func (*DaggerGenerate) Modules(
 	src := modulesFiles.Source(ws)
 
 	names := map[string]string{}
-	if _, err := moduleNames(ctx, src, names); err != nil {
+	if _, err = moduleNames(ctx, src, names); err != nil {
 		return nil, err
 	}
 

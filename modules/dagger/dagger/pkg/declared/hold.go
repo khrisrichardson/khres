@@ -32,6 +32,8 @@ import (
 // It knows the generator's declarations alone, not the others', so of a file
 // the generator shares it holds it to the parts it owns, and leaves a
 // normalizer's yielding to the others to the reconcile.
+//
+//nolint:gocritic // Hold replaces the deferring generator's error result, so it takes its address.
 func Hold(ctx context.Context, f workspace.Files, cs **core.Changeset, err *error) {
 	if *err != nil || *cs == nil {
 		return
