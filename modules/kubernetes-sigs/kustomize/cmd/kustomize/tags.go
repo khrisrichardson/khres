@@ -16,7 +16,7 @@ import (
 
 	imgname "github.com/google/go-containerregistry/pkg/name"
 
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 
 	"dagger/kustomize/internal/dagger"
 )
@@ -134,7 +134,7 @@ func head(ctx context.Context, manifest, authorization string) (int, http.Header
 		req.Header.Set("Authorization", authorization)
 	}
 
-	resp, err := khcore.RetryClient.Do(req)
+	resp, err := fetch.RetryClient.Do(req)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -187,7 +187,7 @@ func bearer(
 		req.SetBasicAuth(registryUsername, password)
 	}
 
-	resp, err := khcore.RetryClient.Do(req)
+	resp, err := fetch.RetryClient.Do(req)
 	if err != nil {
 		return "", err
 	}

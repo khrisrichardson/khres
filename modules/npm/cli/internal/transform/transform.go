@@ -14,8 +14,8 @@ import (
 
 	gtransform "github.com/khrisrichardson/khres/modules/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
@@ -86,7 +86,7 @@ func New(
 	}
 	pkg := t.Spec.NpmPackage.Name
 	e.Vulnerable = func(ctx context.Context, versions []string) (map[string][]string, error) {
-		return osv.Versions(ctx, khcore.RetryClient, osv.Npm, pkg, versions)
+		return osv.Versions(ctx, fetch.RetryClient, osv.Npm, pkg, versions)
 	}
 
 	return e

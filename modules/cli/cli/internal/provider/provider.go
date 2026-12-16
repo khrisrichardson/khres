@@ -17,7 +17,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 // timeout bounds the listing of one repository's releases.
@@ -57,7 +57,7 @@ type Lister interface {
 
 // GitHub lists releases through GitHub's REST API.
 type GitHub struct {
-	// Client sends the requests, core.RetryClient when nil.
+	// Client sends the requests, fetch.RetryClient when nil.
 	Client *http.Client
 	// Token authenticates the reads; when empty, the token GitHub's CLI would use,
 	// as go-gh reads it: GH_TOKEN, else GITHUB_TOKEN, else the CLI's stored login.
@@ -79,7 +79,7 @@ func (g *GitHub) List(ctx context.Context, r *v1alpha1.GitHubRelease) ([]*Metada
 		token, _ = ghauth.TokenForHost(githubHost)
 	}
 
-	all, err := releases.List(ctx, cmp.Or(g.Client, core.RetryClient), repo, token)
+	all, err := releases.List(ctx, cmp.Or(g.Client, fetch.RetryClient), repo, token)
 	if err != nil {
 		return nil, fmt.Errorf("%s releases: %w", repo, err)
 	}

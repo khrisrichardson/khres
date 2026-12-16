@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package core
+package fetch
 
 import (
 	"context"
@@ -39,7 +39,7 @@ func TestFetchAll_ContextTimeout(t *testing.T) {
 	defer cancel()
 
 	slow := &slowCollector{duration: time.Hour}
-	err := FetchAll(ctx, []DataCollector{slow})
+	err := All(ctx, []DataCollector{slow})
 
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.True(t, slow.canceled, "slow collector should have been canceled by timeout")
@@ -52,11 +52,11 @@ func TestFetchAll_FailFast(t *testing.T) {
 	slow := &slowCollector{duration: 1 * time.Second}
 
 	start := time.Now()
-	err := FetchAll(ctx, []DataCollector{failing, slow})
+	err := All(ctx, []DataCollector{failing, slow})
 
 	// The call should return almost immediately because the first one failed
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "immediate failure")
-	assert.Less(t, time.Since(start), 100*time.Millisecond, "FetchAll should fail fast")
+	assert.Less(t, time.Since(start), 100*time.Millisecond, "All should fail fast")
 	assert.True(t, slow.canceled, "slow collector should have been canceled when peer failed")
 }

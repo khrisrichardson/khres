@@ -15,7 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 
 	"dagger/vuln-validate/internal/dagger"
 )
@@ -106,7 +106,7 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 		all = append(all, packages...)
 	}
 
-	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, all)
+	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}

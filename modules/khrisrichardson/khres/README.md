@@ -7,11 +7,12 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 
 <!-- BEGIN library -->
 
-| Package                                    | What it does                                                                                                                                                     | Plain Go |
-| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/checks/ratchet`](pkg/checks/ratchet) | Holds a count that may only fall                                                                                                                                 | yes      |
-| [`pkg/forge`](pkg/forge)                   | Orders issues by the blockers each one declares, on any forge                                                                                                    | yes      |
-| [`pkg/reference`](pkg/reference)           | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read | yes      |
+| Package                                        | What it does                                                                                                                                                                               | Plain Go |
+| :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                           | yes      |
+| [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles | yes      |
+| [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                              | yes      |
+| [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                           | yes      |
 
 <details><summary>pkg/checks/ratchet</summary>
 
@@ -30,6 +31,25 @@ replaces, and must not move that counter's bound in the same change when the two
 counters disagree on the tree: otherwise a change could redefine what it is
 measured by and lower the bar to pass, or be measured by the old counter and
 fail every change after it.
+
+</details>
+
+<details><summary>pkg/checks/stability</summary>
+
+Package stability measures how stable each package of a repository is, and
+reports a package that depends on a less stable one, after Robert Martin's
+Stable Dependencies and Stable Abstractions principles.
+
+A package's instability is its efferent couplings (the repository's packages it
+imports) over its total couplings (those plus the repository's packages that
+import it): 0 is depended on and depends on nothing, 1 the reverse. Its
+abstractness is the share of its named types that are interfaces. Its distance
+from the main sequence, |abstractness + instability - 1|, is 0 for a package as
+abstract as it is stable, and grows for one that is concrete and depended on, or
+abstract and depended on by nothing.
+
+Only the repository's own packages count: a dependency outside it is neither an
+efferent coupling nor measured.
 
 </details>
 

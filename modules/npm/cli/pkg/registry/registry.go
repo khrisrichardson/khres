@@ -24,7 +24,7 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 const (
@@ -50,7 +50,7 @@ type Registry struct {
 	// Token, when set, authenticates to the registry, as an npm token does;
 	// NPM_TOKEN gives it when empty.
 	Token string
-	// Client sends the requests, core.RetryClient when nil.
+	// Client sends the requests, fetch.RetryClient when nil.
 	Client *http.Client
 }
 
@@ -94,8 +94,8 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 		header.Set("Authorization", "Bearer "+token)
 	}
 
-	body, _, err := core.Get(ctx, r.Client, target, header, maxDocument)
-	if errors.Is(err, core.ErrNotFound) {
+	body, _, err := fetch.Get(ctx, r.Client, target, header, maxDocument)
+	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, fmt.Errorf("npm registry: no package %s", name)
 	}
 

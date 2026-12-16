@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 const (
@@ -56,7 +56,7 @@ type Lister interface {
 
 // HTTP reads releases from where CodeRabbit serves them.
 type HTTP struct {
-	// Client sends the requests, core.RetryClient when nil.
+	// Client sends the requests, fetch.RetryClient when nil.
 	Client *http.Client
 	// Releases is where the releases are served, v1alpha1.Releases when empty.
 	Releases string
@@ -70,7 +70,7 @@ func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, erro
 	defer cancel()
 
 	base := cmp.Or(h.Releases, v1alpha1.Releases)
-	client := cmp.Or(h.Client, core.RetryClient)
+	client := cmp.Or(h.Client, fetch.RetryClient)
 
 	latest, err := h.read(ctx, client, base+"/latest/VERSION")
 	if err != nil {

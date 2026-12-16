@@ -26,7 +26,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
-	khcore "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -98,7 +98,7 @@ func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFind
 	var all []osv.Package
 
 	for _, c := range crates {
-		lock, lockErr := cargoLock(ctx, khcore.RetryClient, c)
+		lock, lockErr := cargoLock(ctx, fetch.RetryClient, c)
 		if lockErr != nil {
 			return nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
@@ -107,7 +107,7 @@ func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFind
 		all = append(all, lock...)
 	}
 
-	fixed, err := osv.FixedAt(ctx, khcore.RetryClient, all)
+	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
 		return nil, err
 	}

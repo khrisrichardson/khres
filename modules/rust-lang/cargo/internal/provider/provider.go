@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/core"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
@@ -57,7 +57,7 @@ type Lister interface {
 type Index struct {
 	// URL is the sparse index, DefaultIndex when empty.
 	URL string
-	// Client sends the requests, core.RetryClient when nil.
+	// Client sends the requests, fetch.RetryClient when nil.
 	Client *http.Client
 }
 
@@ -78,9 +78,9 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 
 	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(c.Name)
 
-	body, _, err := core.Get(ctx, x.Client, target, http.Header{"User-Agent": {userAgent}},
+	body, _, err := fetch.Get(ctx, x.Client, target, http.Header{"User-Agent": {userAgent}},
 		maxIndexFile)
-	if errors.Is(err, core.ErrNotFound) {
+	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, fmt.Errorf("crates.io index: no crate %s", c.Name)
 	}
 
