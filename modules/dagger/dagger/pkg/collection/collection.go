@@ -1,12 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package members finds the members of a collection a workspace.Files declares
-// a check for each member of, such as the Go modules of the workspace or their
-// tests, and resolves the sources of the root and of each member.
+// Package collection finds the items of a collection a workspace.Files declares
+// a check for each item of, such as the Go modules of the workspace or their
+// tests, and resolves the sources of the root and of each item.
 //
 // It rests on workspace and discover.
-package members
+package collection
 
 import (
 	"context"
@@ -21,32 +21,32 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
-// A Discovery finds the members of a collection whose every member is a
+// A Discovery finds the items of a collection whose every item is a
 // check of its own, such as a lint for each Go module, and what each reads,
-// so a change reaches the members it reaches, not the whole collection. A
-// Files names one by its Members, and its Reads are then what every member
+// so a change reaches the items it reaches, not the whole collection. A
+// Files names one as its Collection, and its Reads are then what every item
 // reads besides its own.
 type Discovery struct {
-	// Kind is the name a Files' Members gives it.
+	// Kind is the name a Files' Collection gives it.
 	Kind string
 	// From are the patterns of the files Find reads.
 	From []string
-	// Within are the patterns of every file a member may read, as Resolved
-	// takes them: what each member reads lies within them.
+	// Within are the patterns of every file an item may read, as Resolved
+	// takes them: what each item reads lies within them.
 	Within []string
-	// Find returns each member of dir, by its key, with the patterns of the
+	// Find returns each item of dir, by its key, with the patterns of the
 	// files it reads; dir holds at least the files From names.
 	Find func(ctx context.Context, dir *core.Directory) (map[string][]string, error)
 }
 
 // Discoveries are the collections a Files may declare a check for each
-// member of.
+// item of.
 var Discoveries = []Discovery{
 	{
 		Kind:   workspace.GoModulePackages,
 		From:   []string{workspace.GoMods, workspace.GoSources},
 		Within: workspace.GoPackages,
-		Find:   goModuleMembers,
+		Find:   goModuleItems,
 	},
 	{
 		Kind: workspace.GoModuleTests, From: []string{workspace.GoMods, workspace.GoSources},
@@ -55,7 +55,7 @@ var Discoveries = []Discovery{
 	},
 }
 
-// Find returns the members of the collection kind names in dir, as its
+// Find returns the items of the collection kind names in dir, as its
 // Discovery finds them.
 func Find(
 	ctx context.Context, dir *core.Directory, kind string,
@@ -76,13 +76,13 @@ func discovery(kind string) (Discovery, error) {
 		}
 	}
 
-	return Discovery{}, fmt.Errorf("no collection of members is named %q", kind)
+	return Discovery{}, fmt.Errorf("no collection is named %q", kind)
 }
 
-// goModuleMembers returns the Go modules of dir, each with the Go files,
+// goModuleItems returns the Go modules of dir, each with the Go files,
 // go.mod, go.sum and embedded files of its own directory and of the
 // directories its replaces reach.
-func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
+func goModuleItems(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
 	mods, err := workspace.GoModules(ctx, dir)
 	if err != nil {
 		return nil, err
@@ -120,10 +120,10 @@ func goModuleMembers(ctx context.Context, dir *core.Directory) (map[string][]str
 	return out, nil
 }
 
-// goModuleTests returns the Go modules of dir as goModuleMembers does, each
+// goModuleTests returns the Go modules of dir as goModuleItems does, each
 // also with every file below its own directory.
 func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
-	out, err := goModuleMembers(ctx, dir)
+	out, err := goModuleItems(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
@@ -165,15 +165,15 @@ func reached(from string, replaces map[string][]string) []string {
 	return dirs
 }
 
-// Root returns the keys of the members of the collection f declares a
-// check for each member of, found in ws, sorted, and the directory of every
-// file a member may read, with f's Reads: what Source reads a member's
-// files from. A collection holds the root, not each member's files beside its
-// keys, since narrowing a collection to some members narrows only its keys.
+// Root returns the keys of the items of the collection f declares a
+// check for each item of, found in ws, sorted, and the directory of every
+// file an item may read, with f's Reads: what Source reads an item's
+// files from. A collection holds the root, not each item's files beside its
+// keys, since narrowing a collection to some items narrows only its keys.
 func Root(
 	ctx context.Context, ws *core.Workspace, f workspace.Files,
 ) ([]string, *core.Directory, error) {
-	d, err := discovery(f.Members)
+	d, err := discovery(f.Collection)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -191,20 +191,20 @@ func Root(
 	return slices.Sorted(maps.Keys(found)), root, nil
 }
 
-// Source returns the files the member key of the collection f declares
-// a check for each member of reads, from root, as Root returns it: f's
-// Reads and the member's own.
+// Source returns the files the item key of the collection f declares
+// a check for each item of reads, from root, as Root returns it: f's
+// Reads and the item's own.
 func Source(
 	ctx context.Context, root *core.Directory, f workspace.Files, key string,
 ) (*core.Directory, error) {
-	found, err := Find(ctx, root, f.Members)
+	found, err := Find(ctx, root, f.Collection)
 	if err != nil {
 		return nil, err
 	}
 
 	patterns, ok := found[key]
 	if !ok {
-		return nil, fmt.Errorf("no member of %s is keyed %s", f.Members, key)
+		return nil, fmt.Errorf("no item of %s is keyed %s", f.Collection, key)
 	}
 
 	return root.Filter(core.DirectoryFilterOpts{Include: slices.Concat(f.Reads, patterns)}), nil

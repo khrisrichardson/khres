@@ -104,7 +104,7 @@ func declared(
 
 // filesVar returns the name of the variable that declares the Files of the
 // function Dagger names fn: project-readmes gives projectReadmesFiles, and the
-// check of a collection's members, such as modules/lint, modulesLintFiles.
+// check of a collection's items, such as modules/lint, modulesLintFiles.
 func filesVar(fn string) string {
 	var b strings.Builder
 

@@ -8,7 +8,7 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/members"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -22,14 +22,14 @@ type GolangciLintValidate struct{}
 // configuration, and the module's Go packages and those of the modules it
 // replaces, which GoModulePackages finds.
 var modulesLintFiles = workspace.Files{
-	Reads:   []string{".golangci.yml"},
-	Members: workspace.GoModulePackages,
+	Reads:      []string{".golangci.yml"},
+	Collection: workspace.GoModulePackages,
 }
 
 // Modules returns the workspace's Go modules, each linted by a check of its
 // own that holds the files it lints.
 func (*GolangciLintValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := members.Root(ctx, ws, modulesLintFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesLintFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +50,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := members.Source(ctx, m.Root, modulesLintFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesLintFiles, path)
 	if err != nil {
 		return nil, err
 	}

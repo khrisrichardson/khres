@@ -9,7 +9,7 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/members"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -24,14 +24,14 @@ type VulnValidate struct{}
 // GoModulePackages finds, and the vulnerability database, which changes with
 // no change here.
 var modulesVulnerabilitiesFiles = workspace.Files{
-	Members: workspace.GoModulePackages,
-	Network: true,
+	Collection: workspace.GoModulePackages,
+	Network:    true,
 }
 
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
 func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := members.Root(ctx, ws, modulesVulnerabilitiesFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesVulnerabilitiesFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := members.Source(ctx, m.Root, modulesVulnerabilitiesFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesVulnerabilitiesFiles, path)
 	if err != nil {
 		return nil, err
 	}
