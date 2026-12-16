@@ -93,9 +93,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Reach", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Reach returns, in Markdown, what a reconcile of what changed since base\nreaches before it runs anything: the generators the change wakes, the\nmodules whose SDK code it generates again, and the directory the change\nreaches the most of those through. What the woken generators write may wake\nmore.")
-            .withSourceMap(sourceMap("reconcile.go", 282, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 284, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 286, 2))
+            .withSourceMap(sourceMap("reconcile.go", 283, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 285, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("reconcile.go", 287, 2))
         )
         .withFunction(
           function("Reconcile", typeDef.withObject("Changeset"))
@@ -154,11 +154,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Wakes returns, in Markdown, what the commits of HEAD's history after since,\nup to until when given, woke, each commit's change against its first parent, as the workspace\ndeclares its generators and checks now: for each generator and check, how\nmany of the commits woke it, and the paths that woke it most often. It\nanswers what wakes too often, and through what, from the history alone. With\ndurations, the seconds each module's check job took, as a JSON object such\nas .github/checks-durations.sh prints, it adds the minutes of CI each\nmodule's check job took over those commits.")
-            .withSourceMap(sourceMap("reconcile.go", 308, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 310, 2))
-            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("reconcile.go", 312, 2))
-            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("reconcile.go", 315, 2))
-            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each module's check job took, by module, as JSON.", sourceMap: sourceMap("reconcile.go", 318, 2))
+            .withSourceMap(sourceMap("reconcile.go", 309, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("reconcile.go", 311, 2))
+            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("reconcile.go", 313, 2))
+            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("reconcile.go", 316, 2))
+            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each module's check job took, by module, as JSON.", sourceMap: sourceMap("reconcile.go", 319, 2))
         )
         .withConstructor(
           function("", typeDef.withObject("Transform"))
