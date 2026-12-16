@@ -6,7 +6,7 @@ package main
 import (
 	"testing"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggername"
+	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
 )
 
 // TestServiceDecl checks that only the main object's Service method makes a

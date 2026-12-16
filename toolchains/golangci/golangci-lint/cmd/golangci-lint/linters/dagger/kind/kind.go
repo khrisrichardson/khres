@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package daggerkind is a golangci-lint module plugin that holds each Dagger
+// Package kind is a golangci-lint module plugin that holds each Dagger
 // module of this workspace to the contract of its kind.
 //
 // A module's kind is the last word of its name. A validate module holds checks
@@ -35,7 +35,7 @@
 // A check or generator of any module reads the workspace only through the
 // workspace.Files it declares, so what it declares it reads is all it can
 // read; reads.go gives the rule.
-package daggerkind
+package kind
 
 import (
 	"go/ast"

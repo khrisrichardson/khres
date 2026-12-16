@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
+	krmfunction "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -784,7 +784,7 @@ func plainParts(
 			return m == d || strings.HasPrefix(m, d+"/") || strings.HasPrefix(d, m+"/")
 		})
 		if !inProject(f) || module ||
-			function && d == path.Join(project, pintransformers.Function) {
+			function && d == path.Join(project, krmfunction.Function) {
 			continue
 		}
 

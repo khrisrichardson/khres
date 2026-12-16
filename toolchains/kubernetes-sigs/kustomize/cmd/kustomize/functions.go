@@ -16,14 +16,14 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers"
+	krmfunction "github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/transform"
 
 	"dagger/kustomize/internal/dagger"
 )
 
 // Functions returns the pin transformers in source, in the order they run.
-// source holds at least the files pintransformers.Reads names, and the Go
+// source holds at least the files krmfunction.Reads names, and the Go
 // modules of each toolchain they find and of what its go.mod replaces.
 //
 // A pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its
@@ -35,7 +35,7 @@ func (m *Kustomize) Functions(
 ) ([]*KrmFunction, error) {
 	repo := workspace.Repository(source)
 
-	apis, err := repo.Glob(ctx, workspace.ProjectDir("*/*/"+pintransformers.API+"/"))
+	apis, err := repo.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
@@ -44,9 +44,9 @@ func (m *Kustomize) Functions(
 	deps := map[string][]string{}
 
 	for _, api := range apis {
-		root := strings.TrimSuffix(strings.TrimSuffix(api, "/"), "/"+pintransformers.API)
+		root := strings.TrimSuffix(strings.TrimSuffix(api, "/"), "/"+krmfunction.API)
 
-		ok, err := repo.Exists(ctx, path.Join(root, pintransformers.Function, "main.go"))
+		ok, err := repo.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
 		if err != nil || !ok {
 			if err != nil {
 				return nil, err

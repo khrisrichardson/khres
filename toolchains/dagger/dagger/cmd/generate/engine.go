@@ -15,7 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
+	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/setters"
 

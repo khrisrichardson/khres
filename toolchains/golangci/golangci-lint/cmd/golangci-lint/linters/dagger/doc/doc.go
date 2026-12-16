@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package daggerdoc is a golangci-lint module plugin that holds the doc comments
+// Package doc is a golangci-lint module plugin that holds the doc comments
 // of Dagger checks and generators to this workspace's convention.
 //
 // Dagger shows only the first line of a function's doc comment, in dagger
@@ -15,7 +15,7 @@
 // main object is declared in main.go. That file opens with its package doc,
 // and the license header every other file opens with follows the package
 // clause; goheader leaves that one file to this analyzer.
-package daggerdoc
+package doc
 
 import (
 	"go/ast"

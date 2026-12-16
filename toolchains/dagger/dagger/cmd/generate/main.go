@@ -24,7 +24,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggername"
+	daggername "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/name"
 	record "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/toolchain"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/toolchains/wolfi-dev/os/pkg/wolfios"

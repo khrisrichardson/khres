@@ -15,7 +15,7 @@ import (
 
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
+	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/workspace"
 

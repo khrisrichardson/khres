@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/daggertoml"
+	daggertoml "github.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/dagger/toml"
 	"github.com/pelletier/go-toml/v2"
 	"github.com/pelletier/go-toml/v2/unstable"
 )

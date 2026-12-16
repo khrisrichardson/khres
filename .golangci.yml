@@ -72,12 +72,12 @@ linters:
     custom:
       # A Dagger check or generator opens its doc comment with a one-line
       # summary, the line Dagger shows; built in by the golangci-lint toolchain
-      # from toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/daggerdoc.
+      # from toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/dagger/doc.
       daggerdoc:
         type: module
         description: Dagger checks and generators open with a one-line summary, and a module describes itself by its package doc
       # A Dagger module keeps the contract of its kind, the last word of its
-      # name; built in from linters/daggerkind beside daggerdoc.
+      # name; built in from linters/dagger/kind beside dagger/doc.
       daggerkind:
         type: module
         description: Dagger modules keep the contract of their kind
@@ -97,6 +97,8 @@ linters:
             reason: "upstream: Sidero Labs' own name for the tool"
           - term: krmignore
             reason: "upstream: kpt's .krmignore file"
+          - term: selfsigned
+            reason: "domain: a self-signed certificate, as docs/glossary.md defines it"
           - term: shellcheck
             reason: "upstream: ShellCheck's own name for its CLI"
     depguard:
@@ -130,7 +132,7 @@ linters:
           # register them.
           # pending: https://github.com/khrisrichardson/khres/issues/109
           - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/kustomization
-          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/pintransformers
+          - github.com/khrisrichardson/khres/toolchains/kubernetes-sigs/kustomize/pkg/krm/function
           - github.com/khrisrichardson/khres/toolchains/siderolabs/omni/pkg/cluster/template
           - github.com/khrisrichardson/khres/toolchains/siderolabs/talos/pkg/fleet
         deprecated:
@@ -280,12 +282,6 @@ linters:
     # they are left out of its reports, not of its source.
     generated: lax
     rules:
-    # Packages named before the naming check, each to be renamed into whole
-    # words; the list only shrinks.
-    # pending: https://github.com/khrisrichardson/khres/issues/204
-    - path: (toolchains/golangci/golangci-lint/cmd/golangci-lint/linters/dagger(doc|kind)|toolchains/dagger/dagger/pkg/(daggername|daggertoml|selfsigned)|toolchains/kubernetes-sigs/kustomize/pkg/pintransformers)/
-      linters:
-      - naming
     # A test, or a test-support package named by Go's <package>test
     # convention such as providertest, may panic on a broken fixture.
     - path: (_test\.go$|(^|/)[a-z]+test/[^/]+\.go$)

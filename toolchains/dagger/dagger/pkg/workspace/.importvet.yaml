@@ -7,7 +7,7 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/(workspace|selfsigned)(/|$)
+  regexp: ^github\.com/khrisrichardson/khres/toolchains/dagger/dagger/pkg/(workspace|certificate/selfsigned)(/|$)
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/toolchains/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
 - action: allow
