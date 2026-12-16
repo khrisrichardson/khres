@@ -5,6 +5,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/mod/module"
@@ -89,6 +90,56 @@ func TestRequiresBelow(t *testing.T) {
 		got, err := requiresBelow("go.mod", c.contents, c.fix)
 		if err != nil || got != c.want {
 			t.Errorf("requiresBelow(%s) with\n%s= %v, %v; want %v", c.fix, c.contents, got, err, c.want)
+		}
+	}
+}
+
+// TestRaisedHold checks that a fix is refused when its go get raised a
+// requirement a replace holds at a version, as go-tuf v2.6.0 raises
+// sigstore/sigstore above the version cosign holds, and only then: a
+// requirement already above its hold before the fix, a hold the fix left alone,
+// and a replace by a directory don't refuse it.
+func TestRaisedHold(t *testing.T) {
+	const before = `module dagger/x
+
+go 1.27.4
+
+require (
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/sigstore/sigstore v1.11.2
+	github.com/theupdateframework/go-tuf/v2 v2.4.2
+)
+
+replace (
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../pkg
+	github.com/sigstore/sigstore => github.com/sigstore/sigstore v1.10.9
+)
+`
+	for _, c := range []struct {
+		name, after, want string
+	}{
+		{"unchanged", before, ""},
+		{"fix leaves the hold", strings.Replace(before, "go-tuf/v2 v2.4.2", "go-tuf/v2 v2.5.0", 1), ""},
+		{
+			"fix raises the hold",
+			strings.NewReplacer("go-tuf/v2 v2.4.2", "go-tuf/v2 v2.6.0",
+				"sigstore/sigstore v1.11.2", "sigstore/sigstore v1.11.3").Replace(before),
+			"github.com/sigstore/sigstore",
+		},
+		{
+			"fix raises a directory replace",
+			strings.Replace(before, "pkg v0.0.0-00010101000000-000000000000",
+				"pkg v0.0.1", 1),
+			"",
+		},
+	} {
+		got, err := raisedHold("go.mod", []byte(before), []byte(c.after))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got != c.want {
+			t.Errorf("%s: raisedHold = %q, want %q", c.name, got, c.want)
 		}
 	}
 }
