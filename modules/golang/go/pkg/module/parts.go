@@ -14,6 +14,7 @@ import (
 func init() {
 	workspace.RegisterPart(GoRequires)
 	workspace.RegisterPart(GoReplaces)
+	workspace.RegisterPart(Tidy)
 }
 
 // The kinds of part of a go.mod a generator may own, one for each constructor
@@ -36,12 +37,13 @@ var (
 		},
 		Owns: "replace",
 	}
+	tidy = &workspace.PartKind{Name: "Tidy", Normalizes: true}
 )
 
 // GoRequires is the versions of a go.mod's direct requirements: those not
 // marked // indirect. Which requirements a module has follows from what its
-// packages import, which workspace.Tidy derives, so tidying may add one or
-// drop one, but not move the version of one it keeps.
+// packages import, which Tidy derives, so tidying may add one or drop one,
+// but not move the version of one it keeps.
 func GoRequires() workspace.Part {
 	return goRequires.Part()
 }
@@ -50,6 +52,13 @@ func GoRequires() workspace.Part {
 // a version, which holds it there.
 func GoReplaces() workspace.Part {
 	return goReplaces.Part()
+}
+
+// Tidy is all of a go.mod and go.sum that go mod tidy derives from the rest:
+// indirect requirements and checksums. It is a normalizer's claim, as
+// workspace.Layout is, so every generator that tidies a module may hold it.
+func Tidy() workspace.Part {
+	return tidy.Part()
 }
 
 // directRequire matches a requirement not marked // indirect: its path and its

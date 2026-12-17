@@ -19,7 +19,7 @@ func TestEngineParts(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, name := range []string{"Regions", "Tidy", "Replaces"} {
+	for _, name := range []string{"Regions", "Layout", "Replaces"} {
 		fn, ok := RegisteredPart(PartKey{ImportPath: self, Name: name})
 		if !ok {
 			t.Errorf("%s is not registered", name)

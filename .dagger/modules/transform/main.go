@@ -387,7 +387,7 @@ var updateFiles = workspace.Files{
 	Outputs: []workspace.Output{
 		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: module.GoRequires()},
-		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
+		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: module.Tidy()},
 	},
 }
 
@@ -426,7 +426,7 @@ func (*Transform) Crds(
 var tidyFiles = workspace.Files{
 	Inputs: slices.Concat(workspace.GoPackages, []string{workspace.Config}),
 	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy(),
+		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: module.Tidy(),
 	}},
 }
 

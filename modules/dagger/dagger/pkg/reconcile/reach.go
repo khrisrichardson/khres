@@ -50,7 +50,7 @@ type Reached struct {
 // Reach returns what change reaches of a reconcile of ws: the generators it
 // wakes, as a reconcile wakes them, the modules whose code it reaches, as a
 // generator's code is found, and the modules that use those as clients. A
-// change to the SDK code the Go SDK's generator writes reaches no module,
+// change to the SDK code an SDK's generator writes reaches no module,
 // since what it was generated from reaches them.
 func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
 	l := &live{ws: ws}
@@ -82,7 +82,7 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 	}
 
 	byModule, err := changedCode(ctx, l, change.Filter(core.ChangesetFilterOpts{
-		Exclude: generatedCode(),
+		Exclude: generatedCode(declared.Builtins()),
 	}), code)
 	if err != nil {
 		return Reached{}, err
@@ -150,14 +150,16 @@ func users(changed []string, clients map[string][]string) []string {
 	return out
 }
 
-// generatedCode returns the patterns of the SDK code the Go SDK's generator
-// writes whole.
-func generatedCode() []string {
+// generatedCode returns the patterns of the SDK code the generator of each SDK
+// of builtins writes whole.
+func generatedCode(builtins map[string]workspace.Files) []string {
 	var out []string
 
-	for _, o := range declared.GoSDK.Outputs {
-		if o.Kind == workspace.Exclusive {
-			out = append(out, o.Paths...)
+	for _, sdk := range slices.Sorted(maps.Keys(builtins)) {
+		for _, o := range builtins[sdk].Outputs {
+			if o.Kind == workspace.Exclusive {
+				out = append(out, o.Paths...)
+			}
 		}
 	}
 

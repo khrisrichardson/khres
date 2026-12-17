@@ -395,7 +395,7 @@ func (p Part) partKind() *PartKind {
 	return p.kind
 }
 
-// Normalizes reports whether p is a normalizer's claim, Layout, Tidy or
+// Normalizes reports whether p is a normalizer's claim, such as Layout or
 // PinLines: all of a file that no other output owns, which yields to every
 // other claim, and which several generators may hold, since what a normalizer
 // writes follows from what the owners of the rest chose.
@@ -457,7 +457,6 @@ var (
 	regions  = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
 	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
 	layout   = &PartKind{Name: "Layout", Normalizes: true}
-	tidy     = &PartKind{Name: "Tidy", Normalizes: true}
 	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
 	cleanup  = &PartKind{
 		Name:    "Cleanup",
@@ -520,13 +519,6 @@ func Layout() Part {
 // the value of one it keeps, which SourceSetters owns.
 func PinLines() Part {
 	return pinLines.Part()
-}
-
-// Tidy is all of a go.mod and go.sum that go mod tidy derives from the rest:
-// indirect requirements and checksums. It is a normalizer's claim, as Layout
-// is, so every generator that tidies a module may hold it.
-func Tidy() Part {
-	return tidy.Part()
 }
 
 // TOMLKeys is the values of the TOML keys at paths, each a dotted key in which

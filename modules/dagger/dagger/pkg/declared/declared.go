@@ -3,13 +3,16 @@
 
 // Package declared finds what each generator of the workspace declares it
 // reads and writes: the workspace.Files each module's source declares, and,
-// for the generator of the Go SDK, which is Dagger's, GoSDK.
+// for the generator of an SDK, which is Dagger's and so has no source to
+// declare it, what RegisterBuiltin registers for the SDK.
 //
 // It is its own package, apart from workspace, since it reads dagger.toml,
 // which the dagger/toml package reads with the workspace package. It calls a
 // Part constructor a declaration names by the registration the workspace
-// package holds, so it rests on no package that owns a kind of part: a process
-// that reads declarations imports each such package, which registers its own.
+// package holds, and takes an SDK generator's declaration from its own
+// registry, so it rests on no package that owns a kind of part or an SDK's
+// language: a process that reads declarations imports each such package,
+// which registers its own.
 package declared
 
 import (
@@ -26,24 +29,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
-// GoSDK is what the generator of Dagger's Go SDK, generate, reads and writes:
-// it reads each Go module and the dagger.toml that records the Dagger modules
-// among them, writes each Dagger module's SDK code and manifest whole, and
-// tidies its go.mod and go.sum.
-var GoSDK = workspace.Files{
-	Inputs:        slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
-	DaggerModules: true,
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive,
-		Paths: []string{
-			"**/dagger-module.toml", "**/dagger.gen.go", "**/dagger.dispatch.gen.go",
-			"**/.dagger-generated.json", "**/internal/dagger/**",
-		},
-	}, {
-		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy(),
-	}},
-}
-
 // sdkGenerator is the name of an SDK module's generator.
 const sdkGenerator = "generate"
 
@@ -52,12 +37,16 @@ const sdkGenerator = "generate"
 const staleCheck = "stale"
 
 // Generators returns what each generator Dagger finds in artifacts declares,
-// by its name, <module>/<function>: each module's from its source, and the
-// Go SDK's, GoSDK. dagger.toml in source records where each module is, and
-// which is the Go SDK's.
+// by its name, <module>/<function>: each module's from its source, and each
+// SDK's, as RegisterBuiltin registers it. dagger.toml in source records where
+// each module is, and which is each SDK's.
 func Generators(
 	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
 ) (ownership.Declarations, error) {
+	if err := RefusedBuiltins(); err != nil {
+		return nil, err
+	}
+
 	names, err := listed(ctx, artifacts, "generate")
 	if err != nil {
 		return nil, err
@@ -68,7 +57,7 @@ func Generators(
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
 
-	inSource, builtin, err := place(names, config)
+	inSource, builtin, err := place(names, config, builtins)
 	if err != nil {
 		return nil, err
 	}
@@ -168,9 +157,11 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 
 // place returns, of the generators names, those a module of the workspace
 // holds, each with its module's directory, and those of an SDK, with what
-// each declares, as the dagger.toml text config records them. Any other is
-// one nothing declares for.
-func place(names []string, config string) (map[string]string, ownership.Declarations, error) {
+// registered declares for the SDK, as the dagger.toml text config records
+// them. Any other is one nothing declares for.
+func place(
+	names []string, config string, registered map[string]workspace.Files,
+) (map[string]string, ownership.Declarations, error) {
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
 		return nil, nil, err
@@ -181,15 +172,29 @@ func place(names []string, config string) (map[string]string, ownership.Declarat
 		return nil, nil, err
 	}
 
+	sdkOf := make(map[string]string, len(sdks))
+	for sdk, module := range sdks {
+		sdkOf[module] = sdk
+	}
+
 	inSource, builtin := map[string]string{}, ownership.Declarations{}
 
 	for _, name := range names {
 		module, fn, _ := strings.Cut(name, "/")
+		sdk, isSDK := sdkOf[module]
+
 		switch {
 		case dirs[module] != "":
 			inSource[name] = dirs[module]
-		case module == sdks["go"] && fn == sdkGenerator:
-			builtin[name] = GoSDK
+		case isSDK && fn == sdkGenerator:
+			files, ok := registered[sdk]
+			if !ok {
+				return nil, nil, fmt.Errorf("%s is the generator of the %s SDK, whose "+
+					"declaration no package this module imports registers; import the "+
+					"package that owns the %s SDK's language", name, sdk, sdk)
+			}
+
+			builtin[name] = files
 		default:
 			return nil, nil, fmt.Errorf("%s is the generator of a module from elsewhere, "+
 				"which declares nothing it reads or writes", name)

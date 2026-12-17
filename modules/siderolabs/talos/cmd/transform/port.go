@@ -37,7 +37,7 @@ var portFiles = workspace.Files{
 	Inputs: slices.Concat(workspace.GoPackages, workspace.PinFiles, []string{workspace.Attributes}),
 	Outputs: []workspace.Output{
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: gomodule.GoReplaces()},
-		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
+		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: gomodule.Tidy()},
 	},
 }
 
