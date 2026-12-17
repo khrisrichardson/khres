@@ -20,6 +20,18 @@ is installed once, and `build-base` brings the glibc headers that match the base
 image's glibc. One distribution means one set of packages to pin, scan and
 trust.
 
+The layer installs exactly what
+[`cmd/wolfi/apk.lock.json`](cmd/wolfi/apk.lock.json) locks: the closure of the
+packages `env.yaml` pins on the pinned `wolfi-base`, each package at its
+version, with its checksum, for x86_64 and aarch64, in apko's lock format. The
+module's `lock` generator resolves it with apko's resolver from the image's own
+repositories, signing keys and pinned packages, as the image's apk would, and
+keeps every version the lock holds that the pins still allow. So a dependency
+moves only with a pin, and the reconcile that follows the pin transformers moves
+it; the generator's stale check fails when a pin moved and the lock did not, or
+when the lock lacks a package the closure needs, and `buildBase` fails on a lock
+resolved for other pins.
+
 A module names each Wolfi package it installs once, in a setter of its
 `env.yaml`, `${https://packages.wolfi.dev/os?name=git}`, and
 [`pkg/wolfios`](pkg/wolfios) reads them as the `name=version` list `apk add`
@@ -81,9 +93,10 @@ packages reads them the same way.
 
 <!-- BEGIN running -->
 
-| Command                                 | What it does                   |
-| :-------------------------------------- | :----------------------------- |
-| [`dagger call wolfi --help`](cmd/wolfi) | lists the functions of `wolfi` |
+| Command                                                              | What it does                                                          |
+| :------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| [`dagger call wolfi --help`](cmd/wolfi)                              | lists the functions of `wolfi`                                        |
+| [`dagger generate --generator=wolfi/lock -y`](cmd/wolfi/lock.go#L69) | writes apk.lock.json, the closure of the build base's pinned packages |
 
 | Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |

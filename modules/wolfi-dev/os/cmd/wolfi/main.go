@@ -15,13 +15,12 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/wolfi/internal/dagger"
 )
 
 // envFile pins wolfi-base, and the Wolfi packages of the build-base layer, which
-// their setters name.
+// their setters name and apk.lock.json locks with their dependencies.
 //
 //go:embed env.yaml
 var envFile []byte
@@ -87,12 +86,17 @@ func uncached(ctr *dagger.Container) *dagger.Container {
 // given packages on top. Every
 // toolchain that compiles C, the Go toolchain for cgo and cargo for crates'
 // build scripts, builds on this one layer.
+//
+// The layer installs exactly the packages apk.lock.json holds, every one at its
+// locked version, so no dependency is resolved from the index as it is at
+// build time. A lock resolved for other pins fails, naming the generator that
+// rewrites it.
 func (*Wolfi) BuildBase(
 	ctx context.Context,
 	// +optional
 	packages []string,
 ) (*dagger.Container, error) {
-	layer, err := wolfios.Packages(envFile)
+	layer, err := buildBaseLayer(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +117,13 @@ func add(ctr *dagger.Container, packages []string) *dagger.Container {
 	// The apk cache volume outlives any one index, so refresh it: an exact pin
 	// newer than the cached index cannot be installed. This runs only when the
 	// package list changes, since Dagger caches it by its inputs.
-	return ctr.WithExec(append([]string{apkBinary, "add", "--update-cache"}, packages...))
+	return ctr.WithExec(addCommand(packages))
+}
+
+// addCommand returns the apk add that installs packages, pinned as
+// name=version.
+func addCommand(packages []string) []string {
+	return append([]string{apkBinary, "add", "--update-cache"}, packages...)
 }
 
 // baseSetter is wolfi-base's image repository, the setter of its pinned tag and

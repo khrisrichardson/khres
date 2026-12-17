@@ -184,7 +184,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>72 checks</summary>
+<details><summary>73 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -238,7 +238,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>32 generators</summary>
+<details><summary>33 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
@@ -260,6 +260,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L61)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L69)                    | writes each Image Factory schematic's ID into its images' setters                                                                  |
 | [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L46)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
+| [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L69)                                                | writes apk.lock.json, the closure of the build base's pinned packages                                                              |
 | `<toolchain>/bindings`                                                                            | regenerates a toolchain's `commands.gen.go` from its pinned version, for each module marked (bindings) under [Projects](#projects) |
 
 </details>

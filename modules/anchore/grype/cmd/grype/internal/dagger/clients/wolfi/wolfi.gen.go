@@ -28,7 +28,7 @@ func New() *Wolfi {
 }
 
 // Wolfi provides a pinned Wolfi base container.
-type Wolfi struct { // wolfi (../../main.go:30:6)
+type Wolfi struct { // wolfi (../../main.go:29:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -83,7 +83,7 @@ func (r *Wolfi) BaseChanges(ctx context.Context, from *File) (string, error) { /
 
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
-	Packages []string // wolfi (../../main.go:93:2)
+	Packages []string // wolfi (../../main.go:97:2)
 }
 
 // BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
@@ -91,7 +91,12 @@ type WolfiBuildBaseOpts struct {
 // given packages on top. Every
 // toolchain that compiles C, the Go toolchain for cgo and cargo for crates'
 // build scripts, builds on this one layer.
-func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:90:1)
+//
+// The layer installs exactly the packages apk.lock.json holds, every one at its
+// locked version, so no dependency is resolved from the index as it is at
+// build time. A lock resolved for other pins fails, naming the generator that
+// rewrites it.
+func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:94:1)
 	q := r.query.Select("buildBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
@@ -105,12 +110,12 @@ func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../
 
 // WolfiContainerOpts contains options for Wolfi.Container
 type WolfiContainerOpts struct {
-	Packages []string // wolfi (../../main.go:37:2)
+	Packages []string // wolfi (../../main.go:36:2)
 }
 
 // Container returns the pinned wolfi-base image, optionally with the given
 // packages installed, pinned as name=version.
-func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:34:1)
+func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:33:1)
 	q := r.query.Select("container")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
@@ -175,6 +180,24 @@ func (r *Wolfi) UnmarshalJSON(bs []byte) error {
 	}
 	*r = Wolfi{query: selectNode(Connect().QueryBuilder(), id, "Wolfi")}
 	return nil
+}
+
+// Lock writes apk.lock.json, the closure of the build base's pinned packages.
+//
+// The closure is that of the Wolfi packages env.yaml pins on the pinned
+// wolfi-base, for each architecture Wolfi builds. It resolves with apko's
+// resolver, from the repositories, signing keys and pinned packages of the
+// image, as the image's apk would resolve an apk add of the pinned packages.
+// It keeps every version the lock already holds that the pins still allow, so
+// the lock follows env.yaml, not the index, and its stale check fails only
+// when a pin moved and the lock did not, or when the lock lacks a package the
+// closure needs. BuildBase installs exactly what the lock holds.
+func (r *Wolfi) Lock(ws *Workspace) *Changeset { // wolfi (../../lock.go:69:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("lock")
+	q = q.Arg("ws", ws)
+
+	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Wolfi as a Node.
