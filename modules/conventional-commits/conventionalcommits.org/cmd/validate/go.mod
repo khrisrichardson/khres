@@ -23,6 +23,7 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-20261217200849-3aa3a439e3ef // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
@@ -45,4 +46,9 @@ require (
 replace (
 	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg => ../../pkg
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../../khrisrichardson/khres/pkg
+	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg
 )

@@ -1,10 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package release reads commits written as Conventional Commits, as
-// conform-validate holds every commit of this workspace to, and decides from
-// those since the last release whether another is due, its semantic version,
-// and its notes. It reads no repository: its caller gives it the commits.
+// Package release holds the commit grammar: a Conventional Commits header, and
+// trailers of the keys it knows, which conventionalcommits-org-validate holds
+// every commit of this workspace to. It decides from the commits since the last
+// release whether another is due, its semantic version, and its notes. It reads
+// no repository: its caller gives it the commits.
 package release
 
 import (

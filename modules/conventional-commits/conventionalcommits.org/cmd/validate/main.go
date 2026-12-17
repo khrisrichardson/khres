@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -18,50 +19,156 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
+	"dagger/conventionalcommits-org-validate/internal/dagger/clients/wolfi"
 )
 
 // ConventionalcommitsOrgValidate checks the repository's commits with the
 // grammar releases read them by.
 type ConventionalcommitsOrgValidate struct{}
 
-// commitsFiles is what Commits reads: the history it reads HEAD's message
-// from, and .conform.yaml, whose copy of the types it holds to the grammar's.
+// commitsFiles is what Commits reads: the history it reads HEAD's message and
+// changes from, and .conform.yaml, whose copy of the types it holds to the
+// grammar's.
 var commitsFiles = workspace.Files{Inputs: []string{conformFile}, History: true}
 
 // conformFile is conform's policy, which lists the types its own header check
 // admits besides feat and fix.
 const conformFile = ".conform.yaml"
 
-// Commits fails when HEAD's header is not one a release counts.
+// decisionRecords are the decision records, one numbered file each.
+const decisionRecords = "docs/decisions/[0-9]*.md"
+
+// Commits fails when HEAD's message breaks the grammar releases read it by.
+//
+// It fails when HEAD's header is not one a release counts, when git reads a
+// trailer the grammar does not know or misses one, or when HEAD changes a
+// decision without saying why.
 //
 // A release counts a Conventional Commits header that release.Parse reads, of
 // a type the release package knows, with a lower-case scope if it has one.
-//
 // Releases read every commit with that grammar to decide the version and the
 // notes, so a header it misreads drops its change from both. It reads HEAD's
 // message as its author wrote it, without the suffix a squash merge appends;
 // of a merge, such as the one a forge checks a pull request at, the last
 // parent's, the commit merged in.
 //
+// Its trailers are read with git interpret-trailers --parse, so they are the
+// ones git and every tool on it read, and held to release.CheckTrailers. A
+// commit that changes a decision record's Decision section carries a
+// Decision-Reason and a Link to the issue that decided it, as
+// release.CheckDecisionReason holds. The change is HEAD's against its first
+// parent: of a merge, everything the merge brings in.
+//
 // conform reads the header too, for its style rules, and needs the types to
-// do so. A .conform.yaml must list the release package's types, so the two
-// cannot admit different headers.
+// do so: it reads the description for its imperative and case rules only under
+// its conventional policy, which also checks the type. A .conform.yaml must
+// list the release package's types, so the two cannot admit different headers.
 // +check
 func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
 	if err := conformAgrees(ctx, commitsFiles.Source(ws)); err != nil {
 		return err
 	}
 
-	message, err := headMessage(ctx, commitsFiles.Git(ws).Head())
+	head := commitsFiles.Git(ws).Head()
+
+	message, err := headMessage(ctx, head)
 	if err != nil {
 		return err
 	}
 
-	if err := release.Check(message); err != nil {
+	trailers, err := readTrailers(ctx, message)
+	if err != nil {
+		return err
+	}
+
+	changed, err := changedDecisions(ctx, head.TargetCommit())
+	if err != nil {
+		return err
+	}
+
+	errs := []error{release.Check(message), release.CheckTrailers(message, trailers)}
+	if len(changed) > 0 {
+		if err := release.CheckDecisionReason(trailers); err != nil {
+			errs = append(errs, fmt.Errorf("it changes the Decision section of %s: %w",
+				strings.Join(changed, ", "), err))
+		}
+	}
+
+	if err := errors.Join(errs...); err != nil {
 		return fmt.Errorf("HEAD: %w", err)
 	}
 
 	return nil
+}
+
+// readTrailers returns the trailers git reads from message.
+func readTrailers(ctx context.Context, message string) ([]release.Trailer, error) {
+	const file = "/message"
+
+	parsed, err := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+		WithNewFile(file, message).
+		WithExec([]string{"git", "interpret-trailers", "--parse", file}).
+		Stdout(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read HEAD's trailers: %w", workspace.Explain(err))
+	}
+
+	return release.ParseTrailers(parsed)
+}
+
+// changedDecisions returns the decision records whose Decision section commit
+// changes from its first parent's, sorted.
+func changedDecisions(ctx context.Context, commit *core.GitCommit) ([]string, error) {
+	changes := commit.Changes().Filter(core.ChangesetFilterOpts{Include: []string{decisionRecords}})
+
+	paths, err := changes.ModifiedPaths(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list the decision records HEAD changes: %w", err)
+	}
+
+	var changed []string
+
+	for _, p := range paths {
+		before, err := changes.Before().File(p).Contents(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		after, err := changes.After().File(p).Contents(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		if decisionSection(before) != decisionSection(after) {
+			changed = append(changed, p)
+		}
+	}
+
+	slices.Sort(changed)
+
+	return changed, nil
+}
+
+// decisionSection returns the Decision section of a decision record: the lines
+// from its "## Decision" heading to the next heading of the same level or the
+// end, or "" when it has none.
+func decisionSection(record string) string {
+	var (
+		section []string
+		in      bool
+	)
+
+	for line := range strings.SplitSeq(record, "\n") {
+		if strings.HasPrefix(line, "## ") {
+			in = strings.TrimSpace(line) == "## Decision"
+		}
+
+		if in {
+			section = append(section, line)
+		}
+	}
+
+	return strings.Join(section, "\n")
 }
 
 // conformAgrees returns an error when src has a .conform.yaml whose types are

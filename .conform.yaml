@@ -3,6 +3,15 @@
 # characters, a required body, a DCO sign-off and US spelling. Talos also
 # requires a signature by a member of the siderolabs GitHub organization and
 # an MPL-2.0 header on Go files, which do not apply to this repository.
+#
+# The commit grammar is the release package's
+# (modules/conventional-commits/conventionalcommits.org/pkg/release):
+# conventionalcommits-org-validate/commits holds each header to the grammar
+# releases read it by, and the trailers to the keys and values it knows.
+# conform holds the style rules. It reads the description for its imperative
+# and case rules only under its conventional policy, which checks the type too,
+# so the types below are the release package's, which the same check holds
+# them to.
 policies:
 - type: commit
   spec:

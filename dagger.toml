@@ -674,3 +674,4 @@ source = "modules/conventional-commits/conventionalcommits.org/cmd/validate"
 [sdks.go.scopes."modules/conventional-commits/conventionalcommits.org/cmd/validate"]
 is-module = true
 name = "conventionalcommits-org-validate"
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]

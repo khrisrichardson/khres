@@ -192,7 +192,7 @@ taplo, needs no module beyond its toolchain.
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                   | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
-| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L50) | HEAD's header is not one a release counts                                       |
+| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L67) | HEAD's message breaks the grammar releases read it by                           |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L54)                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L36)                                          | two generators own the same of a file                                           |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                                       | the workspace has an empty directory                                            |
@@ -336,7 +336,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>76 dependencies</summary>
+<details><summary>77 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -355,6 +355,7 @@ flowchart LR
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> spf13_cobra[spf13/cobra]
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> wolfi_dev_os[wolfi-dev/os]
   coderabbitai_coderabbit[coderabbitai/coderabbit] --> wolfi_dev_os[wolfi-dev/os]
+  conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
   dagger_dagger[dagger/dagger] --> golang_go[golang/go]
   dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
