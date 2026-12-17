@@ -92,8 +92,11 @@ dependencies, and which of a module's packages depend on a given one.
 Package module states the workspace's Go modules as collections, each module an
 item a check runs for on its own, and registers them with the engine's
 discovery: Packages, each module as loading its packages reads it, and Tests, as
-its tests read it. It holds too the parts of a go.mod and go.sum a generator may
-own, GoRequires, GoReplaces and Tidy, and registers their constructors with the
+its tests read it. It registers too the stand-ins for the files Go's own rules
+name, Embeds, the files the Go packages embed, and Files, every file of the Go
+modules, and states PackageFiles, what loading the workspace's Go packages
+reads. It holds too the parts of a go.mod and go.sum a generator may own,
+GoRequires, GoReplaces and Tidy, and registers their constructors with the
 workspace package, so a declaration may name them; and GoSDK, what the generator
 of Dagger's Go SDK declares, which it registers with the declared package, since
 the SDK has no source in the workspace to declare it.

@@ -66,16 +66,14 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 		reads = append(reads, f.Inputs...)
 	}
 
-	found, err := discovery.Discover(
-		ctx, directory.Tree{Directory: source}, append(reads, workspace.GoEmbeds),
-	)
+	found, err := discovery.Discover(ctx, directory.Tree{Directory: source}, reads)
 	if err != nil {
 		return nil, err
 	}
 
 	names := slices.Sorted(maps.Keys(gens))
 
-	code, err := declared.Code(ctx, source, names, found[workspace.GoEmbeds])
+	code, err := declared.Code(ctx, source, names)
 	if err != nil {
 		return nil, err
 	}

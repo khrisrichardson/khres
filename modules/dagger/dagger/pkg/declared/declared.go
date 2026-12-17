@@ -4,15 +4,17 @@
 // Package declared finds what each generator of the workspace declares it
 // reads and writes: the workspace.Files each module's source declares, and,
 // for the generator of an SDK, which is Dagger's and so has no source to
-// declare it, what RegisterBuiltin registers for the SDK.
+// declare it, what RegisterBuiltin registers for the SDK. It finds too what
+// each module is built from, as the SDKs RegisterBuiltin registers say.
 //
 // It is its own package, apart from workspace, since it reads dagger.toml,
 // which the dagger/toml package reads with the workspace package. It calls a
 // Part constructor a declaration names by the registration the workspace
-// package holds, and takes an SDK generator's declaration from its own
-// registry, so it rests on no package that owns a kind of part or an SDK's
-// language: a process that reads declarations imports each such package,
-// which registers its own.
+// package holds, takes an SDK from its own registry, and finds each stand-in
+// an SDK's code names through the discovery package's, so it rests on no
+// package that owns a kind of part, a stand-in or an SDK's language: a
+// process that reads declarations imports each such package, which registers
+// its own.
 package declared
 
 import (
@@ -157,10 +159,10 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 
 // place returns, of the generators names, those a module of the workspace
 // holds, each with its module's directory, and those of an SDK, with what
-// registered declares for the SDK, as the dagger.toml text config records
-// them. Any other is one nothing declares for.
+// registered declares for the SDK's generator, as the dagger.toml text config
+// records them. Any other is one nothing declares for.
 func place(
-	names []string, config string, registered map[string]workspace.Files,
+	names []string, config string, registered map[string]SDK,
 ) (map[string]string, ownership.Declarations, error) {
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
@@ -187,14 +189,14 @@ func place(
 		case dirs[module] != "":
 			inSource[name] = dirs[module]
 		case isSDK && fn == sdkGenerator:
-			files, ok := registered[sdk]
+			r, ok := registered[sdk]
 			if !ok {
 				return nil, nil, fmt.Errorf("%s is the generator of the %s SDK, whose "+
 					"declaration no package this module imports registers; import the "+
 					"package that owns the %s SDK's language", name, sdk, sdk)
 			}
 
-			builtin[name] = files
+			builtin[name] = r.Generator
 		default:
 			return nil, nil, fmt.Errorf("%s is the generator of a module from elsewhere, "+
 				"which declares nothing it reads or writes", name)

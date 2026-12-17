@@ -80,14 +80,7 @@ func Checks(
 		return whole(names), nil
 	}
 
-	embeds, err := discovery.Discover(
-		ctx, directory.Tree{Directory: now}, []string{workspace.GoEmbeds},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	code, err := declared.Code(ctx, now, names, embeds[workspace.GoEmbeds])
+	code, err := declared.Code(ctx, now, names)
 	if err != nil {
 		return nil, err
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/importvet-validate/internal/dagger"
 	"dagger/importvet-validate/internal/dagger/clients/importvet"
@@ -28,7 +29,7 @@ type ImportvetValidate struct{}
 // importsFiles is what Imports reads: the rule files, and the Go packages they
 // govern.
 var importsFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.GoPackages, []string{"**/.importvet.yaml"}),
+	Inputs: slices.Concat(gomodule.PackageFiles, []string{"**/.importvet.yaml"}),
 }
 
 // Imports fails when a package imports a path an .importvet.yaml rule denies.

@@ -19,7 +19,7 @@ func TestNetworkChecks(t *testing.T) {
 		"vuln-validate/packages": {Inputs: workspace.YAMLFiles, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
-		"go-validate/test":       {Inputs: workspace.GoPackages},
+		"go-validate/test":       {Inputs: []string{workspace.GoSources}},
 	})
 
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
@@ -34,7 +34,7 @@ func TestUncovered(t *testing.T) {
 	checks := ownership.Declarations{
 		"codeql-action-validate/actions": {Inputs: []string{".github/**"}, Covered: true},
 		"betterleaks-validate/leaks":     {Network: true, Covered: true},
-		"go-validate/test":               {Inputs: workspace.GoPackages},
+		"go-validate/test":               {Inputs: []string{workspace.GoSources}},
 	}
 	uncovered(checks)
 

@@ -69,10 +69,6 @@ type Files struct {
 // AllFiles is every file of the workspace.
 var AllFiles = []string{"**"}
 
-// GoPackages are what loading the workspace's Go packages reads: their Go
-// files and modules, and the files they embed.
-var GoPackages = []string{GoSources, GoMods, GoSums, GoEmbeds}
-
 // A GoLayout is where a workspace's Go code lies: the directories of its Go
 // modules, of those that are Dagger modules, and of its Go packages, each
 // sorted.
@@ -118,12 +114,12 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 }
 
 // GoPackagesBelow returns the patterns of what loading the Go packages of the
-// module at each of dirs reads, as layout lays them out: GoPackages, rooted at
-// each, with the patterns of embedded that lie below one. A Dagger module
-// below a module is a Go module of its own, which nothing built from the
-// module above reads, so a module that holds one reads none of its files: it
-// reads the go.mod and go.sum of each other module from it down, its own
-// among them, and the Go files of each other package, by directory.
+// module at each of dirs reads, as layout lays them out: the Go files, go.mod
+// and go.sum below each, with the patterns of embedded that lie below one. A
+// Dagger module below a module is a Go module of its own, which nothing built
+// from the module above reads, so a module that holds one reads none of its
+// files: it reads the go.mod and go.sum of each other module from it down,
+// its own among them, and the Go files of each other package, by directory.
 func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 	var out []string
 

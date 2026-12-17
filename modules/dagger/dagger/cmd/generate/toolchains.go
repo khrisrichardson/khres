@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger.io/dagger/core"
 
@@ -119,7 +120,7 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 // from, which others own once written; and the bindings generator's output in
 // a flag CLI, which has none, so it removes it.
 var toolchainsFiles = workspace.Files{
-	Inputs: workspace.GoPackages,
+	Inputs: gomodule.PackageFiles,
 	Outputs: []workspace.Output{
 		{
 			Kind: workspace.Exclusive, Beside: "**/" + record.File,

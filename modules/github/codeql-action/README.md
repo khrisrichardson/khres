@@ -74,7 +74,7 @@ dagger call codeql bundle --language=go entries
 | :------------------------------------------------------------------------ | :------------------------------------------------------------- |
 | [`dagger call codeql --help`](cmd/codeql)                                 | lists the functions of `codeql`                                |
 | [`dagger call codeql-action-validate --help`](cmd/validate)               | lists the functions of `codeql-action-validate`                |
-| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L57) | fails when CodeQL finds a flaw in a workflow or a local action |
+| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L58) | fails when CodeQL finds a flaw in a workflow or a local action |
 
 | Pin                                                                                                      | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |

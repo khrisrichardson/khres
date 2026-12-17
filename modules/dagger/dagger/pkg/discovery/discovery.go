@@ -1,14 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package discovery finds what each stand-in a Files reads stands for. A
-// stand-in is registered by the package that owns its concept, as Talos's
-// fleets and Omni's cluster templates are, and the engine registers those it
-// still holds: the files Go packages embed and the files of the Go modules.
-// Resolve finds what a Files reads in place of each stand-in it reads. A
-// collection, whose items are each a check of their own, is a Discovery too,
-// registered the same way by the package that owns it, and Collection returns
-// it by its name.
+// Package discovery finds what each stand-in a Files reads stands for. Each
+// stand-in is registered by the package that owns its concept, and the engine
+// registers none. Resolve finds what a Files reads in place of each stand-in
+// it reads. A collection, whose items are each a check of their own, is a
+// Discovery too, registered the same way by the package that owns it, and
+// Collection returns it by its name.
 //
 // It is the engine's model of discovery, with no Dagger in it: each Discovery
 // reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
@@ -21,7 +19,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -71,34 +68,17 @@ type Discovery struct {
 	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 }
 
-// engine are the Discoveries the engine registers itself: those of the
-// concepts it still holds. Each other goes to the package that owns its
-// concept, which registers it.
-var engine = []Discovery{
-	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
-	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
-}
-
 // standInPattern is the form of a stand-in, scheme:name, which no pattern of
 // a file takes, so one no Discovery is registered for is never read as a
 // pattern of files.
 var standInPattern = regexp.MustCompile(`^[a-z]+:[a-z-]+$`)
 
 // registry holds each registered Discovery by its stand-in, and invalid the
-// error of each registration it refused.
-var registry, invalid = func() (map[string]Discovery, []error) {
-	r := map[string]Discovery{}
-
-	var errs []error
-
-	for i := range engine {
-		if err := add(r, &engine[i]); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	return r, errs
-}()
+// error of each registration Register refused.
+var (
+	registry = map[string]Discovery{}
+	invalid  []error
+)
 
 // Register makes d a Discovery a Files may read through its stand-in. The
 // package that owns a concept registers its Discovery from its init, as a
@@ -211,24 +191,6 @@ func Unregistered(reads []string) error {
 	return errors.Join(append(slices.Clone(invalid), fmt.Errorf(
 		"%s: registered by no package this module imports; import the package that owns each",
 		strings.Join(slices.Compact(missing), ", ")))...)
-}
-
-// goModuleFiles returns the patterns of every file of the Go modules of source:
-// everything below each directory with a go.mod.
-func goModuleFiles(ctx context.Context, source tree.Tree) ([]string, error) {
-	mods, err := source.Matching(ctx, []string{workspace.GoMods})
-	if err != nil {
-		return nil, err
-	}
-
-	out := make([]string, 0, len(mods))
-	for _, m := range mods {
-		out = append(out, path.Join(path.Dir(m), "**"))
-	}
-
-	slices.Sort(out)
-
-	return out, nil
 }
 
 // Discover returns, by the pattern each stands in for, the files that the

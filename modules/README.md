@@ -190,7 +190,7 @@ taplo, needs no module beyond its toolchain.
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                        | actionlint finds a problem in a GitHub Actions workflow                         |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                                  | betterleaks finds a secret in a file of the workspace                           |
-| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L57)                                   | CodeQL finds a flaw in a workflow or a local action                             |
+| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                   | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L50) | HEAD's header is not one a release counts                                       |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L54)                                            | a pin or a node's image is not signed by whom it must be                        |
@@ -205,7 +205,7 @@ taplo, needs no module beyond its toolchain.
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                            | golangci-lint reports anything in the Go module                                 |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L42)                                                   | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)                             | the factory does not start and store a schematic                                |
-| [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L41)                                       | a package imports a path an .importvet.yaml rule denies                         |
+| [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L42)                                       | a package imports a path an .importvet.yaml rule denies                         |
 | [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L35)                      | a pinned value's key does not mirror its kpt-set setter                         |
 | [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L36)                | a kpt-set setter names neither its source nor a file                            |
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)                  | a kpt-set setter writes two values                                              |
@@ -222,7 +222,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L133)                                              | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L39)                                                | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L38)                                          | talosctl or the boot image is not the clusters' newest Talos                    |
-| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L51)                                               | deadcode finds a function that nothing reaches                                  |
+| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L52)                                               | deadcode finds a function that nothing reaches                                  |
 | [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L63)                                                | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L62)                                                    | a pinned crate locks a dependency that a later version fixes                    |
 | [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L80)                                     | the module's code reaches a known vulnerability                                 |
@@ -246,9 +246,9 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L78)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                      |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L91)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
 | [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each toolchain module installs its CLI                                                                           |
-| [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L53)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
+| [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L54)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
 | [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L47)                                  | writes each module's pins as Go, from its env.yaml                                                                                 |
-| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L169)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
+| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L170)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L73)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest                                                                        |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L42)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |

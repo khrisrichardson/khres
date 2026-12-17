@@ -4,7 +4,10 @@
 // Package module states the workspace's Go modules as collections, each
 // module an item a check runs for on its own, and registers them with the
 // engine's discovery: Packages, each module as loading its packages reads it,
-// and Tests, as its tests read it. It holds too the parts of a go.mod and
+// and Tests, as its tests read it. It registers too the stand-ins for the
+// files Go's own rules name, Embeds, the files the Go packages embed, and
+// Files, every file of the Go modules, and states PackageFiles, what loading
+// the workspace's Go packages reads. It holds too the parts of a go.mod and
 // go.sum a generator may own, GoRequires, GoReplaces and Tidy, and registers
 // their constructors with the workspace package, so a declaration may name
 // them; and GoSDK, what the generator of Dagger's Go SDK declares, which it
@@ -37,23 +40,60 @@ const Packages = "go:module-packages"
 // module, which a test may open as it runs.
 const Tests = "go:module-tests"
 
+// Files stands, among the patterns a Files reads, for every file of the
+// workspace's Go modules, which a test may open as it runs: everything below
+// each directory with a go.mod.
+const Files = "go:modules"
+
+// PackageFiles are what loading the workspace's Go packages reads: their Go
+// files and modules, and the files they embed.
+var PackageFiles = []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, Embeds}
+
 // from are the patterns of the files finding either collection's items reads.
 var from = []string{workspace.GoMods, workspace.GoSources, workspace.Config}
 
-//nolint:gochecknoinits // an owner registers its collections in init, as a database/sql driver does
+//nolint:gochecknoinits // an owner registers its discoveries in init, as a database/sql driver does
 func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Embeds,
+		From:     []string{workspace.GoSources},
+		Find:     Embedded,
+	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Files,
+		From:     []string{workspace.GoMods},
+		Find:     files,
+	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Packages,
 		From:     from,
-		Within:   workspace.GoPackages,
+		Within:   PackageFiles,
 		Items:    packages,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Tests,
 		From:     from,
-		Within:   slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
+		Within:   slices.Concat(PackageFiles, []string{Files}),
 		Items:    tests,
 	})
+}
+
+// files returns the patterns of every file of the Go modules of source:
+// everything below each directory with a go.mod.
+func files(ctx context.Context, source tree.Tree) ([]string, error) {
+	mods, err := source.Matching(ctx, []string{workspace.GoMods})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]string, 0, len(mods))
+	for _, m := range mods {
+		out = append(out, path.Join(path.Dir(m), "**"))
+	}
+
+	slices.Sort(out)
+
+	return out, nil
 }
 
 // packages returns the Go modules of source, each with the Go files, go.mod,
@@ -65,7 +105,7 @@ func packages(ctx context.Context, source tree.Tree) (map[string][]string, error
 		return nil, err
 	}
 
-	embedded, err := discovery.Embedded(ctx, source)
+	embedded, err := Embedded(ctx, source)
 	if err != nil {
 		return nil, err
 	}

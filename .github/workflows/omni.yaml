@@ -28,6 +28,8 @@ on:
     - modules/dagger/dagger/pkg/workspace/*
     - modules/dexidp/dex/cmd/dex/**
     - modules/golang/go/cmd/golang/**
+    - modules/golang/go/pkg/go.mod
+    - modules/golang/go/pkg/module/*
     - modules/khrisrichardson/khres/pkg/go.mod
     - modules/khrisrichardson/khres/pkg/pins/*
     - modules/kptdev/krm-functions-catalog/pkg/go.mod

@@ -425,7 +425,7 @@ func (*Transform) Crds(
 // each module. The module proxy serves a version as it was first published, so
 // only a change here changes what it writes.
 var tidyFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.GoPackages, []string{workspace.Config}),
+	Inputs: slices.Concat(module.PackageFiles, []string{workspace.Config}),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: module.Tidy(),
 	}},
@@ -475,7 +475,7 @@ func (*Transform) Tidy(
 // from the code and the go directive alone, so only a change here changes
 // what it writes.
 var fixFiles = workspace.Files{
-	Inputs: workspace.GoPackages,
+	Inputs: module.PackageFiles,
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{workspace.GoSources}, Part: workspace.Layout(),
 	}},
