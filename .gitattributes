@@ -2,47 +2,66 @@
 # language statistics. Each is written by a generator, whose stale check fails
 # when a committed copy no longer matches its sources. Whatever skips generated
 # files reads this list.
+#
+# A rebase keeps the upstream copy of each of them (merge=generated), since
+# regenerating writes it again. The driver lives in each clone's own git
+# config; a clone without it merges these files as text:
+#
+#   git config merge.generated.name "keep the upstream copy; regenerate"
+#   git config merge.generated.driver true
 
 # go-sdk/generate: the Dagger SDK of every module, and its manifest, which the
 # SDK writes in its own layout, with the include list it reads from the
 # module's imports.
-**/dagger-module.toml linguist-generated=true
-**/dagger.gen.go linguist-generated=true
-**/dagger.dispatch.gen.go linguist-generated=true
-**/.dagger-generated.json linguist-generated=true
-**/internal/dagger/** linguist-generated=true
+**/dagger-module.toml linguist-generated=true merge=generated
+**/dagger.gen.go linguist-generated=true merge=generated
+**/dagger.dispatch.gen.go linguist-generated=true merge=generated
+**/.dagger-generated.json linguist-generated=true merge=generated
+**/internal/dagger/** linguist-generated=true merge=generated
 
 # One method per subcommand of a pinned CLI, rendered from its command tree.
-**/commands.gen.go linguist-generated=true
+**/commands.gen.go linguist-generated=true merge=generated
 
 # What a module's env.yaml pins, as Go, which dagger-generate/pins writes.
 **/pins.gen.go linguist-generated=true
 
 # CustomResourceDefinitions, which controller-gen writes from their Go types.
-**/api/*/*_transformers.yaml linguist-generated=true
+**/api/*/*_transformers.yaml linguist-generated=true merge=generated
 
 # An npm tool's package.json and its lock, which the tool's lock generator
 # writes for the pinned version.
-**/package.json linguist-generated=true
-**/package-lock.json linguist-generated=true
+**/package.json linguist-generated=true merge=generated
+**/package-lock.json linguist-generated=true merge=generated
+
+# transform/tidy: the checksums go mod tidy records for each Go module.
+**/go.sum linguist-generated=true merge=generated
+
+# wolfi/lock: the closure of the Wolfi packages a build base installs, resolved
+# for the pins of env.yaml.
+**/apk.lock.json linguist-generated=true merge=generated
 
 # importvet-transform/rules: the import rules of the KRM functions and their
 # library, from the packages the pin transformers kustomize finds import.
-modules/*/*/cmd/transform/.importvet.yaml linguist-generated=true
-modules/*/*/api/.importvet.yaml linguist-generated=true
+modules/*/*/cmd/transform/.importvet.yaml linguist-generated=true merge=generated
+modules/*/*/api/.importvet.yaml linguist-generated=true merge=generated
 
 # talos-transform/kubernetes: the Transformers of the images a Talos node runs at
 # the Kubernetes version, which follow the Kubernetes Transformer beside them.
-**/kubernetes-images.yaml linguist-generated=true
+**/kubernetes-images.yaml linguist-generated=true merge=generated
 
 # talos-transform/render: each node's rendered configuration.
-clusters/*/rendered/** linguist-generated=true
+clusters/*/rendered/** linguist-generated=true merge=generated
 
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
-dagger.lock linguist-generated=true
+dagger.lock linguist-generated=true merge=generated
 
 # dagger-generate/config: the modules and settings Dagger loads.
 # dagger-generate/toolchains marks the files it writes in each toolchain
 # module's own .gitattributes.
-dagger.toml linguist-generated=true
+dagger.toml linguist-generated=true merge=generated
+
+# go mod tidy writes each go.mod's requirements, and the replaces generator its
+# replaces, so a rebase keeps the upstream copy of these too. go.mod is not
+# marked generated: a module's direct requirements are what its code imports.
+**/go.mod merge=generated

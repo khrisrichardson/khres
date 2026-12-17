@@ -1,6 +1,6 @@
 # dagger-generate/toolchains writes these files, from its templates and
 # toolchain.yaml; its stale check fails when one drifts. Edit the templates.
-/.gitattributes linguist-generated=true
-/.gitignore linguist-generated=true
-/main.go linguist-generated=true
-/toolchain.yaml linguist-generated=true
+/.gitattributes linguist-generated=true merge=generated
+/.gitignore linguist-generated=true merge=generated
+/main.go linguist-generated=true merge=generated
+/toolchain.yaml linguist-generated=true merge=generated
