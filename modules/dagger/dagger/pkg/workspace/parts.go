@@ -28,7 +28,7 @@ func (k PartKey) String() string {
 // the formats it reads. Each other kind goes to the package that owns its
 // format, which registers it.
 var engineParts = []any{
-	SourceSetters, FileSetters, Regions, Field, Layout, Tidy, PinLines, TOMLKeys,
+	SourceSetters, FileSetters, Regions, Field, Layout, PinLines, TOMLKeys,
 	Cleanup, Seed, Replaces,
 }
 

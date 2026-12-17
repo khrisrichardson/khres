@@ -6,6 +6,8 @@ package reconcile
 import (
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // through counts each module once for a directory, however many of its
@@ -118,13 +120,24 @@ func TestReachedStringBindings(t *testing.T) {
 	}
 }
 
-// The code the Go SDK's generator writes whole is what a change to SDK code
-// is told apart by, so it holds the generated Go files.
+// The code each SDK's generator writes whole is what a change to SDK code is
+// told apart by, so it holds the files each writes whole, and nothing it
+// shares.
 func TestGeneratedCode(t *testing.T) {
-	got := generatedCode()
-	for _, p := range []string{"**/dagger.gen.go", "**/internal/dagger/**"} {
-		if !slices.Contains(got, p) {
-			t.Errorf("generatedCode() = %q, want it to hold %s", got, p)
-		}
+	builtins := map[string]workspace.Files{
+		"go": {Outputs: []workspace.Output{
+			{Kind: workspace.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
+			{Kind: workspace.Shared, Paths: []string{"**/go.mod"}, Part: workspace.Layout()},
+		}},
+		"python": {Outputs: []workspace.Output{
+			{Kind: workspace.Exclusive, Paths: []string{"**/sdk/**"}},
+		}},
+	}
+
+	got := generatedCode(builtins)
+
+	want := []string{"**/dagger.gen.go", "**/internal/dagger/**", "**/sdk/**"}
+	if !slices.Equal(got, want) {
+		t.Errorf("generatedCode = %q, want %q", got, want)
 	}
 }

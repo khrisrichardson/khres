@@ -28,7 +28,7 @@ const manifest = "dagger-module.toml"
 // with the SDK code generated into it, the files of embedded, the patterns
 // workspace.Embedded returns, that its Go embeds, and what its manifest
 // includes from elsewhere. A change to any wakes it as a change to what it
-// reads does. The Go SDK's generator, which is Dagger's, is built from nothing
+// reads does. An SDK's generator, which is Dagger's, is built from nothing
 // here.
 func Code(
 	ctx context.Context, source *core.Directory, names, embedded []string,
@@ -38,7 +38,7 @@ func Code(
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
 	}
 
-	inSource, _, err := place(names, config)
+	inSource, _, err := place(names, config, builtins)
 	if err != nil {
 		return nil, err
 	}

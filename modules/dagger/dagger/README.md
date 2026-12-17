@@ -209,7 +209,7 @@ install:
 | [`pkg/collection`](pkg/collection)                         | Finds the items of a collection a workspace.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                               | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                       | yes      |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                     | yes      |
-| [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                                                       | no       |
+| [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                   | no       |
 | [`pkg/discovery`](pkg/discovery)                           | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                | no       |
 | [`pkg/discovery/directory`](pkg/discovery/directory)       | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory | no       |
 | [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                               | no       |
@@ -255,12 +255,14 @@ name requires the case-conversion library Dagger derives it with.
 
 Package declared finds what each generator of the workspace declares it reads
 and writes: the workspace.Files each module's source declares, and, for the
-generator of the Go SDK, which is Dagger's, GoSDK.
+generator of an SDK, which is Dagger's and so has no source to declare it, what
+RegisterBuiltin registers for the SDK.
 
 It is its own package, apart from workspace, since it reads dagger.toml, which
 the dagger/toml package reads with the workspace package. It calls a Part
 constructor a declaration names by the registration the workspace package holds,
-so it rests on no package that owns a kind of part: a process that reads
+and takes an SDK generator's declaration from its own registry, so it rests on
+no package that owns a kind of part or an SDK's language: a process that reads
 declarations imports each such package, which registers its own.
 
 </details>

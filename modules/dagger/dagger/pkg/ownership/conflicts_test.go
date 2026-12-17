@@ -113,12 +113,14 @@ func TestConflicts(t *testing.T) {
 
 // A normalizer's claim and a Cleanup yield; every other claim does not.
 func TestYields(t *testing.T) {
+	normalizer := &workspace.PartKind{Name: "Normalizer", Normalizes: true}
+
 	for _, tc := range []struct {
 		o    workspace.Output
 		want bool
 	}{
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Layout()}, true},
-		{workspace.Output{Kind: workspace.Shared, Part: workspace.Tidy()}, true},
+		{workspace.Output{Kind: workspace.Shared, Part: normalizer.Part()}, true},
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Cleanup()}, true},
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Regions()}, false},
 		{workspace.Output{Kind: workspace.Exclusive}, false},
