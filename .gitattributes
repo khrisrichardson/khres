@@ -24,8 +24,8 @@
 **/package-lock.json linguist-generated=true
 
 # importvet-transform/rules: the import rules of the KRM functions and their
-# library, from the pin transformers kustomize finds.
-modules/*/*/.importvet.yaml linguist-generated=true
+# library, from the packages the pin transformers kustomize finds import.
+modules/*/*/cmd/transform/.importvet.yaml linguist-generated=true
 modules/*/*/api/.importvet.yaml linguist-generated=true
 
 # talos-transform/kubernetes: the Transformers of the images a Talos node runs at
