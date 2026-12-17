@@ -4,9 +4,9 @@
 // Package discovery finds what each stand-in a Files reads stands for. A
 // stand-in is registered by the package that owns its concept, as Talos's
 // fleets and Omni's cluster templates are, and the engine registers those it
-// still holds: the files Go packages embed, the files kustomizations
-// reference, the files of the Go modules, the pinned YAML files and the shell
-// scripts. Resolve finds what a Files reads in place of each stand-in it reads.
+// still holds: the files Go packages embed, the files of the Go modules, the
+// pinned YAML files and what the pin transformers are built from. Resolve
+// finds what a Files reads in place of each stand-in it reads.
 // A collection, whose items are each a check of their own, is a Discovery too,
 // registered the same way by the package that owns it, and Collection returns
 // it by its name.
@@ -15,7 +15,7 @@
 // reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 //
 // It rests on tree, workspace and the packages that parse each kind it still
-// holds: kustomize's kustomizations and pin transformers, and krmignore. The
+// holds: kustomize's pin transformers, and krmignore. The
 // declarations in workspace need none of them.
 package discovery
 
@@ -28,14 +28,12 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 // A Discovery stands, among the patterns a Files reads, for files no pattern
@@ -88,7 +86,6 @@ var PinTransformers = []string{workspace.PinTransformers}
 // concept, which registers it.
 var engine = []Discovery{
 	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
-	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
 	{
@@ -341,74 +338,6 @@ func goModuleFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 	slices.Sort(out)
 
 	return out, nil
-}
-
-// kustomizations returns the patterns of every kustomization of the workspace.
-func kustomizations() []string {
-	out := make([]string, 0, len(kustomization.Files))
-	for _, name := range kustomization.Files {
-		out = append(out, "**/"+name)
-	}
-
-	return out
-}
-
-// kustomizedFiles returns the patterns of what the kustomizations of source build
-// from: each one's directory, and each file or directory it names, as itself
-// and as everything below it.
-func kustomizedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
-	files, err := source.Matching(ctx, kustomizations())
-	if err != nil {
-		return nil, err
-	}
-
-	var (
-		mu   sync.Mutex
-		out  []string
-		errs = make([]error, len(files))
-		wg   sync.WaitGroup
-	)
-	for i, file := range files {
-		wg.Go(func() {
-			contents, err := source.Contents(ctx, file)
-			if err != nil {
-				errs[i] = err
-
-				return
-			}
-
-			k, err := kustomization.Parse(contents)
-			if err != nil {
-				errs[i] = fmt.Errorf("%s: %w", file, err)
-
-				return
-			}
-
-			own := path.Dir(file)
-
-			patterns := []string{own + "/**"}
-			for _, p := range k.Named(own) {
-				patterns = append(patterns, p, p+"/**")
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-
-			out = append(out, patterns...)
-		})
-	}
-
-	wg.Wait()
-
-	for _, err := range errs {
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
 }
 
 // Discover returns, by the pattern each stands in for, the files that the

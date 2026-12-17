@@ -267,18 +267,18 @@ the dagger/toml package reads with the workspace package.
 Package discovery finds what each stand-in a Files reads stands for. A stand-in
 is registered by the package that owns its concept, as Talos's fleets and Omni's
 cluster templates are, and the engine registers those it still holds: the files
-Go packages embed, the files kustomizations reference, the files of the Go
-modules, the pinned YAML files and the shell scripts. Resolve finds what a Files
-reads in place of each stand-in it reads. A collection, whose items are each a
-check of their own, is a Discovery too, registered the same way by the package
-that owns it, and Collection returns it by its name.
+Go packages embed, the files of the Go modules, the pinned YAML files and what
+the pin transformers are built from. Resolve finds what a Files reads in place
+of each stand-in it reads. A collection, whose items are each a check of their
+own, is a Discovery too, registered the same way by the package that owns it,
+and Collection returns it by its name.
 
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 
 It rests on tree, workspace and the packages that parse each kind it still
-holds: kustomize's kustomizations and pin transformers, and krmignore. The
-declarations in workspace need none of them.
+holds: kustomize's pin transformers, and krmignore. The declarations in
+workspace need none of them.
 
 </details>
 

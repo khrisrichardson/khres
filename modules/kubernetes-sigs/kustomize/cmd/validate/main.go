@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"dagger/kustomize-validate/internal/dagger"
@@ -69,7 +70,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 // from, and the pin transformers' sources, from which a kustomization's
 // functions run.
 var buildFiles = workspace.Files{
-	Inputs: slices.Concat(discovery.PinTransformers, []string{workspace.KustomizeReferences}),
+	Inputs: slices.Concat(discovery.PinTransformers, []string{kustomization.References}),
 }
 
 // Build fails when a kustomization does not build, or nothing builds it.

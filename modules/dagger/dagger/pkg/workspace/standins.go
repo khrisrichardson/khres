@@ -10,11 +10,6 @@ package workspace
 // workspace's Go packages embed, which their //go:embed directives name.
 const GoEmbeds = "go:embed"
 
-// KustomizeReferences stands, among the patterns a Files reads, for what the
-// workspace's kustomizations build from, as kustomize reads them: each
-// kustomization's directory, and the files and directories it names.
-const KustomizeReferences = "kustomize:references"
-
 // GoModuleFiles stands, among the patterns a Files reads, for every file of
 // the workspace's Go modules, which a test may open as it runs: everything
 // below each directory with a go.mod.

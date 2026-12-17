@@ -209,8 +209,8 @@ taplo, needs no module beyond its toolchain.
 | [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L34)                      | a pinned value's key does not mirror its kpt-set setter                         |
 | [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L34)                | a kpt-set setter names neither its source nor a file                            |
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)                  | a kpt-set setter writes two values                                              |
-| [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L85)                                    | a kustomization does not build, or nothing builds it                            |
-| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L38)                             | a KRM function image does not build reproducibly                                |
+| [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L86)                                    | a kustomization does not build, or nothing builds it                            |
+| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L39)                             | a KRM function image does not build reproducibly                                |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L33)                          | markdownlint reports a problem in a Markdown file                               |
 | [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L44)                  | a shell block in hand-written Markdown has a line past Prettier's width         |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                               | an Omni cluster template breaks Omni's rules                                    |

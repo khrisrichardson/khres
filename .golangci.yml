@@ -147,7 +147,6 @@ linters:
           # Discoveries the engine lists itself, until their toolchains
           # register them.
           # pending: https://github.com/khrisrichardson/khres/issues/109
-          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
         # The concepts this repository owns depend downward only: the citation
         # grammar on nothing here, the forge model on the grammar, and the checks

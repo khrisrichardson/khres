@@ -115,11 +115,24 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | [`pkg/krm`](pkg/krm)                                         | Runs a transformer as a KRM function or over a package directory, and loads, indexes and selects the resources it reads                                                                                                                                                                               | yes      |
 | [`pkg/krm/fetch`](pkg/krm/fetch)                             | Collects what KRM functions read concurrently, over HTTP reads that retry with backoff                                                                                                                                                                                                                | yes      |
 | [`pkg/krm/function`](pkg/krm/function)                       | Names what finding the workspace's KRM functions reads, as the kustomize module's Functions finds them, so a check or generator that runs them declares the reads it rests on rather than repeating them                                                                                              | yes      |
-| [`pkg/kustomization`](pkg/kustomization)                     | Reads what a kustomization names of other files and directories, as kustomize reads it, so whatever follows a kustomization's references, a check or a transformer, finds the same ones                                                                                                               | yes      |
+| [`pkg/kustomization`](pkg/kustomization)                     | Reads what a kustomization names of other files and directories, as kustomize reads it, so whatever follows a kustomization's references, a check or a transformer, finds the same ones                                                                                                               | no       |
 | [`pkg/transform`](pkg/transform)                             | Resolves the version a transformer pins and writes it through setters and field paths, finding setters only on an allowlist of hosts                                                                                                                                                                  | yes      |
 | [`pkg/transform/transformtest`](pkg/transform/transformtest) | Checks that a pin transformer holds to the contract every pin transformer shares, as httptest serves what an HTTP test needs: a transformer's own tests call API with its Transformer API and Kind with a source it serves, so the contract is written once and each transformer is held to all of it | yes      |
 | [`pkg/version`](pkg/version)                                 | Holds the filter and policy API every Transformer shares, with its defaults and validation, and the status of the version it selects                                                                                                                                                                  | yes      |
 | [`pkg/version/policy`](pkg/version/policy)                   | Selects one version from a list of candidates, in SemVer, numerical or alphabetical order                                                                                                                                                                                                             | yes      |
+
+<details><summary>pkg/kustomization</summary>
+
+Package kustomization reads what a kustomization names of other files and
+directories, as kustomize reads it, so whatever follows a kustomization's
+references, a check or a transformer, finds the same ones. It registers
+References with the engine's discovery, so a Files that reads it reads what the
+workspace's kustomizations build from.
+
+It rests on the engine's discovery and tree packages, and reads a tree.Tree,
+with no Dagger in it.
+
+</details>
 
 <details><summary>pkg/version/policy</summary>
 
@@ -345,8 +358,8 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
-| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L85)                                    | fails when a kustomization does not build, or nothing builds it        |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L38)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L86)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L39)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest            |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L42)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
