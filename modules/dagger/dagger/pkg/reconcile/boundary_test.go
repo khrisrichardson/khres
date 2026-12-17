@@ -17,7 +17,7 @@ const toolchains = "github.com/khrisrichardson/khres/modules/"
 const engine = toolchains + "dagger/dagger/pkg"
 
 // reachable are the toolchains' packages the engine may still reach, through
-// what it imports or what those import in turn: the six .golangci.yml's
+// what it imports or what those import in turn: the five .golangci.yml's
 // engine rule allows it to import, and those they import. depguard checks
 // only what a package imports itself, so without this, an allowed package
 // could pull in more of a toolchain unseen. Each goes when the rule's does;
@@ -30,7 +30,6 @@ var reachable = []string{
 	toolchains + "kptdev/krm-functions-catalog/pkg/setters",
 	toolchains + "kubernetes-sigs/kustomize/pkg/kustomization",
 	toolchains + "kubernetes-sigs/kustomize/pkg/krm/function",
-	toolchains + "siderolabs/omni/pkg/cluster/template",
 	toolchains + "yaml/go-yaml/pkg/inplace",
 }
 

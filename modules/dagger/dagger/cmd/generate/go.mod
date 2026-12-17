@@ -70,7 +70,6 @@ require (
 	github.com/in-toto/in-toto-golang v0.11.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
@@ -141,7 +140,6 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/npm/cli => ../../../../npm/cli
-	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../../siderolabs/omni/pkg
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../../sigstore/cosign/pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../../wolfi-dev/os/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg

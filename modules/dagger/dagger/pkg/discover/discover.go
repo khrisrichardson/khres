@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package discover finds what each stand-in a Files reads stands for. A stand-in
-// is registered by the package that owns its concept, as Talos's fleets are, and
-// the engine registers those it still holds: the files Go packages embed, the
-// files kustomizations reference, the files of the Go modules, the cluster
-// templates, the pinned YAML files and the shell scripts. Resolved reads the
+// is registered by the package that owns its concept, as Talos's fleets and
+// Omni's cluster templates are, and the engine registers those it still holds:
+// the files Go packages embed, the files kustomizations reference, the files of
+// the Go modules, the pinned YAML files and the shell scripts. Resolved reads the
 // workspace through a Files with what it finds in place of each stand-in the
 // Files reads.
 //
 // It rests on workspace and on the packages that parse each kind it still
-// holds: Omni's cluster templates, kustomize's kustomizations and pin
-// transformers, and krmignore. The declarations in workspace need none of them.
+// holds: kustomize's kustomizations and pin transformers, and krmignore. The
+// declarations in workspace need none of them.
 package discover
 
 import (
@@ -32,7 +32,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
-	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 )
 
 // A Discovery stands, among the patterns a Files reads, for files no pattern
@@ -80,11 +79,6 @@ var engine = []Discovery{
 	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
 	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
-	{
-		StandsIn: workspace.ClusterTemplates,
-		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
-		Find:     clusterTemplateFiles,
-	},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
 	{
@@ -287,36 +281,6 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 		if !ignore.Ignored(m.File) {
 			out = append(out, m.File)
 		}
-	}
-
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
-}
-
-// clusterTemplateFiles returns the patterns of the Omni cluster templates of
-// dir that no generator writes, and of the patch files each names.
-func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	paths, err := workspace.AuthoredYAML(ctx, dir)
-	if err != nil {
-		return nil, err
-	}
-
-	templates, err := template.Find(ctx, dir, paths)
-	if err != nil {
-		return nil, err
-	}
-
-	var out []string
-
-	for _, f := range templates {
-		t, err := template.Parse(f.Contents)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", f.Path, err)
-		}
-
-		out = append(out, f.Path)
-		out = append(out, t.PatchFiles(f.Path)...)
 	}
 
 	slices.Sort(out)
