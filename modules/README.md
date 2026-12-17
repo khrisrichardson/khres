@@ -191,7 +191,7 @@ taplo, needs no module beyond its toolchain.
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                        | actionlint finds a problem in a GitHub Actions workflow                         |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L57)                                   | CodeQL finds a flaw in a workflow or a local action                             |
-| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L52)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
+| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L50) | HEAD's header is not one a release counts                                       |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L53)                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L30)                                          | two generators own the same of a file                                           |
