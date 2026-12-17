@@ -21,6 +21,10 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
+	// The concepts this repository's Files name, each registering its
+	// stand-in, so the planner finds what every function reads.
+	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
+
 	"dagger/transform/internal/dagger"
 )
 

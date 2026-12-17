@@ -25,10 +25,6 @@ const GoModuleFiles = "go:modules"
 // the patch files they name.
 const ClusterTemplates = "omni:templates"
 
-// TalosFleets stands, among the patterns a Files reads, for every file of the
-// workspace's Talos fleets: everything below each fleet's root.
-const TalosFleets = "talos:fleets"
-
 // PinnedFiles stands, among the patterns a Files reads, for what Pins reads
 // that bears on its pins: the .krmignore, and each YAML file it does not
 // ignore with a line that names a setter, of which a reader holds only those

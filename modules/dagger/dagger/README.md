@@ -210,7 +210,7 @@ install:
 | [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                            | yes      |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | yes      |
 | [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
-| [`pkg/discover`](pkg/discover)                             | Finds what each of workspace's stand-ins stands for: the files Go packages embed, the files kustomizations reference, the files of the Go modules, the cluster templates, the Talos fleets, the pinned YAML files and the shell scripts                                               | no       |
+| [`pkg/discover`](pkg/discover)                             | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                     | no       |
 | [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                    | no       |
 | [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
@@ -261,13 +261,15 @@ the dagger/toml package reads with the workspace package.
 
 <details><summary>pkg/discover</summary>
 
-Package discover finds what each of workspace's stand-ins stands for: the files
-Go packages embed, the files kustomizations reference, the files of the Go
-modules, the cluster templates, the Talos fleets, the pinned YAML files and the
-shell scripts. Resolved reads the workspace through a Files with what it finds
-in place of each stand-in the Files reads.
+Package discover finds what each stand-in a Files reads stands for. A stand-in
+is registered by the package that owns its concept, as Talos's fleets are, and
+the engine registers those it still holds: the files Go packages embed, the
+files kustomizations reference, the files of the Go modules, the cluster
+templates, the pinned YAML files and the shell scripts. Resolved reads the
+workspace through a Files with what it finds in place of each stand-in the Files
+reads.
 
-It rests on workspace and on the packages that parse each kind: Talos's fleets,
+It rests on workspace and on the packages that parse each kind it still holds:
 Omni's cluster templates, kustomize's kustomizations and pin transformers, and
 krmignore. The declarations in workspace need none of them.
 

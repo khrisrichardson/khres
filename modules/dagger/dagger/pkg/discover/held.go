@@ -19,9 +19,9 @@ import (
 
 // holding reports whether pattern is the stand-in of a Discovery with Holds.
 func holding(pattern string) bool {
-	return slices.ContainsFunc(Discoveries, func(d Discovery) bool {
-		return d.StandsIn == pattern && d.Holds != nil
-	})
+	d, ok := registry[pattern]
+
+	return ok && d.Holds != nil
 }
 
 // pinLines returns what a reader of the pins holds of each of files: the
@@ -88,7 +88,7 @@ func Held(
 ) (map[string]map[string]string, error) {
 	out := map[string]map[string]string{}
 
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if d.Holds == nil || !slices.Contains(reads, d.StandsIn) {
 			continue
 		}

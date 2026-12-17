@@ -186,7 +186,7 @@ func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
-var fleetsFiles = workspace.Files{Inputs: []string{workspace.TalosFleets}}
+var fleetsFiles = workspace.Files{Inputs: []string{fleet.Files}}
 
 // Fleets fails when a node of a Talos fleet has an invalid configuration.
 //
@@ -383,7 +383,7 @@ func stable(src *dagger.Directory) *dagger.Container {
 // nextFiles is what Next reads: the cluster templates, their patches and the
 // fleets, and .gitattributes, which says which is generated.
 var nextFiles = workspace.Files{
-	Inputs: []string{workspace.ClusterTemplates, workspace.TalosFleets, workspace.Attributes},
+	Inputs: []string{workspace.ClusterTemplates, fleet.Files, workspace.Attributes},
 }
 
 // Next fails when a cluster would not survive the next Talos release.

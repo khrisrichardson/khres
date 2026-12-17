@@ -1,22 +1,26 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package discover finds what each of workspace's stand-ins stands for: the
-// files Go packages embed, the files kustomizations reference, the files of the
-// Go modules, the cluster templates, the Talos fleets, the pinned YAML files
-// and the shell scripts. Resolved reads the workspace through a Files with what
-// it finds in place of each stand-in the Files reads.
+// Package discover finds what each stand-in a Files reads stands for. A stand-in
+// is registered by the package that owns its concept, as Talos's fleets are, and
+// the engine registers those it still holds: the files Go packages embed, the
+// files kustomizations reference, the files of the Go modules, the cluster
+// templates, the pinned YAML files and the shell scripts. Resolved reads the
+// workspace through a Files with what it finds in place of each stand-in the
+// Files reads.
 //
-// It rests on workspace and on the packages that parse each kind: Talos's
-// fleets, Omni's cluster templates, kustomize's kustomizations and pin
+// It rests on workspace and on the packages that parse each kind it still
+// holds: Omni's cluster templates, kustomize's kustomizations and pin
 // transformers, and krmignore. The declarations in workspace need none of them.
 package discover
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -29,7 +33,6 @@ import (
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
-	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 )
 
 // A Discovery stands, among the patterns a Files reads, for files no pattern
@@ -70,8 +73,10 @@ const shellShebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|z
 // workspace's pin transformers reads.
 var PinTransformers = []string{workspace.PinTransformers}
 
-// Discoveries are the files a Files may read that are found, not named.
-var Discoveries = []Discovery{
+// engine are the Discoveries the engine registers itself: those of the
+// concepts it still holds. Each other goes to the package that owns its
+// concept, which registers it.
+var engine = []Discovery{
 	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
 	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
@@ -79,11 +84,6 @@ var Discoveries = []Discovery{
 		StandsIn: workspace.ClusterTemplates,
 		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
 		Find:     clusterTemplateFiles,
-	},
-	{
-		StandsIn: workspace.TalosFleets,
-		From:     []string{"**/" + fleet.Nodes + "/*/*/kustomization.yaml"},
-		Find:     talosFleetFiles,
 	},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
 	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
@@ -96,6 +96,93 @@ var Discoveries = []Discovery{
 		},
 		Find: pinTransformerFiles,
 	},
+}
+
+// standInPattern is the form of a stand-in, scheme:name, which no pattern of
+// a file takes, so one no Discovery is registered for is never read as a
+// pattern of files.
+var standInPattern = regexp.MustCompile(`^[a-z]+:[a-z-]+$`)
+
+// registry holds each registered Discovery by its stand-in, and invalid the
+// error of each registration it refused.
+var registry, invalid = func() (map[string]Discovery, []error) {
+	r := map[string]Discovery{}
+
+	var errs []error
+
+	for i := range engine {
+		if err := add(r, &engine[i]); err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return r, errs
+}()
+
+// Register makes d a Discovery a Files may read through its stand-in. The
+// package that owns a concept registers its Discovery from its init, as a
+// database/sql driver registers itself, so a process whose Files names the
+// stand-in, by its owner's constant, imports the owner and so has it. It
+// refuses a stand-in that is not of the form scheme:name, one already
+// registered, and a Discovery that reads nothing or finds nothing; an init
+// returns no error, so Unregistered reports each it refused.
+func Register(d *Discovery) {
+	if err := add(registry, d); err != nil {
+		invalid = append(invalid, err)
+	}
+}
+
+// add adds d to r, or returns why Register refuses it.
+func add(r map[string]Discovery, d *Discovery) error {
+	if !standInPattern.MatchString(d.StandsIn) {
+		return fmt.Errorf("discover: stand-in %q is not of the form scheme:name", d.StandsIn)
+	}
+
+	if _, ok := r[d.StandsIn]; ok {
+		return fmt.Errorf("discover: %s is registered twice", d.StandsIn)
+	}
+
+	if d.Find == nil || len(d.From) == 0 {
+		return fmt.Errorf("discover: %s reads nothing or finds nothing", d.StandsIn)
+	}
+
+	r[d.StandsIn] = *d
+
+	return nil
+}
+
+// Registered returns every registered Discovery, by its stand-in, in order.
+func Registered() []Discovery {
+	out := make([]Discovery, 0, len(registry))
+	for _, k := range slices.Sorted(maps.Keys(registry)) {
+		out = append(out, registry[k])
+	}
+
+	return out
+}
+
+// Unregistered returns an error naming each of reads that has the form of a
+// stand-in but no registered Discovery: a Files that names one reads nothing
+// through it until the package that owns it is imported. It returns too each
+// registration Register refused.
+func Unregistered(reads []string) error {
+	var missing []string
+
+	for _, r := range reads {
+		if _, ok := registry[r]; !ok && standInPattern.MatchString(r) {
+			missing = append(missing, r)
+		}
+	}
+
+	if len(missing) == 0 {
+		return errors.Join(invalid...)
+	}
+
+	slices.Sort(missing)
+
+	return errors.Join(append(slices.Clone(invalid), fmt.Errorf(
+		"%s: registered by no package this module imports; import the package that owns each",
+		strings.Join(slices.Compact(missing), ", ")))...)
 }
 
 // pinTransformerFiles returns the patterns of what the pin transformers of dir
@@ -237,24 +324,6 @@ func clusterTemplateFiles(ctx context.Context, dir *core.Directory) ([]string, e
 	return slices.Compact(out), nil
 }
 
-// talosFleetFiles returns the patterns of every file of the Talos fleets of
-// dir: everything below each fleet's root.
-func talosFleetFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	fleets, err := fleet.Find(ctx, dir)
-	if err != nil {
-		return nil, err
-	}
-
-	out := make([]string, 0, len(fleets))
-	for _, f := range fleets {
-		out = append(out, path.Join(f.Root, "**"))
-	}
-
-	slices.Sort(out)
-
-	return out, nil
-}
-
 // goModuleFiles returns the patterns of every file of the Go modules of dir:
 // everything below each directory with a go.mod.
 func goModuleFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
@@ -346,9 +415,13 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 func Discover(
 	ctx context.Context, dir *core.Directory, reads []string,
 ) (map[string][]string, error) {
+	if err := Unregistered(reads); err != nil {
+		return nil, err
+	}
+
 	found := map[string][]string{}
 
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if !slices.Contains(reads, d.StandsIn) {
 			continue
 		}
@@ -380,10 +453,8 @@ func WithDiscovered(f workspace.Files, found map[string][]string) workspace.File
 
 		reads = append(reads, patterns...)
 
-		for _, d := range Discoveries {
-			if d.StandsIn == r {
-				reads = append(reads, d.From...)
-			}
+		if d, ok := registry[r]; ok {
+			reads = append(reads, d.From...)
 		}
 	}
 
@@ -405,7 +476,7 @@ func WithFound(f workspace.Files, found ...map[string][]string) workspace.Files 
 			continue
 		}
 
-		if !slices.ContainsFunc(Discoveries, func(d Discovery) bool { return d.StandsIn == r }) {
+		if _, ok := registry[r]; !ok {
 			reads = append(reads, r)
 
 			continue
@@ -440,10 +511,14 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 // file a Discovery with Holds finds, it holds only that part, unless f reads
 // the file whole through another pattern.
 func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
+	if err := Unregistered(f.Inputs); err != nil {
+		return nil, err
+	}
+
 	found := map[string][]string{}
 	held := map[string]string{}
 
-	for _, d := range Discoveries {
+	for _, d := range Registered() {
 		if !slices.Contains(f.Inputs, d.StandsIn) {
 			continue
 		}
