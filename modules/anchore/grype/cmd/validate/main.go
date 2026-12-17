@@ -12,9 +12,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/grype-validate/internal/dagger"
 	"dagger/grype-validate/internal/dagger/clients/grype"
@@ -30,7 +30,7 @@ type GrypeValidate struct{}
 
 // imagesFiles is what Images reads: the pin transformers' sources, which their
 // SBOMs are built from, and grype's database, which changes with no change here.
-var imagesFiles = workspace.Files{Inputs: discovery.PinTransformers, Network: true}
+var imagesFiles = workspace.Files{Inputs: []string{krmfunction.PinTransformers}, Network: true}
 
 // Images fails when a published KRM function image has a vulnerability with a fix.
 //

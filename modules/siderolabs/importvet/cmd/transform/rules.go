@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/importvet-transform/internal/dagger"
 	"dagger/importvet-transform/internal/dagger/clients/kustomize"
@@ -42,7 +42,7 @@ type function struct {
 // rulesFiles is what Rules reads, the pin transformers' sources, and writes:
 // the rule files of their modules.
 var rulesFiles = workspace.Files{
-	Inputs: discovery.PinTransformers,
+	Inputs: []string{krmfunction.PinTransformers},
 	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"modules/**/" + config},
 	}},

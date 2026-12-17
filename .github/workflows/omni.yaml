@@ -31,9 +31,6 @@ on:
     - modules/kptdev/krm-functions-catalog/pkg/go.mod
     - modules/kptdev/krm-functions-catalog/pkg/krmignore/*
     - modules/kptdev/krm-functions-catalog/pkg/setters/*
-    - modules/kubernetes-sigs/kustomize/go.mod
-    - modules/kubernetes-sigs/kustomize/pkg/krm/function/*
-    - modules/kubernetes-sigs/kustomize/pkg/kustomization/*
     - modules/siderolabs/omni/cmd/omni/**
     - modules/siderolabs/omni/cmd/omnictl/**
     - modules/siderolabs/omni/pkg/cluster/template/*

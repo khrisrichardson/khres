@@ -1,0 +1,98 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package function
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+)
+
+// PinTransformers stands, among the patterns a Files reads, for what the
+// workspace's pin transformers are built from: the Go packages of each
+// toolchain with a Transformer API and a KRM function, and of the directories
+// its go.mod replaces, with what they embed.
+const PinTransformers = "kustomize:pin-transformers"
+
+//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: PinTransformers,
+		From:     slices.Concat(Inputs, []string{workspace.Config}),
+		Within: []string{
+			workspace.ProjectDir(workspace.GoSources),
+			workspace.ProjectDir(workspace.GoMods),
+		},
+		Find: builtFrom,
+	})
+}
+
+// builtFrom returns the patterns of what the pin transformers of source are
+// built from: the Go packages of each toolchain with a Transformer API and a
+// KRM function, and of each directory its go.mod replaces, with what they
+// embed. Go reads only the replaces of the module it builds, so those of the
+// directories it replaces add nothing.
+func builtFrom(ctx context.Context, source tree.Tree) ([]string, error) {
+	apis, err := source.Glob(ctx, workspace.ProjectDir("*/*/"+API+"/"))
+	if err != nil {
+		return nil, fmt.Errorf("find Transformer APIs: %w", err)
+	}
+
+	var built []string
+
+	for _, api := range apis {
+		root := strings.TrimSuffix(path.Clean(api), "/"+API)
+
+		dirs, builtErr := builtWith(ctx, source, root)
+		if builtErr != nil {
+			return nil, builtErr
+		}
+
+		built = append(built, dirs...)
+	}
+
+	embedded, err := discovery.Embedded(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	layout, err := workspace.GoLayoutOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	slices.Sort(built)
+
+	return workspace.GoPackagesBelow(slices.Compact(built), embedded, layout), nil
+}
+
+// builtWith returns root and the directories its go.mod replaces, when the
+// toolchain at root has a KRM function and so is a pin transformer, and
+// nothing when it has none.
+func builtWith(ctx context.Context, source tree.Tree, root string) ([]string, error) {
+	ok, err := source.Exists(ctx, path.Join(root, Function, "main.go"))
+	if err != nil || !ok {
+		return nil, err
+	}
+
+	file := path.Join(root, "go.mod")
+
+	contents, err := source.Contents(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	replaced, err := workspace.LocalReplaces(file, contents)
+	if err != nil {
+		return nil, err
+	}
+
+	return append([]string{root}, replaced...), nil
+}
