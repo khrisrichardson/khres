@@ -42,6 +42,28 @@ func TestItems(t *testing.T) {
 	}
 }
 
+// The patterns are every shell extension, and each file with a shell's
+// shebang, generated or not.
+func TestPatterns(t *testing.T) {
+	got, err := patterns(t.Context(), scripts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := slices.Sorted(slices.Values(append(slices.Clone(extensions), byShebang)))
+	if !slices.Equal(got, want) {
+		t.Errorf("patterns = %q, want %q", got, want)
+	}
+}
+
+// Importing the package registers the stand-in, which a Files then reads
+// through.
+func TestPatternsRegistered(t *testing.T) {
+	if err := discovery.Unregistered([]string{Patterns}); err != nil {
+		t.Error(err)
+	}
+}
+
 // Importing the package registers the collection, which the engine then
 // finds by its name.
 func TestRegistered(t *testing.T) {

@@ -21,17 +21,16 @@ dagger call shfmt --source=. --args=-d,scripts/example.sh check
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                     | Plain Go |
-| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/script`](pkg/script) | States the workspace's hand-written shell scripts as a collection, each script an item a check runs for on its own, and registers it with the engine's discovery | no       |
+| Package                    | What it does                                                                                                                                                                                                                                                                    | Plain Go |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/script`](pkg/script) | Registers the workspace's shell scripts with the engine's discovery: Patterns, a stand-in for every file shfmt -f may take for a script, by a shell's extension or a shebang, and Files, the hand-written ones as a collection, each script an item a check runs for on its own | no       |
 
 <details><summary>pkg/script</summary>
 
-Package script states the workspace's hand-written shell scripts as a
-collection, each script an item a check runs for on its own, and registers it
-with the engine's discovery. A shell script is a file shfmt -f may take for one,
-by a shell's extension or a shebang, as the engine's discovery.ShellScripts
-finds them.
+Package script registers the workspace's shell scripts with the engine's
+discovery: Patterns, a stand-in for every file shfmt -f may take for a script,
+by a shell's extension or a shebang, and Files, the hand-written ones as a
+collection, each script an item a check runs for on its own.
 
 It rests on the engine's discovery, tree and workspace packages, and reads a
 tree.Tree, with no Dagger in it.

@@ -40,7 +40,6 @@ var workspaceFiles = tree.Files{
 	"m/main.go": "package main\n\n//go:embed env.yaml\nvar env string\n\n" +
 		"//go:embed all:static\nvar static embed.FS\n",
 	embedded:         "name: env\n" + pin,
-	"m/run":          "#!/bin/bash\necho run\n",
 	"ignored/x.yaml": pin,
 	krmignore.File:   krmignoreContents,
 }
@@ -48,8 +47,7 @@ var workspaceFiles = tree.Files{
 // Discover finds, for each stand-in it reads, the files its Discovery finds.
 func TestDiscover(t *testing.T) {
 	reads := []string{
-		workspace.GoEmbeds, workspace.GoModuleFiles, workspace.ShellScripts,
-		workspace.PinnedFiles, workspace.Attributes,
+		workspace.GoEmbeds, workspace.GoModuleFiles, workspace.PinnedFiles, workspace.Attributes,
 	}
 
 	got, err := Discover(t.Context(), workspaceFiles, reads)
@@ -57,12 +55,9 @@ func TestDiscover(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	scripts := slices.Sorted(slices.Values(append(slices.Clone(shellExtensions), "m/run")))
-
 	want := map[string][]string{
 		workspace.GoEmbeds:      embeddedPatterns,
 		workspace.GoModuleFiles: {"m/**"},
-		workspace.ShellScripts:  scripts,
 		workspace.PinnedFiles:   {krmignore.File, embedded},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {

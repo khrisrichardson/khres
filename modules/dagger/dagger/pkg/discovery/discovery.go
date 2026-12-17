@@ -79,14 +79,6 @@ type Discovery struct {
 	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 }
 
-// shellExtensions are the patterns of the files shfmt -f takes for shell
-// scripts by their names, as its fileutil package reads them.
-var shellExtensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats", "**/*.zsh"}
-
-// shellShebang matches the shebang of a shell script, as shfmt's fileutil
-// package reads it.
-const shellShebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([ \t]|$)`
-
 // PinTransformers are the patterns of the files finding and building the
 // workspace's pin transformers reads.
 var PinTransformers = []string{workspace.PinTransformers}
@@ -99,7 +91,6 @@ var engine = []Discovery{
 	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
-	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: ShellScripts},
 	{
 		StandsIn: workspace.PinTransformers,
 		From:     slices.Concat(krmfunction.Inputs, []string{workspace.Config}),
@@ -306,26 +297,6 @@ func builtWith(ctx context.Context, source tree.Tree, root string) ([]string, er
 	}
 
 	return append([]string{root}, replaced...), nil
-}
-
-// ShellScripts returns the patterns of the shell scripts of source: each shell
-// extension, and every file with a line shfmt would read as a shell's shebang.
-// It takes the shebang on any line, not only the first, so it finds what shfmt
-// finds and a little more, never less.
-func ShellScripts(ctx context.Context, source tree.Tree) ([]string, error) {
-	matches, err := source.Search(ctx, shellShebang, workspace.AllFiles)
-	if err != nil {
-		return nil, err
-	}
-
-	out := slices.Clone(shellExtensions)
-	for _, m := range matches {
-		out = append(out, m.File)
-	}
-
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
 }
 
 // pinnedFiles returns the .krmignore and every YAML file of source that it does

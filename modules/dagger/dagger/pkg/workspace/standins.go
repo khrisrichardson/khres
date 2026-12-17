@@ -31,8 +31,3 @@ const PinnedFiles = "kpt:pins"
 // toolchain with a Transformer API and a KRM function, and of the directories
 // its go.mod replaces, with what they embed.
 const PinTransformers = "kustomize:pin-transformers"
-
-// ShellScripts stands, among the patterns a Files reads, for the workspace's
-// shell scripts, as shfmt -f finds them: by a shell's extension, or by a
-// shebang that names one.
-const ShellScripts = "shell:scripts"
