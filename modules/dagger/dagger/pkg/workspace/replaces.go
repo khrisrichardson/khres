@@ -23,7 +23,7 @@ import (
 // main module's, so a module needs one for every module of the workspace it
 // builds with, not only those it requires itself.
 func Replaces() Part {
-	return Part{kind: workspaceReplaces}
+	return workspaceReplaces.Part()
 }
 
 // workspaceReplacesComment is the reason above the block of a go.mod's
