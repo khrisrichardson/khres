@@ -114,6 +114,8 @@ linters:
             reason: "domain: a self-signed certificate, as docs/glossary.md defines it"
           - term: shellcheck
             reason: "upstream: ShellCheck's own name for its CLI"
+          - term: workspace
+            reason: "upstream: Go's and Dagger's own name for a checkout's set of modules"
     depguard:
       rules:
         # The engine every check and generator is built on depends on no
