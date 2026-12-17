@@ -9,6 +9,7 @@
 package directory
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -66,6 +67,52 @@ func (t Tree) Matching(ctx context.Context, patterns []string) ([]string, error)
 	slices.Sort(files)
 
 	return files, nil
+}
+
+// Search returns each line that pattern matches of the files globs match, as
+// Dagger's Directory.search finds them, sorted by file and then by line.
+func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
+	hits, err := t.Directory.Search(ctx, pattern, core.DirectorySearchOpts{Globs: globs})
+	if err != nil {
+		return nil, fmt.Errorf("search for %s: %w", pattern, err)
+	}
+
+	type line struct {
+		match  tree.Match
+		number int
+	}
+
+	lines := make([]line, 0, len(hits))
+	for _, h := range hits {
+		file, err := h.FilePath(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		number, err := h.LineNumber(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		text, err := h.MatchedLines(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		match := tree.Match{File: file, Lines: strings.TrimSuffix(text, "\n") + "\n"}
+		lines = append(lines, line{match, number})
+	}
+
+	slices.SortFunc(lines, func(a, b line) int {
+		return cmp.Or(strings.Compare(a.match.File, b.match.File), cmp.Compare(a.number, b.number))
+	})
+
+	out := make([]tree.Match, 0, len(lines))
+	for _, l := range lines {
+		out = append(out, l.match)
+	}
+
+	return out, nil
 }
 
 // Changes adapts a Dagger Changeset to tree.Changes.

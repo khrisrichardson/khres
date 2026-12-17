@@ -31,14 +31,22 @@ const (
 	added       = "new/dir/y.txt"
 )
 
+// goModLines, nestedGoModLines and sourceLines are what goMod, nestedGoMod
+// and source hold in both trees, each one line.
+const (
+	goModLines       = "module m\n"
+	nestedGoModLines = "module m/a\n"
+	sourceLines      = "package b\n"
+)
+
 // from and to are the trees every case reads.
 var (
 	from = map[string]string{
-		goMod: "module m\n", nestedGoMod: "module m/a\n", source: "package b\n",
+		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
 		"keep.txt": "1", edited: "1", "gone/x.txt": "1", "m/x.go": "1",
 	}
 	to = map[string]string{
-		goMod: "module m\n", nestedGoMod: "module m/a\n", source: "package b\n",
+		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
 		"keep.txt": "1", edited: "2", added: "1", "m/x.go": "1",
 		generated: "1",
 	}
@@ -83,6 +91,26 @@ func Run(t *testing.T, build Build) {
 	t.Run("matching", func(t *testing.T) {
 		equal(t, "Matching(a)", []string{source, nestedGoMod})(
 			changes.After().Matching(ctx, []string{"a"}))
+	})
+
+	t.Run("search", func(t *testing.T) {
+		for _, c := range []struct {
+			pattern string
+			globs   []string
+			want    []tree.Match
+		}{
+			{"^module ", []string{"**/go.mod"}, []tree.Match{
+				{File: nestedGoMod, Lines: nestedGoModLines}, {File: goMod, Lines: goModLines},
+			}},
+			{"b$", nil, []tree.Match{{File: source, Lines: sourceLines}}},
+			{"^2", []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
+			{"^x", nil, nil},
+		} {
+			got, err := changes.After().Search(ctx, c.pattern, c.globs)
+			if err != nil || !slices.Equal(got, c.want) {
+				t.Errorf("Search(%q, %q) = %v, %v; want %v", c.pattern, c.globs, got, err, c.want)
+			}
+		}
 	})
 
 	t.Run("changed", func(t *testing.T) {

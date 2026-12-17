@@ -8,6 +8,10 @@ rules:
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(workspace|certificate/selfsigned|dagger/toml)(/|$)
+# The tree port and its Dagger adapter, which Search delegates to; each
+# imports nothing else of this workspace, and the port's test kit is left out.
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree(/directory)?$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
 - action: allow

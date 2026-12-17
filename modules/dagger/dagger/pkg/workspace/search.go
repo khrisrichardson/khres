@@ -5,41 +5,20 @@ package workspace
 
 import (
 	"context"
-	"fmt"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
 
-// Match is a file with lines that match a search, and those lines.
-type Match struct {
-	File  string
-	Lines string
-}
+// Match is a line of a file that a search matches.
+type Match = tree.Match
 
-// Search returns each file of dir that a glob matches with a line pattern, a
-// regular expression, matches, and its matching lines.
+// Search returns each line of the files of dir that a glob matches that a line
+// pattern, a regular expression, matches, as tree.Tree's Search does.
 func Search(
 	ctx context.Context, dir *core.Directory, pattern string, globs ...string,
 ) ([]Match, error) {
-	hits, err := dir.Search(ctx, pattern, core.DirectorySearchOpts{Globs: globs})
-	if err != nil {
-		return nil, fmt.Errorf("search for %s: %w", pattern, err)
-	}
-
-	matches := make([]Match, 0, len(hits))
-	for _, h := range hits {
-		file, err := h.FilePath(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		lines, err := h.MatchedLines(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		matches = append(matches, Match{File: file, Lines: lines})
-	}
-
-	return matches, nil
+	return directory.Tree{Directory: dir}.Search(ctx, pattern, globs)
 }
