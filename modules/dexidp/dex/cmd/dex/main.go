@@ -9,22 +9,14 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
 	"fmt"
 
 	"go.yaml.in/yaml/v3"
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
 	"dagger/dex/internal/dagger"
 )
-
-// envFile pins Dex's image.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// image is Dex's repository, and the setter that pins it.
@@ -76,7 +68,7 @@ func New(
 // Service returns Dex serving its issuer, URL, over HTTP to its one client.
 // Bind it under Host.
 func (m *Dex) Service() (*dagger.Service, error) {
-	ref, err := pins.Pinned(envFile, image)
+	ref, err := pinned(image)
 	if err != nil {
 		return nil, err
 	}

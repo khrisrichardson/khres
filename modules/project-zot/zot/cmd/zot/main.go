@@ -12,7 +12,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -21,16 +20,10 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/zot/internal/dagger"
 	gotool "dagger/zot/internal/dagger/clients/golang"
 )
-
-// envFile pins the tag zot is built from, and the commit it names.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository zot is built from.
@@ -92,7 +85,7 @@ func New(
 // included, at URL, over TLS with Cert, without authentication. Bind it under
 // Host.
 func (m *Zot) Service(ctx context.Context) (*dagger.Service, error) {
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}

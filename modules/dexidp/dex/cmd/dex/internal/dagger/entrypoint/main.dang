@@ -4,11 +4,6 @@
 type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
-      .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
-        exclude: ["**/.git", "**/*_test.go"],
-        gitignore: true,
-      ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
   }
 
@@ -45,25 +40,25 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Dex", description: "Dex runs Dex, an OpenID Connect provider.", sourceMap: sourceMap("main.go", 41, 6))
+      typeDef.withObject("Dex", description: "Dex runs Dex, an OpenID Connect provider.", sourceMap: sourceMap("main.go", 33, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns Dex serving its issuer, URL, over HTTP to its one client.\nBind it under Host.")
-            .withSourceMap(sourceMap("main.go", 78, 1))
+            .withSourceMap(sourceMap("main.go", 70, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 43, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The issuer URL clients reach Dex at, http://<host>:5556/dex.", sourceMap: sourceMap("main.go", 45, 2))
-        .withField("ClientID", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The client's ID.", sourceMap: sourceMap("main.go", 47, 2))
-        .withField("ClientSecret", typeDef.withObject("Secret"), description: "The client's secret.", sourceMap: sourceMap("main.go", 49, 2))
-        .withField("RedirectURI", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Where the provider may send the client's users back to.", sourceMap: sourceMap("main.go", 51, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 35, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The issuer URL clients reach Dex at, http://<host>:5556/dex.", sourceMap: sourceMap("main.go", 37, 2))
+        .withField("ClientID", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The client's ID.", sourceMap: sourceMap("main.go", 39, 2))
+        .withField("ClientSecret", typeDef.withObject("Secret"), description: "The client's secret.", sourceMap: sourceMap("main.go", 41, 2))
+        .withField("RedirectURI", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Where the provider may send the client's users back to.", sourceMap: sourceMap("main.go", 43, 2))
         .withConstructor(
           function("", typeDef.withObject("Dex"))
             .withDescription("New returns a Dex bound under host, serving one client.")
-            .withSourceMap(sourceMap("main.go", 55, 1))
-            .withArg("clientID", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The client's ID.", sourceMap: sourceMap("main.go", 57, 2))
-            .withArg("clientSecret", typeDef.withObject("Secret"), description: "The client's secret.", sourceMap: sourceMap("main.go", 59, 2))
-            .withArg("redirectURI", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Where the provider may send the client's users back to.", sourceMap: sourceMap("main.go", 61, 2))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"dex\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 65, 2))
+            .withSourceMap(sourceMap("main.go", 47, 1))
+            .withArg("clientID", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The client's ID.", sourceMap: sourceMap("main.go", 49, 2))
+            .withArg("clientSecret", typeDef.withObject("Secret"), description: "The client's secret.", sourceMap: sourceMap("main.go", 51, 2))
+            .withArg("redirectURI", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Where the provider may send the client's users back to.", sourceMap: sourceMap("main.go", 53, 2))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"dex\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 57, 2))
         )
     ]
   }

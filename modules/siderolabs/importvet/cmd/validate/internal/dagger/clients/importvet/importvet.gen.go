@@ -11,7 +11,7 @@ import (
 
 // Importvet runs importvet on the Go image, since it loads packages with the
 // go command.
-type Importvet struct { // importvet (../../main.go:38:6)
+type Importvet struct { // importvet (../../main.go:32:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -41,7 +41,7 @@ func (r *Importvet) WithGraphQLQuery(q *querybuilder.Selection) *Importvet {
 }
 
 // Ctr is the container whose entrypoint is importvet.
-func (r *Importvet) Ctr() *Container { // importvet (../../main.go:40:2)
+func (r *Importvet) Ctr() *Container { // importvet (../../main.go:34:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -104,7 +104,7 @@ func (r *Importvet) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of importvet pinned in env.yaml, for a module that
 // must build against the same one.
-func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:105:1)
+func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:99:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -118,7 +118,7 @@ func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (
 
 // Run runs importvet on every package of the module and returns its output; it
 // fails when importvet reports a denied import.
-func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:121:1)
+func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:115:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -131,14 +131,14 @@ func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../
 }
 
 // Terminal opens an interactive shell where importvet would run.
-func (r *Importvet) Terminal() *Container { // importvet (../../main.go:128:1)
+func (r *Importvet) Terminal() *Container { // importvet (../../main.go:122:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns an Importvet running in ctr.
-func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:115:1)
+func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:109:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -160,13 +160,13 @@ type ImportvetOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // importvet (../../main.go:61:2)
+	Source *Directory // importvet (../../main.go:55:2)
 	//
 	// Directory inside source to run from: the Go module to check.
 	//
 	//
 	// Default: "."
-	Path string // importvet (../../main.go:65:2)
+	Path string // importvet (../../main.go:59:2)
 }
 
 // New returns an Importvet built from source at the tag env.yaml pins for its
@@ -183,7 +183,7 @@ type ImportvetOpts struct {
 // command keeps facts in memory, so it works; go vet -vettool, which serializes
 // facts between packages, does not, and neither do importvet's own tests with
 // this x/tools. So the binary runs directly.
-func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../../main.go:57:1)
+func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../../main.go:51:1)
 	q := r.query.Select("importvet")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

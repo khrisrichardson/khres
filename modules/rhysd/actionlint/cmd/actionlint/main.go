@@ -15,19 +15,13 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	pathpkg "path"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/actionlint/internal/dagger"
 	"dagger/actionlint/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of actionlint, the Wolfi package that
@@ -62,12 +56,7 @@ func New(
 	// +optional
 	args []string,
 ) (*Actionlint, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
@@ -82,17 +71,10 @@ func (m *Actionlint) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// actionlint, which provides actionlint, and any others actionlint runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-
 // Pinned returns the version of actionlint pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Actionlint) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // WithCtr returns a Actionlint running in ctr with the same arguments, such as

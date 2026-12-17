@@ -38,7 +38,7 @@ func (*Wolfi) BaseChanges(
 		return "", fmt.Errorf("from: %w", err)
 	}
 
-	is, err := pins.Pinned(envFile, baseSetter)
+	is, err := pinned(baseSetter)
 	if err != nil {
 		return "", err
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 // Kustomize runs the kustomize CLI against Kubernetes manifests.
-type Kustomize struct { // kustomize (../../main.go:36:6)
+type Kustomize struct { // kustomize (../../main.go:29:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -70,7 +70,7 @@ func (r *Kustomize) Build() *KustomizeCommand { // kustomize (../../commands.gen
 // executable. So the build checks the source, not whatever a registry holds
 // under that name, and needs no container runtime. A function from any other
 // image fails the build, since no container runtime is here.
-func (r *Kustomize) BuildKustomization(ctx context.Context, src *Directory, dir string) (string, error) { // kustomize (../../build.go:70:1)
+func (r *Kustomize) BuildKustomization(ctx context.Context, src *Directory, dir string) (string, error) { // kustomize (../../build.go:69:1)
 	assertNotNil("src", src)
 	if r.buildKustomization != nil {
 		return *r.buildKustomization, nil
@@ -107,7 +107,7 @@ func (r *Kustomize) Create() *KustomizeCommand { // kustomize (../../commands.ge
 }
 
 // Ctr is the container the kustomize commands run in.
-func (r *Kustomize) Ctr() *Container { // kustomize (../../main.go:38:2)
+func (r *Kustomize) Ctr() *Container { // kustomize (../../main.go:31:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -275,7 +275,7 @@ func (r *Kustomize) KrmFunction(repo *Directory, name string, root string, opts 
 // Kustomizations returns the directories of source's kustomizations that no
 // other one builds on: building each of them builds every kustomization in
 // source, so none is left that nothing builds.
-func (r *Kustomize) Kustomizations(ctx context.Context, src *Directory) ([]string, error) { // kustomize (../../build.go:34:1)
+func (r *Kustomize) Kustomizations(ctx context.Context, src *Directory) ([]string, error) { // kustomize (../../build.go:33:1)
 	assertNotNil("src", src)
 	q := r.query.Select("kustomizations")
 	q = q.Arg("src", src)
@@ -299,7 +299,7 @@ func (r *Kustomize) Localize() *KustomizeCommand { // kustomize (../../commands.
 
 // Pinned returns the version of kustomize pinned in env.yaml, for a module
 // that must build against the same one.
-func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:68:1)
+func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:56:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -403,7 +403,7 @@ func (r *Kustomize) StaticRuntime() *Container { // kustomize (../../function.go
 }
 
 // Terminal opens an interactive /bin/sh in the current container.
-func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:90:1)
+func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:73:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -421,7 +421,7 @@ func (r *Kustomize) Version() *KustomizeCommand { // kustomize (../../commands.g
 }
 
 // WithCtr returns a Kustomize that runs in the given container.
-func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:78:1)
+func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:61:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -433,7 +433,7 @@ func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../mai
 }
 
 // WithExec runs kustomize with the given arguments.
-func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:83:1)
+func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:66:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -2580,18 +2580,18 @@ type KustomizeOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // kustomize (../../main.go:46:2)
+	Source *Directory // kustomize (../../main.go:39:2)
 	//
 	// Directory inside source to run from, such as a kustomization's.
 	//
 	//
 	// Default: "."
-	Path string // kustomize (../../main.go:50:2)
+	Path string // kustomize (../../main.go:43:2)
 }
 
 // New installs kustomize at the version pinned in env.yaml and, when source is
 // given, mounts it with the working directory set to path inside it.
-func (r *Query) Kustomize(opts ...KustomizeOpts) *Kustomize { // kustomize (../../main.go:43:1)
+func (r *Query) Kustomize(opts ...KustomizeOpts) *Kustomize { // kustomize (../../main.go:36:1)
 	q := r.query.Select("kustomize")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

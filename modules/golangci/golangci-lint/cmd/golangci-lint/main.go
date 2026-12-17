@@ -13,14 +13,12 @@ package main
 import (
 	"context"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/hex"
 	"fmt"
 	pathpkg "path"
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/golangci-lint/internal/dagger"
@@ -30,11 +28,6 @@ import (
 	"dagger.io/dagger/core"
 	"go.yaml.in/yaml/v3"
 )
-
-// envFile pins the Wolfi package that provides golangci-lint, which its setter names.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// mount is where the source directory is mounted.
@@ -63,24 +56,21 @@ func New(
 	// +default="."
 	path string,
 ) (*GolangciLint, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
 	// The one package is golangci-lint's, whose version names the release that
 	// golangci-lint custom rebuilds; a second would leave unclear which it is.
-	if len(packages) != 1 {
-		return nil, fmt.Errorf("env.yaml pins %q: want golangci-lint's Wolfi package alone", packages)
+	if len(wolfiPackages) != 1 {
+		return nil, fmt.Errorf("env.yaml pins %q: want golangci-lint's Wolfi package alone",
+			wolfiPackages)
 	}
 
-	_, version, _ := strings.Cut(packages[0], "=")
+	_, version, _ := strings.Cut(wolfiPackages[0], "=")
 
 	tag, err := wolfios.ReleaseTag(version)
 	if err != nil {
-		return nil, fmt.Errorf("env.yaml: %s: %w", packages[0], err)
+		return nil, fmt.Errorf("env.yaml: %s: %w", wolfiPackages[0], err)
 	}
 
-	stock := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	stock := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		File("/usr/bin/golangci-lint")
 
 	// Rebuilt by golangci-lint custom, from the same release, with this
@@ -159,12 +149,7 @@ func buildKey(
 // env.yaml, whose release golangci-lint custom rebuilds, for a module that must
 // build against the same one.
 func (*GolangciLint) Pinned() (string, error) {
-	pinned, err := pins.Pinned(envFile, wolfios.Setter(binName))
-	if err != nil {
-		return "", err
-	}
-
-	return pinned, nil
+	return pinned(wolfios.Setter(binName))
 }
 
 // WithCtr returns a GolangciLint running in ctr.

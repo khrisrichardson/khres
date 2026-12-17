@@ -10,7 +10,7 @@ import (
 )
 
 // Cargo runs cargo on the pinned Wolfi image.
-type Cargo struct { // cargo (../../main.go:39:6)
+type Cargo struct { // cargo (../../main.go:31:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -33,7 +33,7 @@ func (r *Cargo) WithGraphQLQuery(q *querybuilder.Selection) *Cargo {
 // with cargo as its entrypoint, and its registry and build directories in
 // cache volumes, so a build the engine's cache misses recompiles only what
 // changed since the volumes last filled.
-func (r *Cargo) Container() *Container { // cargo (../../main.go:45:1)
+func (r *Cargo) Container() *Container { // cargo (../../main.go:37:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -97,7 +97,7 @@ func (r *Cargo) UnmarshalJSON(bs []byte) error {
 // Install builds crate at exactly version from crates.io with cargo install
 // --locked, and returns its executable bin. cargo verifies the crate against
 // the checksum in the index.
-func (r *Cargo) Install(crate string, version string, bin string) *File { // cargo (../../main.go:64:1)
+func (r *Cargo) Install(crate string, version string, bin string) *File { // cargo (../../main.go:52:1)
 	q := r.query.Select("install")
 	q = q.Arg("crate", crate)
 	q = q.Arg("version", version)

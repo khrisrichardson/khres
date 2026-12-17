@@ -13,7 +13,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,16 +23,10 @@ import (
 	"dagger.io/dagger/core"
 
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/npm/internal/dagger"
 	"dagger/npm/internal/dagger/clients/wolfi"
 )
-
-// envFile pins the Wolfi Node.js and npm packages, which their setters name.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// tool is npm's executable, and the name of its cache volume.
@@ -55,12 +48,7 @@ type Npm struct{}
 // Container returns the pinned Wolfi image with the pinned Node.js and npm,
 // with npm as its entrypoint and a shared npm cache.
 func (*Npm) Container() (*dagger.Container, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
-	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		// npm's content-addressed cache is safe for concurrent use, so the
 		// volume is not locked.
 		WithMountedCache("/root/.npm", core.NewCacheVolume(tool)).

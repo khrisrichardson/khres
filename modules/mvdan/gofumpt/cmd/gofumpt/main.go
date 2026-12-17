@@ -15,21 +15,15 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
 	pathpkg "path"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/gofumpt/internal/dagger"
 	"dagger/gofumpt/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of gofumpt, the Wolfi package that
@@ -64,12 +58,7 @@ func New(
 	// +optional
 	args []string,
 ) (*Gofumpt, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
@@ -84,17 +73,10 @@ func (m *Gofumpt) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// gofumpt, which provides gofumpt, and any others gofumpt runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-
 // Pinned returns the version of gofumpt pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Gofumpt) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as

@@ -1348,7 +1348,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
 				}
 			}
-			return New(source, path)
+			return New(source, path), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

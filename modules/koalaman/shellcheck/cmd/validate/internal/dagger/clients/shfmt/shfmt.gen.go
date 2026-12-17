@@ -14,22 +14,22 @@ type ShfmtOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // shfmt (../../main.go:58:2)
+	Source *Directory // shfmt (../../main.go:52:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // shfmt (../../main.go:62:2)
+	Path string // shfmt (../../main.go:56:2)
 	//
 	// Arguments to shfmt.
 	//
-	Args []string // shfmt (../../main.go:65:2)
+	Args []string // shfmt (../../main.go:59:2)
 }
 
 // New installs shfmt at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:55:1)
+func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:49:1)
 	q := r.query.Select("shfmt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -62,7 +62,7 @@ func New(opts ...ShfmtOpts) *Shfmt {
 }
 
 // Shfmt runs shfmt against a source directory.
-type Shfmt struct { // shfmt (../../main.go:45:6)
+type Shfmt struct { // shfmt (../../main.go:39:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -94,7 +94,7 @@ func (r *Shfmt) WithGraphQLQuery(q *querybuilder.Selection) *Shfmt {
 
 // Binary returns shfmt itself, for another module to install in its own
 // container.
-func (r *Shfmt) Binary() *File { // shfmt (../../main.go:83:1)
+func (r *Shfmt) Binary() *File { // shfmt (../../main.go:72:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -102,7 +102,7 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:83:1)
 
 // Check runs shfmt and fails when it prints anything, since shfmt exits
 // zero even when it has findings.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:116:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:98:1)
 	if r.check != nil {
 		return nil
 	}
@@ -112,7 +112,7 @@ func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:116:1
 }
 
 // The container with shfmt as its entrypoint.
-func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:47:2)
+func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:41:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -120,7 +120,7 @@ func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:47:2)
 
 // Directory runs shfmt with the configured arguments and returns the source
 // as shfmt left it.
-func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:131:1)
+func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:113:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -198,7 +198,7 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:96:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:78:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -212,7 +212,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:108:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:90:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -225,7 +225,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:138:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:120:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -233,7 +233,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:138:1)
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:102:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:84:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

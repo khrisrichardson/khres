@@ -11,10 +11,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
-{{- if and (ne .Install "wolfi") (ne .Install "npm")}}
-	"errors"
-{{- end}}
 {{- if or .SilentWhenClean (eq .Install "release")}}
 	"fmt"
 {{- end}}
@@ -28,10 +24,6 @@ import (
 {{if and (eq .Install "source") .Files}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 {{end}}{{if eq .Install "npm"}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 {{end}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-{{- if ne .Install "npm"}}
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-{{- end}}
 {{if ne .Install "wolfi"}}
 	"dagger.io/dagger/core"
 {{end}}
@@ -45,9 +37,6 @@ import (
 	gotool "dagger/{{.Name}}/internal/dagger/clients/golang"
 {{- end}}
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 {{template "consts" .}}

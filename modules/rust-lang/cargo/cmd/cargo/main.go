@@ -10,21 +10,13 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
 	pathpkg "path"
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger/cargo/internal/dagger"
 	"dagger/cargo/internal/dagger/clients/wolfi"
 )
-
-// envFile pins the Wolfi Rust package, which its setter names.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// tool is cargo's executable.
@@ -43,12 +35,8 @@ type Cargo struct{}
 // cache volumes, so a build the engine's cache misses recompiles only what
 // changed since the volumes last filled.
 func (*Cargo) Container() (*dagger.Container, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
 	// Rust on the build-base layer, for crates whose build scripts compile C.
-	return wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: packages}).
+	return wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: wolfiPackages}).
 		// cargo locks its registry cache itself, so the volume is not locked.
 		WithMountedCache("/root/.cargo/registry", core.NewCacheVolume("cargo-registry")).
 		// cargo locks its build directory too, and cargo install keeps what it

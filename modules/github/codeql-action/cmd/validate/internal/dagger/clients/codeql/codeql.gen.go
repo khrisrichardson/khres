@@ -10,7 +10,7 @@ import (
 )
 
 // Codeql runs the CodeQL CLI in a container.
-type Codeql struct { // codeql (../../main.go:50:6)
+type Codeql struct { // codeql (../../main.go:43:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -42,7 +42,7 @@ func (r *Codeql) WithGraphQLQuery(q *querybuilder.Selection) *Codeql {
 // the CLI, at codeql in it, and that language's queries, for a module to
 // install in its own container, such as one with the toolchain the language's
 // extractor builds with.
-func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:90:1)
+func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:83:1)
 	q := r.query.Select("bundle")
 	q = q.Arg("language", language)
 
@@ -50,7 +50,7 @@ func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:9
 }
 
 // The container with codeql as its entrypoint.
-func (r *Codeql) Ctr() *Container { // codeql (../../main.go:52:2)
+func (r *Codeql) Ctr() *Container { // codeql (../../main.go:45:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -118,13 +118,13 @@ type CodeqlPinnedOpts struct {
 	//
 	//
 	// Default: "actions"
-	Language string // codeql (../../main.go:131:2)
+	Language string // codeql (../../main.go:119:2)
 }
 
 // Pinned returns the release of the CodeQL bundle of language pinned in
 // env.yaml, such as codeql-bundle-v2.27.6, for a module that must use the
 // same one.
-func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:127:1)
+func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:115:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -143,14 +143,14 @@ func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Codeql) Terminal() *Container { // codeql (../../main.go:154:1)
+func (r *Codeql) Terminal() *Container { // codeql (../../main.go:142:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Codeql running in ctr.
-func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:142:1)
+func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:130:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -162,7 +162,7 @@ func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:142:
 }
 
 // WithExec runs codeql with args and returns the Codeql left after it.
-func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:147:1)
+func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:135:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -183,14 +183,14 @@ type CodeqlOpts struct {
 	//
 	// A directory for codeql to work in.
 	//
-	Source *Directory // codeql (../../main.go:70:2)
+	Source *Directory // codeql (../../main.go:63:2)
 }
 
 // New installs the Actions bundle pinned in env.yaml, whose extractor needs no
 // build, with source mounted at /mnt as the working directory when given. A
 // language whose extractor builds the code installs its Bundle in a container
 // with that toolchain, and runs there through WithCtr.
-func (r *Query) Codeql(opts ...CodeqlOpts) *Codeql { // codeql (../../main.go:66:1)
+func (r *Query) Codeql(opts ...CodeqlOpts) *Codeql { // codeql (../../main.go:59:1)
 	q := r.query.Select("codeql")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

@@ -12,21 +12,14 @@ package main
 import (
 	pathpkg "path"
 
-	_ "embed"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/wolfi"
 )
 
-// envFile pins the Wolfi package that provides kustomize, which its setter names.
-//
-//go:embed env.yaml
-var envFile []byte
-
 const (
+	// setter is the setter of the version of kustomize, the Wolfi package that
+	// provides kustomize, in env.yaml.
+	setter = "https://packages.wolfi.dev/os?name=kustomize"
 	// kustomizeBin is kustomize, run from the PATH: the Wolfi package installs it in
 	// /usr/bin, and a runtime passed to Exec brings its own.
 	kustomizeBin = "kustomize"
@@ -48,30 +41,20 @@ func New(
 	// +optional
 	// +default="."
 	path string,
-) (*Kustomize, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+) *Kustomize {
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{kustomizeBin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
 
-	return &Kustomize{Ctr: ctr}, nil
+	return &Kustomize{Ctr: ctr}
 }
 
 // Pinned returns the version of kustomize pinned in env.yaml, for a module
 // that must build against the same one.
 func (*Kustomize) Pinned() (string, error) {
-	pinned, err := pins.Pinned(envFile, wolfios.Setter("kustomize"))
-	if err != nil {
-		return "", err
-	}
-
-	return pinned, nil
+	return pinned(setter)
 }
 
 // WithCtr returns a Kustomize that runs in the given container.

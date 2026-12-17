@@ -19,21 +19,16 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	pathpkg "path"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger.io/dagger/core"
 
 	"dagger/prettier/internal/dagger"
 	"dagger/prettier/internal/dagger/clients/npm"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of prettier in env.yaml.
@@ -92,7 +87,7 @@ func (m *Prettier) container() *dagger.Container {
 // Pinned returns the version of prettier pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Prettier) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // overridesFile is the overrides.json beside env.yaml, which Overrides writes

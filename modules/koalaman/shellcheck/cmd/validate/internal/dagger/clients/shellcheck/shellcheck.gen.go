@@ -14,12 +14,12 @@ type ShellcheckOpts struct {
 	//
 	// A directory for shellcheck to work in.
 	//
-	Source *Directory // shellcheck (../../main.go:64:2)
+	Source *Directory // shellcheck (../../main.go:58:2)
 }
 
 // New installs ShellCheck at the release pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Shellcheck(opts ...ShellcheckOpts) *Shellcheck { // shellcheck (../../main.go:60:1)
+func (r *Query) Shellcheck(opts ...ShellcheckOpts) *Shellcheck { // shellcheck (../../main.go:54:1)
 	q := r.query.Select("shellcheck")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...ShellcheckOpts) *Shellcheck {
 }
 
 // Shellcheck runs ShellCheck in a container.
-type Shellcheck struct { // shellcheck (../../main.go:53:6)
+type Shellcheck struct { // shellcheck (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -74,14 +74,14 @@ func (r *Shellcheck) WithGraphQLQuery(q *querybuilder.Selection) *Shellcheck {
 
 // Binary returns the shellcheck binary, which is static, for a container
 // whose tool runs it.
-func (r *Shellcheck) Binary() *File { // shellcheck (../../main.go:83:1)
+func (r *Shellcheck) Binary() *File { // shellcheck (../../main.go:77:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // The container with shellcheck as its entrypoint.
-func (r *Shellcheck) Ctr() *Container { // shellcheck (../../main.go:55:2)
+func (r *Shellcheck) Ctr() *Container { // shellcheck (../../main.go:49:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -144,7 +144,7 @@ func (r *Shellcheck) UnmarshalJSON(bs []byte) error {
 
 // Install returns ctr with the shellcheck binary on its PATH, where a tool
 // that runs shellcheck finds it.
-func (r *Shellcheck) Install(ctr *Container) *Container { // shellcheck (../../main.go:89:1)
+func (r *Shellcheck) Install(ctr *Container) *Container { // shellcheck (../../main.go:83:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("install")
 	q = q.Arg("ctr", ctr)
@@ -154,7 +154,7 @@ func (r *Shellcheck) Install(ctr *Container) *Container { // shellcheck (../../m
 
 // Pinned returns the release of ShellCheck pinned in env.yaml, for a module
 // that must build against the same one.
-func (r *Shellcheck) Pinned(ctx context.Context) (string, error) { // shellcheck (../../main.go:137:1)
+func (r *Shellcheck) Pinned(ctx context.Context) (string, error) { // shellcheck (../../main.go:131:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -167,14 +167,14 @@ func (r *Shellcheck) Pinned(ctx context.Context) (string, error) { // shellcheck
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Shellcheck) Terminal() *Container { // shellcheck (../../main.go:160:1)
+func (r *Shellcheck) Terminal() *Container { // shellcheck (../../main.go:154:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Shellcheck running in ctr.
-func (r *Shellcheck) WithCtr(ctr *Container) *Shellcheck { // shellcheck (../../main.go:148:1)
+func (r *Shellcheck) WithCtr(ctr *Container) *Shellcheck { // shellcheck (../../main.go:142:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -186,7 +186,7 @@ func (r *Shellcheck) WithCtr(ctr *Container) *Shellcheck { // shellcheck (../../
 }
 
 // WithExec runs shellcheck with args and returns the Shellcheck left after it.
-func (r *Shellcheck) WithExec(args []string) *Shellcheck { // shellcheck (../../main.go:153:1)
+func (r *Shellcheck) WithExec(args []string) *Shellcheck { // shellcheck (../../main.go:147:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Wolfi", description: "Wolfi provides a pinned Wolfi base container.", sourceMap: sourceMap("main.go", 29, 6))
+      typeDef.withObject("Wolfi", description: "Wolfi provides a pinned Wolfi base container.", sourceMap: sourceMap("main.go", 27, 6))
         .withFunction(
           function("Apk", typeDef.withObject("Apk"))
             .withDescription("Apk installs Wolfi's current package name in the pinned image and returns\nit, with no version when Wolfi has no such package, or when apk installs\nanother package that provides the name. It reads apk's installed\ndatabase with apko's parser, so it runs nothing in the image to list it.")
@@ -61,14 +61,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("BuildBase", typeDef.withObject("Container"))
             .withDescription("BuildBase returns the pinned image with the Wolfi packages env.yaml pins,\nbuild-base, Wolfi's C toolchain, installed as a layer of its own, then the\ngiven packages on top. Every\ntoolchain that compiles C, the Go toolchain for cgo and cargo for crates'\nbuild scripts, builds on this one layer.\n\nThe layer installs exactly the packages apk.lock.json holds, every one at its\nlocked version, so no dependency is resolved from the index as it is at\nbuild time. A lock resolved for other pins fails, naming the generator that\nrewrites it.")
-            .withSourceMap(sourceMap("main.go", 94, 1))
-            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 97, 2))
+            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 95, 2))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the pinned wolfi-base image, optionally with the given\npackages installed, pinned as name=version.")
-            .withSourceMap(sourceMap("main.go", 33, 1))
-            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 36, 2))
+            .withSourceMap(sourceMap("main.go", 31, 1))
+            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 34, 2))
         )
         .withFunction(
           function("Lock", typeDef.withObject("Changeset"))

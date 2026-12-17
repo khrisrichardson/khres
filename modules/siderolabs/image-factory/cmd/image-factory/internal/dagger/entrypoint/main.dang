@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ImageFactory", description: "ImageFactory runs Sidero Labs' Image Factory.", sourceMap: sourceMap("main.go", 61, 6))
+      typeDef.withObject("ImageFactory", description: "ImageFactory runs Sidero Labs' Image Factory.", sourceMap: sourceMap("main.go", 54, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns the Image Factory serving at URL, over HTTP without TLS and\nwithout authentication, with its own zot registry for what it writes. Bind\nit under Host.\n\nEach call returns a factory with its own registry, so call it once and bind\nthe result wherever it is needed.")
-            .withSourceMap(sourceMap("main.go", 104, 1))
+            .withSourceMap(sourceMap("main.go", 97, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 63, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the factory at, http://<host>:8080, which it puts\nin the links and redirects it returns.", sourceMap: sourceMap("main.go", 66, 2))
-        .withField("SigningKey", typeDef.withObject("Secret"), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with.", sourceMap: sourceMap("main.go", 69, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 56, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the factory at, http://<host>:8080, which it puts\nin the links and redirects it returns.", sourceMap: sourceMap("main.go", 59, 2))
+        .withField("SigningKey", typeDef.withObject("Secret"), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with.", sourceMap: sourceMap("main.go", 62, 2))
         .withConstructor(
           function("", typeDef.withObject("ImageFactory"))
             .withDescription("New returns an Image Factory bound under host, signing with signingKey, or\nwith a key made for it when none is given.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"image-factory\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 78, 2))
-            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with. A new key when not given.", sourceMap: sourceMap("main.go", 82, 2))
+            .withSourceMap(sourceMap("main.go", 67, 1))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"image-factory\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 71, 2))
+            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with. A new key when not given.", sourceMap: sourceMap("main.go", 75, 2))
         )
     ]
   }

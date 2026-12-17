@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "google/osv.dev/pkg/go.mod", "google/osv.dev/pkg/osv/*.go", "google/osv.dev/pkg/osv/*.h", "google/osv.dev/pkg/osv/*.s", "google/osv.dev/pkg/osv/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "google/osv.dev/pkg/go.mod", "google/osv.dev/pkg/osv/*.go", "google/osv.dev/pkg/osv/*.h", "google/osv.dev/pkg/osv/*.s", "google/osv.dev/pkg/osv/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,18 +45,18 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Npm", description: "Npm runs npm on the pinned Wolfi image.", sourceMap: sourceMap("main.go", 53, 6))
+      typeDef.withObject("Npm", description: "Npm runs npm on the pinned Wolfi image.", sourceMap: sourceMap("main.go", 46, 6))
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the pinned Wolfi image with the pinned Node.js and npm,\nwith npm as its entrypoint and a shared npm cache.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withSourceMap(sourceMap("main.go", 50, 1))
         )
         .withFunction(
           function("Install", typeDef.withObject("Container"))
             .withDescription("Install installs the packages of a tool module's source, from the package.json\nand package-lock.json Package wrote beside its env.yaml, and returns the image\nwith bin, an executable one of them provides, as its entrypoint. It fails when\npackage.json does not depend on exactly what env.yaml pins, since the lock\nwould install something else, and when an installed package's registry\nsignature or provenance does not verify.")
-            .withSourceMap(sourceMap("main.go", 144, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 147, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 149, 2))
+            .withSourceMap(sourceMap("main.go", 132, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The tool module's source: its env.yaml, package.json and package-lock.json.", sourceMap: sourceMap("main.go", 135, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to run, from an installed package's bin.", sourceMap: sourceMap("main.go", 137, 2))
         )
         .withFunction(
           function("Overrides", typeDef.withObject("File"))
@@ -67,10 +67,10 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Package", typeDef.withObject("Directory"))
             .withDescription("Package returns a package.json that depends on exactly the npm packages env,\na tool module's env.yaml, pins, with the overrides of overrides, and the\npackage-lock.json npm resolves for them, without installing anything.\n\nWith lock, the package-lock.json written before, npm keeps every version it\nlocked that package.json still allows, so the lock moves only when a pin or\nan override does, not whenever the registry publishes a newer release of\nsomething they depend on.")
-            .withSourceMap(sourceMap("main.go", 78, 1))
-            .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("main.go", 82, 2))
-            .withArg("overrides", typeDef.withObject("File").withOptional(true), description: "The tool module's overrides.json, which Overrides writes: each\nvulnerable version of a package, as name@version, to the version that\nreplaces it.", sourceMap: sourceMap("main.go", 87, 2))
-            .withArg("lock", typeDef.withObject("File").withOptional(true), description: "The package-lock.json Package wrote before, whose versions npm keeps\nwhere package.json still allows them.", sourceMap: sourceMap("main.go", 91, 2))
+            .withSourceMap(sourceMap("main.go", 66, 1))
+            .withArg("env", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("main.go", 70, 2))
+            .withArg("overrides", typeDef.withObject("File").withOptional(true), description: "The tool module's overrides.json, which Overrides writes: each\nvulnerable version of a package, as name@version, to the version that\nreplaces it.", sourceMap: sourceMap("main.go", 75, 2))
+            .withArg("lock", typeDef.withObject("File").withOptional(true), description: "The package-lock.json Package wrote before, whose versions npm keeps\nwhere package.json still allows them.", sourceMap: sourceMap("main.go", 79, 2))
         )
         .withConstructor(function("", typeDef.withObject("Npm")))
     ]

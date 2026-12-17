@@ -15,17 +15,9 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger/syft/internal/dagger"
 	"dagger/syft/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of syft, the Wolfi package that
@@ -50,12 +42,7 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Syft, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	// The environment toolchain.yaml gives syft.
 	ctr = ctr.WithEnvVariable("SYFT_CHECK_FOR_APP_UPDATE", "false")
@@ -72,17 +59,10 @@ func (m *Syft) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// syft, which provides syft, and any others syft runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-
 // Pinned returns the version of syft pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Syft) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // WithCtr returns a Syft running in ctr.

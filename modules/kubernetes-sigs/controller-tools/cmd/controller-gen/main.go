@@ -10,24 +10,17 @@ import (
 
 	"dagger/controller-gen/internal/dagger"
 	"dagger/controller-gen/internal/dagger/clients/wolfi"
-
-	_ "embed"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
 const (
+	// setter is the setter of the version of controller-gen, the Wolfi package
+	// that provides controller-gen, in env.yaml.
+	setter = "https://packages.wolfi.dev/os?name=controller-gen"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
 	// bin is where the package installs controller-gen.
 	bin = "/usr/bin/controller-gen"
 )
-
-// envFile pins the Wolfi package that provides controller-gen, which its setter names.
-//
-//go:embed env.yaml
-var envFile []byte
 
 // ControllerGen runs the controller-gen binary from controller-tools in a container.
 type ControllerGen struct {
@@ -47,30 +40,20 @@ func New(
 	// +optional
 	// +default="."
 	path string,
-) (*ControllerGen, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+) *ControllerGen {
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
 
-	return &ControllerGen{Ctr: ctr}, nil
+	return &ControllerGen{Ctr: ctr}
 }
 
 // Pinned returns the version of controller-gen pinned in env.yaml, for a
 // module that must build against the same one.
 func (*ControllerGen) Pinned() (string, error) {
-	pinned, err := pins.Pinned(envFile, wolfios.Setter("controller-gen"))
-	if err != nil {
-		return "", err
-	}
-
-	return pinned, nil
+	return pinned(setter)
 }
 
 // WithCtr returns a ControllerGen running in ctr.

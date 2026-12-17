@@ -15,20 +15,14 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
 	"strings"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger.io/dagger/core"
 
 	"dagger/shellcheck/internal/dagger"
 	"dagger/shellcheck/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// releases is where GitHub serves ShellCheck's release assets, by tag.
@@ -113,12 +107,12 @@ func binary(ctx context.Context) (*dagger.File, error) {
 
 	setter := latest + pattern
 
-	tag, digest, err := pins.PinnedDigest(envFile, setter)
+	tag, digest, err := pinnedDigest(setter)
 	if err != nil {
 		return nil, err
 	}
 
-	asset, err := pins.Pinned(envFile, setter+"?asset")
+	asset, err := pinned(setter + "?asset")
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +130,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 // that must build against the same one.
 func (*Shellcheck) Pinned() (string, error) {
 	// Every platform's asset is from the same release.
-	tag, _, err := pins.PinnedDigest(envFile, latest+assets["amd64"])
+	tag, _, err := pinnedDigest(latest + assets["amd64"])
 	if err != nil {
 		return "", err
 	}

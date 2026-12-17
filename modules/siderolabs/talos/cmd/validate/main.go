@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"iter"
@@ -23,7 +22,6 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -49,11 +47,6 @@ const (
 	// env.yaml: Talos's repository, with a qualifier for its second policy.
 	nextSetter = "https://github.com/siderolabs/talos.git?next"
 )
-
-// envFile pins the next Talos release, which Next checks against.
-//
-//go:embed env.yaml
-var envFile []byte
 
 // TalosValidate checks the workspace's Talos machine configuration with
 // talosctl.
@@ -403,7 +396,7 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	next, err := khrespins.Pinned(envFile, nextSetter)
+	next, err := pinned(nextSetter)
 	if err != nil {
 		return err
 	}

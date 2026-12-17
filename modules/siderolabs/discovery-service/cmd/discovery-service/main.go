@@ -11,20 +11,12 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
 	"fmt"
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
 	"dagger/discovery-service/internal/dagger"
 )
-
-// envFile pins the discovery service's image.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// image is the discovery service's repository, and the setter that pins it.
@@ -57,7 +49,7 @@ func New(
 // URL. It keeps its registry in memory only, with no snapshots, so each
 // run starts empty.
 func (*DiscoveryService) Service() (*dagger.Service, error) {
-	ref, err := pins.Pinned(envFile, image)
+	ref, err := pinned(image)
 	if err != nil {
 		return nil, err
 	}

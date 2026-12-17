@@ -151,6 +151,18 @@ which dependency updates move, and its project's README. It leaves `env.yaml` to
 the pin transformers. Its stale check fails on a module that drifted from its
 templates.
 
+A module reads what its `env.yaml` pins from Go, not from the file when it runs.
+`dagger-generate/pins` writes a `pins.gen.go` beside each Go module's
+`env.yaml`: what each setter writes, the tag and digest or commit of each that
+pins one, and the Wolfi packages, as apk add takes them. The module's `Pinned()`
+and its install read them through `pinned`, `pinnedDigest`, `pinnedCommit` and
+`wolfiPackages`, so it imports no package to read its own pins. The pin
+transformers move `env.yaml`, and the same reconcile writes `pins.gen.go` again;
+its stale check fails on a pin that moved without it. A depguard rule in
+`.golangci.yml` holds every other module to that: only a check, a pin
+transformer, this module's generator, and a module that reads another `env.yaml`
+than its own import the pins package.
+
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
 without `toolchain` writing it again. `dagger-validate/frameworks` reads the
@@ -414,6 +426,7 @@ the path from the name.
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L91)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L53)        | writes the go.mod and go.sum of each hand-written module that has none         |
+| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L47)              | writes each module's pins as Go, from its env.yaml                             |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L169) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

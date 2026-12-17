@@ -8,23 +8,15 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
 	"fmt"
 	"path/filepath"
 	"strings"
-
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
 	"dagger/golang/internal/dagger"
 	"dagger/golang/internal/dagger/clients/wolfi"
 )
-
-// envFile pins the Wolfi packages the toolchain installs, which their setters name.
-//
-//go:embed env.yaml
-var envFile []byte
 
 // mount is where the source directory is mounted in the container.
 const mount = "/mnt"
@@ -60,12 +52,7 @@ func New(
 	// The source directory containing the Go project.
 	// +optional
 	source *dagger.Directory,
-) (*Golang, error) {
-	pkgs, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
+) *Golang {
 	if source != nil {
 		// Copy into an empty directory so the excludes actually drop files.
 		source = core.NewDirectory().WithDirectory(".", source, dagger.DirectoryWithDirectoryOpts{
@@ -77,7 +64,7 @@ func New(
 		})
 	}
 
-	ctr := wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: pkgs}).
+	ctr := wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{goBinary}).
 		WithEnvVariable("GOPATH", "/go").
 		WithEnvVariable("PATH", "/go/bin:${PATH}", dagger.ContainerWithEnvVariableOpts{Expand: true}).
@@ -98,7 +85,7 @@ func New(
 		Ctr:     ctr.WithWorkdir(mount),
 		Source:  source,
 		WorkDir: "",
-	}, nil
+	}
 }
 
 // Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a
@@ -106,14 +93,9 @@ func New(
 // is found among the pins by name, and an upgrade to the next minor, which
 // renames it, changes nothing here.
 func (*Golang) Pinned() (string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return "", err
-	}
-
 	var found []string
 
-	for _, p := range packages {
+	for _, p := range wolfiPackages {
 		name, version, _ := strings.Cut(p, "=")
 		if name == goPackage || strings.HasPrefix(name, goPackage+"-") {
 			found = append(found, version)
@@ -121,7 +103,7 @@ func (*Golang) Pinned() (string, error) {
 	}
 
 	if len(found) != 1 {
-		return "", fmt.Errorf("env.yaml pins %q: want one Go package", packages)
+		return "", fmt.Errorf("env.yaml pins %q: want one Go package", wolfiPackages)
 	}
 
 	return found[0], nil
