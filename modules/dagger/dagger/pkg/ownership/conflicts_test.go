@@ -120,7 +120,7 @@ func TestYields(t *testing.T) {
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Layout()}, true},
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Tidy()}, true},
 		{workspace.Output{Kind: workspace.Shared, Part: workspace.Cleanup()}, true},
-		{workspace.Output{Kind: workspace.Shared, Part: workspace.GoRequires()}, false},
+		{workspace.Output{Kind: workspace.Shared, Part: workspace.Regions()}, false},
 		{workspace.Output{Kind: workspace.Exclusive}, false},
 	} {
 		if got := yields(&tc.o); got != tc.want {

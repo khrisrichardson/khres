@@ -516,7 +516,7 @@ func shares(from, to, value string, code ...string) fakeGen {
 		files: workspace.Files{
 			Inputs: []string{from},
 			Outputs: []workspace.Output{{
-				Kind: workspace.Shared, Paths: []string{to}, Part: workspace.GoRequires(),
+				Kind: workspace.Shared, Paths: []string{to}, Part: workspace.Regions(),
 			}},
 		},
 		code: code,

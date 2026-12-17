@@ -10,6 +10,11 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
+	// The packages that own a kind of part this repository's generators
+	// declare, each registering its constructors, so Generators reads every
+	// declaration.
+	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+
 	"dagger/dagger-validate/internal/dagger"
 )
 

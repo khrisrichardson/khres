@@ -5,7 +5,6 @@ package ownership
 
 import (
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -177,75 +176,6 @@ func TestLayoutYieldsToExclusive(t *testing.T) {
 	if err == nil {
 		t.Error("format changed a file crds writes whole")
 	}
-}
-
-// Generators that each tidy a module may change what tidying derives, but not
-// a direct requirement another owns, or a version another holds.
-func TestGoModuleParts(t *testing.T) {
-	b, err := os.ReadFile("testdata/port.go.mod")
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	before := string(b)
-
-	const (
-		direct = "\tdagger.io/dagger v1.0.0-beta.31\n"
-		held   = "\tgithub.com/google/uuid => github.com/google/uuid v1.6.0\n"
-	)
-
-	update := []workspace.Output{
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Tidy()},
-	}
-	port := []workspace.Output{
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoReplaces()},
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Tidy()},
-	}
-	others := func(name string, o []workspace.Output) map[string][]workspace.Output {
-		return map[string][]workspace.Output{name: o}
-	}
-	moved := func(from, to string) string {
-		if !strings.Contains(before, from) {
-			t.Fatalf("the fixture has no %q", from)
-		}
-
-		return strings.Replace(before, from, to, 1)
-	}
-	checkChanges(t, "go.mod", before, []change{
-		{
-			"update moves a direct requirement",
-			moved(direct, "\tdagger.io/dagger v1.0.0-beta.32\n"), update, others("port", port), true,
-		},
-		{
-			"update moves a held version",
-			moved(held, "\tgithub.com/google/uuid => github.com/google/uuid v1.6.1\n"),
-			update, others("port", port), false,
-		},
-		{
-			"port moves a held version",
-			moved(held, "\tgithub.com/google/uuid => github.com/google/uuid v1.6.1\n"),
-			port, others("update", update), true,
-		},
-		{
-			"port moves a direct requirement",
-			moved(direct, "\tdagger.io/dagger v1.0.0-beta.32\n"), port, others("update", update), false,
-		},
-		{
-			"port tidies in a direct requirement",
-			moved(direct, direct+"\tgo.opentelemetry.io/otel v1.48.0\n"), port,
-			others("update", update), true,
-		},
-		{
-			"port tidies out a direct requirement",
-			moved(direct, ""), port, others("update", update), true,
-		},
-		{
-			"port tidies an indirect requirement",
-			moved("sigs.k8s.io/yaml v1.6.0 // indirect", "sigs.k8s.io/yaml v1.6.1 // indirect"),
-			port, others("update", update), true,
-		},
-	})
 }
 
 // byConfig names the generator that writes dagger.toml in tests.

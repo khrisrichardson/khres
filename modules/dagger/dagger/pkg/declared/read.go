@@ -52,11 +52,17 @@ func functions(
 // A declaration is read from source, not run, so it is known before anything
 // is built: it may use literals, constants and package-level variables, of
 // its own package or another of the workspace, joined with +, append and
-// slices.Concat, and the workspace package's Part constructors.
+// slices.Concat, and the Part constructors registered with the workspace
+// package, its own and those of the packages that own other kinds of part,
+// which this process must import.
 func declared(
 	read func(string) (string, error), list func(string) ([]string, error),
 	mods []string, functions map[string]string,
 ) (ownership.Declarations, error) {
+	if err := workspace.RefusedParts(); err != nil {
+		return nil, err
+	}
+
 	e := &evaluator{
 		read: read, list: list, fset: token.NewFileSet(),
 		modules: map[string]string{}, pkgs: map[string]*pkg{},
@@ -135,12 +141,15 @@ type evaluator struct {
 	pkgs    map[string]*pkg   // by directory
 }
 
-// pkg is a package's top-level constants and variables, by name. self is
-// whether it is the workspace package, whose builtins are its own.
+// pkg is a package's top-level constants and variables, by name, and the
+// names of the functions it declares that return a Part. self is whether it
+// is the workspace package, whose output kinds are its own.
 type pkg struct {
-	dir  string
-	self bool
-	vars map[string]spec
+	dir        string
+	importPath string
+	self       bool
+	vars       map[string]spec
+	parts      map[string]bool
 }
 
 // spec is the expression a constant or variable is declared with, in file.
@@ -164,29 +173,15 @@ var named = map[string]reflect.Type{
 	"Output": reflect.TypeFor[workspace.Output](),
 }
 
-// self is the workspace package's import path, whose builtins are its own
+// self is the workspace package's import path, whose output kinds are its own
 // values, not read from source.
 var self = filesType.PkgPath()
 
-// builtins are the workspace package's values a declaration uses, by name: the
-// output kinds, which iota numbers, and the Part constructors, which are run.
-var builtins = map[string]any{
-	"Exclusive":     workspace.Exclusive,
-	"Shared":        workspace.Shared,
-	"SourceSetters": workspace.SourceSetters,
-	"FileSetters":   workspace.FileSetters,
-	"Regions":       workspace.Regions,
-	"Field":         workspace.Field,
-	"Layout":        workspace.Layout,
-	"GoRequires":    workspace.GoRequires,
-	"GoReplaces":    workspace.GoReplaces,
-	"Tidy":          workspace.Tidy,
-	"PinLines":      workspace.PinLines,
-	"TOMLKeys":      workspace.TOMLKeys,
-	"Cleanup":       workspace.Cleanup,
-	"Seed":          workspace.Seed,
-
-	"Replaces": workspace.Replaces,
+// outputKinds are the workspace package's output kinds, which iota numbers, by
+// name.
+var outputKinds = map[string]workspace.OutputKind{
+	"Exclusive": workspace.Exclusive,
+	"Shared":    workspace.Shared,
 }
 
 // load returns the package in dir, parsed once.
@@ -200,8 +195,11 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 		return nil, fmt.Errorf("list %s: %w", dir, err)
 	}
 
-	selfDir, _ := e.dirOf(self)
-	p := &pkg{dir: dir, self: dir == selfDir, vars: map[string]spec{}}
+	importPath := e.importPathOf(dir)
+	p := &pkg{
+		dir: dir, importPath: importPath, self: importPath == self,
+		vars: map[string]spec{}, parts: map[string]bool{},
+	}
 
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
@@ -228,9 +226,14 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	return p, nil
 }
 
-// addSpecs adds the top-level constants and variables of file to p.
+// addSpecs adds the top-level constants and variables of file to p, and the
+// names of its functions that return a Part.
 func addSpecs(p *pkg, file *ast.File) {
 	for _, d := range file.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && returnsPart(p, file, fn) {
+			p.parts[fn.Name.Name] = true
+		}
+
 		gen, ok := d.(*ast.GenDecl)
 		if !ok || (gen.Tok != token.CONST && gen.Tok != token.VAR) {
 			continue
@@ -252,6 +255,57 @@ func addSpecs(p *pkg, file *ast.File) {
 			}
 		}
 	}
+}
+
+// returnsPart reports whether fn, of p's file, is an exported function, not a
+// method, that returns a Part of the workspace package and nothing else.
+func returnsPart(p *pkg, file *ast.File, fn *ast.FuncDecl) bool {
+	res := fn.Type.Results
+	if fn.Recv != nil || !fn.Name.IsExported() || res == nil || len(res.List) != 1 ||
+		len(res.List[0].Names) > 1 {
+		return false
+	}
+
+	switch t := res.List[0].Type.(type) {
+	case *ast.Ident:
+		return p.self && t.Name == "Part"
+	case *ast.SelectorExpr:
+		pkgName, ok := t.X.(*ast.Ident)
+		if !ok || t.Sel.Name != "Part" {
+			return false
+		}
+
+		importPath, ok := imported(file, pkgName.Name)
+
+		return ok && importPath == self
+	}
+
+	return false
+}
+
+// importPathOf returns the import path of the package in dir, in the module
+// whose directory is the deepest that holds it, or "" when none does.
+func (e *evaluator) importPathOf(dir string) string {
+	best, depth := "", -1
+
+	for mod, modDir := range e.modules {
+		rel, ok := strings.CutPrefix(dir, modDir)
+
+		d := len(modDir)
+		if modDir == "." {
+			rel, ok, d = dir, true, 0
+		}
+
+		if !ok || (rel != "" && !strings.HasPrefix(rel, "/")) {
+			continue
+		}
+
+		if d > depth {
+			best, depth = path.Join(mod, rel), d
+		}
+	}
+
+	return best
 }
 
 // dirOf returns the directory of the package at importPath, in the module
@@ -436,7 +490,7 @@ func (e *evaluator) eval(p *pkg, file *ast.File, x ast.Expr) (reflect.Value, err
 
 	return reflect.Value{}, e.errAt(x, "%s is none of what a declaration may use: "+
 		"literals, constants, package-level variables, +, append, slices.Concat and "+
-		"the workspace package's Part constructors", types.ExprString(x))
+		"the Part constructors registered with the workspace package", types.ExprString(x))
 }
 
 // ident returns the value of the identifier name in p.
@@ -448,10 +502,8 @@ func (e *evaluator) ident(p *pkg, name string) (reflect.Value, error) {
 		return reflect.ValueOf(false), nil
 	}
 
-	if p.self {
-		if v, ok := builtins[name]; ok {
-			return reflect.ValueOf(v), nil
-		}
+	if k, ok := outputKinds[name]; ok && p.self {
+		return reflect.ValueOf(k), nil
 	}
 
 	s, ok := p.vars[name]
@@ -489,10 +541,8 @@ func (e *evaluator) selector(file *ast.File, x *ast.SelectorExpr) (reflect.Value
 		return reflect.Value{}, e.errAt(x, "no package %s is imported", pkgName.Name)
 	}
 
-	if importPath == self {
-		if v, found := builtins[x.Sel.Name]; found {
-			return reflect.ValueOf(v), nil
-		}
+	if k, found := outputKinds[x.Sel.Name]; found && importPath == self {
+		return reflect.ValueOf(k), nil
 	}
 
 	dir, ok := e.dirOf(importPath)
@@ -528,7 +578,8 @@ func (e *evaluator) binary(p *pkg, file *ast.File, x *ast.BinaryExpr) (reflect.V
 	return reflect.ValueOf(parts[0] + parts[1]), nil
 }
 
-// call returns the value of x: append, slices.Concat, or a Part constructor.
+// call returns the value of x: append, slices.Concat, or a registered Part
+// constructor.
 func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value, error) {
 	args := make([]reflect.Value, 0, len(x.Args))
 	for _, a := range x.Args {
@@ -541,53 +592,66 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 	}
 
 	spread := x.Ellipsis.IsValid()
+
+	var key workspace.PartKey
+
 	switch fn := x.Fun.(type) {
 	case *ast.Ident:
 		if fn.Name == "append" && len(args) > 0 {
 			return appended(args, spread)
 		}
 
-		if v, ok := builtins[fn.Name]; ok && p.self {
-			return construct(reflect.ValueOf(v), args, spread), nil
-		}
+		key = workspace.PartKey{ImportPath: p.importPath, Name: fn.Name}
 	case *ast.SelectorExpr:
-		if v, ok := importedCall(file, fn, args, spread); ok {
-			return v, nil
+		pkgName, _ := fn.X.(*ast.Ident)
+		if pkgName == nil {
+			break
 		}
+
+		importPath, _ := imported(file, pkgName.Name)
+		if importPath == "slices" && fn.Sel.Name == "Concat" && len(args) > 0 {
+			return concatenated(args), nil
+		}
+
+		key = workspace.PartKey{ImportPath: importPath, Name: fn.Sel.Name}
+	}
+
+	if constructor, ok := workspace.RegisteredPart(key); ok {
+		return construct(constructor, args, spread), nil
+	}
+
+	if e.declaresPart(key) {
+		return reflect.Value{}, e.errAt(x, "%s calls %s, a Part constructor no package this "+
+			"process imports registers: register it from its package's init, and import "+
+			"that package where declarations are read", types.ExprString(x), key)
 	}
 
 	return reflect.Value{}, e.errAt(x, "%s calls what a declaration may not: only "+
-		"append, slices.Concat and the workspace package's Part constructors", types.ExprString(x))
+		"append, slices.Concat and the Part constructors registered with the workspace "+
+		"package", types.ExprString(x))
 }
 
-// importedCall returns the value of a call of fn, a function of a package file
-// imports, with args, the last spread with spread: slices.Concat, or a Part
-// constructor of the workspace package. It returns false for any other
-// function.
-func importedCall(
-	file *ast.File, fn *ast.SelectorExpr, args []reflect.Value, spread bool,
-) (reflect.Value, bool) {
-	pkgName, _ := fn.X.(*ast.Ident)
-	if pkgName == nil {
-		return reflect.Value{}, false
+// declaresPart reports whether the package of the workspace at key's import
+// path declares a function by key's name that returns a Part.
+func (e *evaluator) declaresPart(key workspace.PartKey) bool {
+	dir, ok := e.dirOf(key.ImportPath)
+	if !ok {
+		return false
 	}
 
-	importPath, _ := imported(file, pkgName.Name)
-	switch {
-	case importPath == "slices" && fn.Sel.Name == "Concat" && len(args) > 0:
-		out := reflect.MakeSlice(args[0].Type(), 0, 0)
-		for _, a := range args {
-			out = reflect.AppendSlice(out, a)
-		}
+	p, err := e.load(dir)
 
-		return out, true
-	case importPath == self:
-		if v, ok := builtins[fn.Sel.Name]; ok && reflect.TypeOf(v).Kind() == reflect.Func {
-			return construct(reflect.ValueOf(v), args, spread), true
-		}
+	return err == nil && p.parts[key.Name]
+}
+
+// concatenated returns slices.Concat(args...).
+func concatenated(args []reflect.Value) reflect.Value {
+	out := reflect.MakeSlice(args[0].Type(), 0, 0)
+	for _, a := range args {
+		out = reflect.AppendSlice(out, a)
 	}
 
-	return reflect.Value{}, false
+	return out
 }
 
 // appended returns append(args...), or append(args[0], args[1]...) with spread.
@@ -603,8 +667,8 @@ func appended(args []reflect.Value, spread bool) (reflect.Value, error) {
 	return reflect.Append(args[0], args[1:]...), nil
 }
 
-// construct calls fn, a Part constructor, with args, the last spread with
-// spread.
+// construct calls fn, a registered Part constructor, with args, the last
+// spread with spread.
 func construct(fn reflect.Value, args []reflect.Value, spread bool) reflect.Value {
 	if spread {
 		return fn.CallSlice(args)[0]

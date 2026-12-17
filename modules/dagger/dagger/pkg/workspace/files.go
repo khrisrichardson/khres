@@ -348,7 +348,7 @@ type PartKind struct {
 	// Name is what a declaration calls the kind by, such as Regions.
 	Name string
 	// Mask returns contents with what a part of the kind, with args, owns
-	// replaced by owned, and what it owns. It is nil for a kind that owns no
+	// replaced by Owned, and what it owns. It is nil for a kind that owns no
 	// value of a file, whose part leaves the contents as they are.
 	Mask func(contents string, args []string) (Masked, error)
 	// Owns names what a part of the kind owns of a file, for a conflict. It is
@@ -409,9 +409,11 @@ func (p Part) ChoosesPins() bool {
 	return p.partKind().ChoosesValues
 }
 
-// keepsEachValue reports whether every value in both was and is has the same
-// content in each, though is may have gained a value or lost one.
-func keepsEachValue(was, is []Value) bool {
+// KeepsEachValue reports whether every value in both was and is has the same
+// content in each, though is may have gained a value or lost one: the Keeps of
+// a kind whose values a normalizer may add or drop, but whose owner holds the
+// value of each it keeps.
+func KeepsEachValue(was, is []Value) bool {
 	for _, w := range was {
 		for _, v := range is {
 			if v.Name == w.Name && v.Content != w.Content {
@@ -423,7 +425,9 @@ func keepsEachValue(was, is []Value) bool {
 	return true
 }
 
-// The kinds of part the engine knows, one for each constructor below.
+// The kinds of part the engine knows, one for each constructor below: those
+// of the formats it reads. A package that owns another format holds its kinds,
+// and registers their constructors with RegisterPart.
 var (
 	sourceSetters = &PartKind{
 		Name: "SourceSetters",
@@ -436,7 +440,7 @@ var (
 				return slices.Equal(was, is)
 			}
 
-			return keepsEachValue(was, is)
+			return KeepsEachValue(was, is)
 		},
 	}
 	fileSetters = &PartKind{
@@ -450,26 +454,9 @@ var (
 		},
 		Owns: "setter",
 	}
-	regions    = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
-	field      = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
-	layout     = &PartKind{Name: "Layout", Normalizes: true}
-	goRequires = &PartKind{
-		Name: "GoRequires",
-		Mask: func(contents string, _ []string) (Masked, error) {
-			return maskGoLines(contents, "require", directRequire)
-		},
-		Owns: "requirement",
-		Keeps: func(was, is []Value, _ bool) bool {
-			return keepsEachValue(was, is)
-		},
-	}
-	goReplaces = &PartKind{
-		Name: "GoReplaces",
-		Mask: func(contents string, _ []string) (Masked, error) {
-			return maskGoLines(contents, "replace", heldReplace)
-		},
-		Owns: "replace",
-	}
+	regions  = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
+	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
+	layout   = &PartKind{Name: "Layout", Normalizes: true}
 	tidy     = &PartKind{Name: "Tidy", Normalizes: true}
 	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
 	cleanup  = &PartKind{
@@ -526,20 +513,6 @@ func Layout() Part {
 	return layout.Part()
 }
 
-// GoRequires is the versions of a go.mod's direct requirements: those not
-// marked // indirect. Which requirements a module has follows from what its
-// packages import, which Tidy derives, so tidying may add one or drop one, but
-// not move the version of one it keeps.
-func GoRequires() Part {
-	return goRequires.Part()
-}
-
-// GoReplaces is a go.mod's held versions: each replace of a module by itself at
-// a version, which holds it there.
-func GoReplaces() Part {
-	return goReplaces.Part()
-}
-
 // PinLines is which pins a file holds: the lines that name a source's setter,
 // with the comments above them, as Tidy is which requirements a go.mod holds.
 // It is a normalizer's claim, and its holder may add a pin or drop one, as
@@ -594,7 +567,7 @@ func (p Part) String() string {
 	return p.partKind().Name + "(" + strings.Join(p.args, ", ") + ")"
 }
 
-// Masked is a file's text with what a part owns replaced by owned, and what it
+// Masked is a file's text with what a part owns replaced by Owned, and what it
 // owns.
 type Masked struct {
 	Text   string
@@ -607,10 +580,11 @@ type Value struct {
 	Name, Content string
 }
 
-// owned is the text that stands for a part's content once masked.
-const owned = "\x00owned"
+// Owned is the text that stands for a part's content once masked, which a
+// kind's Mask writes in its place.
+const Owned = "\x00owned"
 
-// Mask returns contents with what p owns replaced by owned, and what it owns,
+// Mask returns contents with what p owns replaced by Owned, and what it owns,
 // each by its name, with its content as YAML or TOML reads it, so a change of
 // layout alone, such as a value quoted differently, leaves it the same.
 func (p Part) Mask(contents string) (Masked, error) {
@@ -831,7 +805,7 @@ func maskSetters(contents string, mine func(setter string) bool) (Masked, error)
 		for _, pin := range pins {
 			if mine(pin.Setter) {
 				names = append(names, Value{pin.Setter, values[pin.Setter]})
-				values[pin.Setter] = owned
+				values[pin.Setter] = Owned
 				hit = true
 			}
 		}
@@ -874,7 +848,7 @@ func maskRegions(contents string, names []string) (Masked, error) {
 			open = m[2]
 
 			inner.Reset()
-			b.WriteString(owned + " " + open + "\n")
+			b.WriteString(Owned + " " + open + "\n")
 		case len(m) == 3 && m[1] == "END" && m[2] == open:
 			found = append(found, Value{open, inner.String()})
 			open = ""
@@ -923,7 +897,7 @@ func maskField(contents string, keys []string) (Masked, error) {
 		found = append(found, Value{strings.Join(keys, "."), string(b)})
 		first := key.Line - 1
 
-		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + owned + "\n"
+		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + Owned + "\n"
 		for i := first + 1; i < len(lines); i++ {
 			text := strings.TrimRight(lines[i], "\n")
 			if strings.TrimSpace(text) != "" && !continues(text, key.Column, node) {
@@ -935,50 +909,6 @@ func maskField(contents string, keys []string) (Masked, error) {
 	}
 
 	return Masked{strings.Join(lines, ""), found}, nil
-}
-
-// directRequire matches a requirement not marked // indirect: its path and its
-// version.
-var directRequire = regexp.MustCompile(`^(\S+) (v\S+)$`)
-
-// heldReplace matches a replace of a module by itself at a version: its path
-// and the version.
-var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
-
-// maskGoLines masks the entries of a go.mod's directive, require or replace,
-// that entry matches, whether in a block or on the directive's line, each as
-// its path and its version.
-func maskGoLines(contents, directive string, entry *regexp.Regexp) (Masked, error) {
-	var (
-		b     strings.Builder
-		found []Value
-	)
-
-	inBlock := false
-
-	for line := range strings.Lines(contents) {
-		text := strings.TrimSpace(line)
-		switch {
-		case text == directive+" (":
-			inBlock = true
-		case inBlock && text == ")":
-			inBlock = false
-		case inBlock || strings.HasPrefix(text, directive+" "):
-			text = strings.TrimSpace(strings.TrimPrefix(text, directive+" "))
-
-			m := entry.FindStringSubmatch(text)
-			if len(m) < 2 || (len(m) == 4 && m[1] != m[2]) {
-				break
-			}
-
-			found = append(found, Value{m[1], m[len(m)-1]})
-			line = owned + " " + m[1] + "\n"
-		}
-
-		b.WriteString(line)
-	}
-
-	return Masked{b.String(), found}, nil
 }
 
 // lookup returns the key and value nodes of the field at keys in doc, or nils.
@@ -1034,10 +964,10 @@ func continues(line string, column int, value *yaml.Node) bool {
 }
 
 // Keeps reports whether a normalizer's change, from was to is, the values of p
-// in a file, leaves them to their owner: every one as it was, but for a
-// requirement a go.mod gains or loses as its imports do, which tidying
-// derives, and, when the normalizer chooses pins, as PinLines does, a source
-// setter a file gains or loses. Of one in both, the value is its owner's.
+// in a file, leaves them to their owner: every one as it was, but as p's kind
+// allows a normalizer to add or drop one, such as, when the normalizer chooses
+// pins, as PinLines does, a source setter a file gains or loses. Of one in
+// both, the value is its owner's.
 func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
 	if keeps := p.partKind().Keeps; keeps != nil {
 		return keeps(was, is, choosesPins)
