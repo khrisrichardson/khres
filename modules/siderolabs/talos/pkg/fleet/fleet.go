@@ -21,7 +21,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 const (
@@ -37,26 +38,32 @@ const (
 	Schematic = "schematic.yaml"
 )
 
+// kustomizations is the pattern of the kustomization of each node of every
+// fleet, which make up the fleets.
+const kustomizations = "**/" + Nodes + "/*/*/kustomization.yaml"
+
 // Files stands, among the patterns a Files reads, for every file of the
 // workspace's Talos fleets: everything below each fleet's root.
 const Files = "talos:fleets"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {
-	discover.Register(&discover.Discovery{
+	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{"**/" + Nodes + "/*/*/kustomization.yaml"},
+		From:     []string{kustomizations},
 		Find:     files,
 	})
 }
 
-// files returns the patterns of every file of the Talos fleets of dir:
+// files returns the patterns of every file of the Talos fleets of source:
 // everything below each fleet's root.
-func files(ctx context.Context, dir *core.Directory) ([]string, error) {
-	fleets, err := Find(ctx, dir)
+func files(ctx context.Context, source tree.Tree) ([]string, error) {
+	matches, err := source.Glob(ctx, kustomizations)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find fleets: %w", err)
 	}
+
+	fleets := fromKustomizations(matches)
 
 	out := make([]string, 0, len(fleets))
 	for _, f := range fleets {
@@ -131,7 +138,7 @@ func (f Fleet) RenderedFiles(
 // nodes/<role>/<node>/kustomization.yaml; the role is not checked against
 // Roles, which is for the renderer to enforce.
 func Find(ctx context.Context, src *core.Directory) ([]Fleet, error) {
-	matches, err := src.Glob(ctx, "**/"+Nodes+"/*/*/kustomization.yaml")
+	matches, err := src.Glob(ctx, kustomizations)
 	if err != nil {
 		return nil, fmt.Errorf("find fleets: %w", err)
 	}

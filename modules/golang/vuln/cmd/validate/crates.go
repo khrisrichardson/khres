@@ -23,7 +23,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/mod/semver"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
@@ -58,7 +58,7 @@ var cratesFiles = workspace.Files{
 // +check
 // +cache="24h"
 func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, cratesFiles)
+	src, err := directory.Resolved(ctx, ws, cratesFiles)
 	if err != nil {
 		return err
 	}

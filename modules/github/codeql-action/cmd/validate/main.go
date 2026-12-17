@@ -14,7 +14,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/codeql-action-validate/internal/dagger"
@@ -55,7 +55,7 @@ const (
 // codeql-action the workflow pins adopts the same week.
 // +check
 func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, actionsFiles)
+	src, err := directory.Resolved(ctx, ws, actionsFiles)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ var goFiles = workspace.Files{Inputs: workspace.GoPackages}
 // workflow runs the same queries on each pull request. Call it to see before a
 // push what that scan will report.
 func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, goFiles)
+	src, err := directory.Resolved(ctx, ws, goFiles)
 	if err != nil {
 		return err
 	}

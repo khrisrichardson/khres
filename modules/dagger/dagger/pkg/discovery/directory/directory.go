@@ -1,0 +1,54 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package directory adapts the discovery package to Dagger, so the engine's
+// model of discovery reads Dagger's trees without importing Dagger itself:
+// Resolved reads the workspace through a Files with what each Discovery it
+// reads finds in place of its stand-in, each Discovery reading Dagger's
+// Directory through tree/directory.
+//
+// It rests on discovery, tree, tree/directory and workspace.
+package directory
+
+import (
+	"context"
+	"maps"
+	"slices"
+
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+)
+
+// Resolved returns the files of ws that f reads or writes, as Source does,
+// with what each Discovery it reads finds in place of its stand-in. Of each
+// file a Discovery with Holds finds, it holds only that part, unless f reads
+// the file whole through another pattern.
+func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
+	whole, held, err := discovery.Resolve(ctx, f, func(read workspace.Files) tree.Tree {
+		return treedirectory.Tree{Directory: read.Source(ws)}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if len(held) == 0 {
+		return whole.Source(ws), nil
+	}
+
+	files := slices.Sorted(maps.Keys(held))
+
+	src := workspace.Files{Inputs: files}.Source(ws)
+	for _, file := range files {
+		src = src.WithNewFile(file, held[file])
+	}
+
+	if len(whole.Read()) == 0 {
+		return src, nil
+	}
+
+	return src.WithDirectory(".", whole.Source(ws)), nil
+}

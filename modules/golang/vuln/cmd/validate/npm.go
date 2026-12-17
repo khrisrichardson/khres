@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
@@ -49,7 +49,7 @@ const npmRegistry = "https://registry.npmjs.org/"
 // +check
 // +cache="24h"
 func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, npmFiles)
+	src, err := directory.Resolved(ctx, ws, npmFiles)
 	if err != nil {
 		return err
 	}

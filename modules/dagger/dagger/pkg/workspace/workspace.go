@@ -24,6 +24,8 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // Sources returns the workspace's files: everything but .git and what
@@ -100,7 +102,7 @@ func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]strin
 func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 	var out []string
 
-	for _, pattern := range []string{"**/*.yaml", "**/*.yml"} {
+	for _, pattern := range YAMLFiles {
 		files, err := Authored(ctx, dir, pattern)
 		if err != nil {
 			return nil, err
@@ -110,6 +112,58 @@ func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 	}
 
 	return out, nil
+}
+
+// AuthoredYAMLIn returns the YAML files of source that no generator writes, as
+// AuthoredYAML does: the .yaml files and then the .yml, each sorted, but those
+// the .gitattributes of source marks linguist-generated.
+func AuthoredYAMLIn(ctx context.Context, source tree.Tree) ([]string, error) {
+	generated, err := generatedIn(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []string
+
+	for _, pattern := range YAMLFiles {
+		files, err := source.Glob(ctx, pattern)
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, slices.DeleteFunc(files, func(file string) bool {
+			_, found := slices.BinarySearch(generated, file)
+
+			return found
+		})...)
+	}
+
+	return out, nil
+}
+
+// generatedIn returns the files of source that its .gitattributes marks
+// linguist-generated, sorted: those WithoutGenerated leaves out.
+func generatedIn(ctx context.Context, source tree.Tree) ([]string, error) {
+	ok, err := source.Exists(ctx, Attributes)
+	if err != nil {
+		return nil, fmt.Errorf("look for %s: %w", Attributes, err)
+	}
+
+	if !ok {
+		return nil, nil
+	}
+
+	attrs, err := source.Contents(ctx, Attributes)
+	if err != nil {
+		return nil, err
+	}
+
+	patterns := Generated(attrs)
+	if len(patterns) == 0 {
+		return nil, nil
+	}
+
+	return source.Matching(ctx, patterns)
 }
 
 // Generated returns the patterns a .gitattributes file marks

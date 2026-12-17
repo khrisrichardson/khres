@@ -19,7 +19,7 @@ const (
 // transformers, and what each is built with: each toolchain's go.mod, whose
 // replace directives name the directories it is built with, the files of its
 // Transformer API, and its function's main package. What a pin transformer is
-// built from is found from them: discover.PinTransformers stands for it.
+// built from is found from them: discovery.PinTransformers stands for it.
 var Inputs = []string{
 	"modules/*/*/go.mod",
 	"modules/*/*/" + API + "/*",

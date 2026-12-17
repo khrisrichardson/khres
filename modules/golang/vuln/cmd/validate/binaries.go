@@ -19,7 +19,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
 
@@ -59,7 +59,7 @@ var binariesFiles = workspace.Files{
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, binariesFiles)
+	src, err := directory.Resolved(ctx, ws, binariesFiles)
 	if err != nil {
 		return err
 	}

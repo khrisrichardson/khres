@@ -15,7 +15,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -66,7 +66,9 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 		reads = append(reads, f.Inputs...)
 	}
 
-	found, err := discover.Discover(ctx, source, append(reads, workspace.GoEmbeds))
+	found, err := discovery.Discover(
+		ctx, directory.Tree{Directory: source}, append(reads, workspace.GoEmbeds),
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +82,7 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 
 	out := make(map[string]generator, len(gens))
 	for _, name := range names {
-		out[name] = generator{files: discover.WithDiscovered(gens[name], found), code: code[name]}
+		out[name] = generator{files: discovery.WithDiscovered(gens[name], found), code: code[name]}
 	}
 
 	return out, nil

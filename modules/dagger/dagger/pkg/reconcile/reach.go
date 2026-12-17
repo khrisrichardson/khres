@@ -17,7 +17,8 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -68,7 +69,9 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	source := l.source()
 
-	found, err := discover.Discover(ctx, source, []string{workspace.GoEmbeds})
+	found, err := discovery.Discover(
+		ctx, directory.Tree{Directory: source}, []string{workspace.GoEmbeds},
+	)
 	if err != nil {
 		return Reached{}, err
 	}

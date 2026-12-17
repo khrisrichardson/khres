@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package discover
+package discovery
 
 import (
 	"context"
@@ -9,8 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"dagger.io/dagger/core"
-
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -103,7 +102,7 @@ const standIn = "x:files"
 // A stand-in is registered once, in the form scheme:name, by a Discovery
 // that reads and finds something; any other registration is refused.
 func TestAdd(t *testing.T) {
-	find := func(context.Context, *core.Directory) ([]string, error) { return nil, nil }
+	find := func(context.Context, tree.Tree) ([]string, error) { return nil, nil }
 	good := Discovery{StandsIn: standIn, From: []string{"**/x"}, Find: find}
 
 	for name, d := range map[string]Discovery{

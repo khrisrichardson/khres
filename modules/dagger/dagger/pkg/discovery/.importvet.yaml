@@ -1,0 +1,18 @@
+# modules/dagger/dagger/pkg/discovery:
+# the engine's model of discovery, which reads each tree through the tree port.
+# It may depend on no other code of this workspace than the port, the
+# workspace declarations it finds the stand-ins of, the packages that parse
+# each kind it holds, and what those import. The rules hold for its Dagger
+# adapter below it too, which adds its own. importvet applies the last rule
+# that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|workspace|tree|certificate/selfsigned|dagger/toml)(/|$)
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/(krm/function|kustomization)(/|$)
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace(/|$)

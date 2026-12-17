@@ -13,7 +13,7 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger.io/dagger/core"
@@ -171,7 +171,7 @@ func (*DaggerGenerate) Toolchains(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, toolchainsFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, toolchainsFiles)
+	src, err := directory.Resolved(ctx, ws, toolchainsFiles)
 	if err != nil {
 		return nil, err
 	}

@@ -1,17 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package discover
+package discovery
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
-	"dagger.io/dagger/core"
-
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -29,7 +27,7 @@ func holding(pattern string) bool {
 // name a setter, in order. workspace.Pins reads each such line alone, and
 // records no line's number, so the pins those lines give are all the pins
 // the files give.
-func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[string]string, error) {
+func pinLines(ctx context.Context, source tree.Tree, files []string) (map[string]string, error) {
 	out := map[string]string{}
 
 	var yamls []string
@@ -42,7 +40,7 @@ func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[str
 			continue
 		}
 
-		exists, err := dir.Exists(ctx, file)
+		exists, err := source.Exists(ctx, file)
 		if err != nil {
 			return nil, err
 		}
@@ -51,9 +49,9 @@ func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[str
 			continue
 		}
 
-		contents, err := dir.File(file).Contents(ctx)
+		contents, err := source.Contents(ctx, file)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
+			return nil, err
 		}
 
 		out[file] = contents
@@ -63,7 +61,7 @@ func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[str
 		return out, nil
 	}
 
-	matches, err := workspace.Search(ctx, dir, setters.Default.Search(), yamls...)
+	matches, err := source.Search(ctx, setters.Default.Search(), yamls)
 	if err != nil {
 		return nil, err
 	}
@@ -81,10 +79,10 @@ func pinLines(ctx context.Context, dir *core.Directory, files []string) (map[str
 }
 
 // Held returns, by the pattern each stands in for, what a reader holds of the
-// files that the Discoveries with Holds among reads find in dir, which holds
+// files that the Discoveries with Holds among reads find in source, which holds
 // the workspace's files: each file's part, by its path.
 func Held(
-	ctx context.Context, dir *core.Directory, reads []string,
+	ctx context.Context, source tree.Tree, reads []string,
 ) (map[string]map[string]string, error) {
 	out := map[string]map[string]string{}
 
@@ -93,12 +91,12 @@ func Held(
 			continue
 		}
 
-		files, err := d.Find(ctx, dir)
+		files, err := d.Find(ctx, source)
 		if err != nil {
 			return nil, err
 		}
 
-		parts, err := d.Holds(ctx, dir, files)
+		parts, err := d.Holds(ctx, source, files)
 		if err != nil {
 			return nil, err
 		}
