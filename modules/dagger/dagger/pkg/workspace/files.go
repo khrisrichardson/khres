@@ -49,7 +49,7 @@ type Files struct {
 	History bool
 	// Covered is true for a check whose analysis another workflow runs in CI
 	// already, such as one that uploads its results to code scanning, which the
-	// declaration names: transform plan leaves the check out of CI's jobs, and
+	// declaration names: reconcile plan leaves the check out of CI's jobs, and
 	// a local dagger check still runs it, to fail before a push.
 	Covered bool
 	// Collection names the collection of a check that runs once for each of

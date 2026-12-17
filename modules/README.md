@@ -1,8 +1,9 @@
 # modules
 
-Every module of the workspace but its own,
+Every module of the workspace but its own two,
 [`transform`](../.dagger/modules/transform), whose generators span every
-project, under the upstream project it wraps, such as `golang/go`, `cli/cli` or
+project, and [`reconcile`](../.dagger/modules/reconcile), which runs them all,
+under the upstream project it wraps, such as `golang/go`, `cli/cli` or
 `kubernetes-sigs/kustomize`. Inside a project, `cmd/` holds one module per job,
 named by the kind of job, as the [README](../README.md#how-it-is-organized) maps
 them. Each project's README describes its modules: the tables in it are
@@ -76,7 +77,7 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
   `+generate`, and no check.
 - Each returns the diff that brings the files it owns up to date, and its doc
   comment opens with a one-line summary of what it writes.
-- Its validation is the reconcile: `transform reconciled` fails when it, or any
+- Its validation is the reconcile: `reconcile reconciled` fails when it, or any
   generator a change reaches, would change a committed file. Dagger's
   `<generator>/stale` check asks the same of it alone.
 
@@ -170,7 +171,7 @@ A service also keeps its secrets and its state to these rules:
 2. Pin what it installs or runs in the module's `env.yaml`, with a `# kpt-set`
    setter naming its source. A service's image is pinned by digest, with a rule
    for its signer in [`policy.yaml`](sigstore/cosign/policy.yaml).
-3. Run `dagger call transform reconcile -y`, which writes the rest of a
+3. Run `dagger call reconcile workspace -y`, which writes the rest of a
    toolchain module from its record, records the module and the clients it
    imports in `dagger.toml`, writes its generated code, and runs its own
    generators, such as `<tool>/bindings`.

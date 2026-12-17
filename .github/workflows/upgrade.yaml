@@ -1,5 +1,5 @@
 # Moves, once a week, what nothing here moves: the pins, whose sources publish
-# new releases, and the update generator's requirements. transform reconcile
+# new releases, and the update generator's requirements. reconcile
 # --network runs the generators that read the network, and every generator what
 # they write reaches, so the change it leaves is whole, as a laptop would leave
 # it. The change goes to one branch, upgrades, and one pull request from it:
@@ -113,13 +113,13 @@ jobs:
         state() { git add -A && git write-tree; }
         for pass in 1 2 3; do
           before=$(state)
-          bash .github/retry.sh dagger call --progress=plain transform reconcile --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile-$pass.log"
+          bash .github/retry.sh dagger call --progress=plain reconcile workspace --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile-$pass.log"
           if [ "$(state)" = "$before" ]; then
             echo "Pass $pass moved nothing"
             exit 0
           fi
         done
-        echo "::warning::transform reconcile --network still moved files on pass 3"
+        echo "::warning::reconcile --network still moved files on pass 3"
       shell: bash
       env:
         # transform/pins reads it for the transformers that call GitHub, cli/cli
@@ -149,7 +149,7 @@ jobs:
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
           commit -q --signoff -m "fix(deps): move what the network moved" \
           -m "The week's upgrade: the pins whose sources published new releases, the Go modules' direct requirements, and what a known vulnerability affects, moved to its fix." \
-          -m "transform reconcile --network, which ran these generators:" \
+          -m "reconcile --network, which ran these generators:" \
           -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
             FNR == 1 { flush() } /failed on the network, attempt/ { n = 0; next } { line[n++] = $0 }
             END { flush() }' "$RUNNER_TEMP"/reconcile-*.log |
@@ -159,7 +159,7 @@ jobs:
         # string read as a command substitution that never runs.
         fence=$(printf '\140\140\140')
         body=$(printf '%s\n\n%s\n%s\n%s\n' \
-          "What \`transform reconcile --network\` moved this week, and every generated file it reaches." \
+          "What \`reconcile --network\` moved this week, and every generated file it reaches." \
           "$fence" "$(git diff --stat HEAD~1)" "$fence")
         # Wolfi is rolling, so a moved wolfi-base digest names no release: the
         # packages it moved are its changelog.

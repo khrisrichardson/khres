@@ -15,7 +15,7 @@ its bindings generator writes one method per subcommand:
 ```bash
 dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
 	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
-dagger call transform reconcile -y
+dagger call reconcile workspace -y
 
 dagger call talosctl version with-exec --args=--client stdout
 ```
@@ -26,7 +26,7 @@ zero when it has findings takes `--silent-when-clean`:
 ```bash
 dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. \
 	--name=gofumpt --framework=flag --silent-when-clean -y
-dagger call transform reconcile -y
+dagger call reconcile workspace -y
 ```
 
 [`dagger/dagger`](../../modules/dagger/dagger#daggertoml) says how an install is
@@ -59,7 +59,7 @@ The pins read the network, so a reconcile runs them only when asked. It shows
 the pins' change, and what that change reaches, before applying it:
 
 ```bash
-dagger call transform reconcile --network
+dagger call reconcile workspace --network
 ```
 
 [`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)

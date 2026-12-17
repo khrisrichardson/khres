@@ -66,7 +66,7 @@ hands files to the next.
   its checks fill them beyond the reconcile's. `dagger check` does not choose
   the checks a change affects
   ([dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325)), so
-  `transform plan` chooses them from what each declares it reads
+  `reconcile plan` chooses them from what each declares it reads
   ([a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)). A
   push to main runs those its change since main last passed reaches, or none
   when its pull request's run already checked the same tree, and a nightly run

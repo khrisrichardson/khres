@@ -4,6 +4,7 @@
 package main
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 )
@@ -77,5 +78,39 @@ func TestKept(t *testing.T) {
 
 	if _, err := kept("none", testConfig); err == nil {
 		t.Error("kept a module dagger.toml does not record")
+	}
+}
+
+// Caches adds each module's skip and keep to the plan, and keeps the rest of
+// each module as the plan has it.
+func TestWithCaches(t *testing.T) {
+	plan := `[{"module":"check","checks":["check/lint"],"collections":[]}]`
+
+	got, err := withCaches(plan, testConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var modules []struct {
+		Module string   `json:"module"`
+		Checks []string `json:"checks"`
+		Skip   []string `json:"skip"`
+		Keep   []string `json:"keep"`
+	}
+	if err := json.Unmarshal([]byte(got), &modules); err != nil {
+		t.Fatal(err)
+	}
+
+	wantSkip, _ := skipped("check", testConfig)
+	wantKeep, _ := kept("check", testConfig)
+
+	if len(modules) != 1 || modules[0].Module != "check" ||
+		!slices.Equal(modules[0].Checks, []string{"check/lint"}) ||
+		!slices.Equal(modules[0].Skip, wantSkip) || !slices.Equal(modules[0].Keep, wantKeep) {
+		t.Errorf("withCaches = %s", got)
+	}
+
+	if _, err := withCaches(`[{"module":"absent"}]`, testConfig); err == nil {
+		t.Error("withCaches of a module dagger.toml does not record: want an error")
 	}
 }

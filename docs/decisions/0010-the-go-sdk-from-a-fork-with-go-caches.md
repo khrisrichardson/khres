@@ -46,7 +46,7 @@ once a release carries it.
 
 ## Evidence
 
-- A traced `transform reconcile --all` took 369s without the volumes, of which
+- A traced `reconcile workspace --all` took 369s without the volumes, of which
   module builds held about 270s on its critical path: its widest batch ran
   twelve generators that each spent about 68s building and under a second
   running. With them, the same reconcile, rebuilding every module, took 180s,

@@ -40,13 +40,13 @@ one item per unit.
   item holds its module and the workspace modules its `go.mod` replaces, since
   those are what it builds and lints against, and each item is a check of its
   own.
-- **`transform plan` reaches items as it reaches checks**, from what each item
+- **`reconcile plan` reaches items as it reaches checks**, from what each item
   holds, and lists the items it reaches. A change to one Go module runs that
   module's items and those of the modules that replace it.
 - **The plan selects, until the engine is measured to do it as well.** CI
   selects checks with `dagger check --since` only once it is in a release the
   workspace pins and a measurement on the same changes shows it at least as fast
-  as the plan and as fine-grained, item for item (#145). `transform plan` keeps
+  as the plan and as fine-grained, item for item (#145). `reconcile plan` keeps
   what the engine does not do either way: ordering generators for a reconcile,
   and the reconciled check. Until that measurement, the plan selects from the
   declarations, which the objects match.

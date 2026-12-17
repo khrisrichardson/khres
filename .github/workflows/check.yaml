@@ -84,7 +84,9 @@ jobs:
         fi
   plan:
     # The checks the change reaches, by module, from what each declares it
-    # reads and the files it is built from: transform plan asks the engine.
+    # reads and the files it is built from: reconcile plan asks the engine,
+    # and transform caches adds which cache volumes each job restores and
+    # keeps, which is this repository's CI policy.
     # GitHub starts a matrix's jobs in its order, as many at once as the
     # account allows, so the slowest in main's last successful run go first,
     # and a module with no time yet before them. The order changes only when
@@ -108,8 +110,8 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    # The plan builds only the transform module, and starting from the
-    # cache volumes took longer than the build they save.
+    # The plan builds only the reconcile and transform modules, and starting
+    # from the cache volumes took longer than the builds they save.
     - uses: ./.github/actions/dagger
       with:
         version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
@@ -121,19 +123,20 @@ jobs:
         BASE: ${{ needs.base.outputs.base }}
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
-        modules=$(bash .github/retry.sh dagger call transform plan --base="$BASE")
+        modules=$(bash .github/retry.sh dagger call reconcile plan --base="$BASE")
+        modules=$(bash .github/retry.sh dagger call transform caches --plan="$modules")
         if ! durations=$(sh .github/checks-durations.sh); then
           echo "::warning::No job times from main's last run, so the modules start in name order"
           durations={}
         fi
         echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
     # The nightly run's modules with a check that reads the network, for the
-    # upgrade job: transform plan --network finds them from what each check
+    # upgrade job: reconcile plan --network finds them from what each check
     # declares, so no list here names them.
     - id: network
       if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
       run: |
-        network=$(bash .github/retry.sh dagger call transform plan --network)
+        network=$(bash .github/retry.sh dagger call reconcile plan --network)
         echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
     # What the reconcile job will run, told before it runs, in the run's
     # summary: the generators the change wakes, and the modules whose SDK code
@@ -144,7 +147,7 @@ jobs:
       continue-on-error: true
       env:
         BASE: ${{ needs.base.outputs.base }}
-      run: bash .github/retry.sh dagger call transform reach --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
+      run: bash .github/retry.sh dagger call reconcile reach --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
     # Where the job's dagger commands spent their time, for the gate's summary.
     - if: always()
       continue-on-error: true
@@ -263,9 +266,9 @@ jobs:
     - name: reconcile
       run: |
         if [ -n "$BASE" ]; then
-          bash .github/retry.sh dagger call transform reconciled --base="$BASE" --reverse="$REVERSE"
+          bash .github/retry.sh dagger call reconcile reconciled --base="$BASE" --reverse="$REVERSE"
         else
-          bash .github/retry.sh dagger call transform reconciled --all --reverse="$REVERSE"
+          bash .github/retry.sh dagger call reconcile reconciled --all --reverse="$REVERSE"
         fi >>"$GITHUB_STEP_SUMMARY"
       env:
         BASE: ${{ needs.base.outputs.base }}

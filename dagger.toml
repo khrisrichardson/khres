@@ -188,6 +188,13 @@ clients = [
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
+[modules.reconcile]
+source = ".dagger/modules/reconcile"
+
+[sdks.go.scopes.".dagger/modules/reconcile"]
+is-module = true
+name = "reconcile"
+
 [modules.dagger-validate]
 source = "modules/dagger/dagger/cmd/validate"
 

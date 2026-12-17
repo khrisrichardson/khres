@@ -1,6 +1,6 @@
 # transform
 
-The workspace's own module: the generators that span every project, each
+One of the workspace's own modules: the generators that span every project, each
 returning one diff over the whole Dagger workspace. Every other module lives
 under the project it wraps, in [`modules`](../../../modules).
 
@@ -88,40 +88,5 @@ the dependency graph of `modules/README.md` from the clients `dagger.toml`
 records. It writes only into READMEs that exist, so
 `dagger-validate/project-readmes` fails on a project with none.
 
-## Reconciling
-
-`transform reconcile` brings every generated file up to date with the checkout's
-uncommitted changes:
-
-```bash
-# what the changes reach
-dagger call transform reconcile -y
-# every generator
-dagger call transform reconcile --all -y
-# and those that read the network, such as the pins
-dagger call transform reconcile --network -y
-```
-
-The changes wake each generator that reads what they changed, or whose code they
-changed, and what each writes wakes the next, until none changes anything. Each
-declares what it reads and writes, and a run that writes beyond its declaration
-fails. A generator that writes a file another reads, or is built from, runs
-first, so an edit to a module's Go code runs `go-sdk/generate` before the
-module's own generators, and `transform/docs`, which reads what the others
-write, runs after them. A new generator, in a new module or an existing one, is
-found and run in the same reconcile. The decision
-[a change runs what it reaches](../../../docs/decisions/0009-a-change-runs-what-it-reaches.md)
-says why.
-
-CI asks the same of a pull request, from the commit it is based on, and of a
-push to main, from main's last commit that passed:
-
-```bash
-base=$(git merge-base origin/main HEAD)
-# the checks the change reaches, by module
-dagger call transform plan --base="$base"
-# fails when a generated file is out of date
-dagger call transform reconciled --base="$base"
-# every generator, ties broken the other way
-dagger call transform reconciled --all --reverse
-```
+[`reconcile`](../reconcile) runs these generators, with every other module's, to
+a fixed point.
