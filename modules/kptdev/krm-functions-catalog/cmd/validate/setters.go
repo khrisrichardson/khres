@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
 )
@@ -17,7 +19,7 @@ import (
 // settersFiles is what Setters reads: the pins, and .gitattributes, which says
 // which files are generated.
 var settersFiles = workspace.Files{
-	Inputs: []string{workspace.PinnedFiles, workspace.Attributes},
+	Inputs: []string{khrespins.Files, workspace.Attributes},
 }
 
 // Setters fails when a kpt-set setter names neither its source nor a file.
@@ -32,17 +34,7 @@ var settersFiles = workspace.Files{
 // be read as either a Transformer or a file.
 // +check
 func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, settersFiles)
-	if err != nil {
-		return err
-	}
-
-	src, err = workspace.WithoutGenerated(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := authoredPins(ctx, ws, settersFiles)
 	if err != nil {
 		return err
 	}
@@ -57,15 +49,15 @@ func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Work
 
 // unnamed returns where each pin is whose setter names neither its source nor a
 // file, with the setter.
-func unnamed(pins []workspace.Pin) []string {
+func unnamed(pins []khrespins.Pin) []string {
 	var wrong []string
 
 	for _, p := range pins {
-		if workspace.NamesSource(p.Setter) {
+		if khrespins.NamesSource(p.Setter) {
 			continue
 		}
 
-		if _, ok := workspace.SetterFile(p.Setter); ok {
+		if _, ok := khrespins.SetterFile(p.Setter); ok {
 			continue
 		}
 
@@ -73,4 +65,22 @@ func unnamed(pins []workspace.Pin) []string {
 	}
 
 	return wrong
+}
+
+// authoredPins returns the pins of the files f reads from ws that no generator
+// writes: a generated file's pins follow the files it is generated from.
+func authoredPins(
+	ctx context.Context, ws *dagger.Workspace, f workspace.Files,
+) ([]khrespins.Pin, error) {
+	src, err := directory.Resolved(ctx, ws, f)
+	if err != nil {
+		return nil, err
+	}
+
+	src, err = workspace.WithoutGenerated(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
+	return khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 }

@@ -186,7 +186,7 @@ func checkChange(
 ) error {
 	if slices.ContainsFunc(outputs, func(o workspace.Output) bool { return o.Part.Normalizes() }) {
 		choosesPins := slices.ContainsFunc(outputs, func(o workspace.Output) bool {
-			return o.Part.ChoosesPins()
+			return o.Part.ChoosesValues()
 		})
 		for _, name := range sortedKeys(others) {
 			for _, o := range others[name] {

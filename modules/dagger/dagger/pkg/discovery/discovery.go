@@ -4,19 +4,16 @@
 // Package discovery finds what each stand-in a Files reads stands for. A
 // stand-in is registered by the package that owns its concept, as Talos's
 // fleets and Omni's cluster templates are, and the engine registers those it
-// still holds: the files Go packages embed, the files of the Go modules, the
-// pinned YAML files and what the pin transformers are built from. Resolve
-// finds what a Files reads in place of each stand-in it reads.
-// A collection, whose items are each a check of their own, is a Discovery too,
+// still holds: the files Go packages embed and the files of the Go modules.
+// Resolve finds what a Files reads in place of each stand-in it reads. A
+// collection, whose items are each a check of their own, is a Discovery too,
 // registered the same way by the package that owns it, and Collection returns
 // it by its name.
 //
 // It is the engine's model of discovery, with no Dagger in it: each Discovery
 // reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 //
-// It rests on tree, workspace and the packages that parse each kind it still
-// holds: kustomize's pin transformers, and krmignore. The
-// declarations in workspace need none of them.
+// It rests on tree and workspace alone.
 package discovery
 
 import (
@@ -31,9 +28,6 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
-	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
-	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
 
 // A Discovery stands, among the patterns a Files reads, for files no pattern
@@ -77,26 +71,12 @@ type Discovery struct {
 	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 }
 
-// PinTransformers are the patterns of the files finding and building the
-// workspace's pin transformers reads.
-var PinTransformers = []string{workspace.PinTransformers}
-
 // engine are the Discoveries the engine registers itself: those of the
 // concepts it still holds. Each other goes to the package that owns its
 // concept, which registers it.
 var engine = []Discovery{
 	{StandsIn: workspace.GoEmbeds, From: []string{workspace.GoSources}, Find: Embedded},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
-	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
-	{
-		StandsIn: workspace.PinTransformers,
-		From:     slices.Concat(krmfunction.Inputs, []string{workspace.Config}),
-		Within: []string{
-			workspace.ProjectDir(workspace.GoSources),
-			workspace.ProjectDir(workspace.GoMods),
-		},
-		Find: pinTransformerFiles,
-	},
 }
 
 // standInPattern is the form of a stand-in, scheme:name, which no pattern of
@@ -231,95 +211,6 @@ func Unregistered(reads []string) error {
 	return errors.Join(append(slices.Clone(invalid), fmt.Errorf(
 		"%s: registered by no package this module imports; import the package that owns each",
 		strings.Join(slices.Compact(missing), ", ")))...)
-}
-
-// pinTransformerFiles returns the patterns of what the pin transformers of source
-// are built from: the Go packages of each toolchain with a Transformer API and
-// a KRM function, and of each directory its go.mod replaces, with what they
-// embed. Go reads only the replaces of the module it builds, so those of the
-// directories it replaces add nothing.
-func pinTransformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
-	apis, err := source.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
-	if err != nil {
-		return nil, fmt.Errorf("find Transformer APIs: %w", err)
-	}
-
-	var built []string
-
-	for _, api := range apis {
-		root := strings.TrimSuffix(path.Clean(api), "/"+krmfunction.API)
-
-		dirs, builtErr := builtWith(ctx, source, root)
-		if builtErr != nil {
-			return nil, builtErr
-		}
-
-		built = append(built, dirs...)
-	}
-
-	embedded, err := Embedded(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	layout, err := workspace.GoLayoutOf(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	slices.Sort(built)
-
-	return workspace.GoPackagesBelow(slices.Compact(built), embedded, layout), nil
-}
-
-// builtWith returns root and the directories its go.mod replaces, when the
-// toolchain at root has a KRM function and so is a pin transformer, and
-// nothing when it has none.
-func builtWith(ctx context.Context, source tree.Tree, root string) ([]string, error) {
-	ok, err := source.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
-	if err != nil || !ok {
-		return nil, err
-	}
-
-	file := path.Join(root, "go.mod")
-
-	contents, err := source.Contents(ctx, file)
-	if err != nil {
-		return nil, err
-	}
-
-	replaced, err := workspace.LocalReplaces(file, contents)
-	if err != nil {
-		return nil, err
-	}
-
-	return append([]string{root}, replaced...), nil
-}
-
-// pinnedFiles returns the .krmignore and every YAML file of source that it does
-// not ignore with a line that names a setter, the files Pins reads its pins
-// from, or fails on.
-func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
-	ignore, err := workspace.KRMIgnore(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
-	if err != nil {
-		return nil, err
-	}
-
-	out := []string{krmignore.File}
-	for _, m := range matches {
-		if !ignore.Ignored(m.File) {
-			out = append(out, m.File)
-		}
-	}
-
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
 }
 
 // goModuleFiles returns the patterns of every file of the Go modules of source:

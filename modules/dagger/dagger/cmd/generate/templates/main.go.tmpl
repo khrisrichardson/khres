@@ -23,7 +23,7 @@ import (
 {{- end}}
 
 {{if and (eq .Install "source") .Files}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-{{end}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+{{end}}	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 {{if ne .Install "wolfi"}}
 	"dagger.io/dagger/core"

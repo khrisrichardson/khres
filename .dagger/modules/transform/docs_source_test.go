@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // gitPins is the git pin transformer, as the docs name it.
@@ -39,10 +39,10 @@ func TestPinRow(t *testing.T) {
 		commit = "18598907d4315be915a0c446fdd8aa9b47ba2c22"
 	)
 
-	pins, ok := workspace.ParsePins("GITHUB_COM_SIDEROLABS_CONFORM_GIT: v0.1.0@sha1:" + commit +
+	pins, ok := khrespins.Parse("GITHUB_COM_SIDEROLABS_CONFORM_GIT: v0.1.0@sha1:" + commit +
 		" # kpt-set: ${" + repo + "}@sha1:${" + repo + "?ref/hash/string}")
 	if !ok || len(pins) != 2 {
-		t.Fatalf("ParsePins read %d pins", len(pins))
+		t.Fatalf("Parse read %d pins", len(pins))
 	}
 
 	sources := pinSources{owners: map[string]string{repo: gitPins}}

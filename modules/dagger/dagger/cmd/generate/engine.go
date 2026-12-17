@@ -17,7 +17,9 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	// Dagger's generated code in this package imports its own core.
@@ -60,9 +62,9 @@ var actionInputs = []string{"version", "sha256", "engine"}
 // digests it fetches are fixed by its version, so only a change here changes
 // what it writes.
 var engineFiles = workspace.Files{
-	Inputs: slices.Concat([]string{workspace.Config}, workspace.PinFiles),
+	Inputs: slices.Concat([]string{workspace.Config}, khrespins.Patterns),
 	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.FileSetters(workspace.Config),
+		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: khrespins.FileSetters(workspace.Config),
 	}},
 }
 
@@ -187,7 +189,7 @@ func cliChecksum(checksums, version, platform string) (string, error) {
 // names dagger.toml, and every workflow, since a workflow that runs the Dagger
 // action must pin it so.
 func pinnedFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, directory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}

@@ -6,8 +6,6 @@ require (
 	dagger.io/dagger v1.0.0-beta.32
 	github.com/iancoleman/strcase v0.3.0
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/moby/patternmatcher v0.6.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	go.yaml.in/yaml/v3 v3.0.6
@@ -24,9 +22,7 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
-	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
-	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
 	github.com/sosodev/duration v1.4.0 // indirect
 	github.com/vektah/gqlparser/v2 v2.5.36 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
@@ -39,9 +35,4 @@ require (
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.
-replace (
-	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../golang/go/pkg
-	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../kptdev/krm-functions-catalog/pkg
-	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../kubernetes-sigs/kustomize
-	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../yaml/go-yaml/pkg
-)
+replace github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../golang/go/pkg

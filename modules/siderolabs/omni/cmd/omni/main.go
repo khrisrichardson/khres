@@ -31,6 +31,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/omni/internal/dagger"
 	"dagger/omni/internal/dagger/clients/dex"
@@ -175,7 +176,7 @@ func New(
 // SideroLink's WireGuard interface needs the network administration
 // capability, so the service runs with the engine's root capabilities.
 func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := workspace.Pinned(envFile, image)
+	ref, err := pins.Pinned(envFile, image)
 	if err != nil {
 		return nil, err
 	}

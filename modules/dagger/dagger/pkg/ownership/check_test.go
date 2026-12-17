@@ -4,7 +4,6 @@
 package ownership
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -36,53 +35,10 @@ func checkChanges(t *testing.T, file, before string, changes []change) {
 	}
 }
 
-// installer is one value that three setters write: two the schematic's
-// generator derives from schematic.yaml, and one a pin transformer resolves.
-const installer = "spec:\n  image: factory.talos.dev/metal-installer/%s:%s@%s # kpt-set: " +
-	"factory.talos.dev/metal-installer/${schematic.yaml}:" +
-	"${https://github.com/siderolabs/talos.git}@${schematic.yaml@digest}\n"
-
-// image returns installer with the values of its three setters.
-func image(schematic, talos, digest string) string {
-	return fmt.Sprintf(installer, schematic, talos, digest)
-}
-
-var (
-	pins = []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.SourceSetters(),
-	}}
-	schematic = []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.FileSetters("schematic.yaml"),
-	}}
-	format = []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.Layout(),
-	}}
-)
-
-// Generators that write different setters of one value each own only their
-// own, and the layout's owner owns neither.
-func TestSettersOfOneValue(t *testing.T) {
-	before := image("aaa", "v1.14.7", "sha256:111")
-	checkChanges(t, "installer.yaml", before, []change{
-		{"pins moves its setter", image("aaa", "v1.14.8", "sha256:111"), pins, nil, true},
-		{"pins moves the schematic's", image("bbb", "v1.14.8", "sha256:111"), pins, nil, false},
-		{"schematic moves its two", image("bbb", "v1.14.7", "sha256:222"), schematic, nil, true},
-		{"schematic moves the pin", image("aaa", "v1.14.8", "sha256:111"), schematic, nil, false},
-		{"pins changes the key", strings.Replace(image("aaa", "v1.14.8", "sha256:111"),
-			"image:", "img:", 1), pins, nil, false},
-		{
-			"format quotes the value", strings.Replace(strings.Replace(before,
-				"image: ", `image: "`, 1), " # kpt", `" # kpt`, 1), format,
-			map[string][]workspace.Output{pinsGen: pins, "schematic": schematic},
-			true,
-		},
-		{
-			"format moves a pin", image("aaa", "v1.14.8", "sha256:111"), format,
-			map[string][]workspace.Output{pinsGen: pins, "schematic": schematic},
-			false,
-		},
-	})
-}
+// format lays out the workspace's YAML files.
+var format = []workspace.Output{{
+	Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.Layout(),
+}}
 
 // A region's owner may change only what its markers hold, and a formatter that
 // lays out the file around the region may not change what it holds.
@@ -317,34 +273,4 @@ func TestBeyondDeclared(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("beyondDeclared = %v, want %v", got, want)
 	}
-}
-
-// A generator that chooses which pins an env.yaml holds may add a pin or drop
-// one, with its comment, but not move one it keeps; a formatter may do
-// neither.
-func TestPinLines(t *testing.T) {
-	const (
-		source = "# Built from source: why.\n" +
-			"GITHUB_COM_EXAMPLE_WIDGET_GIT: v1.0.0@sha1:0123 # kpt-set: " +
-			"${https://github.com/example/widget.git}@sha1:" +
-			"${https://github.com/example/widget.git?ref/hash/string}\n"
-		runtime = "GIT: 2.52.0-r0 # kpt-set: ${apk://wolfi/git}\n"
-		release = "GITHUB_COM_EXAMPLE_WIDGET_WIDGET_LINUX_AMD64: v1.0.0@sha256:4567 # kpt-set: " +
-			"${https://github.com/example/widget/releases/latest/download/widget-linux-amd64}\n"
-	)
-
-	before := source + runtime
-	paths := []string{"**/env.yaml"}
-	pins := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.SourceSetters()}}
-	installs := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.PinLines()}}
-	format := []workspace.Output{{Kind: workspace.Shared, Paths: paths, Part: workspace.Layout()}}
-	others := map[string][]workspace.Output{"pins": pins}
-	checkChanges(t, "env.yaml", before, []change{
-		{"installs switches the form", release + runtime, installs, others, true},
-		{
-			"installs moves a pin it keeps", source + strings.Replace(runtime, "r0", "r1", 1),
-			installs, others, false,
-		},
-		{"a formatter drops a pin", runtime, format, others, false},
-	})
 }

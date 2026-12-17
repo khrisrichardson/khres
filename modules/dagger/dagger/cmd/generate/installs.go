@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -50,7 +51,7 @@ var installsFiles = workspace.Files{
 		},
 		{
 			Kind: workspace.Shared, Beside: "**/" + record.File,
-			Paths: []string{envFile}, Part: workspace.PinLines(),
+			Paths: []string{envFile}, Part: khrespins.PinLines(),
 		},
 	},
 	Network: true,
@@ -371,7 +372,7 @@ func pinnedRef(t *toolchain, env string) (string, error) {
 	setters := cliSetters(t)
 
 	for line := range strings.SplitSeq(env, "\n") {
-		pins, ok := workspace.ParsePins(line)
+		pins, ok := khrespins.Parse(line)
 		if !ok {
 			continue
 		}
@@ -405,9 +406,9 @@ func withPins(env string, was, now *toolchain, why reason) (string, error) {
 	lines := strings.Split(strings.TrimSuffix(env, "\n"), "\n")
 	old := cliSetters(was)
 	isPin := func(line string) bool {
-		pins, ok := workspace.ParsePins(line)
+		pins, ok := khrespins.Parse(line)
 
-		return ok && slices.ContainsFunc(pins, func(p workspace.Pin) bool {
+		return ok && slices.ContainsFunc(pins, func(p khrespins.Pin) bool {
 			return slices.Contains(old, p.Setter)
 		})
 	}

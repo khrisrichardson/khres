@@ -21,7 +21,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // Files is what a generator reads and what it writes, declared as a COSI
@@ -395,17 +394,17 @@ func (p Part) partKind() *PartKind {
 	return p.kind
 }
 
-// Normalizes reports whether p is a normalizer's claim, such as Layout or
-// PinLines: all of a file that no other output owns, which yields to every
+// Normalizes reports whether p is a normalizer's claim, such as Layout:
+// all of a file that no other output owns, which yields to every
 // other claim, and which several generators may hold, since what a normalizer
 // writes follows from what the owners of the rest chose.
 func (p Part) Normalizes() bool {
 	return p.partKind().Normalizes
 }
 
-// ChoosesPins reports whether p is PinLines, whose holder decides which pins a
+// ChoosesValues reports whether p's kind has its holder decide which values a
 // file holds, though not the value of one it keeps.
-func (p Part) ChoosesPins() bool {
+func (p Part) ChoosesValues() bool {
 	return p.partKind().ChoosesValues
 }
 
@@ -429,31 +428,6 @@ func KeepsEachValue(was, is []Value) bool {
 // of the formats it reads. A package that owns another format holds its kinds,
 // and registers their constructors with RegisterPart.
 var (
-	sourceSetters = &PartKind{
-		Name: "SourceSetters",
-		Mask: func(contents string, _ []string) (Masked, error) {
-			return maskSetters(contents, NamesSource)
-		},
-		Owns: "setter",
-		Keeps: func(was, is []Value, choosesValues bool) bool {
-			if !choosesValues {
-				return slices.Equal(was, is)
-			}
-
-			return KeepsEachValue(was, is)
-		},
-	}
-	fileSetters = &PartKind{
-		Name: "FileSetters",
-		Mask: func(contents string, args []string) (Masked, error) {
-			return maskSetters(contents, func(s string) bool {
-				file, ok := SetterFile(s)
-
-				return ok && file == args[0]
-			})
-		},
-		Owns: "setter",
-	}
 	regions  = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
 	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
 	layout   = &PartKind{Name: "Layout", Normalizes: true}
@@ -475,23 +449,7 @@ var (
 		Allows:  func(was, _ bool) bool { return !was },
 		Allowed: "create",
 	}
-	pinLines = &PartKind{Name: "PinLines", Normalizes: true, ChoosesValues: true}
 )
-
-// SourceSetters is the values of the setters that name a source, such as
-// ${https://github.com/siderolabs/talos.git}, which the pin transformers
-// resolve: in a value whose template has several setters, only the part each
-// writes.
-func SourceSetters() Part {
-	return sourceSetters.Part()
-}
-
-// FileSetters is the values of the setters that name file, such as
-// ${dagger.toml} and ${dagger.toml@digest}, which the generator that derives
-// them from the file writes.
-func FileSetters(file string) Part {
-	return fileSetters.Part(file)
-}
 
 // Regions is the text of each region named names, or of every region without
 // names: what lies between the HTML comments that mark its BEGIN and END, the
@@ -510,15 +468,6 @@ func Field(keys ...string) Part {
 // writes, and the weakest claim, which yields to every other.
 func Layout() Part {
 	return layout.Part()
-}
-
-// PinLines is which pins a file holds: the lines that name a source's setter,
-// with the comments above them, as Tidy is which requirements a go.mod holds.
-// It is a normalizer's claim, and its holder may add a pin or drop one, as
-// the form a toolchain module installs its CLI in calls for, but not change
-// the value of one it keeps, which SourceSetters owns.
-func PinLines() Part {
-	return pinLines.Part()
 }
 
 // TOMLKeys is the values of the TOML keys at paths, each a dotted key in which
@@ -775,51 +724,6 @@ func tomlBrackets(text string) int {
 	return n
 }
 
-// maskSetters masks the values of the setters mine reports true for.
-func maskSetters(contents string, mine func(setter string) bool) (Masked, error) {
-	var (
-		b     strings.Builder
-		names []Value
-	)
-
-	for line := range strings.Lines(contents) {
-		pins, ok := ParsePins(line)
-		if !ok {
-			b.WriteString(line)
-
-			continue
-		}
-
-		p := pins[0]
-		values, _ := setters.Values(p.Template, p.Value)
-		hit := false
-
-		for _, pin := range pins {
-			if mine(pin.Setter) {
-				names = append(names, Value{pin.Setter, values[pin.Setter]})
-				values[pin.Setter] = Owned
-				hit = true
-			}
-		}
-
-		if !hit {
-			b.WriteString(line)
-
-			continue
-		}
-
-		value, ok := setters.Render(p.Template, values)
-		if !ok {
-			return Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
-		}
-
-		prefix, _, _ := strings.Cut(line, p.Key+":")
-		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, setters.Default.Comment(p.Template))
-	}
-
-	return Masked{b.String(), names}, nil
-}
-
 // marker matches a region's markers.
 var marker = regexp.MustCompile(`^<!-- (BEGIN|END) (\S+) -->$`)
 
@@ -957,9 +861,9 @@ func continues(line string, column int, value *yaml.Node) bool {
 
 // Keeps reports whether a normalizer's change, from was to is, the values of p
 // in a file, leaves them to their owner: every one as it was, but as p's kind
-// allows a normalizer to add or drop one, such as, when the normalizer chooses
-// pins, as PinLines does, a source setter a file gains or loses. Of one in
-// both, the value is its owner's.
+// allows a normalizer to add or drop one, when the normalizer chooses which
+// values a file holds, as ChoosesValues reports. Of one in both, the value is
+// its owner's.
 func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
 	if keeps := p.partKind().Keeps; keeps != nil {
 		return keeps(was, is, choosesPins)

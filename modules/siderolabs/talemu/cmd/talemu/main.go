@@ -20,7 +20,7 @@ import (
 	_ "embed"
 	"errors"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
@@ -67,7 +67,7 @@ func New(
 		return nil, err
 	}
 
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	_, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func wolfiPackages() ([]string, error) {
 // pinned in env.yaml when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
 func (*Talemu) Pinned() (string, error) {
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	_, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}

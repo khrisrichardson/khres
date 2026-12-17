@@ -20,8 +20,10 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -41,7 +43,7 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // that name the binaries, and the vulnerability database, which changes with no
 // change here.
 var binariesFiles = workspace.Files{
-	Inputs:  []string{acceptedFile, workspace.PinnedFiles},
+	Inputs:  []string{acceptedFile, khrespins.Files},
 	Network: true,
 }
 
@@ -139,7 +141,7 @@ type target struct {
 // pinnedTargets returns every Wolfi package and GitHub release asset the workspace pins,
 // once each, as the pin transformers read them.
 func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error) {
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}

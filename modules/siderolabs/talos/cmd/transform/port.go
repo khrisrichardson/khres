@@ -20,6 +20,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
 
@@ -34,7 +35,7 @@ import (
 // generated, and writes: the versions their modules hold, and what tidying
 // them derives.
 var portFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.GoPackages, workspace.PinFiles, []string{workspace.Attributes}),
+	Inputs: slices.Concat(workspace.GoPackages, khrespins.Patterns, []string{workspace.Attributes}),
 	Outputs: []workspace.Output{
 		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: gomodule.GoReplaces()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: gomodule.Tidy()},

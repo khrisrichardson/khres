@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,41 +45,41 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Omni", description: "Omni runs Sidero Labs' Omni.", sourceMap: sourceMap("main.go", 93, 6))
+      typeDef.withObject("Omni", description: "Omni runs Sidero Labs' Omni.", sourceMap: sourceMap("main.go", 94, 6))
         .withFunction(
           function("Cluster", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Cluster creates the cluster an Omni cluster template describes, on machines\ntalemu emulates, one for each machine the template names, at its Talos\nversion, and waits until the cluster is ready. The emulated machines join\nwith Omni's default join token. The template names machines that are not\nthese, so a copy beside it, where its patches resolve, names theirs in its\nplace, in order. It returns the cluster's status once it is ready.")
-            .withSourceMap(sourceMap("main.go", 289, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The directory holding the template and the patches it names.", sourceMap: sourceMap("main.go", 292, 2))
-            .withArg("template", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The template's path in source, such as cluster.yaml.", sourceMap: sourceMap("main.go", 294, 2))
-            .withArg("wait", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "How long to wait for the cluster to be ready, as omnictl takes it.", defaultValue: ("\"15m\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 298, 2))
+            .withSourceMap(sourceMap("main.go", 290, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The directory holding the template and the patches it names.", sourceMap: sourceMap("main.go", 293, 2))
+            .withArg("template", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The template's path in source, such as cluster.yaml.", sourceMap: sourceMap("main.go", 295, 2))
+            .withArg("wait", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "How long to wait for the cluster to be ready, as omnictl takes it.", defaultValue: ("\"15m\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 299, 2))
         )
         .withFunction(
           function("Omnictl", typeDef.withObject("Container"))
             .withDescription("Omnictl returns omnictl, built at the release Service runs, with this\nOmni bound under Host. It signs in as the initial service account, whose\nkey it reads from the account volume it shares with Omni, and trusts the\nAPI's certificate alone. Source is mounted at /mnt as the working\ndirectory when given.")
-            .withSourceMap(sourceMap("main.go", 255, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in, such as one holding cluster\ntemplates.", sourceMap: sourceMap("main.go", 260, 2))
+            .withSourceMap(sourceMap("main.go", 256, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in, such as one holding cluster\ntemplates.", sourceMap: sourceMap("main.go", 261, 2))
         )
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns Omni serving its API on port 8099 over TLS, SideroLink's\nmachine API on port 8090, and SideroLink's WireGuard endpoint on UDP port\n50180. Bind it under Host.\n\nOmni starts only with a provider to sign its users in through, so Dex runs\nbeside it, as Omni's own integration tests run it; nothing here signs in\nthrough it, as the initial service account is what clients use.\n\nOmni keeps its state in a cache volume named for it, so a service started\nagain, as Dagger starts one for each client that binds it, is the same Omni,\nwith the same service account. The volume is locked, so one instance runs at\na time.\n\nSideroLink's WireGuard interface needs the network administration\ncapability, so the service runs with the engine's root capabilities.")
-            .withSourceMap(sourceMap("main.go", 177, 1))
+            .withSourceMap(sourceMap("main.go", 178, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under, which its certificate and the\nURLs it advertises name.", sourceMap: sourceMap("main.go", 96, 2))
-        .withField("EulaName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 98, 2))
-        .withField("EulaEmail", typeDef.withObject("Secret"), description: "The email that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 100, 2))
-        .withField("Cert", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The API's TLS certificate, PEM encoded, which a client trusts.", sourceMap: sourceMap("main.go", 102, 2))
-        .withField("CertKey", typeDef.withObject("Secret"), description: "The certificate's private key.", sourceMap: sourceMap("main.go", 104, 2))
-        .withField("EtcdKey", typeDef.withObject("Secret"), description: "The PGP key Omni encrypts its embedded etcd with, armored.", sourceMap: sourceMap("main.go", 106, 2))
-        .withField("OIDCSecret", typeDef.withObject("Secret"), description: "The secret Omni authenticates to Dex with.", sourceMap: sourceMap("main.go", 108, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach Omni's API at, https://<host>:8099.", sourceMap: sourceMap("main.go", 115, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under, which its certificate and the\nURLs it advertises name.", sourceMap: sourceMap("main.go", 97, 2))
+        .withField("EulaName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 99, 2))
+        .withField("EulaEmail", typeDef.withObject("Secret"), description: "The email that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 101, 2))
+        .withField("Cert", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The API's TLS certificate, PEM encoded, which a client trusts.", sourceMap: sourceMap("main.go", 103, 2))
+        .withField("CertKey", typeDef.withObject("Secret"), description: "The certificate's private key.", sourceMap: sourceMap("main.go", 105, 2))
+        .withField("EtcdKey", typeDef.withObject("Secret"), description: "The PGP key Omni encrypts its embedded etcd with, armored.", sourceMap: sourceMap("main.go", 107, 2))
+        .withField("OIDCSecret", typeDef.withObject("Secret"), description: "The secret Omni authenticates to Dex with.", sourceMap: sourceMap("main.go", 109, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach Omni's API at, https://<host>:8099.", sourceMap: sourceMap("main.go", 116, 2))
         .withConstructor(
           function("", typeDef.withObject("Omni"))
             .withDescription("New returns an Omni whose keys and certificate are made for it.")
-            .withSourceMap(sourceMap("main.go", 119, 1))
-            .withArg("eulaName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name that accepts Omni's EULA, https://siderolabs.com/eula/.", sourceMap: sourceMap("main.go", 121, 2))
-            .withArg("eulaEmail", typeDef.withObject("Secret"), description: "The email that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 123, 2))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"omni\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 127, 2))
+            .withSourceMap(sourceMap("main.go", 120, 1))
+            .withArg("eulaName", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name that accepts Omni's EULA, https://siderolabs.com/eula/.", sourceMap: sourceMap("main.go", 122, 2))
+            .withArg("eulaEmail", typeDef.withObject("Secret"), description: "The email that accepts Omni's EULA.", sourceMap: sourceMap("main.go", 124, 2))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"omni\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 128, 2))
         )
     ]
   }

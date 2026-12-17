@@ -13,7 +13,7 @@ import (
 	"chainguard.dev/apko/pkg/apk/apk"
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/wolfi/internal/dagger"
 )
@@ -33,12 +33,12 @@ func (*Wolfi) BaseChanges(
 		return "", err
 	}
 
-	was, err := workspace.Pinned([]byte(old), baseSetter)
+	was, err := pins.Pinned([]byte(old), baseSetter)
 	if err != nil {
 		return "", fmt.Errorf("from: %w", err)
 	}
 
-	is, err := workspace.Pinned(envFile, baseSetter)
+	is, err := pins.Pinned(envFile, baseSetter)
 	if err != nil {
 		return "", err
 	}

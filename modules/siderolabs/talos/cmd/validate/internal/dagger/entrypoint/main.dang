@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "siderolabs/talos/pkg/compat/*.go", "siderolabs/talos/pkg/compat/*.h", "siderolabs/talos/pkg/compat/*.s", "siderolabs/talos/pkg/compat/*.syso", "siderolabs/talos/pkg/fleet/*.go", "siderolabs/talos/pkg/fleet/*.h", "siderolabs/talos/pkg/fleet/*.s", "siderolabs/talos/pkg/fleet/*.syso", "siderolabs/talos/pkg/go.mod", "siderolabs/talos/pkg/port/*.go", "siderolabs/talos/pkg/port/*.h", "siderolabs/talos/pkg/port/*.s", "siderolabs/talos/pkg/port/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "siderolabs/talos/pkg/compat/*.go", "siderolabs/talos/pkg/compat/*.h", "siderolabs/talos/pkg/compat/*.s", "siderolabs/talos/pkg/compat/*.syso", "siderolabs/talos/pkg/fleet/*.go", "siderolabs/talos/pkg/fleet/*.h", "siderolabs/talos/pkg/fleet/*.s", "siderolabs/talos/pkg/fleet/*.syso", "siderolabs/talos/pkg/go.mod", "siderolabs/talos/pkg/port/*.go", "siderolabs/talos/pkg/port/*.h", "siderolabs/talos/pkg/port/*.s", "siderolabs/talos/pkg/port/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 59, 6))
+      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 60, 6))
         .withFunction(
           function("Boot", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.\n\nEach template gets a control plane and a worker inside Dagger, rendered with\nits patches as the clusters check renders them, from fresh secrets, and run\nas Talos nodes by the talos module, with a discovery service of their own in\nplace of the public one. The suite bootstraps etcd, waits until talosctl\nhealth passes, then asserts what the template's patches configure: synced\nclocks, ready system volumes, the workers' build-cache volume declared,\nKubeSpan enabled, and every kube-system pod running past image verification.\nIt skips the KubeSpan peer test where Talos cannot start KubeSpan, as in a\ncontainer, which has no physical link. It takes minutes, and its nodes run\nprivileged.")
@@ -56,44 +56,44 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Clusters", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Clusters fails when an Omni cluster template's Talos configuration is invalid.\n\nFor each template, the template's Talos version must support its Kubernetes\nversion, which only that Talos version's compatibility package can say:\ntalosctl validate checks it only on a running node. Then talosctl gen config\nrenders a control plane and a worker config at those versions, with the\ncluster, control plane and worker patches applied as Omni applies them, and\ntalosctl validate checks both for bare metal, warnings treated as errors.")
-            .withSourceMap(sourceMap("main.go", 76, 1))
+            .withSourceMap(sourceMap("main.go", 77, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 76, 53))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 77, 53))
         )
         .withFunction(
           function("Fleets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Fleets fails when a node of a Talos fleet has an invalid configuration.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.")
-            .withSourceMap(sourceMap("main.go", 201, 1))
+            .withSourceMap(sourceMap("main.go", 202, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 201, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 202, 51))
         )
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when a cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml and kept current by the git transformer. talosctl is built at that\ntag, and every Omni cluster template and Talos fleet is validated with it as\nClusters and Fleets validate them with the pinned release, at that version:\nits Kubernetes support, and its machine configs, warnings treated as errors.\nSo a deprecation or a Kubernetes cap in a coming release fails here before\nthe release ships.")
-            .withSourceMap(sourceMap("main.go", 399, 1))
+            .withSourceMap(sourceMap("main.go", 400, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 399, 49))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 400, 49))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Patches fails when a Talos config patch is not a single typed document.\n\nTalos 1.14 deprecates nearly every field of the legacy v1alpha1 config in\nfavor of typed documents, such as TimeSyncConfig or KubeletConfig, but\ntalosctl validate does not warn about them. So a patch must have an\napiVersion and a kind, and one document per patch keeps each one small and\nits purpose obvious.")
-            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withSourceMap(sourceMap("main.go", 140, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 139, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 140, 52))
         )
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Ports fails when Talos has changed a file a port copies since the release it was compared with.\n\nA Go file that ports Talos code names, in its mark, the Talos release it was\ncompared with and the Talos files it ports. When the pins name another\nrelease, each file is compared at the two, and any that differs fails the\ncheck with Talos's own change to it: compare the port with it, bring the\nport up to date, then name the pinned release in the mark. A release that\nchanged none of them passes.")
-            .withSourceMap(sourceMap("ports.go", 37, 1))
+            .withSourceMap(sourceMap("ports.go", 39, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 37, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 39, 50))
         )
         .withFunction(
           function("Releases", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Releases fails when talosctl or the boot image is not the clusters' newest Talos.\n\nThe boot image is the Talos image a cluster boots from inside Dagger. The\nclusters may run different Talos releases, each pinned by the Talos\nrepository's tags; talosctl and the boot image follow the newest of them,\nsince talosctl manages older releases and the boot image is what that release\nis tested on. Each is pinned by its own setter, so a release that moves one\nbefore the others fails here rather than in a boot.")
-            .withSourceMap(sourceMap("releases.go", 36, 1))
+            .withSourceMap(sourceMap("releases.go", 38, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 36, 53))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 38, 53))
         )
         .withConstructor(function("", typeDef.withObject("TalosValidate")))
     ]

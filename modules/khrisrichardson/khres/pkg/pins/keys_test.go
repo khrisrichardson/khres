@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package pins
 
 import "testing"
 
@@ -73,9 +73,9 @@ func TestMisnamedKey(t *testing.T) {
 			true,
 		},
 	} {
-		pins, ok := ParsePins(tc.line)
+		pins, ok := Parse(tc.line)
 		if !ok {
-			t.Fatalf("ParsePins(%q) is not a pin", tc.line)
+			t.Fatalf("Parse(%q) is not a pin", tc.line)
 		}
 
 		if got := MisnamedKey(&pins[0]); got != tc.want {

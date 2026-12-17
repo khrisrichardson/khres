@@ -17,8 +17,8 @@ const toolchains = "github.com/khrisrichardson/khres/modules/"
 const engine = toolchains + "dagger/dagger/pkg"
 
 // reachable are the toolchains' packages the engine may still reach, through
-// what it imports or what those import in turn: the four .golangci.yml's
-// engine rule allows it to import, and those they import. depguard checks
+// what it imports or what those import in turn: the one .golangci.yml's
+// engine rule allows it to import, and what that one imports. depguard checks
 // only what a package imports itself, so without this, an allowed package
 // could pull in more of a toolchain unseen. Each goes when the rule's does;
 // with the rule's list empty, the engine reaches no toolchain through
@@ -26,10 +26,6 @@ const engine = toolchains + "dagger/dagger/pkg"
 // https://github.com/khrisrichardson/khres/issues/108.
 var reachable = []string{
 	toolchains + "golang/go/pkg/golist",
-	toolchains + "kptdev/krm-functions-catalog/pkg/krmignore",
-	toolchains + "kptdev/krm-functions-catalog/pkg/setters",
-	toolchains + "kubernetes-sigs/kustomize/pkg/krm/function",
-	toolchains + "yaml/go-yaml/pkg/inplace",
 }
 
 // The engine, with its tests, reaches no toolchain package beyond reachable.

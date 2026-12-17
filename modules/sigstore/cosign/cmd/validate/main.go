@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -28,7 +29,7 @@ type CosignValidate struct{}
 // .gitattributes, which says which files are generated, and the signatures and
 // transparency log, which change with no change here.
 var signaturesFiles = workspace.Files{
-	Inputs:  slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Inputs:  slices.Concat(khrespins.Patterns, []string{workspace.Attributes}),
 	Network: true,
 }
 

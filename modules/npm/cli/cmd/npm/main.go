@@ -23,7 +23,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/npm/internal/dagger"
@@ -217,10 +217,10 @@ var errNoNpmPins = errors.New("pins no npm package")
 // parseNpmPins returns the npm packages that env, the contents of an env.yaml,
 // pins, as a map of each package's name to its exact version: the setter names
 // the package and the version is what the setter writes, read as
-// workspace.EnvPins reads every kind of package. A setter with a query writes
+// khrespins.Packages reads every kind of package. A setter with a query writes
 // another fact of the package and is not a pin.
 func parseNpmPins(env []byte) (map[string]string, error) {
-	return workspace.EnvPins(env, func(setter string) (string, bool, error) {
+	return khrespins.Packages(env, func(setter string) (string, bool, error) {
 		name, isNpm := strings.CutPrefix(setter, npmPackages)
 		// A setter with a query, such as ?name or ?semver/major, writes
 		// another fact of the package, not the version it pins.

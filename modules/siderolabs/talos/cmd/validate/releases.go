@@ -12,7 +12,9 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 
 	"dagger/talos-validate/internal/dagger"
@@ -22,7 +24,7 @@ import (
 const talosImage = "ghcr.io/siderolabs/talos"
 
 // releasesFiles is what Releases reads: the pins.
-var releasesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}}
+var releasesFiles = workspace.Files{Inputs: []string{khrespins.Files}}
 
 // Releases fails when talosctl or the boot image is not the clusters' newest Talos.
 //
@@ -39,7 +41,7 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 		return err
 	}
 
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}
@@ -50,7 +52,7 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 // behind fails for each pin of talosctl or the Talos image that names another
 // release than the newest of the Talos repository's pins, and when none pins
 // that repository.
-func behind(pins []workspace.Pin) error {
+func behind(pins []khrespins.Pin) error {
 	newest := ""
 
 	for i := range pins {

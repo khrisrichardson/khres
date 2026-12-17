@@ -10,7 +10,8 @@ import (
 	"strings"
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -52,7 +53,7 @@ func (*CosignValidate) Unverified(
 		return nil, err
 	}
 
-	pins, err := workspace.Pins(ctx, source)
+	pins, err := khrespins.Read(ctx, directory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +105,7 @@ type candidate struct {
 // image reference by digest whose template names one of them, once, and each
 // release asset a setter of names pins, with the setters beside it, such as
 // its ?asset setter, that say which file it is.
-func candidates(pins []workspace.Pin, names []string) ([]candidate, error) {
+func candidates(pins []khrespins.Pin, names []string) ([]candidate, error) {
 	var out []candidate
 
 	refs := map[string]int{}

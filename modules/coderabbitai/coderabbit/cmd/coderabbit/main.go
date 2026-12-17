@@ -23,7 +23,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
@@ -110,7 +110,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 			platform)
 	}
 
-	version, digest, err := workspace.PinnedDigest(envFile, latest+archive)
+	version, digest, err := pins.PinnedDigest(envFile, latest+archive)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 // Pinned returns the release of the CodeRabbit CLI pinned in env.yaml.
 func (*Coderabbit) Pinned() (string, error) {
 	// Every platform's archive is from the same release.
-	version, _, err := workspace.PinnedDigest(envFile, latest+archives["amd64"])
+	version, _, err := pins.PinnedDigest(envFile, latest+archives["amd64"])
 	if err != nil {
 		return "", err
 	}

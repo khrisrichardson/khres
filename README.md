@@ -199,7 +199,6 @@ functions and their library. Each builds and tests with a Go toolchain alone, as
 | [`modules/golangci/golangci-lint/cmd/golangci-lint/linters`](modules/golangci/golangci-lint/cmd/golangci-lint/linters) |
 | [`modules/google/go-containerregistry`](modules/google/go-containerregistry)                                           |
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
-| [`modules/khrisrichardson/khres/pkg`](modules/khrisrichardson/khres/pkg)                                               |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
 | [`modules/kubernetes-sigs/kustomize/cmd/transform`](modules/kubernetes-sigs/kustomize/cmd/transform)                   |
 | [`modules/npm/cli`](modules/npm/cli)                                                                                   |

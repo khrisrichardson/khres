@@ -139,18 +139,10 @@ linters:
           # Go discovery, which the engine will own.
           # pending: https://github.com/khrisrichardson/khres/issues/110
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
-          # Pins and their markers, to move out of the engine with the parts
-          # they own.
-          # pending: https://github.com/khrisrichardson/khres/issues/109
-          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
-          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
-          # Discoveries the engine lists itself, until their toolchains
-          # register them.
-          # pending: https://github.com/khrisrichardson/khres/issues/109
-          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
         # The concepts this repository owns depend downward only: the citation
-        # grammar on nothing here, the forge model on the grammar, and the checks
-        # a repository adopts on the forge model, the grammar and the engine.
+        # grammar on nothing here, the forge model on the grammar, the checks
+        # a repository adopts on the forge model, the grammar and the engine,
+        # and the pins on the engine and the upstream code they read.
         reference:
           files:
           - "**/modules/khrisrichardson/khres/pkg/reference/**"
@@ -179,6 +171,19 @@ linters:
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/checks
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/forge
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
+        pins:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/pins/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "the pins depend only on the engine and the upstream code they read"
+          allow:
+          - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
+          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
+          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
+          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
         deprecated:
           deny:
           - pkg: io/ioutil

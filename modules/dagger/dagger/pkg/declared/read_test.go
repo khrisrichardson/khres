@@ -48,7 +48,7 @@ var pinsFiles = workspace.Files{
 	Inputs:   slices.Concat(manifests, names.Inputs, workspace.GoModFiles),
 	Network: true,
 	Outputs: []workspace.Output{
-		{Kind: workspace.Shared, Paths: manifests, Part: workspace.SourceSetters()},
+		{Kind: workspace.Shared, Paths: manifests, Part: workspace.Field("image")},
 		{Kind: workspace.Exclusive, InModule: true, Paths: []string{lock}},
 		{
 			Kind:  workspace.Shared,
@@ -162,7 +162,7 @@ func TestDeclared(t *testing.T) {
 			Inputs:  []string{"**/*.yaml", "x/**", "y/**", workspace.GoMods, workspace.GoSums},
 			Network: true,
 			Outputs: []workspace.Output{{
-				Kind: workspace.Shared, Paths: []string{"**/*.yaml"}, Part: workspace.SourceSetters(),
+				Kind: workspace.Shared, Paths: []string{"**/*.yaml"}, Part: workspace.Field("image"),
 			}, {
 				Kind: workspace.Exclusive, Paths: []string{"cmd/x/lock.json"},
 			}, {

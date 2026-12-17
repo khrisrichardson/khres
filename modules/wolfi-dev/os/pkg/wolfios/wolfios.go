@@ -18,7 +18,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // wolfiPackages is a Wolfi package pin's setter up to its query, which names the
@@ -102,12 +102,12 @@ var ErrNoPackages = errors.New("pins no Wolfi package")
 func Packages(env []byte) ([]string, error) {
 	packages, err := pinnedPackages(env)
 
-	return packages, workspace.InEnv(err)
+	return packages, khrespins.InEnv(err)
 }
 
 // pinnedPackages is Packages, its errors unnamed.
 func pinnedPackages(env []byte) ([]string, error) {
-	pins, err := workspace.EnvPins(env, func(setter string) (string, bool, error) {
+	pins, err := khrespins.Packages(env, func(setter string) (string, bool, error) {
 		if !IsSetter(setter) {
 			return "", false, nil
 		}

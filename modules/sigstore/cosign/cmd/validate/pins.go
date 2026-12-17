@@ -10,7 +10,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
 	"dagger/cosign-validate/internal/dagger"
@@ -35,7 +36,7 @@ func (v *verifier) pins(ctx context.Context, src *dagger.Directory) error {
 		return err
 	}
 
-	all, err := workspace.Pins(ctx, src)
+	all, err := khrespins.Read(ctx, directory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}

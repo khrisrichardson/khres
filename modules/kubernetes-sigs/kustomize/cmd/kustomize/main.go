@@ -14,7 +14,7 @@ import (
 
 	_ "embed"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/kustomize/internal/dagger"
@@ -66,7 +66,7 @@ func New(
 // Pinned returns the version of kustomize pinned in env.yaml, for a module
 // that must build against the same one.
 func (*Kustomize) Pinned() (string, error) {
-	pinned, err := workspace.Pinned(envFile, wolfios.Setter("kustomize"))
+	pinned, err := pins.Pinned(envFile, wolfios.Setter("kustomize"))
 	if err != nil {
 		return "", err
 	}

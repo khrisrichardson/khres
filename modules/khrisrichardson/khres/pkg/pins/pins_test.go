@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package pins
 
 import (
 	"slices"
@@ -11,7 +11,7 @@ import (
 // pinnedVersion is the version the pins in these tests hold.
 const pinnedVersion = "1.2.3"
 
-func TestParsePins(t *testing.T) {
+func TestParse(t *testing.T) {
 	const (
 		checkout  = "https://github.com/actions/checkout.git?ref/hash/string"
 		image     = "image"
@@ -46,9 +46,9 @@ func TestParsePins(t *testing.T) {
 		},
 	}
 	for line, want := range tests {
-		got, ok := ParsePins(line)
+		got, ok := Parse(line)
 		if !ok || !slices.Equal(got, want) {
-			t.Errorf("ParsePins(%q) = %+v, %v; want %+v", line, got, ok, want)
+			t.Errorf("Parse(%q) = %+v, %v; want %+v", line, got, ok, want)
 		}
 	}
 
@@ -66,8 +66,8 @@ func TestParsePins(t *testing.T) {
 		// A comment that is not a setter comment.
 		"KEY: a # kpt-set ${x}",
 	} {
-		if _, ok := ParsePins(line); ok {
-			t.Errorf("ParsePins(%q) read a line that is not a pin", line)
+		if _, ok := Parse(line); ok {
+			t.Errorf("Parse(%q) read a line that is not a pin", line)
 		}
 	}
 }
@@ -78,9 +78,9 @@ func TestTag(t *testing.T) {
 		"image: x.dev/a:v1.14.7@sha256:cf23 # kpt-set: x.dev/a:${x.dev/a}": "v1.14.7",
 		"version: 1.27.4-r0 # kpt-set: ${go}":                              "1.27.4-r0",
 	} {
-		pins, ok := ParsePins(line)
+		pins, ok := Parse(line)
 		if !ok || len(pins) != 1 {
-			t.Fatalf("ParsePins(%q) = %v, %v", line, pins, ok)
+			t.Fatalf("Parse(%q) = %v, %v", line, pins, ok)
 		}
 
 		if got := pins[0].Tag(); got != want {

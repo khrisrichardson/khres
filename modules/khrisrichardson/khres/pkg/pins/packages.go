@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package pins
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// EnvPins returns the packages of one kind that env, the contents of an
+// Packages returns the packages of one kind that env, the contents of an
 // env.yaml, pins, as a map of each package's name to the version its setter
 // writes. A module names each package once, in its setter, so what it installs
 // is read from there.
@@ -25,7 +25,7 @@ import (
 // env pins no package of the kind, since a module that installs what env pins
 // would then install nothing. Its errors do not name the file, which the
 // caller knows: InEnv names the running module's.
-func EnvPins(
+func Packages(
 	env []byte,
 	keep func(setter string) (name string, ok bool, err error),
 	none error,
@@ -37,7 +37,7 @@ func EnvPins(
 			continue
 		}
 
-		ps, ok := ParsePins(line)
+		ps, ok := Parse(line)
 		if !ok {
 			return nil, fmt.Errorf("a pin that cannot be read: %s", strings.TrimSpace(line))
 		}

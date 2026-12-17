@@ -14,8 +14,10 @@ import (
 	apko "chainguard.dev/apko/pkg/apk/apk"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -24,7 +26,7 @@ import (
 
 // packagesFiles is what Packages reads: the pins, and osv.dev, which changes
 // with no change here.
-var packagesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}, Network: true}
+var packagesFiles = workspace.Files{Inputs: []string{khrespins.Files}, Network: true}
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
@@ -44,7 +46,7 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}
@@ -68,7 +70,7 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 
 // wolfiPackages returns every Wolfi package version pins name, once each, in
 // order, as osv.dev packages.
-func wolfiPackages(pins []workspace.Pin) ([]osv.Package, error) {
+func wolfiPackages(pins []khrespins.Pin) ([]osv.Package, error) {
 	seen := map[osv.Package]bool{}
 
 	for i := range pins {

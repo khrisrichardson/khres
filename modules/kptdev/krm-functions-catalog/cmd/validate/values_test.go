@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 func TestDivergent(t *testing.T) {
@@ -25,10 +25,10 @@ func TestDivergent(t *testing.T) {
 		"e.yaml": "TALOS: v1.14.7 # kpt-set: " + talos,
 	}
 
-	var pins []workspace.Pin
+	var pins []khrespins.Pin
 
 	for _, file := range slices.Sorted(maps.Keys(lines)) {
-		ps, ok := workspace.ParsePins(lines[file])
+		ps, ok := khrespins.Parse(lines[file])
 		if !ok {
 			t.Fatalf("%s is not a pin", file)
 		}

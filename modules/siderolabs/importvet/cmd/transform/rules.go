@@ -14,10 +14,10 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/importvet-transform/internal/dagger"
@@ -41,7 +41,7 @@ const daggerPaths = `^(dagger\.io|dagger)/`
 // loads, and writes: the rule files of their KRM functions and Transformer
 // APIs.
 var rulesFiles = workspace.Files{
-	Inputs: discovery.PinTransformers,
+	Inputs: []string{pins.Transformers},
 	Outputs: []workspace.Output{{
 		Kind: workspace.Exclusive, Paths: []string{"modules/**/" + config},
 	}},

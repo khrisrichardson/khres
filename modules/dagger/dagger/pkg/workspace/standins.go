@@ -14,15 +14,3 @@ const GoEmbeds = "go:embed"
 // the workspace's Go modules, which a test may open as it runs: everything
 // below each directory with a go.mod.
 const GoModuleFiles = "go:modules"
-
-// PinnedFiles stands, among the patterns a Files reads, for what Pins reads
-// that bears on its pins: the .krmignore, and each YAML file it does not
-// ignore with a line that names a setter, of which a reader holds only those
-// lines.
-const PinnedFiles = "kpt:pins"
-
-// PinTransformers stands, among the patterns a Files reads, for what the
-// workspace's pin transformers are built from: the Go packages of each
-// toolchain with a Transformer API and a KRM function, and of the directories
-// its go.mod replaces, with what they embed.
-const PinTransformers = "kustomize:pin-transformers"

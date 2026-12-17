@@ -23,6 +23,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -402,7 +403,7 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	next, err := workspace.Pinned(envFile, nextSetter)
+	next, err := khrespins.Pinned(envFile, nextSetter)
 	if err != nil {
 		return err
 	}

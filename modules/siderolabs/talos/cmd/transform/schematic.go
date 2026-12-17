@@ -16,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -41,7 +42,7 @@ const digestSetter = schematicSetter + "@digest"
 var schematicFiles = workspace.Files{
 	Inputs: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
 	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: workspace.FileSetters(fleet.Schematic),
+		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: khrespins.FileSetters(fleet.Schematic),
 	}},
 }
 
@@ -175,9 +176,9 @@ func schematicSetters(ctx context.Context, src *dagger.Directory) ([]string, err
 
 // derivesSchematic reports whether line is a pin with a ${schematic.yaml} setter.
 func derivesSchematic(line string) bool {
-	pins, ok := workspace.ParsePins(line)
+	pins, ok := khrespins.Parse(line)
 
-	return ok && slices.ContainsFunc(pins, func(p workspace.Pin) bool {
+	return ok && slices.ContainsFunc(pins, func(p khrespins.Pin) bool {
 		return p.Setter == schematicSetter
 	})
 }
@@ -228,8 +229,8 @@ func withDigests(contents string, resolve func(ref string) (string, error)) (str
 	var out strings.Builder
 
 	for line := range strings.Lines(contents) {
-		pins, ok := workspace.ParsePins(line)
-		if !ok || !slices.ContainsFunc(pins, func(p workspace.Pin) bool {
+		pins, ok := khrespins.Parse(line)
+		if !ok || !slices.ContainsFunc(pins, func(p khrespins.Pin) bool {
 			return p.Setter == digestSetter
 		}) {
 			out.WriteString(line)

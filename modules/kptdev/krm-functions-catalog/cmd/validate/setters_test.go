@@ -7,13 +7,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 func TestUnnamed(t *testing.T) {
 	const file = "a.yaml"
 
-	pins := []workspace.Pin{
+	pins := []khrespins.Pin{
 		{File: file, Key: "V", Setter: "https://github.com/siderolabs/talos.git?next"},
 		{File: file, Key: "I", Setter: "registry.k8s.io/kube-apiserver"},
 		{File: file, Key: "D", Setter: "dagger.toml@digest"},

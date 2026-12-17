@@ -1,0 +1,120 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package pins
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
+)
+
+//nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
+func init() {
+	workspace.RegisterPart(SourceSetters)
+	workspace.RegisterPart(FileSetters)
+	workspace.RegisterPart(PinLines)
+}
+
+// The kinds of part of a file a generator may own of its pins, one for each
+// constructor below.
+var (
+	sourceSetters = &workspace.PartKind{
+		Name: "SourceSetters",
+		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+			return maskSetters(contents, NamesSource)
+		},
+		Owns: "setter",
+		Keeps: func(was, is []workspace.Value, choosesValues bool) bool {
+			if !choosesValues {
+				return slices.Equal(was, is)
+			}
+
+			return workspace.KeepsEachValue(was, is)
+		},
+	}
+	fileSetters = &workspace.PartKind{
+		Name: "FileSetters",
+		Mask: func(contents string, args []string) (workspace.Masked, error) {
+			return maskSetters(contents, func(s string) bool {
+				file, ok := SetterFile(s)
+
+				return ok && file == args[0]
+			})
+		},
+		Owns: "setter",
+	}
+	pinLines = &workspace.PartKind{Name: "PinLines", Normalizes: true, ChoosesValues: true}
+)
+
+// SourceSetters is the values of the setters that name a source, such as
+// ${https://github.com/siderolabs/talos.git}, which the pin transformers
+// resolve: in a value whose template has several setters, only the part each
+// writes.
+func SourceSetters() workspace.Part {
+	return sourceSetters.Part()
+}
+
+// FileSetters is the values of the setters that name file, such as
+// ${dagger.toml} and ${dagger.toml@digest}, which the generator that derives
+// them from the file writes.
+func FileSetters(file string) workspace.Part {
+	return fileSetters.Part(file)
+}
+
+// PinLines is which pins a file holds: the lines that name a source's setter,
+// with the comments above them, as workspace.Tidy is which requirements a
+// go.mod holds. It is a normalizer's claim, and its holder may add a pin or
+// drop one, as the form a toolchain module installs its CLI in calls for, but
+// not change the value of one it keeps, which SourceSetters owns.
+func PinLines() workspace.Part {
+	return pinLines.Part()
+}
+
+// maskSetters masks the values of the setters mine reports true for.
+func maskSetters(contents string, mine func(setter string) bool) (workspace.Masked, error) {
+	var (
+		b     strings.Builder
+		names []workspace.Value
+	)
+
+	for line := range strings.Lines(contents) {
+		pins, ok := Parse(line)
+		if !ok {
+			b.WriteString(line)
+
+			continue
+		}
+
+		p := pins[0]
+		values, _ := setters.Values(p.Template, p.Value)
+		hit := false
+
+		for _, pin := range pins {
+			if mine(pin.Setter) {
+				names = append(names, workspace.Value{Name: pin.Setter, Content: values[pin.Setter]})
+				values[pin.Setter] = workspace.Owned
+				hit = true
+			}
+		}
+
+		if !hit {
+			b.WriteString(line)
+
+			continue
+		}
+
+		value, ok := setters.Render(p.Template, values)
+		if !ok {
+			return workspace.Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
+		}
+
+		prefix, _, _ := strings.Cut(line, p.Key+":")
+		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, setters.Default.Comment(p.Template))
+	}
+
+	return workspace.Masked{Text: b.String(), Values: names}, nil
+}

@@ -7,12 +7,13 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 
 <!-- BEGIN library -->
 
-| Package                                        | What it does                                                                                                                                                                               | Plain Go |
-| :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                           | yes      |
-| [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles | yes      |
-| [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                              | yes      |
-| [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                           | yes      |
+| Package                                        | What it does                                                                                                                                                                                                                | Plain Go |
+| :--------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                                                            | yes      |
+| [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                  | yes      |
+| [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                                                               | yes      |
+| [`pkg/pins`](pkg/pins)                         | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the pin transformers that resolve them | no       |
+| [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                            | yes      |
 
 <details><summary>pkg/checks/ratchet</summary>
 
@@ -68,6 +69,23 @@ A reference that leaves the repository out means the issue's own repository. The
 line travels with the issue's text, so it reads the same on every forge,
 whatever links the forge keeps or enforces. Order reports, across the issues it
 is given, which are ready, which wait and on what, and every cycle.
+
+</details>
+
+<details><summary>pkg/pins</summary>
+
+Package pins reads a workspace's pins: the values of YAML files that a \`#
+kpt-set\` setter writes, as kpt's setters package reads one, in the files kpt's
+.krmignore does not leave out, and finds the pin transformers that resolve them.
+It owns what the engine knows of them, and registers it from its init: the parts
+of a file a generator may own of its pins, with workspace.RegisterPart, and the
+stand-ins Files, for the files that hold pins, and Transformers, for what the
+pin transformers are built from, with discovery.Register.
+
+It rests on the engine's discovery, tree and workspace packages, on kpt's
+setters and krmignore packages, and on the layout of a pin transformer that
+kustomize's krm/function package names. It reads a tree.Tree, with no Dagger in
+it.
 
 </details>
 

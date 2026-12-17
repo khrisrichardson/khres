@@ -15,7 +15,8 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/kio"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
@@ -40,8 +41,10 @@ var components = []component{
 var wolfiRelease = regexp.MustCompile(`-r\d+$`)
 
 // workspacePins returns every pin of the workspace, read once.
-func (t *tables) workspacePins(ctx context.Context) ([]workspace.Pin, error) {
-	return t.pins.get(func() ([]workspace.Pin, error) { return workspace.Pins(ctx, t.source) })
+func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
+	return t.pins.get(func() ([]khrespins.Pin, error) {
+		return khrespins.Read(ctx, directory.Tree{Directory: t.source})
+	})
 }
 
 // gitTransformers is where a project declares the git pin transformer's
@@ -101,7 +104,7 @@ func (t *tables) versionsList(ctx context.Context) (string, error) {
 	var b strings.Builder
 
 	for _, c := range components {
-		i := slices.IndexFunc(pins, func(p workspace.Pin) bool { return c.setter.MatchString(p.Setter) })
+		i := slices.IndexFunc(pins, func(p khrespins.Pin) bool { return c.setter.MatchString(p.Setter) })
 		if i < 0 {
 			return "", fmt.Errorf("no pin's setter matches %s, which components "+
 				"expects of %s: if %s moved to another source, change its pattern there",
@@ -284,12 +287,12 @@ func owners(
 // branch, branch@sha1:<commit>. It returns false for a setter another row
 // shows: such a template's commit setter, or a release asset's name, which its
 // release pins.
-func (s pinSources) row(p *workspace.Pin) (setter, from, pinned string, ok bool) {
+func (s pinSources) row(p *khrespins.Pin) (setter, from, pinned string, ok bool) {
 	if strings.HasSuffix(p.Setter, "?asset") {
 		return "", "", "", false
 	}
 
-	bare, ok := workspace.BareSetter(p.Template)
+	bare, ok := khrespins.BareSetter(p.Template)
 	if !ok || strings.Count(p.Template, "${") == 1 {
 		return p.Setter, source(p.Setter, s.owners), p.Pinned(), true
 	}

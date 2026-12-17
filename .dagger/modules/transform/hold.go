@@ -10,7 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	"dagger/transform/internal/dagger"
@@ -26,12 +27,12 @@ import (
 func hold(
 	ctx context.Context, source, pinned *dagger.Directory,
 ) (out *dagger.Directory, held []heldPin, was, now map[string]string, err error) {
-	before, err := workspace.Pins(ctx, source)
+	before, err := khrespins.Read(ctx, directory.Tree{Directory: source})
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
 
-	after, err := workspace.Pins(ctx, pinned)
+	after, err := khrespins.Read(ctx, directory.Tree{Directory: pinned})
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
@@ -77,7 +78,7 @@ func hold(
 }
 
 // bySetter returns the value each setter of pins writes.
-func bySetter(pins []workspace.Pin) map[string]string {
+func bySetter(pins []khrespins.Pin) map[string]string {
 	out := make(map[string]string, len(pins))
 	for i := range pins {
 		out[pins[i].Setter] = pins[i].Pinned()
@@ -108,7 +109,7 @@ func samePin(setter, s string) bool {
 // writeSetters returns dir with each setter of values written as it says, in
 // each file of pins that names one.
 func writeSetters(
-	ctx context.Context, dir *dagger.Directory, pins []workspace.Pin, values map[string]string,
+	ctx context.Context, dir *dagger.Directory, pins []khrespins.Pin, values map[string]string,
 ) (*dagger.Directory, error) {
 	var files []string
 	for i := range pins {

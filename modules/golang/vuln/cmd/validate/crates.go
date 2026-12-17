@@ -24,8 +24,10 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 
@@ -35,7 +37,7 @@ import (
 // cratesFiles is what Crates reads: the accepted vulnerabilities, the pins, and
 // crates.io and osv.dev, which change with no change here.
 var cratesFiles = workspace.Files{
-	Inputs:  []string{acceptedFile, workspace.PinnedFiles},
+	Inputs:  []string{acceptedFile, khrespins.Files},
 	Network: true,
 }
 
@@ -79,7 +81,7 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 // pinnedCrateFindings returns the vulnerabilities a later version fixes in the
 // dependencies each crate src pins locks.
 func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, error) {
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +124,7 @@ type pinnedCrate struct {
 
 // pinnedCrates returns every crate version pins name, once each, in order, by
 // the setters that pin a crate's whole version, as cargo's API reads them.
-func pinnedCrates(pins []workspace.Pin) ([]pinnedCrate, error) {
+func pinnedCrates(pins []khrespins.Pin) ([]pinnedCrate, error) {
 	seen := map[pinnedCrate]bool{}
 
 	for i := range pins {

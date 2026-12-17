@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:25:6)
+type CosignValidate struct { // cosign-validate (../../main.go:26:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -101,7 +101,7 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // Sigstore's trusted root fetched once for the run, as a node keeps it. An
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:53:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:54:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
@@ -116,7 +116,7 @@ func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (
 // pinned. A value whose template writes an image around its setters, as
 // registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
 // does, counts against each setter it names.
-func (r *CosignValidate) Unverified(ctx context.Context, source *Directory, names []string) ([]CosignValidateUnverifiedPin, error) { // cosign-validate (../../hold.go:36:1)
+func (r *CosignValidate) Unverified(ctx context.Context, source *Directory, names []string) ([]CosignValidateUnverifiedPin, error) { // cosign-validate (../../hold.go:37:1)
 	assertNotNil("source", source)
 	q := r.query.Select("unverified")
 	q = q.Arg("source", source)
@@ -159,7 +159,7 @@ func (r *CosignValidate) AsNode() Node {
 
 // UnverifiedPin is a setter whose value pins an image or a GitHub release
 // asset that the rule governing it rejects.
-type CosignValidateUnverifiedPin struct { // cosign-validate (../../hold.go:22:6)
+type CosignValidateUnverifiedPin struct { // cosign-validate (../../hold.go:23:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -236,7 +236,7 @@ func (r *CosignValidateUnverifiedPin) UnmarshalJSON(bs []byte) error {
 }
 
 // Reason is why the rule rejects what it pins.
-func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:26:2)
+func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:27:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -249,7 +249,7 @@ func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error
 }
 
 // Setter is the setter, between ${ and }.
-func (r *CosignValidateUnverifiedPin) Setter(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:24:2)
+func (r *CosignValidateUnverifiedPin) Setter(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:25:2)
 	if r.setter != nil {
 		return *r.setter, nil
 	}

@@ -1,0 +1,113 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package pins
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
+)
+
+// Files stands, among the patterns a workspace.Files reads, for what Read
+// reads that bears on its pins: the .krmignore, and each YAML file it does not
+// ignore with a line that names a setter, of which a reader holds only those
+// lines.
+const Files = "khres:pins"
+
+//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Files,
+		From:     Patterns,
+		Find:     pinnedFiles,
+		Holds:    heldLines,
+	})
+}
+
+// pinnedFiles returns the .krmignore and every YAML file of source that it does
+// not ignore with a line that names a setter, the files Read reads its pins
+// from, or fails on.
+func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	ignore, err := krmIgnore(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	out := []string{krmignore.File}
+	for _, m := range matches {
+		if !ignore.Ignored(m.File) {
+			out = append(out, m.File)
+		}
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
+
+// heldLines returns what a reader of the pins holds of each of files: the
+// .krmignore whole, when there is one, and of each YAML file the lines that
+// name a setter, in order. Read reads each such line alone, and records no
+// line's number, so the pins those lines give are all the pins the files give.
+func heldLines(ctx context.Context, source tree.Tree, files []string) (map[string]string, error) {
+	out := map[string]string{}
+
+	var yamls []string
+
+	for _, file := range files {
+		if file != krmignore.File {
+			out[file] = ""
+			yamls = append(yamls, file)
+
+			continue
+		}
+
+		exists, err := source.Exists(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		if !exists {
+			continue
+		}
+
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		out[file] = contents
+	}
+
+	if len(yamls) == 0 {
+		return out, nil
+	}
+
+	matches, err := source.Search(ctx, setters.Default.Search(), yamls)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, m := range matches {
+		lines := m.Lines
+		if !strings.HasSuffix(lines, "\n") {
+			lines += "\n"
+		}
+
+		out[m.File] += lines
+	}
+
+	return out, nil
+}

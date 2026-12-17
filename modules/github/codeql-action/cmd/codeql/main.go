@@ -19,7 +19,7 @@ import (
 	_ "embed"
 	"fmt"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
@@ -101,7 +101,7 @@ func (*Codeql) Bundle(
 		return nil, fmt.Errorf("the CodeQL bundle is built for %s, not %s", platform, got)
 	}
 
-	tag, digest, err := workspace.PinnedDigest(envFile, latest+asset(language))
+	tag, digest, err := pins.PinnedDigest(envFile, latest+asset(language))
 	if err != nil {
 		return nil, fmt.Errorf("the CodeQL bundle for %s: %w", language, err)
 	}
@@ -130,7 +130,7 @@ func (*Codeql) Pinned(
 	// +default="actions"
 	language string,
 ) (string, error) {
-	tag, _, err := workspace.PinnedDigest(envFile, latest+asset(language))
+	tag, _, err := pins.PinnedDigest(envFile, latest+asset(language))
 	if err != nil {
 		return "", err
 	}
