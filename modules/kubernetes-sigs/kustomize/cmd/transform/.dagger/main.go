@@ -11,7 +11,8 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/kustomize-transform/internal/dagger"
@@ -27,7 +28,7 @@ var manifests = []string{"**/kustomization.yaml", "**/resources.yaml"}
 // formatFiles is what Format reads, the manifests and the transformer's source,
 // and lays out: the manifests.
 var formatFiles = workspace.Files{
-	Inputs: slices.Concat(manifests, discover.PinTransformers),
+	Inputs: slices.Concat(manifests, discovery.PinTransformers),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: manifests, Part: workspace.Layout(),
 	}},
@@ -43,7 +44,7 @@ func (*KustomizeTransform) Format(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, formatFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, formatFiles)
+	src, err := directory.Resolved(ctx, ws, formatFiles)
 	if err != nil {
 		return nil, err
 	}

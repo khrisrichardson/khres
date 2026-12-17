@@ -14,8 +14,9 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -79,7 +80,9 @@ func Checks(
 		return whole(names), nil
 	}
 
-	embeds, err := discover.Discover(ctx, now, []string{workspace.GoEmbeds})
+	embeds, err := discovery.Discover(
+		ctx, directory.Tree{Directory: now}, []string{workspace.GoEmbeds},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +99,7 @@ func Checks(
 		reads = append(reads, f.Inputs...)
 	}
 
-	found, err := discover.Discover(ctx, after, reads)
+	found, err := discovery.Discover(ctx, directory.Tree{Directory: after}, reads)
 	if err != nil {
 		return nil, err
 	}
@@ -161,17 +164,17 @@ func endsOf(
 	ctx context.Context, change *core.Changeset, now *core.Directory, reads []string,
 	found map[string][]string,
 ) (twoEnds, error) {
-	before, err := discover.Discover(ctx, change.Before(), reads)
+	before, err := discovery.Discover(ctx, directory.Tree{Directory: change.Before()}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
 
-	heldBefore, err := discover.Held(ctx, change.Before(), reads)
+	heldBefore, err := discovery.Held(ctx, directory.Tree{Directory: change.Before()}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
 
-	heldNow, err := discover.Held(ctx, now, reads)
+	heldNow, err := discovery.Held(ctx, directory.Tree{Directory: now}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
@@ -191,10 +194,10 @@ func (l *live) reachesCheck(
 	at twoEnds, empty bool,
 ) (reached bool, why []string, err error) {
 	found := at.found
-	reached = f.History && !empty || discover.Refound(*f, found[0], found[1]) ||
-		discover.Reheld(*f, at.held[0], at.held[1])
+	reached = f.History && !empty || discovery.Refound(*f, found[0], found[1]) ||
+		discovery.Reheld(*f, at.held[0], at.held[1])
 
-	patterns := slices.Concat(discover.WithFound(*f, found[0], found[1]).Read(), code)
+	patterns := slices.Concat(discovery.WithFound(*f, found[0], found[1]).Read(), code)
 	if !reached {
 		if reached, err = l.reaches(ctx, change, patterns); !reached || err != nil {
 			return false, nil, err

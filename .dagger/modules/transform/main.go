@@ -23,7 +23,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -442,7 +442,7 @@ func (*Transform) Tidy(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, tidyFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, tidyFiles)
+	src, err := directory.Resolved(ctx, ws, tidyFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -489,7 +489,7 @@ var fixFiles = workspace.Files{
 func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, fixFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, fixFiles)
+	src, err := directory.Resolved(ctx, ws, fixFiles)
 	if err != nil {
 		return nil, err
 	}

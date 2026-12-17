@@ -1,54 +1,55 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package discover
+package discovery
 
 import (
 	"context"
 	"fmt"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 
-	"dagger.io/dagger/core"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // embedDirective begins a line that embeds files in a Go package.
 const embedDirective = "//go:embed"
 
-// Embedded returns the patterns of the files the Go packages of dir embed,
+// Embedded returns the patterns of the files the Go packages of source embed,
 // each as its //go:embed names it, joined to the directory of its package.
 // A pattern may name a directory, which embeds what it holds, so each is
 // given as itself and as everything below it.
-func Embedded(ctx context.Context, dir *core.Directory) ([]string, error) {
-	results, err := dir.Search(ctx, embedDirective, core.DirectorySearchOpts{
-		Globs: []string{workspace.GoSources}, Literal: true, FilesOnly: true,
-	})
+func Embedded(ctx context.Context, source tree.Tree) ([]string, error) {
+	matches, err := source.Search(ctx, regexp.QuoteMeta(embedDirective), []string{workspace.GoSources})
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)
 	}
 
+	// A file is read once, however many of its lines match: the matches come
+	// sorted by file.
+	files := make([]string, 0, len(matches))
+	for _, m := range matches {
+		files = append(files, m.File)
+	}
+
+	files = slices.Compact(files)
+
 	var (
 		mu   sync.Mutex
 		out  []string
-		errs = make([]error, len(results))
+		errs = make([]error, len(files))
 		wg   sync.WaitGroup
 	)
-	for i, r := range results {
+	for i, file := range files {
 		wg.Go(func() {
-			file, err := r.FilePath(ctx)
+			contents, err := source.Contents(ctx, file)
 			if err != nil {
 				errs[i] = err
-
-				return
-			}
-
-			contents, err := dir.File(file).Contents(ctx)
-			if err != nil {
-				errs[i] = fmt.Errorf("read %s: %w", file, err)
 
 				return
 			}

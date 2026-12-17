@@ -1,18 +1,20 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package discover finds what each stand-in a Files reads stands for. A stand-in
-// is registered by the package that owns its concept, as Talos's fleets and
-// Omni's cluster templates are, and the engine registers those it still holds:
-// the files Go packages embed, the files kustomizations reference, the files of
-// the Go modules, the pinned YAML files and the shell scripts. Resolved reads the
-// workspace through a Files with what it finds in place of each stand-in the
-// Files reads.
+// Package discovery finds what each stand-in a Files reads stands for. A
+// stand-in is registered by the package that owns its concept, as Talos's
+// fleets and Omni's cluster templates are, and the engine registers those it
+// still holds: the files Go packages embed, the files kustomizations
+// reference, the files of the Go modules, the pinned YAML files and the shell
+// scripts. Resolve finds what a Files reads in place of each stand-in it reads.
 //
-// It rests on workspace and on the packages that parse each kind it still
+// It is the engine's model of discovery, with no Dagger in it: each Discovery
+// reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
+//
+// It rests on tree, workspace and the packages that parse each kind it still
 // holds: kustomize's kustomizations and pin transformers, and krmignore. The
 // declarations in workspace need none of them.
-package discover
+package discovery
 
 import (
 	"context"
@@ -25,8 +27,7 @@ import (
 	"strings"
 	"sync"
 
-	"dagger.io/dagger/core"
-
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -48,16 +49,16 @@ type Discovery struct {
 	// such a Files reads already. They keep a Files from waking for a change
 	// that cannot reach it.
 	Within []string
-	// Find returns the patterns of the files found in dir, which holds at
+	// Find returns the patterns of the files found in source, which holds at
 	// least the files From and Within name.
-	Find func(ctx context.Context, dir *core.Directory) ([]string, error)
+	Find func(ctx context.Context, source tree.Tree) ([]string, error)
 	// Holds, when it is set, returns what a reader holds of each file found,
-	// by its path, given files, the paths Find returned, and dir, as Find had
-	// it: a part of the file that is all a reader reads of it. A change to a
-	// file found then reaches a reader only when it changes that part, and
-	// Resolved hands a reader that part alone. When it is nil, a reader holds
+	// by its path, given files, the paths Find returned, and source, as Find
+	// had it: a part of the file that is all a reader reads of it. A change to
+	// a file found then reaches a reader only when it changes that part, and
+	// Resolve hands a reader that part alone. When it is nil, a reader holds
 	// each file found whole.
-	Holds func(ctx context.Context, dir *core.Directory, files []string) (map[string]string, error)
+	Holds func(ctx context.Context, source tree.Tree, files []string) (map[string]string, error)
 }
 
 // shellExtensions are the patterns of the files shfmt -f takes for shell
@@ -129,15 +130,15 @@ func Register(d *Discovery) {
 // add adds d to r, or returns why Register refuses it.
 func add(r map[string]Discovery, d *Discovery) error {
 	if !standInPattern.MatchString(d.StandsIn) {
-		return fmt.Errorf("discover: stand-in %q is not of the form scheme:name", d.StandsIn)
+		return fmt.Errorf("discovery: stand-in %q is not of the form scheme:name", d.StandsIn)
 	}
 
 	if _, ok := r[d.StandsIn]; ok {
-		return fmt.Errorf("discover: %s is registered twice", d.StandsIn)
+		return fmt.Errorf("discovery: %s is registered twice", d.StandsIn)
 	}
 
 	if d.Find == nil || len(d.From) == 0 {
-		return fmt.Errorf("discover: %s reads nothing or finds nothing", d.StandsIn)
+		return fmt.Errorf("discovery: %s reads nothing or finds nothing", d.StandsIn)
 	}
 
 	r[d.StandsIn] = *d
@@ -179,13 +180,13 @@ func Unregistered(reads []string) error {
 		strings.Join(slices.Compact(missing), ", ")))...)
 }
 
-// pinTransformerFiles returns the patterns of what the pin transformers of dir
+// pinTransformerFiles returns the patterns of what the pin transformers of source
 // are built from: the Go packages of each toolchain with a Transformer API and
 // a KRM function, and of each directory its go.mod replaces, with what they
 // embed. Go reads only the replaces of the module it builds, so those of the
 // directories it replaces add nothing.
-func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	apis, err := dir.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
+func pinTransformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	apis, err := source.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
@@ -195,7 +196,7 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 	for _, api := range apis {
 		root := strings.TrimSuffix(path.Clean(api), "/"+krmfunction.API)
 
-		dirs, builtErr := builtWith(ctx, dir, root)
+		dirs, builtErr := builtWith(ctx, source, root)
 		if builtErr != nil {
 			return nil, builtErr
 		}
@@ -203,12 +204,12 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 		built = append(built, dirs...)
 	}
 
-	embedded, err := Embedded(ctx, dir)
+	embedded, err := Embedded(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	layout, err := workspace.GoLayoutOf(ctx, dir)
+	layout, err := workspace.GoLayoutOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -221,17 +222,17 @@ func pinTransformerFiles(ctx context.Context, dir *core.Directory) ([]string, er
 // builtWith returns root and the directories its go.mod replaces, when the
 // toolchain at root has a KRM function and so is a pin transformer, and
 // nothing when it has none.
-func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string, error) {
-	ok, err := dir.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
+func builtWith(ctx context.Context, source tree.Tree, root string) ([]string, error) {
+	ok, err := source.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
 	if err != nil || !ok {
 		return nil, err
 	}
 
 	file := path.Join(root, "go.mod")
 
-	contents, err := dir.File(file).Contents(ctx)
+	contents, err := source.Contents(ctx, file)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", file, err)
+		return nil, err
 	}
 
 	replaced, err := workspace.LocalReplaces(file, contents)
@@ -242,12 +243,12 @@ func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string,
 	return append([]string{root}, replaced...), nil
 }
 
-// ShellScripts returns the patterns of the shell scripts of dir: each shell
+// ShellScripts returns the patterns of the shell scripts of source: each shell
 // extension, and every file with a line shfmt would read as a shell's shebang.
 // It takes the shebang on any line, not only the first, so it finds what shfmt
 // finds and a little more, never less.
-func ShellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
-	matches, err := workspace.Search(ctx, dir, shellShebang, workspace.AllFiles...)
+func ShellScripts(ctx context.Context, source tree.Tree) ([]string, error) {
+	matches, err := source.Search(ctx, shellShebang, workspace.AllFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -262,16 +263,16 @@ func ShellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
-// pinnedFiles returns the .krmignore and every YAML file of dir that it does
+// pinnedFiles returns the .krmignore and every YAML file of source that it does
 // not ignore with a line that names a setter, the files Pins reads its pins
 // from, or fails on.
-func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	ignore, err := workspace.KRMIgnore(ctx, dir)
+func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	ignore, err := workspace.KRMIgnore(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	matches, err := workspace.Search(ctx, dir, setters.Default.Search(), workspace.YAMLFiles...)
+	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -288,10 +289,10 @@ func pinnedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
-// goModuleFiles returns the patterns of every file of the Go modules of dir:
+// goModuleFiles returns the patterns of every file of the Go modules of source:
 // everything below each directory with a go.mod.
-func goModuleFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	mods, err := workspace.Matching(ctx, dir, []string{workspace.GoMods})
+func goModuleFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	mods, err := source.Matching(ctx, []string{workspace.GoMods})
 	if err != nil {
 		return nil, err
 	}
@@ -316,11 +317,11 @@ func kustomizations() []string {
 	return out
 }
 
-// kustomizedFiles returns the patterns of what the kustomizations of dir build
+// kustomizedFiles returns the patterns of what the kustomizations of source build
 // from: each one's directory, and each file or directory it names, as itself
 // and as everything below it.
-func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error) {
-	files, err := workspace.Matching(ctx, dir, kustomizations())
+func kustomizedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	files, err := source.Matching(ctx, kustomizations())
 	if err != nil {
 		return nil, err
 	}
@@ -333,9 +334,9 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 	)
 	for i, file := range files {
 		wg.Go(func() {
-			contents, err := dir.File(file).Contents(ctx)
+			contents, err := source.Contents(ctx, file)
 			if err != nil {
-				errs[i] = fmt.Errorf("read %s: %w", file, err)
+				errs[i] = err
 
 				return
 			}
@@ -375,9 +376,9 @@ func kustomizedFiles(ctx context.Context, dir *core.Directory) ([]string, error)
 }
 
 // Discover returns, by the pattern each stands in for, the files that the
-// Discoveries among reads find in dir, which holds the workspace's files.
+// Discoveries among reads find in source, which holds the workspace's files.
 func Discover(
-	ctx context.Context, dir *core.Directory, reads []string,
+	ctx context.Context, source tree.Tree, reads []string,
 ) (map[string][]string, error) {
 	if err := Unregistered(reads); err != nil {
 		return nil, err
@@ -390,7 +391,7 @@ func Discover(
 			continue
 		}
 
-		patterns, err := d.Find(ctx, dir)
+		patterns, err := d.Find(ctx, source)
 		if err != nil {
 			return nil, err
 		}
@@ -470,28 +471,31 @@ func Refound(f workspace.Files, before, after map[string][]string) bool {
 	return false
 }
 
-// Resolved returns the files of ws that f reads or writes, as Source does,
-// with what each Discovery it reads finds in place of its stand-in. Of each
-// file a Discovery with Holds finds, it holds only that part, unless f reads
-// the file whole through another pattern.
-func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
+// Resolve returns what f reads once each Discovery it reads has found its
+// files, each in the tree source returns for what the Discovery reads: whole,
+// f with what each Discovery without Holds finds in place of its stand-in, as
+// WithDiscovered puts it, and with no stand-in of one with Holds; and held,
+// what a reader holds of each file a Discovery with Holds finds, by its path.
+func Resolve(
+	ctx context.Context, f workspace.Files, source func(workspace.Files) tree.Tree,
+) (whole workspace.Files, held map[string]string, err error) {
 	if err := Unregistered(f.Inputs); err != nil {
-		return nil, err
+		return workspace.Files{}, nil, err
 	}
 
 	found := map[string][]string{}
-	held := map[string]string{}
+	held = map[string]string{}
 
 	for _, d := range Registered() {
 		if !slices.Contains(f.Inputs, d.StandsIn) {
 			continue
 		}
 
-		dir := workspace.Files{Inputs: slices.Concat(d.From, d.Within)}.Source(ws)
+		files := source(workspace.Files{Inputs: slices.Concat(d.From, d.Within)})
 
-		patterns, err := d.Find(ctx, dir)
+		patterns, err := d.Find(ctx, files)
 		if err != nil {
-			return nil, err
+			return workspace.Files{}, nil, err
 		}
 
 		if d.Holds == nil {
@@ -500,31 +504,16 @@ func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core
 			continue
 		}
 
-		parts, err := d.Holds(ctx, dir, patterns)
+		parts, err := d.Holds(ctx, files, patterns)
 		if err != nil {
-			return nil, err
+			return workspace.Files{}, nil, err
 		}
 
 		maps.Copy(held, parts)
 	}
 
-	whole := f
-
+	whole = f
 	whole.Inputs = slices.DeleteFunc(slices.Clone(f.Inputs), holding)
-	if len(held) == 0 {
-		return WithDiscovered(whole, found).Source(ws), nil
-	}
 
-	files := slices.Sorted(maps.Keys(held))
-
-	src := workspace.Files{Inputs: files}.Source(ws)
-	for _, file := range files {
-		src = src.WithNewFile(file, held[file])
-	}
-
-	if len(whole.Read()) == 0 && len(found) == 0 {
-		return src, nil
-	}
-
-	return src.WithDirectory(".", WithDiscovered(whole, found).Source(ws)), nil
+	return WithDiscovered(whole, found), held, nil
 }

@@ -1,5 +1,5 @@
-// Package discover stands in for the discovery library.
-package discover
+// Package directory stands in for the Dagger adapter of the discovery library.
+package directory
 
 import (
 	"context"

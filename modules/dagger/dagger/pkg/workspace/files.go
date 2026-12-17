@@ -20,6 +20,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
@@ -74,9 +75,9 @@ type GoLayout struct {
 	Packages      []string
 }
 
-// GoLayoutOf returns where the Go code of src lies, from its go.mod files
+// GoLayoutOf returns where the Go code of source lies, from its go.mod files
 // outside a vendor directory, its dagger.toml and its Go files.
-func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
+func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 	var l GoLayout
 	for _, d := range []struct {
 		pattern string
@@ -84,9 +85,9 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 	}{
 		{GoMods, &l.Modules}, {GoSources, &l.Packages},
 	} {
-		files, err := src.Glob(ctx, d.pattern)
+		files, err := source.Glob(ctx, d.pattern)
 		if err != nil {
-			return GoLayout{}, fmt.Errorf("find %s: %w", d.pattern, err)
+			return GoLayout{}, err
 		}
 
 		for _, f := range files {
@@ -102,7 +103,7 @@ func GoLayoutOf(ctx context.Context, src *core.Directory) (GoLayout, error) {
 	}
 
 	var err error
-	if l.DaggerModules, err = DaggerModuleDirs(ctx, src); err != nil {
+	if l.DaggerModules, err = daggerModuleDirsIn(ctx, source); err != nil {
 		return GoLayout{}, err
 	}
 
@@ -525,15 +526,15 @@ func (p Part) Mask(contents string) (Masked, error) {
 // table's. The values are read as TOML reads them, so a value laid out again
 // is the same value.
 func maskTOMLKeys(contents string, paths []string) (Masked, error) {
-	var tree map[string]any
-	if err := toml.Unmarshal([]byte(contents), &tree); err != nil {
+	var table map[string]any
+	if err := toml.Unmarshal([]byte(contents), &table); err != nil {
 		return Masked{}, fmt.Errorf("read TOML: %w", err)
 	}
 
 	owns := tomlOwns(paths)
 
 	var found []Value
-	if err := ownedValues(tree, nil, owns, &found); err != nil {
+	if err := ownedValues(table, nil, owns, &found); err != nil {
 		return Masked{}, err
 	}
 
@@ -621,12 +622,12 @@ func tomlRemainder(contents string, owns func(key []string) bool) string {
 	return b.String()
 }
 
-// ownedValues appends to found each value of tree, at key, whose key owns
+// ownedValues appends to found each value of table, at key, whose key owns
 // reports true for, as its dotted key, =, and its value as JSON.
 func ownedValues(
-	tree map[string]any, key []string, owns func([]string) bool, found *[]Value,
+	table map[string]any, key []string, owns func([]string) bool, found *[]Value,
 ) error {
-	for k, v := range tree {
+	for k, v := range table {
 		at := append(slices.Clone(key), k)
 		if owns(at) {
 			b, err := json.Marshal(v)

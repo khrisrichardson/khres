@@ -28,7 +28,7 @@ func TestRequired(t *testing.T) {
 		"context",
 		"dagger/git-validate/internal/dagger",
 		workspaceModule + "/workspace",
-		workspaceModule + "/discover",
+		workspaceModule + "/discovery/directory",
 		kustomizeModule + "/pkg/x/y",
 		kustomizeModule + "/pkg/krm",
 		"github.com/khrisrichardson/khres/modules/dagger/dagger/pkgs",

@@ -202,21 +202,22 @@ install:
 
 <!-- BEGIN library -->
 
-| Package                                                    | What it does                                                                                                                                                                                                                                                                          | Plain Go |
-| :--------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
-| [`pkg/certificate/selfsigned`](pkg/certificate/selfsigned) | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                      | yes      |
-| [`pkg/cli`](pkg/cli)                                       | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                  | yes      |
-| [`pkg/collection`](pkg/collection)                         | Finds the items of a collection a workspace.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                    | no       |
-| [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                            | yes      |
-| [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                          | yes      |
-| [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                            | no       |
-| [`pkg/discover`](pkg/discover)                             | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                     | no       |
-| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                    | no       |
-| [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything      | no       |
-| [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                         | yes      |
-| [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                       | no       |
-| [`pkg/tree/treetest`](pkg/tree/treetest)                   | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                 | yes      |
-| [`pkg/workspace`](pkg/workspace)                           | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written | no       |
+| Package                                                    | What it does                                                                                                                                                                                                                                                                                                     | Plain Go |
+| :--------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/certificate/selfsigned`](pkg/certificate/selfsigned) | Makes the TLS certificates a run serves with: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                                                 | yes      |
+| [`pkg/cli`](pkg/cli)                                       | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                             | yes      |
+| [`pkg/collection`](pkg/collection)                         | Finds the items of a collection a workspace.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                               | no       |
+| [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                       | yes      |
+| [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                     | yes      |
+| [`pkg/declared`](pkg/declared)                             | Finds what each generator of the workspace declares it reads and writes: the workspace.Files each module's source declares, and, for the generator of the Go SDK, which is Dagger's, GoSDK                                                                                                                       | no       |
+| [`pkg/discovery`](pkg/discovery)                           | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                | no       |
+| [`pkg/discovery/directory`](pkg/discovery/directory)       | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory | no       |
+| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                               | no       |
+| [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything                                 | no       |
+| [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                    | yes      |
+| [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                  | no       |
+| [`pkg/tree/treetest`](pkg/tree/treetest)                   | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                            | yes      |
+| [`pkg/workspace`](pkg/workspace)                           | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written                            | no       |
 
 <details><summary>pkg/cli</summary>
 
@@ -234,7 +235,7 @@ Package collection finds the items of a collection a workspace.Files declares a
 check for each item of, such as the Go modules of the workspace or their tests,
 and resolves the sources of the root and of each item.
 
-It rests on workspace and discover.
+It rests on workspace, discovery, discovery/directory and tree/directory.
 
 </details>
 
@@ -259,19 +260,33 @@ the dagger/toml package reads with the workspace package.
 
 </details>
 
-<details><summary>pkg/discover</summary>
+<details><summary>pkg/discovery</summary>
 
-Package discover finds what each stand-in a Files reads stands for. A stand-in
+Package discovery finds what each stand-in a Files reads stands for. A stand-in
 is registered by the package that owns its concept, as Talos's fleets and Omni's
 cluster templates are, and the engine registers those it still holds: the files
 Go packages embed, the files kustomizations reference, the files of the Go
-modules, the pinned YAML files and the shell scripts. Resolved reads the
-workspace through a Files with what it finds in place of each stand-in the Files
-reads.
+modules, the pinned YAML files and the shell scripts. Resolve finds what a Files
+reads in place of each stand-in it reads.
 
-It rests on workspace and on the packages that parse each kind it still holds:
-kustomize's kustomizations and pin transformers, and krmignore. The declarations
-in workspace need none of them.
+It is the engine's model of discovery, with no Dagger in it: each Discovery
+reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
+
+It rests on tree, workspace and the packages that parse each kind it still
+holds: kustomize's kustomizations and pin transformers, and krmignore. The
+declarations in workspace need none of them.
+
+</details>
+
+<details><summary>pkg/discovery/directory</summary>
+
+Package directory adapts the discovery package to Dagger, so the engine's model
+of discovery reads Dagger's trees without importing Dagger itself: Resolved
+reads the workspace through a Files with what each Discovery it reads finds in
+place of its stand-in, each Discovery reading Dagger's Directory through
+tree/directory.
+
+It rests on discovery, tree, tree/directory and workspace.
 
 </details>
 

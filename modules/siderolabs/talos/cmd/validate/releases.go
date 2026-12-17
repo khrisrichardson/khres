@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/mod/semver"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 
@@ -34,7 +34,7 @@ var releasesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}}
 // before the others fails here rather than in a boot.
 // +check
 func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, releasesFiles)
+	src, err := directory.Resolved(ctx, ws, releasesFiles)
 	if err != nil {
 		return err
 	}

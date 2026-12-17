@@ -14,7 +14,7 @@ func TestThrough(t *testing.T) {
 	byModule := map[string][]string{
 		"a": {"pkg/workspace/files.go", "pkg/workspace/pins.go", "a/a.go"},
 		"b": {"pkg/workspace/files.go"},
-		"c": {"pkg/discover/discover.go", "c/main.go"},
+		"c": {"pkg/discovery/discovery.go", "c/main.go"},
 		"d": {},
 	}
 	if dir, n := through(byModule); dir != "pkg/workspace" || n != 2 {

@@ -14,6 +14,8 @@ import (
 	"dagger.io/dagger/core"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
 
 // DaggerModuleDirs returns the directories of the workspace's own Dagger
@@ -22,7 +24,13 @@ import (
 // Dagger reads that file to find a module, so it is the one list; a Go module
 // path or a file name says nothing Dagger does not.
 func DaggerModuleDirs(ctx context.Context, src *core.Directory) ([]string, error) {
-	ok, err := src.Exists(ctx, Config)
+	return daggerModuleDirsIn(ctx, directory.Tree{Directory: src})
+}
+
+// daggerModuleDirsIn returns the directories of the workspace's own Dagger
+// modules as the dagger.toml of source lists them, as DaggerModuleDirs does.
+func daggerModuleDirsIn(ctx context.Context, source tree.Tree) ([]string, error) {
+	ok, err := source.Exists(ctx, Config)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", Config, err)
 	}
@@ -31,9 +39,9 @@ func DaggerModuleDirs(ctx context.Context, src *core.Directory) ([]string, error
 		return nil, nil
 	}
 
-	contents, err := src.File(Config).Contents(ctx)
+	contents, err := source.Contents(ctx, Config)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", Config, err)
+		return nil, err
 	}
 
 	modules, err := daggertoml.Modules(contents)

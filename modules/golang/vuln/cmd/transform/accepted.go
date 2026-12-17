@@ -7,7 +7,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/vuln-transform/internal/dagger"
@@ -44,7 +44,7 @@ func (*VulnTransform) Accepted(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, acceptedFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, acceptedFiles)
+	src, err := directory.Resolved(ctx, ws, acceptedFiles)
 	if err != nil {
 		return nil, err
 	}

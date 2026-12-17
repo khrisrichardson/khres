@@ -12,7 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -49,7 +49,7 @@ func (*CosignTransform) Policy(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, policyFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, policyFiles)
+	src, err := directory.Resolved(ctx, ws, policyFiles)
 	if err != nil {
 		return nil, err
 	}

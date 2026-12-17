@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sync"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 func TestGenerated(t *testing.T) {
@@ -111,5 +113,35 @@ func TestVendored(t *testing.T) {
 		if got := vendored(file); got != want {
 			t.Errorf("vendored(%q) = %v, want %v", file, got, want)
 		}
+	}
+}
+
+// The YAML files no generator writes are the .yaml files and then the .yml,
+// but those .gitattributes marks linguist-generated, alone or by a directory.
+func TestAuthoredYAMLIn(t *testing.T) {
+	authored := []string{"a.yaml", "c/e.yaml", "c/d.yml"}
+
+	source := tree.Files{
+		Attributes:   "gen.yaml linguist-generated\nout linguist-generated=true\n",
+		"gen.yaml":   "",
+		"out/b.yaml": "",
+		"c/f.json":   "",
+	}
+	for _, file := range authored {
+		source[file] = ""
+	}
+
+	got, err := AuthoredYAMLIn(t.Context(), source)
+	if err != nil || !slices.Equal(got, authored) {
+		t.Errorf("AuthoredYAMLIn = %q, %v; want %q", got, err, authored)
+	}
+
+	delete(source, Attributes)
+
+	want := []string{"a.yaml", "c/e.yaml", "gen.yaml", "out/b.yaml", "c/d.yml"}
+
+	got, err = AuthoredYAMLIn(t.Context(), source)
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("AuthoredYAMLIn = %q, %v; want %q", got, err, want)
 	}
 }

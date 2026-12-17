@@ -11,6 +11,8 @@ import (
 	"dagger.io/dagger/core"
 	"go.yaml.in/yaml/v3"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -59,7 +61,7 @@ var PinFiles = append([]string{krmignore.File}, YAMLFiles...)
 // as the transformers read it. A line that names a setter in a form Pins cannot read
 // is an error, since a pin read wrong is worse than one not read.
 func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
-	ignore, err := KRMIgnore(ctx, dir)
+	ignore, err := KRMIgnore(ctx, directory.Tree{Directory: dir})
 	if err != nil {
 		return nil, err
 	}
@@ -152,16 +154,17 @@ func pinNode(line string) (key, value, comment string, ok bool) {
 	return n.Content[0].Value, n.Content[1].Value, n.Content[1].LineComment, true
 }
 
-// KRMIgnore returns dir's .krmignore, which ignores nothing when dir has none.
-func KRMIgnore(ctx context.Context, dir *core.Directory) (*krmignore.Matcher, error) {
-	exists, err := dir.Exists(ctx, krmignore.File)
+// KRMIgnore returns the .krmignore of source, which ignores nothing when
+// source has none.
+func KRMIgnore(ctx context.Context, source tree.Tree) (*krmignore.Matcher, error) {
+	exists, err := source.Exists(ctx, krmignore.File)
 	if err != nil || !exists {
 		return krmignore.New(""), err
 	}
 
-	contents, err := dir.File(krmignore.File).Contents(ctx)
+	contents, err := source.Contents(ctx, krmignore.File)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", krmignore.File, err)
+		return nil, err
 	}
 
 	return krmignore.New(contents), nil

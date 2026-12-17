@@ -6,7 +6,7 @@ import (
 	"dagger/reads-transform/internal/dagger"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -77,8 +77,8 @@ func sneaky(files workspace.Files, ws *dagger.Workspace) *dagger.Directory {
 // the Files it is also given.
 // +generate
 func (*ReadsTransform) Library(ctx context.Context, ws *dagger.Workspace) *dagger.Changeset {
-	_, _ = discover.Resolved(ctx, ws, libraryFiles)
-	_, _ = discover.Resolved(ctx, ws, otherFiles) // want `Library passes a workspace.Files that is not its own` `Library passes the workspace to`
+	_, _ = directory.Resolved(ctx, ws, libraryFiles)
+	_, _ = directory.Resolved(ctx, ws, otherFiles) // want `Library passes a workspace.Files that is not its own` `Library passes the workspace to`
 	return nil
 }
 

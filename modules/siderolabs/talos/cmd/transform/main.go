@@ -16,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -63,7 +63,7 @@ func (*TalosTransform) Render(
 ) (cs *dagger.Changeset, err error) {
 	defer declared.Hold(ctx, renderFiles, &cs, &err)
 
-	src, err := discover.Resolved(ctx, ws, renderFiles)
+	src, err := directory.Resolved(ctx, ws, renderFiles)
 	if err != nil {
 		return nil, err
 	}

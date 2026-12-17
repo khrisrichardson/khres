@@ -32,7 +32,7 @@ func filesName(fn *ast.FuncDecl) string {
 // only that variable's methods. It passes the workspace only to a method of
 // that Files, such as Source, or WithDaggerModuleFile, which writes the
 // module's own directory; to a call that also takes that Files, such as
-// discover.Resolved, which reads the workspace through it; and to a function of
+// directory.Resolved, which reads the workspace through it; and to a function of
 // the package, which takes a workspace.Files too and is held to the same rule,
 // calling only that parameter's methods. Since Dagger calls New before any
 // check or generator, a module that holds one takes no workspace in New. Any

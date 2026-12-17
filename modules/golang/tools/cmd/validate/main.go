@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"golang.org/x/mod/modfile"
@@ -49,7 +49,7 @@ var unreachableFiles = workspace.Files{
 // unreachable.
 // +check
 func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, unreachableFiles)
+	src, err := directory.Resolved(ctx, ws, unreachableFiles)
 	if err != nil {
 		return err
 	}

@@ -13,7 +13,7 @@ import (
 
 	apko "chainguard.dev/apko/pkg/apk/apk"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
@@ -39,7 +39,7 @@ var packagesFiles = workspace.Files{Inputs: []string{workspace.PinnedFiles}, Net
 // +check
 // +cache="24h"
 func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, packagesFiles)
+	src, err := directory.Resolved(ctx, ws, packagesFiles)
 	if err != nil {
 		return err
 	}

@@ -23,7 +23,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -34,22 +36,22 @@ const Files = "omni:templates"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {
-	discover.Register(&discover.Discovery{
+	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
 		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
 		Find:     files,
 	})
 }
 
-// files returns the patterns of the Omni cluster templates of dir, among the
-// YAML no generator writes, and of the patch files each names.
-func files(ctx context.Context, dir *core.Directory) ([]string, error) {
-	paths, err := workspace.AuthoredYAML(ctx, dir)
+// files returns the patterns of the Omni cluster templates of source, among
+// the YAML no generator writes, and of the patch files each names.
+func files(ctx context.Context, source tree.Tree) ([]string, error) {
+	paths, err := workspace.AuthoredYAMLIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	templates, err := Find(ctx, dir, paths)
+	templates, err := templatesIn(ctx, source, paths)
 	if err != nil {
 		return nil, err
 	}
@@ -81,12 +83,18 @@ type File struct {
 // those whose first document is a kind: Cluster with no apiVersion, in the
 // order of paths.
 func Find(ctx context.Context, src *core.Directory, paths []string) ([]File, error) {
+	return templatesIn(ctx, directory.Tree{Directory: src}, paths)
+}
+
+// templatesIn returns the Omni cluster templates among the files of source at
+// paths, as Find does.
+func templatesIn(ctx context.Context, source tree.Tree, paths []string) ([]File, error) {
 	var templates []File
 
 	for _, f := range paths {
-		contents, err := src.File(f).Contents(ctx)
+		contents, err := source.Contents(ctx, f)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", f, err)
+			return nil, err
 		}
 
 		if IsTemplate(contents) {

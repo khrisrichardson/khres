@@ -5,7 +5,7 @@
 // a check for each item of, such as the Go modules of the workspace or their
 // tests, and resolves the sources of the root and of each item.
 //
-// It rests on workspace and discover.
+// It rests on workspace, discovery, discovery/directory and tree/directory.
 package collection
 
 import (
@@ -17,7 +17,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -67,7 +69,7 @@ var Discoveries = []Discovery{
 func Find(
 	ctx context.Context, dir *core.Directory, kind string,
 ) (map[string][]string, error) {
-	d, err := discovery(kind)
+	d, err := byKind(kind)
 	if err != nil {
 		return nil, err
 	}
@@ -75,8 +77,8 @@ func Find(
 	return d.Find(ctx, dir)
 }
 
-// discovery returns the Discovery kind names.
-func discovery(kind string) (Discovery, error) {
+// byKind returns the Discovery kind names.
+func byKind(kind string) (Discovery, error) {
 	for _, d := range Discoveries {
 		if d.Kind == kind {
 			return d, nil
@@ -95,12 +97,14 @@ func goModuleItems(ctx context.Context, dir *core.Directory) (map[string][]strin
 		return nil, err
 	}
 
-	embedded, err := discover.Embedded(ctx, dir)
+	source := treedirectory.Tree{Directory: dir}
+
+	embedded, err := discovery.Embedded(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	layout, err := workspace.GoLayoutOf(ctx, dir)
+	layout, err := workspace.GoLayoutOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +149,7 @@ func goModuleTests(ctx context.Context, dir *core.Directory) (map[string][]strin
 }
 
 // shellScriptItems returns the hand-written shell scripts of dir, each keyed by
-// its path and reading only itself: the files discover.ShellScripts finds
+// its path and reading only itself: the files discovery.ShellScripts finds
 // that .gitattributes does not mark generated.
 func shellScriptItems(ctx context.Context, dir *core.Directory) (map[string][]string, error) {
 	authored, err := workspace.WithoutGenerated(ctx, dir)
@@ -153,7 +157,7 @@ func shellScriptItems(ctx context.Context, dir *core.Directory) (map[string][]st
 		return nil, err
 	}
 
-	patterns, err := discover.ShellScripts(ctx, authored)
+	patterns, err := discovery.ShellScripts(ctx, treedirectory.Tree{Directory: authored})
 	if err != nil {
 		return nil, err
 	}
@@ -210,12 +214,14 @@ func reached(from string, replaces map[string][]string) []string {
 func Root(
 	ctx context.Context, ws *core.Workspace, f workspace.Files,
 ) ([]string, *core.Directory, error) {
-	d, err := discovery(f.Collection)
+	d, err := byKind(f.Collection)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	root, err := discover.Resolved(ctx, ws, workspace.Files{Inputs: slices.Concat(f.Inputs, d.Within)})
+	root, err := directory.Resolved(
+		ctx, ws, workspace.Files{Inputs: slices.Concat(f.Inputs, d.Within)},
+	)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -12,7 +12,7 @@ import (
 	pathpkg "path"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discover"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/importvet-validate/internal/dagger"
@@ -39,7 +39,7 @@ var importsFiles = workspace.Files{
 // governs nothing, and fails the check.
 // +check
 func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := discover.Resolved(ctx, ws, importsFiles)
+	src, err := directory.Resolved(ctx, ws, importsFiles)
 	if err != nil {
 		return err
 	}
