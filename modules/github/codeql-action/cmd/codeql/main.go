@@ -16,20 +16,13 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
 	"dagger/codeql/internal/dagger"
 	"dagger/codeql/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// releases is where GitHub serves codeql-action's release assets, by tag.
@@ -101,19 +94,14 @@ func (*Codeql) Bundle(
 		return nil, fmt.Errorf("the CodeQL bundle is built for %s, not %s", platform, got)
 	}
 
-	tag, digest, err := pins.PinnedDigest(envFile, latest+asset(language))
+	tag, digest, err := pinnedDigest(latest + asset(language))
 	if err != nil {
 		return nil, fmt.Errorf("the CodeQL bundle for %s: %w", language, err)
 	}
 
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
 	const archive = "/codeql.tar.zst"
 
-	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(archive, core.HTTP(releases+tag+"/"+asset(language),
 			dagger.HTTPOpts{Checksum: digest})).
 		// Wolfi's tar is BusyBox's, which reads no zstd, so zstd unpacks it.
@@ -130,7 +118,7 @@ func (*Codeql) Pinned(
 	// +default="actions"
 	language string,
 ) (string, error) {
-	tag, _, err := pins.PinnedDigest(envFile, latest+asset(language))
+	tag, _, err := pinnedDigest(latest + asset(language))
 	if err != nil {
 		return "", err
 	}

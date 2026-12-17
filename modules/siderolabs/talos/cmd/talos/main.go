@@ -18,23 +18,16 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"encoding/base64"
 	"fmt"
 
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/talos/internal/dagger"
 	gotool "dagger/talos/internal/dagger/clients/golang"
 )
-
-// envFile pins the Talos image.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// image is the Talos image's repository, and the setter that pins it.
@@ -79,7 +72,7 @@ type Talos struct{}
 
 // Pinned returns the Talos version of the pinned image, such as v1.14.7.
 func (*Talos) Pinned() (string, error) {
-	version, _, err := pins.PinnedDigest(envFile, image)
+	version, _, err := pinnedDigest(image)
 	if err != nil {
 		return "", err
 	}
@@ -112,7 +105,7 @@ func (*Talos) Node(
 	// The node's hostname.
 	hostname string,
 ) (*Node, error) {
-	ref, err := pins.Pinned(envFile, image)
+	ref, err := pinned(image)
 	if err != nil {
 		return nil, err
 	}

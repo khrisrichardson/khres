@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declared/*.go", "dagger/dagger/pkg/declared/*.h", "dagger/dagger/pkg/declared/*.s", "dagger/dagger/pkg/declared/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "wolfi-dev/os/pkg/go.mod", "wolfi-dev/os/pkg/wolfios/*.go", "wolfi-dev/os/pkg/wolfios/*.h", "wolfi-dev/os/pkg/wolfios/*.s", "wolfi-dev/os/pkg/wolfios/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declared/*.go", "dagger/dagger/pkg/declared/*.h", "dagger/dagger/pkg/declared/*.s", "dagger/dagger/pkg/declared/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,11 +45,11 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Conform", description: "Conform runs conform in a container.", sourceMap: sourceMap("main.go", 53, 6))
+      typeDef.withObject("Conform", description: "Conform runs conform in a container.", sourceMap: sourceMap("main.go", 44, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns conform itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 96, 1))
+            .withSourceMap(sourceMap("main.go", 82, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -66,7 +66,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of conform pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 114, 1))
+            .withSourceMap(sourceMap("main.go", 88, 1))
         )
         .withFunction(
           function("Serve", typeDef.withObject("ConformCommand"))
@@ -76,7 +76,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 136, 1))
+            .withSourceMap(sourceMap("main.go", 110, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("ConformCommand"))
@@ -86,21 +86,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Conform"))
             .withDescription("WithCtr returns a Conform running in ctr.")
-            .withSourceMap(sourceMap("main.go", 124, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 124, 25))
+            .withSourceMap(sourceMap("main.go", 98, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 98, 25))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Conform"))
             .withDescription("WithExec runs conform with args and returns the Conform left after it.")
-            .withSourceMap(sourceMap("main.go", 129, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 129, 28))
+            .withSourceMap(sourceMap("main.go", 103, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 103, 28))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with conform as its entrypoint.", sourceMap: sourceMap("main.go", 55, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with conform as its entrypoint.", sourceMap: sourceMap("main.go", 46, 2))
         .withConstructor(
           function("", typeDef.withObject("Conform"))
             .withDescription("New builds conform at the tag pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for conform to work in.", sourceMap: sourceMap("main.go", 63, 2))
+            .withSourceMap(sourceMap("main.go", 51, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for conform to work in.", sourceMap: sourceMap("main.go", 54, 2))
         ),
       typeDef.withObject("ConformCommand", description: "ConformCommand is one conform subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 18, 6))
         .withFunction(

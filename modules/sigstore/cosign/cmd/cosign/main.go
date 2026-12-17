@@ -15,17 +15,9 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger/cosign/internal/dagger"
 	"dagger/cosign/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of cosign-3, the Wolfi package that
@@ -50,12 +42,7 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Cosign, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
@@ -70,17 +57,10 @@ func (m *Cosign) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// cosign-3, which provides cosign, and any others cosign runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-
 // Pinned returns the version of cosign pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Cosign) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // WithCtr returns a Cosign running in ctr.

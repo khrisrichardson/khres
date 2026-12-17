@@ -14,22 +14,22 @@ type TaploOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // taplo (../../main.go:64:2)
+	Source *Directory // taplo (../../main.go:59:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // taplo (../../main.go:68:2)
+	Path string // taplo (../../main.go:63:2)
 	//
 	// Arguments to taplo.
 	//
-	Args []string // taplo (../../main.go:71:2)
+	Args []string // taplo (../../main.go:66:2)
 }
 
 // New installs taplo at the version pinned in env.yaml and, when source is
 // given, mounts it with the working directory set to path inside it.
-func (r *Query) Taplo(opts ...TaploOpts) *Taplo { // taplo (../../main.go:61:1)
+func (r *Query) Taplo(opts ...TaploOpts) *Taplo { // taplo (../../main.go:56:1)
 	q := r.query.Select("taplo")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -62,7 +62,7 @@ func New(opts ...TaploOpts) *Taplo {
 }
 
 // Taplo runs taplo against a source directory.
-type Taplo struct { // taplo (../../main.go:51:6)
+type Taplo struct { // taplo (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -96,7 +96,7 @@ func (r *Taplo) WithGraphQLQuery(q *querybuilder.Selection) *Taplo {
 // list of files, and fails when it exits non-zero. taplo's own diff output is
 // always colored, so the error lists the files fmt --check would reformat
 // instead.
-func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:118:1)
+func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:108:1)
 	if r.check != nil {
 		return nil
 	}
@@ -106,7 +106,7 @@ func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:118:1
 }
 
 // The container with taplo as its entrypoint.
-func (r *Taplo) Ctr() *Container { // taplo (../../main.go:53:2)
+func (r *Taplo) Ctr() *Container { // taplo (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -114,7 +114,7 @@ func (r *Taplo) Ctr() *Container { // taplo (../../main.go:53:2)
 
 // Directory runs taplo with the configured arguments and returns the source
 // as taplo left it.
-func (r *Taplo) Directory() *Directory { // taplo (../../main.go:145:1)
+func (r *Taplo) Directory() *Directory { // taplo (../../main.go:135:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -177,7 +177,7 @@ func (r *Taplo) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
 // must build against the same one.
-func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:92:1)
+func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:87:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -191,7 +191,7 @@ func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../ma
 
 // Run runs taplo with the configured arguments and returns its output; it
 // fails when taplo exits non-zero.
-func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:108:1)
+func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:98:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -204,14 +204,14 @@ func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.
 }
 
 // Terminal opens an interactive shell where taplo would run.
-func (r *Taplo) Terminal() *Container { // taplo (../../main.go:152:1)
+func (r *Taplo) Terminal() *Container { // taplo (../../main.go:142:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Taplo running in ctr with the same arguments.
-func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:102:1)
+func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:92:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

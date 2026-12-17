@@ -12,7 +12,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	pathpkg "path"
@@ -22,15 +21,11 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/taplo/internal/dagger"
 	"dagger/taplo/internal/dagger/clients/cargo"
 	"dagger/taplo/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// crate is the crate taplo is built from.
@@ -70,7 +65,7 @@ func New(
 	// +optional
 	args []string,
 ) (*Taplo, error) {
-	version, err := pins.Pinned(envFile, setter)
+	version, err := pinned(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -90,12 +85,7 @@ func New(
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
 // must build against the same one.
 func (*Taplo) Pinned() (string, error) {
-	pinned, err := pins.Pinned(envFile, setter)
-	if err != nil {
-		return "", err
-	}
-
-	return pinned, nil
+	return pinned(setter)
 }
 
 // WithCtr returns a Taplo running in ctr with the same arguments.

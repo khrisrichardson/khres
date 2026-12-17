@@ -14,12 +14,12 @@ type SyftOpts struct {
 	//
 	// A directory for syft to work in.
 	//
-	Source *Directory // syft (../../main.go:51:2)
+	Source *Directory // syft (../../main.go:43:2)
 }
 
 // New installs syft at the version pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:48:1)
+func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:40:1)
 	q := r.query.Select("syft")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...SyftOpts) *Syft {
 }
 
 // Syft runs syft in a container.
-type Syft struct { // syft (../../main.go:41:6)
+type Syft struct { // syft (../../main.go:33:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -85,7 +85,7 @@ func (r *Syft) Attest() *SyftCommand { // syft (../../commands.gen.go:43:1)
 
 // Binary returns syft itself, for another module to install in its own
 // container.
-func (r *Syft) Binary() *File { // syft (../../main.go:71:1)
+func (r *Syft) Binary() *File { // syft (../../main.go:58:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -135,7 +135,7 @@ func (r *Syft) Convert() *SyftCommand { // syft (../../commands.gen.go:49:1)
 }
 
 // The container with syft as its entrypoint.
-func (r *Syft) Ctr() *Container { // syft (../../main.go:43:2)
+func (r *Syft) Ctr() *Container { // syft (../../main.go:35:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -209,7 +209,7 @@ func (r *Syft) Login() *SyftCommand { // syft (../../commands.gen.go:55:1)
 
 // Pinned returns the version of syft pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:84:1)
+func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:64:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -244,7 +244,7 @@ func (r *Syft) Spdx(image *Container) *File { // syft (../../spdx.go:11:1)
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Syft) Terminal() *Container { // syft (../../main.go:101:1)
+func (r *Syft) Terminal() *Container { // syft (../../main.go:81:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -262,7 +262,7 @@ func (r *Syft) Version() *SyftCommand { // syft (../../commands.gen.go:67:1)
 }
 
 // WithCtr returns a Syft running in ctr.
-func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:89:1)
+func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:69:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -274,7 +274,7 @@ func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:89:1)
 }
 
 // WithExec runs syft with args and returns the Syft left after it.
-func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:94:1)
+func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:74:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

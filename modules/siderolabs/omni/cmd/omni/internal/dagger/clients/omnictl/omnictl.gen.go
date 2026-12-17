@@ -10,7 +10,7 @@ import (
 )
 
 // Omnictl runs omnictl in a container.
-type Omnictl struct { // omnictl (../../main.go:52:6)
+type Omnictl struct { // omnictl (../../main.go:43:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -62,7 +62,7 @@ func (r *Omnictl) AuditLog() *OmnictlCommand { // omnictl (../../commands.gen.go
 
 // Binary returns omnictl itself, for another module to install in its own
 // container.
-func (r *Omnictl) Binary() *File { // omnictl (../../main.go:95:1)
+func (r *Omnictl) Binary() *File { // omnictl (../../main.go:81:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -111,7 +111,7 @@ func (r *Omnictl) Configure() *OmnictlConfigure { // omnictl (../../commands.gen
 }
 
 // The container with omnictl as its entrypoint.
-func (r *Omnictl) Ctr() *Container { // omnictl (../../main.go:54:2)
+func (r *Omnictl) Ctr() *Container { // omnictl (../../main.go:45:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -269,7 +269,7 @@ func (r *Omnictl) Media() *OmnictlMedia { // omnictl (../../commands.gen.go:373:
 
 // Pinned returns the tag of omnictl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Omnictl) Pinned(ctx context.Context) (string, error) { // omnictl (../../main.go:113:1)
+func (r *Omnictl) Pinned(ctx context.Context) (string, error) { // omnictl (../../main.go:87:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -324,7 +324,7 @@ func (r *Omnictl) Talosconfig() *OmnictlCommand { // omnictl (../../commands.gen
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Omnictl) Terminal() *Container { // omnictl (../../main.go:135:1)
+func (r *Omnictl) Terminal() *Container { // omnictl (../../main.go:109:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -341,7 +341,7 @@ func (r *Omnictl) User() *OmnictlUser { // omnictl (../../commands.gen.go:481:1)
 }
 
 // WithCtr returns a Omnictl running in ctr.
-func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:123:1)
+func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:97:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -353,7 +353,7 @@ func (r *Omnictl) WithCtr(ctr *Container) *Omnictl { // omnictl (../../main.go:1
 }
 
 // WithExec runs omnictl with args and returns the Omnictl left after it.
-func (r *Omnictl) WithExec(args []string) *Omnictl { // omnictl (../../main.go:128:1)
+func (r *Omnictl) WithExec(args []string) *Omnictl { // omnictl (../../main.go:102:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -2186,12 +2186,12 @@ type OmnictlOpts struct {
 	//
 	// A directory for omnictl to work in.
 	//
-	Source *Directory // omnictl (../../main.go:62:2)
+	Source *Directory // omnictl (../../main.go:53:2)
 }
 
 // New builds omnictl at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Omnictl(opts ...OmnictlOpts) *Omnictl { // omnictl (../../main.go:59:1)
+func (r *Query) Omnictl(opts ...OmnictlOpts) *Omnictl { // omnictl (../../main.go:50:1)
 	q := r.query.Select("omnictl")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

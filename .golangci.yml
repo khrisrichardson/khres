@@ -184,6 +184,23 @@ linters:
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
+        # A module reads its own pins from the pins.gen.go that
+        # dagger-generate/pins writes from its env.yaml, so a module imports the
+        # pins package only when its work is pins: a check, a pin transformer,
+        # the module generator, and one that reads another env.yaml than its
+        # own, as npm reads the one of the module it installs for and Wolfi the
+        # one its pins were moved from.
+        own-pins:
+          files:
+          - "**/modules/*/*/cmd/**"
+          - "!**/modules/*/*/cmd/generate/**"
+          - "!**/modules/*/*/cmd/transform/**"
+          - "!**/modules/*/*/cmd/validate/**"
+          - "!**/modules/npm/cli/cmd/npm/**"
+          - "!**/modules/wolfi-dev/os/cmd/wolfi/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
+            desc: "a module reads its own pins from pins.gen.go, which dagger-generate/pins writes"
         deprecated:
           deny:
           - pkg: io/ioutil

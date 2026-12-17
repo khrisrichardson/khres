@@ -10,7 +10,7 @@ import (
 )
 
 // Gofumpt runs gofumpt against a source directory.
-type Gofumpt struct { // gofumpt (../../main.go:45:6)
+type Gofumpt struct { // gofumpt (../../main.go:39:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -42,7 +42,7 @@ func (r *Gofumpt) WithGraphQLQuery(q *querybuilder.Selection) *Gofumpt {
 
 // Binary returns gofumpt itself, for another module to install in its own
 // container.
-func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:83:1)
+func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:72:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -50,7 +50,7 @@ func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:83:1)
 
 // Check runs gofumpt and fails when it prints anything, since gofumpt exits
 // zero even when it has findings.
-func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:116:1)
+func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:98:1)
 	if r.check != nil {
 		return nil
 	}
@@ -60,7 +60,7 @@ func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:1
 }
 
 // The container with gofumpt as its entrypoint.
-func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:47:2)
+func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:41:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -68,7 +68,7 @@ func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:47:2)
 
 // Directory runs gofumpt with the configured arguments and returns the source
 // as gofumpt left it.
-func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:131:1)
+func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:113:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -131,7 +131,7 @@ func (r *Gofumpt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of gofumpt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:96:1)
+func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:78:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -145,7 +145,7 @@ func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../.
 
 // Run runs gofumpt with the configured arguments and returns its output; it
 // fails when gofumpt exits non-zero.
-func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:108:1)
+func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:90:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -158,7 +158,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:138:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:120:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -166,7 +166,7 @@ func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:138:1)
 
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:102:1)
+func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:84:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -188,22 +188,22 @@ type GofumptOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // gofumpt (../../main.go:58:2)
+	Source *Directory // gofumpt (../../main.go:52:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // gofumpt (../../main.go:62:2)
+	Path string // gofumpt (../../main.go:56:2)
 	//
 	// Arguments to gofumpt.
 	//
-	Args []string // gofumpt (../../main.go:65:2)
+	Args []string // gofumpt (../../main.go:59:2)
 }
 
 // New installs gofumpt at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:55:1)
+func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:49:1)
 	q := r.query.Select("gofumpt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

@@ -14,8 +14,6 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
 	"dagger/wolfi/internal/dagger"
 )
 
@@ -49,7 +47,7 @@ const apkCache = "/var/cache/apk"
 // cached returns the pinned wolfi-base image with the apk cache shared by every
 // install mounted, locked, so two installs never write it at once.
 func cached(ctx context.Context) (*dagger.Container, error) {
-	base, err := pins.Pinned(envFile, baseSetter)
+	base, err := pinned(baseSetter)
 	if err != nil {
 		return nil, err
 	}

@@ -108,13 +108,8 @@ main.go.tmpl and flag.go.tmpl:
 {{- end -}}
 
 {{- define "install" -}}
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
 {{if eq .Install "wolfi" -}}
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 {{- else if eq .Install "release" -}}
 	platform, err := core.DefaultPlatform(ctx)
@@ -125,7 +120,7 @@ main.go.tmpl and flag.go.tmpl:
 	if !ok || (arch != "amd64" && arch != "arm64") {
 		return nil, fmt.Errorf("{{.Bin}} is pinned for linux/amd64 and linux/arm64, not %s", platform)
 	}
-	tag, digest, err := pins.PinnedDigest(envFile, assetSetter+arch)
+	tag, digest, err := pinnedDigest(assetSetter + arch)
 	if err != nil {
 		return nil, err
 	}
@@ -133,11 +128,11 @@ main.go.tmpl and flag.go.tmpl:
 	file := core.HTTP(releases+tag+"/{{.Bin}}-linux-"+arch,
 		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- else -}}
-	{{if .Files}}tag{{else}}_{{end}}, commit, err := pins.PinnedCommit(envFile, setter)
+	{{if .Files}}tag{{else}}_{{end}}, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +177,7 @@ main.go.tmpl and flag.go.tmpl:
 		File("/out/{{.Bin}}")
 {{- end}}
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- end -}}
@@ -205,26 +200,6 @@ main.go.tmpl and flag.go.tmpl:
 func (m *{{.Type}}) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
-
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-{{- if eq .Install "wolfi"}}
-// {{.Apk}}, which provides {{.Bin}}, and any others {{.Bin}} runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-{{- else}}
-// those {{.Bin}} runs with, such as git for a CLI that reads a repository's
-// history, and none when it pins none.
-func wolfiPackages() ([]string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
-		return nil, err
-	}
-
-	return packages, nil
-}
-{{- end}}
 {{- end}}
 
 {{- if .Branch}}
@@ -238,7 +213,7 @@ func wolfiPackages() ([]string, error) {
 func (*{{.Type}}) Pinned() (string, error) {
 {{- if eq .Install "release"}}
 	// Every platform's asset is from the same release.
-	tag, _, err := pins.PinnedDigest(envFile, assetSetter+"amd64")
+	tag, _, err := pinnedDigest(assetSetter + "amd64")
 	if err != nil {
 		return "", err
 	}
@@ -246,14 +221,14 @@ func (*{{.Type}}) Pinned() (string, error) {
 	return tag, nil
 {{- else if eq .Install "source"}}
 {{- if .Branch}}
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}
 
 	return commit, nil
 {{- else}}
-	tag, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}
@@ -261,7 +236,7 @@ func (*{{.Type}}) Pinned() (string, error) {
 	return tag, nil
 {{- end}}
 {{- else}}
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 {{- end}}
 }
 {{- end -}}

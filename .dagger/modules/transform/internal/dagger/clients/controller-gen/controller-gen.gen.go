@@ -10,7 +10,7 @@ import (
 )
 
 // ControllerGen runs the controller-gen binary from controller-tools in a container.
-type ControllerGen struct { // controller-gen (../../main.go:33:6)
+type ControllerGen struct { // controller-gen (../../main.go:26:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -71,7 +71,7 @@ func (r *ControllerGen) Crd() *ControllerGenCommand { // controller-gen (../../c
 }
 
 // Ctr is the container whose entrypoint is controller-gen.
-func (r *ControllerGen) Ctr() *Container { // controller-gen (../../main.go:35:2)
+func (r *ControllerGen) Ctr() *Container { // controller-gen (../../main.go:28:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -144,7 +144,7 @@ func (r *ControllerGen) Object() *ControllerGenCommand { // controller-gen (../.
 
 // Pinned returns the version of controller-gen pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:67:1)
+func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:55:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -177,7 +177,7 @@ func (r *ControllerGen) Schemapatch() *ControllerGenCommand { // controller-gen 
 }
 
 // Terminal opens an interactive /bin/sh in the container.
-func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:89:1)
+func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:72:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -194,7 +194,7 @@ func (r *ControllerGen) Webhook() *ControllerGenCommand { // controller-gen (../
 }
 
 // WithCtr returns a ControllerGen running in ctr.
-func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:77:1)
+func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:60:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -206,7 +206,7 @@ func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-g
 }
 
 // WithExec runs controller-gen with the given arguments.
-func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:82:1)
+func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:65:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -665,20 +665,20 @@ type ControllerGenOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // controller-gen (../../main.go:45:2)
+	Source *Directory // controller-gen (../../main.go:38:2)
 	//
 	// Directory inside source to run from: the Go module to scan.
 	//
 	//
 	// Default: "."
-	Path string // controller-gen (../../main.go:49:2)
+	Path string // controller-gen (../../main.go:42:2)
 }
 
 // New returns a ControllerGen from Wolfi's controller-gen package, at the
 // version pinned in env.yaml, on the pinned Wolfi image, and, when source is
 // given, mounts it with the working directory set to path inside it: the root
 // of the Go module to scan.
-func (r *Query) ControllerGen(opts ...ControllerGenOpts) *ControllerGen { // controller-gen (../../main.go:42:1)
+func (r *Query) ControllerGen(opts ...ControllerGenOpts) *ControllerGen { // controller-gen (../../main.go:35:1)
 	q := r.query.Select("controllerGen")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

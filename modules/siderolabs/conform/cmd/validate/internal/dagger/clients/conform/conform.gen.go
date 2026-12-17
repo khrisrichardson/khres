@@ -10,7 +10,7 @@ import (
 )
 
 // Conform runs conform in a container.
-type Conform struct { // conform (../../main.go:53:6)
+type Conform struct { // conform (../../main.go:44:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -40,7 +40,7 @@ func (r *Conform) WithGraphQLQuery(q *querybuilder.Selection) *Conform {
 
 // Binary returns conform itself, for another module to install in its own
 // container.
-func (r *Conform) Binary() *File { // conform (../../main.go:96:1)
+func (r *Conform) Binary() *File { // conform (../../main.go:82:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -59,7 +59,7 @@ func (r *Conform) Bindings(ws *Workspace) *Changeset { // conform (../../binding
 }
 
 // The container with conform as its entrypoint.
-func (r *Conform) Ctr() *Container { // conform (../../main.go:55:2)
+func (r *Conform) Ctr() *Container { // conform (../../main.go:46:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -132,7 +132,7 @@ func (r *Conform) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of conform pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Conform) Pinned(ctx context.Context) (string, error) { // conform (../../main.go:114:1)
+func (r *Conform) Pinned(ctx context.Context) (string, error) { // conform (../../main.go:88:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -155,7 +155,7 @@ func (r *Conform) Serve() *ConformCommand { // conform (../../commands.gen.go:13
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Conform) Terminal() *Container { // conform (../../main.go:136:1)
+func (r *Conform) Terminal() *Container { // conform (../../main.go:110:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -173,7 +173,7 @@ func (r *Conform) Version() *ConformCommand { // conform (../../commands.gen.go:
 }
 
 // WithCtr returns a Conform running in ctr.
-func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:124:1)
+func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:98:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -185,7 +185,7 @@ func (r *Conform) WithCtr(ctr *Container) *Conform { // conform (../../main.go:1
 }
 
 // WithExec runs conform with args and returns the Conform left after it.
-func (r *Conform) WithExec(args []string) *Conform { // conform (../../main.go:129:1)
+func (r *Conform) WithExec(args []string) *Conform { // conform (../../main.go:103:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -381,12 +381,12 @@ type ConformOpts struct {
 	//
 	// A directory for conform to work in.
 	//
-	Source *Directory // conform (../../main.go:63:2)
+	Source *Directory // conform (../../main.go:54:2)
 }
 
 // New builds conform at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Conform(opts ...ConformOpts) *Conform { // conform (../../main.go:60:1)
+func (r *Query) Conform(opts ...ConformOpts) *Conform { // conform (../../main.go:51:1)
 	q := r.query.Select("conform")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

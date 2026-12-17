@@ -17,12 +17,7 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
-	"errors"
-
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
@@ -30,9 +25,6 @@ import (
 	gotool "dagger/talosctl/internal/dagger/clients/golang"
 	"dagger/talosctl/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository talosctl is built from.
@@ -63,12 +55,7 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Talosctl, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	tag, commit, err := pins.PinnedCommit(envFile, setter)
+	tag, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +83,7 @@ func New(
 		WithExec([]string{"go", "build", "-o", "/out/talosctl", pkg}).
 		File("/out/talosctl")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
@@ -112,22 +99,10 @@ func (m *Talosctl) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// those talosctl runs with, such as git for a CLI that reads a repository's
-// history, and none when it pins none.
-func wolfiPackages() ([]string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
-		return nil, err
-	}
-
-	return packages, nil
-}
-
 // Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Talosctl) Pinned() (string, error) {
-	tag, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}

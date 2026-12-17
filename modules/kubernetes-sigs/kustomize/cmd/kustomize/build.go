@@ -18,7 +18,6 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/wolfi"
@@ -84,12 +83,7 @@ func (m *Kustomize) BuildKustomization(
 		return "", err
 	}
 
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return "", err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages})
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages})
 
 	for _, f := range used {
 		bin, err := f.Binary()

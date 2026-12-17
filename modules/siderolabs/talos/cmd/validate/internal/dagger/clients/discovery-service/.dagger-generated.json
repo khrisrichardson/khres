@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "46eb80302849983569d97a5dd6b045c4c88423bd92e9b35c6fdb9496db4fb434",
-    "discovery-service.gen.go": "07ec392e37514ed0d2919f773d4167d20f94785fa21f35df1de3205f4bf56ff9"
+    "discovery-service.gen.go": "c796510be3a95f903860935107d05421c4d1bd6f2482d17aebc585cad1434464"
   }
 }

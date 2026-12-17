@@ -786,10 +786,11 @@ func withReplaces(mods map[string]string, dir, mod string) (string, error) {
 	return workspace.WithReplaces(mod, replaces), nil
 }
 
-// render executes the named template with t, formatting Go source with gofmt.
-func render(name string, t *toolchain) (string, error) {
+// render executes the named template with data, formatting Go source with
+// gofmt.
+func render(name string, data any) (string, error) {
 	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, name, t); err != nil {
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
 		return "", fmt.Errorf("render %s: %w", name, err)
 	}
 

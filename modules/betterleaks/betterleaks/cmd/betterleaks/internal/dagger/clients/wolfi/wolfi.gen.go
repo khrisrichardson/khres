@@ -28,7 +28,7 @@ func New() *Wolfi {
 }
 
 // Wolfi provides a pinned Wolfi base container.
-type Wolfi struct { // wolfi (../../main.go:29:6)
+type Wolfi struct { // wolfi (../../main.go:27:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -83,7 +83,7 @@ func (r *Wolfi) BaseChanges(ctx context.Context, from *File) (string, error) { /
 
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
-	Packages []string // wolfi (../../main.go:97:2)
+	Packages []string // wolfi (../../main.go:95:2)
 }
 
 // BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
@@ -96,7 +96,7 @@ type WolfiBuildBaseOpts struct {
 // locked version, so no dependency is resolved from the index as it is at
 // build time. A lock resolved for other pins fails, naming the generator that
 // rewrites it.
-func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:94:1)
+func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:92:1)
 	q := r.query.Select("buildBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
@@ -110,12 +110,12 @@ func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../
 
 // WolfiContainerOpts contains options for Wolfi.Container
 type WolfiContainerOpts struct {
-	Packages []string // wolfi (../../main.go:36:2)
+	Packages []string // wolfi (../../main.go:34:2)
 }
 
 // Container returns the pinned wolfi-base image, optionally with the given
 // packages installed, pinned as name=version.
-func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:33:1)
+func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:31:1)
 	q := r.query.Select("container")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument

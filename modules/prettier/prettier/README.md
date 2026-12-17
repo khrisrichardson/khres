@@ -29,8 +29,8 @@ dagger call prettier --source=. --args=--check,README.md check
 | Command                                                                          | What it does                                                      |
 | :------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call prettier --help`](cmd/prettier)                                    | lists the functions of `prettier`                                 |
-| [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L124)      | writes the lockfile for the npm packages env.yaml pins            |
-| [`dagger generate --generator=prettier/overrides -y`](cmd/prettier/main.go#L172) | writes overrides.json, the fix of each vulnerable package version |
+| [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L119)      | writes the lockfile for the npm packages env.yaml pins            |
+| [`dagger generate --generator=prettier/overrides -y`](cmd/prettier/main.go#L167) | writes overrides.json, the fix of each vulnerable package version |
 
 | Pin                                      | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |

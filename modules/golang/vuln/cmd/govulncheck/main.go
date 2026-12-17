@@ -15,19 +15,13 @@ package main
 
 import (
 	"context"
-	_ "embed"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/govulncheck/internal/dagger"
 	gotool "dagger/govulncheck/internal/dagger/clients/golang"
 	"dagger/govulncheck/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// setter is the setter of the version of govulncheck, the Wolfi package that
@@ -63,12 +57,7 @@ func New(
 	// +default=["./..."]
 	args []string,
 ) (*Govulncheck, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithEntrypoint([]string{bin})
 	// govulncheck reads Go code, so it runs in the Go toolchain, which mounts source
 	// at mount, with the Go module and build caches.
@@ -85,17 +74,10 @@ func (m *Govulncheck) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// govulncheck, which provides govulncheck, and any others govulncheck runs with, such as git
-// for a CLI that reads a repository's history.
-func wolfiPackages() ([]string, error) {
-	return wolfios.Packages(envFile)
-}
-
 // Pinned returns the version of govulncheck pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Govulncheck) Pinned() (string, error) {
-	return pins.Pinned(envFile, setter)
+	return pinned(setter)
 }
 
 // WithCtr returns a Govulncheck running in ctr with the same arguments, such as

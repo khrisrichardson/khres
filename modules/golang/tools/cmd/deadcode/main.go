@@ -17,14 +17,10 @@ package main
 
 import (
 	"context"
-	_ "embed"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
@@ -32,9 +28,6 @@ import (
 	gotool "dagger/deadcode/internal/dagger/clients/golang"
 	"dagger/deadcode/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository deadcode is built from.
@@ -76,12 +69,7 @@ func New(
 	// +default=["-test","./..."]
 	args []string,
 ) (*Deadcode, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +83,7 @@ func New(
 		Container().
 		File("/out/deadcode")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	// deadcode reads Go code, so it runs in the Go toolchain, which mounts source
@@ -113,22 +101,10 @@ func (m *Deadcode) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// those deadcode runs with, such as git for a CLI that reads a repository's
-// history, and none when it pins none.
-func wolfiPackages() ([]string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
-		return nil, err
-	}
-
-	return packages, nil
-}
-
 // Pinned returns the tag of deadcode pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Deadcode) Pinned() (string, error) {
-	tag, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}

@@ -17,13 +17,9 @@ package main
 
 import (
 	"context"
-	_ "embed"
-	"errors"
 	pathpkg "path"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
@@ -31,9 +27,6 @@ import (
 	gotool "dagger/protolint/internal/dagger/clients/golang"
 	"dagger/protolint/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository protolint is built from.
@@ -75,12 +68,7 @@ func New(
 	// +default=["lint","."]
 	args []string,
 ) (*Protolint, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +82,7 @@ func New(
 		Container().
 		File("/out/protolint")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
@@ -110,22 +98,10 @@ func (m *Protolint) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// those protolint runs with, such as git for a CLI that reads a repository's
-// history, and none when it pins none.
-func wolfiPackages() ([]string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
-		return nil, err
-	}
-
-	return packages, nil
-}
-
 // Pinned returns the tag of protolint pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Protolint) Pinned() (string, error) {
-	tag, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}

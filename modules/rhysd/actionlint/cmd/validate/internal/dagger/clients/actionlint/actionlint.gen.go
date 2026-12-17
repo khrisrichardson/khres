@@ -10,7 +10,7 @@ import (
 )
 
 // Actionlint runs actionlint against a source directory.
-type Actionlint struct { // actionlint (../../main.go:43:6)
+type Actionlint struct { // actionlint (../../main.go:37:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -42,14 +42,14 @@ func (r *Actionlint) WithGraphQLQuery(q *querybuilder.Selection) *Actionlint {
 
 // Binary returns actionlint itself, for another module to install in its own
 // container.
-func (r *Actionlint) Binary() *File { // actionlint (../../main.go:81:1)
+func (r *Actionlint) Binary() *File { // actionlint (../../main.go:70:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // Check runs actionlint and fails when it exits non-zero.
-func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:113:1)
+func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:95:1)
 	if r.check != nil {
 		return nil
 	}
@@ -59,7 +59,7 @@ func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../mai
 }
 
 // The container with actionlint as its entrypoint.
-func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:45:2)
+func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:39:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -67,7 +67,7 @@ func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:45:2)
 
 // Directory runs actionlint with the configured arguments and returns the source
 // as actionlint left it.
-func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:121:1)
+func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:103:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -130,7 +130,7 @@ func (r *Actionlint) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of actionlint pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:94:1)
+func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:76:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -144,7 +144,7 @@ func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint
 
 // Run runs actionlint with the configured arguments and returns its output; it
 // fails when actionlint exits non-zero.
-func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:106:1)
+func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:88:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -157,7 +157,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:128:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:110:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -165,7 +165,7 @@ func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:128:1)
 
 // WithCtr returns a Actionlint running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:100:1)
+func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:82:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -187,22 +187,22 @@ type ActionlintOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // actionlint (../../main.go:56:2)
+	Source *Directory // actionlint (../../main.go:50:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // actionlint (../../main.go:60:2)
+	Path string // actionlint (../../main.go:54:2)
 	//
 	// Arguments to actionlint.
 	//
-	Args []string // actionlint (../../main.go:63:2)
+	Args []string // actionlint (../../main.go:57:2)
 }
 
 // New installs actionlint at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Actionlint(opts ...ActionlintOpts) *Actionlint { // actionlint (../../main.go:53:1)
+func (r *Query) Actionlint(opts ...ActionlintOpts) *Actionlint { // actionlint (../../main.go:47:1)
 	q := r.query.Select("actionlint")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

@@ -17,7 +17,6 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
-	_ "embed"
 	"encoding/pem"
 	"fmt"
 	"net/url"
@@ -27,16 +26,10 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/image-factory/internal/dagger"
 	"dagger/image-factory/internal/dagger/clients/zot"
 )
-
-// envFile pins the Image Factory's image.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// image is the Image Factory's repository, and the setter that pins it.
@@ -102,7 +95,7 @@ func New(
 // Each call returns a factory with its own registry, so call it once and bind
 // the result wherever it is needed.
 func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := pins.Pinned(envFile, image)
+	ref, err := pinned(image)
 	if err != nil {
 		return nil, err
 	}

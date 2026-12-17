@@ -38,8 +38,8 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
 
 - It takes its source only through `New(source, path, args)`, each optional and
   in that order, after the context if it takes one.
-- It reports the version it pins, read from its `env.yaml` by setter, through
-  `Pinned()`.
+- It reports the version it pins through `Pinned()`, read by setter from the
+  `pins.gen.go` that `dagger-generate/pins` writes from its `env.yaml`.
 - Its `Ctr`, the container with the tool as its entrypoint, can be rebuilt
   around another container through `WithCtr`. A tool whose install its own
   generator writes, such as an npm lock, has no `Ctr`, so a stale lock fails
@@ -184,7 +184,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>73 checks</summary>
+<details><summary>74 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -216,10 +216,10 @@ taplo, needs no module beyond its toolchain.
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L37)                                               | an Omni cluster template breaks Omni's rules                                    |
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L75)                                  | ShellCheck finds a problem in the script                                        |
 | [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                                  | an Omni cluster template's cluster does not boot and pass the integration suite |
-| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L77)                                              | an Omni cluster template's Talos configuration is invalid                       |
-| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L202)                                               | a node of a Talos fleet has an invalid configuration                            |
-| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L400)                                                 | a cluster would not survive the next Talos release                              |
-| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L140)                                              | a Talos config patch is not a single typed document                             |
+| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L70)                                              | an Omni cluster template's Talos configuration is invalid                       |
+| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L195)                                               | a node of a Talos fleet has an invalid configuration                            |
+| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L393)                                                 | a cluster would not survive the next Talos release                              |
+| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L133)                                              | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L39)                                                | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L38)                                          | talosctl or the boot image is not the clusters' newest Talos                    |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L51)                                               | deadcode finds a function that nothing reaches                                  |
@@ -238,7 +238,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN generators -->
 
-<details><summary>33 generators</summary>
+<details><summary>34 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                       |
 | :------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- |
@@ -247,14 +247,15 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L91)                              | pins every Dagger CLI and engine the workspace names to one release                                                                |
 | [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each toolchain module installs its CLI                                                                           |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L53)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
+| [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L47)                                  | writes each module's pins as Go, from its env.yaml                                                                                 |
 | [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L169)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L73)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest                                                                        |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L42)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
-| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L124)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
-| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L172)            | writes overrides.json, the fix of each vulnerable package version                                                                  |
-| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L124)                                    | writes the lockfile for the npm packages env.yaml pins                                                                             |
-| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L172)                               | writes overrides.json, the fix of each vulnerable package version                                                                  |
+| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L119)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L167)            | writes overrides.json, the fix of each vulnerable package version                                                                  |
+| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L119)                                    | writes the lockfile for the npm packages env.yaml pins                                                                             |
+| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L167)                               | writes overrides.json, the fix of each vulnerable package version                                                                  |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L88)                  | caps each Kubernetes Transformer, and the images following it, at what Talos supports                                              |
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L61)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L61)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |

@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "24a826e3218532d62374b885ba14c182fb8d831950da3c5d51cf47cda5a3a4b5",
-    "shfmt.gen.go": "576f73b14d43bec734fd1cd439154beb3721224021c4c10178bf37a3515ab2d0"
+    "shfmt.gen.go": "0d7f224e09d9322a13501ebfb41cb6ea87b7abb22a7ade9d6ebe2cf3ad4890c1"
   }
 }

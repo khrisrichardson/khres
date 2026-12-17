@@ -28,7 +28,7 @@ func New() *Talos {
 }
 
 // Talos boots Talos Linux nodes.
-type Talos struct { // talos (../../main.go:78:6)
+type Talos struct { // talos (../../main.go:71:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -51,7 +51,7 @@ func (r *Talos) WithGraphQLQuery(q *querybuilder.Selection) *Talos {
 
 // ClusterEndpoint returns the URL of the Kubernetes API that a control plane
 // bound under host serves, as talosctl gen config takes it.
-func (r *Talos) ClusterEndpoint(ctx context.Context, host string) (string, error) { // talos (../../main.go:92:1)
+func (r *Talos) ClusterEndpoint(ctx context.Context, host string) (string, error) { // talos (../../main.go:85:1)
 	if r.clusterEndpoint != nil {
 		return *r.clusterEndpoint, nil
 	}
@@ -125,7 +125,7 @@ func (r *Talos) UnmarshalJSON(bs []byte) error {
 // worker, its control plane, then start it with Service. Bind it to other
 // nodes and clients under hostname, the name the machine config's endpoints
 // use.
-func (r *Talos) Node(config *Secret, hostname string) *TalosNode { // talos (../../main.go:108:1)
+func (r *Talos) Node(config *Secret, hostname string) *TalosNode { // talos (../../main.go:101:1)
 	assertNotNil("config", config)
 	q := r.query.Select("node")
 	q = q.Arg("config", config)
@@ -138,7 +138,7 @@ func (r *Talos) Node(config *Secret, hostname string) *TalosNode { // talos (../
 }
 
 // Pinned returns the Talos version of the pinned image, such as v1.14.7.
-func (r *Talos) Pinned(ctx context.Context) (string, error) { // talos (../../main.go:81:1)
+func (r *Talos) Pinned(ctx context.Context) (string, error) { // talos (../../main.go:74:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -157,7 +157,7 @@ func (r *Talos) AsNode() Node {
 }
 
 // Node is a Talos node, not yet started.
-type TalosNode struct { // talos (../../main.go:97:6)
+type TalosNode struct { // talos (../../main.go:90:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -185,7 +185,7 @@ func (r *TalosNode) WithGraphQLQuery(q *querybuilder.Selection) *TalosNode {
 }
 
 // The node's container, with its machine config and the mounts Talos needs.
-func (r *TalosNode) Ctr() *Container { // talos (../../main.go:99:2)
+func (r *TalosNode) Ctr() *Container { // talos (../../main.go:92:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -249,14 +249,14 @@ func (r *TalosNode) UnmarshalJSON(bs []byte) error {
 // Service starts the node. It is up once the Talos API answers, before etcd is
 // bootstrapped, so a client can bootstrap it: every port Talos serves is
 // exposed, but only the API is waited for.
-func (r *TalosNode) Service() *Service { // talos (../../main.go:168:1)
+func (r *TalosNode) Service() *Service { // talos (../../main.go:161:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)
 }
 
 // WithServiceBinding binds service to the node under alias.
-func (r *TalosNode) WithServiceBinding(alias string, service *Service) *TalosNode { // talos (../../main.go:161:1)
+func (r *TalosNode) WithServiceBinding(alias string, service *Service) *TalosNode { // talos (../../main.go:154:1)
 	assertNotNil("service", service)
 	q := r.query.Select("withServiceBinding")
 	q = q.Arg("alias", alias)

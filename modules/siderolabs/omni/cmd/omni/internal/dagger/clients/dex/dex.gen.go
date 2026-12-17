@@ -10,7 +10,7 @@ import (
 )
 
 // Dex runs Dex, an OpenID Connect provider.
-type Dex struct { // dex (../../main.go:41:6)
+type Dex struct { // dex (../../main.go:33:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -34,7 +34,7 @@ func (r *Dex) WithGraphQLQuery(q *querybuilder.Selection) *Dex {
 }
 
 // The client's ID.
-func (r *Dex) ClientID(ctx context.Context) (string, error) { // dex (../../main.go:47:2)
+func (r *Dex) ClientID(ctx context.Context) (string, error) { // dex (../../main.go:39:2)
 	if r.clientId != nil {
 		return *r.clientId, nil
 	}
@@ -47,14 +47,14 @@ func (r *Dex) ClientID(ctx context.Context) (string, error) { // dex (../../main
 }
 
 // The client's secret.
-func (r *Dex) ClientSecret() *Secret { // dex (../../main.go:49:2)
+func (r *Dex) ClientSecret() *Secret { // dex (../../main.go:41:2)
 	q := r.query.Select("clientSecret")
 
 	return new(Secret).WithGraphQLQuery(q)
 }
 
 // The name the service is bound under.
-func (r *Dex) Host(ctx context.Context) (string, error) { // dex (../../main.go:43:2)
+func (r *Dex) Host(ctx context.Context) (string, error) { // dex (../../main.go:35:2)
 	if r.host != nil {
 		return *r.host, nil
 	}
@@ -122,7 +122,7 @@ func (r *Dex) UnmarshalJSON(bs []byte) error {
 }
 
 // Where the provider may send the client's users back to.
-func (r *Dex) RedirectURI(ctx context.Context) (string, error) { // dex (../../main.go:51:2)
+func (r *Dex) RedirectURI(ctx context.Context) (string, error) { // dex (../../main.go:43:2)
 	if r.redirectUri != nil {
 		return *r.redirectUri, nil
 	}
@@ -136,14 +136,14 @@ func (r *Dex) RedirectURI(ctx context.Context) (string, error) { // dex (../../m
 
 // Service returns Dex serving its issuer, URL, over HTTP to its one client.
 // Bind it under Host.
-func (r *Dex) Service() *Service { // dex (../../main.go:78:1)
+func (r *Dex) Service() *Service { // dex (../../main.go:70:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)
 }
 
 // The issuer URL clients reach Dex at, http://<host>:5556/dex.
-func (r *Dex) URL(ctx context.Context) (string, error) { // dex (../../main.go:45:2)
+func (r *Dex) URL(ctx context.Context) (string, error) { // dex (../../main.go:37:2)
 	if r.url != nil {
 		return *r.url, nil
 	}
@@ -168,11 +168,11 @@ type DexOpts struct {
 	//
 	//
 	// Default: "dex"
-	Host string // dex (../../main.go:65:2)
+	Host string // dex (../../main.go:57:2)
 }
 
 // New returns a Dex bound under host, serving one client.
-func (r *Query) Dex(clientId string, clientSecret *Secret, redirectUri string, opts ...DexOpts) *Dex { // dex (../../main.go:55:1)
+func (r *Query) Dex(clientId string, clientSecret *Secret, redirectUri string, opts ...DexOpts) *Dex { // dex (../../main.go:47:1)
 	assertNotNil("clientSecret", clientSecret)
 	q := r.query.Select("dex")
 	for i := len(opts) - 1; i >= 0; i-- {

@@ -17,7 +17,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	_ "embed"
 	"encoding/hex"
 	"fmt"
 	"path"
@@ -31,18 +30,12 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/omni/internal/dagger"
 	"dagger/omni/internal/dagger/clients/dex"
 	"dagger/omni/internal/dagger/clients/omnictl"
 	"dagger/omni/internal/dagger/clients/talemu"
 )
-
-// envFile pins Omni's image.
-//
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// image is Omni's repository, and the setter that pins it.
@@ -176,7 +169,7 @@ func New(
 // SideroLink's WireGuard interface needs the network administration
 // capability, so the service runs with the engine's root capabilities.
 func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := pins.Pinned(envFile, image)
+	ref, err := pinned(image)
 	if err != nil {
 		return nil, err
 	}

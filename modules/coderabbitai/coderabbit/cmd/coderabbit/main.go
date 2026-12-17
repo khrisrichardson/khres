@@ -19,21 +19,14 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"fmt"
 	"strings"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
 
 	"dagger/coderabbit/internal/dagger"
 	"dagger/coderabbit/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// releases is where CodeRabbit serves its release archives, by version.
@@ -74,12 +67,7 @@ func New(
 		return nil, err
 	}
 
-	packages, err := wolfios.Packages(envFile)
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
@@ -110,7 +98,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 			platform)
 	}
 
-	version, digest, err := pins.PinnedDigest(envFile, latest+archive)
+	version, digest, err := pinnedDigest(latest + archive)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +115,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 // Pinned returns the release of the CodeRabbit CLI pinned in env.yaml.
 func (*Coderabbit) Pinned() (string, error) {
 	// Every platform's archive is from the same release.
-	version, _, err := pins.PinnedDigest(envFile, latest+archives["amd64"])
+	version, _, err := pinnedDigest(latest + archives["amd64"])
 	if err != nil {
 		return "", err
 	}

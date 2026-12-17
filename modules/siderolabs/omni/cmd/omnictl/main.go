@@ -16,21 +16,12 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	_ "embed"
-	"errors"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger.io/dagger/core"
 
 	"dagger/omnictl/internal/dagger"
 	gotool "dagger/omnictl/internal/dagger/clients/golang"
 	"dagger/omnictl/internal/dagger/clients/wolfi"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository omnictl is built from.
@@ -61,12 +52,7 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Omnictl, error) {
-	packages, err := wolfiPackages()
-	if err != nil {
-		return nil, err
-	}
-
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +66,7 @@ func New(
 		Container().
 		File("/out/omnictl")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: packages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {
@@ -96,22 +82,10 @@ func (m *Omnictl) Binary() *dagger.File {
 	return m.Ctr.File(bin)
 }
 
-// wolfiPackages returns the Wolfi packages env.yaml pins, as apk add takes them:
-// those omnictl runs with, such as git for a CLI that reads a repository's
-// history, and none when it pins none.
-func wolfiPackages() ([]string, error) {
-	packages, err := wolfios.Packages(envFile)
-	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
-		return nil, err
-	}
-
-	return packages, nil
-}
-
 // Pinned returns the tag of omnictl pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Omnictl) Pinned() (string, error) {
-	tag, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}

@@ -11,17 +11,11 @@ import (
 	"fmt"
 
 	"dagger.io/dagger/core"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/importvet/internal/dagger"
 	"dagger/importvet/internal/dagger/clients/deadcode"
 	gotool "dagger/importvet/internal/dagger/clients/golang"
-
-	_ "embed"
 )
-
-//go:embed env.yaml
-var envFile []byte
 
 const (
 	// repo is the git repository importvet is built from.
@@ -64,7 +58,7 @@ func New(
 	// +default="."
 	path string,
 ) (*Importvet, error) {
-	_, commit, err := pins.PinnedCommit(envFile, setter)
+	_, commit, err := pinnedCommit(setter)
 	if err != nil {
 		return nil, err
 	}
@@ -103,12 +97,12 @@ func New(
 // Pinned returns the tag of importvet pinned in env.yaml, for a module that
 // must build against the same one.
 func (*Importvet) Pinned() (string, error) {
-	pinned, _, err := pins.PinnedCommit(envFile, setter)
+	tag, _, err := pinnedCommit(setter)
 	if err != nil {
 		return "", err
 	}
 
-	return pinned, nil
+	return tag, nil
 }
 
 // WithCtr returns an Importvet running in ctr.
