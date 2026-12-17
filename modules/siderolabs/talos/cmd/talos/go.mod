@@ -80,7 +80,4 @@ require (
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.
-replace (
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
-	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
-)
+replace github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg

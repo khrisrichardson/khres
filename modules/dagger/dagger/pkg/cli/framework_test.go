@@ -29,20 +29,3 @@ func TestFrameworkOf(t *testing.T) {
 		t.Errorf("FrameworkOf(cobra and kingpin) = %q; want an error", got)
 	}
 }
-
-// FrameworkOfList names the framework from the CLI's own packages, not from a
-// dependency's.
-func TestFrameworkOfList(t *testing.T) {
-	const list = `{"ImportPath": "example.com/cli", "Module": {"Main": true},
-"Imports": ["flag", "example.com/lib"]}
-{"ImportPath": "example.com/lib", "Module": {"Path": "example.com/lib"},
-"Imports": ["github.com/spf13/cobra"]}
-`
-	if got, err := FrameworkOfList(list); err != nil || got != Flag {
-		t.Errorf("FrameworkOfList = %q, %v; want %q", got, err, Flag)
-	}
-
-	if got, err := FrameworkOfList("{"); err == nil {
-		t.Errorf("FrameworkOfList of a broken list = %q; want an error", got)
-	}
-}

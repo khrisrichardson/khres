@@ -13,6 +13,7 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -123,7 +124,12 @@ func framework(ctx context.Context, src *dagger.Directory, file string) (string,
 		return "", fmt.Errorf("list the imports of %s: %w", r.CLI.Pkg, err)
 	}
 
-	found, err := record.FrameworkOfList(out)
+	imports, err := golist.OwnImports(out)
+	if err != nil {
+		return "", fmt.Errorf("read the imports of %s: %w", r.CLI.Pkg, err)
+	}
+
+	found, err := record.FrameworkOf(imports)
 	if err != nil {
 		return "", err
 	}

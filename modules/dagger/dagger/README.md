@@ -420,7 +420,7 @@ the path from the name.
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
 | [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L36)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
-| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L38)                    | fails when a toolchain record names a framework its CLI does not use           |
+| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L66)                      | fails when a module is not named for its directory                             |
 | [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under modules has no README                               |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L78)          | records the workspace's modules, and the clients each imports, in dagger.toml  |

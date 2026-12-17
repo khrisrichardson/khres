@@ -50,6 +50,5 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
-	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../pkg
 )
