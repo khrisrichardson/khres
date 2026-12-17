@@ -202,6 +202,7 @@ functions and their library. Each builds and tests with a Go toolchain alone, as
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
 | [`modules/khrisrichardson/khres/pkg`](modules/khrisrichardson/khres/pkg)                                               |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
+| [`modules/kubernetes-sigs/kustomize/cmd/transform`](modules/kubernetes-sigs/kustomize/cmd/transform)                   |
 | [`modules/kubernetes-sigs/kustomize`](modules/kubernetes-sigs/kustomize)                                               |
 | [`modules/npm/cli`](modules/npm/cli)                                                                                   |
 | [`modules/open-telemetry/opentelemetry-collector`](modules/open-telemetry/opentelemetry-collector)                     |
