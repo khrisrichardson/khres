@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"go/ast"
@@ -75,7 +76,16 @@ func (t *tables) fuzzTable(ctx context.Context, dir string) (string, error) {
 		targets = append(targets, found...)
 	}
 
-	slices.SortFunc(targets, func(a, b fuzzTarget) int { return strings.Compare(a.name, b.name) })
+	// Two packages may each have a target of the same name, so the file and
+	// line order them too, and the table reads the same however the search
+	// returns the files.
+	slices.SortFunc(targets, func(a, b fuzzTarget) int {
+		return cmp.Or(
+			strings.Compare(a.name, b.name),
+			strings.Compare(a.file, b.file),
+			cmp.Compare(a.line, b.line),
+		)
+	})
 
 	var b strings.Builder
 	b.WriteString("| Target | Property |\n| :--- | :--- |\n")
