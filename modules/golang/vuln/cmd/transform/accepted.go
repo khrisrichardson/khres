@@ -9,6 +9,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/vuln-transform/internal/dagger"
 	vulnvalidate "dagger/vuln-transform/internal/dagger/clients/vuln-validate"
@@ -23,7 +24,7 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // change to the pins or the locks wakes it, so an upgrade, or any change
 // that moves a pin, drops what the new versions no longer need accepted.
 var acceptedFiles = workspace.Files{
-	Inputs: []string{workspace.PinnedFiles, "**/package-lock.json"},
+	Inputs: []string{pins.Files, "**/package-lock.json"},
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{acceptedFile}, Part: workspace.Field("accepted"),
 	}},

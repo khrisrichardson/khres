@@ -13,6 +13,7 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger.io/dagger/core"
@@ -172,7 +173,7 @@ func pinnedRef(r *record.Record, env []byte) (ref string, commit bool, err error
 
 	switch install {
 	case record.InstallSource:
-		_, ref, err = workspace.PinnedCommit(env, record.SourceSetter("https://"+r.CLI.Repo))
+		_, ref, err = pins.PinnedCommit(env, record.SourceSetter("https://"+r.CLI.Repo))
 
 		return ref, true, err
 	case record.InstallRelease:
@@ -182,12 +183,12 @@ func pinnedRef(r *record.Record, env []byte) (ref string, commit bool, err error
 		}
 
 		release := strings.TrimPrefix(r.CLI.Repo, "github.com/")
-		ref, _, err = workspace.PinnedDigest(env, record.AssetSetter(release, bin+"-linux-amd64"))
+		ref, _, err = pins.PinnedDigest(env, record.AssetSetter(release, bin+"-linux-amd64"))
 
 		return ref, false, err
 	}
 
-	version, err := workspace.Pinned(env, wolfios.Setter(r.Install.Wolfi.Apk))
+	version, err := pins.Pinned(env, wolfios.Setter(r.Install.Wolfi.Apk))
 	if err != nil {
 		return "", false, err
 	}

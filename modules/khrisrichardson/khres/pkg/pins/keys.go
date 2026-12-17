@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package pins
 
 import (
 	"bufio"
@@ -100,7 +100,7 @@ func Pinned(env []byte, setter string) (string, error) {
 
 	lines := bufio.NewScanner(bytes.NewReader(env))
 	for lines.Scan() {
-		pins, ok := ParsePins(lines.Text())
+		pins, ok := Parse(lines.Text())
 		if !ok || len(pins) != 1 || pins[0].Template != "${"+setter+"}" {
 			continue
 		}

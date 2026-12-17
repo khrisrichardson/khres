@@ -125,7 +125,7 @@ main.go.tmpl and flag.go.tmpl:
 	if !ok || (arch != "amd64" && arch != "arm64") {
 		return nil, fmt.Errorf("{{.Bin}} is pinned for linux/amd64 and linux/arm64, not %s", platform)
 	}
-	tag, digest, err := workspace.PinnedDigest(envFile, assetSetter+arch)
+	tag, digest, err := pins.PinnedDigest(envFile, assetSetter+arch)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +137,7 @@ main.go.tmpl and flag.go.tmpl:
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- else -}}
-	{{if .Files}}tag{{else}}_{{end}}, commit, err := workspace.PinnedCommit(envFile, setter)
+	{{if .Files}}tag{{else}}_{{end}}, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +238,7 @@ func wolfiPackages() ([]string, error) {
 func (*{{.Type}}) Pinned() (string, error) {
 {{- if eq .Install "release"}}
 	// Every platform's asset is from the same release.
-	tag, _, err := workspace.PinnedDigest(envFile, assetSetter+"amd64")
+	tag, _, err := pins.PinnedDigest(envFile, assetSetter+"amd64")
 	if err != nil {
 		return "", err
 	}
@@ -246,14 +246,14 @@ func (*{{.Type}}) Pinned() (string, error) {
 	return tag, nil
 {{- else if eq .Install "source"}}
 {{- if .Branch}}
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	_, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}
 
 	return commit, nil
 {{- else}}
-	tag, _, err := workspace.PinnedCommit(envFile, setter)
+	tag, _, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}
@@ -261,7 +261,7 @@ func (*{{.Type}}) Pinned() (string, error) {
 	return tag, nil
 {{- end}}
 {{- else}}
-	return workspace.Pinned(envFile, setter)
+	return pins.Pinned(envFile, setter)
 {{- end}}
 }
 {{- end -}}

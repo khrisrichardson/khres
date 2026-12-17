@@ -53,7 +53,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // table, in the file's order, for the README. It reads the committed list in
 // source, the workspace's files, never a scan, so the table changes only when
 // the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:303:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:305:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -78,7 +78,7 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // with a reason. An accepted one fails once a tagged release fixes it, or once no binary
 // reaches it, until vuln-transform/accepted drops it, so the list never outlives its
 // findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:61:1)
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:63:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -102,7 +102,7 @@ func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../
 // vulnerabilities by ID, with a reason. An accepted list fails once it names an
 // ID the crate's dependencies no longer have, so it never outlives its findings,
 // and a new ID fails until it is added.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:60:1)
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:62:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -248,7 +248,7 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // no version fixes yet, which Chainguard marks pending an upstream fix, does
 // not fail, since no move clears it; Binaries holds the Go binaries among the
 // package's files to what they reach.
-func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:41:1)
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:43:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("packages")
 	q = q.Arg("ws", ws)

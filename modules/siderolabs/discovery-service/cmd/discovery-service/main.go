@@ -16,7 +16,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/discovery-service/internal/dagger"
 )
@@ -57,7 +57,7 @@ func New(
 // URL. It keeps its registry in memory only, with no snapshots, so each
 // run starts empty.
 func (*DiscoveryService) Service() (*dagger.Service, error) {
-	ref, err := workspace.Pinned(envFile, image)
+	ref, err := pins.Pinned(envFile, image)
 	if err != nil {
 		return nil, err
 	}

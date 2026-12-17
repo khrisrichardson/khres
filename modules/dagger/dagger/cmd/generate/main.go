@@ -27,6 +27,7 @@ import (
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 	"go.yaml.in/yaml/v3"
 
@@ -95,7 +96,7 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 	"assetSetter":     assetSetter,
 	"sourceSetter":    sourceSetter,
 	"npmSetter":       record.NpmSetter,
-	"key":             workspace.Key,
+	"key":             khrespins.Key,
 	"workspaceModule": func() string { return workspaceModule },
 	"wolfiModule":     func() string { return wolfiModule },
 }).ParseFS(templates, "templates/*.tmpl"))

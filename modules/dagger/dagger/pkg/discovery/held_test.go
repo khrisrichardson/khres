@@ -10,10 +10,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
-// The pins are held by their lines, and no other stand-in holds part of a file.
+// A stand-in whose Discovery has Holds is held by part, and no other is.
 func TestHolding(t *testing.T) {
-	if !holding(workspace.PinnedFiles) {
-		t.Errorf("%s is not held by part", workspace.PinnedFiles)
+	withMarked(t)
+
+	if !holding(marked) {
+		t.Errorf("%s is not held by part", marked)
 	}
 
 	for _, r := range []string{workspace.GoModuleFiles, workspace.GoEmbeds, workspace.GoSources} {
@@ -28,23 +30,23 @@ func TestHolding(t *testing.T) {
 func TestReheld(t *testing.T) {
 	const upgrade = ".github/workflows/upgrade.yaml"
 
-	pin := "- uses: actions/checkout@abc # kpt-set: ${actions/checkout}\n"
-	before := map[string]map[string]string{workspace.PinnedFiles: {upgrade: pin}}
-	f := workspace.Files{Inputs: []string{workspace.PinnedFiles, workspace.Attributes}}
+	line := "- uses: actions/checkout@abc " + mark + "\n"
+	before := map[string]map[string]string{marked: {upgrade: line}}
+	f := workspace.Files{Inputs: []string{marked, workspace.Attributes}}
 
 	tests := []struct {
 		name  string
 		after map[string]map[string]string
 		want  bool
 	}{
-		{"the same pins", map[string]map[string]string{
-			workspace.PinnedFiles: {upgrade: pin},
+		{"the same lines", map[string]map[string]string{
+			marked: {upgrade: line},
 		}, false},
-		{"a pin moved", map[string]map[string]string{
-			workspace.PinnedFiles: {upgrade: strings.Replace(pin, "abc", "def", 1)},
+		{"a line changed", map[string]map[string]string{
+			marked: {upgrade: strings.Replace(line, "abc", "def", 1)},
 		}, true},
 		{"a file found", map[string]map[string]string{
-			workspace.PinnedFiles: {upgrade: pin, "env.yaml": "A: b # kpt-set: ${c}\n"},
+			marked: {upgrade: line, "env.yaml": markedLine},
 		}, true},
 		{"no file found", map[string]map[string]string{}, true},
 	}
@@ -56,15 +58,17 @@ func TestReheld(t *testing.T) {
 
 	other := workspace.Files{Inputs: []string{workspace.Attributes}}
 	if Reheld(other, before, map[string]map[string]string{}) {
-		t.Error("Reheld reached a reader that reads no pins")
+		t.Error("Reheld reached a reader that reads nothing held by part")
 	}
 }
 
 // WithFound leaves out what a stand-in held by part finds: Reheld compares
 // those files by what is held of them, not by their paths.
 func TestWithFoundHeld(t *testing.T) {
-	found := map[string][]string{workspace.PinnedFiles: {"env.yaml"}}
-	reads := []string{workspace.PinnedFiles, workspace.Attributes}
+	withMarked(t)
+
+	found := map[string][]string{marked: {"env.yaml"}}
+	reads := []string{marked, workspace.Attributes}
 
 	f := WithFound(workspace.Files{Inputs: reads}, found, found)
 	if want := []string{workspace.Attributes}; len(f.Inputs) != 1 || f.Inputs[0] != want[0] {

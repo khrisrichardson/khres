@@ -18,10 +18,12 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gitv1 "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
 	registryv1 "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
@@ -56,7 +58,7 @@ func isKubernetes(remote string) bool {
 // Kubernetes Transformers, and .gitattributes, which says which are generated,
 // and writes: their SemVer constraints, and the Transformers of the images.
 var kubernetesFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.PinFiles, []string{workspace.Attributes}),
+	Inputs: slices.Concat(khrespins.Patterns, []string{workspace.Attributes}),
 	Outputs: []workspace.Output{
 		{
 			Kind: workspace.Shared, Paths: workspace.YAMLFiles,
@@ -172,7 +174,7 @@ func withImages(
 
 // talosTags returns the Talos releases the pins in src name, sorted.
 func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, directory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,7 @@ module github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg
 
 go 1.27.5
 
-require github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+require github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 
 require (
 	dagger.io/dagger v1.0.0-beta.32 // indirect
@@ -14,7 +14,9 @@ require (
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
@@ -38,6 +40,7 @@ require (
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../yaml/go-yaml/pkg

@@ -26,6 +26,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
@@ -80,7 +81,7 @@ var pinsFiles = workspace.Files{
 	Network: true,
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{"**/*.yaml", "**/*.yml"},
-		Part: workspace.SourceSetters(),
+		Part: khrespins.SourceSetters(),
 	}},
 }
 

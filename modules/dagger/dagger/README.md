@@ -180,8 +180,8 @@ from source, with `floors` raising each module those fixes name, and `env.yaml`
 says why above its pin. Once the prebuilt form qualifies again it comes first,
 so the module goes back to it, and the floors and the reason go with the source
 pin. Installs owns the record's `install` field and which pins `env.yaml` holds,
-as `workspace.PinLines` grants: it may add or drop a pin, but the pin
-transformers own the value of every pin it keeps:
+as `pins.PinLines` grants: it may add or drop a pin, but the pin transformers
+own the value of every pin it keeps:
 
 ```yaml
 cli:
@@ -217,7 +217,7 @@ install:
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                    | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                  | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                   | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                            | yes      |
-| [`pkg/workspace`](pkg/workspace)                           | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, which directories are Go modules, with a way to run a step in each at once, and how its pins and their setters are read and written                            | no       |
+| [`pkg/workspace`](pkg/workspace)                           | Tells this workspace's Dagger modules what they share about the workspace itself: which files are its sources, which of those a generator writes, and which directories are Go modules, with a way to run a step in each at once                                                                                 | no       |
 
 <details><summary>pkg/cli</summary>
 
@@ -272,18 +272,15 @@ declarations imports each such package, which registers its own.
 Package discovery finds what each stand-in a Files reads stands for. A stand-in
 is registered by the package that owns its concept, as Talos's fleets and Omni's
 cluster templates are, and the engine registers those it still holds: the files
-Go packages embed, the files of the Go modules, the pinned YAML files and what
-the pin transformers are built from. Resolve finds what a Files reads in place
-of each stand-in it reads. A collection, whose items are each a check of their
-own, is a Discovery too, registered the same way by the package that owns it,
-and Collection returns it by its name.
+Go packages embed and the files of the Go modules. Resolve finds what a Files
+reads in place of each stand-in it reads. A collection, whose items are each a
+check of their own, is a Discovery too, registered the same way by the package
+that owns it, and Collection returns it by its name.
 
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 
-It rests on tree, workspace and the packages that parse each kind it still
-holds: kustomize's pin transformers, and krmignore. The declarations in
-workspace need none of them.
+It rests on tree and workspace alone.
 
 </details>
 
@@ -371,11 +368,10 @@ It rests on tree.
 
 Package workspace tells this workspace's Dagger modules what they share about
 the workspace itself: which files are its sources, which of those a generator
-writes, which directories are Go modules, with a way to run a step in each at
-once, and how its pins and their setters are read and written. It holds the
-kinds of part of a file a generator may own of the formats the engine reads, and
-registers their constructors as the package that owns another format registers
-its own, with RegisterPart.
+writes, and which directories are Go modules, with a way to run a step in each
+at once. It holds the kinds of part of a file a generator may own of the formats
+the engine reads, and registers their constructors as the package that owns
+another format registers its own, with RegisterPart.
 
 It is a Go package, not a Dagger module, so a function can pass it a callback.
 Its types are the core API's, which every module's unified client bindings
@@ -409,14 +405,14 @@ the path from the name.
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
-| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L35)                      | fails when two generators own the same of a file                               |
+| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L36)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
-| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L37)                    | fails when a toolchain record names a framework its CLI does not use           |
+| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L38)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L66)                      | fails when a module is not named for its directory                             |
 | [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L32)                   | fails when a project under modules has no README                               |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L78)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
-| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L89)          | pins every Dagger CLI and engine the workspace names to one release            |
-| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L77)      | chooses again how each toolchain module installs its CLI                       |
+| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L91)          | pins every Dagger CLI and engine the workspace names to one release            |
+| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L53)        | writes the go.mod and go.sum of each hand-written module that has none         |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L169) | writes each toolchain module from its toolchain.yaml and the current templates |
 

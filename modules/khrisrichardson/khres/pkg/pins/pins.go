@@ -1,18 +1,30 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+// Package pins reads a workspace's pins: the values of YAML files that a
+// `# kpt-set` setter writes, as kpt's setters package reads one, in the files
+// kpt's .krmignore does not leave out, and finds the pin transformers that
+// resolve them. It owns what the engine knows of them, and registers it
+// from its init: the parts of a file a generator may own of its pins, with
+// workspace.RegisterPart, and the stand-ins Files, for the files that hold
+// pins, and Transformers, for what the pin transformers are built from, with
+// discovery.Register.
+//
+// It rests on the engine's discovery, tree and workspace packages, on kpt's
+// setters and krmignore packages, and on the layout of a pin transformer
+// that kustomize's krm/function package names. It reads a tree.Tree, with no
+// Dagger in it.
+package pins
 
 import (
 	"context"
 	"fmt"
 	"strings"
 
-	"dagger.io/dagger/core"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -48,25 +60,22 @@ func (p *Pin) Tag() string {
 	return tag
 }
 
-// YAMLFiles are the patterns of the workspace's YAML files, the files a pin may
-// be in.
-var YAMLFiles = []string{"**/*.yaml", "**/*.yml"}
-
-// PinFiles are what Pins reads: the YAML files, and the .krmignore that tells
+// Patterns are what Read reads: the YAML files, and the .krmignore that tells
 // it which to leave alone.
-var PinFiles = append([]string{krmignore.File}, YAMLFiles...)
+var Patterns = append([]string{krmignore.File}, workspace.YAMLFiles...)
 
-// Pins returns every pin in the YAML files of dir, but those .krmignore tells the pin
-// transformers to leave alone, such as examples that keep stale pins on purpose, read
-// as the transformers read it. A line that names a setter in a form Pins cannot read
-// is an error, since a pin read wrong is worse than one not read.
-func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
-	ignore, err := KRMIgnore(ctx, directory.Tree{Directory: dir})
+// Read returns every pin in the YAML files of source, but those .krmignore
+// tells the pin transformers to leave alone, such as examples that keep stale
+// pins on purpose, read as the transformers read it. A line that names a
+// setter in a form Read cannot read is an error, since a pin read wrong is
+// worse than one not read.
+func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
+	ignore, err := krmIgnore(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	matches, err := Search(ctx, dir, setters.Default.Search(), YAMLFiles...)
+	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +89,7 @@ func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
 		}
 
 		for line := range strings.Lines(lines) {
-			ps, ok := ParsePins(line)
+			ps, ok := Parse(line)
 			if !ok {
 				return nil, fmt.Errorf("%s: a pin that cannot be read: %s", file, strings.TrimSpace(line))
 			}
@@ -96,12 +105,12 @@ func Pins(ctx context.Context, dir *core.Directory) ([]Pin, error) {
 	return pins, nil
 }
 
-// ParsePins reads one pin line, without its file: a Pin for each setter its
+// Parse reads one pin line, without its file: a Pin for each setter its
 // template names, in the order it names them. The line is read as YAML, as
 // setters.Write reads a file: a key, optionally a list item, whose scalar value
 // carries the setter comment. It is false when the line is not a pin, or its
 // value is not what its template writes.
-func ParsePins(line string) ([]Pin, bool) {
+func Parse(line string) ([]Pin, bool) {
 	key, value, comment, ok := pinNode(line)
 	if !ok {
 		return nil, false
@@ -154,9 +163,9 @@ func pinNode(line string) (key, value, comment string, ok bool) {
 	return n.Content[0].Value, n.Content[1].Value, n.Content[1].LineComment, true
 }
 
-// KRMIgnore returns the .krmignore of source, which ignores nothing when
+// krmIgnore returns the .krmignore of source, which ignores nothing when
 // source has none.
-func KRMIgnore(ctx context.Context, source tree.Tree) (*krmignore.Matcher, error) {
+func krmIgnore(ctx context.Context, source tree.Tree) (*krmignore.Matcher, error) {
 	exists, err := source.Exists(ctx, krmignore.File)
 	if err != nil || !exists {
 		return krmignore.New(""), err

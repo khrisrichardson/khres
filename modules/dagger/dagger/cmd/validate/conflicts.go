@@ -14,6 +14,7 @@ import (
 	// declare, each registering its constructors, so Generators reads every
 	// declaration.
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/dagger-validate/internal/dagger"
 )

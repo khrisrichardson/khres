@@ -13,7 +13,7 @@ import (
 
 	_ "embed"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
@@ -65,7 +65,7 @@ func New(
 // Pinned returns the version of controller-gen pinned in env.yaml, for a
 // module that must build against the same one.
 func (*ControllerGen) Pinned() (string, error) {
-	pinned, err := workspace.Pinned(envFile, wolfios.Setter("controller-gen"))
+	pinned, err := pins.Pinned(envFile, wolfios.Setter("controller-gen"))
 	if err != nil {
 		return "", err
 	}

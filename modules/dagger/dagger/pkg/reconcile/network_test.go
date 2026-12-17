@@ -16,7 +16,7 @@ import (
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
 	got := networkChecks(ownership.Declarations{
-		"vuln-validate/packages": {Inputs: []string{workspace.PinnedFiles}, Network: true},
+		"vuln-validate/packages": {Inputs: workspace.YAMLFiles, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
 		"go-validate/test":       {Inputs: workspace.GoPackages},

@@ -24,6 +24,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger.io/dagger/core"
 
@@ -91,7 +92,7 @@ func (m *Markdownlint) container() *dagger.Container {
 // Pinned returns the version of markdownlint-cli2 pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Markdownlint) Pinned() (string, error) {
-	return workspace.Pinned(envFile, setter)
+	return pins.Pinned(envFile, setter)
 }
 
 // overridesFile is the overrides.json beside env.yaml, which Overrides writes

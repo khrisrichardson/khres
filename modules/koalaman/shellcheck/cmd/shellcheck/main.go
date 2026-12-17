@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger.io/dagger/core"
 
@@ -113,12 +113,12 @@ func binary(ctx context.Context) (*dagger.File, error) {
 
 	setter := latest + pattern
 
-	tag, digest, err := workspace.PinnedDigest(envFile, setter)
+	tag, digest, err := pins.PinnedDigest(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
 
-	asset, err := workspace.Pinned(envFile, setter+"?asset")
+	asset, err := pins.Pinned(envFile, setter+"?asset")
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func binary(ctx context.Context) (*dagger.File, error) {
 // that must build against the same one.
 func (*Shellcheck) Pinned() (string, error) {
 	// Every platform's asset is from the same release.
-	tag, _, err := workspace.PinnedDigest(envFile, latest+assets["amd64"])
+	tag, _, err := pins.PinnedDigest(envFile, latest+assets["amd64"])
 	if err != nil {
 		return "", err
 	}

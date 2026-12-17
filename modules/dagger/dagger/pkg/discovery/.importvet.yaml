@@ -11,8 +11,4 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|workspace|tree|certificate/selfsigned|dagger/toml)(/|$)
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
-- action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/(krm/function|kustomization)(/|$)
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace(/|$)

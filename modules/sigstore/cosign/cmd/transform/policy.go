@@ -13,7 +13,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
 	"dagger/cosign-transform/internal/dagger"
@@ -24,7 +26,7 @@ import (
 // generated, and the toolchain modules' records; and what it writes: the rules
 // of policy.yaml.
 var policyFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.PinFiles,
+	Inputs: slices.Concat(khrespins.Patterns,
 		[]string{workspace.Attributes, "**/" + cli.File}),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{policy.File}, Part: workspace.Field("rules"),
@@ -66,7 +68,7 @@ func (*CosignTransform) Policy(
 		return nil, err
 	}
 
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +106,7 @@ func (*CosignTransform) Policy(
 // reference by digest an image is pinned to, or the image itself when it is
 // pinned by none, the repository of each GitHub release asset, and the
 // release directory of each CodeRabbit archive.
-func pinnedRefs(pins []workspace.Pin) ([]string, error) {
+func pinnedRefs(pins []khrespins.Pin) ([]string, error) {
 	images := policy.ImageRefs(pins)
 
 	var refs []string

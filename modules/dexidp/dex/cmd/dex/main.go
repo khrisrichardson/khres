@@ -16,7 +16,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/dex/internal/dagger"
 )
@@ -76,7 +76,7 @@ func New(
 // Service returns Dex serving its issuer, URL, over HTTP to its one client.
 // Bind it under Host.
 func (m *Dex) Service() (*dagger.Service, error) {
-	ref, err := workspace.Pinned(envFile, image)
+	ref, err := pins.Pinned(envFile, image)
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -24,7 +25,7 @@ var keysFiles = workspace.Files{
 // Keys fails when a pinned value's key does not mirror its kpt-set setter.
 //
 // A key whose value a setter alone writes is named after the setter, as
-// workspace.Key names it, so the key says where its value comes from:
+// khrespins.Key names it, so the key says where its value comes from:
 // PACKAGES_WOLFI_DEV_OS_NAME_GIT for ${https://packages.wolfi.dev/os?name=git}.
 // It reads every hand-written YAML file, and the YAML in every Markdown file, so
 // an example in a README is held to the rule the files it shows are. A key in
@@ -61,14 +62,14 @@ func misnamed(file, lines string) []string {
 	var wrong []string
 
 	for line := range strings.Lines(lines) {
-		pins, ok := workspace.ParsePins(line)
+		pins, ok := khrespins.Parse(line)
 		if !ok {
 			// Prose that mentions kpt-set, or a pin another check reads.
 			continue
 		}
 
-		if p := &pins[0]; workspace.MisnamedKey(p) {
-			wrong = append(wrong, fmt.Sprintf("%s: %s should be %s", file, p.Key, workspace.Key(p.Setter)))
+		if p := &pins[0]; khrespins.MisnamedKey(p) {
+			wrong = append(wrong, fmt.Sprintf("%s: %s should be %s", file, p.Key, khrespins.Key(p.Setter)))
 		}
 	}
 

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
 )
@@ -19,7 +19,7 @@ import (
 // valuesFiles is what Values reads: the pins, and .gitattributes, which says
 // which files are generated.
 var valuesFiles = workspace.Files{
-	Inputs: []string{workspace.PinnedFiles, workspace.Attributes},
+	Inputs: []string{khrespins.Files, workspace.Attributes},
 }
 
 // Values fails when a kpt-set setter writes two values.
@@ -35,17 +35,7 @@ var valuesFiles = workspace.Files{
 // to them.
 // +check
 func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, valuesFiles)
-	if err != nil {
-		return err
-	}
-
-	src, err = workspace.WithoutGenerated(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := authoredPins(ctx, ws, valuesFiles)
 	if err != nil {
 		return err
 	}
@@ -60,7 +50,7 @@ func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Works
 
 // divergent returns, for each setter that writes more than one value among
 // pins, the setter and where it writes each value, in the setter's order.
-func divergent(pins []workspace.Pin) []string {
+func divergent(pins []khrespins.Pin) []string {
 	where := map[string]map[string][]string{}
 	for _, p := range pins {
 		if where[p.Setter] == nil {

@@ -11,7 +11,7 @@ import (
 	"fmt"
 
 	"dagger.io/dagger/core"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/importvet/internal/dagger"
 	"dagger/importvet/internal/dagger/clients/deadcode"
@@ -64,7 +64,7 @@ func New(
 	// +default="."
 	path string,
 ) (*Importvet, error) {
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	_, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func New(
 // Pinned returns the tag of importvet pinned in env.yaml, for a module that
 // must build against the same one.
 func (*Importvet) Pinned() (string, error) {
-	pinned, _, err := workspace.PinnedCommit(envFile, setter)
+	pinned, _, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return "", err
 	}

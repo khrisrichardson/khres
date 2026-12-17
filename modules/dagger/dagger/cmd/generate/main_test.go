@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
@@ -325,8 +325,8 @@ func TestEnvKeysMirrorSetters(t *testing.T) {
 		}
 
 		for line := range strings.Lines(got) {
-			pins, ok := workspace.ParsePins(line)
-			if !ok || workspace.MisnamedKey(&pins[0]) {
+			pins, ok := khrespins.Parse(line)
+			if !ok || khrespins.MisnamedKey(&pins[0]) {
 				t.Errorf("%s env.yaml writes %q, whose key does not mirror its setter", install, line)
 			}
 		}

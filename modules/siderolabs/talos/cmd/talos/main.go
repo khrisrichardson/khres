@@ -25,6 +25,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/talos/internal/dagger"
 	gotool "dagger/talos/internal/dagger/clients/golang"
@@ -78,7 +79,7 @@ type Talos struct{}
 
 // Pinned returns the Talos version of the pinned image, such as v1.14.7.
 func (*Talos) Pinned() (string, error) {
-	version, _, err := workspace.PinnedDigest(envFile, image)
+	version, _, err := pins.PinnedDigest(envFile, image)
 	if err != nil {
 		return "", err
 	}
@@ -111,7 +112,7 @@ func (*Talos) Node(
 	// The node's hostname.
 	hostname string,
 ) (*Node, error) {
-	ref, err := workspace.Pinned(envFile, image)
+	ref, err := pins.Pinned(envFile, image)
 	if err != nil {
 		return nil, err
 	}

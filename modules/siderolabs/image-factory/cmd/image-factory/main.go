@@ -27,6 +27,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/image-factory/internal/dagger"
 	"dagger/image-factory/internal/dagger/clients/zot"
@@ -101,7 +102,7 @@ func New(
 // Each call returns a factory with its own registry, so call it once and bind
 // the result wherever it is needed.
 func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := workspace.Pinned(envFile, image)
+	ref, err := pins.Pinned(envFile, image)
 	if err != nil {
 		return nil, err
 	}

@@ -22,6 +22,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/taplo/internal/dagger"
 	"dagger/taplo/internal/dagger/clients/cargo"
@@ -69,7 +70,7 @@ func New(
 	// +optional
 	args []string,
 ) (*Taplo, error) {
-	version, err := workspace.Pinned(envFile, setter)
+	version, err := pins.Pinned(envFile, setter)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +90,7 @@ func New(
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
 // must build against the same one.
 func (*Taplo) Pinned() (string, error) {
-	pinned, err := workspace.Pinned(envFile, setter)
+	pinned, err := pins.Pinned(envFile, setter)
 	if err != nil {
 		return "", err
 	}

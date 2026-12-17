@@ -12,7 +12,3 @@ rules:
 # imports nothing else of this workspace, and the port's test kit is left out.
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree(/directory)?$
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/(krmignore|setters)(/|$)
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace(/|$)

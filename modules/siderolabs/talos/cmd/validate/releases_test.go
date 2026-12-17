@@ -7,17 +7,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // pins reads one pin from each line.
-func pins(t *testing.T, lines ...string) []workspace.Pin {
+func pins(t *testing.T, lines ...string) []khrespins.Pin {
 	t.Helper()
 
-	var all []workspace.Pin
+	var all []khrespins.Pin
 
 	for _, line := range lines {
-		p, ok := workspace.ParsePins(line)
+		p, ok := khrespins.Parse(line)
 		if !ok {
 			t.Fatalf("not a pin: %s", line)
 		}

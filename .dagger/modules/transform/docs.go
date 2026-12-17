@@ -16,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/transform/internal/dagger"
@@ -199,7 +200,7 @@ type tables struct {
 	// decls are where each module's methods are declared, by its directory.
 	decls onceBy[string, map[string][]declaration]
 	// pins are every pin of the workspace.
-	pins once[[]workspace.Pin]
+	pins once[[]khrespins.Pin]
 	// branches are the setters whose pin follows a branch.
 	branches once[map[string]bool]
 	// owners are the pin transformers that pin each setter, by setter.
@@ -1054,7 +1055,7 @@ func source(setter string, owners map[string]string) string {
 // a pin transformer reads from a registry. A file is a name with an extension
 // and no directory, as a Transformer's name or an image never is.
 func derived(setter string) (file, part string, ok bool) {
-	file, ok = workspace.SetterFile(setter)
+	file, ok = khrespins.SetterFile(setter)
 	if !ok {
 		return "", "", false
 	}

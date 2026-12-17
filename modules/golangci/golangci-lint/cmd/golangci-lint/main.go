@@ -20,7 +20,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/golangci-lint/internal/dagger"
@@ -159,7 +159,7 @@ func buildKey(
 // env.yaml, whose release golangci-lint custom rebuilds, for a module that must
 // build against the same one.
 func (*GolangciLint) Pinned() (string, error) {
-	pinned, err := workspace.Pinned(envFile, wolfios.Setter(binName))
+	pinned, err := pins.Pinned(envFile, wolfios.Setter(binName))
 	if err != nil {
 		return "", err
 	}

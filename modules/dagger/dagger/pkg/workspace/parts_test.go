@@ -46,6 +46,9 @@ func NoPart() string { return "" }
 // TakesInt takes an int.
 func TakesInt(int) Part { return Layout() }
 
+// TakesString takes one string, not a variadic list of them.
+func TakesString(string) Part { return Layout() }
+
 // RegisterPart refuses what is no exported function of a package that takes
 // strings and returns a Part, and a constructor registered twice; RefusedParts
 // reports each it refused.
@@ -81,13 +84,13 @@ func TestRegisterPartRefuses(t *testing.T) {
 // name, variadic or not.
 func TestRegisterPart(t *testing.T) {
 	r := map[PartKey]reflect.Value{}
-	for _, c := range []any{FileSetters, TOMLKeys} {
+	for _, c := range []any{TakesString, TOMLKeys} {
 		if err := addPart(r, c); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	for _, name := range []string{"FileSetters", "TOMLKeys"} {
+	for _, name := range []string{"TakesString", "TOMLKeys"} {
 		if _, ok := r[PartKey{ImportPath: self, Name: name}]; !ok {
 			t.Errorf("%s is not registered by %s.%s", name, self, name)
 		}

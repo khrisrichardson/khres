@@ -46,7 +46,7 @@ func TestCheckTree(t *testing.T) {
 	}
 
 	base := tree.Files{
-		pinnedReadme:      readme("| a |"),
+		ownedReadme:       readme("| a |"),
 		goSum:             "x v1\n",
 		"mod/dagger.json": "{}",
 		"mod/main.go":     "package main\n",
@@ -81,12 +81,12 @@ func TestCheckTree(t *testing.T) {
 		},
 		{
 			name: "changes its region", generator: tablesGen,
-			to: with(map[string]string{pinnedReadme: readme("| b |")}),
+			to: with(map[string]string{ownedReadme: readme("| b |")}),
 		},
 		{
 			name: "changes prose outside its region", generator: tablesGen,
 			to: with(map[string]string{
-				pinnedReadme: strings.Replace(readme("| a |"), "Prose", "Text", 1),
+				ownedReadme: strings.Replace(readme("| a |"), "Prose", "Text", 1),
 			}),
 			fails: "outside what it owns",
 		},
@@ -135,7 +135,7 @@ func TestCheckTree(t *testing.T) {
 func TestConflictsTree(t *testing.T) {
 	t.Parallel()
 
-	source := tree.Files{goSum: "x v1\n", pinnedReadme: "# m\n"}
+	source := tree.Files{goSum: "x v1\n", ownedReadme: "# m\n"}
 	whole := func(paths ...string) workspace.Files {
 		return workspace.Files{Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
 	}
@@ -145,7 +145,7 @@ func TestConflictsTree(t *testing.T) {
 		t.Error("Conflicts() of two whole writers of go.sum = nil, want an error")
 	}
 
-	apart := Declarations{"a": whole(goSum), "b": whole(pinnedReadme)}
+	apart := Declarations{"a": whole(goSum), "b": whole(ownedReadme)}
 	if err := apart.Conflicts(t.Context(), source); err != nil {
 		t.Errorf("Conflicts() of writers of different files = %v, want nil", err)
 	}

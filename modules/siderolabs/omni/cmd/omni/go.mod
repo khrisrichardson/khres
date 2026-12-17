@@ -3,6 +3,22 @@ module dagger/omni
 go 1.27.5
 
 require (
+	dagger.io/dagger v1.0.0-beta.32
+	github.com/Khan/genqlient v0.8.1
+	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
+	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
+	github.com/siderolabs/go-api-signature v0.4.1
+	github.com/vektah/gqlparser/v2 v2.5.66
+	go.opentelemetry.io/otel v1.48.0
+	go.opentelemetry.io/otel/sdk v1.48.0
+	go.opentelemetry.io/otel/trace v1.48.0
+	go.yaml.in/yaml/v3 v3.0.6
+)
+
+require (
 	github.com/99designs/gqlgen v0.17.94 // indirect
 	github.com/ProtonMail/go-crypto v1.5.2 // indirect
 	github.com/ProtonMail/gopenpgp/v3 v3.5.2 // indirect
@@ -35,26 +51,12 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-require (
-	dagger.io/dagger v1.0.0-beta.32
-	github.com/Khan/genqlient v0.8.1
-	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
-	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
-	github.com/siderolabs/go-api-signature v0.4.1
-	github.com/vektah/gqlparser/v2 v2.5.66
-	go.opentelemetry.io/otel v1.48.0
-	go.opentelemetry.io/otel/sdk v1.48.0
-	go.opentelemetry.io/otel/trace v1.48.0
-	go.yaml.in/yaml/v3 v3.0.6
-)
-
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../../khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../pkg

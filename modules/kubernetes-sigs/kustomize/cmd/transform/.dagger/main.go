@@ -11,9 +11,9 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/kustomize-transform/internal/dagger"
 	"dagger/kustomize-transform/internal/dagger/clients/kustomize"
@@ -28,7 +28,7 @@ var manifests = []string{"**/kustomization.yaml", "**/resources.yaml"}
 // formatFiles is what Format reads, the manifests and the transformer's source,
 // and lays out: the manifests.
 var formatFiles = workspace.Files{
-	Inputs: slices.Concat(manifests, discovery.PinTransformers),
+	Inputs: slices.Concat(manifests, []string{pins.Transformers}),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: manifests, Part: workspace.Layout(),
 	}},

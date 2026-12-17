@@ -21,6 +21,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/zot/internal/dagger"
 	gotool "dagger/zot/internal/dagger/clients/golang"
@@ -91,7 +92,7 @@ func New(
 // included, at URL, over TLS with Cert, without authentication. Bind it under
 // Host.
 func (m *Zot) Service(ctx context.Context) (*dagger.Service, error) {
-	_, commit, err := workspace.PinnedCommit(envFile, setter)
+	_, commit, err := pins.PinnedCommit(envFile, setter)
 	if err != nil {
 		return nil, err
 	}

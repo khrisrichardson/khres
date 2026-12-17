@@ -6,7 +6,7 @@ package policy
 import (
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // Shared fixture values for the validate tests.
@@ -22,11 +22,11 @@ const (
 	crReleases = "cli.coderabbit.ai/releases"
 )
 
-// pin returns the pins of a pin line in file, read as workspace.Pins reads them.
-func pin(t *testing.T, file, key, value, template string) []workspace.Pin {
+// pin returns the pins of a pin line in file, read as khrespins.Read reads them.
+func pin(t *testing.T, file, key, value, template string) []khrespins.Pin {
 	t.Helper()
 
-	pins, ok := workspace.ParsePins(key + ": " + value + " # kpt-set: " + template)
+	pins, ok := khrespins.Parse(key + ": " + value + " # kpt-set: " + template)
 	if !ok {
 		t.Fatalf("not a pin: %s: %s # kpt-set: %s", key, value, template)
 	}

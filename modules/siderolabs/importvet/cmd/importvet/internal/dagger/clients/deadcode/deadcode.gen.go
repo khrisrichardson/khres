@@ -10,7 +10,7 @@ import (
 )
 
 // Deadcode runs deadcode against a source directory.
-type Deadcode struct { // deadcode (../../main.go:55:6)
+type Deadcode struct { // deadcode (../../main.go:56:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -42,7 +42,7 @@ func (r *Deadcode) WithGraphQLQuery(q *querybuilder.Selection) *Deadcode {
 
 // Binary returns deadcode itself, for another module to install in its own
 // container.
-func (r *Deadcode) Binary() *File { // deadcode (../../main.go:111:1)
+func (r *Deadcode) Binary() *File { // deadcode (../../main.go:112:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -50,7 +50,7 @@ func (r *Deadcode) Binary() *File { // deadcode (../../main.go:111:1)
 
 // Check runs deadcode and fails when it prints anything, since deadcode exits
 // zero even when it has findings.
-func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:154:1)
+func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:155:1)
 	if r.check != nil {
 		return nil
 	}
@@ -60,7 +60,7 @@ func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go
 }
 
 // The container with deadcode as its entrypoint.
-func (r *Deadcode) Ctr() *Container { // deadcode (../../main.go:57:2)
+func (r *Deadcode) Ctr() *Container { // deadcode (../../main.go:58:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -68,7 +68,7 @@ func (r *Deadcode) Ctr() *Container { // deadcode (../../main.go:57:2)
 
 // Directory runs deadcode with the configured arguments and returns the source
 // as deadcode left it.
-func (r *Deadcode) Directory() *Directory { // deadcode (../../main.go:169:1)
+func (r *Deadcode) Directory() *Directory { // deadcode (../../main.go:170:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -131,7 +131,7 @@ func (r *Deadcode) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of deadcode pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (../../main.go:129:1)
+func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (../../main.go:130:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -145,7 +145,7 @@ func (r *Deadcode) Pinned(ctx context.Context) (string, error) { // deadcode (..
 
 // Run runs deadcode with the configured arguments and returns its output; it
 // fails when deadcode exits non-zero.
-func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../../main.go:146:1)
+func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../../main.go:147:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -158,7 +158,7 @@ func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../..
 }
 
 // Terminal opens an interactive shell where deadcode would run.
-func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:176:1)
+func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:177:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -166,7 +166,7 @@ func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:176:1)
 
 // WithCtr returns a Deadcode running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Deadcode) WithCtr(ctr *Container) *Deadcode { // deadcode (../../main.go:140:1)
+func (r *Deadcode) WithCtr(ctr *Container) *Deadcode { // deadcode (../../main.go:141:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -188,24 +188,24 @@ type DeadcodeOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // deadcode (../../main.go:68:2)
+	Source *Directory // deadcode (../../main.go:69:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // deadcode (../../main.go:72:2)
+	Path string // deadcode (../../main.go:73:2)
 	//
 	// Arguments to deadcode.
 	//
 	//
 	// Default: ["-test","./..."]
-	Args []string // deadcode (../../main.go:76:2)
+	Args []string // deadcode (../../main.go:77:2)
 }
 
 // New builds deadcode at the tag pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Deadcode(opts ...DeadcodeOpts) *Deadcode { // deadcode (../../main.go:65:1)
+func (r *Query) Deadcode(opts ...DeadcodeOpts) *Deadcode { // deadcode (../../main.go:66:1)
 	q := r.query.Select("deadcode")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package pins
 
 import (
 	"bufio"
@@ -69,7 +69,7 @@ func PinnedCommit(env []byte, setter string) (tag, commit string, err error) {
 
 	lines := bufio.NewScanner(bytes.NewReader(env))
 	for lines.Scan() {
-		pins, ok := ParsePins(lines.Text())
+		pins, ok := Parse(lines.Text())
 		if ok && len(pins) == 2 && isCommitTemplate(pins[0].Template, setter) {
 			found = append(found, pins[0].Value)
 		}

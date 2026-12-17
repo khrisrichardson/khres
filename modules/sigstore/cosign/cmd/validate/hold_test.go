@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 )
 
 func TestCandidates(t *testing.T) {
-	var pins []workspace.Pin
+	var pins []khrespins.Pin
 
 	for _, line := range []string{
 		"A: v1.9.0@sha256:" + digestHex + " # kpt-set: ${" + factory + "}",
@@ -30,9 +30,9 @@ func TestCandidates(t *testing.T) {
 		"D: shellcheck-v0.12.0.linux.x86_64.tar.gz # kpt-set: ${" + shellchk + "?asset}",
 		"E: v2@sha256:" + digestHex + " # kpt-set: ${ghcr.io/siderolabs/talos}",
 	} {
-		ps, ok := workspace.ParsePins(line)
+		ps, ok := khrespins.Parse(line)
 		if !ok {
-			t.Fatalf("ParsePins(%q) failed", line)
+			t.Fatalf("Parse(%q) failed", line)
 		}
 
 		pins = append(pins, ps...)

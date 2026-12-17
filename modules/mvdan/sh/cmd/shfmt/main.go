@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/shfmt/internal/dagger"
@@ -93,7 +94,7 @@ func wolfiPackages() ([]string, error) {
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Shfmt) Pinned() (string, error) {
-	return workspace.Pinned(envFile, setter)
+	return pins.Pinned(envFile, setter)
 }
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as

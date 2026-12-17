@@ -16,7 +16,7 @@ package main
 import (
 	_ "embed"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/grype/internal/dagger"
@@ -81,7 +81,7 @@ func wolfiPackages() ([]string, error) {
 // Pinned returns the version of grype pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Grype) Pinned() (string, error) {
-	return workspace.Pinned(envFile, setter)
+	return pins.Pinned(envFile, setter)
 }
 
 // WithCtr returns a Grype running in ctr.

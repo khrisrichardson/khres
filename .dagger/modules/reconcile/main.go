@@ -27,6 +27,7 @@ import (
 	// stand-in or collection, so the planner finds what every function reads,
 	// and its kinds of part, so the planner reads every declaration.
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	_ "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"

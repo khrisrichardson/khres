@@ -12,7 +12,9 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
 
@@ -22,7 +24,7 @@ import (
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
 var portsFiles = workspace.Files{
-	Inputs: []string{workspace.GoSources, workspace.Attributes, workspace.PinnedFiles},
+	Inputs: []string{workspace.GoSources, workspace.Attributes, khrespins.Files},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.
@@ -54,7 +56,7 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 		return nil
 	}
 
-	pins, err := workspace.Pins(ctx, src)
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}
@@ -73,7 +75,7 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // talosTags returns the Talos releases pins name, sorted.
-func talosTags(pins []workspace.Pin) []string {
+func talosTags(pins []khrespins.Pin) []string {
 	var tags []string
 
 	for i := range pins {

@@ -29,6 +29,7 @@ import (
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // dockerHub is Docker Hub's normalized domain.
@@ -225,7 +226,7 @@ func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 
 // ImageRefs returns, for each image pins pin, the references by digest it is
 // pinned to, as Image reads each pin.
-func ImageRefs(pins []workspace.Pin) map[string][]string {
+func ImageRefs(pins []khrespins.Pin) map[string][]string {
 	refs := map[string][]string{}
 
 	for i := range pins {
@@ -252,7 +253,7 @@ func ImageRefs(pins []workspace.Pin) map[string][]string {
 // reference around its setters, such as
 // registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git},
 // whose setters name something else. It returns false for any other pin.
-func Image(p *workspace.Pin) (image, ref string, ok bool) {
+func Image(p *khrespins.Pin) (image, ref string, ok bool) {
 	host, _, _ := strings.Cut(p.Setter, "/")
 	if slices.Contains(oci.Hosts, host) {
 		image, ref = oci.PinnedRef(p.Setter, p.Pinned())
@@ -319,7 +320,7 @@ const imageScheme = "image://"
 // before its first setter, as
 // registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
 // or image://registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest} do.
-func embeddedImage(p *workspace.Pin) (string, bool) {
+func embeddedImage(p *khrespins.Pin) (string, bool) {
 	prefix, _, ok := strings.Cut(strings.TrimPrefix(p.Template, imageScheme), "${")
 	if !ok || strings.Contains(prefix, "://") {
 		return "", false
@@ -335,7 +336,7 @@ func embeddedImage(p *workspace.Pin) (string, bool) {
 
 // ReleaseAssets returns every GitHub release asset a bare setter of pins pins,
 // each once, failing on one not pinned to tag@sha256:<hex>.
-func ReleaseAssets(pins []workspace.Pin) ([]release.Asset, error) {
+func ReleaseAssets(pins []khrespins.Pin) ([]release.Asset, error) {
 	pinned := make(map[string]string, len(pins))
 	for i := range pins {
 		pinned[pins[i].Setter] = pins[i].Pinned()
@@ -349,7 +350,7 @@ func ReleaseAssets(pins []workspace.Pin) ([]release.Asset, error) {
 // cli.coderabbit.ai/releases, when one of its archives is pinned. Such a host
 // publishes no Sigstore bundle beside an archive, so the rule that governs it
 // can only skip it.
-func Archives(pins []workspace.Pin) []string {
+func Archives(pins []khrespins.Pin) []string {
 	var sources []string
 	for i := range pins {
 		if source, ok := archiveSource(pins[i].Setter); ok && !slices.Contains(sources, source) {
