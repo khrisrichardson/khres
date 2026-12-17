@@ -24,7 +24,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 
 	// The concepts this repository's Files name, each registering its
-	// stand-in or collection, so the planner finds what every function reads.
+	// stand-in or collection, so the planner finds what every function reads,
+	// and its kinds of part, so the planner reads every declaration.
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	_ "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"

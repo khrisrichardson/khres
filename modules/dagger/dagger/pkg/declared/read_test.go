@@ -33,9 +33,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"example.com/x/pkg/names"
+	"example.com/x/pkg/parts"
 )
 
 const lock = "lock.json"
@@ -53,17 +55,46 @@ var pinsFiles = workspace.Files{
 			Paths: []string{workspace.Modules + "/*/README.md"},
 			Part:  workspace.Regions("a", "b"),
 		},
+		{Kind: workspace.Shared, Paths: []string{lock}, Part: declared.Owned("c", "d")},
 	},
 }
 
 var projectReadmesFiles = workspace.Files{Inputs: workspace.AllFiles}
 
 var badFiles = workspace.Files{Inputs: strings.Fields("a b")}
+
+var unregisteredFiles = workspace.Files{
+	Outputs: []workspace.Output{{Kind: workspace.Shared, Part: parts.Unregistered()}},
+}
 `,
 	"cmd/x/pkg/names/names.go": `package names
 
 var Inputs = append([]string{"x/**"}, "y/**")
 `,
+	"cmd/x/pkg/parts/parts.go": `package parts
+
+import "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+
+var unregistered = &workspace.PartKind{Name: "Unregistered"}
+
+func Unregistered() workspace.Part {
+	return unregistered.Part()
+}
+`,
+}
+
+//nolint:gochecknoinits // a test registers its part as an owner does, from its init
+func init() {
+	workspace.RegisterPart(Owned)
+}
+
+// owned is the kind of part Owned returns.
+var owned = &workspace.PartKind{Name: "Owned", Owns: "owned"}
+
+// Owned is a part of a kind this package registers, as a package that owns a
+// kind of part does, for a declaration of another package to call.
+func Owned(names ...string) workspace.Part {
+	return owned.Part(names...)
 }
 
 // declaringRead reads a file of declaring, or of the workspace package's
@@ -137,6 +168,8 @@ func TestDeclared(t *testing.T) {
 			}, {
 				Kind: workspace.Shared, Paths: []string{"modules/*/README.md"},
 				Part: workspace.Regions("a", "b"),
+			}, {
+				Kind: workspace.Shared, Paths: []string{"lock.json"}, Part: Owned("c", "d"),
 			}},
 		},
 		"x/project-readmes": {Inputs: workspace.AllFiles},
@@ -162,6 +195,14 @@ func TestDeclaredRefuses(t *testing.T) {
 		t.Error("declared took a name with no module")
 	}
 
+	_, err = declared(declaringRead, declaringList, declaringMods, map[string]string{
+		"x/unregistered": xDir,
+	})
+	if err == nil || !strings.Contains(err.Error(), "example.com/x/pkg/parts.Unregistered, "+
+		"a Part constructor no package this process imports registers") {
+		t.Errorf("declared = %v, want the Part constructor no package registers", err)
+	}
+
 	_, err = declared(declaringRead, func(string) ([]string, error) {
 		return nil, fs.ErrNotExist
 	}, declaringMods, map[string]string{xPins: xDir})
@@ -170,15 +211,18 @@ func TestDeclaredRefuses(t *testing.T) {
 	}
 }
 
-// Every output kind and Part constructor of the workspace package is a builtin,
-// so a declaration may use each.
-func TestBuiltins(t *testing.T) {
+// Every output kind and Part constructor of the workspace package is one a
+// declaration may use: the output kinds by name, and each Part constructor
+// registered.
+func TestWorkspaceParts(t *testing.T) {
 	fset := token.NewFileSet()
 
 	entries, err := os.ReadDir("../workspace")
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	workspacePkg := &pkg{self: true}
 
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
@@ -191,50 +235,29 @@ func TestBuiltins(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		for _, name := range partsAndKinds(file) {
-			if _, ok := builtins[name]; !ok {
-				t.Errorf("%s declares %s, which builtins leaves out", e.Name(), name)
+		for _, d := range file.Decls {
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				key := workspace.PartKey{ImportPath: self, Name: d.Name.Name}
+				if _, ok := workspace.RegisteredPart(key); returnsPart(workspacePkg, file, d) && !ok {
+					t.Errorf("%s declares %s, which the workspace package does not register",
+						e.Name(), d.Name.Name)
+				}
+			case *ast.GenDecl:
+				for _, name := range declaredOutputKinds(d) {
+					if _, ok := outputKinds[name]; !ok {
+						t.Errorf("%s declares %s, which outputKinds leaves out", e.Name(), name)
+					}
+				}
 			}
 		}
 	}
 }
 
-// partsAndKinds returns the exported functions of file that return a Part,
-// and its constants of type OutputKind.
-func partsAndKinds(file *ast.File) []string {
-	var names []string
-
-	for _, d := range file.Decls {
-		switch d := d.(type) {
-		case *ast.FuncDecl:
-			if returnsPart(d) {
-				names = append(names, d.Name.Name)
-			}
-		case *ast.GenDecl:
-			names = append(names, outputKinds(d)...)
-		}
-	}
-
-	return names
-}
-
-// returnsPart reports whether d is an exported function, not a method, that
-// returns a Part and nothing else.
-func returnsPart(d *ast.FuncDecl) bool {
-	res := d.Type.Results
-	if d.Recv != nil || !d.Name.IsExported() || res == nil || len(res.List) != 1 {
-		return false
-	}
-
-	id, ok := res.List[0].Type.(*ast.Ident)
-
-	return ok && id.Name == "Part"
-}
-
-// outputKinds returns the constants d declares of type OutputKind: those of a
-// spec that names the type, and those of the specs with no type that follow
-// it, which repeat it.
-func outputKinds(d *ast.GenDecl) []string {
+// declaredOutputKinds returns the constants d declares of type OutputKind:
+// those of a spec that names the type, and those of the specs with no type
+// that follow it, which repeat it.
+func declaredOutputKinds(d *ast.GenDecl) []string {
 	if d.Tok != token.CONST {
 		return nil
 	}

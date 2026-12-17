@@ -1,0 +1,97 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package module
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+)
+
+//nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
+func init() {
+	workspace.RegisterPart(GoRequires)
+	workspace.RegisterPart(GoReplaces)
+}
+
+// The kinds of part of a go.mod a generator may own, one for each constructor
+// below.
+var (
+	goRequires = &workspace.PartKind{
+		Name: "GoRequires",
+		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+			return maskGoLines(contents, "require", directRequire)
+		},
+		Owns: "requirement",
+		Keeps: func(was, is []workspace.Value, _ bool) bool {
+			return workspace.KeepsEachValue(was, is)
+		},
+	}
+	goReplaces = &workspace.PartKind{
+		Name: "GoReplaces",
+		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+			return maskGoLines(contents, "replace", heldReplace)
+		},
+		Owns: "replace",
+	}
+)
+
+// GoRequires is the versions of a go.mod's direct requirements: those not
+// marked // indirect. Which requirements a module has follows from what its
+// packages import, which workspace.Tidy derives, so tidying may add one or
+// drop one, but not move the version of one it keeps.
+func GoRequires() workspace.Part {
+	return goRequires.Part()
+}
+
+// GoReplaces is a go.mod's held versions: each replace of a module by itself at
+// a version, which holds it there.
+func GoReplaces() workspace.Part {
+	return goReplaces.Part()
+}
+
+// directRequire matches a requirement not marked // indirect: its path and its
+// version.
+var directRequire = regexp.MustCompile(`^(\S+) (v\S+)$`)
+
+// heldReplace matches a replace of a module by itself at a version: its path
+// and the version.
+var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
+
+// maskGoLines masks the entries of a go.mod's directive, require or replace,
+// that entry matches, whether in a block or on the directive's line, each as
+// its path and its version.
+func maskGoLines(contents, directive string, entry *regexp.Regexp) (workspace.Masked, error) {
+	var (
+		b     strings.Builder
+		found []workspace.Value
+	)
+
+	inBlock := false
+
+	for line := range strings.Lines(contents) {
+		text := strings.TrimSpace(line)
+		switch {
+		case text == directive+" (":
+			inBlock = true
+		case inBlock && text == ")":
+			inBlock = false
+		case inBlock || strings.HasPrefix(text, directive+" "):
+			text = strings.TrimSpace(strings.TrimPrefix(text, directive+" "))
+
+			m := entry.FindStringSubmatch(text)
+			if len(m) < 2 || (len(m) == 4 && m[1] != m[2]) {
+				break
+			}
+
+			found = append(found, workspace.Value{Name: m[1], Content: m[len(m)-1]})
+			line = workspace.Owned + " " + m[1] + "\n"
+		}
+
+		b.WriteString(line)
+	}
+
+	return workspace.Masked{Text: b.String(), Values: found}, nil
+}

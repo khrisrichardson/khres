@@ -258,7 +258,10 @@ and writes: the workspace.Files each module's source declares, and, for the
 generator of the Go SDK, which is Dagger's, GoSDK.
 
 It is its own package, apart from workspace, since it reads dagger.toml, which
-the dagger/toml package reads with the workspace package.
+the dagger/toml package reads with the workspace package. It calls a Part
+constructor a declaration names by the registration the workspace package holds,
+so it rests on no package that owns a kind of part: a process that reads
+declarations imports each such package, which registers its own.
 
 </details>
 
@@ -367,7 +370,10 @@ It rests on tree.
 Package workspace tells this workspace's Dagger modules what they share about
 the workspace itself: which files are its sources, which of those a generator
 writes, which directories are Go modules, with a way to run a step in each at
-once, and how its pins and their setters are read and written.
+once, and how its pins and their setters are read and written. It holds the
+kinds of part of a file a generator may own of the formats the engine reads, and
+registers their constructors as the package that owns another format registers
+its own, with RegisterPart.
 
 It is a Go package, not a Dagger module, so a function can pass it a callback.
 Its types are the core API's, which every module's unified client bindings
@@ -401,7 +407,7 @@ the path from the name.
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
-| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L30)                      | fails when two generators own the same of a file                               |
+| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L35)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L37)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L66)                      | fails when a module is not named for its directory                             |

@@ -25,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
@@ -385,7 +386,7 @@ var updateFiles = workspace.Files{
 	Network:       true,
 	Outputs: []workspace.Output{
 		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoRequires()},
+		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: module.GoRequires()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
 	},
 }

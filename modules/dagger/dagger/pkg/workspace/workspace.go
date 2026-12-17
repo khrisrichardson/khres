@@ -5,6 +5,9 @@
 // about the workspace itself: which files are its sources, which of those a
 // generator writes, which directories are Go modules, with a way to run a step
 // in each at once, and how its pins and their setters are read and written.
+// It holds the kinds of part of a file a generator may own of the formats the
+// engine reads, and registers their constructors as the package that owns
+// another format registers its own, with RegisterPart.
 //
 // It is a Go package, not a Dagger module, so a function can pass it a
 // callback. Its types are the core API's, which every module's unified client

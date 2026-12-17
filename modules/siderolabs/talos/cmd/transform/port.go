@@ -19,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
 
@@ -35,7 +36,7 @@ import (
 var portFiles = workspace.Files{
 	Inputs: slices.Concat(workspace.GoPackages, workspace.PinFiles, []string{workspace.Attributes}),
 	Outputs: []workspace.Output{
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.GoReplaces()},
+		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: gomodule.GoReplaces()},
 		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: workspace.Tidy()},
 	},
 }

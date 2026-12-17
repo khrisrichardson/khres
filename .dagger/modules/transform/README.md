@@ -10,15 +10,15 @@ under the project it wraps, in [`modules`](../../../modules).
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L408)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L409)        | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L131)        | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L489)         | runs go fix in every Go module                                           |
-| [`transform/format`](main.go#L258)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L99)         | brings every pinned version in the workspace up to date                  |
+| [`transform/fix`](main.go#L490)         | runs go fix in every Go module                                           |
+| [`transform/format`](main.go#L259)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L100)        | brings every pinned version in the workspace up to date                  |
 | [`transform/replaces`](replaces.go#L36) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L440)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/tidy`](main.go#L441)        | runs go mod tidy in every Go module that is not a Dagger module          |
 | [`transform/triggers`](triggers.go#L54) | writes the pull_request paths of each workflow that filters on them      |
-| [`transform/update`](main.go#L342)      | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/update`](main.go#L343)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 

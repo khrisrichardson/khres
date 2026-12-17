@@ -163,7 +163,7 @@ func (sys system) fakeOf(state uint8) *fake {
 		for i, g := range sys.gens {
 			kind, part := workspace.Exclusive, workspace.Part{}
 			if !g.whole {
-				kind, part = workspace.Shared, workspace.GoRequires()
+				kind, part = workspace.Shared, workspace.Regions()
 			}
 
 			fg := fakeGen{files: workspace.Files{

@@ -6,7 +6,10 @@
 // for the generator of the Go SDK, which is Dagger's, GoSDK.
 //
 // It is its own package, apart from workspace, since it reads dagger.toml,
-// which the dagger/toml package reads with the workspace package.
+// which the dagger/toml package reads with the workspace package. It calls a
+// Part constructor a declaration names by the registration the workspace
+// package holds, so it rests on no package that owns a kind of part: a process
+// that reads declarations imports each such package, which registers its own.
 package declared
 
 import (
