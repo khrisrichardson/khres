@@ -112,7 +112,7 @@ The table below is generated from that list:
 | [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L79)          | fails when the module's code reaches a known vulnerability                    |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L51)                               | fails when an npm tool locks a package version that a later version fixes     |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L41)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L42) | drops from accepted.yaml what no longer needs accepting                       |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L45) | drops from accepted.yaml what no longer needs accepting                       |
 
 | Pin                                              | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

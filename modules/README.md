@@ -259,7 +259,7 @@ taplo, needs no module beyond its toolchain.
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L59)                              | holds each module that ports Talos code at the versions Talos builds with                                                          |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L61)                            | writes each node's configuration for every Talos fleet in the workspace                                                            |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L68)                    | writes each Image Factory schematic's ID into its images' setters                                                                  |
-| [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L42)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
+| [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L45)                            | drops from accepted.yaml what no longer needs accepting                                                                            |
 | `<toolchain>/bindings`                                                                            | regenerates a toolchain's `commands.gen.go` from its pinned version, for each module marked (bindings) under [Projects](#projects) |
 
 </details>

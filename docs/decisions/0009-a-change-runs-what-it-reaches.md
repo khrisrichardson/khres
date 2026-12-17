@@ -50,7 +50,10 @@ reconcile. A generator that fails, as one may on a workspace another has yet to
 bring up to date, runs again when a change wakes it, as a COSI controller is
 queued again; the reconcile fails for one whose last run failed. One that reads
 the network runs only when asked, as a weekly run asks, which leaves what it
-moved in one pull request.
+moved in one pull request, or, when its `Files` say `ChangeWakes`, when a change
+wakes it too: a change that moves a pin wakes the pruning of the accepted
+vulnerabilities. A reconcile runs each one at most once, so an upgrade and the
+network generators its change wakes never wake each other round.
 
 A change reaches a check the same way: `reconcile plan` lists the checks that
 read what a pull request changed, or whose code it changed, and CI runs those,

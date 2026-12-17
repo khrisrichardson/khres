@@ -42,6 +42,12 @@ type Files struct {
 	// one that resolves the newest version of something: no change wakes it, so
 	// it runs only when asked to.
 	Network bool
+	// ChangeWakes is true for a Network generator whose output follows its
+	// inputs too, such as one that checks what the workspace pins against the
+	// network: a change to what it reads wakes it as it wakes any other. A
+	// reconcile runs a Network generator at most once, so one that a change
+	// wakes, and the generators its own change wakes, form no cycle.
+	ChangeWakes bool
 	// DaggerModules is true for one that reads the workspace's Dagger modules,
 	// through Artifacts: it reads what DaggerModules lists.
 	DaggerModules bool
