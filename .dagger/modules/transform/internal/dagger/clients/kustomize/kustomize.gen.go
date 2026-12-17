@@ -316,29 +316,29 @@ type KustomizePublishAllOpts struct {
 	//
 	// A cosign private key to sign the images with.
 	//
-	SigningKey *Secret // kustomize (../../functions.go:284:2)
+	SigningKey *Secret // kustomize (../../functions.go:291:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../functions.go:287:2)
+	SigningPassword *Secret // kustomize (../../functions.go:294:2)
 	//
 	// An OIDC identity token to sign the images keyless with.
 	//
-	IdentityToken *Secret // kustomize (../../functions.go:290:2)
+	IdentityToken *Secret // kustomize (../../functions.go:297:2)
 	//
 	// The user to push the images and their signatures as.
 	//
-	RegistryUsername string // kustomize (../../functions.go:293:2)
+	RegistryUsername string // kustomize (../../functions.go:300:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../functions.go:296:2)
+	RegistryPassword *Secret // kustomize (../../functions.go:303:2)
 	//
 	// The version to give the workspace's modules the functions are built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../functions.go:301:2)
+	Version string // kustomize (../../functions.go:308:2)
 }
 
 // PublishAll pushes every pin transformer's image to registry, as
@@ -346,7 +346,14 @@ type KustomizePublishAllOpts struct {
 // Given a cosign key or an OIDC identity token, it also signs each image and
 // attaches the three signed attestations Publish does, SBOM, CBOM and VEX,
 // unless, as Publish finds, the image already carries them.
-func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:275:1)
+//
+// A release tag, such as v0.2.0, is written last, and only once every image
+// has been pushed, signed and attested: each image is published first under
+// its candidate tag, the version when one is given, and only then is the
+// release tag written to each, after every one is found free or already
+// naming its image. An image that fails leaves the release tag unwritten on
+// all of them, so a rerun of the release starts clean.
+func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:282:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("publishAll")
 	for i := len(opts) - 1; i >= 0; i-- {

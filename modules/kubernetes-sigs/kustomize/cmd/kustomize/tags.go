@@ -212,3 +212,72 @@ func bearer(
 
 	return "", errors.New("the registry gave no token")
 }
+
+// candidateTag is the tag PublishAll publishes an image under before it writes
+// the release tag: version, the build's own, unless it is empty or a release
+// tag itself, and otherwise the release tag with -candidate after it.
+func candidateTag(tag, version string) string {
+	// A tag holds no +, which a Go version's build metadata starts with.
+	candidate := strings.ReplaceAll(version, "+", "-")
+	if candidate == "" || releaseTag.MatchString(candidate) {
+		return tag + "-candidate"
+	}
+
+	return candidate
+}
+
+// tagRelease writes the release tag to each function's image, refs, which
+// PublishAll has published under the candidate tag. It writes none until it
+// finds every release tag free or already naming its image, and fails when
+// one names another image, or when a push gives another digest than refs.
+func tagRelease(
+	ctx context.Context, functions []*KrmFunction, refs []string, tag, registryUsername string,
+	registryPassword *dagger.Secret,
+) error {
+	addresses := make([]string, len(functions))
+	wants := make([]string, len(functions))
+	have := make([]bool, len(functions))
+
+	err := each(functions, func(i int, _ *KrmFunction) error {
+		digest, err := imgname.NewDigest(refs[i])
+		if err != nil {
+			return fmt.Errorf("published %q is not an image by digest: %w", refs[i], err)
+		}
+
+		addresses[i] = digest.Context().Tag(tag).String()
+		wants[i] = digest.DigestStr()
+
+		ref, err := written(ctx, addresses[i], wants[i], registryUsername, registryPassword)
+		have[i] = ref != ""
+
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	// The image is reproducible and its layers are in the registry, so a push
+	// under the release tag only writes the tag to the same manifest.
+	return each(functions, func(i int, f *KrmFunction) error {
+		if have[i] {
+			return nil
+		}
+
+		runtime := f.runtimeOr(nil)
+
+		ctr, err := f.Container(ctx, runtime)
+		if err != nil {
+			return err
+		}
+
+		ref, err := f.push(ctx, runtime, ctr, addresses[i], registryUsername, registryPassword)
+		if err != nil {
+			return err
+		}
+
+		if ref != refs[i] {
+			return fmt.Errorf("%s names %s, not the %s published", addresses[i], ref, refs[i])
+		}
+
+		return nil
+	})
+}

@@ -272,6 +272,13 @@ func (f *KrmFunction) ImageName() string {
 // Given a cosign key or an OIDC identity token, it also signs each image and
 // attaches the three signed attestations Publish does, SBOM, CBOM and VEX,
 // unless, as Publish finds, the image already carries them.
+//
+// A release tag, such as v0.2.0, is written last, and only once every image
+// has been pushed, signed and attested: each image is published first under
+// its candidate tag, the version when one is given, and only then is the
+// release tag written to each, after every one is found free or already
+// naming its image. An image that fails leaves the release tag unwritten on
+// all of them, so a rerun of the release starts clean.
 func (m *Kustomize) PublishAll(
 	ctx context.Context,
 	ws *dagger.Workspace,
@@ -304,40 +311,60 @@ func (m *Kustomize) PublishAll(
 	if err != nil {
 		return nil, err
 	}
+
+	release := releaseTag.MatchString(tag)
+
+	first := tag
+	if release {
+		first = candidateTag(tag, version)
+	}
 	// The images are published at once, since none depends on another, and
-	// returned in the order the functions run, with a failure for each image
-	// that failed.
+	// returned in the order the functions run.
+	refs := make([]string, len(functions))
+
+	err = each(functions, func(i int, f *KrmFunction) (err error) {
+		refs[i], err = f.Publish(ctx, nil, registry+"/"+f.ImageName()+":"+first,
+			signingKey, signingPassword, identityToken, registryUsername, registryPassword,
+			version)
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if release {
+		if err := tagRelease(ctx, functions, refs, tag, registryUsername,
+			registryPassword); err != nil {
+			return nil, err
+		}
+	}
+
+	return refs, nil
+}
+
+// each calls do for every function at once, and returns a failure for each
+// function whose call failed, in the order of their names.
+func each(functions []*KrmFunction, do func(int, *KrmFunction) error) error {
 	var (
 		mu   sync.Mutex
 		errs []error
 		wg   sync.WaitGroup
-		refs = make([]string, len(functions))
 	)
+
 	for i, f := range functions {
 		wg.Go(func() {
-			ref, err := f.Publish(ctx, nil, registry+"/"+f.ImageName()+":"+tag,
-				signingKey, signingPassword, identityToken, registryUsername, registryPassword,
-				version)
-			if err != nil {
+			if err := do(i, f); err != nil {
 				mu.Lock()
 
 				errs = append(errs, fmt.Errorf("%s: %w", f.Name, err))
 				mu.Unlock()
-
-				return
 			}
-
-			refs[i] = ref
 		})
 	}
 
 	wg.Wait()
+	slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
 
-	if len(errs) > 0 {
-		slices.SortFunc(errs, func(a, b error) int { return strings.Compare(a.Error(), b.Error()) })
-
-		return nil, errors.Join(errs...)
-	}
-
-	return refs, nil
+	return errors.Join(errs...)
 }
