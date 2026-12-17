@@ -334,76 +334,196 @@ type Output struct {
 	Part Part
 }
 
-// Part is a part of a file that a Shared output owns.
+// Part is a part of a file that a Shared output owns: a part of a kind, with
+// the arguments the kind reads, such as the names of the regions Regions owns.
 type Part struct {
-	kind partKind
+	kind *PartKind
 	args []string
 }
 
-type partKind int
+// PartKind is what a kind of part means: the name a declaration calls it by,
+// what of a file a part of it owns, and how its claim meets the claims of
+// others. Every part of a kind holds the same PartKind, by its address.
+type PartKind struct {
+	// Name is what a declaration calls the kind by, such as Regions.
+	Name string
+	// Mask returns contents with what a part of the kind, with args, owns
+	// replaced by owned, and what it owns. It is nil for a kind that owns no
+	// value of a file, whose part leaves the contents as they are.
+	Mask func(contents string, args []string) (Masked, error)
+	// Owns names what a part of the kind owns of a file, for a conflict. It is
+	// empty for a kind that owns no value of a file, whose part a conflict
+	// names as it is declared.
+	Owns string
+	// Normalizes is true for a normalizer's claim: all of a file that no other
+	// output owns, which yields to every other claim, and which several
+	// generators may hold, since what a normalizer writes follows from what the
+	// owners of the rest chose.
+	Normalizes bool
+	// ChoosesValues is true for a kind whose holder decides which values a
+	// file holds, though not the value of one it keeps.
+	ChoosesValues bool
+	// Keeps, when set, reports whether a normalizer's change, from was to is,
+	// the values of a part of the kind in a file, leaves them to their owner,
+	// for a kind whose values a normalizer may add or drop. When it is nil,
+	// only a change that leaves every value as it was does.
+	Keeps func(was, is []Value, choosesValues bool) bool
+	// Allows, when set, makes the kind a claim on only a file's coming or
+	// going, not what it holds: it reports whether a change to a file that was
+	// there before, was, and is after, is, is the one change the kind allows.
+	Allows func(was, is bool) bool
+	// Allowed names the one change the kind allows, with Allows: to create a
+	// file, or to remove it.
+	Allowed string
+}
 
-const (
-	sourceSetters partKind = iota + 1
-	fileSetters
-	regions
-	field
-	layout
-	goRequires
-	goReplaces
-	tidy
-	tomlKeys
-	cleanup
-	workspaceReplaces
-	seed
-	pinLines
-)
+// Part returns a part of kind k with args.
+func (k *PartKind) Part(args ...string) Part {
+	return Part{kind: k, args: args}
+}
+
+// noKind is the kind of the zero Part, which an Exclusive output holds: one
+// that owns nothing and allows nothing.
+var noKind PartKind
+
+// partKind returns the kind of p, or noKind for the zero Part.
+func (p Part) partKind() *PartKind {
+	if p.kind == nil {
+		return &noKind
+	}
+
+	return p.kind
+}
 
 // Normalizes reports whether p is a normalizer's claim, Layout, Tidy or
 // PinLines: all of a file that no other output owns, which yields to every
 // other claim, and which several generators may hold, since what a normalizer
 // writes follows from what the owners of the rest chose.
 func (p Part) Normalizes() bool {
-	return p.kind == layout || p.kind == tidy || p.kind == pinLines
+	return p.partKind().Normalizes
 }
 
 // ChoosesPins reports whether p is PinLines, whose holder decides which pins a
 // file holds, though not the value of one it keeps.
 func (p Part) ChoosesPins() bool {
-	return p.kind == pinLines
+	return p.partKind().ChoosesValues
 }
+
+// keepsEachValue reports whether every value in both was and is has the same
+// content in each, though is may have gained a value or lost one.
+func keepsEachValue(was, is []Value) bool {
+	for _, w := range was {
+		for _, v := range is {
+			if v.Name == w.Name && v.Content != w.Content {
+				return false
+			}
+		}
+	}
+
+	return true
+}
+
+// The kinds of part the engine knows, one for each constructor below.
+var (
+	sourceSetters = &PartKind{
+		Name: "SourceSetters",
+		Mask: func(contents string, _ []string) (Masked, error) {
+			return maskSetters(contents, NamesSource)
+		},
+		Owns: "setter",
+		Keeps: func(was, is []Value, choosesValues bool) bool {
+			if !choosesValues {
+				return slices.Equal(was, is)
+			}
+
+			return keepsEachValue(was, is)
+		},
+	}
+	fileSetters = &PartKind{
+		Name: "FileSetters",
+		Mask: func(contents string, args []string) (Masked, error) {
+			return maskSetters(contents, func(s string) bool {
+				file, ok := SetterFile(s)
+
+				return ok && file == args[0]
+			})
+		},
+		Owns: "setter",
+	}
+	regions    = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
+	field      = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
+	layout     = &PartKind{Name: "Layout", Normalizes: true}
+	goRequires = &PartKind{
+		Name: "GoRequires",
+		Mask: func(contents string, _ []string) (Masked, error) {
+			return maskGoLines(contents, "require", directRequire)
+		},
+		Owns: "requirement",
+		Keeps: func(was, is []Value, _ bool) bool {
+			return keepsEachValue(was, is)
+		},
+	}
+	goReplaces = &PartKind{
+		Name: "GoReplaces",
+		Mask: func(contents string, _ []string) (Masked, error) {
+			return maskGoLines(contents, "replace", heldReplace)
+		},
+		Owns: "replace",
+	}
+	tidy     = &PartKind{Name: "Tidy", Normalizes: true}
+	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
+	cleanup  = &PartKind{
+		Name:    "Cleanup",
+		Allows:  func(_, is bool) bool { return !is },
+		Allowed: "remove",
+	}
+	workspaceReplaces = &PartKind{
+		Name: "Replaces",
+		Mask: func(contents string, _ []string) (Masked, error) {
+			return maskWorkspaceReplaces(contents)
+		},
+		Owns: "workspace replace",
+	}
+	seed = &PartKind{
+		Name:    "Seed",
+		Allows:  func(was, _ bool) bool { return !was },
+		Allowed: "create",
+	}
+	pinLines = &PartKind{Name: "PinLines", Normalizes: true, ChoosesValues: true}
+)
 
 // SourceSetters is the values of the setters that name a source, such as
 // ${https://github.com/siderolabs/talos.git}, which the pin transformers
 // resolve: in a value whose template has several setters, only the part each
 // writes.
 func SourceSetters() Part {
-	return Part{kind: sourceSetters}
+	return sourceSetters.Part()
 }
 
 // FileSetters is the values of the setters that name file, such as
 // ${dagger.toml} and ${dagger.toml@digest}, which the generator that derives
 // them from the file writes.
 func FileSetters(file string) Part {
-	return Part{kind: fileSetters, args: []string{file}}
+	return fileSetters.Part(file)
 }
 
 // Regions is the text of each region named names, or of every region without
 // names: what lies between the HTML comments that mark its BEGIN and END, the
 // markers included.
 func Regions(names ...string) Part {
-	return Part{kind: regions, args: names}
+	return regions.Part(names...)
 }
 
 // Field is the value of the field at keys in each YAML document, which may be
 // a block of several lines.
 func Field(keys ...string) Part {
-	return Part{kind: field, args: keys}
+	return field.Part(keys...)
 }
 
 // Layout is everything of a file that no other output owns: what a formatter
 // writes, and the weakest claim, which yields to every other.
 func Layout() Part {
-	return Part{kind: layout}
+	return layout.Part()
 }
 
 // GoRequires is the versions of a go.mod's direct requirements: those not
@@ -411,13 +531,13 @@ func Layout() Part {
 // packages import, which Tidy derives, so tidying may add one or drop one, but
 // not move the version of one it keeps.
 func GoRequires() Part {
-	return Part{kind: goRequires}
+	return goRequires.Part()
 }
 
 // GoReplaces is a go.mod's held versions: each replace of a module by itself at
 // a version, which holds it there.
 func GoReplaces() Part {
-	return Part{kind: goReplaces}
+	return goReplaces.Part()
 }
 
 // PinLines is which pins a file holds: the lines that name a source's setter,
@@ -426,14 +546,14 @@ func GoReplaces() Part {
 // the form a toolchain module installs its CLI in calls for, but not change
 // the value of one it keeps, which SourceSetters owns.
 func PinLines() Part {
-	return Part{kind: pinLines}
+	return pinLines.Part()
 }
 
 // Tidy is all of a go.mod and go.sum that go mod tidy derives from the rest:
 // indirect requirements and checksums. It is a normalizer's claim, as Layout
 // is, so every generator that tidies a module may hold it.
 func Tidy() Part {
-	return Part{kind: tidy}
+	return tidy.Part()
 }
 
 // TOMLKeys is the values of the TOML keys at paths, each a dotted key in which
@@ -442,7 +562,7 @@ func Tidy() Part {
 // remove and order the table, but every other line of the file stays in its
 // table, in its order.
 func TOMLKeys(paths ...string) Part {
-	return Part{kind: tomlKeys, args: paths}
+	return tomlKeys.Part(paths...)
 }
 
 // Cleanup is the removal of a file that no owner writes any longer, such as a
@@ -452,7 +572,7 @@ func TOMLKeys(paths ...string) Part {
 // allows is to remove the file. Should an owner write the file again, the two
 // would never settle.
 func Cleanup() Part {
-	return Part{kind: cleanup}
+	return cleanup.Part()
 }
 
 // Seed is the creation of a file that is not there, such as a new module's
@@ -460,25 +580,18 @@ func Cleanup() Part {
 // every claim, and the one change it allows is to write the file where there
 // was none.
 func Seed() Part {
-	return Part{kind: seed}
+	return seed.Part()
 }
 
 // Lifecycle reports whether p claims only a file's coming or going, Seed or
 // Cleanup, not what it holds.
 func (p Part) Lifecycle() bool {
-	return p.kind == seed || p.kind == cleanup
+	return p.partKind().Allows != nil
 }
 
 // String returns the part as it is declared.
 func (p Part) String() string {
-	name := map[partKind]string{
-		sourceSetters: "SourceSetters", fileSetters: "FileSetters", regions: "Regions",
-		field: "Field", layout: "Layout", goRequires: "GoRequires", goReplaces: "GoReplaces",
-		tidy: "Tidy", tomlKeys: "TOMLKeys", cleanup: "Cleanup",
-		workspaceReplaces: "Replaces", seed: "Seed", pinLines: "PinLines",
-	}[p.kind]
-
-	return name + "(" + strings.Join(p.args, ", ") + ")"
+	return p.partKind().Name + "(" + strings.Join(p.args, ", ") + ")"
 }
 
 // Masked is a file's text with what a part owns replaced by owned, and what it
@@ -501,28 +614,8 @@ const owned = "\x00owned"
 // each by its name, with its content as YAML or TOML reads it, so a change of
 // layout alone, such as a value quoted differently, leaves it the same.
 func (p Part) Mask(contents string) (Masked, error) {
-	switch p.kind {
-	case sourceSetters:
-		return maskSetters(contents, NamesSource)
-	case fileSetters:
-		return maskSetters(contents, func(s string) bool {
-			file, ok := SetterFile(s)
-
-			return ok && file == p.args[0]
-		})
-	case regions:
-		return maskRegions(contents, p.args)
-	case field:
-		return maskField(contents, p.args)
-	case goRequires:
-		return maskGoLines(contents, "require", directRequire)
-	case goReplaces:
-		return maskGoLines(contents, "replace", heldReplace)
-	case tomlKeys:
-		return maskTOMLKeys(contents, p.args)
-	case workspaceReplaces:
-		return maskWorkspaceReplaces(contents)
-	case layout, tidy, cleanup, seed, pinLines:
+	if mask := p.partKind().Mask; mask != nil {
+		return mask(contents, p.args)
 	}
 
 	return Masked{Text: contents}, nil
@@ -946,53 +1039,33 @@ func continues(line string, column int, value *yaml.Node) bool {
 // derives, and, when the normalizer chooses pins, as PinLines does, a source
 // setter a file gains or loses. Of one in both, the value is its owner's.
 func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
-	if p.kind != goRequires && (!choosesPins || p.kind != sourceSetters) {
-		return slices.Equal(was, is)
+	if keeps := p.partKind().Keeps; keeps != nil {
+		return keeps(was, is, choosesPins)
 	}
 
-	for _, w := range was {
-		for _, v := range is {
-			if v.Name == w.Name && v.Content != w.Content {
-				return false
-			}
-		}
-	}
-
-	return true
+	return slices.Equal(was, is)
 }
 
 // Allows reports whether p, a Seed or a Cleanup, allows a change to a file
 // that was there before, was, and is after, is: a Seed writing it where there
 // was none, or a Cleanup removing it.
 func (p Part) Allows(was, is bool) bool {
-	return p.kind == seed && !was || p.kind == cleanup && !is
+	allows := p.partKind().Allows
+
+	return allows != nil && allows(was, is)
 }
 
 // Allowed names what p, a Seed or a Cleanup, allows of a file: to create it,
 // or to remove it.
 func (p Part) Allowed() string {
-	return map[partKind]string{seed: "create", cleanup: "remove"}[p.kind]
+	return p.partKind().Allowed
 }
 
 // Owns names what a part owns of a file, for a conflict: setters of either
 // kind, which may name the same setter, are one.
 func (p Part) Owns() string {
-	switch p.kind {
-	case sourceSetters, fileSetters:
-		return "setter"
-	case regions:
-		return "region"
-	case field:
-		return "field"
-	case goRequires:
-		return "requirement"
-	case goReplaces:
-		return "replace"
-	case tomlKeys:
-		return "TOML key"
-	case workspaceReplaces:
-		return "workspace replace"
-	case layout, tidy, cleanup, seed, pinLines:
+	if owns := p.partKind().Owns; owns != "" {
+		return owns
 	}
 
 	return p.String()
