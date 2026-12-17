@@ -13,6 +13,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/go-validate/internal/dagger"
 	gotool "dagger/go-validate/internal/dagger/clients/golang"
@@ -23,9 +24,9 @@ type GoValidate struct{}
 
 // modulesTestFiles is what the tests of each Go module read: the module's Go
 // packages, those of the modules it replaces, and every file of its own
-// module, which its tests may open as they run, as GoModuleTests finds them. A
+// module, which its tests may open as they run, as module.Tests finds them. A
 // test that opens a file outside its own module finds nothing there.
-var modulesTestFiles = workspace.Files{Collection: workspace.GoModuleTests}
+var modulesTestFiles = workspace.Files{Collection: module.Tests}
 
 // Modules returns the workspace's Go modules, each tested by a check of its
 // own that holds the files its tests read.

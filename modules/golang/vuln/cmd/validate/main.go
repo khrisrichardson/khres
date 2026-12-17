@@ -11,6 +11,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/vuln-validate/internal/dagger"
 	"dagger/vuln-validate/internal/dagger/clients/govulncheck"
@@ -21,10 +22,10 @@ type VulnValidate struct{}
 
 // modulesVulnerabilitiesFiles is what the check of each Go module reads: the
 // module's Go packages and those of the modules it replaces, which
-// GoModulePackages finds, and the vulnerability database, which changes with
+// module.Packages finds, and the vulnerability database, which changes with
 // no change here.
 var modulesVulnerabilitiesFiles = workspace.Files{
-	Collection: workspace.GoModulePackages,
+	Collection: module.Packages,
 	Network:    true,
 }
 

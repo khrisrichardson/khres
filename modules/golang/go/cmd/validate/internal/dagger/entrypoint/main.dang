@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -51,12 +51,12 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("Modules", typeDef.withObject("Modules"))
             .withDescription("Modules returns the workspace's Go modules, each tested by a check of its\nown that holds the files its tests read.")
-            .withSourceMap(sourceMap("main.go", 32, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 32, 49))
+            .withSourceMap(sourceMap("main.go", 33, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 33, 49))
         )
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -66,27 +66,27 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 29, 50))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 43, 6))
+      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 44, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 53, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 53, 47))
+            .withSourceMap(sourceMap("main.go", 54, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 54, 47))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 46, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 47, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 48, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 64, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 49, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 65, 6))
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Test fails when a test fails in the Go module.\n\nThe tests run with the race detector and -short, and fuzz targets run their\nseed inputs. A test that skips itself under -short is a long one, and the\nrace detector multiplies a long test's cost several times over, so each\npackage with one also runs whole, without the race detector, beside the\nshort run.")
-            .withSourceMap(sourceMap("main.go", 80, 1))
+            .withSourceMap(sourceMap("main.go", 81, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 66, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 69, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 67, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 70, 2))
     ]
   }
 

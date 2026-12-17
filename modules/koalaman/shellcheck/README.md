@@ -48,7 +48,7 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | :-------------------------------------------------------------------------- | :-------------------------------------------------- |
 | [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                 |
 | [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`        |
-| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L74) | fails when ShellCheck finds a problem in the script |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L75) | fails when ShellCheck finds a problem in the script |
 
 | Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
 | :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
