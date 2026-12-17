@@ -10,7 +10,11 @@
 <!-- END modules -->
 
 `shellcheck-validate/scripts` checks the scripts [shfmt](../../mvdan/sh) finds,
-by extension or by a shebang that names a shell.
+by extension or by a shebang that names a shell. Each script is a check of its
+own, keyed by its path, which holds only the script and ShellCheck's
+configuration, so a caller that checks only what a change touched selects those
+scripts, with `--shellcheck-validate-script=<path>`, and a script's check runs
+again only when the script changes.
 
 ShellCheck is installed from a release asset no signature vouches for. It is
 written in Haskell, so `dagger-generate`, which writes modules for Go CLIs and
@@ -32,6 +36,7 @@ and says so.
 
 ```bash
 dagger check shellcheck-validate/scripts
+dagger check shellcheck-validate/scripts --shellcheck-validate-script=scripts/example.sh
 dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 ```
 
@@ -39,11 +44,11 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 
 <!-- BEGIN running -->
 
-| Command                                                                | What it does                                                         |
-| :--------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| [`dagger call shellcheck --help`](cmd/shellcheck)                      | lists the functions of `shellcheck`                                  |
-| [`dagger call shellcheck-validate --help`](cmd/validate)               | lists the functions of `shellcheck-validate`                         |
-| [`dagger check shellcheck-validate/scripts`](cmd/validate/main.go#L34) | fails when ShellCheck finds a problem in a hand-written shell script |
+| Command                                                                     | What it does                                        |
+| :-------------------------------------------------------------------------- | :-------------------------------------------------- |
+| [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                 |
+| [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`        |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L74) | fails when ShellCheck finds a problem in the script |
 
 | Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
 | :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

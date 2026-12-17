@@ -50,3 +50,9 @@ const GoModulePackages = "go:module-packages"
 // as their tests read them: what an item of GoModulePackages reads, and every
 // file of its own module, which a test may open as it runs.
 const GoModuleTests = "go:module-tests"
+
+// ShellScriptFiles are the workspace's hand-written shell scripts, each keyed
+// by its path: every file shfmt -f may take for one, by a shell's extension
+// or a shebang, that .gitattributes does not mark generated. An item reads its
+// own file.
+const ShellScriptFiles = "shell:script-files"

@@ -80,7 +80,7 @@ var engine = []Discovery{
 	{StandsIn: workspace.KustomizeReferences, From: kustomizations(), Find: kustomizedFiles},
 	{StandsIn: workspace.GoModuleFiles, From: []string{workspace.GoMods}, Find: goModuleFiles},
 	{StandsIn: workspace.PinnedFiles, From: workspace.PinFiles, Find: pinnedFiles, Holds: pinLines},
-	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: shellScripts},
+	{StandsIn: workspace.ShellScripts, From: workspace.AllFiles, Find: ShellScripts},
 	{
 		StandsIn: workspace.PinTransformers,
 		From:     slices.Concat(krmfunction.Inputs, []string{workspace.Config}),
@@ -242,11 +242,11 @@ func builtWith(ctx context.Context, dir *core.Directory, root string) ([]string,
 	return append([]string{root}, replaced...), nil
 }
 
-// shellScripts returns the patterns of the shell scripts of dir: each shell
+// ShellScripts returns the patterns of the shell scripts of dir: each shell
 // extension, and every file with a line shfmt would read as a shell's shebang.
 // It takes the shebang on any line, not only the first, so it finds what shfmt
 // finds and a little more, never less.
-func shellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
+func ShellScripts(ctx context.Context, dir *core.Directory) ([]string, error) {
 	matches, err := workspace.Search(ctx, dir, shellShebang, workspace.AllFiles...)
 	if err != nil {
 		return nil, err
