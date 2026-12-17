@@ -17,11 +17,15 @@ import (
 
 const CacheSharingModeLocked = core.CacheSharingModeLocked
 
+type Changeset = core.Changeset
 type Container = core.Container
+type ContainerOpts = core.ContainerOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type File = core.File
 type ID = core.ID
 type Node = core.Node
+type Platform = core.Platform
+type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

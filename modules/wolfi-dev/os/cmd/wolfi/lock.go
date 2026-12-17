@@ -1,0 +1,381 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"bufio"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	pathpkg "path"
+	"slices"
+	"strings"
+
+	"chainguard.dev/apko/pkg/apk/apk"
+	"chainguard.dev/apko/pkg/build/types"
+	pkglock "chainguard.dev/apko/pkg/lock"
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+
+	"dagger/wolfi/internal/dagger"
+)
+
+// lockFile is the lock of the build base, in apko's lock format: every package
+// the build base holds, the closure of the packages env.yaml pins on the
+// pinned wolfi-base, by architecture, with its version and checksum.
+const lockFile = "apk.lock.json"
+
+// lockFiles is what Lock writes, the lock, which it derives from env.yaml and
+// the lock it wrote before rather than from the rest of the workspace.
+var lockFiles = workspace.Files{
+	Outputs: []workspace.Output{{
+		Kind: workspace.Exclusive, InModule: true, Paths: []string{lockFile},
+	}},
+}
+
+// lockPlatforms are the platforms the lock resolves the build base for, by the
+// architecture apk names each: those Wolfi builds its packages for.
+var lockPlatforms = []core.Platform{"linux/amd64", "linux/arm64"}
+
+// The files of the pinned image that say how its apk resolves: the
+// constraints of the packages it holds, the repositories it reads and the keys
+// that sign them.
+const (
+	worldFile        = "/etc/apk/world"
+	repositoriesFile = "/etc/apk/repositories"
+	keysDirectory    = "/etc/apk/keys"
+)
+
+// Lock writes apk.lock.json, the closure of the build base's pinned packages.
+//
+// The closure is that of the Wolfi packages env.yaml pins on the pinned
+// wolfi-base, for each architecture Wolfi builds. It resolves with apko's
+// resolver, from the repositories, signing keys and pinned packages of the
+// image, as the image's apk would resolve an apk add of the pinned packages.
+// It keeps every version the lock already holds that the pins still allow, so
+// the lock follows env.yaml, not the index, and its stale check fails only
+// when a pin moved and the lock did not, or when the lock lacks a package the
+// closure needs. BuildBase installs exactly what the lock holds.
+// +generate
+func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer declared.Hold(ctx, lockFiles, &cs, &err)
+
+	dir, err := workspace.DaggerModuleDir(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var previous pkglock.Lock
+
+	src, file := lockFiles.Source(ws), pathpkg.Join(dir, lockFile)
+
+	exists, err := src.Exists(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	if exists {
+		if previous, err = readLock(ctx, src.File(file)); err != nil {
+			return nil, err
+		}
+	}
+
+	lock, err := resolveLock(ctx, &previous)
+	if err != nil {
+		return nil, err
+	}
+
+	contents, err := marshalLock(&lock)
+	if err != nil {
+		return nil, err
+	}
+
+	out := core.NewDirectory().WithNewFile(lockFile, string(contents)).File(lockFile)
+
+	return lockFiles.WithDaggerModuleFile(ctx, ws, lockFile, out)
+}
+
+// resolveLock returns the lock of the build base, for every platform of
+// lockPlatforms, keeping the versions previous holds where the pins allow.
+func resolveLock(ctx context.Context, previous *pkglock.Lock) (pkglock.Lock, error) {
+	base, err := pins.Pinned(envFile, baseSetter)
+	if err != nil {
+		return pkglock.Lock{}, err
+	}
+
+	named, err := wolfios.Packages(envFile)
+	if err != nil {
+		return pkglock.Lock{}, err
+	}
+
+	lock := pkglock.Lock{
+		Version: "v1",
+		Config:  &pkglock.Config{Name: "env.yaml", DeepChecksum: pinsChecksum(base, named)},
+		Contents: pkglock.LockContents{
+			Keyrings:                []pkglock.LockKeyring{},
+			BuildRepositories:       []pkglock.LockRepo{},
+			RuntimeOnlyRepositories: []pkglock.LockRepo{},
+		},
+	}
+
+	for _, platform := range lockPlatforms {
+		arch := apkArchitecture(platform)
+
+		image := core.NewContainer(core.ContainerOpts{Platform: platform}).From(baseSetter + ":" + base)
+
+		world, repositories, keys, err := apkConfig(ctx, image)
+		if err != nil {
+			return pkglock.Lock{}, fmt.Errorf("%s for %s: %w", baseSetter, platform, err)
+		}
+
+		indexes, err := apk.GetRepositoryIndexes(ctx, repositories, keys, arch,
+			apk.WithHTTPClient(fetch.RetryClient))
+		if err != nil {
+			return pkglock.Lock{}, fmt.Errorf("read the indexes for %s: %w", arch, err)
+		}
+
+		packages, err := resolve(ctx, apk.BuildPkgResolver(ctx, indexes),
+			slices.Concat(world, named), lockedFor(previous, arch))
+		if err != nil {
+			return pkglock.Lock{}, fmt.Errorf("resolve the build base for %s: %w", arch, err)
+		}
+
+		lock.Contents.Packages = append(lock.Contents.Packages, packages...)
+
+		for _, repository := range repositories {
+			lock.Contents.Repositories = append(lock.Contents.Repositories, pkglock.LockRepo{
+				Name:         strings.TrimPrefix(repository, "https://") + "/" + arch,
+				URL:          apk.IndexURL(repository, arch),
+				Architecture: arch,
+			})
+		}
+	}
+
+	return lock, nil
+}
+
+// apkConfig returns what image's apk resolves from: the constraints of its
+// world, its repositories, and its signing keys by file name.
+func apkConfig(
+	ctx context.Context, image *core.Container,
+) (world, repositories []string, keys map[string][]byte, err error) {
+	if world, err = lines(ctx, image.File(worldFile)); err != nil {
+		return nil, nil, nil, err
+	}
+
+	if repositories, err = lines(ctx, image.File(repositoriesFile)); err != nil {
+		return nil, nil, nil, err
+	}
+
+	names, err := image.Directory(keysDirectory).Entries(ctx)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("list %s: %w", keysDirectory, err)
+	}
+
+	keys = make(map[string][]byte, len(names))
+	for _, name := range names {
+		key, err := image.File(pathpkg.Join(keysDirectory, name)).Contents(ctx)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("read %s: %w", name, err)
+		}
+
+		keys[name] = []byte(key)
+	}
+
+	return world, repositories, keys, nil
+}
+
+// lines returns the lines of file that hold more than space or a # comment.
+func lines(ctx context.Context, file *core.File) ([]string, error) {
+	contents, err := file.Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []string
+
+	scanner := bufio.NewScanner(strings.NewReader(contents))
+	for scanner.Scan() {
+		if line := strings.TrimSpace(scanner.Text()); line != "" && !strings.HasPrefix(line, "#") {
+			out = append(out, line)
+		}
+	}
+
+	return out, scanner.Err()
+}
+
+// resolve returns the closure of constraints, each a package name with an
+// optional version, as resolver resolves it, one lock entry per package,
+// sorted by name. Of a package constraints do not name, it keeps the version
+// held names, as long as the closure resolves with it, so a lock moves only
+// where a pin moved. A package held that the closure no longer needs is
+// dropped.
+func resolve(
+	ctx context.Context, resolver *apk.PkgResolver, constraints []string, held map[string]string,
+) ([]pkglock.LockPkg, error) {
+	named := make(map[string]bool, len(constraints))
+	for _, c := range constraints {
+		named[apk.ResolvePackageNameVersionPin(c).Name] = true
+	}
+
+	keep := func(p *apk.RepositoryPackage) bool {
+		version, ok := held[p.Name]
+
+		return named[p.Name] || !ok || p.Version == version
+	}
+
+	resolved, _, err := resolver.Filtered(keep).
+		GetPackagesWithDependenciesByArch(ctx, constraints, nil)
+	if err != nil {
+		// A moved pin can need a package at a version the lock does not hold,
+		// so resolve as if there were no lock.
+		resolved, _, err = resolver.GetPackagesWithDependenciesByArch(ctx, constraints, nil)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	out := make([]pkglock.LockPkg, 0, len(resolved))
+	for _, p := range resolved {
+		out = append(out, pkglock.LockPkg{
+			Name:         p.Name,
+			URL:          p.URL(),
+			Version:      p.Version,
+			Architecture: p.Arch,
+			Checksum:     p.ChecksumString(),
+		})
+	}
+
+	slices.SortFunc(out, func(a, b pkglock.LockPkg) int { return strings.Compare(a.Name, b.Name) })
+
+	return out, nil
+}
+
+// lockedFor returns the version lock holds of each package for arch, by name.
+func lockedFor(lock *pkglock.Lock, arch string) map[string]string {
+	out := map[string]string{}
+
+	for i := range lock.Contents.Packages {
+		if p := &lock.Contents.Packages[i]; p.Architecture == arch {
+			out[p.Name] = p.Version
+		}
+	}
+
+	return out
+}
+
+// pinsChecksum returns the checksum of what the lock is resolved from: the
+// pinned wolfi-base, base, and the packages env.yaml pins, as name=version,
+// written as apko writes a lock's checksum. A lock whose checksum differs was
+// resolved for other pins.
+func pinsChecksum(base string, named []string) string {
+	pinned := slices.Concat([]string{baseSetter + ":" + base}, named)
+	sum := sha256.Sum256([]byte(strings.Join(pinned, "\n")))
+
+	return "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+}
+
+// errStaleLock is locked's error for a lock resolved for other pins than
+// env.yaml's.
+var errStaleLock = errors.New(lockFile + " was resolved for other pins than env.yaml's: " +
+	"run the wolfi module's lock generator")
+
+// locked returns the packages lock holds for arch, as the name=version apk add
+// takes, sorted. It fails when lock was resolved for other pins than base and
+// named, the packages env.yaml pins, when it lacks a package named pins at its
+// version, and when it holds nothing for arch.
+func locked(lock *pkglock.Lock, arch, base string, named []string) ([]string, error) {
+	if lock.Config == nil || lock.Config.DeepChecksum != pinsChecksum(base, named) {
+		return nil, errStaleLock
+	}
+
+	versions := lockedFor(lock, arch)
+	if len(versions) == 0 {
+		return nil, fmt.Errorf("%s holds no package for %s: %w", lockFile, arch, errStaleLock)
+	}
+
+	for _, pin := range named {
+		name, version, _ := strings.Cut(pin, "=")
+		if versions[name] != version {
+			return nil, fmt.Errorf("%s lacks %s: %w", lockFile, pin, errStaleLock)
+		}
+	}
+
+	out := make([]string, 0, len(versions))
+	for name, version := range versions {
+		out = append(out, name+"="+version)
+	}
+
+	slices.Sort(out)
+
+	return out, nil
+}
+
+// readLock parses file, a lock in apko's format.
+func readLock(ctx context.Context, file *core.File) (pkglock.Lock, error) {
+	contents, err := file.Contents(ctx)
+	if err != nil {
+		return pkglock.Lock{}, err
+	}
+
+	var lock pkglock.Lock
+	if err := json.Unmarshal([]byte(contents), &lock); err != nil {
+		return pkglock.Lock{}, fmt.Errorf("parse %s: %w", lockFile, err)
+	}
+
+	return lock, nil
+}
+
+// marshalLock returns lock as apko writes it, indented, with a final newline.
+func marshalLock(lock *pkglock.Lock) ([]byte, error) {
+	b, err := json.MarshalIndent(lock, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+
+	return append(b, '\n'), nil
+}
+
+// buildBaseLayer returns the packages the lock holds for the default
+// platform's architecture, the build-base layer, as the name=version apk add
+// takes, once it checks the lock was resolved for env.yaml's pins.
+func buildBaseLayer(ctx context.Context) ([]string, error) {
+	base, err := pins.Pinned(envFile, baseSetter)
+	if err != nil {
+		return nil, err
+	}
+
+	named, err := wolfios.Packages(envFile)
+	if err != nil {
+		return nil, err
+	}
+
+	platform, err := core.DefaultPlatform(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("resolve default platform: %w", err)
+	}
+
+	lock, err := readLock(ctx, core.NewCurrentModule().Source().File(lockFile))
+	if err != nil {
+		return nil, err
+	}
+
+	return locked(&lock, apkArchitecture(platform), base, named)
+}
+
+// apkArchitecture returns the architecture apk names platform's, such as
+// x86_64 for linux/amd64.
+func apkArchitecture(platform core.Platform) string {
+	_, architecture, _ := strings.Cut(string(platform), "/")
+
+	return types.ParseArchitecture(architecture).ToAPK()
+}
