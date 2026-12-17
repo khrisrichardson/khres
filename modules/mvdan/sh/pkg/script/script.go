@@ -1,11 +1,10 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package script states the workspace's hand-written shell scripts as a
-// collection, each script an item a check runs for on its own, and registers
-// it with the engine's discovery. A shell script is a file shfmt -f may take
-// for one, by a shell's extension or a shebang, as the engine's
-// discovery.ShellScripts finds them.
+// Package script registers the workspace's shell scripts with the engine's
+// discovery: Patterns, a stand-in for every file shfmt -f may take for a
+// script, by a shell's extension or a shebang, and Files, the hand-written
+// ones as a collection, each script an item a check runs for on its own.
 //
 // It rests on the engine's discovery, tree and workspace packages, and reads
 // a tree.Tree, with no Dagger in it.
@@ -13,11 +12,17 @@ package script
 
 import (
 	"context"
+	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
+
+// Patterns stands, among the patterns a Files reads, for the workspace's shell
+// scripts, as shfmt -f finds them: by a shell's extension, or by a shebang
+// that names one.
+const Patterns = "shell:scripts"
 
 // Files are the workspace's hand-written shell scripts, each keyed by its
 // path: every file shfmt -f may take for one, by a shell's extension or a
@@ -28,23 +33,56 @@ const Files = "shell:script-files"
 //nolint:gochecknoinits // an owner registers its collection in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
+		StandsIn: Patterns,
+		From:     workspace.AllFiles,
+		Find:     patterns,
+	})
+	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{workspace.ShellScripts, workspace.Attributes},
-		Within:   []string{workspace.ShellScripts, workspace.Attributes},
+		From:     []string{Patterns, workspace.Attributes},
+		Within:   []string{Patterns, workspace.Attributes},
 		Items:    items,
 	})
 }
 
-// items returns the hand-written shell scripts of source, each keyed by its
-// path and reading only itself: the files discovery.ShellScripts finds that
-// .gitattributes does not mark generated.
-func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	patterns, err := discovery.ShellScripts(ctx, source)
+// extensions are the patterns of the files shfmt -f takes for shell scripts by
+// their names, as its fileutil package reads them.
+var extensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats", "**/*.zsh"}
+
+// shebang matches the shebang of a shell script, as shfmt's fileutil package
+// reads it.
+const shebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([ \t]|$)`
+
+// patterns returns the patterns of the shell scripts of source: each shell
+// extension, and every file with a line shfmt would read as a shell's shebang.
+// It takes the shebang on any line, not only the first, so it finds what shfmt
+// finds and a little more, never less.
+func patterns(ctx context.Context, source tree.Tree) ([]string, error) {
+	matches, err := source.Search(ctx, shebang, workspace.AllFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	files, err := workspace.AuthoredIn(ctx, source, patterns...)
+	out := slices.Clone(extensions)
+	for _, m := range matches {
+		out = append(out, m.File)
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
+
+// items returns the hand-written shell scripts of source, each keyed by its
+// path and reading only itself: the files patterns finds that .gitattributes
+// does not mark generated.
+func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	found, err := patterns(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	files, err := workspace.AuthoredIn(ctx, source, found...)
 	if err != nil {
 		return nil, err
 	}
