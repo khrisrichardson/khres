@@ -21,15 +21,18 @@ import (
 const moduleFile = "c/a.yaml"
 
 func TestWithDiscovered(t *testing.T) {
+	withMarked(t)
+	withModules(t)
+
 	found := map[string][]string{
-		workspace.GoEmbeds:      {"a/env.yaml"},
-		workspace.GoModuleFiles: {"k/**"},
+		marked:  {"a/env.yaml"},
+		modules: {"k/**"},
 	}
-	reads := slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles})
+	reads := []string{workspace.GoSources, marked, modules}
 	f := WithDiscovered(workspace.Files{Inputs: reads}, found)
-	want := []string{
-		workspace.GoSources, workspace.GoMods, workspace.GoSums, "a/env.yaml", "k/**",
-	}
+	want := slices.Concat(
+		[]string{workspace.GoSources, workspace.GoMods, "a/env.yaml", "k/**"}, workspace.YAMLFiles,
+	)
 	slices.Sort(want)
 	want = slices.Compact(want)
 
@@ -42,9 +45,8 @@ func TestWithDiscovered(t *testing.T) {
 		t.Errorf("Inputs = %q", g.Inputs)
 	}
 
-	packages := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.GoEmbeds}
-	if !slices.Equal(workspace.GoPackages, packages) {
-		t.Error("WithDiscovered changed GoPackages")
+	if want := []string{workspace.GoSources, marked, modules}; !slices.Equal(reads, want) {
+		t.Error("WithDiscovered changed what it was given")
 	}
 }
 
@@ -60,9 +62,12 @@ func TestDiscoveriesStandIns(t *testing.T) {
 // WithFound puts what each discovery found, at either end of a change, where
 // its stand-in stood, and nothing of what the discovery reads to find it.
 func TestWithFound(t *testing.T) {
-	before := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/p.yaml"}}
-	after := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/q.yaml"}}
-	reads := []string{workspace.GoModuleFiles, workspace.Attributes}
+	withMarked(t)
+	withModules(t)
+
+	before := map[string][]string{modules: {moduleFile, "c/p.yaml"}}
+	after := map[string][]string{modules: {moduleFile, "c/q.yaml"}}
+	reads := []string{modules, workspace.Attributes}
 	f := WithFound(workspace.Files{Inputs: reads}, before, after)
 
 	want := []string{workspace.Attributes, moduleFile, "c/p.yaml", "c/q.yaml"}
@@ -70,7 +75,7 @@ func TestWithFound(t *testing.T) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithFound(workspace.Files{Inputs: []string{workspace.GoEmbeds}}, before, after)
+	g := WithFound(workspace.Files{Inputs: []string{marked}}, before, after)
 	if len(g.Inputs) != 0 {
 		t.Errorf("Inputs = %q, want none: nothing found", g.Inputs)
 	}
@@ -79,19 +84,15 @@ func TestWithFound(t *testing.T) {
 // Refound says whether a discovery a Files reads found something different,
 // and ignores the discoveries it does not read.
 func TestRefound(t *testing.T) {
-	before := map[string][]string{
-		workspace.GoModuleFiles: {moduleFile}, workspace.GoEmbeds: {"f/**"},
-	}
-	same := map[string][]string{
-		workspace.GoModuleFiles: {moduleFile}, workspace.GoEmbeds: {"g/**"},
-	}
+	before := map[string][]string{modules: {moduleFile}, marked: {"f.yaml"}}
+	same := map[string][]string{modules: {moduleFile}, marked: {"g.yaml"}}
 
-	f := workspace.Files{Inputs: []string{workspace.GoModuleFiles, workspace.Attributes}}
+	f := workspace.Files{Inputs: []string{modules, workspace.Attributes}}
 	if Refound(f, before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}
 
-	moved := map[string][]string{workspace.GoModuleFiles: {moduleFile, "c/b.yaml"}}
+	moved := map[string][]string{modules: {moduleFile, "c/b.yaml"}}
 	if !Refound(f, before, moved) {
 		t.Error("Refound = false for a file found only after")
 	}
@@ -131,10 +132,20 @@ func TestAdd(t *testing.T) {
 }
 
 // A stand-in no Discovery is registered for is an error, which names it; a
-// pattern of files and a registered stand-in are not.
+// pattern of files and a registered stand-in are not. The engine registers
+// none of its own, so one whose owner the process does not import, such as
+// the files Go packages embed, is unregistered.
 func TestUnregistered(t *testing.T) {
-	if err := Unregistered([]string{"**/*.go", workspace.GoEmbeds}); err != nil {
+	withModules(t)
+
+	if err := Unregistered([]string{"**/*.go", modules}); err != nil {
 		t.Errorf("Unregistered = %v, want nil", err)
+	}
+
+	const embeds = "go:embed"
+	if err := Unregistered([]string{embeds}); err == nil ||
+		!strings.HasPrefix(err.Error(), embeds+": ") {
+		t.Errorf("Unregistered = %v, want an error naming %s", err, embeds)
 	}
 
 	err := Unregistered([]string{standIn, "**/*.go", standIn})
@@ -206,13 +217,23 @@ func TestCollection(t *testing.T) {
 		t.Errorf("Collection = %v, want an error naming %s", err, collectionKind)
 	}
 
-	if _, err := Collection(workspace.GoEmbeds); err == nil {
-		t.Errorf("Collection(%s) refused nothing, which is no collection", workspace.GoEmbeds)
+	withModules(t)
+
+	if _, err := Collection(modules); err == nil {
+		t.Errorf("Collection(%s) refused nothing, which is no collection", modules)
 	}
 }
 
 // Registered lists each Discovery once, in the order of its stand-in.
+// The engine registers none of its own.
 func TestRegistered(t *testing.T) {
+	if got := Registered(); len(got) != 0 {
+		t.Errorf("Registered has %d before the tests register any, want none", len(got))
+	}
+
+	withModules(t)
+	withMarked(t)
+
 	got := Registered()
 
 	byStandIn := func(a, b Discovery) int { return strings.Compare(a.StandsIn, b.StandsIn) }
@@ -220,7 +241,7 @@ func TestRegistered(t *testing.T) {
 		t.Error("Registered is not in the order of its stand-ins")
 	}
 
-	if len(got) != len(engine) {
-		t.Errorf("Registered has %d, want the engine's %d", len(got), len(engine))
+	if len(got) != 2 {
+		t.Errorf("Registered has %d, want the 2 the test registers", len(got))
 	}
 }

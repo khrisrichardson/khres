@@ -84,6 +84,23 @@ func TestRegistered(t *testing.T) {
 	}
 }
 
+// Importing the package registers the stand-ins for the files Go packages
+// embed and every file of the Go modules, which the engine then finds.
+func TestStandInsRegistered(t *testing.T) {
+	got, err := discovery.Discover(t.Context(), modules, []string{Embeds, Files})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{
+		Embeds: {app + "/env.yaml", app + "/env.yaml/**"},
+		Files:  {app + "/**", lib + "/**"},
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("Discover = %q, want %q", got, want)
+	}
+}
+
 func TestReached(t *testing.T) {
 	replaces := map[string][]string{
 		"a": {lib, "b"},

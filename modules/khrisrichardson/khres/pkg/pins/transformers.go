@@ -13,6 +13,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
 
@@ -59,7 +60,7 @@ func transformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		built = append(built, dirs...)
 	}
 
-	embedded, err := discovery.Embedded(ctx, source)
+	embedded, err := gomodule.Embedded(ctx, source)
 	if err != nil {
 		return nil, err
 	}

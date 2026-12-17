@@ -17,8 +17,6 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -69,14 +67,7 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	source := l.source()
 
-	found, err := discovery.Discover(
-		ctx, directory.Tree{Directory: source}, []string{workspace.GoEmbeds},
-	)
-	if err != nil {
-		return Reached{}, err
-	}
-
-	code, err := declared.ModuleCode(ctx, source, found[workspace.GoEmbeds])
+	code, err := declared.ModuleCode(ctx, source)
 	if err != nil {
 		return Reached{}, err
 	}
@@ -152,11 +143,11 @@ func users(changed []string, clients map[string][]string) []string {
 
 // generatedCode returns the patterns of the SDK code the generator of each SDK
 // of builtins writes whole.
-func generatedCode(builtins map[string]workspace.Files) []string {
+func generatedCode(builtins map[string]declared.SDK) []string {
 	var out []string
 
 	for _, sdk := range slices.Sorted(maps.Keys(builtins)) {
-		for _, o := range builtins[sdk].Outputs {
+		for _, o := range builtins[sdk].Generator.Outputs {
 			if o.Kind == workspace.Exclusive {
 				out = append(out, o.Paths...)
 			}

@@ -13,12 +13,13 @@ import (
 // A stand-in whose Discovery has Holds is held by part, and no other is.
 func TestHolding(t *testing.T) {
 	withMarked(t)
+	withModules(t)
 
 	if !holding(marked) {
 		t.Errorf("%s is not held by part", marked)
 	}
 
-	for _, r := range []string{workspace.GoModuleFiles, workspace.GoEmbeds, workspace.GoSources} {
+	for _, r := range []string{modules, workspace.GoSources} {
 		if holding(r) {
 			t.Errorf("%s is held by part", r)
 		}

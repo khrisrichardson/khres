@@ -19,6 +19,7 @@ import (
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
 )
@@ -32,7 +33,7 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 // toolchain.yaml of a module Toolchains writes, and writes: the go.mod and
 // go.sum a hand-written module starts from, which others own once written.
 var modulesFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.GoPackages,
+	Inputs: slices.Concat(gomodule.PackageFiles,
 		[]string{workspace.Attributes, "**/" + moduleFile, "**/" + record.File}),
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Beside: "**/" + moduleFile,

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package discovery
+package module
 
 import (
 	"context"
@@ -16,6 +16,11 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
+
+// Embeds stands, among the patterns a Files reads, for the files the
+// workspace's Go packages embed, which their //go:embed directives name:
+// Embedded finds them.
+const Embeds = "go:embed"
 
 // embedDirective begins a line that embeds files in a Go package.
 const embedDirective = "//go:embed"

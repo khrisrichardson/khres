@@ -16,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/codeql-action-validate/internal/dagger"
 	"dagger/codeql-action-validate/internal/dagger/clients/codeql"
@@ -66,7 +67,7 @@ func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) 
 
 // goFiles is what Go reads: the workspace's Go packages, with their modules and
 // the files they embed.
-var goFiles = workspace.Files{Inputs: workspace.GoPackages}
+var goFiles = workspace.Files{Inputs: gomodule.PackageFiles}
 
 // Go fails when CodeQL finds a flaw in the workspace's Go code.
 //

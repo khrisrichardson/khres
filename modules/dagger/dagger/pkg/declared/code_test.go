@@ -4,29 +4,81 @@
 package declared
 
 import (
+	"context"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
-// A module's code is its own Go source and manifests, the files it embeds,
-// and what its manifest includes, joined to the workspace's root.
+//nolint:gochecknoinits // the tests register the Discovery of embeds once, as its owner would
+func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: embeds,
+		From:     workspace.YAMLFiles,
+		Find: func(ctx context.Context, source tree.Tree) ([]string, error) {
+			return source.Matching(ctx, workspace.YAMLFiles)
+		},
+	})
+}
+
+// withBuiltins registers registered until t ends, in place of what is.
+func withBuiltins(t *testing.T, registered map[string]SDK) {
+	t.Helper()
+
+	before := builtins
+	builtins = registered
+
+	t.Cleanup(func() { builtins = before })
+}
+
+// A module's code is what the registered SDK says it is built from in its
+// directory, with its manifests, the files a stand-in among those finds in its
+// directory, and what its manifest includes, joined to the workspace's root.
 func TestCode(t *testing.T) {
-	includes, err := Included(xDir, `name = "x"
+	withBuiltins(t, registered)
+
+	const env = "name: env\n"
+
+	source := tree.Files{
+		xDir + "/" + manifest: `name = "x"
 include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_test.go"]
-`)
+`,
+		xDir + "/main.go":  "package main\n",
+		xDir + "/env.yaml": env,
+		"cmd/xy/env.yaml":  env,
+		"cmd/env.yaml":     env,
+	}
+
+	got, err := codeOf(t.Context(), source, []string{xDir})
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	embedded := []string{"cmd/x/env.yaml", "cmd/xy/env.yaml", "cmd/env.yaml"}
-	got := modulePatterns(xDir, includes, embedded)
 
 	want := []string{
 		"cmd/x/**/*.go", "cmd/x/**/go.mod", "cmd/x/**/go.sum", "cmd/x/**/dagger-module.toml",
 		"cmd/x/env.yaml", "pkg/a/*.go", "pkg/go.mod", "cmd/x/**/*_test.go",
 	}
-	if !slices.Equal(got, want) {
-		t.Errorf("modulePatterns = %q, want %q", got, want)
+	if !slices.Equal(got[xDir], want) {
+		t.Errorf("codeOf = %q, want %q", got[xDir], want)
+	}
+}
+
+// What a module is built from may name only stand-ins a package this process
+// imports registers.
+func TestCodeUnregistered(t *testing.T) {
+	const unregistered = "test:unregistered"
+
+	withBuiltins(t, map[string]SDK{"go": {Generator: goSDK, Code: []string{unregistered}}})
+
+	source := tree.Files{xDir + "/" + manifest: `name = "x"`}
+
+	_, err := codeOf(t.Context(), source, []string{xDir})
+	if err == nil || !strings.HasPrefix(err.Error(), unregistered+": ") {
+		t.Errorf("codeOf = %v, want an error naming %s", err, unregistered)
 	}
 }
 

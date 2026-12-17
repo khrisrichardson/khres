@@ -16,6 +16,9 @@ import (
 	"dagger.io/dagger/core"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -24,14 +27,13 @@ import (
 const manifest = "dagger-module.toml"
 
 // Code returns the patterns of the files each of the generators names is built
-// from, by its name: the Go source and manifests of its module's directory,
-// with the SDK code generated into it, the files of embedded, the patterns
-// workspace.Embedded returns, that its Go embeds, and what its manifest
-// includes from elsewhere. A change to any wakes it as a change to what it
-// reads does. An SDK's generator, which is Dagger's, is built from nothing
-// here.
+// from, by its name: what the registered SDKs say a module is built from, in
+// its module's directory, with the SDK code generated into it, its manifests,
+// and what its manifest includes from elsewhere. A change to any wakes it as a
+// change to what it reads does. An SDK's generator, which is Dagger's, is
+// built from nothing here.
 func Code(
-	ctx context.Context, source *core.Directory, names, embedded []string,
+	ctx context.Context, source *core.Directory, names []string,
 ) (map[string][]string, error) {
 	config, err := source.File(workspace.Config).Contents(ctx)
 	if err != nil {
@@ -43,7 +45,7 @@ func Code(
 		return nil, err
 	}
 
-	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(inSource)), embedded)
+	byDir, err := codeOf(ctx, directory.Tree{Directory: source}, slices.Collect(maps.Values(inSource)))
 	if err != nil {
 		return nil, err
 	}
@@ -59,9 +61,7 @@ func Code(
 // ModuleCode returns the patterns of the files each module of the workspace is
 // built from, by its directory, as Code does for a generator's module: what
 // its SDK code is generated from.
-func ModuleCode(
-	ctx context.Context, source *core.Directory, embedded []string,
-) (map[string][]string, error) {
+func ModuleCode(ctx context.Context, source *core.Directory) (map[string][]string, error) {
 	config, err := source.File(workspace.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
@@ -72,21 +72,31 @@ func ModuleCode(
 		return nil, err
 	}
 
-	return codeOf(ctx, source, slices.Collect(maps.Values(dirs)), embedded)
+	return codeOf(ctx, directory.Tree{Directory: source}, slices.Collect(maps.Values(dirs)))
 }
 
 // codeOf returns the patterns of the code of the module in each of dirs, by
-// its directory.
-func codeOf(
-	ctx context.Context, source *core.Directory, dirs, embedded []string,
-) (map[string][]string, error) {
+// its directory, as the registered SDKs say, with each stand-in among what
+// they say found in source.
+func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]string, error) {
+	if err := RefusedBuiltins(); err != nil {
+		return nil, err
+	}
+
+	code := builtCode()
+
+	found, err := discovery.Discover(ctx, source, code)
+	if err != nil {
+		return nil, err
+	}
+
 	out := map[string][]string{}
 	for _, dir := range dirs {
 		if _, ok := out[dir]; ok {
 			continue
 		}
 
-		contents, err := source.File(path.Join(dir, manifest)).Contents(ctx)
+		contents, err := source.Contents(ctx, path.Join(dir, manifest))
 		if err != nil {
 			return nil, fmt.Errorf("read %s of %s: %w", manifest, dir, err)
 		}
@@ -96,30 +106,37 @@ func codeOf(
 			return nil, err
 		}
 
-		out[dir] = modulePatterns(dir, includes, embedded)
+		out[dir] = modulePatterns(dir, code, found, includes)
 	}
 
 	return out, nil
 }
 
-// modulePatterns returns the patterns of a module's code: the Go source and
-// manifests of dir, the files of embedded in it, and the files its manifest
-// includes.
-func modulePatterns(dir string, includes, embedded []string) []string {
-	own := []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, "**/" + manifest}
+// modulePatterns returns the patterns of a module's code: each of code, the
+// patterns of what a module is built from, in dir, and the manifests of dir;
+// then the files found in dir for each stand-in among code, as Discover
+// returns them; and the files its manifest includes.
+func modulePatterns(
+	dir string, code []string, found map[string][]string, includes []string,
+) []string {
+	var own, standing []string
 
-	out := make([]string, 0, len(own)+len(includes))
-	for _, p := range own {
-		out = append(out, path.Join(dir, p))
-	}
+	for _, p := range code {
+		patterns, ok := found[p]
+		if !ok {
+			own = append(own, path.Join(dir, p))
 
-	for _, p := range embedded {
-		if strings.HasPrefix(p, dir+"/") {
-			out = append(out, p)
+			continue
+		}
+
+		for _, f := range patterns {
+			if strings.HasPrefix(f, dir+"/") {
+				standing = append(standing, f)
+			}
 		}
 	}
 
-	return append(out, includes...)
+	return slices.Concat(own, []string{path.Join(dir, "**", manifest)}, standing, includes)
 }
 
 // Entrypoints returns the patterns of the code each module of source serves

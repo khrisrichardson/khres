@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -124,14 +125,14 @@ func TestReachedStringBindings(t *testing.T) {
 // told apart by, so it holds the files each writes whole, and nothing it
 // shares.
 func TestGeneratedCode(t *testing.T) {
-	builtins := map[string]workspace.Files{
-		"go": {Outputs: []workspace.Output{
+	builtins := map[string]declared.SDK{
+		"go": {Generator: workspace.Files{Outputs: []workspace.Output{
 			{Kind: workspace.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
 			{Kind: workspace.Shared, Paths: []string{"**/go.mod"}, Part: workspace.Layout()},
-		}},
-		"python": {Outputs: []workspace.Output{
+		}}},
+		"python": {Generator: workspace.Files{Outputs: []workspace.Output{
 			{Kind: workspace.Exclusive, Paths: []string{"**/sdk/**"}},
-		}},
+		}}},
 	}
 
 	got := generatedCode(builtins)

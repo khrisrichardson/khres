@@ -8,16 +8,24 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 )
 
 // Importing the package registers GoSDK as the declaration of the Go SDK's
-// generator, which the engine then finds by the SDK's name.
+// generator, and PackageFiles as what a module written with it is built from,
+// which the engine then finds by the SDK's name; the stand-in among them is
+// registered too, so the engine finds the files a module embeds.
 func TestGoSDKRegistered(t *testing.T) {
 	if err := declared.RefusedBuiltins(); err != nil {
 		t.Fatal(err)
 	}
 
-	if got, ok := declared.Builtins()[sdk]; !ok || !reflect.DeepEqual(got, GoSDK) {
-		t.Errorf("Builtins()[%s] = %v, %v, want GoSDK", sdk, got, ok)
+	want := declared.SDK{Generator: GoSDK, Code: PackageFiles}
+	if got, ok := declared.Builtins()[sdk]; !ok || !reflect.DeepEqual(got, want) {
+		t.Errorf("Builtins()[%s] = %v, %v, want GoSDK and PackageFiles", sdk, got, ok)
+	}
+
+	if err := discovery.Unregistered(PackageFiles); err != nil {
+		t.Error(err)
 	}
 }

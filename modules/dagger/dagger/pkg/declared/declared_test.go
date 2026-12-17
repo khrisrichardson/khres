@@ -54,8 +54,19 @@ var goSDK = workspace.Files{
 	}},
 }
 
-// registered holds goSDK as the Go SDK's declaration, and none for Python.
-var registered = map[string]workspace.Files{"go": goSDK}
+// embeds stands in the tests for a stand-in of what a module is built from:
+// the files a module's code embeds.
+const embeds = "test:embeds"
+
+// goRegistered stands in for what the package that owns Go registers for the
+// Go SDK: goSDK, and a module built from its Go files, go.mod and go.sum and
+// what it embeds.
+var goRegistered = SDK{
+	Generator: goSDK, Code: []string{"**/*.go", "**/go.mod", "**/go.sum", embeds},
+}
+
+// registered holds goRegistered as the Go SDK, and none for Python.
+var registered = map[string]SDK{"go": goRegistered}
 
 // A workspace module's generator is read from its source, and an SDK's is what
 // is registered for the SDK.

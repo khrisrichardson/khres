@@ -268,26 +268,27 @@ name requires the case-conversion library Dagger derives it with.
 Package declared finds what each generator of the workspace declares it reads
 and writes: the workspace.Files each module's source declares, and, for the
 generator of an SDK, which is Dagger's and so has no source to declare it, what
-RegisterBuiltin registers for the SDK.
+RegisterBuiltin registers for the SDK. It finds too what each module is built
+from, as the SDKs RegisterBuiltin registers say.
 
 It is its own package, apart from workspace, since it reads dagger.toml, which
 the dagger/toml package reads with the workspace package. It calls a Part
 constructor a declaration names by the registration the workspace package holds,
-and takes an SDK generator's declaration from its own registry, so it rests on
-no package that owns a kind of part or an SDK's language: a process that reads
-declarations imports each such package, which registers its own.
+takes an SDK from its own registry, and finds each stand-in an SDK's code names
+through the discovery package's, so it rests on no package that owns a kind of
+part, a stand-in or an SDK's language: a process that reads declarations imports
+each such package, which registers its own.
 
 </details>
 
 <details><summary>pkg/discovery</summary>
 
-Package discovery finds what each stand-in a Files reads stands for. A stand-in
-is registered by the package that owns its concept, as Talos's fleets and Omni's
-cluster templates are, and the engine registers those it still holds: the files
-Go packages embed and the files of the Go modules. Resolve finds what a Files
-reads in place of each stand-in it reads. A collection, whose items are each a
-check of their own, is a Discovery too, registered the same way by the package
-that owns it, and Collection returns it by its name.
+Package discovery finds what each stand-in a Files reads stands for. Each
+stand-in is registered by the package that owns its concept, and the engine
+registers none. Resolve finds what a Files reads in place of each stand-in it
+reads. A collection, whose items are each a check of their own, is a Discovery
+too, registered the same way by the package that owns it, and Collection returns
+it by its name.
 
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
@@ -425,8 +426,8 @@ the path from the name.
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L78)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L91)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
-| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L53)        | writes the go.mod and go.sum of each hand-written module that has none         |
+| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L54)        | writes the go.mod and go.sum of each hand-written module that has none         |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L47)              | writes each module's pins as Go, from its env.yaml                             |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L169) | writes each toolchain module from its toolchain.yaml and the current templates |
+| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L170) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->
