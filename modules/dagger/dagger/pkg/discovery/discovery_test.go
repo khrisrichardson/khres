@@ -22,15 +22,16 @@ const moduleFile = "c/a.yaml"
 
 func TestWithDiscovered(t *testing.T) {
 	found := map[string][]string{
-		workspace.GoEmbeds:            {"a/env.yaml"},
-		workspace.KustomizeReferences: {"k/**"},
+		workspace.GoEmbeds:      {"a/env.yaml"},
+		workspace.GoModuleFiles: {"k/**"},
 	}
-	reads := slices.Concat(workspace.GoPackages, []string{workspace.KustomizeReferences})
+	reads := slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles})
 	f := WithDiscovered(workspace.Files{Inputs: reads}, found)
-	want := slices.Concat([]string{
+	want := []string{
 		workspace.GoSources, workspace.GoMods, workspace.GoSums, "a/env.yaml", "k/**",
-	}, kustomizations())
+	}
 	slices.Sort(want)
+	want = slices.Compact(want)
 
 	if !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
