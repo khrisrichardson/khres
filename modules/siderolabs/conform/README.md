@@ -35,10 +35,11 @@ appends the pull request's number to the header, as in `(#31)`; the check
 removes that suffix before conform reads the message, so a header that met the
 limits in its pull request meets them on `main` too.
 
-A workspace without a `.conform.yaml` has nothing to check, so `-W` runs against
-other repositories pass. conform reads the history from the `.git` Dagger gives
-for the workspace's HEAD, which a linked worktree has as well as a checkout; a
-workspace without a HEAD commit has no history to read, and fails.
+A workspace without a `.conform.yaml` fails the check, rather than passing with
+nothing checked: a repository with no policy leaves the check out. conform reads
+the history from the `.git` Dagger gives for the workspace's HEAD, which a
+linked worktree has as well as a checkout; a workspace without a HEAD commit has
+no history to read, and fails.
 
 ## Running it
 
@@ -48,7 +49,7 @@ workspace without a HEAD commit has no history to read, and fails.
 | :------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
 | [`dagger call conform --help`](cmd/conform)                                      | lists the functions of `conform`                                   |
 | [`dagger call conform-validate --help`](cmd/validate)                            | lists the functions of `conform-validate`                          |
-| [`dagger check conform-validate/commits`](cmd/validate/main.go#L52)              | fails when the commit at HEAD breaks the workspace's .conform.yaml |
+| [`dagger check conform-validate/commits`](cmd/validate/main.go#L54)              | fails when the commit at HEAD breaks the workspace's .conform.yaml |
 | [`dagger generate --generator=conform/bindings -y`](cmd/conform/bindings.go#L39) | regenerates commands.gen.go from the pinned conform                |
 
 | Pin                                         | Pinned by            | Verified by                                   | Value                                                           |

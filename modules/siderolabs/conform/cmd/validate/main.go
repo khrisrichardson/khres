@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -40,8 +41,9 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // It runs conform enforce, as Talos's make conformance does, against the
 // workspace's own history, which Dagger gives as a self-contained .git for
 // HEAD, from a checkout or a linked worktree alike. A workspace with no
-// .conform.yaml has no policy to check; one without a HEAD commit has no
-// history to check it against, and fails.
+// .conform.yaml fails, since a pass would say its commits were checked when
+// nothing was; one without a HEAD commit has no history to check them
+// against, and fails too.
 //
 // conform checks HEAD's message as its author wrote it: without the suffix a
 // squash merge appends to the header, which the author never wrote and which
@@ -51,8 +53,15 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // +check
 func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
 	src := commitsFiles.Source(ws)
-	if ok, err := src.Exists(ctx, ".conform.yaml"); err != nil || !ok {
+
+	ok, err := src.Exists(ctx, ".conform.yaml")
+	if err != nil {
 		return err
+	}
+
+	if !ok {
+		return errors.New("the workspace has no .conform.yaml, so there is no policy to " +
+			"check HEAD against: add one, or leave this check out")
 	}
 
 	git := commitsFiles.Git(ws)
