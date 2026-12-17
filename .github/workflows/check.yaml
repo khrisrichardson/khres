@@ -130,11 +130,11 @@ jobs:
           durations={}
         fi
         echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
-    # The nightly run's modules with a check that reads the network, for the
-    # upgrade job: reconcile plan --network finds them from what each check
-    # declares, so no list here names them.
+    # The modules with a check that reads the network, for the upgrade job, on
+    # the nightly run and on a push to main: reconcile plan --network finds
+    # them from what each check declares, so no list here names them.
     - id: network
-      if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      if: github.event_name != 'pull_request'
       run: |
         network=$(bash .github/retry.sh dagger call reconcile plan --network)
         echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
@@ -287,16 +287,20 @@ jobs:
         # The nightly run reconciles all of main, so what it used is main's cache.
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
   upgrade:
-    # On the nightly run, when a module's job with a check that reads the
-    # network failed, such as a vulnerability check that a fix published
-    # since now fails, starts upgrade.yaml at once rather than on its weekly
-    # day. The upgrade's pull request runs these checks again against the
+    # On the nightly run or a push to main, when a module's job with a check
+    # that reads the network failed, such as a vulnerability check that a fix
+    # published since now fails, starts upgrade.yaml at once rather than on
+    # its weekly day. A pull request never starts it: what it finds there is
+    # on main too, or is the pull request's own. From a push it starts only
+    # when no upgrade is running and none began in the last 6 hours, so a
+    # finding no upgrade can fix yet, such as one whose fix is still too new
+    # to take, starts it at most four times a day rather than on every push. The upgrade's pull request runs these checks again against the
     # pins it moved, so its result says whether moving them was the fix; a
     # finding no release fixes yet, or one in a binary its own project must
     # rebuild, stays red there. The upgrade replaces its one branch and pull
     # request each run, so a night that starts it again changes nothing else.
     needs: [plan, check]
-    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.check.result == 'failure'
+    if: always() && github.event_name != 'pull_request' && needs.check.result == 'failure'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -309,7 +313,17 @@ jobs:
         RUN: ${{ github.run_id }}
         ATTEMPT: ${{ github.run_attempt }}
         NETWORK: ${{ needs.plan.outputs.network }}
+        EVENT: ${{ github.event_name }}
       run: |
+        if [ "$EVENT" = push ]; then
+          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?created=>$since&per_page=1" --jq '.total_count')
+          running=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?status=in_progress&per_page=1" --jq '.total_count')
+          if [ "$recent" != 0 ] || [ "$running" != 0 ]; then
+            echo "An upgrade is running or began in the last 6 hours, so this push starts none" >>"$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+        fi
         failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
           --jq '.jobs[] | select(.conclusion == "failure") | .name')
         while read -r module; do
