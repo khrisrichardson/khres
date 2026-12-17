@@ -233,7 +233,9 @@ env.yaml pins can be checked again.
 
 Package collection finds the items of a collection a workspace.Files declares a
 check for each item of, such as the Go modules of the workspace or their tests,
-and resolves the sources of the root and of each item.
+and resolves the sources of the root and of each item. Each collection is a
+discovery.Discovery with Items, which the package that owns it registers; this
+package looks it up by its name.
 
 It rests on workspace, discovery, discovery/directory and tree/directory.
 
@@ -267,7 +269,9 @@ is registered by the package that owns its concept, as Talos's fleets and Omni's
 cluster templates are, and the engine registers those it still holds: the files
 Go packages embed, the files kustomizations reference, the files of the Go
 modules, the pinned YAML files and the shell scripts. Resolve finds what a Files
-reads in place of each stand-in it reads.
+reads in place of each stand-in it reads. A collection, whose items are each a
+check of their own, is a Discovery too, registered the same way by the package
+that owns it, and Collection returns it by its name.
 
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.

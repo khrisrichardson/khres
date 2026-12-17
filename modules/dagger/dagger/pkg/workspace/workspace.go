@@ -26,6 +26,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
 
 // Sources returns the workspace's files: everything but .git and what
@@ -118,6 +119,13 @@ func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 // AuthoredYAML does: the .yaml files and then the .yml, each sorted, but those
 // the .gitattributes of source marks linguist-generated.
 func AuthoredYAMLIn(ctx context.Context, source tree.Tree) ([]string, error) {
+	return AuthoredIn(ctx, source, YAMLFiles...)
+}
+
+// AuthoredIn returns the files of source that patterns match, as Authored
+// does for one: those of each pattern in turn, each sorted, but those the
+// .gitattributes of source marks linguist-generated.
+func AuthoredIn(ctx context.Context, source tree.Tree, patterns ...string) ([]string, error) {
 	generated, err := generatedIn(ctx, source)
 	if err != nil {
 		return nil, err
@@ -125,7 +133,7 @@ func AuthoredYAMLIn(ctx context.Context, source tree.Tree) ([]string, error) {
 
 	var out []string
 
-	for _, pattern := range YAMLFiles {
+	for _, pattern := range patterns {
 		files, err := source.Glob(ctx, pattern)
 		if err != nil {
 			return nil, err
@@ -206,7 +214,13 @@ type GoModule struct {
 // GoModules lists the Go modules in src, sorted by path: each go.mod outside a
 // vendor directory, as go work use -r finds them.
 func GoModules(ctx context.Context, src *core.Directory) ([]GoModule, error) {
-	matches, err := src.Glob(ctx, "**/go.mod")
+	return GoModulesIn(ctx, treedirectory.Tree{Directory: src})
+}
+
+// GoModulesIn lists the Go modules of source as GoModules lists those of a
+// directory.
+func GoModulesIn(ctx context.Context, source tree.Tree) ([]GoModule, error) {
+	matches, err := source.Glob(ctx, "**/go.mod")
 	if err != nil {
 		return nil, fmt.Errorf("find go.mod files: %w", err)
 	}
@@ -216,9 +230,9 @@ func GoModules(ctx context.Context, src *core.Directory) ([]GoModule, error) {
 
 	mods := make([]GoModule, 0, len(matches))
 	for _, match := range matches {
-		contents, err := src.File(match).Contents(ctx)
+		contents, err := source.Contents(ctx, match)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", match, err)
+			return nil, err
 		}
 
 		m, err := goModule(match, contents)

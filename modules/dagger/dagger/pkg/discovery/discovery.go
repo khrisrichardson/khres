@@ -7,6 +7,9 @@
 // still holds: the files Go packages embed, the files kustomizations
 // reference, the files of the Go modules, the pinned YAML files and the shell
 // scripts. Resolve finds what a Files reads in place of each stand-in it reads.
+// A collection, whose items are each a check of their own, is a Discovery too,
+// registered the same way by the package that owns it, and Collection returns
+// it by its name.
 //
 // It is the engine's model of discovery, with no Dagger in it: each Discovery
 // reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
@@ -38,10 +41,19 @@ import (
 // A Discovery stands, among the patterns a Files reads, for files no pattern
 // can name ahead of time, since other files name them: it finds them by
 // reading those.
+//
+// A collection is a Discovery with Items: what it finds falls into items, each
+// a check of its own, such as a lint for each Go module, so a change reaches
+// the items it reaches, not the whole collection. A Files names one by its
+// stand-in as its Collection. A collection sets Items, not Find: Register
+// derives its Find from Items, the patterns of the files every item reads,
+// so a Files that reads its stand-in among its Inputs reads every item's
+// files.
 type Discovery struct {
-	// StandsIn is the pattern of a Files' Inputs the files found replace.
+	// StandsIn is the pattern of a Files' Inputs the files found replace,
+	// and, for a collection, the name a Files' Collection gives it.
 	StandsIn string
-	// From are the patterns of the files Find reads.
+	// From are the patterns of the files Find, or Items, reads.
 	From []string
 	// Within are the patterns of more files Find may read, which a Files
 	// that reads StandsIn does not read for them: a change to one changes
@@ -59,6 +71,12 @@ type Discovery struct {
 	// Resolve hands a reader that part alone. When it is nil, a reader holds
 	// each file found whole.
 	Holds func(ctx context.Context, source tree.Tree, files []string) (map[string]string, error)
+	// Items, when it is set, makes the Discovery a collection: it returns
+	// each item of source, by its key, with the patterns of the files it
+	// reads; source holds at least the files From and Within name. Within
+	// then names every file an item may read: what each item reads lies
+	// within it.
+	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 }
 
 // shellExtensions are the patterns of the files shfmt -f takes for shell
@@ -119,7 +137,8 @@ var registry, invalid = func() (map[string]Discovery, []error) {
 // database/sql driver registers itself, so a process whose Files names the
 // stand-in, by its owner's constant, imports the owner and so has it. It
 // refuses a stand-in that is not of the form scheme:name, one already
-// registered, and a Discovery that reads nothing or finds nothing; an init
+// registered, a Discovery that reads nothing or finds nothing, and a
+// collection that sets Find, which Register derives from its Items; an init
 // returns no error, so Unregistered reports each it refused.
 func Register(d *Discovery) {
 	if err := add(registry, d); err != nil {
@@ -137,13 +156,59 @@ func add(r map[string]Discovery, d *Discovery) error {
 		return fmt.Errorf("discovery: %s is registered twice", d.StandsIn)
 	}
 
-	if d.Find == nil || len(d.From) == 0 {
+	if d.Items != nil && d.Find != nil {
+		return fmt.Errorf("discovery: collection %s sets Find, which its Items make", d.StandsIn)
+	}
+
+	if (d.Find == nil && d.Items == nil) || len(d.From) == 0 {
 		return fmt.Errorf("discovery: %s reads nothing or finds nothing", d.StandsIn)
 	}
 
-	r[d.StandsIn] = *d
+	added := *d
+	if added.Items != nil {
+		added.Find = every(added.Items)
+	}
+
+	r[d.StandsIn] = added
 
 	return nil
+}
+
+// every returns the Find of the collection whose item finder is items: the
+// patterns of the files every item reads, sorted.
+func every(
+	items func(ctx context.Context, source tree.Tree) (map[string][]string, error),
+) func(ctx context.Context, source tree.Tree) ([]string, error) {
+	return func(ctx context.Context, source tree.Tree) ([]string, error) {
+		found, err := items(ctx, source)
+		if err != nil {
+			return nil, err
+		}
+
+		var out []string
+		for _, patterns := range found {
+			out = append(out, patterns...)
+		}
+
+		slices.Sort(out)
+
+		return slices.Compact(out), nil
+	}
+}
+
+// Collection returns the registered collection kind names, or an error when
+// no package this process imports registers it.
+func Collection(kind string) (Discovery, error) {
+	if err := Unregistered([]string{kind}); err != nil {
+		return Discovery{}, err
+	}
+
+	d, ok := registry[kind]
+	if !ok || d.Items == nil {
+		return Discovery{}, fmt.Errorf("discovery: no collection is named %q", kind)
+	}
+
+	return d, nil
 }
 
 // Registered returns every registered Discovery, by its stand-in, in order.

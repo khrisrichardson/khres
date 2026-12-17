@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "mvdan/sh/pkg/go.mod", "mvdan/sh/pkg/script/*.go", "mvdan/sh/pkg/script/*.h", "mvdan/sh/pkg/script/*.s", "mvdan/sh/pkg/script/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -51,35 +51,35 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ShellcheckValidate", description: "ShellcheckValidate checks the workspace's shell scripts with ShellCheck.", sourceMap: sourceMap("main.go", 20, 6))
+      typeDef.withObject("ShellcheckValidate", description: "ShellcheckValidate checks the workspace's shell scripts with ShellCheck.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
           function("Scripts", typeDef.withObject("Scripts"))
             .withDescription("Scripts returns the workspace's hand-written shell scripts, each checked by\na check of its own that holds only the script.")
-            .withSourceMap(sourceMap("main.go", 31, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 31, 57))
+            .withSourceMap(sourceMap("main.go", 32, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 32, 57))
         )
         .withConstructor(function("", typeDef.withObject("ShellcheckValidate"))),
-      typeDef.withObject("Scripts", description: "Scripts are the workspace's hand-written shell scripts, keyed by path.", sourceMap: sourceMap("main.go", 42, 6))
+      typeDef.withObject("Scripts", description: "Scripts are the workspace's hand-written shell scripts, keyed by path.", sourceMap: sourceMap("main.go", 43, 6))
         .withCollection
         .withFunction(
           function("Script", typeDef.withObject("Script"))
             .withDescription("Script returns the shell script at path.")
-            .withSourceMap(sourceMap("main.go", 52, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 52, 47))
+            .withSourceMap(sourceMap("main.go", 53, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 53, 47))
         )
         .withCollectionGet("Script")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the scripts' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 45, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the scripts' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 46, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any script's check may read.", sourceMap: sourceMap("main.go", 47, 2)),
-      typeDef.withObject("Script", description: "Script is one shell script.", sourceMap: sourceMap("main.go", 62, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any script's check may read.", sourceMap: sourceMap("main.go", 48, 2)),
+      typeDef.withObject("Script", description: "Script is one shell script.", sourceMap: sourceMap("main.go", 63, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when ShellCheck finds a problem in the script.\n\nThe script is checked only when shfmt takes it for one, by its extension or\nby a shebang on its first line that names a shell.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
+            .withSourceMap(sourceMap("main.go", 75, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 64, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 66, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 65, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 67, 2))
     ]
   }
 

@@ -1,0 +1,111 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package module
+
+import (
+	"maps"
+	"slices"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// The directories of the Go modules the tests find: app replaces lib with a
+// directory of the workspace.
+const (
+	app = "app"
+	lib = "lib"
+)
+
+// modules is the workspace the tests find in: app, which embeds a file and
+// replaces lib, and lib.
+var modules = tree.Files{
+	app + "/go.mod":    "module app\n\nreplace lib => ../lib\n",
+	app + "/main.go":   "package main\n\n//go:embed env.yaml\nvar env string\n",
+	app + "/env.yaml":  "name: env\n",
+	lib + "/go.mod":    "module lib\n",
+	lib + "/lib.go":    "package lib\n",
+	lib + "/data.json": "{}\n",
+}
+
+// libPackages are what loading lib's packages reads.
+var libPackages = []string{lib + "/**/*.go", lib + "/**/go.mod", lib + "/**/go.sum"}
+
+// appPackages are what loading app's packages reads: its own, with what it
+// embeds, and lib's, which it replaces.
+var appPackages = slices.Concat([]string{
+	app + "/**/*.go", app + "/**/go.mod", app + "/**/go.sum", app + "/env.yaml", app + "/env.yaml/**",
+}, libPackages)
+
+// Each module's packages are its own, what it embeds, and those of each
+// module its replaces reach.
+func TestPackages(t *testing.T) {
+	got, err := packages(t.Context(), modules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{app: sorted(appPackages), lib: libPackages}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("packages = %q, want %q", got, want)
+	}
+}
+
+// Each module's tests read its packages and every file of its own module.
+func TestTests(t *testing.T) {
+	got, err := tests(t.Context(), modules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{
+		app: sorted(append(slices.Clone(appPackages), app+"/**")),
+		lib: sorted(append(slices.Clone(libPackages), lib+"/**")),
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("tests = %q, want %q", got, want)
+	}
+}
+
+// Importing the package registers both collections, which the engine then
+// finds by their names.
+func TestRegistered(t *testing.T) {
+	for _, kind := range []string{Packages, Tests} {
+		d, err := discovery.Collection(kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if d.Items == nil || d.Find == nil {
+			t.Errorf("collection %s has no Items or no Find", kind)
+		}
+	}
+}
+
+func TestReached(t *testing.T) {
+	replaces := map[string][]string{
+		"a": {lib, "b"},
+		"b": {lib},
+		lib: {"base"},
+		"c": nil,
+	}
+	if got, want := reached("a", replaces), []string{"a", "b", "base", lib}; !slices.Equal(got, want) {
+		t.Errorf("reached(a) = %v, want %v", got, want)
+	}
+
+	if got, want := reached("c", replaces), []string{"c"}; !slices.Equal(got, want) {
+		t.Errorf("reached(c) = %v, want %v", got, want)
+	}
+
+	cyclic := map[string][]string{"x": {"y"}, "y": {"x"}}
+	if got, want := reached("x", cyclic), []string{"x", "y"}; !slices.Equal(got, want) {
+		t.Errorf("reached(x) = %v, want %v", got, want)
+	}
+}
+
+// sorted returns patterns sorted.
+func sorted(patterns []string) []string {
+	return slices.Sorted(slices.Values(patterns))
+}

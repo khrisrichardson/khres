@@ -60,8 +60,10 @@ type Files struct {
 	// a local dagger check still runs it, to fail before a push.
 	Covered bool
 	// Collection names the collection of a check that runs once for each of
-	// its items, such as GoModulePackages: an item reads what the collection's
-	// discovery finds it reads, besides Inputs.
+	// its items, such as the Go modules of the workspace, by the stand-in of
+	// the Discovery that finds them, which the package owning the collection
+	// registers: an item reads what that Discovery finds it reads, besides
+	// Inputs.
 	Collection string
 }
 

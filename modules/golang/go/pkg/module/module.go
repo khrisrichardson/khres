@@ -1,0 +1,137 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package module states the workspace's Go modules as collections, each
+// module an item a check runs for on its own, and registers them with the
+// engine's discovery: Packages, each module as loading its packages reads it,
+// and Tests, as its tests read it.
+//
+// It rests on the engine's discovery, tree and workspace packages, and reads
+// a tree.Tree, with no Dagger in it.
+package module
+
+import (
+	"context"
+	"path"
+	"slices"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+)
+
+// Packages are the workspace's Go modules, each keyed by its directory. An
+// item reads the Go packages of its module and of every module its go.mod
+// replaces with a directory of the workspace, to the end of that chain, since
+// loading its packages loads theirs.
+const Packages = "go:module-packages"
+
+// Tests are the workspace's Go modules, each keyed by its directory, as their
+// tests read them: what an item of Packages reads, and every file of its own
+// module, which a test may open as it runs.
+const Tests = "go:module-tests"
+
+// from are the patterns of the files finding either collection's items reads.
+var from = []string{workspace.GoMods, workspace.GoSources, workspace.Config}
+
+//nolint:gochecknoinits // an owner registers its collections in init, as a database/sql driver does
+func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Packages,
+		From:     from,
+		Within:   workspace.GoPackages,
+		Items:    packages,
+	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Tests,
+		From:     from,
+		Within:   slices.Concat(workspace.GoPackages, []string{workspace.GoModuleFiles}),
+		Items:    tests,
+	})
+}
+
+// packages returns the Go modules of source, each with the Go files, go.mod,
+// go.sum and embedded files of its own directory and of the directories its
+// replaces reach.
+func packages(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	mods, err := workspace.GoModulesIn(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	embedded, err := discovery.Embedded(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	layout, err := workspace.GoLayoutOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	replaces := make(map[string][]string, len(mods))
+	for _, m := range mods {
+		file := path.Join(m.Path, "go.mod")
+
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		if replaces[m.Path], err = workspace.LocalReplaces(file, contents); err != nil {
+			return nil, err
+		}
+	}
+
+	out := make(map[string][]string, len(mods))
+	for _, m := range mods {
+		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
+	}
+
+	return out, nil
+}
+
+// tests returns the Go modules of source as packages does, each also with
+// every file below its own directory.
+func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	out, err := packages(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	for key, patterns := range out {
+		patterns = append(patterns, workspace.Below(key, "**"))
+		slices.Sort(patterns)
+		out[key] = slices.Compact(patterns)
+	}
+
+	return out, nil
+}
+
+// reached returns from and every directory the replaces of the modules it
+// reaches name, sorted.
+func reached(from string, replaces map[string][]string) []string {
+	seen := map[string]bool{from: true}
+
+	queue := []string{from}
+	for len(queue) > 0 {
+		dir := queue[0]
+		queue = queue[1:]
+
+		for _, r := range replaces[dir] {
+			if !seen[r] {
+				seen[r] = true
+				queue = append(queue, r)
+			}
+		}
+	}
+
+	dirs := make([]string, 0, len(seen))
+	for dir := range seen {
+		dirs = append(dirs, dir)
+	}
+
+	slices.Sort(dirs)
+
+	return dirs
+}

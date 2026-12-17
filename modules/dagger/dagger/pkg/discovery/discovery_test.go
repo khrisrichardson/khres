@@ -96,19 +96,24 @@ func TestRefound(t *testing.T) {
 	}
 }
 
-// standIn is the stand-in the tests register and read.
-const standIn = "x:files"
+// standIn is the stand-in the tests register and read, other another, and
+// read the pattern of what each reads.
+const (
+	standIn = "x:files"
+	other   = "x:other"
+	read    = "**/x"
+)
 
 // A stand-in is registered once, in the form scheme:name, by a Discovery
 // that reads and finds something; any other registration is refused.
 func TestAdd(t *testing.T) {
 	find := func(context.Context, tree.Tree) ([]string, error) { return nil, nil }
-	good := Discovery{StandsIn: standIn, From: []string{"**/x"}, Find: find}
+	good := Discovery{StandsIn: standIn, From: []string{read}, Find: find}
 
 	for name, d := range map[string]Discovery{
-		"pattern":  {StandsIn: "**/x", From: good.From, Find: find},
-		"no find":  {StandsIn: "x:other", From: good.From},
-		"no from":  {StandsIn: "x:other", Find: find},
+		"pattern":  {StandsIn: read, From: good.From, Find: find},
+		"no find":  {StandsIn: other, From: good.From},
+		"no from":  {StandsIn: other, Find: find},
 		"twice":    good,
 		"no name":  {StandsIn: "x:", From: good.From, Find: find},
 		"no colon": {StandsIn: "x", From: good.From, Find: find},
@@ -134,6 +139,74 @@ func TestUnregistered(t *testing.T) {
 	err := Unregistered([]string{standIn, "**/*.go", standIn})
 	if err == nil || !strings.HasPrefix(err.Error(), standIn+": ") {
 		t.Errorf("Unregistered = %v, want an error naming x:files once", err)
+	}
+}
+
+// collectionKind is the collection the tests register.
+const collectionKind = "x:items"
+
+// items finds the items of the collection the tests register: two, whose
+// patterns overlap.
+func items(context.Context, tree.Tree) (map[string][]string, error) {
+	return map[string][]string{"a": {"a/**", shared}, "b": {"b/**", shared}}, nil
+}
+
+// shared is the pattern both items of the collection the tests register read.
+const shared = "c/**"
+
+// A collection is registered once, with an item finder and no Find of its
+// own, which add derives; any other registration is refused.
+func TestAddCollection(t *testing.T) {
+	find := func(context.Context, tree.Tree) ([]string, error) { return nil, nil }
+	good := Discovery{StandsIn: collectionKind, From: []string{read}, Items: items}
+
+	for name, d := range map[string]Discovery{
+		"twice":          good,
+		"no item finder": {StandsIn: other, From: good.From},
+		"find":           {StandsIn: other, From: good.From, Items: items, Find: find},
+		"no from":        {StandsIn: other, Items: items},
+	} {
+		r := map[string]Discovery{}
+		if err := add(r, &good); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := add(r, &d); err == nil {
+			t.Errorf("%s: add refused nothing", name)
+		}
+	}
+}
+
+// A collection's Find is the patterns of what every item reads, so a Files
+// that reads its stand-in reads every item's files.
+func TestCollectionFind(t *testing.T) {
+	r := map[string]Discovery{}
+
+	d := Discovery{StandsIn: collectionKind, From: []string{read}, Items: items}
+	if err := add(r, &d); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := r[collectionKind].Find(t.Context(), tree.Files{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"a/**", "b/**", shared}; !slices.Equal(got, want) {
+		t.Errorf("Find = %q, want %q", got, want)
+	}
+}
+
+// Collection returns a registered collection, and refuses a kind no package
+// registers and a stand-in that is no collection.
+func TestCollection(t *testing.T) {
+	if _, err := Collection(collectionKind); err == nil ||
+		!strings.HasPrefix(err.Error(), collectionKind+": ") {
+		t.Errorf("Collection = %v, want an error naming %s", err, collectionKind)
+	}
+
+	if _, err := Collection(workspace.GoEmbeds); err == nil {
+		t.Errorf("Collection(%s) refused nothing, which is no collection", workspace.GoEmbeds)
 	}
 }
 

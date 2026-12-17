@@ -17,6 +17,29 @@ dagger call shfmt files --source=.
 dagger call shfmt --source=. --args=-d,scripts/example.sh check
 ```
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                    | What it does                                                                                                                                                     | Plain Go |
+| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/script`](pkg/script) | States the workspace's hand-written shell scripts as a collection, each script an item a check runs for on its own, and registers it with the engine's discovery | no       |
+
+<details><summary>pkg/script</summary>
+
+Package script states the workspace's hand-written shell scripts as a
+collection, each script an item a check runs for on its own, and registers it
+with the engine's discovery. A shell script is a file shfmt -f may take for one,
+by a shell's extension or a shebang, as the engine's discovery.ShellScripts
+finds them.
+
+It rests on the engine's discovery, tree and workspace packages, and reads a
+tree.Tree, with no Dagger in it.
+
+</details>
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

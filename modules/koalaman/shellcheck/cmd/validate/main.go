@@ -10,6 +10,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/shellcheck-validate/internal/dagger"
 	"dagger/shellcheck-validate/internal/dagger/clients/shellcheck"
@@ -22,7 +23,7 @@ type ShellcheckValidate struct{}
 // scriptsFiles is what the check of each script reads: the script, and
 // ShellCheck's configuration.
 var scriptsFiles = workspace.Files{
-	Collection: workspace.ShellScriptFiles,
+	Collection: script.Files,
 	Inputs:     []string{"**/.shellcheckrc"},
 }
 

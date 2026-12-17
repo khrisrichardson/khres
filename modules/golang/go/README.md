@@ -30,6 +30,7 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 | [`pkg/cbom`](pkg/cbom)           | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                            | yes      |
 | [`pkg/directive`](pkg/directive) | Checks the go directives of a repository's library modules against `decision://a-library-builds-with-the-two-supported-go-releases`: a library module, one another Go module requires, names the oldest supported Go release at its first patch, so a consumer on either supported release can build it | yes      |
 | [`pkg/golist`](pkg/golist)       | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                             | yes      |
+| [`pkg/module`](pkg/module)       | States the workspace's Go modules as collections, each module an item a check runs for on its own, and registers them with the engine's discovery: Packages, each module as loading its packages reads it, and Tests, as its tests read it                                                              | no       |
 
 <details><summary>pkg/cbom</summary>
 
@@ -86,6 +87,18 @@ of a module's packages depend on a given one.
 
 </details>
 
+<details><summary>pkg/module</summary>
+
+Package module states the workspace's Go modules as collections, each module an
+item a check runs for on its own, and registers them with the engine's
+discovery: Packages, each module as loading its packages reads it, and Tests, as
+its tests read it.
+
+It rests on the engine's discovery, tree and workspace packages, and reads a
+tree.Tree, with no Dagger in it.
+
+</details>
+
 <!-- END library -->
 
 ## Running it
@@ -96,7 +109,7 @@ of a module's packages depend on a given one.
 | :----------------------------------------------------------------------------- | :--------------------------------------------------------- |
 | [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                       |
 | [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L80)            | fails when a test fails in the Go module                   |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L81)            | fails when a test fails in the Go module                   |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L29)            | fails when a replace directive in any go.mod has no reason |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go             |
 

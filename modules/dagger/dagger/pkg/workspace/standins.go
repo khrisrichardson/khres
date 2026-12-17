@@ -36,23 +36,3 @@ const PinTransformers = "kustomize:pin-transformers"
 // shell scripts, as shfmt -f finds them: by a shell's extension, or by a
 // shebang that names one.
 const ShellScripts = "shell:scripts"
-
-// The collections: what a Files may name as its Collection, a check for each
-// item of a collection.
-
-// GoModulePackages are the workspace's Go modules, each keyed by its directory.
-// An item reads the Go packages of its module and of every module its go.mod
-// replaces with a directory of the workspace, to the end of that chain, since
-// loading its packages loads theirs.
-const GoModulePackages = "go:module-packages"
-
-// GoModuleTests are the workspace's Go modules, each keyed by its directory,
-// as their tests read them: what an item of GoModulePackages reads, and every
-// file of its own module, which a test may open as it runs.
-const GoModuleTests = "go:module-tests"
-
-// ShellScriptFiles are the workspace's hand-written shell scripts, each keyed
-// by its path: every file shfmt -f may take for one, by a shell's extension
-// or a shebang, that .gitattributes does not mark generated. An item reads its
-// own file.
-const ShellScriptFiles = "shell:script-files"
