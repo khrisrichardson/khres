@@ -92,7 +92,7 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	for _, name := range woken(pending) {
 		g := gens[name]
-		if g.files.Network {
+		if g.files.Network && !g.files.ChangeWakes {
 			continue
 		}
 

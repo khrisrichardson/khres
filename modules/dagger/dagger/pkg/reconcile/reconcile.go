@@ -42,6 +42,8 @@ type Options struct {
 	All bool
 	// Network also runs the generators whose output changes with no change to
 	// the workspace, such as the pins, whose sources publish new versions.
+	// Without it, a Network generator runs only when it declares ChangeWakes
+	// and a change wakes it.
 	Network bool
 	// Reverse breaks every tie of the order the other way: where nothing
 	// orders two generators, the later by name runs first. Generators whose
@@ -110,13 +112,17 @@ func settle[C any](ctx context.Context, s state[C], start C, opts Options) error
 	}
 
 	for {
-		names := batch(r.pending, r.plan, r.gens, opts)
+		names := batch(r.pending, r.plan, r.gens, r.networked, opts)
 		if len(names) == 0 {
 			return failing(r.failures, r.gens)
 		}
 
 		for _, name := range names {
 			delete(r.pending, name)
+
+			if r.gens[name].files.Network {
+				r.networked[name] = true
+			}
 		}
 
 		applied, err := r.take(ctx, runAll(ctx, s, names, declarations(r.gens)))
@@ -150,6 +156,11 @@ type reconciler[C any] struct {
 	seen map[string]int
 	// ran is the runs that changed the workspace, in turn.
 	ran []string
+	// networked is the Network generators that have run, which run no more:
+	// one runs at most once a reconcile, so no change of its own, or of what
+	// its change wakes, runs it again, and a network check and the upgrade
+	// it answers never wake each other round.
+	networked map[string]bool
 	// failures is, by generator, the error of a last run that failed.
 	failures map[string]error
 }
@@ -171,6 +182,7 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 	r := &reconciler[C]{
 		s: s, opts: opts, gens: gens, plan: p, pending: map[string]bool{},
 		runs: map[string]int{}, seen: map[string]int{}, failures: map[string]error{},
+		networked: map[string]bool{},
 	}
 	if opts.All {
 		for name := range gens {
@@ -185,8 +197,8 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 
 		logStepf(opts.Log, began, "found what the change wakes: %s", strings.Join(woken(r.pending), ", "))
 	}
-	// No change wakes a network generator: its sources change, not the
-	// workspace. With opts.Network every one is pending.
+	// A network generator's sources change, not the workspace, so with
+	// opts.Network every one is pending, whatever the change wakes.
 	if opts.Network {
 		for name, g := range gens {
 			if g.files.Network {
@@ -241,6 +253,8 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 
 		if slices.ContainsFunc(changed, func(f string) bool { return slices.Contains(touched, f) }) {
 			r.pending[res.name] = true
+			// Its change is dropped, so its run does not count as its one.
+			delete(r.networked, res.name)
 			logRun(r.opts.Log, res.name, res.began,
 				"changed a file another beside it changed, to run again on the result")
 
@@ -438,19 +452,23 @@ func declarations(gens map[string]generator) ownership.Declarations {
 }
 
 // batch returns the pending generators to run next, at once, in p's order,
-// and none when none is left to run; a Network generator is left out without
-// opts.Network. Of the pending generators, it takes those no other pending one
+// and none when none is left to run; a Network generator is left out once it
+// has run, as networked says, and without opts.Network unless it declares
+// ChangeWakes. Of the pending generators, it takes those no other pending one
 // writes for, outside a group of them that write for each other, so one that
 // would run again once what feeds it ran waits for it: of each such group, the
 // first in p's order, and no two of one module, which are built from the same
 // code, so one's write into it would wake the other. None of them writes for
 // another, so each reads the same workspace whether the others run before it
 // or beside it.
-func batch(pending map[string]bool, p plan, gens map[string]generator, opts Options) []string {
+func batch(
+	pending map[string]bool, p plan, gens map[string]generator,
+	networked map[string]bool, opts Options,
+) []string {
 	var runnable []string
 
 	for _, name := range p.order {
-		if pending[name] && (opts.Network || !gens[name].files.Network) {
+		if pending[name] && runs(gens[name].files, networked[name], opts) {
 			runnable = append(runnable, name)
 		}
 	}
@@ -481,6 +499,17 @@ func batch(pending map[string]bool, p plan, gens map[string]generator, opts Opti
 	}
 
 	return out
+}
+
+// runs reports whether a pending generator that declares f may run: any but a
+// Network generator, and that only once, and only with opts.Network unless
+// its declaration says a change wakes it.
+func runs(f workspace.Files, ran bool, opts Options) bool {
+	if !f.Network {
+		return true
+	}
+
+	return !ran && (opts.Network || f.ChangeWakes)
 }
 
 // wake marks pending each generator but by that c reaches: through what it

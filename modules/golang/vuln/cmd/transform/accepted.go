@@ -19,13 +19,16 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 
 // acceptedFiles is what Accepted reads: the pins, which name the binaries and
 // crates, the npm tools' locks, and the vulnerability databases, which change
-// with no change here; and what it writes: the entries of accepted.yaml.
+// with no change here; and what it writes: the entries of accepted.yaml. A
+// change to the pins or the locks wakes it, so an upgrade, or any change
+// that moves a pin, drops what the new versions no longer need accepted.
 var acceptedFiles = workspace.Files{
 	Inputs: []string{workspace.PinnedFiles, "**/package-lock.json"},
 	Outputs: []workspace.Output{{
 		Kind: workspace.Shared, Paths: []string{acceptedFile}, Part: workspace.Field("accepted"),
 	}},
-	Network: true,
+	Network:     true,
+	ChangeWakes: true,
 }
 
 // Accepted drops from accepted.yaml what no longer needs accepting.

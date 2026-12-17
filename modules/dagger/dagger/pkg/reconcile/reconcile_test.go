@@ -395,6 +395,57 @@ func TestReconcileNetwork(t *testing.T) {
 	}
 }
 
+// A Network generator that declares ChangeWakes runs, without Network, when a
+// change wakes it, and only then.
+func TestReconcileChangeWakes(t *testing.T) {
+	for _, start := range []delta{nil, {inFile: "1"}} {
+		f := &fake{
+			files: map[string]string{inFile: "0"},
+			gens: func(map[string]string) map[string]fakeGen {
+				accepted := copies(inFile, "accepted", "+")
+				accepted.files.Network = true
+				accepted.files.ChangeWakes = true
+
+				return map[string]fakeGen{"x/accepted": accepted}
+			},
+		}
+
+		if err := settle[delta](context.Background(), f, start, Options{}); err != nil {
+			t.Fatal(err)
+		}
+
+		if ran := len(f.ran) == 1; ran != (start != nil) {
+			t.Errorf("with the change %v, ran %v", start, f.ran)
+		}
+	}
+}
+
+// A Network generator runs at most once a reconcile, so two that wake each
+// other, each writing something new, settle where they would never settle
+// otherwise.
+func TestReconcileNetworkOnce(t *testing.T) {
+	f := &fake{
+		files: map[string]string{inFile: "0", "accepted": "0"},
+		gens: func(map[string]string) map[string]fakeGen {
+			upgrade := copies("accepted", inFile, "+")
+			upgrade.files.Network = true
+			accepted := copies(inFile, "accepted", "+")
+			accepted.files.Network = true
+			accepted.files.ChangeWakes = true
+
+			return map[string]fakeGen{"x/upgrade": upgrade, "y/accepted": accepted}
+		},
+	}
+
+	if err := settle[delta](context.Background(), f, nil, Options{Network: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(f.ran) != 2 {
+		t.Errorf("ran %v, want each once", f.ran)
+	}
+}
+
 // Generators that keep writing something new are stopped.
 func TestReconcileNeverSettles(t *testing.T) {
 	f := &fake{
@@ -649,7 +700,7 @@ func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 			pending[n] = true
 		}
 
-		got := batch(pending, plan{order, c.feeds}, gens, Options{})
+		got := batch(pending, plan{order, c.feeds}, gens, nil, Options{})
 		if len(got) == 0 || got[0] != c.want {
 			t.Errorf("batch(%v, feeds %v) = %q, want %q first", c.pending, c.feeds, got, c.want)
 		}
