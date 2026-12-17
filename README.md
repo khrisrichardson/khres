@@ -265,9 +265,9 @@ that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
   their generator's `workspace.Files`. Each is held by its generator, and the
   formatters and linters skip them.
 - The layering of the transformer APIs and the shared KRM library is written
-  into each module's `.importvet.yaml` by `importvet-transform/rules`, from the
-  pin transformers kustomize finds, and enforced, transitively, by
-  `importvet-validate/imports`.
+  into the `.importvet.yaml` of each KRM function and Transformer API by
+  `importvet-transform/rules`, from the packages the pin transformers kustomize
+  finds import, and enforced, transitively, by `importvet-validate/imports`.
 
 ### Secure by default
 

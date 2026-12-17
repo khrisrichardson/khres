@@ -81,9 +81,9 @@ path, or that another replaces a requirement with by its directory.
 Package golist reads the output of go list -json: one JSON object per package,
 as the go command writes it.
 
-It tells which imports are a command's own, from its main module and any module
-a replace points at a directory, and which come with its dependencies, and which
-of a module's packages depend on a given one.
+It tells which packages and imports are a command's own, from its main module
+and any module a replace points at a directory, and which come with its
+dependencies, and which of a module's packages depend on a given one.
 
 </details>
 

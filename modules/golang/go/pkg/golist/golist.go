@@ -4,8 +4,8 @@
 // Package golist reads the output of go list -json: one JSON object per
 // package, as the go command writes it.
 //
-// It tells which imports are a command's own, from its main module and any
-// module a replace points at a directory, and which come with its
+// It tells which packages and imports are a command's own, from its main module
+// and any module a replace points at a directory, and which come with its
 // dependencies, and which of a module's packages depend on a given one.
 package golist
 
@@ -25,26 +25,54 @@ import (
 // commands apart from its main package. A dependency's imports are left out,
 // so a library a command uses does not make its imports the command's own.
 func OwnImports(listJSON string) ([]string, error) {
-	dec := json.NewDecoder(strings.NewReader(listJSON))
-
 	var imports []string
 
-	for {
-		var pkg listedPackage
-
-		err := dec.Decode(&pkg)
-		if errors.Is(err, io.EOF) {
-			return imports, nil
-		}
-
-		if err != nil {
-			return nil, fmt.Errorf("read go list -json: %w", err)
-		}
-
+	err := each(listJSON, func(pkg *listedPackage) {
 		if pkg.own() {
 			imports = append(imports, pkg.Imports...)
 		}
+	})
+	if err != nil {
+		return nil, err
 	}
+
+	return imports, nil
+}
+
+// A Package is one of a command's own packages: its import path, and the path
+// of the module that holds it.
+type Package struct {
+	ImportPath string
+	Module     string
+}
+
+// OwnPackages returns a command's own packages, from the output of go list
+// -deps -json: those of the main module and of any module a replace directive
+// points at a directory, as OwnImports counts them, each once. Listed with
+// -test, a test variant counts as the package it varies, and a test's
+// generated main and external test package, which nothing imports, are left
+// out.
+func OwnPackages(listJSON string) ([]Package, error) {
+	var pkgs []Package
+
+	err := each(listJSON, func(pkg *listedPackage) {
+		importPath, _, _ := strings.Cut(pkg.ImportPath, " ")
+
+		testMain := pkg.Name == "main" && strings.HasSuffix(importPath, ".test")
+		if !pkg.own() || testMain || strings.HasSuffix(pkg.Name, "_test") {
+			return
+		}
+
+		p := Package{ImportPath: importPath, Module: pkg.Module.Path}
+		if !slices.Contains(pkgs, p) {
+			pkgs = append(pkgs, p)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return pkgs, nil
 }
 
 // Reaches returns, for each package of the main module, by its import path as
@@ -57,33 +85,51 @@ func Reaches(listJSON string, prefixes ...string) (map[string]bool, error) {
 			return path == p || strings.HasPrefix(path, p+"/")
 		})
 	}
-	dec := json.NewDecoder(strings.NewReader(listJSON))
 	reaches := map[string]bool{}
+
+	err := each(listJSON, func(pkg *listedPackage) {
+		if pkg.Module != nil && pkg.Module.Main {
+			reaches[pkg.ImportPath] = under(pkg.ImportPath) || slices.ContainsFunc(pkg.Deps, under)
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return reaches, nil
+}
+
+// each calls fn with each package of listJSON, the output of go list -json, in
+// the order go list printed them.
+func each(listJSON string, fn func(*listedPackage)) error {
+	dec := json.NewDecoder(strings.NewReader(listJSON))
 
 	for {
 		var pkg listedPackage
 
 		err := dec.Decode(&pkg)
 		if errors.Is(err, io.EOF) {
-			return reaches, nil
+			return nil
 		}
 
 		if err != nil {
-			return nil, fmt.Errorf("read go list -json: %w", err)
+			return fmt.Errorf("read go list -json: %w", err)
 		}
 
-		if pkg.Module != nil && pkg.Module.Main {
-			reaches[pkg.ImportPath] = under(pkg.ImportPath) || slices.ContainsFunc(pkg.Deps, under)
-		}
+		fn(&pkg)
 	}
 }
 
-// listedPackage is the part of a package go list -json prints that OwnImports
-// and Reaches read.
+// listedPackage is the part of a package go list -json prints that OwnImports,
+// OwnPackages and Reaches read.
 type listedPackage struct {
 	ImportPath string `json:"ImportPath"`
-	Module     *struct {
-		Main bool `json:"Main"`
+	// Name is the package's name, such as main, or x_test for an external
+	// test package.
+	Name   string `json:"Name"`
+	Module *struct {
+		Path string `json:"Path"`
+		Main bool   `json:"Main"`
 		// Replace is the module that replaces this one: a directory, with no
 		// Version, or another module at a version.
 		Replace *struct {

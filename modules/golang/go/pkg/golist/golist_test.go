@@ -43,6 +43,44 @@ func TestOwnImports(t *testing.T) {
 	}
 }
 
+// A command's own packages are those of the main module and of a module
+// replaced by a directory, each once, a test variant as the package it varies;
+// a dependency's package, a test's generated main and an external test package
+// are left out.
+func TestOwnPackages(t *testing.T) {
+	const list = `{"ImportPath": "example.com/lib", "Name": "lib",
+	"Module": {"Path": "example.com/lib"}}
+{"ImportPath": "example.com/cli/client/cmd", "Name": "cmd",
+	"Module": {"Path": "example.com/cli/client",
+		"Replace": {"Path": "./client", "Dir": "/src/client"}}}
+{"ImportPath": "example.com/cli", "Name": "main",
+	"Module": {"Path": "example.com/cli", "Main": true}}
+{"ImportPath": "example.com/cli [example.com/cli.test]", "Name": "main",
+	"Module": {"Path": "example.com/cli", "Main": true}}
+{"ImportPath": "example.com/cli_test [example.com/cli.test]", "Name": "main_test",
+	"Module": {"Path": "example.com/cli", "Main": true}}
+{"ImportPath": "example.com/cli.test", "Name": "main",
+	"Module": {"Path": "example.com/cli", "Main": true}}
+`
+
+	got, err := OwnPackages(list)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Package{
+		{ImportPath: "example.com/cli/client/cmd", Module: "example.com/cli/client"},
+		{ImportPath: "example.com/cli", Module: "example.com/cli"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("OwnPackages = %v, want %v", got, want)
+	}
+
+	if _, err := OwnPackages("{"); err == nil {
+		t.Error("OwnPackages of a truncated object: want an error")
+	}
+}
+
 // A main module's package reaches a prefix through any package it depends on,
 // or by lying under it, as a test variant reaches what its test imports; a
 // package of another module is not answered, and a path that only shares a
