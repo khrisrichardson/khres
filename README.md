@@ -2,29 +2,110 @@
 
 [![check](https://github.com/khrisrichardson/khres/actions/workflows/check.yaml/badge.svg?branch=main)](https://github.com/khrisrichardson/khres/actions/workflows/check.yaml?query=branch%3Amain)
 
-khres is the build of a Go and Kubernetes repository and of the Talos clusters
-it describes, written as [Dagger](https://dagger.io) modules: small Go programs,
-each of which runs one tool in a container built from pinned inputs. One
-command, `dagger check`, runs every check on a laptop; CI runs the checks a
-change reaches, one module's to a job, and holds every generated file to what
-its generator writes. It fails when a Talos release is coming that the clusters
-would not survive, an image is one no node would accept, a pin floats, or a
-generated file drifts from its source. This repository is the one it builds.
+khres is a repository's build written as [Dagger](https://dagger.io) modules,
+built on one idea: a repository that discovers what it has and generates the
+rest. It reads what the repository already declares, generates every file that
+can be derived from it, and checks the rest, so nothing is kept in step by hand.
+It runs on a laptop with `dagger check`, and in CI the same way.
 
-It shares ground with [kres](https://github.com/siderolabs/kres), Sidero Labs'
-tool that renders a repository's build from one `.kres.yaml`, and the name nods
-to it. Where the two meet, khres follows kres's conventions: gofumpt, Talos's
-commit policy, and checks that pass on kres's own repository unchanged. Another
-repository adopts a module by naming it in a `dagger.toml` of its own, and can
-try one first with no change to it
-([the demo](docs/demo#2-khres-runs-against-kres)). Why Dagger, and at what cost,
-is the decision
-[the build is Dagger modules](docs/decisions/0001-the-build-is-dagger-modules.md).
+## Code as a graph
 
-Nothing but `dagger` and a container runtime is needed on the host. Every tool,
-from the Go toolchain to golangci-lint and talosctl, runs at a version pinned
-here, and every image published here is signed, rebuilt bit-for-bit, and
-attested with its SBOM, CBOM, VEX and SLSA provenance. It builds on:
+Any codebase is a graph. Its nodes are files and the declarations in them: the
+**generators** that write files, the **checks** that judge them, and the
+**pins** that fix each input to one exact version. Its edges are how they
+connect: what each generator or check **reads**, what each **writes** and so
+**owns**, and what each package **imports**. Written down, the graph answers the
+two questions every build asks:
+
+- **What is out of date?** Run each generator whose inputs changed, then each
+  whose inputs those outputs changed, until nothing changes. The **reconcile**
+  is that fixed point over the graph.
+- **What needs checking?** The checks a change reaches through the edges, and no
+  others. Choosing which checks to run is reachability.
+
+The graph is discovered, never listed: from `dagger.toml`, Go's `go.mod` files
+and packages, `.gitattributes`, and the inputs and outputs each generator and
+check declares in code. Two generators that declare the same output conflict
+before anything runs, and a generator that writes beyond its declaration fails.
+Every fact is generated, discovered or checked, as the decision
+[generated, discovered or checked](docs/decisions/0005-generated-discovered-or-checked.md)
+has it: about half of this repository's files are a generator's output, which
+[`.gitattributes`](.gitattributes) marks so review collapses them.
+
+## How it is organized
+
+The code is three layers, each depending only on those below it, as the decision
+[the engine, the library and the admission bar](docs/decisions/0016-engine-library-and-bar.md)
+sets out:
+
+- **The engine**, [`modules/dagger/dagger/pkg`](modules/dagger/dagger/pkg),
+  plans which checks and generators a change affects and runs generators until
+  nothing changes. It is plain Go, and imports no library module.
+- **The library**, the Dagger modules any repository can import, each wrapping a
+  tool under [`modules/<owner>/<project>/`](modules), or owning a concept this
+  repository owns under
+  [`modules/khrisrichardson/khres/`](modules/khrisrichardson/khres). A module's
+  role follows from what it declares, a tool, a service, checks or generators,
+  never from its name; the [modules README](modules/README.md#contracts) gives
+  each role's contract. Among them is the admission bar, the checks a repository
+  adopts to hold itself to these conventions.
+- **This repository's own modules**, in [`.dagger/modules`](.dagger/modules):
+  [`reconcile`](.dagger/modules/reconcile), which runs the engine over this
+  repository, and [`transform`](.dagger/modules/transform), whose generators
+  span every project, such as the docs tables and the pins.
+
+An arrow leads from each part to a part it imports or calls:
+
+```mermaid
+flowchart TD
+    ci["CI<br/>.github/workflows"]
+    reconcile["reconcile<br/>.dagger/modules/reconcile"]
+    transform["transform<br/>.dagger/modules/transform"]
+    tools["tools and services<br/>golang, golangci-lint, cosign, talosctl, ..."]
+    krm["KRM library and pin transformers<br/>kustomize, git, apk-tools, ..."]
+    concepts["concepts this repository owns<br/>khrisrichardson/khres/pkg"]
+    setters["setters library<br/>kptdev/krm-functions-catalog/pkg"]
+    wolfi["Wolfi containers<br/>wolfi-dev/os"]
+    engine["engine<br/>dagger/dagger/pkg"]
+    ci -->|runs| reconcile
+    ci -->|runs| transform
+    reconcile --> concepts
+    reconcile --> krm
+    reconcile --> engine
+    transform --> tools
+    transform --> concepts
+    transform --> krm
+    transform --> engine
+    tools --> wolfi
+    tools --> engine
+    wolfi --> concepts
+    concepts --> krm
+    concepts --> setters
+    concepts --> engine
+    krm --> setters
+    krm --> engine
+```
+
+The [modules README](modules/README.md#dependencies) draws every project's
+dependencies, generated from the clients `dagger.toml` records.
+
+The Talos and Omni modules are the worked example of a library module at work:
+[`talos-validate`](modules/siderolabs/talos#talos-validate) holds Talos machine
+configuration to Talos's own code, at the pinned release and the next, and
+[`cosign-validate`](modules/sigstore/cosign#cosign-validate) verifies each image
+as a Talos node verifies it.
+
+khres shares ground with [kres](https://github.com/siderolabs/kres), Sidero
+Labs' tool that renders a repository's build from one `.kres.yaml`, and the name
+nods to it. Where the two meet, khres follows kres's conventions: gofumpt,
+Talos's commit policy, and checks that pass on kres's own repository unchanged
+([the demo](docs/demo#trying-a-check-on-another-repository)).
+
+## Getting started
+
+Install the Dagger CLI of the release listed here, the one `targetVersion` in
+[`dagger.toml`](dagger.toml) names, and a container runtime Dagger supports;
+nothing else is needed on the host. It builds on:
 
 <!-- BEGIN versions -->
 
@@ -34,155 +115,24 @@ attested with its SBOM, CBOM, VEX and SLSA provenance. It builds on:
 
 <!-- END versions -->
 
-## How it is organized
-
-An arrow leads from each part to a part it uses:
-
-```mermaid
-flowchart TD
-    ci["CI<br/>plan, check, reconcile, then publish"]
-    checks["checks<br/>*-validate, */stale"]
-    transform["transform<br/>pins, update, format, crds, docs"]
-    clusters["clusters<br/>Talos and Omni configuration"]
-    krm["KRM library and pin transformers<br/>kustomize, git, apk-tools, ..."]
-    toolchains["toolchains and services<br/>golang, golangci-lint, cosign, talosctl, omni, ..."]
-    writers["writers<br/>dagger-generate, cobra, kingpin"]
-    wolfi["Wolfi containers<br/>wolfi-dev/os"]
-    lib["workspace library<br/>dagger/dagger/pkg"]
-    setters["setters library<br/>kptdev/krm-functions-catalog/pkg"]
-    ci -->|runs| checks
-    ci -->|publishes the images of| krm
-    checks -->|validate| clusters
-    checks --> toolchains
-    transform -->|moves the pins of| clusters
-    transform --> krm
-    transform --> toolchains
-    lib --> krm
-    toolchains -->|bindings written by| writers
-    toolchains --> wolfi
-    toolchains --> lib
-    lib --> setters
-    krm --> setters
-```
-
-The top level holds what the workspace manages and how:
-
-- [`modules/`](modules), every module, under the upstream project it wraps;
-- [`.dagger/modules/transform`](.dagger/modules/transform), one of the
-  workspace's own modules, with the generators that span every project, such as
-  `transform/docs` and `transform/format`;
-- [`.dagger/modules/reconcile`](.dagger/modules/reconcile), the other, which
-  runs every module's generators to a fixed point and plans the checks a change
-  reaches;
-- [`examples/setters/`](examples/setters), setters of every kind, out of date on
-  purpose, to run a pin transformer on;
-- [`docs/decisions/`](docs/decisions), the decisions that shape it, with what
-  each was weighed against;
-- [`docs/demo/`](docs/demo), each part at work;
-- [`docs/gaps.md`](docs/gaps.md), what no check holds yet;
-- [`docs/glossary.md`](docs/glossary.md), one word for each concept, and where
-  each comes from;
-- [`docs/threat-model.md`](docs/threat-model.md), what the engine trusts, and
-  what holds each boundary;
-- [`.devcontainer/`](.devcontainer), a dev container with the pinned Dagger CLI;
-- [`.github/workflows/`](.github/workflows), CI, which runs the checks a change
-  reaches, reconciles the generated files and publishes the KRM function images.
-
-Inside `modules/`, each project, such as `golang/go` or `siderolabs/talos`,
-holds in `cmd/` one module per job, named by the kind of job:
-
-| Kind      | Module                                                                                    | What it does                                                                                                      | Runs as                                                         |
-| :-------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| Toolchain | `cmd/<tool>`, e.g. `cosign`, `talosctl`                                                   | The tool itself, built or installed at a pinned version, with one method per subcommand where it has them         | `dagger call <tool> ...`                                        |
-| Service   | `cmd/<server>`, e.g. `dex`, `omni`                                                        | A server at a pinned version, which other modules bind                                                            | `dagger call <server> service up`, or bound by another module   |
-| Check     | `cmd/validate`, e.g. `go-validate`                                                        | Fails when the workspace breaks a rule                                                                            | `dagger check`                                                  |
-| Generator | `cmd/transform`, e.g. `talos-transform`, or `cmd/transform/.dagger` beside a KRM function | Returns a diff that brings files up to date; its `*/stale` check, or in CI a reconcile, is its validation         | `dagger generate`                                               |
-| Writer    | `cmd/generate`, e.g. `cobra-generate`                                                     | Writes code for other modules: a toolchain's bindings, or, for `dagger-generate`, whole modules and `dagger.toml` | `dagger call`, `dagger generate`, or another module's generator |
-
-The [modules README](modules) gives each kind's contract, which the `daggerkind`
-linter checks, and how a project lays out its modules and its pins.
-
-The words used here:
-
-- **Check**: a Dagger function marked `+check`; `dagger check` runs them all.
-- **Generator**: a function marked `+generate`, which returns the changes that
-  bring files up to date; `dagger generate` applies them. Each but those that
-  read the network has a **stale check**, `<generator>/stale`, which fails when
-  it would change a committed file.
-- **Pin**: a value in a YAML file, such as an image's tag and digest, with a
-  `# kpt-set` comment, its **setter**, that names where the value comes from.
-- **Pin transformer**: a KRM function, a program kustomize runs over YAML, that
-  resolves each setter of one kind of source, such as Git tags or images, and
-  rewrites the value. `transform/pins` runs them all.
-- **Wolfi**: the Linux distribution every toolchain runs on, whose packages are
-  pinned by exact version.
-- **SBOM, CBOM, VEX**: what each published image is attested with: its packages,
-  the cryptography it can run, and which known vulnerabilities affect it.
-
-## What to read first
-
-Each of these stands alone, with its tests:
-
-- [`talos-validate`](modules/siderolabs/talos#talos-validate): every cluster's
-  machine configuration, validated with Talos's own code, at the pinned release
-  and the next one.
-- [`cosign-validate`](modules/sigstore/cosign#cosign-validate): every image the
-  clusters run, verified as a Talos node verifies it, before any node does.
-- [The KRM library](modules/kubernetes-sigs/kustomize#the-krm-library) and the
-  [`git/git`](modules/git/git) transformer: pins kept current by typed, fuzzed
-  Go that runs with `go test` alone.
-
-Six parts carry the design: the workspace library, the toolchain generator and
-the workspace's layout, the KRM library, the `git/git` transformer, `transform`,
-and CI. The rest follow one of them: each pin transformer is laid out as
-`git/git` is, and each toolchain as the [modules README](modules) says.
-
-[Principles](#principles) lists what every check holds, and
-[the decisions](docs/decisions) why, each against the option it was weighed
-with.
-
-About a third of the files are a generator's output, which GitHub collapses in a
-diff: [`.gitattributes`](.gitattributes) marks them `linguist-generated`, and a
-stale check fails when one no longer matches its sources. This lists the rest,
-the files written by hand:
+From a clone:
 
 ```bash
-git ls-files | git check-attr --stdin linguist-generated |
-	awk -F': ' '$3 == "unspecified" { print $1 }'
+dagger check -l                    # list every check
+dagger check                       # run them all
+dagger generate -l                 # list every generator
+dagger call reconcile workspace -y # regenerate what local changes reach
 ```
 
-## Getting started
-
-Install the Dagger CLI of the release listed above, the one `targetVersion` in
-[`dagger.toml`](dagger.toml) names: the modules are generated for it, and a CLI
-of another release may not speak to them. Dagger runs its engine in a container,
-so the host needs Docker, or another container runtime Dagger supports. Then,
-from a clone:
-
-```bash
-dagger check -l                                  # list every check
-dagger check                                     # run them all
-dagger check golangci-lint-validate/modules/lint # run one
-```
-
-A check or generator is named `<module>/<function>`, as `dagger check -l` and
-`dagger generate -l` list them, and
-`dagger generate --generator=transform/docs -y` runs one generator and applies
-its changes without asking. The first run downloads and builds every pinned
-tool, which takes about 40 minutes on a 12-CPU machine; later runs redo only
-what a change touched. No check needs credentials: they read public registries
-and sources, and a few read vulnerability databases and signatures as they run
-(see [the gaps](docs/gaps.md)).
-
-Or open the repository in its [dev container](.devcontainer), which has the
-Dagger CLI of that release and starts the engine CI pins beside it.
+The first run downloads and builds every pinned tool; later runs redo only what
+a change touched. No check needs credentials. The [dev container](.devcontainer)
+has the Dagger CLI of that release. [The demo](docs/demo) walks through each
+part of the graph at work.
 
 ### Without Dagger
 
-Much of the logic is plain Go, in modules that depend on none of Dagger's code,
-as the [importvet rules](modules/siderolabs/importvet) enforce for the KRM
-functions and their library. Each builds and tests with a Go toolchain alone, as
-`go list` finds them:
+Much of the logic is plain Go, in modules that depend on none of Dagger's code.
+Each builds and tests with a Go toolchain alone, as `go list` finds them:
 
 <!-- BEGIN plaingo -->
 
@@ -207,115 +157,42 @@ functions and their library. Each builds and tests with a Go toolchain alone, as
 
 <!-- END plaingo -->
 
-A [pin transformer](modules#pin-transformer), with the KRM library it is built
-on:
+A [pin transformer](modules/README.md#pin-transformer) and the KRM library it is
+built on test with Go alone, and the transformer also runs under your own
+kustomize, as [`git/git`](modules/git/git#running-it) shows:
 
 ```bash
 cd modules/git/git && go test ./...
 ```
 
-A pin transformer also runs under your own kustomize, as an exec function built
-with `go build ./cmd/transform`, or as the container function CI publishes, to
-hydrate a package: it rewrites the pins in the files, for review and a commit,
-as `transform/pins` does here. See [`git/git`](modules/git/git#running-it). What
-needs Dagger is the rest: the toolchains, the checks that run them, and the
-generators.
-
 ## Principles
 
-Three properties, each held by a check rather than by convention. A claim here
-that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
+Three properties, each held by a check rather than by convention. What no check
+holds yet is listed, with why, in [the gaps](docs/gaps.md).
 
-### Immutable
-
-- Every input is pinned to one exact artifact: images by tag and digest, Wolfi
-  packages by exact version, GitHub release assets by tag and digest, npm
-  packages by integrity hash, crates by version and the index checksum with
-  `cargo install --locked`, Go modules by `go.sum`. `transform/pins` moves the
-  pins; nothing floats between runs, and `cosign-validate/signatures` fails on
-  an image or release asset pinned by tag alone.
-- `kustomize-validate/reproducible` builds every KRM function image as it
-  ordinarily builds and again from scratch, sharing no cache, and fails unless
-  the binaries and the images are identical. So a published image can be rebuilt
-  from its source and compared.
-- What is published is consumed by digest. The example package pins the
-  `git/git` function's image by the digest its source builds, and
-  `kustomize-transform/examples/stale` fails when the two differ. CI publishes
-  every function's image to ghcr.io with each weekly release, signed keyless as
-  its workflow, so the example runs without anything built.
-- Talos machine configuration is rendered from typed documents and patches, not
-  edited: `talos-transform/render/stale` fails when a rendered node differs from
-  what its sources render.
-
-### Declarative
-
-- A pin's rule sits on the line it updates: the `# kpt-set` setter names the
-  source and the part of the version it takes. Explicit `Transformer` resources
-  are typed, with a CRD whose schema they are validated against.
-- The clusters are Talos 1.14 typed documents and Omni cluster templates,
-  validated by Talos's and Omni's own code: `talos-validate/clusters`,
-  `talos-validate/patches`, `talos-validate/fleets` and
-  `omni-validate/templates`. `talos-validate/next` checks them against the next
-  Talos release before it ships.
-- Files only a generator writes are marked in `.gitattributes`, as well as in
-  their generator's `declaration.Files`. Each is held by its generator, and the
-  formatters and linters skip them.
-- The layering of the transformer APIs and the shared KRM library is written
-  into the `.importvet.yaml` of each KRM function and Transformer API by
-  `importvet-transform/rules`, from the packages the pin transformers kustomize
-  finds import, and enforced, transitively, by `importvet-validate/imports`.
-
-### Secure by default
-
-- The KRM function images hold the function and CA certificates and nothing
-  else: no shell, no package manager. `grype-validate/images` fails on any
-  vulnerability with a fix. Every toolchain runs on one base, Wolfi, chosen on
-  that scan.
-- The images are signed by digest, with their SPDX SBOM, a CycloneDX CBOM of
-  their cryptography and an OpenVEX document as signed attestations, and with
-  SLSA build provenance that GitHub's attestation service signs for the reusable
-  workflow that built them. The clusters require signed images through Talos's
-  `ImageVerificationConfig`, and `cosign-validate/signatures` verifies every
-  image a node runs the way Talos does. It also holds every image and GitHub
-  release asset the workspace pins to one policy of who may sign it, and fails
-  on one no rule names a signer or reason for.
-- Every install is verified:
-
-  | Install                       | Verified against                                                                                                                         |
-  | :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-  | Wolfi packages                | Wolfi's signing keys, which apk trusts from the wolfi-base image, pinned by digest                                                       |
-  | npm packages                  | their registry signatures and provenance; no lifecycle script runs                                                                       |
-  | crates                        | the index checksums                                                                                                                      |
-  | Go modules                    | `go.sum`, each new line of which is checked against Go's checksum database when `transform/update` moves a pin                           |
-  | talosctl, a GitHub release    | its pinned digest, whose keyless signature by Talos CI at a release tag `cosign-validate/signatures` verifies once, not on every install |
-  | the Dagger CLI and ShellCheck | their pinned digests alone, since their makers sign neither, as [the gaps](docs/gaps.md) say                                             |
-
-  The `apk-tools` transformer, which resolves each package pin, trusts only keys
-  this repository embeds, each checked against its upstream copy.
-
-- `vuln-validate/binaries` reads every prebuilt binary the pins name, and fails
-  on a reachable vulnerability a tagged release fixes. The few no release fixes
-  are accepted with a reason, in
-  [`accepted.yaml`](modules/golang/vuln/accepted.yaml), whose table
-  [`golang/vuln`](modules/golang/vuln) shows.
-- `vuln-validate/modules/vulnerabilities` and
-  `golangci-lint-validate/modules/lint`, whose linters include gosec, run on
-  every Go module, and `go-validate/replaces` fails on a `replace` without its
-  reason.
-- `betterleaks-validate/secrets` fails on a secret in any file Git would commit,
-  printing where it is with the secret redacted.
-
-So trust runs one way: every input is verified against who must have made it
-before it runs, and every output is signed as the workflow that made it, for
-whoever runs it next.
+- **Immutable.** Every input is pinned to one exact artifact: images by tag and
+  digest, Wolfi packages by exact version, release assets by digest, npm
+  packages by integrity hash, Go modules by `go.sum`. `transform/pins` moves the
+  pins, and `kustomize-validate/reproducible` fails unless each KRM function
+  image builds identically twice, sharing no cache.
+- **Declarative.** A pin's rule sits on the line it moves, as a `# kpt-set`
+  comment naming its source. Each generator declares its inputs and outputs, and
+  its staleness check fails when a committed copy differs from what it writes.
+- **Secure by default.** Every install is verified, by its maker's signature
+  where one exists and by its pinned digest where none does, and
+  `cosign-validate/signatures` holds every pinned image and release asset to one
+  signing policy. The published KRM function images hold the function and CA
+  certificates alone, `grype-validate/images` fails on a fixable vulnerability,
+  and each image is signed with its SBOM, CBOM, VEX and SLSA provenance. The
+  [threat model](docs/threat-model.md) names each trust boundary and what holds
+  it.
 
 ## Pins
 
-Every version the workspace pins, one row per setter, read from the `# kpt-set`
-comments. `transform/pins` moves them, but for those derived from a file of the
-workspace, which the generator that derives them writes:
-`dagger-generate/engine` from `dagger.toml`, and `talos-transform/schematic`
-from `schematic.yaml`.
+Every version the repository pins, one row per pin marker. `transform/pins`
+moves them, but for those derived from a file here, which the generator that
+derives them writes: `dagger-generate/engine` from `dagger.toml`, and
+`talos-transform/schematic` from `schematic.yaml`.
 
 <!-- BEGIN pins -->
 
@@ -390,30 +267,15 @@ from `schematic.yaml`.
 
 <!-- END pins -->
 
-## Checks and generators
+## Further reading
 
-```bash
-dagger check -l                               # list the checks
-dagger check                                  # run them all
-dagger check talos-validate/clusters          # run one, by name
-dagger check --talos-validate                 # run one module's
-dagger generate -l                            # list the generators
-dagger generate --no-apply                    # show what they would change
-dagger generate -y                            # apply every change
-dagger generate --generator=transform/docs -y # apply one, by name
-dagger call reconcile workspace -y            # run what local changes reach
-```
-
-The [modules README](modules#checks) lists every toolchain's checks and
-generators, with what each holds or writes, and
-[transform's](.dagger/modules/transform) lists the workspace's own, and
-[reconcile's](.dagger/modules/reconcile) says how a reconcile runs the
-generators a change reaches.
-
-## Demo
-
-[The demo](docs/demo) shows each part at work, from generating a toolchain to
-fuzzing the parsers that read untrusted input.
+- [The modules README](modules/README.md): each role's contract, and every check
+  and generator with what it holds or writes.
+- [The decisions](docs/decisions): why each part is as it is, weighed against
+  the alternatives.
+- [The glossary](docs/glossary.md): one word for each concept, and where each
+  comes from.
+- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 
 ## License
 

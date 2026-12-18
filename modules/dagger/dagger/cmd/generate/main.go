@@ -65,8 +65,8 @@ const sdkModule = "dagger.io/dagger"
 // goModFile is the name of a Go module's manifest.
 const goModFile = "go.mod"
 
-// workspaceModule is the module of the workspace library a module reads its
-// pins with.
+// workspaceModule is the module of the engine, whose packages a written module
+// declares its files and runs its CLI with.
 const workspaceModule = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg"
 
 // wolfiModule is the module of the library a module reads its Wolfi package

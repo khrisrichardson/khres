@@ -26,9 +26,9 @@ The code is three layers, and each depends only on the layers below it.
     engine's import closure catches what an allowed package pulls in. When the
     allowlist is empty, the test goes (#108).
   - **It finds modules by discovery and registration.** It reads `dagger.toml`
-    and `go list`, never a path layout (#110). A module registers what the
-    engine needs from it, such as the kinds of file it owns, so the engine holds
-    no list of them (#109).
+    and the repository's `go.mod` files, never a path layout (#110). A module
+    registers what the engine needs from it, such as the kinds of file it owns,
+    so the engine holds no list of them (#109).
   - **Its model has no framework in it.** What a change affects, who owns which
     path, and the fixed point of generators are plain Go in packages that import
     no Dagger SDK. Thin adapters translate between them and Dagger. A depguard
@@ -40,8 +40,7 @@ The code is three layers, and each depends only on the layers below it.
   tool, `modules/<owner>/<project>/`; a concept this repository owns lives under
   its own project, `modules/khrisrichardson/khres/pkg`, as the citation grammar
   `reference` and the forge model `forge` do. A module holds no consumer's data
-  or policy (#148). It may use the engine; the engine never uses it, except the
-  citation grammar, which depends on nothing here.
+  or policy (#148). It may use the engine; the engine never uses it.
 - **The admission bar.** The checks a repository adopts, in
   `modules/khrisrichardson/khres/pkg/checks`. Each proves it can fail (the
   decision

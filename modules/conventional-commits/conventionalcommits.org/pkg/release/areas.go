@@ -18,27 +18,25 @@ const (
 	PinTransformers = "Pin transformers"
 	Checks          = "Checks"
 	Generators      = "Generators"
-	Writers         = "Writers"
 	CI              = "CI and releases"
-	Clusters        = "Clusters"
 	Docs            = "Docs"
 	Workspace       = "Workspace"
 )
 
 // areas are the areas, in order.
 var areas = []string{
-	Toolchains, Libraries, PinTransformers, Checks, Generators, Writers,
-	CI, Clusters, Docs, Workspace,
+	Toolchains, Libraries, PinTransformers, Checks, Generators, CI, Docs,
+	Workspace,
 }
 
-// kinds are the areas of a Dagger module of a project by the last word of its
-// directory's name, where this repository keeps a project's checks, generators
-// and writers: any other is a tool, a runtime or a service. The notes group by
+// roles are the areas of a Dagger module of a project by the last word of its
+// directory's name, where this repository keeps a project's checks and
+// generators: any other is a tool, a runtime or a service. The notes group by
 // path, which a change gives, not by what each module declares.
-var kinds = map[string]string{
+var roles = map[string]string{
 	"validate":  Checks,
 	"transform": Generators,
-	"generate":  Writers,
+	"generate":  Generators,
 }
 
 // modulesDirectory is the directory that holds the workspace's projects, and
@@ -52,8 +50,8 @@ type Layout struct {
 	PinTransformers []string
 }
 
-// place is where one path lies: its area, and the toolchain or cluster it
-// belongs to, as <org>/<project>, or "".
+// place is where one path lies: its area, and the project it belongs to, as
+// <org>/<project>, or "".
 type place struct {
 	area, project string
 }
@@ -74,18 +72,12 @@ func (l Layout) placeOf(p string) place {
 		return place{CI, ""}
 	case ".dagger":
 		if len(parts) > 3 && parts[1] == modulesDirectory {
-			if area, ok := kinds[lastWord(parts[2])]; ok {
+			if area, ok := roles[lastWord(parts[2])]; ok {
 				return place{area, ""}
 			}
 		}
 
 		return place{Workspace, ""}
-	case "clusters":
-		if len(parts) > 2 {
-			return place{Clusters, parts[1]}
-		}
-
-		return place{Clusters, ""}
 	case "docs":
 		return place{Docs, ""}
 	case modulesDirectory:
@@ -110,7 +102,7 @@ func (l Layout) toolchainArea(project string, rest []string) string {
 			return PinTransformers
 		}
 
-		if area, ok := kinds[lastWord(rest[1])]; ok {
+		if area, ok := roles[lastWord(rest[1])]; ok {
 			return area
 		}
 	}
@@ -134,7 +126,7 @@ func incidental(p string) bool {
 		strings.Contains(p, "/testdata/")
 }
 
-// Place returns the area of a change to paths, and the toolchain or cluster it
+// Place returns the area of a change to paths, and the <org>/<project> it
 // changes, or "": where most of its paths lie, reading first the paths that are
 // neither incidental nor docs, then the docs, then the rest. A change with no
 // paths lies in the Workspace.
