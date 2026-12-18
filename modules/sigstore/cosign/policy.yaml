@@ -25,6 +25,13 @@ rules:
   keyless:
     issuer: https://token.actions.githubusercontent.com
     subjectRegex: ^https://github\.com/siderolabs/talos/\.github/workflows/ci\.yaml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$
+# Sidero Labs' images, those of Talos, Omni, Image Factory and the discovery
+# service: signed keyless by a Sidero Labs account or Talos's release manager,
+# as Sidero documents for Talos's image verification.
+- image: ghcr.io/siderolabs/*
+  keyless:
+    issuer: https://accounts.google.com
+    subjectRegex: (@siderolabs\.com$|^releasemgr-svc@talos-production\.iam\.gserviceaccount\.com$)
 # Dex's image: signed keyless by Dex's artifacts workflow, which its release
 # workflow calls for a release tag.
 - image: ghcr.io/dexidp/dex

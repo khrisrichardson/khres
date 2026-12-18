@@ -80,30 +80,7 @@ The decision
 [pins are setters, bound by name](../decisions/0002-pins-are-setters-bound-by-name.md#alternatives)
 weighs setters against Dependabot and Renovate.
 
-## 5. A Talos cluster, kept current and checked
-
-[`clusters`](../../clusters) holds an Omni cluster template and a fleet of plain
-Talos configuration, whose Talos and Kubernetes versions are setters. A release
-arrives through `transform/pins`, and the checks decide whether it is safe
-before it lands. A Kubernetes version Talos does not support fails with Talos's
-own message:
-
-```text
-version of Kubernetes 1.38.0 is too new to be used with Talos 1.14.7
-```
-
-```bash
-dagger check omni-validate
-dagger check talos-validate
-dagger check cosign-validate
-```
-
-[`siderolabs/talos`](../../modules/siderolabs/talos#talos-validate) says what
-each check holds and what the boot's integration suite asserts, and
-[`sigstore/cosign`](../../modules/sigstore/cosign#cosign-validate) how
-signatures are checked as a node checks them.
-
-## 6. Minimal images, scanned, signed, with SBOMs and CBOMs
+## 5. Minimal images, scanned, signed, with SBOMs and CBOMs
 
 ```bash
 dagger call kustomize function --name=git/git \
@@ -116,14 +93,13 @@ says what an image holds, how it is signed and attested, and how to verify it;
 [`golang/vuln`](../../modules/golang/vuln#prebuilt-binaries) how the tools the
 workspace installs are scanned.
 
-## 7. CI runs the same checks
+## 6. CI runs the same checks
 
 [`.github/workflows`](../../.github/workflows) runs the checks a change reaches,
-the cluster boot among them, one module's checks to a job, and publishes the
-images with each weekly release of a commit whose checks passed. `omni.yaml`
-creates the Omni cluster nightly.
+one module's checks to a job, and publishes the images with each weekly release
+of a commit whose checks passed.
 
-## 8. Fuzzing
+## 7. Fuzzing
 
 The parsers that read untrusted input have Go fuzz targets that check
 properties, not just the absence of panics:

@@ -145,8 +145,8 @@ and says why, and `cosign-validate` fails on an archive pin with no such rule.
 
 | Pin                                                                    | Pinned by                 | Verified by                                                         | Value                                                                           |
 | :--------------------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
-| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip` | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L61) | `0.9.9@sha256:3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e` |
-| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip`   | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L61) | `0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d` |
+| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip` | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L68) | `0.9.9@sha256:3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e` |
+| `https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip`   | `coderabbitai/coderabbit` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L68) | `0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d` |
 | `https://packages.wolfi.dev/os?name=git`                               | `alpinelinux/apk-tools`   | its repository's signing key, which apk checks                      | `2.56.1-r4`                                                                     |
 
 <!-- END running -->

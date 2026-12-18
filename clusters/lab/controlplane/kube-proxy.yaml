@@ -1,3 +1,0 @@
-apiVersion: v1alpha1
-kind: KubeProxyConfig
-image: registry.k8s.io/kube-proxy:v1.37.4@sha256:17f827b6639526fe989761cc7604025506189ed31cd16c9400c711cdf6bdce7f # kpt-set: ${registry.k8s.io/kube-proxy?name:tag@digest}
