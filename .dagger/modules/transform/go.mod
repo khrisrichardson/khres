@@ -9,16 +9,15 @@ require (
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.66
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	golang.org/x/mod v0.44.0
 	sigs.k8s.io/kustomize/kyaml v0.21.3
 )
 
@@ -44,7 +43,9 @@ require (
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
+	github.com/knqyf263/go-apk-version v0.0.0-20200609155635-041fdbb8563f // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
@@ -64,6 +65,7 @@ require (
 	go.opentelemetry.io/proto/otlp v1.11.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
@@ -96,5 +98,6 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../modules/sigstore/cosign/pkg
+	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../modules/yaml/go-yaml/pkg
 )

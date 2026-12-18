@@ -5,6 +5,8 @@ go 1.27.5
 require (
 	github.com/CycloneDX/cyclonedx-go v0.12.0
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	golang.org/x/mod v0.44.0
 )
 
@@ -40,4 +42,11 @@ require (
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.
-replace github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../dagger/dagger/pkg
+replace (
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../khrisrichardson/khres/pkg
+	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../kptdev/krm-functions-catalog/pkg
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../yaml/go-yaml/pkg
+)

@@ -6,19 +6,21 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>9 generators</summary>
+<details><summary>11 generators</summary>
 
-| Generator                               | What it does                                                             |
-| :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L413)        | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L73)         | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L494)         | runs go fix in every Go module                                           |
-| [`transform/format`](main.go#L261)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L102)        | brings every pinned version in the workspace up to date                  |
-| [`transform/replaces`](replaces.go#L37) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L445)        | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/triggers`](triggers.go#L56) | writes the pull_request paths of each workflow that filters on them      |
-| [`transform/update`](main.go#L345)      | moves every Go module and dagger.lock to their newest dependencies       |
+| Generator                                   | What it does                                                             |
+| :------------------------------------------ | :----------------------------------------------------------------------- |
+| [`transform/advisories`](advisories.go#L50) | writes advisories.json, the workspace's known vulnerabilities            |
+| [`transform/crds`](main.go#L403)            | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/docs`](docs.go#L73)             | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/fix`](main.go#L484)             | runs go fix in every Go module                                           |
+| [`transform/floors`](floors.go#L57)         | raises every pin past its known vulnerabilities                          |
+| [`transform/format`](main.go#L261)          | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L102)            | brings every pinned version in the workspace up to date                  |
+| [`transform/replaces`](replaces.go#L37)     | writes each go.mod's replaces of the workspace's own modules             |
+| [`transform/tidy`](main.go#L435)            | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/triggers`](triggers.go#L56)     | writes the pull_request paths of each workflow that filters on them      |
+| [`transform/update`](main.go#L345)          | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -42,11 +44,34 @@ days, so the floor keeps one out of the weekly upgrade. Each pin transformer
 gets the cutoff and moves its pin to the newest release published by then, as
 the [kustomize module](../../../modules/kubernetes-sigs/kustomize) describes.
 
-`transform/pins` and `transform/update` read the network, so their output
-changes over time without any change to the repository. They are the two
-generators without a stale check, and a reconcile runs them only with
-`--network`, as [`upgrade.yaml`](../../../.github/workflows/upgrade.yaml) does
-each week, keeping one pull request of what moved.
+`transform/pins`, `transform/update` and `transform/advisories` read the
+network, so their output changes over time without any change to the repository.
+They are the three generators without a stale check, and a reconcile runs them
+only with `--network`, as
+[`upgrade.yaml`](../../../.github/workflows/upgrade.yaml) does each week,
+keeping one pull request of what moved.
+
+`transform/advisories` writes [`advisories.json`](advisories.json), one section
+for each source of advisories an ecosystem registers with the
+[advisories package](../../../modules/khrisrichardson/khres/pkg/advisories): the
+advisories of every package the workspace pins in that ecosystem, from its
+database, with the database's revision, and what applying them offline needs.
+The Go modules' source reads osv.dev, each advisory once, as the Go
+vulnerability database's record when it has one, each fix resolved to a tagged
+release, with the requirements of each fix's release; Wolfi's reads its security
+database. A reviewer sees which advisories arrived as a diff of that file.
+`transform/floors` reads only the file, so every reconcile runs it and its stale
+check holds the workspace to it: each source raises each pin in its files out of
+every range that affects it, a Go requirement to the smallest release that fixes
+it, with what that release needs, and a Wolfi pin to the highest version that
+fixes an advisory against it. Nothing moves down, replaced requirements and the
+Dagger SDK are held, and on a tree already above every floor it changes nothing.
+It owns no value it moves: each is a floor on a requirement `transform/update`
+owns or a pin `transform/pins` owns, which the reconcile holds to rises, in the
+order each value's kind registers. Neither generator names an ecosystem: each
+reads the registered sources, which `advisories.go` imports until registrations
+are generated. A module no go.mod required when the file was last written has no
+floors until the next weekly run.
 
 `transform/pins` prints a `pin` record in JSON for each pin it moves or holds:
 its source, the release it was at and the one it moved to, and why. The reason

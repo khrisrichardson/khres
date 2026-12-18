@@ -124,3 +124,29 @@ func TestGoModuleParts(t *testing.T) {
 		})
 	}
 }
+
+// netPath is the module whose versions TestGoRequiresOrder orders.
+const netPath = "golang.org/x/net"
+
+// GoRequires orders a requirement's versions as semantic versions, not as
+// strings, and refuses one that is no semantic version.
+func TestGoRequiresOrder(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want int
+	}{
+		{"v0.9.0", "v0.10.0", -1},
+		{"v0.64.0", "v0.63.0", 1},
+		{"v0.0.0-20260101000000-0123456789ab", "v0.1.0", -1},
+		{"v1.2.3", "v1.2.3", 0},
+	} {
+		got, err := GoRequires().Order(netPath, c.a, c.b)
+		if err != nil || got != c.want {
+			t.Errorf("Order(%s, %s) = %d, %v, want %d", c.a, c.b, got, err, c.want)
+		}
+	}
+
+	if _, err := GoRequires().Order(netPath, "v0.64.0", "latest"); err == nil {
+		t.Error("Order of a version that is no semantic version succeeded")
+	}
+}

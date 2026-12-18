@@ -9,12 +9,28 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 
 | Package                                        | What it does                                                                                                                                                                                                                | Plain Go |
 | :--------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/advisories`](pkg/advisories)             | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                   | yes      |
 | [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                                                            | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                  | yes      |
 | [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                                                               | yes      |
 | [`pkg/layout`](pkg/layout)                     | Names where this repository keeps its projects: one per upstream repository, at modules/\<owner>/\<repo>, each with a README                                                                                                | yes      |
 | [`pkg/pins`](pkg/pins)                         | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the pin transformers that resolve them | no       |
 | [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                            | yes      |
+
+<details><summary>pkg/advisories</summary>
+
+Package advisories registers the sources of a workspace's known vulnerabilities,
+one for each ecosystem whose packages the workspace pins, and writes and applies
+the file that records them.
+
+A source names the packages the workspace pins in its ecosystem, from that
+ecosystem's own files, reads their advisories from its database, and raises each
+pin below a fix to the fix. The package that knows an ecosystem registers its
+source in init, as a part's owner registers the part, so a consumer that writes
+or applies the file names no ecosystem: it reads one section of the file for
+each registered source, keyed by the source's name.
+
+</details>
 
 <details><summary>pkg/checks/ratchet</summary>
 

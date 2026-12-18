@@ -336,10 +336,10 @@ func inParallel[T any](
 
 // Update moves every Go module and dagger.lock to their newest dependencies.
 //
-// It then moves any requirement that a known vulnerability still affects, one
-// the code reaches or not, to the smallest version that fixes it. dagger.lock
-// holds what Dagger resolves for itself, such as the Go SDK's version, so it
-// moves in the same reviewed change as the modules.
+// dagger.lock holds what Dagger resolves for itself, such as the Go SDK's
+// version, so it moves in the same reviewed change as the modules. Floors,
+// which runs in every reconcile, then moves any requirement a known
+// vulnerability still affects.
 // +generate
 // +cache="session"
 func (*Transform) Update(
@@ -359,20 +359,10 @@ func (*Transform) Update(
 		return nil, fmt.Errorf("go update: %w", err)
 	}
 
-	fixes, err := vulnFix(ctx, updated)
-	if err != nil {
-		return nil, fmt.Errorf("vulnerability fixes: %w", err)
-	}
-
-	fixed, err := apply(ctx, updated, fixes)
-	if err != nil {
-		return nil, fmt.Errorf("vulnerability fixes: %w", err)
-	}
-
 	lock := updateFiles.WithUpdatedLock(ws, core.WorkspaceWithUpdatedLockOpts{NoGenerate: true}).
 		File(lockFile)
 
-	return fixed.WithFile(lockFile, lock).Changes(source), nil
+	return updated.WithFile(lockFile, lock).Changes(source), nil
 }
 
 // lockFile is the file Dagger records its own resolutions in.

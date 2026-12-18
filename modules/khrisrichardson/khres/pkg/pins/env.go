@@ -11,8 +11,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// envFile is the file a module pins its tools in.
-const envFile = "env.yaml"
+// EnvFile is the file a module pins its tools in, by its name.
+const EnvFile = "env.yaml"
 
 // InEnv returns err, an error reading a module's env.yaml, naming the file
 // and the module whose it is, so an error that passes up through the modules
@@ -30,7 +30,7 @@ func InEnv(err error) error {
 func envName() string {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
-		return envFile
+		return EnvFile
 	}
 
 	return envNameOf(info.Main.Path)
@@ -42,10 +42,10 @@ func envName() string {
 func envNameOf(path string) string {
 	name, ok := strings.CutPrefix(path, "dagger/")
 	if !ok || name == "" {
-		return envFile
+		return EnvFile
 	}
 
-	return name + "'s " + envFile
+	return name + "'s " + EnvFile
 }
 
 // pinOnce returns the error for a setter that pins found values, not one, with

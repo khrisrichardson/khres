@@ -51,6 +51,11 @@ modules/*/*/api/.importvet.yaml linguist-generated=true merge=generated
 # the Kubernetes version, which follow the Kubernetes Transformer beside them.
 **/kubernetes-images.yaml linguist-generated=true merge=generated
 
+# transform/advisories: the known vulnerabilities of what the workspace
+# requires and pins, as of each database's revision, which transform/floors
+# applies.
+.dagger/modules/transform/advisories.json linguist-generated=true merge=generated
+
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true merge=generated
