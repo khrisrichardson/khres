@@ -74,7 +74,7 @@ runs:
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
       RESTORE: ${{ inputs.restore }}
-      SLOTS: "16"
+      SLOTS: "24"
     run: |
       # One line, as an output must be: the matrix's toJSON spreads an array
       # over several.
@@ -161,6 +161,46 @@ runs:
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[15] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[15] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[16]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[16] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[16] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[17]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[17] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[17] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[18]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[18] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[18] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[19]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[19] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[19] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[20]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[20] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[20] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[21]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[21] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[21] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[22]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[22] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[22] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[23]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[23] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[23] }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
