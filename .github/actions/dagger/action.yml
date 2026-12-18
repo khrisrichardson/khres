@@ -13,11 +13,14 @@
 # cache volumes, Go's module and build caches among them, as plain
 # directories, and starts from the newest that dagger/save kept on main of
 # each namespace, but those skip names: the reconcile's, and over it, the
-# newest each job restore names kept, or else the job saver names, which of a
-# Go build cache holds only the entries the reconcile's lacks. It records the MB it restored of each, from
-# which dagger/save tells what the job's own checks added, and for a job
-# that keeps caches of its own, the files it restored of the reconcile's,
-# which dagger/save leaves out of them. A volume is named by the module that
+# newest each job restore names kept, or else the job saver names; of a Go
+# build cache, a job's own working set, the entries its builds used on main's
+# last run, in place of the reconcile's whole cache. It records the MB it
+# restored of each, from which dagger/save tells what the job's own checks
+# added. A check job marks every Go build cache entry it restores as unused
+# for two hours, so that Go, which marks an entry it uses when it is more
+# than an hour old, marks exactly those its builds use, which dagger/save
+# keeps. A volume is named by the module that
 # mounts it, by its name and path, and its own key, so a later engine finds
 # it. Only check.yaml sets it: publish.yaml builds what it publishes from
 # nothing a run before it left. A composite action cannot repeat a step, so
@@ -54,6 +57,9 @@ inputs:
   restore:
     description: The jobs whose own caches to restore, as a JSON array of the names dagger/save gives them, in place of saver
     default: "[]"
+  trim:
+    description: Make each of the job's own Go build working sets only what its builds use, when true, for a run that builds all of main
+    default: "false"
   trace:
     description: Write the spans of the job's dagger commands to a file on the runner, when true
     default: "false"
@@ -68,7 +74,7 @@ runs:
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
       RESTORE: ${{ inputs.restore }}
-      SLOTS: "10"
+      SLOTS: "16"
     run: |
       # One line, as an output must be: the matrix's toJSON spreads an array
       # over several.
@@ -125,6 +131,36 @@ runs:
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[9] }}
       key: ${{ fromJSON(steps.keys.outputs.keys)[9] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[10]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[10] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[10] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[11]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[11] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[11] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[12]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[12] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[12] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[13]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[13] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[13] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[14]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[14] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[14] }}
+  - if: fromJSON(steps.keys.outputs.keys || '[]')[15]
+    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
+    with:
+      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[15] }}
+      key: ${{ fromJSON(steps.keys.outputs.keys)[15] }}
   - shell: bash
     env:
       VERSION: ${{ inputs.version }}
@@ -132,6 +168,7 @@ runs:
       ENGINE: ${{ inputs.engine }}
       CACHE: ${{ inputs.cache }}
       RESTORE: ${{ steps.keys.outputs.restore }}
+      TRIM: ${{ inputs.trim }}
     run: |
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
@@ -147,8 +184,9 @@ runs:
         # cache entries its builds used.
         date +%s >"$RUNNER_TEMP/dagger-cache-started"
         # The reconcile's caches unpack first, then the job's own over them.
+        # With touch, each file's time is now.
         unpack() {
-          local tar
+          local tar touch=${2:-}
           for tar in "$1"/*.tar.zst; do
             [ -f "$tar" ] || continue
             # As root, keeping each file's owner, since a container that is
@@ -156,23 +194,45 @@ runs:
             # which dagger/save tells the Go build cache entries the job's
             # builds used. It streams, so the archive is never on disk
             # uncompressed.
-            zstd -dc "$tar" | sudo tar -C "$RUNNER_TEMP" --numeric-owner -xpf -
+            zstd -dc "$tar" | sudo tar -C "$RUNNER_TEMP" --numeric-owner ${touch:+--touch} -xpf -
             rm -f "$tar"
             restored=$((restored + 1))
           done
         }
+        # Every Go build cache entry restored so far as unused for two hours,
+        # one touch per batch of files, so that dagger/save keeps only those
+        # Go marks used.
+        unused() {
+          local vol started marking
+          marking=$(date +%s)
+          started=$(cat "$RUNNER_TEMP/dagger-cache-started")
+          for vol in "$volumes"/v1/volumes/*/; do
+            if sudo grep -qs 'Go build system' "$vol/fs/README"; then
+              sudo find "$vol/fs" -type f -exec touch -m -d "@$((started - 7200))" {} +
+            fi
+          done
+          echo "Marked the Go build cache entries unused in $(( $(date +%s) - marking ))s"
+        }
         unpacking=$(date +%s)
         unpack "$RUNNER_TEMP/dagger-cache/reconcile"
         if [ "$RESTORE" != '["reconcile"]' ]; then
-          # The files of the reconcile's caches, which dagger/save leaves out
-          # of the job's own.
-          (cd "$RUNNER_TEMP" && sudo find dagger-cache-volumes -type f) | LC_ALL=C sort >"$RUNNER_TEMP/dagger-cache-base"
+          unused
           # Each job's own caches over them: those of several shards hold
           # entries Go and golangci-lint name by what they hold, so the
-          # caches never disagree where they overlap.
+          # caches never disagree where they overlap. A run that builds only
+          # what a change reaches keeps its working set whole, adding what
+          # it uses; with trim, a run that builds all of main keeps only what
+          # it uses, so each working set is exact again.
+          touch=true
+          if [ "$TRIM" = true ]; then
+            touch=
+          fi
           while read -r saver; do
-            unpack "$RUNNER_TEMP/dagger-cache/$saver"
+            unpack "$RUNNER_TEMP/dagger-cache/$saver" "$touch"
           done < <(jq -r '.[]' <<<"$RESTORE")
+          if [ "$TRIM" = true ]; then
+            unused
+          fi
         fi
         # The MB restored of each namespace, from the size each cache holds,
         # or, when one holds none, measured. With nothing restored, there is

@@ -5,11 +5,12 @@
 # through the golang module fill are one cache, and a job that never builds
 # Go never restores them. Each cache names the job that saved it: the
 # reconcile, which builds the most of what every job builds, or a check job
-# whose own checks fill a namespace, as go-validate fills Go's build cache
-# with its race builds and test results. A check job's cache of a Go build
-# cache holds only the entries the reconcile's does not, and a job restores it
-# over the reconcile's: Go names an entry by what it holds, so the two never
-# disagree, and Go's builds are kept once rather than once a job.
+# whose own checks fill a namespace, as golangci-lint fills its analysis
+# cache. A Go build cache is a cache of its own, <slug>.go-build beside the
+# rest of its namespace's <slug>, so a check job keeps of it its working set:
+# the entries its builds read or wrote, as Go marks them, which it restores
+# in place of the reconcile's whole Go build cache, a fifth or less of it for
+# the longest jobs. A miss only rebuilds: Go names an entry by what it holds.
 #
 #   cache-volumes.sh save <dir> <out> [<restored> <grown> [<keep>]]
 #     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar.zst for each
@@ -26,9 +27,12 @@
 #     cache for main as it stands, where Go keeps five days of builds, older
 #     mains' among them. A run that builds only what a change reaches keeps
 #     every entry, so its builds add to the cache until the next full run.
-#     With BASE_FILE, which names the list of files a job restored of the
-#     reconcile's caches, it keeps of a Go build cache only the entries not in
-#     that list, and its directories. Each cache also holds, as
+#     With a SAVER other than the reconcile, a check job, it keeps of each Go
+#     build cache, grown or not and its own or not, only the entries the job
+#     used, its working set: the dagger action marks every entry it restores
+#     from the reconcile unused for two hours, and with trim those of the
+#     job's own set as well, else it marks them used, so a narrower run adds
+#     to the set and the nightly run makes it exact. Each cache also holds, as
 #     dagger-cache-sizes/<saver>/<slug>, with SAVER the job saving it, the MB
 #     it keeps, as du measures them, so a restore reads its size rather than
 #     measure all it unpacked. It runs as root, since a container that is not
@@ -54,13 +58,17 @@
 #     that saved them, each named <saver>/<slug>.tar.zst, the path save wrote
 #     it at, since a cache is found by its path as well as its key. A job
 #     unpacks the reconcile's first and lays its own over them, as a job that
-#     runs some items of several shards lays each shard's. It fails when there
-#     are more than slots.
+#     runs some items of several shards lays each shard's; of a Go build
+#     cache, a job with a working set of its own restores that alone, not the
+#     reconcile's. It fails when there are more than slots.
 set -euo pipefail
 
-# The cache keys: dagger-cache-volumes/<slug>/<saver>/<run>-<attempt>. A key
-# without a saver is the reconcile's.
-prefix=dagger-cache-volumes
+# The cache keys: dagger-cache-volumes-2/<slug>/<saver>/<run>-<attempt>. A
+# key without a saver is the reconcile's. The 2 is the layout that keeps a Go
+# build cache apart; no job restores a cache of the first layout, which held
+# a Go build cache with the rest of its namespace and a job's own overlay of
+# it, so GitHub evicts those first.
+prefix=dagger-cache-volumes-2
 reconcile=reconcile
 
 # slug returns namespace as it goes in a key and a file name: every run of
@@ -71,15 +79,13 @@ slug() {
 
 mb() { du -s --block-size=1M "$@" | awk '{ n += $1 } END { print n + 0 }'; }
 
-# kept prints the MB, as du measures them, of what the lists whole and beyond
-# name under parent: of whole, each path and all it holds, and of beyond, each
-# path alone.
+# kept prints the MB, as du measures them, of what the list whole names under
+# parent: each path and all it holds.
 kept() {
-	local parent=$1 whole=$2 beyond=$3
+	local parent=$1 whole=$2
 	(
 		cd "$parent"
 		tr '\n' '\0' <"$whole" | find -files0-from - -printf '%b\n'
-		tr '\n' '\0' <"$beyond" | find -files0-from - -maxdepth 0 -printf '%b\n'
 	) | awk '{ n += $1 } END { printf "%d\n", n * 512 / 1048576 }'
 }
 
@@ -117,6 +123,11 @@ volumes() {
 		namespace=$(jq -r '.identity.namespace' "$vol/meta.json")
 		key=$(jq -r '.identity.key' "$vol/meta.json")
 		s=$(slug "$namespace")
+		# A Go build cache is a cache of its own, which a check job keeps its
+		# working set of.
+		if gocache "$vol"; then
+			s=$s.go-build
+		fi
 		all=$(mb "$vol")
 		# A whole volume is walked once: it is all kept.
 		if [ -d "$vol/fs/cache/download" ]; then
@@ -142,10 +153,13 @@ sizes() {
 save() {
 	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
 	local restored=${3:-} grown=${4:-0} keep=${5:-}
-	# With TRIM, when the job started, which the dagger action records: the
-	# entries a build used since are this job's.
-	local started=
-	if [ "${TRIM:-false}" = true ]; then
+	# With TRIM, or for a check job, when the job started, which the dagger
+	# action records: the entries a build used since are this job's.
+	local started='' checking=''
+	if [ "${SAVER:-$reconcile}" != "$reconcile" ]; then
+		checking=true
+	fi
+	if [ "${TRIM:-false}" = true ] || [ -n "$checking" ]; then
 		started=$(cat "${STARTED_FILE:?names the file that holds when the job started}")
 	fi
 	local parent lists rows namespaces
@@ -160,12 +174,10 @@ save() {
 	lists=$(mktemp -d)
 	rows=$(mktemp)
 	namespaces=$(mktemp)
-	local trimmed whole beyond layered
+	local trimmed whole
 	trimmed=$(mktemp)
 	whole=$(mktemp)
-	beyond=$(mktemp)
-	layered=$(mktemp)
-	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed" "$whole" "$beyond" "$layered"' RETURN
+	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed" "$whole"' RETURN
 	mkdir -p "$out"
 	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
@@ -179,11 +191,16 @@ save() {
 			was=$(awk -v s="$s" '$1 == s { print $2 }' "$restored" 2>/dev/null)
 			was=${was:-0}
 		fi
-		if [ -n "$keep" ] && [ -z "${keeps[$s]:-}" ]; then
+		# A check job keeps its working set of every Go build cache.
+		local working=
+		if [ -n "$checking" ] && [[ $s == *.go-build ]]; then
+			working=true
+		fi
+		if [ -z "$working" ] && [ -n "$keep" ] && [ -z "${keeps[$s]:-}" ]; then
 			printf '%s\t%s\t%s\tno, not its own\n' "$s" "$was" "$now" >>"$namespaces"
 			continue
 		fi
-		if [ -n "$restored" ]; then
+		if [ -z "$working" ] && [ -n "$restored" ]; then
 			if [ $((now - was)) -lt "$grown" ]; then
 				printf '%s\t%s\t%s\tno\n' "$s" "$was" "$now" >>"$namespaces"
 				continue
@@ -191,35 +208,23 @@ save() {
 		fi
 		local rel vol
 		: >"$whole"
-		: >"$beyond"
 		while IFS= read -r rel; do
 			vol=$parent/$rel
 			if [ -n "$started" ] && [ -d "$vol" ] && gocache "$vol"; then
 				printf '%s\t%s\n' "$s" "$(trim "$vol" "$started")" >>"$trimmed"
 			fi
-			if [ -n "${BASE_FILE:-}" ] && [ -d "$vol" ] && gocache "$vol"; then
-				# Its directories, with their owners, and its meta.json, by
-				# which the engine finds it, then the entries the reconcile's
-				# cache lacks.
-				(cd "$parent" && find "$rel" -type d && echo "$rel/meta.json" &&
-					find "$rel" -type f | LC_ALL=C sort | LC_ALL=C comm -23 - "$BASE_FILE") >>"$beyond"
-			else
-				echo "$rel" >>"$whole"
-			fi
+			echo "$rel" >>"$whole"
 		done <"$list"
 		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs
-		mbs=$(kept "$parent" "$whole" "$beyond")
+		mbs=$(kept "$parent" "$whole")
 		mkdir -p "$(dirname "$parent/$size")"
 		echo "$mbs" >"$parent/$size"
 		echo "$size" >>"$whole"
-		# One stream, compressed on every core: of whole, each path with all
-		# it holds, and of beyond, each path alone.
-		tar -C "$parent" --numeric-owner -cpf - -T "$whole" --no-recursion -T "$beyond" |
+		# One stream, compressed on every core: each path of whole with all it
+		# holds.
+		tar -C "$parent" --numeric-owner -cpf - -T "$whole" |
 			zstd -q -T0 -f -o "$out/$s.tar.zst"
 		total=$((total + mbs))
-		if [ -s "$beyond" ]; then
-			printf '%s\t%s\t%s\n' "$s" "$mbs" "$now" >>"$layered"
-		fi
 		echo "$s" >>"$out/slugs"
 		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
 	done
@@ -233,6 +238,10 @@ save() {
 		echo "A namespace is kept when it grew by at least $grown MB beyond what this job restored."
 		echo
 	fi
+	if [ -n "$checking" ]; then
+		echo "Of every Go build cache, the job keeps its working set, the entries its builds used."
+		echo
+	fi
 	echo "| Cache | Restored, MB | Now, MB | Kept |"
 	echo "| :--- | ---: | ---: | :--- |"
 	sort -t "$(printf '\t')" -k3,3nr "$namespaces" | while IFS="$(printf '\t')" read -r s was now kept; do
@@ -240,25 +249,14 @@ save() {
 	done
 	echo
 	if [ -s "$trimmed" ]; then
-		echo "Of each Go build cache, the MB of the entries this run's builds used, the"
-		echo "cache for main as it stands, which alone are kept, of the MB restored and grown:"
+		echo "Of each Go build cache, the MB of the entries this run's builds used, which"
+		echo "alone are kept, of the MB restored and grown:"
 		echo
 		echo "| Cache | Kept | Of |"
 		echo "| :--- | ---: | ---: |"
 		while IFS="$(printf '\t')" read -r s kept all; do
 			echo "| \`$s\` | $kept | $all |"
 		done <"$trimmed"
-		echo
-	fi
-	if [ -s "$layered" ]; then
-		echo "Of each cache with a Go build cache, the MB kept: of that, only the entries"
-		echo "the reconcile's cache lacks, which a later job restores over it, of the MB now:"
-		echo
-		echo "| Cache | Kept | Of |"
-		echo "| :--- | ---: | ---: |"
-		while IFS="$(printf '\t')" read -r s kept all; do
-			echo "| \`$s\` | $kept | $all |"
-		done <"$layered"
 		echo
 	fi
 	echo "<details><summary>Each volume, the largest kept first</summary>"
@@ -289,7 +287,12 @@ keys() {
 			($k[1]) as $s
 			| (if ($k | length) == 3 then $reconcile else $k[2] end) as $by
 			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
-		| with_entries(select(.key as $s | $skip | index($s) | not))
+		| with_entries(select(.key | sub("\\.go-build$"; "") as $s | $skip | index($s) | not))
+		# Of a Go build cache, the working sets of savers, when they kept one,
+		# in place of the one the reconcile kept.
+		| ([$savers[] | select(. != $reconcile)]) as $own
+		| with_entries(if (.key | endswith(".go-build")) and (.value | keys | any(. as $by | $own | index($by)))
+			then .value |= with_entries(select(.key != $reconcile)) else . end)
 		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar.zst", key: .value[$reconcile]}),
 			(($savers[] | select(. != $reconcile)) as $saver
 				| to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]})]
