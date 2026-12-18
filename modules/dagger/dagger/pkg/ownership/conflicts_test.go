@@ -56,7 +56,7 @@ func TestConflicts(t *testing.T) {
 	}, {
 		name: "the same field",
 		byFile: map[string][]claim{
-			ownedYAML: {{imagesGen, images}, {"other", images}},
+			ownedYAML: {{imagesGen, images}, {otherGen, images}},
 		},
 		want: []string{"images and other both own the field image of a.yaml"},
 	}, {

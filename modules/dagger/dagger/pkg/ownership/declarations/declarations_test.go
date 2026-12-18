@@ -119,4 +119,13 @@ func TestComplete(t *testing.T) {
 	if err == nil || !strings.HasSuffix(err.Error(), "x/a, x/b") {
 		t.Errorf("complete = %v, want x/a and x/b undeclared", err)
 	}
+
+	floor := declaration.Files{Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Part: declaration.Field("a"), Floor: true,
+	}}}
+
+	_, err = complete(ownership.Declarations{xA: floor}, nil, []string{xA})
+	if err == nil || !strings.HasPrefix(err.Error(), xA+": a floor") {
+		t.Errorf("complete = %v, want x/a's floor of a part with no order refused", err)
+	}
 }

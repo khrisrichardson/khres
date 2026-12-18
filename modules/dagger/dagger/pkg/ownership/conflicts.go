@@ -18,8 +18,9 @@ import (
 // file whole and another claims any of it, or when two own the same setter,
 // region, field, requirement, replace or TOML key of it, as the file stands. A
 // claim that yields to every other, a normalizer's or a Cleanup, conflicts with
-// none. Check holds each generator to its claims as it runs; Conflicts holds
-// the claims to one another before any runs.
+// none. A floor owns nothing, so it conflicts with no owner, but each value it
+// floors must have one. Check holds each generator to its claims as it runs;
+// Conflicts holds the claims to one another before any runs.
 func (g Declarations) Conflicts(ctx context.Context, source tree.Tree) error {
 	byFile := map[string][]claim{}
 
@@ -148,7 +149,9 @@ func conflicts(byFile map[string][]claim, read func(string) (string, error)) err
 		claims := byFile[file]
 
 		another := func(c claim) bool { return c.generator != claims[0].generator }
-		if !slices.ContainsFunc(claims, another) {
+		floor := func(c claim) bool { return c.output.Floor }
+
+		if !slices.ContainsFunc(claims, another) && !slices.ContainsFunc(claims, floor) {
 			continue
 		}
 
@@ -240,7 +243,7 @@ func wholeConflicts(file string, claims []owning) []error {
 }
 
 // partConflicts returns a conflict for each thing of file that the Shared
-// claims of two generators own.
+// claims of two generators own, and for each a floor raises that none owns.
 func partConflicts(file string, claims []owning) []error {
 	var errs []error
 
@@ -248,6 +251,10 @@ func partConflicts(file string, claims []owning) []error {
 
 	for i := range claims {
 		c := &claims[i]
+		if c.output.Floor {
+			continue
+		}
+
 		for _, v := range c.values {
 			id := c.output.Part.Owns() + " " + v.Name
 
@@ -258,6 +265,21 @@ func partConflicts(file string, claims []owning) []error {
 			case owner != c.generator:
 				errs = append(errs, fmt.Errorf("%s and %s both own the %s of %s",
 					owner, c.generator, id, file))
+			}
+		}
+	}
+
+	for i := range claims {
+		c := &claims[i]
+		if !c.output.Floor {
+			continue
+		}
+
+		for _, v := range c.values {
+			id := c.output.Part.Owns() + " " + v.Name
+			if _, ok := owners[id]; !ok {
+				errs = append(errs, fmt.Errorf("%s floors the %s of %s, which no output owns",
+					c.generator, id, file))
 			}
 		}
 	}

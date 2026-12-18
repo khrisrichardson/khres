@@ -27,15 +27,21 @@ source, the values of chosen TOML keys, a `go.mod`'s requirements or its held
 versions, a README's marked regions. Each part has one owner, as each field of a
 Kubernetes object has one manager under
 [server-side apply](https://kubernetes.io/docs/reference/using-api/server-side-apply/);
-a formatter's claim, the layout, yields to every other.
+a formatter's claim, the layout, yields to every other. A floor owns no part: it
+may only raise a value another owns, in the order the value's kind declares,
+never lower it or choose it otherwise, as a minimum version bounds the version a
+module's owner chooses. A kind with no order cannot be floored, and a value a
+floor raises must have an owner.
 
 The declarations are read from source, not run, so they are known before
 anything is built. Two checks hold them:
 
 - **Each run** of a generator is held to its declaration: a change to a file it
-  does not write, or to a part of one that another owns, fails it.
+  does not write, or to a part of one that another owns, fails it, but for a
+  floor's rise of a value another owns.
 - **`dagger-validate/conflicts`** fails when two generators own the same of a
-  file, as the files stand, before any runs.
+  file, or a floor bounds a value none owns, as the files stand, before any
+  runs.
 
 `reconcile workspace` runs what a change reaches: the checkout's uncommitted
 changes wake each generator that reads what they changed, or whose code they
@@ -131,6 +137,9 @@ no job.
 - `dagger-validate/conflicts` holds the pins and the engine's generator to
   different setters in the same files, and `dagger.toml`'s keys and layout to
   their owners.
+- The ownership tests hold a floor to raising an owned value, and fail one that
+  lowers a value, raises one no other output owns, adds or drops one, or changes
+  what it does not claim.
 
 ## Revisit when
 

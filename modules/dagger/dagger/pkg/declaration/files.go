@@ -223,6 +223,30 @@ type Output struct {
 	Beside string
 	// Part is the part of each file a Shared output owns.
 	Part Part
+	// Floor is true for a Shared output that owns none of its Part, but may
+	// raise a value of it that another output owns, in the order of the Part's
+	// kind, and never lower it or choose it otherwise: a lower bound, such as
+	// the version that fixes a vulnerability, on a value its owner chooses.
+	// Only a Part whose kind has an Order may be floored.
+	Floor bool
+}
+
+// Validate fails unless o is an output a declaration may hold: a floor is a
+// Shared output of a Part whose kind orders its values.
+func (o *Output) Validate() error {
+	if !o.Floor {
+		return nil
+	}
+
+	if o.Kind != Shared || o.Part.Normalizes() || o.Part.Lifecycle() {
+		return fmt.Errorf("a floor of %v is a Shared output of a Part that owns values", o.Paths)
+	}
+
+	if o.Part.partKind().Order == nil {
+		return fmt.Errorf("a floor of %v floors %s, whose kind has no Order", o.Paths, o.Part)
+	}
+
+	return nil
 }
 
 // Part is a part of a file that a Shared output owns: a part of a kind, with
@@ -266,6 +290,10 @@ type PartKind struct {
 	// Allowed names the one change the kind allows, with Allows: to create a
 	// file, or to remove it.
 	Allowed string
+	// Order, when set, orders two contents of the value name of a part of the
+	// kind, as cmp.Compare orders a and b, so a floor may raise the value. It
+	// fails for a value it cannot order. A kind with none cannot be floored.
+	Order func(name, a, b string) (int, error)
 }
 
 // Part returns a part of kind k with args.
@@ -755,6 +783,55 @@ func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
 	}
 
 	return slices.Equal(was, is)
+}
+
+// Order orders a and b, two contents of p's value name, as p's kind does.
+func (p Part) Order(name, a, b string) (int, error) {
+	order := p.partKind().Order
+	if order == nil {
+		return 0, fmt.Errorf("%s orders no value", p)
+	}
+
+	return order(name, a, b)
+}
+
+// Rises returns is, the values of p in a file after a floor's change, with
+// each that rose from was, in p's order, set back to its content in was, and
+// the names of those that rose. It fails for a value that changed but did not
+// rise. A floor's change raised values and did nothing else when what it
+// returns equals was.
+func (p Part) Rises(was, is []Value) ([]Value, []string, error) {
+	before := map[string]string{}
+	for _, v := range was {
+		before[v.Name] = v.Content
+	}
+
+	kept := slices.Clone(is)
+
+	var rose []string
+
+	for i, v := range kept {
+		content, ok := before[v.Name]
+		if !ok || content == v.Content {
+			continue
+		}
+
+		order, err := p.Order(v.Name, content, v.Content)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		if order >= 0 {
+			return nil, nil, fmt.Errorf("the %s %s moves from %s to %s, which is no rise",
+				p.Owns(), v.Name, content, v.Content)
+		}
+
+		kept[i].Content = content
+
+		rose = append(rose, v.Name)
+	}
+
+	return kept, rose, nil
 }
 
 // Allows reports whether p, a Seed or a Cleanup, allows a change to a file

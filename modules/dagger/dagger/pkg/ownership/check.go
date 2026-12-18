@@ -105,7 +105,9 @@ func (g Declarations) checkFile(
 
 	others := map[string][]declaration.Output{}
 
-	if slices.ContainsFunc(outputs, func(o declaration.Output) bool { return o.Part.Normalizes() }) {
+	if slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+		return o.Part.Normalizes() || o.Floor
+	}) {
 		for _, name := range sortedKeys(g) {
 			if name == generator {
 				continue
@@ -179,39 +181,18 @@ func comesOrGoes(generator, file string, outputs []declaration.Output, was, is b
 // whole, may change it from before to after. A generator that holds a
 // normalizer's claim on the file may change anything of it but what others,
 // the outputs of other generators that name it, own; any other may change only
-// what its outputs own.
+// what its outputs own. Of what others own, a generator may change only what
+// it floors, and only by raising a value, as checkFloors says.
 func checkChange(
 	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
 	before, after string,
 ) error {
+	if err := checkFloors(generator, file, outputs, others, before, after); err != nil {
+		return err
+	}
+
 	if slices.ContainsFunc(outputs, func(o declaration.Output) bool { return o.Part.Normalizes() }) {
-		choosesPins := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
-			return o.Part.ChoosesValues()
-		})
-		for _, name := range sortedKeys(others) {
-			for _, o := range others[name] {
-				if o.Kind == declaration.Exclusive {
-					return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
-				}
-
-				was, err := o.Part.Mask(before)
-				if err != nil {
-					return fmt.Errorf("%s before %s: %w", file, generator, err)
-				}
-
-				is, err := o.Part.Mask(after)
-				if err != nil {
-					return fmt.Errorf("%s after %s: %w", file, generator, err)
-				}
-
-				if !o.Part.Keeps(was.Values, is.Values, choosesPins) {
-					return fmt.Errorf("%s changes %s of %s, which %s owns",
-						generator, o.Part, file, name)
-				}
-			}
-		}
-
-		return nil
+		return checkNormalizer(generator, file, outputs, others, before, after)
 	}
 
 	for _, o := range outputs {
@@ -239,6 +220,134 @@ func checkChange(
 	}
 
 	return nil
+}
+
+// checkNormalizer fails unless generator, whose outputs name file and include
+// a normalizer's claim on it, changed from before to after nothing others own
+// but what its floors may raise: no file another writes whole, and no part
+// another owns beyond what that part's Keeps allows.
+func checkNormalizer(
+	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
+	before, after string,
+) error {
+	choosesPins := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+		return o.Part.ChoosesValues()
+	})
+	for _, name := range sortedKeys(others) {
+		for _, o := range others[name] {
+			// A floor owns nothing, so it holds no normalizer back.
+			if o.Floor {
+				continue
+			}
+
+			if o.Kind == declaration.Exclusive {
+				return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
+			}
+
+			was, err := o.Part.Mask(before)
+			if err != nil {
+				return fmt.Errorf("%s before %s: %w", file, generator, err)
+			}
+
+			is, err := o.Part.Mask(after)
+			if err != nil {
+				return fmt.Errorf("%s after %s: %w", file, generator, err)
+			}
+
+			kept := is.Values
+			if floored(outputs, o.Part) {
+				// checkFloors has held each raised value to a rise.
+				if kept, _, err = o.Part.Rises(was.Values, is.Values); err != nil {
+					return fmt.Errorf("%s floors %s of %s: %w", generator, o.Part, file, err)
+				}
+			}
+
+			if !o.Part.Keeps(was.Values, kept, choosesPins) {
+				return fmt.Errorf("%s changes %s of %s, which %s owns",
+					generator, o.Part, file, name)
+			}
+		}
+	}
+
+	return nil
+}
+
+// checkFloors fails unless each floor of outputs, generator's outputs that name
+// file, changed its part from before to after only by raising values that
+// another generator, among others, owns: no value lowered or chosen otherwise,
+// added or dropped, and none raised that no other generator owns. A floor that
+// shares its generator with a normalizer leaves the adding and dropping to
+// the normalizer's claim, which checkChange holds.
+func checkFloors(
+	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
+	before, after string,
+) error {
+	normalizes := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+		return o.Part.Normalizes()
+	})
+
+	for _, f := range outputs {
+		if !f.Floor {
+			continue
+		}
+
+		was, err := f.Part.Mask(before)
+		if err != nil {
+			return fmt.Errorf("%s before %s: %w", file, generator, err)
+		}
+
+		is, err := f.Part.Mask(after)
+		if err != nil {
+			return fmt.Errorf("%s after %s: %w", file, generator, err)
+		}
+
+		kept, rose, err := f.Part.Rises(was.Values, is.Values)
+		if err != nil {
+			return fmt.Errorf("%s floors %s of %s: %w", generator, f.Part, file, err)
+		}
+
+		if !normalizes && !slices.Equal(kept, was.Values) {
+			return fmt.Errorf("%s floors %s of %s, and adds or drops a value of it",
+				generator, f.Part, file)
+		}
+
+		for _, name := range rose {
+			if !ownedByAnother(f.Part, name, others, was.Values) {
+				return fmt.Errorf("%s raises the %s %s of %s, which no other output owns",
+					generator, f.Part.Owns(), name, file)
+			}
+		}
+	}
+
+	return nil
+}
+
+// floored reports whether outputs hold a floor of part.
+func floored(outputs []declaration.Output, part declaration.Part) bool {
+	return slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+		return o.Floor && o.Part.String() == part.String()
+	})
+}
+
+// ownedByAnother reports whether an output of others that is no floor claims
+// part, as a floor of it names it, and so owns name, a value of it in was.
+func ownedByAnother(
+	part declaration.Part, name string, others map[string][]declaration.Output,
+	was []declaration.Value,
+) bool {
+	if !slices.ContainsFunc(was, func(v declaration.Value) bool { return v.Name == name }) {
+		return false
+	}
+
+	for _, outputs := range others {
+		if slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+			return !o.Floor && o.Kind == declaration.Shared && o.Part.String() == part.String()
+		}) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // resolve returns outputs with the Paths of each that has Beside joined to
