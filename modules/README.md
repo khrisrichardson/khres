@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>90 checks</summary>
+<details><summary>91 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -189,7 +189,8 @@ taplo, needs no module beyond its tool's own.
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                  | a skip in dagger.toml names no function of its module                           |
-| [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L36)                                                 | a file holds a conflict marker Git left                                         |
+| [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L37)                                                 | a file holds a conflict marker Git left                                         |
+| [`git-validate/executables`](git/git/cmd/validate/main.go#L61)                                                      | the workspace holds an executable binary                                        |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L81)                                                    | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L30)                                                    | a replace directive in any go.mod has no reason                                 |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                            | golangci-lint reports anything in the Go module                                 |

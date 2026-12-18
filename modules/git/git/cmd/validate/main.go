@@ -1,5 +1,5 @@
-// Package main is a Dagger module that checks the workspace for what Git leaves
-// behind.
+// Package main is a Dagger module that checks the workspace for what a working
+// tree leaves behind that should never reach a commit.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -18,7 +18,8 @@ import (
 	"dagger/git-validate/internal/dagger"
 )
 
-// GitValidate checks the workspace for what Git leaves behind.
+// GitValidate checks the workspace for what a working tree leaves behind that
+// should never reach a commit.
 type GitValidate struct{}
 
 // conflictMarkersFiles is what ConflictMarkers reads: every file, since a
@@ -33,44 +34,10 @@ var conflictMarkersFiles = declaration.Files{Inputs: declaration.AllFiles}
 // underlines a heading with it, and a binary file is skipped. Each marker is
 // printed with its file and line.
 // +check
-func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) (rerr error) {
-	dir, err := os.MkdirTemp("", "workspace")
+func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) error {
+	found, err := find(ctx, ws, conflictMarkersFiles, conflicts)
 	if err != nil {
 		return err
-	}
-	defer func() { rerr = errors.Join(rerr, os.RemoveAll(dir)) }()
-
-	if _, err = conflictMarkersFiles.Source(ws).Export(ctx, dir); err != nil {
-		return fmt.Errorf("export the workspace: %w", err)
-	}
-
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return err
-	}
-
-	defer func() { rerr = errors.Join(rerr, root.Close()) }()
-
-	files := root.FS()
-
-	var found []string
-
-	err = fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.Type().IsRegular() {
-			return err
-		}
-
-		contents, err := fs.ReadFile(files, path)
-		if err != nil {
-			return err
-		}
-
-		found = append(found, conflicts(path, contents)...)
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("read the workspace: %w", err)
 	}
 
 	if len(found) > 0 {
@@ -78,4 +45,82 @@ func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) (
 	}
 
 	return nil
+}
+
+// executablesFiles is what Executables reads: every file, since a build may
+// leave its binary in any directory.
+var executablesFiles = declaration.Files{Inputs: declaration.AllFiles}
+
+// Executables fails when the workspace holds an executable binary.
+//
+// A go build without -o leaves one in its module's directory. A binary is
+// known by its magic number, ELF, Mach-O or PE, not by its name or its mode,
+// so one is found whatever its directory names it. A binary that .gitignore
+// ignores is not read. Each binary is printed with its format.
+// +check
+func (*GitValidate) Executables(ctx context.Context, ws *dagger.Workspace) error {
+	found, err := find(ctx, ws, executablesFiles, func(path string, contents []byte) []string {
+		if format := executable(contents); format != "" {
+			return []string{path + ": " + format}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+
+	if len(found) > 0 {
+		return errors.New("executable binaries in the workspace:\n" + strings.Join(found, "\n"))
+	}
+
+	return nil
+}
+
+// find returns what of reports in each regular file of the files of ws that
+// files declares, given its path and its contents.
+func find(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	files declaration.Files,
+	of func(path string, contents []byte) []string,
+) (found []string, rerr error) {
+	dir, err := os.MkdirTemp("", "workspace")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { rerr = errors.Join(rerr, os.RemoveAll(dir)) }()
+
+	if _, err = files.Source(ws).Export(ctx, dir); err != nil {
+		return nil, fmt.Errorf("export the workspace: %w", err)
+	}
+
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { rerr = errors.Join(rerr, root.Close()) }()
+
+	tree := root.FS()
+
+	err = fs.WalkDir(tree, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return err
+		}
+
+		contents, err := fs.ReadFile(tree, path)
+		if err != nil {
+			return err
+		}
+
+		found = append(found, of(path, contents)...)
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read the workspace: %w", err)
+	}
+
+	return found, nil
 }
