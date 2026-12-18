@@ -29,6 +29,12 @@ record's Decision section carries a `Decision-Reason:` and at least one
 release package's types, since conform needs them to apply its rules to the
 description, and the check holds the two lists equal.
 
+A pull request lands as one squashed commit, which keeps the title and message
+of its commit when it holds one, and the pull request's own title when it holds
+more. The check reads a pull request at the merge GitHub makes of it, and fails
+one whose merge brings more than one commit, so the message that lands is the
+one it read; a push to `main`, with no merge, has nothing to count.
+
 The `release` module, [`cmd/release`](cmd/release), gives it the workspace's
 history through Dagger's Git API, and `release.yaml` cuts the release it plans
 each week, as the decision
@@ -68,7 +74,7 @@ repository: its caller gives it the commits.
 | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate`           |
 | [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                                    |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L67) | fails when HEAD's message breaks the grammar releases read it by    |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L74) | fails when HEAD's message breaks the grammar releases read it by    |
 | `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                      | Pinned by               | Verified by                                    | Value       |

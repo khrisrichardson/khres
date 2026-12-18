@@ -12,6 +12,13 @@
 # and case rules only under its conventional policy, which checks the type too,
 # so the types below are the release package's, which the same check holds
 # them to.
+#
+# The message these checks read is the one that lands on main. The repository
+# squash-merges a pull request, keeping its commit's title and message when it
+# holds one commit, and conventionalcommits-org-validate/commits fails a pull
+# request that holds more. conform's maximumOfOneCommit stays off: it counts
+# from HEAD back to a named branch, and a pull request is checked at the merge
+# GitHub makes of it, whose first parent the count would stop at.
 policies:
 - type: commit
   spec:
