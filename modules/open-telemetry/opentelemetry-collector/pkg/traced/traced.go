@@ -265,6 +265,9 @@ type Name struct {
 //
 //   - A span with no children that links to others, as one waiting on a
 //     result another computes does.
+//   - A span with no children that a span of the same name and parent covers,
+//     one with children: the engine's mark of how its cache answered the
+//     call, as for Check.__run, alongside the span of the call itself.
 //   - A process the engine ran, beyond the CPU time its cgroup used. A module
 //     function's process waits on calls traced under another parent, and uses
 //     next to none. A process's time is listed under exec and the call that
@@ -293,6 +296,8 @@ func Summarize(job string, spans []Span) Summary {
 		byID[s.ID] = s
 		children[s.Parent] = append(children[s.Parent], interval{s.Start, s.End})
 	}
+
+	marks := marks(spans, children)
 
 	out := Summary{Job: job, Top: []Name{}, Header: header}
 
@@ -324,7 +329,7 @@ func Summarize(job string, spans []Span) Summary {
 			continue
 		}
 
-		if s.Links > 0 && len(children[s.ID]) == 0 {
+		if s.Links > 0 && len(children[s.ID]) == 0 || marks[s.ID] {
 			continue
 		}
 
@@ -352,6 +357,45 @@ func Summarize(job string, spans []Span) Summary {
 	})
 	out.Top = out.Top[:min(len(out.Top), names)]
 	out.Row = out.row()
+
+	return out
+}
+
+// markCover is the share of a span a span of the same name and parent must
+// cover for the span to be a mark of the same call.
+const markCover = 0.99
+
+// marks returns, by ID, the spans that mark another's call rather than do
+// work: those with no children of which a span of the same name and parent,
+// one with children, covers at least markCover.
+func marks(spans []Span, children map[string][]interval) map[string]bool {
+	type key struct{ parent, name string }
+
+	calls := map[key][]interval{}
+
+	for _, s := range spans {
+		if len(children[s.ID]) > 0 {
+			k := key{s.Parent, s.Name}
+			calls[k] = append(calls[k], interval{s.Start, s.End})
+		}
+	}
+
+	out := map[string]bool{}
+
+	for _, s := range spans {
+		if len(children[s.ID]) > 0 || s.End <= s.Start {
+			continue
+		}
+
+		for _, c := range calls[key{s.Parent, s.Name}] {
+			shared := min(s.End, c.end) - max(s.Start, c.start)
+			if float64(shared) >= markCover*float64(s.End-s.Start) {
+				out[s.ID] = true
+
+				break
+			}
+		}
+	}
 
 	return out
 }
