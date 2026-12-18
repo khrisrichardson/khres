@@ -27,6 +27,9 @@ policies:
     body:
       required: true
     conventional:
+      # The header's length binds, not conform's 72-character default for the
+      # description after the type and scope.
+      descriptionLength: 89
       types:
       - chore
       - docs
