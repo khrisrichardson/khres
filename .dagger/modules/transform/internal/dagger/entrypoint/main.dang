@@ -54,6 +54,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as reconcile plan returns it.", sourceMap: sourceMap("cache.go", 29, 2))
         )
         .withFunction(
+          function("Commits", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Commits returns plan, as Shards gives it, with every check that reads the\nGit history, as its Files declare, in one job named commits: such a check\nreads a pull request's commits, not its files, so every change reaches it,\nand a job of each one's own would start a runner and an engine, about two\nminutes, to read a few commit messages. The checks stay checks of their\nown, each with its own result. The job restores only the reconcile's cache\nvolumes, but those every module whose checks it runs skips, and keeps none.\nA module left with nothing to run has no job.")
+            .withSourceMap(sourceMap("commits.go", 30, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("commits.go", 32, 2))
+            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Shards returns it.", sourceMap: sourceMap("commits.go", 34, 2))
+        )
+        .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
             .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
             .withSourceMap(sourceMap("main.go", 410, 1))

@@ -51,4 +51,5 @@ repository's CI adds the cache volumes each job restores and keeps with
 `dagger call transform caches --plan=<plan>`, since which it keeps, within what
 GitHub keeps for a repository, is its own policy, and spreads the lint and the
 tests of every Go module over several jobs, when a change reaches all of them,
-with `dagger call transform shards --plan=<plan>`.
+with `dagger call transform shards --plan=<plan>`, and runs the checks that read
+the Git history in one job with `dagger call transform commits --plan=<plan>`.
