@@ -176,12 +176,13 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>91 checks</summary>
+<details><summary>92 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
 | [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                        | actionlint finds a problem in a GitHub Actions workflow                         |
-| [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L35)                                  | betterleaks finds a secret in a file of the workspace                           |
+| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L67)                                  | betterleaks finds a secret in a commit HEAD adds                                |
+| [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L40)                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                   | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L67) | HEAD's message breaks the grammar releases read it by                           |
