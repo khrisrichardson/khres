@@ -1,0 +1,125 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package advisories
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// fakeName is the source this test registers, which no ecosystem's package
+// knows of, and fakeFile the file it pins in.
+const (
+	fakeName = "fake"
+	fakeFile = "fake.txt"
+)
+
+// fake is a source registered here rather than in any consumer: it pins the
+// words of fake.txt and fixes each by appending "+fixed".
+var fake = Source{
+	Name:  fakeName,
+	Files: []string{"**/" + fakeFile},
+	Pinned: func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+		contents, err := source.Contents(ctx, fakeFile)
+
+		pinned := map[string][]string{}
+		for word := range strings.FieldsSeq(contents) {
+			pinned[word] = nil
+		}
+
+		return pinned, err
+	},
+	Fetch: func(
+		_ context.Context, _ *http.Client, pinned map[string][]string,
+	) (json.RawMessage, error) {
+		words := slices.Sorted(maps.Keys(pinned))
+
+		return json.Marshal(map[string]any{"modified": "today", "pinned": words})
+	},
+	Raise: func(section json.RawMessage, _, contents string) (string, error) {
+		var s struct {
+			Pinned []string `json:"pinned"`
+		}
+		if err := json.Unmarshal(section, &s); err != nil {
+			return "", err
+		}
+
+		for _, p := range s.Pinned {
+			contents = strings.ReplaceAll(contents, p, p+"+fixed")
+		}
+
+		return contents, nil
+	},
+}
+
+//nolint:gochecknoinits // the test registers its source as a package that knows an ecosystem does
+func init() {
+	Register(fake)
+}
+
+// A source registered outside any consumer shows up in the file Write writes,
+// under its name, and Raise applies its section to its files only.
+func TestRegisteredSource(t *testing.T) {
+	source := tree.Files{fakeFile: "alpha beta\n"}
+
+	file, err := Write(context.Background(), nil, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var sections map[string]json.RawMessage
+	if err = json.Unmarshal(file, &sections); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := sections[fakeName]; !ok {
+		t.Fatalf("Write wrote no %s section:\n%s", fakeName, file)
+	}
+
+	got, err := Raise(file, "a/"+fakeFile, "alpha beta\n")
+	if err != nil || got != "alpha+fixed beta+fixed\n" {
+		t.Errorf("Raise of %s = %q, %v, want each word fixed", fakeFile, got, err)
+	}
+
+	if got, err := Raise(file, "a/other.txt", "alpha\n"); err != nil || got != "alpha\n" {
+		t.Errorf("Raise of a file no source pins in = %q, %v, want it unchanged", got, err)
+	}
+
+	if files := Files(); len(files) != 1 || files[0] != "**/"+fakeFile {
+		t.Errorf("Files = %v, want the fake source's", files)
+	}
+}
+
+// Register refuses a source without its steps and a second source of a
+// name, and Write and Raise then fail, naming it.
+func TestRegisterRefuses(t *testing.T) {
+	for name, s := range map[string]Source{
+		"no steps":     {Name: "empty", Files: []string{"**/x"}},
+		"a name twice": fake,
+	} {
+		if err := add(map[string]Source{fakeName: fake}, s); err == nil {
+			t.Errorf("%s: add refused nothing", name)
+		}
+	}
+
+	Register(fake)
+
+	t.Cleanup(func() { refused = nil })
+
+	if _, err := Write(context.Background(), nil, tree.Files{}); err == nil ||
+		!strings.Contains(err.Error(), "registered twice") {
+		t.Errorf("Write after a refused registration = %v, want it named", err)
+	}
+
+	if _, err := Raise([]byte("{}"), fakeFile, ""); err == nil {
+		t.Error("Raise after a refused registration succeeded")
+	}
+}

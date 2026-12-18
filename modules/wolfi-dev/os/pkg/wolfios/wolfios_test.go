@@ -39,7 +39,7 @@ GIT: 2.56.1-r3 # kpt-set: ${https://packages.wolfi.dev/os?name=git?arch}
 }
 
 func TestPackage(t *testing.T) {
-	for _, name := range []string{"git", "libstdc++", "go-1.27"} {
+	for _, name := range []string{gitPackage, "libstdc++", "go-1.27"} {
 		setter := Setter(name)
 		if !IsSetter(setter) {
 			t.Errorf("IsSetter(%q) = false", setter)
@@ -51,7 +51,7 @@ func TestPackage(t *testing.T) {
 	}
 
 	const withArch = "https://packages.wolfi.dev/os?name=git?arch=aarch64"
-	if got, err := Package(withArch); err != nil || got != "git" {
+	if got, err := Package(withArch); err != nil || got != gitPackage {
 		t.Errorf("Package with ?arch = %q, %v; want git", got, err)
 	}
 

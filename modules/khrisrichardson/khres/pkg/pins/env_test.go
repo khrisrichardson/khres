@@ -12,9 +12,9 @@ import (
 func TestEnvNameOf(t *testing.T) {
 	for path, want := range map[string]string{
 		"dagger/talemu": "talemu's env.yaml",
-		"dagger/":       envFile,
-		"github.com/x":  envFile,
-		"":              envFile,
+		"dagger/":       EnvFile,
+		"github.com/x":  EnvFile,
+		"":              EnvFile,
 	} {
 		if got := envNameOf(path); got != want {
 			t.Errorf("envNameOf(%q) = %q, want %q", path, got, want)

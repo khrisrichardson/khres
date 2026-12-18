@@ -194,6 +194,21 @@ func FixedAt(ctx context.Context, client *http.Client, pkgs []Package) (
 	return fixed, nil
 }
 
+// Vulnerabilities returns, for each of pkgs that a known vulnerability affects,
+// osv.dev's records of the vulnerabilities affecting it. A package with no
+// version names every vulnerability of the package, whichever versions it
+// affects. It sends one querybatch request per 1,000 packages, then reads each
+// vulnerability found once, with client.
+func Vulnerabilities(ctx context.Context, client *http.Client, pkgs []Package) (
+	map[Package][]*Vulnerability, error,
+) {
+	if client == nil {
+		return nil, errors.New("osv: no HTTP client")
+	}
+
+	return records(ctx, client, pkgs)
+}
+
 // readers bounds how many records are read at once by records: enough that a few
 // hundred take seconds, not minutes, and few enough to stay polite to osv.dev.
 const readers = 8
@@ -349,9 +364,13 @@ func anyAffects(p Package, version string, vulns []*Vulnerability) bool {
 	return false
 }
 
-// Vulnerability is the part of an osv.dev record Fix reads: what it affects.
+// Vulnerability is the part of an osv.dev record Fix reads, what it affects,
+// when osv.dev last modified it, and the IDs other databases give the same
+// vulnerability.
 type Vulnerability struct {
 	ID       string     `json:"id"`
+	Modified string     `json:"modified,omitempty"`
+	Aliases  []string   `json:"aliases,omitempty"`
 	Affected []Affected `json:"affected"`
 }
 
@@ -465,7 +484,7 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 			Ecosystem string `json:"ecosystem"`
 			Name      string `json:"name"`
 		} `json:"package"`
-		Version string `json:"version"`
+		Version string `json:"version,omitempty"`
 	}
 
 	ids := make([][]string, 0, len(pkgs))

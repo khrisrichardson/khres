@@ -1,0 +1,197 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package advisories registers the sources of a workspace's known
+// vulnerabilities, one for each ecosystem whose packages the workspace pins,
+// and writes and applies the file that records them.
+//
+// A source names the packages the workspace pins in its ecosystem, from that
+// ecosystem's own files, reads their advisories from its database, and raises
+// each pin below a fix to the fix. The package that knows an ecosystem
+// registers its source in init, as a part's owner registers the part, so a
+// consumer that writes or applies the file names no ecosystem: it reads one
+// section of the file for each registered source, keyed by the source's name.
+package advisories
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"path"
+	"slices"
+	"sync"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// A Source is the advisories of one ecosystem's packages.
+type Source struct {
+	// Name keys the source's section of the file, such as "go".
+	Name string
+	// Files are the patterns of the files that pin the source's packages,
+	// which Pinned reads and Raise raises.
+	Files []string
+	// Pinned returns the packages source pins in the source's ecosystem, by
+	// name, each with the versions it pins.
+	Pinned func(ctx context.Context, source tree.Tree) (map[string][]string, error)
+	// Fetch returns the source's section: the advisories of pinned, read
+	// from its database through client, with the revision of the database
+	// it read and whatever Raise needs to apply them offline to the
+	// versions pinned holds.
+	Fetch func(
+		ctx context.Context, client *http.Client, pinned map[string][]string,
+	) (json.RawMessage, error)
+	// Raise returns contents, the file name, with each pin below a fix that
+	// section records raised to the fix, and never lowered. It reads no
+	// network, so a reconcile may apply the file in every run.
+	Raise func(section json.RawMessage, name, contents string) (string, error)
+}
+
+var (
+	// sources are the registered sources, by name.
+	sources = map[string]Source{}
+	// refused holds why Register refused each source it refused.
+	refused []error
+	// mu guards sources.
+	mu sync.Mutex
+)
+
+// Register registers s, the source of an ecosystem's advisories. The package
+// that knows the ecosystem registers it in init. It refuses a source that
+// lacks a name, a step or a file pattern, and a name registered already,
+// since two sources would write one section; an init returns no error, so
+// Write and Raise fail with each it refused.
+func Register(s Source) {
+	mu.Lock()
+	defer mu.Unlock()
+
+	if err := add(sources, s); err != nil {
+		refused = append(refused, err)
+	}
+}
+
+// add adds s to r, or returns why Register refuses it.
+func add(r map[string]Source, s Source) error {
+	if s.Name == "" || len(s.Files) == 0 || s.Pinned == nil || s.Fetch == nil || s.Raise == nil {
+		return fmt.Errorf("advisories: source %q lacks a name, a file pattern or a step", s.Name)
+	}
+
+	if _, ok := r[s.Name]; ok {
+		return fmt.Errorf("advisories: source %q is registered twice", s.Name)
+	}
+
+	r[s.Name] = s
+
+	return nil
+}
+
+// Refused returns an error naming each source Register refused, or nil.
+func Refused() error {
+	mu.Lock()
+	defer mu.Unlock()
+
+	return errors.Join(refused...)
+}
+
+// Sources returns the registered sources, sorted by name.
+func Sources() []Source {
+	mu.Lock()
+	defer mu.Unlock()
+
+	out := make([]Source, 0, len(sources))
+	for _, s := range sources {
+		out = append(out, s)
+	}
+
+	slices.SortFunc(out, func(a, b Source) int { return cmp.Compare(a.Name, b.Name) })
+
+	return out
+}
+
+// Files returns the patterns of the files some registered source raises, each
+// once.
+func Files() []string {
+	var out []string
+
+	for _, s := range Sources() {
+		for _, f := range s.Files {
+			if !slices.Contains(out, f) {
+				out = append(out, f)
+			}
+		}
+	}
+
+	return out
+}
+
+// Write returns the file of source's advisories: for each registered source,
+// by its name, its section, read through client.
+func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, error) {
+	if err := Refused(); err != nil {
+		return nil, err
+	}
+
+	out := map[string]json.RawMessage{}
+
+	for _, s := range Sources() {
+		pinned, err := s.Pinned(ctx, source)
+		if err != nil {
+			return nil, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
+		}
+
+		if out[s.Name], err = s.Fetch(ctx, client, pinned); err != nil {
+			return nil, fmt.Errorf("%s: the advisories: %w", s.Name, err)
+		}
+	}
+
+	contents, err := json.MarshalIndent(out, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+
+	return append(contents, '\n'), nil
+}
+
+// Raise returns contents, the file name, with each pin below a fix that file,
+// the advisories Write wrote, records raised to the fix, by every registered
+// source whose files name matches. A source the file has no section of raises
+// nothing.
+func Raise(file []byte, name, contents string) (string, error) {
+	if err := Refused(); err != nil {
+		return "", err
+	}
+
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(file, &sections); err != nil {
+		return "", fmt.Errorf("parse the advisories: %w", err)
+	}
+
+	for _, s := range Sources() {
+		section, ok := sections[s.Name]
+		if !ok || !matches(s.Files, name) {
+			continue
+		}
+
+		raised, err := s.Raise(section, name, contents)
+		if err != nil {
+			return "", fmt.Errorf("%s: %s: %w", s.Name, name, err)
+		}
+
+		contents = raised
+	}
+
+	return contents, nil
+}
+
+// matches reports whether name matches one of patterns, each **/ followed by
+// a file name, as the sources' files are written.
+func matches(patterns []string, name string) bool {
+	return slices.ContainsFunc(patterns, func(p string) bool {
+		ok, err := path.Match(path.Base(p), path.Base(name))
+
+		return err == nil && ok && (path.Dir(p) == "**" || path.Dir(p) == path.Dir(name))
+	})
+}

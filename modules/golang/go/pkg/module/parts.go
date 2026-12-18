@@ -4,8 +4,11 @@
 package module
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
+
+	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
@@ -29,6 +32,7 @@ var (
 		Keeps: func(was, is []declaration.Value, _ bool) bool {
 			return declaration.KeepsEachValue(was, is)
 		},
+		Order: orderVersions,
 	}
 	goReplaces = &declaration.PartKind{
 		Name: "GoReplaces",
@@ -43,7 +47,8 @@ var (
 // GoRequires is the versions of a go.mod's direct requirements: those not
 // marked // indirect. Which requirements a module has follows from what its
 // packages import, which Tidy derives, so tidying may add one or drop one,
-// but not move the version of one it keeps.
+// but not move the version of one it keeps. Its versions are ordered as
+// semantic versions, so a floor may raise one.
 func GoRequires() declaration.Part {
 	return goRequires.Part()
 }
@@ -59,6 +64,18 @@ func GoReplaces() declaration.Part {
 // declaration.Layout is, so every generator that tidies a module may hold it.
 func Tidy() declaration.Part {
 	return tidy.Part()
+}
+
+// orderVersions orders two versions of the module path in semantic version
+// order, as go get does. It fails on one that is not a semantic version.
+func orderVersions(path, a, b string) (int, error) {
+	for _, v := range []string{a, b} {
+		if !semver.IsValid(v) {
+			return 0, fmt.Errorf("%s requires %s, which is no semantic version", path, v)
+		}
+	}
+
+	return semver.Compare(a, b), nil
 }
 
 // directRequire matches a requirement not marked // indirect: its path and its

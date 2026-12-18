@@ -13,6 +13,11 @@ import (
 // sdk is the name dagger.toml records the Go SDK by, as [sdks.go].
 const sdk = "go"
 
+// SDKModulePath is the module path of Dagger's Go SDK, which a module written
+// with the SDK requires at the version of the engine it is generated for, so
+// it moves only with the engine.
+const SDKModulePath = "dagger.io/dagger"
+
 //nolint:gochecknoinits // an owner registers its SDK in init, as a database/sql driver does
 func init() {
 	declarations.RegisterBuiltin(sdk, &declarations.SDK{Generator: GoSDK, Code: PackageFiles})

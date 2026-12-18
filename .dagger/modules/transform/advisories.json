@@ -1,0 +1,7220 @@
+{
+  "go": {
+    "modified": "2026-12-18T09:27:42.137959376Z",
+    "vulnerabilities": [
+      {
+        "id": "GHSA-2575-pghm-6qqx",
+        "modified": "2023-11-08T04:01:00.110313Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "k8s.io/client-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.8.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-77vh-xpmg-72qh",
+        "modified": "2026-09-10T03:49:09.703536006Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/opencontainers/image-spec"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.0.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GHSA-qppj-fm5r-hxr3",
+        "modified": "2026-09-10T03:50:04.757558216Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.17.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2020-0012",
+        "modified": "2026-02-04T03:36:34.306120Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2020-0013",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2020-0014",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2020-0015",
+        "modified": "2026-02-04T03:02:32.031255Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/text"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0064",
+        "modified": "2026-12-10T22:00:02.645853048Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "k8s.io/client-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.17.16"
+                  },
+                  {
+                    "introduced": "0.18.0-alpha.1"
+                  },
+                  {
+                    "fixed": "0.18.14"
+                  },
+                  {
+                    "introduced": "0.19.0-alpha.0"
+                  },
+                  {
+                    "fixed": "0.19.6"
+                  },
+                  {
+                    "introduced": "0.20.0-alpha.0"
+                  },
+                  {
+                    "fixed": "0.20.0-alpha.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0065",
+        "modified": "2026-02-04T04:03:12.393777Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "k8s.io/client-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.17.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0078",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0113",
+        "modified": "2026-02-04T02:31:07.297346Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/text"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0227",
+        "modified": "2026-02-04T03:17:50.287206Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0238",
+        "modified": "2026-02-04T04:07:26.699006Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2021-0356",
+        "modified": "2026-02-04T02:54:42.180263Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0192",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0193",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0197",
+        "modified": "2026-02-04T04:06:39.203335Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0209",
+        "modified": "2026-02-04T04:34:27.332878Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0229",
+        "modified": "2026-02-04T04:21:33.144646Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0230",
+        "modified": "2026-03-13T21:56:25.241209Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/containernetworking/cni"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.8.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0236",
+        "modified": "2026-02-04T02:54:01.110291Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0288",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0322",
+        "modified": "2026-02-04T02:57:44.554914Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/prometheus/client_golang"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.11.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0444",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0493",
+        "modified": "2026-02-04T03:42:54.589715Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/sys"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0536",
+        "modified": "2026-02-04T02:16:01.342268Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0603",
+        "modified": "2026-02-04T03:15:39.976408Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "gopkg.in/yaml.v3"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "3.0.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0619",
+        "modified": "2026-02-04T02:45:38.113647Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/emicklei/go-restful/v3"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "3.0.0"
+                  },
+                  {
+                    "fixed": "3.8.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0936",
+        "modified": "2026-03-03T04:51:04.349845Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/in-toto/in-toto-golang"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0965",
+        "modified": "2026-08-07T08:12:24.808764329Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "k8s.io/apimachinery"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.15.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0968",
+        "modified": "2026-02-04T04:04:49.626588Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-0969",
+        "modified": "2026-02-04T02:41:02.475503Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-1004",
+        "modified": "2024-05-20T16:03:47Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-1059",
+        "modified": "2026-02-04T03:39:03.311488Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/text"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.3.8"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2022-1144",
+        "modified": "2026-02-04T04:29:40.352025Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.4.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1495",
+        "modified": "2026-08-07T08:12:27.419936139Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.0.0-20220524220425-1d687d428aca"
+                  },
+                  {
+                    "fixed": "0.2.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1546",
+        "modified": "2026-02-04T04:07:16.555606Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.38.0"
+                  },
+                  {
+                    "fixed": "0.39.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1571",
+        "modified": "2026-02-04T03:36:14.767832Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.7.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1631",
+        "modified": "2026-02-04T04:28:08.549542Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/protobuf"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.29.0"
+                  },
+                  {
+                    "fixed": "1.29.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1754",
+        "modified": "2026-02-04T03:59:59.764567Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/rekor"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.1.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1765",
+        "modified": "2026-02-04T02:22:58.839282Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cloudflare/circl"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.3.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1795",
+        "modified": "2026-02-04T04:23:27.132264Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/rekor"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1988",
+        "modified": "2026-02-04T04:12:22.127281Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.13.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-1992",
+        "modified": "2026-02-04T03:17:37.933184Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2048",
+        "modified": "2026-02-04T04:10:21.741884Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cyphar/filepath-securejoin"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.2.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2102",
+        "modified": "2026-11-13T19:12:55.817803188Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.17.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2113",
+        "modified": "2026-02-04T04:22:57.633411Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.44.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2153",
+        "modified": "2026-02-04T03:41:04.904803Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.56.3"
+                  },
+                  {
+                    "introduced": "1.57.0"
+                  },
+                  {
+                    "fixed": "1.57.1"
+                  },
+                  {
+                    "introduced": "1.58.0"
+                  },
+                  {
+                    "fixed": "1.58.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2331",
+        "modified": "2026-02-04T04:40:53.262801Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.37.0"
+                  },
+                  {
+                    "fixed": "0.46.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2023-2402",
+        "modified": "2026-07-07T17:57:21.107610647Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.17.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2453",
+        "modified": "2026-02-04T03:52:51.318358Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cloudflare/circl"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.3.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2456",
+        "modified": "2026-02-04T04:20:40.051740Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.0.0"
+                  },
+                  {
+                    "fixed": "5.11.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2466",
+        "modified": "2026-02-04T04:24:24.529631Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.0.0"
+                  },
+                  {
+                    "fixed": "5.11.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2611",
+        "modified": "2026-11-23T21:12:30.023838692Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/protobuf"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.33.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2631",
+        "modified": "2026-02-04T02:26:19.701630Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.0.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2687",
+        "modified": "2026-02-04T04:09:31.762399Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.23.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2748",
+        "modified": "2026-02-04T03:58:08.676647Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "k8s.io/apimachinery"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.16.13"
+                  },
+                  {
+                    "introduced": "0.17.0"
+                  },
+                  {
+                    "fixed": "0.17.9"
+                  },
+                  {
+                    "introduced": "0.18.0"
+                  },
+                  {
+                    "fixed": "0.18.7-rc.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2899",
+        "modified": "2026-02-04T02:40:33.942731Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.14.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2912",
+        "modified": "2026-02-22T22:55:58.678Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/docker/cli"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "20.10.9+incompatible"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2920",
+        "modified": "2026-02-04T02:19:19.852945Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/vektah/gqlparser/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.5.14"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2947",
+        "modified": "2026-02-04T04:30:23.096308Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/hashicorp/go-retryablehttp"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.7.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2961",
+        "modified": "2026-06-16T12:29:17.908083296Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-2978",
+        "modified": "2026-02-04T04:40:42.328334Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.64.0"
+                  },
+                  {
+                    "fixed": "1.64.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-3116",
+        "modified": "2026-02-04T04:12:16.520362Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/sigstore-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.6.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-3166",
+        "modified": "2026-02-04T03:36:06.873801Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.0.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-3295",
+        "modified": "2026-02-04T03:36:21.110984Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cli/go-gh/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.11.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-3321",
+        "modified": "2026-11-23T21:12:29.679071074Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.31.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2024-3333",
+        "modified": "2026-03-24T23:55:17.997380Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.33.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3367",
+        "modified": "2026-02-04T02:33:58.878534Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.13.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3368",
+        "modified": "2026-11-23T21:12:29.663856730Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.13.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3485",
+        "modified": "2026-02-04T02:24:07.473820Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.0.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3487",
+        "modified": "2026-11-23T21:12:29.801430749Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.35.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3488",
+        "modified": "2026-11-23T21:12:28.594539883Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/oauth2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.27.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3503",
+        "modified": "2026-04-16T22:45:11.580296Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.36.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3595",
+        "modified": "2026-02-05T02:43:52.511643Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.38.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3732",
+        "modified": "2026-02-04T02:31:40.639125Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cli/go-gh/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.12.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3754",
+        "modified": "2026-02-04T02:49:19.109390Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cloudflare/circl"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.6.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3770",
+        "modified": "2026-08-15T05:19:10.246790670Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.2.1"
+                  },
+                  {
+                    "fixed": "5.2.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3787",
+        "modified": "2026-02-04T04:13:21.433029Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-viper/mapstructure/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3816",
+        "modified": "2026-02-04T04:41:04.119918Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.27.0"
+                  },
+                  {
+                    "fixed": "0.29.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-3900",
+        "modified": "2026-08-07T08:11:50.208061222Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-viper/mapstructure/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.4.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-4116",
+        "modified": "2026-11-25T10:42:40.921359813Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.43.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-4134",
+        "modified": "2026-05-15T10:59:24.784913658Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.45.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-4135",
+        "modified": "2026-05-15T10:59:23.314668850Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.45.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-4188",
+        "modified": "2026-02-04T04:00:09.677829Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sirupsen/logrus"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.8.3"
+                  },
+                  {
+                    "introduced": "1.9.0"
+                  },
+                  {
+                    "fixed": "1.9.1"
+                  },
+                  {
+                    "introduced": "1.9.2"
+                  },
+                  {
+                    "fixed": "1.9.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2025-4192",
+        "modified": "2026-11-23T20:30:06.691981965Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/timestamp-authority/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.0.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4309",
+        "modified": "2026-08-24T10:25:51.746398338Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/cosign/v3"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "3.0.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4316",
+        "modified": "2026-11-05T10:55:55.386587623Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.2.2"
+                  },
+                  {
+                    "fixed": "5.2.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4348",
+        "modified": "2026-08-07T08:11:56.365299443Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.3.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4349",
+        "modified": "2026-02-26T18:26:44Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.3.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4354",
+        "modified": "2026-02-04T03:44:35.829677Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/rekor"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.5.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4355",
+        "modified": "2026-02-04T03:21:00.459703Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/rekor"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.5.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4358",
+        "modified": "2026-02-25T20:15:11Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/sigstore"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.10.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4377",
+        "modified": "2026-02-26T18:26:44Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/theupdateframework/go-tuf/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.4.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4394",
+        "modified": "2026-11-23T20:30:07.090127518Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.21.0"
+                  },
+                  {
+                    "fixed": "1.40.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4405",
+        "modified": "2026-02-06T02:13:48.278682Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.14.8"
+                  },
+                  {
+                    "fixed": "1.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4406",
+        "modified": "2026-02-06T02:13:48.097733Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.14.8"
+                  },
+                  {
+                    "fixed": "1.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4410",
+        "modified": "2026-03-18T17:12:28.050165Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.14.8"
+                  },
+                  {
+                    "fixed": "1.1.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4440",
+        "modified": "2026-05-15T10:59:23.883331519Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.45.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4441",
+        "modified": "2026-05-15T10:59:23.510056268Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.45.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4473",
+        "modified": "2026-02-20T20:43:58.744703Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.16.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4503",
+        "modified": "2026-02-19T20:41:24.219467Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "filippo.io/edwards25519"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.1.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4529",
+        "modified": "2026-06-16T16:44:28.615704146Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/cosign/v3"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "3.0.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4550",
+        "modified": "2026-03-09T02:03:40.254213Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/cloudflare/circl"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.6.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4559",
+        "modified": "2026-05-15T10:59:22.740189348Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.50.0"
+                  },
+                  {
+                    "fixed": "0.51.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4610",
+        "modified": "2026-03-23T04:56:01.172729157Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/docker/cli"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "29.2.0+incompatible"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4762",
+        "modified": "2026-03-30T17:59:33.960169Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.79.3"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4909",
+        "modified": "2026-04-08T15:44:15.876156773Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.17.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4910",
+        "modified": "2026-04-08T15:44:15.764824341Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.0.0"
+                  },
+                  {
+                    "fixed": "5.17.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4918",
+        "modified": "2026-12-17T21:27:29.581756369Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.53.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-4945",
+        "modified": "2026-06-01T21:14:16.019255008Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.1.4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5005",
+        "modified": "2026-08-11T21:30:12.082532165Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5006",
+        "modified": "2026-11-25T10:42:40.984079937Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5013",
+        "modified": "2026-12-10T09:42:38.011043622Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5014",
+        "modified": "2026-12-10T09:42:38.068053663Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5015",
+        "modified": "2026-12-10T09:42:38.206682393Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5016",
+        "modified": "2026-11-23T21:12:29.450998444Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5017",
+        "modified": "2026-12-10T09:42:38.176947429Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5018",
+        "modified": "2026-12-15T15:42:51.337139313Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5019",
+        "modified": "2026-12-10T09:42:38.190612613Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5020",
+        "modified": "2026-12-16T03:42:29.665153152Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5021",
+        "modified": "2026-12-10T09:42:37.845186997Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5023",
+        "modified": "2026-12-10T09:42:38.145707407Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.43.0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5024",
+        "modified": "2026-06-09T18:59:22.740765220Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/sys"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.44.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5025",
+        "modified": "2026-05-30T05:14:17.563517047Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5026",
+        "modified": "2026-12-10T21:38:58.623851882Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.57.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5027",
+        "modified": "2026-12-10T09:42:38.255809340Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5028",
+        "modified": "2026-07-01T18:26:19.971496251Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5029",
+        "modified": "2026-12-09T03:42:34.699850300Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5030",
+        "modified": "2026-12-09T03:42:35.177734051Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5033",
+        "modified": "2026-11-23T21:12:29.345277391Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.52.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5074",
+        "modified": "2026-08-08T21:41:54.015621351Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5105",
+        "modified": "2026-08-08T21:41:52.957086347Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.18.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5158",
+        "modified": "2026-07-27T21:59:42.805474793Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.41.0"
+                  },
+                  {
+                    "fixed": "1.42.0"
+                  },
+                  {
+                    "introduced": "1.43.0"
+                  },
+                  {
+                    "fixed": "1.44.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5336",
+        "modified": "2026-08-08T21:41:52.896449117Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5422",
+        "modified": "2026-07-22T20:59:40.342634492Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5426",
+        "modified": "2026-07-30T15:59:51.544988830Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.15.0"
+                  },
+                  {
+                    "fixed": "1.43.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5490",
+        "modified": "2026-08-08T21:41:53.435927217Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-billy/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.9.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5496",
+        "modified": "2026-07-10T05:44:31.197201830Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5497",
+        "modified": "2026-07-22T20:59:37.451784069Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5506",
+        "modified": "2026-08-06T15:11:52.423578391Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.36.0"
+                  },
+                  {
+                    "fixed": "1.41.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5547",
+        "modified": "2026-06-28T13:59:25.940393639Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/in-toto/in-toto-golang"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.11.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5589",
+        "modified": "2026-06-25T23:01:32.637445332Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.14.8"
+                  },
+                  {
+                    "fixed": "1.2.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5597",
+        "modified": "2026-08-08T21:41:53.102364136Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-billy/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.9.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5693",
+        "modified": "2026-08-08T21:41:53.842320888Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5694",
+        "modified": "2026-06-27T02:14:27.010522086Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/cosign/v3"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "3.0.0"
+                  },
+                  {
+                    "fixed": "3.0.6"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5763",
+        "modified": "2026-06-26T15:44:23.064396068Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/timestamp-authority/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.0.6"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5774",
+        "modified": "2026-08-15T05:18:57.642465257Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.2.1"
+                  },
+                  {
+                    "fixed": "5.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5775",
+        "modified": "2026-08-15T05:19:13.029024907Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5777",
+        "modified": "2026-08-15T05:19:15.756579600Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.3.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5778",
+        "modified": "2026-07-08T15:29:22.973101404Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/rekor"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.3.0"
+                  },
+                  {
+                    "fixed": "1.5.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5841",
+        "modified": "2026-09-30T03:55:34.839663968Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/klauspost/compress"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.16.0"
+                  },
+                  {
+                    "fixed": "1.18.7"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5851",
+        "modified": "2026-07-08T15:29:24.085126301Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/timestamp-authority/v2"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "2.1.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5932",
+        "modified": "2026-11-02T22:15:06.677088389Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.59.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5942",
+        "modified": "2026-08-17T12:25:32.471119200Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.56.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5952",
+        "modified": "2026-07-23T16:31:01.793262723Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/sigstore-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5968",
+        "modified": "2026-07-22T20:59:39.183404011Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/apko"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.9"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-5970",
+        "modified": "2026-11-23T21:12:29.269820156Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/text"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.39.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6061",
+        "modified": "2026-07-28T15:15:01.470740781Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.82.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6094",
+        "modified": "2026-08-20T21:56:59.318294180Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/google/cel-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.22.0"
+                  },
+                  {
+                    "fixed": "0.30.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6162",
+        "modified": "2026-08-18T15:00:17.558794471Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/sigstore/sigstore-go"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.2.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6179",
+        "modified": "2026-08-19T12:25:40.780492871Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/mod"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.40.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6180",
+        "modified": "2026-08-19T12:25:49.995487491Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/mod"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.40.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6213",
+        "modified": "2026-09-01T03:55:58.377864937Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6214",
+        "modified": "2026-09-01T03:55:58.553700699Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-git/go-git/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "5.19.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6303",
+        "modified": "2026-12-08T03:42:33.023885977Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.55.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6348",
+        "modified": "2026-09-15T19:00:16.944663241Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.83.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6354",
+        "modified": "2026-09-03T10:10:55.147673102Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.56.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6355",
+        "modified": "2026-11-23T21:12:30.007987498Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.56.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6441",
+        "modified": "2026-09-15T19:00:17.130575881Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.83.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6443",
+        "modified": "2026-10-07T17:45:12.223368677Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "google.golang.org/grpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.82.2"
+                  },
+                  {
+                    "introduced": "1.83.0"
+                  },
+                  {
+                    "fixed": "1.83.2"
+                  },
+                  {
+                    "introduced": "1.84.0-dev"
+                  },
+                  {
+                    "fixed": "1.84.0"
+                  },
+                  {
+                    "introduced": "1.85.0-dev"
+                  },
+                  {
+                    "fixed": "1.85.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6505",
+        "modified": "2026-10-01T20:45:11.273005775Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/exporters/otlp/otlptrace"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.5.0"
+                  },
+                  {
+                    "fixed": "1.45.0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.5.0"
+                  },
+                  {
+                    "fixed": "1.45.0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.5.0"
+                  },
+                  {
+                    "fixed": "1.45.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6603",
+        "modified": "2026-12-16T15:27:33.544839630Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.60.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6610",
+        "modified": "2026-12-09T03:42:34.931314238Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.60.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6611",
+        "modified": "2026-12-16T03:42:29.573453214Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.60.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6612",
+        "modified": "2026-11-23T21:12:28.295006823Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.60.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6615",
+        "modified": "2026-10-01T20:45:14.982993973Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk/log"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.21.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6616",
+        "modified": "2026-10-01T20:45:17.224166882Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.10.0"
+                  },
+                  {
+                    "fixed": "1.33.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6617",
+        "modified": "2026-11-23T21:12:28.960393562Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.60.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6629",
+        "modified": "2026-11-23T21:12:29.495073874Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/text"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.41.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6810",
+        "modified": "2026-12-10T22:10:35.816519236Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.1.6"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6811",
+        "modified": "2026-12-10T22:26:10.154494567Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.1.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6812",
+        "modified": "2026-12-10T22:11:07.135814634Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.1.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6813",
+        "modified": "2026-12-10T22:15:13.619821635Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-jose/go-jose/v4"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "4.1.5"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6823",
+        "modified": "2026-12-10T22:10:53.845890104Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.3.0"
+                  },
+                  {
+                    "fixed": "5.4.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6824",
+        "modified": "2026-12-10T22:11:10.538850546Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-chi/chi/v5"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "5.0.11"
+                  },
+                  {
+                    "fixed": "5.5.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6860",
+        "modified": "2026-12-08T03:42:32.982878199Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.62.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6865",
+        "modified": "2026-11-05T23:15:14.472777299Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/klauspost/compress"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.20.2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6866",
+        "modified": "2026-10-27T21:45:08.978077289Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.62.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6974",
+        "modified": "2026-11-23T20:30:17.037774547Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.33.0"
+                  },
+                  {
+                    "fixed": "1.47.0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/sdk/log"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0.9.0"
+                  },
+                  {
+                    "fixed": "1.47.0"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel/trace"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.35.0"
+                  },
+                  {
+                    "fixed": "1.47.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6975",
+        "modified": "2026-11-23T20:30:17.039860504Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "go.opentelemetry.io/otel"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "1.0.0-RC1"
+                  },
+                  {
+                    "fixed": "1.47.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-6996",
+        "modified": "2026-11-23T20:30:14.915723067Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "chainguard.dev/sdk"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.1.107"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-7051",
+        "modified": "2026-12-18T09:27:42.137959376Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.64.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-7052",
+        "modified": "2026-12-10T22:00:10.303806871Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/net"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.64.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "GO-2026-7138",
+        "modified": "2026-12-16T22:00:16.645640520Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/go-openapi/swag/yamlutils"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "0.27.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "releases": {}
+  },
+  "wolfi": {
+    "modified": "Fri, 18 Dec 2026 13:20:10 GMT",
+    "packages": {
+      "buf": {
+        "1.29.0-r0": [
+          "CVE-2023-48795",
+          "GHSA-45x7-px36-x8w8",
+          "GO-2023-2402"
+        ],
+        "1.30.0-r0": [
+          "CVE-2024-24786",
+          "GHSA-8r3f-844c-mc37",
+          "GO-2024-2611"
+        ],
+        "1.30.1-r0": [
+          "CVE-2024-29018",
+          "GHSA-mq39-4gv4-mvpx",
+          "GO-2024-2659"
+        ],
+        "1.31.0-r0": [
+          "CVE-2023-45288",
+          "CVE-2024-32473",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GHSA-x84c-p2g9-rqv9",
+          "GO-2024-2687",
+          "GO-2024-2737"
+        ],
+        "1.32.2-r1": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "1.34.0-r1": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "1.35.1-r1": [
+          "CVE-2024-41110",
+          "GHSA-v23v-6jw2-98fq",
+          "GO-2024-3005"
+        ],
+        "1.40.1-r0": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "1.47.2-r1": [
+          "CVE-2024-53259",
+          "GHSA-px8v-pp82-rcvr",
+          "GO-2024-3302"
+        ],
+        "1.47.2-r2": [
+          "CVE-2024-45337",
+          "GHSA-v778-237x-gjrc",
+          "GO-2024-3321"
+        ],
+        "1.47.2-r3": [
+          "CVE-2024-45338",
+          "GHSA-w32m-9786-jp63",
+          "GO-2024-3333"
+        ],
+        "1.50.0-r2": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "1.50.1-r0": [
+          "CVE-2025-22869",
+          "GHSA-hcg3-q754-cr77",
+          "GO-2025-3487"
+        ],
+        "1.54.0-r1": [
+          "CVE-2025-22874",
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749",
+          "GO-2025-3751"
+        ],
+        "1.55.1-r1": [
+          "CVE-2025-71405",
+          "GHSA-vrw8-fxc6-2r93",
+          "GO-2025-3770"
+        ],
+        "1.55.1-r3": [
+          "CVE-2025-54388",
+          "GHSA-x4rx-4gw3-53p4",
+          "GO-2025-3830"
+        ],
+        "1.56.0-r1": [
+          "CVE-2025-47907",
+          "GHSA-j5pm-7495-qmr3",
+          "GO-2025-3849"
+        ],
+        "1.60.0-r1": [
+          "CVE-2025-47914",
+          "CVE-2025-58181",
+          "GHSA-f6x5-jh6r-wrfv",
+          "GHSA-j5w8-q4qc-rx2x",
+          "GO-2025-4134",
+          "GO-2025-4135"
+        ],
+        "1.61.0-r2": [
+          "CVE-2025-64702",
+          "GHSA-g754-hx8w-x2g6",
+          "GO-2025-4233"
+        ],
+        "1.65.0-r1": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ],
+        "1.68.3-r0": [
+          "CVE-2026-27140",
+          "CVE-2026-27143",
+          "CVE-2026-27144",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "CVE-2026-32288",
+          "CVE-2026-33997",
+          "CVE-2026-34040",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-cfp9-33rc-j74f",
+          "GHSA-cqrx-3m42-5p5w",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GHSA-pxq6-2prw-chj9",
+          "GHSA-x4jj-h2v8-hqqv",
+          "GHSA-x744-4wpc-v9h2",
+          "GO-2026-4867",
+          "GO-2026-4868",
+          "GO-2026-4869",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4883",
+          "GO-2026-4887",
+          "GO-2026-4946",
+          "GO-2026-4947"
+        ],
+        "1.72.0-r2": [
+          "CVE-2026-33818",
+          "CVE-2026-39821",
+          "CVE-2026-56853",
+          "CVE-2026-56858",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-c974-w86c-vpfw",
+          "GHSA-w2q5-6q6x-x959",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GHSA-xphw-4f88-5f39",
+          "GO-2026-5026",
+          "GO-2026-5972",
+          "GO-2026-6089",
+          "GO-2026-6090",
+          "GO-2026-6091",
+          "GO-2026-6218"
+        ],
+        "1.74.0-r1": [
+          "CVE-2026-111943",
+          "GO-2026-6809"
+        ],
+        "1.75.0-r1": [
+          "CVE-2026-97054",
+          "GHSA-rg98-f588-44xg",
+          "GO-2026-6859"
+        ],
+        "1.76.0-r2": [
+          "CVE-2026-97044",
+          "GHSA-h87h-c7mg-j78c",
+          "GO-2026-7051"
+        ]
+      },
+      "controller-gen": {
+        "0.14.0-r1": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "0.14.0-r2": [
+          "CVE-2023-45288",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GO-2024-2687"
+        ],
+        "0.15.0-r5": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "0.15.0-r6": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "0.16.2-r0": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "0.16.5-r1": [
+          "CVE-2024-45338",
+          "GHSA-w32m-9786-jp63",
+          "GO-2024-3333"
+        ],
+        "0.17.1-r1": [
+          "CVE-2024-45336",
+          "CVE-2024-45341",
+          "GHSA-3f6r-qh9c-x6mm",
+          "GHSA-7wrw-r4p8-38rx",
+          "GO-2025-3373",
+          "GO-2025-3420"
+        ],
+        "0.17.1-r2": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "0.17.2-r1": [
+          "CVE-2025-22870",
+          "GHSA-qxp5-gwg8-xv66",
+          "GO-2025-3503"
+        ],
+        "0.17.3-r1": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "0.17.3-r2": [
+          "CVE-2025-22872",
+          "GHSA-vvgc-356p-c3xw",
+          "GO-2025-3595"
+        ],
+        "0.18.0-r1": [
+          "CVE-2025-22874",
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749",
+          "GO-2025-3751"
+        ],
+        "0.19.0-r1": [
+          "CVE-2025-47910",
+          "GHSA-8pjc-487g-w6p2",
+          "GO-2025-3955"
+        ],
+        "0.19.0-r2": [
+          "CVE-2025-47912",
+          "CVE-2025-58183",
+          "CVE-2025-58185",
+          "CVE-2025-58186",
+          "CVE-2025-58187",
+          "CVE-2025-58188",
+          "CVE-2025-58189",
+          "CVE-2025-61723",
+          "CVE-2025-61724",
+          "CVE-2025-61725",
+          "GHSA-447v-2qg4-h8hc",
+          "GHSA-7wwx-xj66-r44x",
+          "GHSA-9gcr-gp5f-jw27",
+          "GHSA-cxq7-xw9v-rcv3",
+          "GHSA-frhw-mqj2-wxw2",
+          "GHSA-hjx7-fpxx-mj48",
+          "GHSA-jwmf-chvc-rf92",
+          "GHSA-qh38-484v-w52x",
+          "GHSA-rjcg-56ph-3qvg",
+          "GHSA-wcw9-47fp-rrfr",
+          "GO-2025-4006",
+          "GO-2025-4007",
+          "GO-2025-4008",
+          "GO-2025-4009",
+          "GO-2025-4010",
+          "GO-2025-4011",
+          "GO-2025-4012",
+          "GO-2025-4013",
+          "GO-2025-4014",
+          "GO-2025-4015"
+        ],
+        "0.20.0-r2": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ],
+        "0.20.1-r1": [
+          "CVE-2026-25679",
+          "CVE-2026-27139",
+          "GHSA-j3gx-2473-5fp8",
+          "GHSA-rv83-g57w-fr8j",
+          "GO-2026-4601",
+          "GO-2026-4602"
+        ],
+        "0.21.0-r0": [
+          "CVE-2026-33814",
+          "CVE-2026-39817",
+          "CVE-2026-39819",
+          "CVE-2026-39836",
+          "CVE-2026-42501",
+          "GHSA-5m4p-2gjx-p2g8",
+          "GHSA-8g2r-hhvj-mv99",
+          "GHSA-qc64-m6c2-v4x7",
+          "GHSA-qf3q-3h68-mmh2",
+          "GO-2026-4918",
+          "GO-2026-4971",
+          "GO-2026-4978",
+          "GO-2026-4979",
+          "GO-2026-4984"
+        ],
+        "0.21.0-r1": [
+          "CVE-2026-27140",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4946",
+          "GO-2026-4947"
+        ],
+        "0.21.0-r2": [
+          "CVE-2026-27145",
+          "CVE-2026-42507",
+          "GHSA-4279-q6mj-392r",
+          "GHSA-h3gm-q7m7-mp28",
+          "GO-2026-5037",
+          "GO-2026-5039"
+        ],
+        "0.21.0-r3": [
+          "CVE-2026-42505",
+          "GHSA-ff52-ph69-cf7x",
+          "GO-2026-5856"
+        ],
+        "0.21.0-r5": [
+          "CVE-2026-56852",
+          "GHSA-jpjm-c3r5-q96r",
+          "GO-2026-5970"
+        ],
+        "0.21.0-r6": [
+          "CVE-2026-33818",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GO-2026-5972",
+          "GO-2026-6090",
+          "GO-2026-6218"
+        ],
+        "0.23.0-r2": [
+          "CVE-2026-97054",
+          "GHSA-rg98-f588-44xg",
+          "GO-2026-6859"
+        ]
+      },
+      "cosign-3": {
+        "3.1.2-r3": [
+          "CVE-2026-56852",
+          "GHSA-jpjm-c3r5-q96r",
+          "GO-2026-5970"
+        ],
+        "3.1.3-r1": [
+          "CVE-2026-33818",
+          "CVE-2026-39821",
+          "CVE-2026-46600",
+          "CVE-2026-56853",
+          "CVE-2026-56858",
+          "CVE-2026-56859",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-76p8-fhrm-vpc7",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-c974-w86c-vpfw",
+          "GHSA-gg3m-vvp2-p2c5",
+          "GHSA-w2q5-6q6x-x959",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GHSA-xphw-4f88-5f39",
+          "GO-2026-5026",
+          "GO-2026-5942",
+          "GO-2026-5972",
+          "GO-2026-6088",
+          "GO-2026-6089",
+          "GO-2026-6090",
+          "GO-2026-6091",
+          "GO-2026-6218"
+        ],
+        "3.1.3-r5": [
+          "CVE-2026-84304",
+          "GHSA-vp52-pcj8-j9qc",
+          "GO-2026-6348"
+        ],
+        "3.1.3-r6": [
+          "CVE-2026-84445",
+          "GHSA-2v4p-qf9q-27wj",
+          "GO-2026-6443"
+        ],
+        "3.1.3-r7": [
+          "CVE-2026-81870",
+          "GHSA-8wmf-6v46-5gfg",
+          "GO-2026-6505"
+        ],
+        "3.1.3-r9": [
+          "CVE-2026-78659",
+          "CVE-2026-78660",
+          "CVE-2026-78663",
+          "CVE-2026-78669",
+          "CVE-2026-97032",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617"
+        ],
+        "3.1.4-r2": [
+          "CVE-2026-114437",
+          "GHSA-j6qf-3m9c-vwj3",
+          "GO-2026-6823"
+        ],
+        "3.1.4-r3": [
+          "CVE-2026-116591",
+          "GHSA-fpmh-frq8-7rj8",
+          "GO-2026-6865"
+        ],
+        "3.1.4-r4": [
+          "CVE-2026-19194",
+          "CVE-2026-97054",
+          "GHSA-qj95-qjqr-92xf",
+          "GHSA-rg98-f588-44xg",
+          "GO-2026-6859"
+        ],
+        "3.1.6-r3": [
+          "CVE-2026-97044",
+          "GHSA-h87h-c7mg-j78c",
+          "GO-2026-7051"
+        ],
+        "3.1.7-r0": [
+          "GO-2026-6225"
+        ]
+      },
+      "git": {
+        "2.38.1-r0": [
+          "CVE-2022-39253",
+          "CVE-2022-39260"
+        ],
+        "2.39.1-r0": [
+          "CVE-2022-23521",
+          "CVE-2022-41903"
+        ],
+        "2.39.2-r1": [
+          "CVE-2023-22490",
+          "CVE-2023-23946"
+        ],
+        "2.40.1-r0": [
+          "CVE-2023-25652",
+          "CVE-2023-29007"
+        ],
+        "2.45.1-r0": [
+          "CVE-2024-32002",
+          "CVE-2024-32004",
+          "CVE-2024-32020",
+          "CVE-2024-32021",
+          "CVE-2024-32465"
+        ],
+        "2.48.1-r0": [
+          "CVE-2024-50349",
+          "CVE-2024-52006"
+        ],
+        "2.49.0-r0": [
+          "CVE-2024-52005"
+        ],
+        "2.54.0-r0": [
+          "CVE-2026-32631"
+        ]
+      },
+      "gofumpt": {
+        "0.8.0-r2": [
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GO-2025-3751"
+        ],
+        "0.8.0-r4": [
+          "CVE-2025-47907",
+          "GHSA-j5pm-7495-qmr3",
+          "GO-2025-3849"
+        ],
+        "0.9.2-r3": [
+          "CVE-2025-61732",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GO-2026-4433"
+        ],
+        "0.9.2-r7": [
+          "CVE-2026-27140",
+          "CVE-2026-27143",
+          "CVE-2026-27144",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-cfp9-33rc-j74f",
+          "GHSA-cqrx-3m42-5p5w",
+          "GO-2026-4867",
+          "GO-2026-4868",
+          "GO-2026-4871"
+        ]
+      },
+      "golangci-lint": {
+        "1.56.2-r1": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "1.57.0-r0": [
+          "CVE-2024-24786",
+          "GHSA-8r3f-844c-mc37",
+          "GO-2024-2611"
+        ],
+        "1.57.2-r1": [
+          "CVE-2023-45288",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GO-2024-2687"
+        ],
+        "1.58.1-r0": [
+          "CVE-2024-24787",
+          "CVE-2024-24788",
+          "GHSA-2jwv-jmq4-4j3r",
+          "GHSA-5fq7-4mxc-535h",
+          "GO-2024-2824",
+          "GO-2024-2825"
+        ],
+        "1.59.0-r1": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "1.59.1-r1": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "1.61.0-r0": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "1.63.4-r1": [
+          "CVE-2024-45336",
+          "CVE-2024-45341",
+          "GHSA-3f6r-qh9c-x6mm",
+          "GHSA-7wrw-r4p8-38rx",
+          "GO-2025-3373",
+          "GO-2025-3420"
+        ],
+        "1.63.4-r2": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "2.0.2-r1": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "2.1.6-r1": [
+          "CVE-2025-22874",
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749",
+          "GO-2025-3751"
+        ],
+        "2.1.6-r2": [
+          "GHSA-fv92-fjc5-jj9h",
+          "GO-2025-3787"
+        ],
+        "2.11.4-r3": [
+          "CVE-2026-27140",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "CVE-2026-32289",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-7mr4-xjxg-34g6",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GO-2026-4865",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4946",
+          "GO-2026-4947"
+        ],
+        "2.12.2-r4": [
+          "CVE-2026-27145",
+          "CVE-2026-42507",
+          "GHSA-4279-q6mj-392r",
+          "GHSA-h3gm-q7m7-mp28",
+          "GO-2026-5037",
+          "GO-2026-5039"
+        ],
+        "2.12.2-r6": [
+          "CVE-2026-33818",
+          "CVE-2026-46600",
+          "CVE-2026-56858",
+          "CVE-2026-56859",
+          "CVE-2026-56860",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-76p8-fhrm-vpc7",
+          "GHSA-c974-w86c-vpfw",
+          "GHSA-gg3m-vvp2-p2c5",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GO-2026-5942",
+          "GO-2026-5972",
+          "GO-2026-6088",
+          "GO-2026-6091",
+          "GO-2026-6218"
+        ],
+        "2.3.1-r1": [
+          "CVE-2025-47907",
+          "GHSA-j5pm-7495-qmr3",
+          "GO-2025-3849"
+        ],
+        "2.8.0-r1": [
+          "CVE-2025-61726",
+          "CVE-2025-61730",
+          "CVE-2025-61731",
+          "CVE-2025-68119",
+          "GHSA-cm6p-qc7v-m3jw",
+          "GHSA-gm9r-q53w-2gh4",
+          "GHSA-gr56-3gp6-6gmj",
+          "GHSA-xvqr-69v8-f3gv",
+          "GO-2026-4338",
+          "GO-2026-4339",
+          "GO-2026-4340",
+          "GO-2026-4341"
+        ],
+        "2.8.0-r3": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ]
+      },
+      "govulncheck": {
+        "1.0.2-r1": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "1.0.2-r10": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "1.0.2-r3": [
+          "CVE-2023-45288",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GO-2024-2687"
+        ],
+        "1.0.2-r4": [
+          "CVE-2024-24787",
+          "CVE-2024-24788",
+          "GHSA-2jwv-jmq4-4j3r",
+          "GHSA-5fq7-4mxc-535h",
+          "GO-2024-2824",
+          "GO-2024-2825"
+        ],
+        "1.0.2-r5": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "1.0.2-r6": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "1.0.2-r7": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "1.0.2-r8": [
+          "CVE-2024-45336",
+          "CVE-2024-45341",
+          "GHSA-3f6r-qh9c-x6mm",
+          "GHSA-7wrw-r4p8-38rx",
+          "GO-2025-3373",
+          "GO-2025-3420"
+        ],
+        "1.0.2-r9": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "1.1.4-r1": [
+          "CVE-2025-22874",
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749",
+          "GO-2025-3751"
+        ],
+        "1.1.4-r4": [
+          "CVE-2025-47912",
+          "CVE-2025-58183",
+          "CVE-2025-58185",
+          "CVE-2025-58186",
+          "CVE-2025-58187",
+          "CVE-2025-58188",
+          "CVE-2025-58189",
+          "CVE-2025-61723",
+          "CVE-2025-61724",
+          "CVE-2025-61725",
+          "GHSA-447v-2qg4-h8hc",
+          "GHSA-7wwx-xj66-r44x",
+          "GHSA-9gcr-gp5f-jw27",
+          "GHSA-cxq7-xw9v-rcv3",
+          "GHSA-frhw-mqj2-wxw2",
+          "GHSA-hjx7-fpxx-mj48",
+          "GHSA-jwmf-chvc-rf92",
+          "GHSA-qh38-484v-w52x",
+          "GHSA-rjcg-56ph-3qvg",
+          "GHSA-wcw9-47fp-rrfr",
+          "GO-2025-4006",
+          "GO-2025-4007",
+          "GO-2025-4008",
+          "GO-2025-4009",
+          "GO-2025-4010",
+          "GO-2025-4011",
+          "GO-2025-4012",
+          "GO-2025-4013",
+          "GO-2025-4014",
+          "GO-2025-4015"
+        ],
+        "1.1.4-r5": [
+          "CVE-2025-61729",
+          "GHSA-7c64-f9jr-v9h2",
+          "GO-2025-4155"
+        ],
+        "1.1.4-r6": [
+          "CVE-2025-61730",
+          "CVE-2025-61731",
+          "CVE-2025-68119",
+          "GHSA-cm6p-qc7v-m3jw",
+          "GHSA-gr56-3gp6-6gmj",
+          "GHSA-xvqr-69v8-f3gv",
+          "GO-2026-4338",
+          "GO-2026-4339",
+          "GO-2026-4340"
+        ],
+        "1.1.4-r7": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ],
+        "1.3.0-r0": [
+          "CVE-2026-27140",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "CVE-2026-33814",
+          "CVE-2026-39817",
+          "CVE-2026-39819",
+          "CVE-2026-39836",
+          "CVE-2026-42501",
+          "GHSA-5m4p-2gjx-p2g8",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-8g2r-hhvj-mv99",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GHSA-qc64-m6c2-v4x7",
+          "GHSA-qf3q-3h68-mmh2",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4918",
+          "GO-2026-4946",
+          "GO-2026-4947",
+          "GO-2026-4971",
+          "GO-2026-4978",
+          "GO-2026-4979",
+          "GO-2026-4984"
+        ],
+        "1.4.0-r0": [
+          "CVE-2026-27145",
+          "CVE-2026-42507",
+          "GHSA-4279-q6mj-392r",
+          "GHSA-h3gm-q7m7-mp28",
+          "GO-2026-5037",
+          "GO-2026-5039"
+        ],
+        "1.5.0-r1": [
+          "CVE-2026-42505",
+          "GHSA-ff52-ph69-cf7x",
+          "GO-2026-5856"
+        ],
+        "1.9.0-r3": [
+          "CVE-2026-97054",
+          "GHSA-rg98-f588-44xg",
+          "GO-2026-6859"
+        ]
+      },
+      "grype": {
+        "0.100.0-r1": [
+          "CVE-2025-11579",
+          "GHSA-rwvp-r38j-9rgg",
+          "GO-2025-4020"
+        ],
+        "0.103.0-r1": [
+          "CVE-2024-25621",
+          "CVE-2025-52881",
+          "CVE-2025-64329",
+          "GHSA-cgrx-mc8f-2prm",
+          "GHSA-m6hq-p25p-ffr2",
+          "GHSA-pwhc-rpq9-4c8w",
+          "GO-2025-4098",
+          "GO-2025-4100",
+          "GO-2025-4108"
+        ],
+        "0.104.0-r1": [
+          "CVE-2025-47914",
+          "CVE-2025-58181",
+          "GHSA-f6x5-jh6r-wrfv",
+          "GHSA-j5w8-q4qc-rx2x",
+          "GO-2025-4134",
+          "GO-2025-4135"
+        ],
+        "0.104.1-r1": [
+          "CVE-2025-61729",
+          "GHSA-7c64-f9jr-v9h2",
+          "GO-2025-4155"
+        ],
+        "0.107.1-r1": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ],
+        "0.108.0-r0": [
+          "CVE-2026-25934",
+          "GHSA-37cx-329c-33x3",
+          "GO-2026-4473"
+        ],
+        "0.109.0-r1": [
+          "CVE-2026-1229",
+          "GHSA-q9hv-hpm4-hj6x",
+          "GO-2026-4550"
+        ],
+        "0.109.0-r2": [
+          "CVE-2026-24051",
+          "GHSA-9h8m-3fm2-qjrq",
+          "GO-2026-4394"
+        ],
+        "0.110.0-r0": [
+          "CVE-2026-33186",
+          "GHSA-p77j-4mvh-x3m3",
+          "GO-2026-4762"
+        ],
+        "0.110.0-r1": [
+          "CVE-2026-33762",
+          "CVE-2026-34165",
+          "GHSA-gm2x-2g9h-ccm8",
+          "GHSA-jhf3-xxhw-2wpp",
+          "GO-2026-4909",
+          "GO-2026-4910"
+        ],
+        "0.110.0-r2": [
+          "CVE-2026-34986",
+          "GHSA-78h2-9frx-2jm8",
+          "GO-2026-4945"
+        ],
+        "0.111.0-r1": [
+          "CVE-2026-39883",
+          "GHSA-hfvc-g4fc-pqhx",
+          "GO-2026-5426"
+        ],
+        "0.111.0-r3": [
+          "CVE-2026-4660",
+          "GHSA-92mm-2pjq-r785",
+          "GHSA-xmrv-pmrh-hhx2",
+          "GO-2026-5058",
+          "GO-2026-5764"
+        ],
+        "0.111.0-r4": [
+          "CVE-2026-41506",
+          "GHSA-3xc5-wrhm-f963",
+          "GO-2026-5105"
+        ],
+        "0.112.0-r2": [
+          "CVE-2026-45022",
+          "GHSA-389r-gv7p-r3rp",
+          "GO-2026-5074"
+        ],
+        "0.112.0-r3": [
+          "CVE-2026-45570",
+          "CVE-2026-45571",
+          "GHSA-crhj-59gh-8x96",
+          "GHSA-m7cr-m3pv-hgrp",
+          "GO-2026-5336",
+          "GO-2026-5496"
+        ],
+        "0.112.0-r4": [
+          "CVE-2026-46680",
+          "GHSA-fqw6-gf59-qr4w",
+          "GO-2026-5378"
+        ],
+        "0.112.0-r6": [
+          "CVE-2026-39827",
+          "CVE-2026-39829",
+          "CVE-2026-39830",
+          "CVE-2026-39831",
+          "CVE-2026-39832",
+          "CVE-2026-39834",
+          "CVE-2026-39835",
+          "CVE-2026-46597",
+          "GHSA-78mq-xcr3-xm33",
+          "GHSA-89gr-r52h-f8rx",
+          "GHSA-f5wc-c3c7-36mc",
+          "GHSA-q4h4-gmj2-qvw2",
+          "GHSA-qpw4-5x99-6vjp",
+          "GHSA-rm3j-f69w-wqmq",
+          "GHSA-vgwf-h737-ff37",
+          "GHSA-w879-237q-wc7r",
+          "GO-2026-5006",
+          "GO-2026-5013",
+          "GO-2026-5015",
+          "GO-2026-5016",
+          "GO-2026-5017",
+          "GO-2026-5018",
+          "GO-2026-5019",
+          "GO-2026-5020"
+        ],
+        "0.113.0-r1": [
+          "CVE-2026-39821",
+          "GHSA-w2q5-6q6x-x959",
+          "GO-2026-5026"
+        ],
+        "0.114.0-r1": [
+          "CVE-2026-47262",
+          "CVE-2026-50195",
+          "CVE-2026-53488",
+          "CVE-2026-53489",
+          "CVE-2026-53492",
+          "GHSA-33vj-92qq-66hc",
+          "GHSA-cvxm-645q-p574",
+          "GHSA-jpcc-p29g-p8mq",
+          "GHSA-rgh6-rfwx-v388",
+          "GHSA-xhf5-7wjv-pqxp",
+          "GO-2026-5064",
+          "GO-2026-5338",
+          "GO-2026-5475",
+          "GO-2026-5622",
+          "GO-2026-5758"
+        ],
+        "0.114.0-r2": [
+          "CVE-2026-41178",
+          "GHSA-5wrp-cwcj-q835",
+          "GO-2026-5158"
+        ],
+        "0.115.0-r2": [
+          "CVE-2026-39822",
+          "CVE-2026-42505",
+          "GHSA-ff52-ph69-cf7x",
+          "GHSA-xcgv-8mv7-v8c7",
+          "GO-2026-4970",
+          "GO-2026-5856"
+        ],
+        "0.116.0-r1": [
+          "GHSA-hrxh-6v49-42gf",
+          "GO-2026-6061"
+        ],
+        "0.116.1-r1": [
+          "CVE-2026-71556",
+          "CVE-2026-71557",
+          "GHSA-hc8v-wwc9-vgxm",
+          "GHSA-qgq7-7hm3-q39j",
+          "GO-2026-6213",
+          "GO-2026-6214"
+        ],
+        "0.117.0-r1": [
+          "CVE-2026-33818",
+          "CVE-2026-46600",
+          "CVE-2026-56858",
+          "CVE-2026-56859",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-76p8-fhrm-vpc7",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-c974-w86c-vpfw",
+          "GHSA-gg3m-vvp2-p2c5",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GO-2026-5942",
+          "GO-2026-5972",
+          "GO-2026-6088",
+          "GO-2026-6090",
+          "GO-2026-6091",
+          "GO-2026-6218"
+        ],
+        "0.118.0-r1": [
+          "CVE-2026-84304",
+          "GHSA-vp52-pcj8-j9qc",
+          "GO-2026-6348"
+        ],
+        "0.118.0-r2": [
+          "CVE-2026-56855",
+          "CVE-2026-78662",
+          "GO-2026-6354",
+          "GO-2026-6355"
+        ],
+        "0.118.0-r3": [
+          "CVE-2026-84445",
+          "GHSA-2v4p-qf9q-27wj",
+          "GO-2026-6443"
+        ],
+        "0.118.0-r4": [
+          "CVE-2026-53495",
+          "GHSA-7jxh-36q5-gcqv",
+          "GO-2026-6444"
+        ],
+        "0.119.0-r0": [
+          "CVE-2026-81870",
+          "GHSA-8wmf-6v46-5gfg",
+          "GO-2026-6505"
+        ],
+        "0.119.0-r1": [
+          "CVE-2026-53493",
+          "GHSA-pg57-6jwg-q645",
+          "GO-2026-6597"
+        ],
+        "0.120.1-r2": [
+          "CVE-2026-78659",
+          "CVE-2026-78660",
+          "CVE-2026-78663",
+          "CVE-2026-78669",
+          "CVE-2026-97032",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617"
+        ],
+        "0.121.0-r1": [
+          "CVE-2026-116587",
+          "GHSA-mgcc-cww5-fp2q",
+          "GO-2026-6810"
+        ],
+        "0.121.2-r1": [
+          "CVE-2026-111497",
+          "GHSA-9v8h-qqgm-4m35",
+          "GHSA-c9gr-gmg4-2vqv",
+          "GO-2026-6888"
+        ],
+        "0.121.3-r0": [
+          "CVE-2026-33997",
+          "CVE-2026-34040",
+          "CVE-2026-41567",
+          "CVE-2026-41568",
+          "CVE-2026-42306",
+          "GHSA-pxq6-2prw-chj9",
+          "GHSA-rg2x-37c3-w2rh",
+          "GHSA-vp62-88p7-qqf5",
+          "GHSA-x744-4wpc-v9h2",
+          "GHSA-x86f-5xw2-fm2r",
+          "GO-2026-4883",
+          "GO-2026-4887",
+          "GO-2026-5617",
+          "GO-2026-5668",
+          "GO-2026-5746"
+        ],
+        "0.121.3-r2": [
+          "CVE-2026-128085",
+          "GHSA-q7gw-24fr-5p69",
+          "GO-2026-6974"
+        ],
+        "0.122.1-r2": [
+          "CVE-2026-97044",
+          "GHSA-8r27-mm5g-38ww",
+          "GHSA-h87h-c7mg-j78c",
+          "GO-2026-6905",
+          "GO-2026-7043",
+          "GO-2026-7051"
+        ],
+        "0.72.0-r1": [
+          "CVE-2023-44487",
+          "GHSA-qppj-fm5r-hxr3"
+        ],
+        "0.73.4-r2": [
+          "CVE-2023-48795",
+          "GHSA-45x7-px36-x8w8",
+          "GHSA-7ww5-4wqc-m92c",
+          "GO-2023-2402",
+          "GO-2023-2412"
+        ],
+        "0.74.4-r0": [
+          "CVE-2024-24579",
+          "GHSA-hpxr-w9w7-g4gv",
+          "GO-2024-2490"
+        ],
+        "0.74.4-r1": [
+          "CVE-2024-21626",
+          "GHSA-xr7r-f8xq-vfvv",
+          "GO-2024-2491"
+        ],
+        "0.74.7-r1": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "0.74.7-r2": [
+          "CVE-2024-24786",
+          "GHSA-8r3f-844c-mc37",
+          "GO-2024-2611"
+        ],
+        "0.74.7-r3": [
+          "CVE-2024-29018",
+          "GHSA-mq39-4gv4-mvpx",
+          "GO-2024-2659"
+        ],
+        "0.77.0-r1": [
+          "CVE-2024-32473",
+          "GHSA-x84c-p2g9-rqv9",
+          "GO-2024-2737"
+        ],
+        "0.78.0-r1": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "0.79.1-r1": [
+          "CVE-2024-6257",
+          "GHSA-xfhp-jf8p-mh5w",
+          "GO-2024-2948"
+        ],
+        "0.79.2-r1": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "0.79.3-r1": [
+          "CVE-2024-41110",
+          "GHSA-v23v-6jw2-98fq",
+          "GO-2024-3005"
+        ],
+        "0.80.0-r1": [
+          "CVE-2024-45310",
+          "GHSA-jfvp-7x6p-h2pv",
+          "GO-2024-3110"
+        ],
+        "0.80.1-r0": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "0.86.0-r1": [
+          "CVE-2024-45337",
+          "GHSA-v778-237x-gjrc",
+          "GO-2024-3321"
+        ],
+        "0.86.1-r1": [
+          "CVE-2024-45338",
+          "GHSA-w32m-9786-jp63",
+          "GO-2024-3333"
+        ],
+        "0.86.1-r2": [
+          "CVE-2025-21613",
+          "CVE-2025-21614",
+          "GHSA-r9px-m959-cxf4",
+          "GHSA-v725-9546-7q7m",
+          "GO-2025-3367",
+          "GO-2025-3368"
+        ],
+        "0.87.0-r1": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "0.89.0-r1": [
+          "CVE-2025-22868",
+          "GHSA-6v2p-p543-phr9",
+          "GO-2025-3488"
+        ],
+        "0.90.0-r1": [
+          "CVE-2024-3154",
+          "CVE-2024-40635",
+          "GHSA-265r-hfxg-fhmg",
+          "GHSA-2cgq-h8xw-2v5j",
+          "GHSA-9763-4f94-gfch",
+          "GO-2024-2453",
+          "GO-2024-2791",
+          "GO-2025-3528"
+        ],
+        "0.91.0-r1": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "0.94.0-r1": [
+          "GHSA-fv92-fjc5-jj9h",
+          "GO-2025-3787"
+        ],
+        "0.96.1-r1": [
+          "CVE-2025-54388",
+          "GHSA-x4rx-4gw3-53p4",
+          "GO-2025-3830"
+        ],
+        "0.98.0-r1": [
+          "CVE-2025-8959",
+          "GHSA-wjrx-6529-hcj3",
+          "GO-2025-3892"
+        ]
+      },
+      "kustomize": {
+        "5.3.0-r2": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "5.3.0-r3": [
+          "CVE-2024-24786",
+          "GHSA-8r3f-844c-mc37",
+          "GO-2024-2611"
+        ],
+        "5.4.1-r0": [
+          "CVE-2023-45288",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GO-2024-2687"
+        ],
+        "5.4.1-r4": [
+          "CVE-2024-24787",
+          "CVE-2024-24788",
+          "GHSA-2jwv-jmq4-4j3r",
+          "GHSA-5fq7-4mxc-535h",
+          "GO-2024-2824",
+          "GO-2024-2825"
+        ],
+        "5.4.2-r2": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "5.4.2-r3": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "5.4.3-r1": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "5.6.0-r1": [
+          "CVE-2024-45336",
+          "CVE-2024-45341",
+          "GHSA-3f6r-qh9c-x6mm",
+          "GHSA-7wrw-r4p8-38rx",
+          "GO-2025-3373",
+          "GO-2025-3420"
+        ],
+        "5.6.0-r2": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "5.6.0-r5": [
+          "CVE-2025-22874",
+          "CVE-2025-4673",
+          "GHSA-62jj-gr2r-5c34",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749",
+          "GO-2025-3751"
+        ],
+        "5.7.1-r2": [
+          "CVE-2025-47912",
+          "CVE-2025-58183",
+          "CVE-2025-58185",
+          "CVE-2025-58186",
+          "CVE-2025-58187",
+          "CVE-2025-58188",
+          "CVE-2025-58189",
+          "CVE-2025-61723",
+          "CVE-2025-61724",
+          "CVE-2025-61725",
+          "GHSA-447v-2qg4-h8hc",
+          "GHSA-7wwx-xj66-r44x",
+          "GHSA-9gcr-gp5f-jw27",
+          "GHSA-cxq7-xw9v-rcv3",
+          "GHSA-frhw-mqj2-wxw2",
+          "GHSA-hjx7-fpxx-mj48",
+          "GHSA-jwmf-chvc-rf92",
+          "GHSA-qh38-484v-w52x",
+          "GHSA-rjcg-56ph-3qvg",
+          "GHSA-wcw9-47fp-rrfr",
+          "GO-2025-4006",
+          "GO-2025-4007",
+          "GO-2025-4008",
+          "GO-2025-4009",
+          "GO-2025-4010",
+          "GO-2025-4011",
+          "GO-2025-4012",
+          "GO-2025-4013",
+          "GO-2025-4014",
+          "GO-2025-4015"
+        ],
+        "5.8.0-r2": [
+          "CVE-2025-61726",
+          "CVE-2025-61730",
+          "CVE-2025-61731",
+          "CVE-2025-68119",
+          "GHSA-cm6p-qc7v-m3jw",
+          "GHSA-gm9r-q53w-2gh4",
+          "GHSA-gr56-3gp6-6gmj",
+          "GHSA-xvqr-69v8-f3gv",
+          "GO-2026-4338",
+          "GO-2026-4339",
+          "GO-2026-4340",
+          "GO-2026-4341"
+        ],
+        "5.8.1-r1": [
+          "CVE-2026-25679",
+          "CVE-2026-27139",
+          "GHSA-j3gx-2473-5fp8",
+          "GHSA-rv83-g57w-fr8j",
+          "GO-2026-4601",
+          "GO-2026-4602"
+        ],
+        "5.8.1-r10": [
+          "CVE-2026-56852",
+          "GHSA-jpjm-c3r5-q96r",
+          "GO-2026-5970"
+        ],
+        "5.8.1-r11": [
+          "CVE-2026-33818",
+          "CVE-2026-39821",
+          "CVE-2026-46600",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-gg3m-vvp2-p2c5",
+          "GHSA-w2q5-6q6x-x959",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GO-2026-5026",
+          "GO-2026-5942",
+          "GO-2026-5972",
+          "GO-2026-6090",
+          "GO-2026-6218"
+        ],
+        "5.8.1-r3": [
+          "CVE-2026-27140",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4946",
+          "GO-2026-4947"
+        ],
+        "5.8.3-r1": [
+          "CVE-2026-111943",
+          "GO-2026-6809"
+        ]
+      },
+      "nodejs-26": {
+        "26.12.1-r0": [
+          "CVE-2026-105481",
+          "CVE-2026-105482",
+          "CVE-2026-105483",
+          "CVE-2026-106069",
+          "CVE-2026-106070",
+          "CVE-2026-106071",
+          "CVE-2026-106072",
+          "CVE-2026-106073",
+          "CVE-2026-106074",
+          "GHSA-4qmx-59c6-fr6r",
+          "GHSA-7h83-3rfm-3p3v",
+          "GHSA-8h4p-qpcq-gq24",
+          "GHSA-c2qw-fgxm-vxx4",
+          "GHSA-jj44-m59q-wmrj",
+          "GHSA-jjjg-m7c2-q32j",
+          "GHSA-pghh-9966-75r7",
+          "GHSA-w3gx-6c8w-v66f",
+          "GHSA-w63p-v5c6-3pmw"
+        ],
+        "26.13.1-r0": [
+          "CVE-2026-123863",
+          "GHSA-cwc7-c9hg-jq89"
+        ],
+        "26.15.0-r0": [
+          "CVE-2026-123873",
+          "CVE-2026-143884",
+          "CVE-2026-143936",
+          "CVE-2026-143937",
+          "CVE-2026-143938",
+          "CVE-2026-143940",
+          "CVE-2026-143941",
+          "CVE-2026-143942",
+          "CVE-2026-143943",
+          "CVE-2026-143946",
+          "CVE-2026-143947",
+          "CVE-2026-143948",
+          "CVE-2026-143949",
+          "CVE-2026-144275",
+          "CVE-2026-144276",
+          "CVE-2026-144277",
+          "CVE-2026-144283",
+          "GHSA-24gr-q5gw-wc82",
+          "GHSA-2vp3-pp86-9qww",
+          "GHSA-3479-wg9c-498m",
+          "GHSA-58ww-26mh-px25",
+          "GHSA-6jgv-42mc-h5qq",
+          "GHSA-7cw4-v5x8-9q36",
+          "GHSA-89p5-9vjw-6269",
+          "GHSA-c2mc-f69h-26h2",
+          "GHSA-jj97-2fhq-h3wv",
+          "GHSA-mvm9-crjf-84fh",
+          "GHSA-prx2-6hv7-385f",
+          "GHSA-qxfg-8x37-gh54",
+          "GHSA-r4mx-ww4m-rpjq",
+          "GHSA-r88r-hhvc-ff4q",
+          "GHSA-rgf9-prhm-37v7",
+          "GHSA-vh47-9q8p-682x",
+          "GHSA-xx32-5xrf-97hj"
+        ],
+        "26.15.1-r0": [
+          "CVE-2026-143945"
+        ]
+      },
+      "npm-12": {
+        "12.0.2-r2": [
+          "CVE-2026-15157",
+          "CVE-2026-16728",
+          "CVE-2026-16729",
+          "CVE-2026-54272",
+          "CVE-2026-69152",
+          "CVE-2026-69192",
+          "CVE-2026-69198",
+          "GHSA-22jq-vg5j-6vgg",
+          "GHSA-4xrf-jv44-h6hh",
+          "GHSA-8xcm-r25x-g524",
+          "GHSA-m8rv-5g2x-5cg5",
+          "GHSA-mwp4-54f8-5fhr",
+          "GHSA-rgw5-rvv9-x895",
+          "GHSA-v3r7-h72x-cjcm"
+        ],
+        "12.1.0-r1": [
+          "CVE-2026-101910",
+          "CVE-2026-101913",
+          "GHSA-2vr4-cq9g-pvrc",
+          "GHSA-rpw4-54j3-4h4q"
+        ],
+        "12.1.0-r2": [
+          "CVE-2026-102276",
+          "GHSA-6j4f-fj2g-mc7p"
+        ],
+        "12.2.0-r1": [
+          "CVE-2026-101911",
+          "CVE-2026-101912",
+          "CVE-2026-102277",
+          "CVE-2026-102278",
+          "GHSA-h3mg-xc3c-68pw",
+          "GHSA-j6r3-76f7-8jcv",
+          "GHSA-q2hr-2g5m-vwhr",
+          "GHSA-qhr7-859c-m2p7"
+        ],
+        "12.2.0-r2": [
+          "CVE-2026-104844",
+          "GHSA-rj75-hqrm-r3gf"
+        ],
+        "12.2.1-r0": [
+          "CVE-2026-93750",
+          "GHSA-f27v-pv5m-c5g6"
+        ],
+        "12.2.1-r1": [
+          "CVE-2026-111997",
+          "GHSA-rxp7-6hxx-x8q5"
+        ],
+        "12.2.2-r1": [
+          "CVE-2026-118764",
+          "CVE-2026-118773",
+          "GHSA-3g3m-2fjr-6pw4",
+          "GHSA-g3hv-75wg-m249"
+        ],
+        "12.2.3-r1": [
+          "CVE-2026-137196",
+          "GHSA-qxr8-q827-836c"
+        ],
+        "12.2.3-r2": [
+          "CVE-2026-140008",
+          "GHSA-cf2h-pxjq-68xw"
+        ],
+        "12.2.3-r5": [
+          "CVE-2026-140006",
+          "CVE-2026-140007",
+          "CVE-2026-140242",
+          "CVE-2026-141514",
+          "GHSA-3924-r96c-gp9w",
+          "GHSA-c859-jr93-m5j4",
+          "GHSA-hqmv-qgp3-jx75",
+          "GHSA-ph3c-p786-j4rp"
+        ]
+      },
+      "shfmt": {
+        "3.10.0-r2": [
+          "CVE-2024-45336",
+          "CVE-2024-45341",
+          "GHSA-3f6r-qh9c-x6mm",
+          "GHSA-7wrw-r4p8-38rx",
+          "GO-2025-3373",
+          "GO-2025-3420"
+        ],
+        "3.10.0-r3": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "3.11.0-r1": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "3.11.0-r2": [
+          "CVE-2025-22874",
+          "GHSA-6f52-wpx2-hvf2",
+          "GO-2025-3749"
+        ],
+        "3.12.0-r2": [
+          "CVE-2025-47906",
+          "GHSA-gwrf-jf3h-w649",
+          "GO-2025-3956"
+        ],
+        "3.12.0-r3": [
+          "CVE-2025-47912",
+          "CVE-2025-58183",
+          "CVE-2025-58185",
+          "CVE-2025-58186",
+          "CVE-2025-58187",
+          "CVE-2025-58188",
+          "CVE-2025-58189",
+          "CVE-2025-61723",
+          "CVE-2025-61725",
+          "GHSA-447v-2qg4-h8hc",
+          "GHSA-7wwx-xj66-r44x",
+          "GHSA-9gcr-gp5f-jw27",
+          "GHSA-cxq7-xw9v-rcv3",
+          "GHSA-frhw-mqj2-wxw2",
+          "GHSA-hjx7-fpxx-mj48",
+          "GHSA-jwmf-chvc-rf92",
+          "GHSA-qh38-484v-w52x",
+          "GHSA-rjcg-56ph-3qvg",
+          "GO-2025-4006",
+          "GO-2025-4007",
+          "GO-2025-4008",
+          "GO-2025-4009",
+          "GO-2025-4010",
+          "GO-2025-4011",
+          "GO-2025-4012",
+          "GO-2025-4013",
+          "GO-2025-4014"
+        ],
+        "3.12.0-r5": [
+          "CVE-2025-61732",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GO-2026-4433"
+        ],
+        "3.13.1-r1": [
+          "CVE-2026-27140",
+          "GHSA-5w89-2c2x-6x66",
+          "GO-2026-4871"
+        ],
+        "3.13.1-r2": [
+          "CVE-2026-39817",
+          "CVE-2026-39819",
+          "CVE-2026-42501",
+          "GHSA-5m4p-2gjx-p2g8",
+          "GHSA-qc64-m6c2-v4x7",
+          "GHSA-qf3q-3h68-mmh2",
+          "GO-2026-4978",
+          "GO-2026-4979",
+          "GO-2026-4984"
+        ],
+        "3.8.0-r1": [
+          "CVE-2023-45289",
+          "CVE-2023-45290",
+          "CVE-2024-24783",
+          "CVE-2024-24784",
+          "CVE-2024-24785",
+          "GHSA-32ch-6x54-q4h9",
+          "GHSA-3q2c-pvp5-3cqp",
+          "GHSA-fgq5-q76c-gx78",
+          "GHSA-j6m3-gc37-6r6q",
+          "GHSA-rr6r-cfgf-gc6h",
+          "GO-2024-2598",
+          "GO-2024-2599",
+          "GO-2024-2600",
+          "GO-2024-2609",
+          "GO-2024-2610"
+        ],
+        "3.8.0-r2": [
+          "CVE-2023-45288",
+          "GHSA-4v7x-pqxf-cx7m",
+          "GO-2024-2687"
+        ],
+        "3.8.0-r3": [
+          "CVE-2024-24787",
+          "CVE-2024-24788",
+          "GHSA-2jwv-jmq4-4j3r",
+          "GHSA-5fq7-4mxc-535h",
+          "GO-2024-2824",
+          "GO-2024-2825"
+        ],
+        "3.8.0-r4": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "3.8.0-r5": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ],
+        "3.9.0-r1": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ]
+      },
+      "syft": {
+        "0.103.1-r0": [
+          "CVE-2024-24579",
+          "GHSA-hpxr-w9w7-g4gv",
+          "GO-2024-2490"
+        ],
+        "0.104.0-r0": [
+          "CVE-2024-21626",
+          "GHSA-xr7r-f8xq-vfvv",
+          "GO-2024-2491"
+        ],
+        "1.1.0-r0": [
+          "CVE-2024-29018",
+          "GHSA-mq39-4gv4-mvpx",
+          "GO-2024-2659"
+        ],
+        "1.10.0-r0": [
+          "CVE-2024-41110",
+          "GHSA-v23v-6jw2-98fq",
+          "GO-2024-3005"
+        ],
+        "1.11.1-r1": [
+          "CVE-2024-45310",
+          "GHSA-jfvp-7x6p-h2pv",
+          "GO-2024-3110"
+        ],
+        "1.12.2-r0": [
+          "CVE-2024-34155",
+          "CVE-2024-34156",
+          "CVE-2024-34158",
+          "GHSA-8xfx-rj4p-23jm",
+          "GHSA-crqm-pwhx-j97f",
+          "GHSA-j7vj-rw65-4v26",
+          "GO-2024-3105",
+          "GO-2024-3106",
+          "GO-2024-3107"
+        ],
+        "1.18.0-r1": [
+          "CVE-2024-45337",
+          "GHSA-v778-237x-gjrc",
+          "GO-2024-3321"
+        ],
+        "1.18.1-r1": [
+          "CVE-2024-45338",
+          "GHSA-w32m-9786-jp63",
+          "GO-2024-3333"
+        ],
+        "1.18.1-r2": [
+          "CVE-2025-21613",
+          "CVE-2025-21614",
+          "GHSA-r9px-m959-cxf4",
+          "GHSA-v725-9546-7q7m",
+          "GO-2025-3367",
+          "GO-2025-3368"
+        ],
+        "1.19.0-r1": [
+          "CVE-2025-22866",
+          "GHSA-3whm-j4xm-rv8x",
+          "GO-2025-3447"
+        ],
+        "1.2.0-r0": [
+          "CVE-2024-24786",
+          "GHSA-8r3f-844c-mc37",
+          "GO-2024-2611"
+        ],
+        "1.2.0-r1": [
+          "CVE-2024-32473",
+          "GHSA-x84c-p2g9-rqv9",
+          "GO-2024-2737"
+        ],
+        "1.20.0-r2": [
+          "CVE-2025-22869",
+          "GHSA-hcg3-q754-cr77",
+          "GO-2025-3487"
+        ],
+        "1.20.0-r3": [
+          "CVE-2025-22870",
+          "GHSA-qxp5-gwg8-xv66",
+          "GO-2025-3503"
+        ],
+        "1.21.0-r1": [
+          "CVE-2024-40635",
+          "GHSA-265r-hfxg-fhmg",
+          "GHSA-9763-4f94-gfch",
+          "GO-2024-2453",
+          "GO-2025-3528"
+        ],
+        "1.22.0-r1": [
+          "CVE-2025-22871",
+          "GHSA-g9pc-8g42-g6vq",
+          "GO-2025-3563"
+        ],
+        "1.27.1-r1": [
+          "GHSA-fv92-fjc5-jj9h",
+          "GO-2025-3787"
+        ],
+        "1.29.0-r1": [
+          "CVE-2025-54388",
+          "GHSA-x4rx-4gw3-53p4",
+          "GO-2025-3830"
+        ],
+        "1.31.0-r1": [
+          "CVE-2025-8959",
+          "GHSA-wjrx-6529-hcj3",
+          "GO-2025-3892"
+        ],
+        "1.33.0-r1": [
+          "CVE-2025-11579",
+          "GHSA-rwvp-r38j-9rgg",
+          "GO-2025-4020"
+        ],
+        "1.37.0-r1": [
+          "CVE-2024-25621",
+          "CVE-2025-52881",
+          "CVE-2025-64329",
+          "GHSA-cgrx-mc8f-2prm",
+          "GHSA-m6hq-p25p-ffr2",
+          "GHSA-pwhc-rpq9-4c8w",
+          "GO-2025-4098",
+          "GO-2025-4100",
+          "GO-2025-4108"
+        ],
+        "1.38.0-r1": [
+          "CVE-2025-47914",
+          "GHSA-f6x5-jh6r-wrfv",
+          "GO-2025-4135"
+        ],
+        "1.38.0-r2": [
+          "CVE-2025-61729",
+          "GHSA-7c64-f9jr-v9h2",
+          "GO-2025-4155"
+        ],
+        "1.41.2-r1": [
+          "CVE-2025-61732",
+          "CVE-2025-68121",
+          "GHSA-8jvr-vh7g-f8gx",
+          "GHSA-h355-32pf-p2xm",
+          "GO-2026-4337",
+          "GO-2026-4433"
+        ],
+        "1.42.0-r0": [
+          "CVE-2026-25934",
+          "GHSA-37cx-329c-33x3",
+          "GO-2026-4473"
+        ],
+        "1.42.1-r1": [
+          "CVE-2026-1229",
+          "GHSA-q9hv-hpm4-hj6x",
+          "GO-2026-4550"
+        ],
+        "1.42.1-r2": [
+          "CVE-2026-24051",
+          "GHSA-9h8m-3fm2-qjrq",
+          "GO-2026-4394"
+        ],
+        "1.42.1-r5": [
+          "CVE-2026-25679",
+          "CVE-2026-27139",
+          "CVE-2026-27142",
+          "GHSA-j3gx-2473-5fp8",
+          "GHSA-j4j7-vw47-rhfq",
+          "GHSA-rv83-g57w-fr8j",
+          "GO-2026-4601",
+          "GO-2026-4602",
+          "GO-2026-4603"
+        ],
+        "1.42.3-r0": [
+          "CVE-2026-33186",
+          "GHSA-p77j-4mvh-x3m3",
+          "GO-2026-4762"
+        ],
+        "1.42.3-r1": [
+          "CVE-2026-33762",
+          "CVE-2026-34165",
+          "GHSA-gm2x-2g9h-ccm8",
+          "GHSA-jhf3-xxhw-2wpp",
+          "GO-2026-4909",
+          "GO-2026-4910"
+        ],
+        "1.42.3-r2": [
+          "CVE-2026-34986",
+          "GHSA-78h2-9frx-2jm8",
+          "GO-2026-4945"
+        ],
+        "1.42.4-r0": [
+          "CVE-2026-39883",
+          "GHSA-hfvc-g4fc-pqhx",
+          "GO-2026-5426"
+        ],
+        "1.42.4-r2": [
+          "CVE-2026-27140",
+          "CVE-2026-32280",
+          "CVE-2026-32281",
+          "CVE-2026-32283",
+          "CVE-2026-32288",
+          "CVE-2026-32289",
+          "CVE-2026-4660",
+          "GHSA-5w89-2c2x-6x66",
+          "GHSA-7mr4-xjxg-34g6",
+          "GHSA-92mm-2pjq-r785",
+          "GHSA-gjvh-7jh8-7xhm",
+          "GHSA-jrg3-gfjw-hm96",
+          "GHSA-m4pr-4j3g-9v7v",
+          "GHSA-x4jj-h2v8-hqqv",
+          "GO-2026-4865",
+          "GO-2026-4869",
+          "GO-2026-4870",
+          "GO-2026-4871",
+          "GO-2026-4946",
+          "GO-2026-4947",
+          "GO-2026-5058"
+        ],
+        "1.42.4-r3": [
+          "CVE-2026-41506",
+          "GHSA-3xc5-wrhm-f963",
+          "GO-2026-5105"
+        ],
+        "1.42.4-r4": [
+          "GHSA-xmrv-pmrh-hhx2",
+          "GO-2026-5764"
+        ],
+        "1.44.0-r3": [
+          "CVE-2026-44740",
+          "CVE-2026-44973",
+          "CVE-2026-45022",
+          "GHSA-389r-gv7p-r3rp",
+          "GHSA-m3xc-h892-ggx6",
+          "GHSA-qw64-3x98-g7q2",
+          "GO-2026-5074",
+          "GO-2026-5490",
+          "GO-2026-5597"
+        ],
+        "1.44.0-r4": [
+          "CVE-2026-45570",
+          "CVE-2026-45571",
+          "GHSA-crhj-59gh-8x96",
+          "GHSA-m7cr-m3pv-hgrp",
+          "GO-2026-5336",
+          "GO-2026-5496"
+        ],
+        "1.44.0-r5": [
+          "CVE-2026-46680",
+          "GHSA-fqw6-gf59-qr4w",
+          "GO-2026-5378"
+        ],
+        "1.44.0-r7": [
+          "CVE-2026-39827",
+          "CVE-2026-39829",
+          "CVE-2026-39830",
+          "CVE-2026-39831",
+          "CVE-2026-39832",
+          "CVE-2026-39834",
+          "CVE-2026-39835",
+          "CVE-2026-46597",
+          "GHSA-78mq-xcr3-xm33",
+          "GHSA-89gr-r52h-f8rx",
+          "GHSA-f5wc-c3c7-36mc",
+          "GHSA-q4h4-gmj2-qvw2",
+          "GHSA-qpw4-5x99-6vjp",
+          "GHSA-rm3j-f69w-wqmq",
+          "GHSA-vgwf-h737-ff37",
+          "GHSA-w879-237q-wc7r",
+          "GO-2026-5006",
+          "GO-2026-5013",
+          "GO-2026-5015",
+          "GO-2026-5016",
+          "GO-2026-5017",
+          "GO-2026-5018",
+          "GO-2026-5019",
+          "GO-2026-5020"
+        ],
+        "1.45.0-r1": [
+          "CVE-2026-39821",
+          "GHSA-w2q5-6q6x-x959",
+          "GO-2026-5026"
+        ],
+        "1.45.1-r1": [
+          "CVE-2026-47262",
+          "CVE-2026-50195",
+          "CVE-2026-53488",
+          "CVE-2026-53489",
+          "CVE-2026-53492",
+          "GHSA-33vj-92qq-66hc",
+          "GHSA-cvxm-645q-p574",
+          "GHSA-jpcc-p29g-p8mq",
+          "GHSA-rgh6-rfwx-v388",
+          "GHSA-xhf5-7wjv-pqxp",
+          "GO-2026-5064",
+          "GO-2026-5338",
+          "GO-2026-5475",
+          "GO-2026-5622",
+          "GO-2026-5758"
+        ],
+        "1.46.0-r1": [
+          "CVE-2026-41178",
+          "GHSA-5wrp-cwcj-q835",
+          "GO-2026-5158"
+        ],
+        "1.46.0-r2": [
+          "CVE-2026-42505",
+          "GHSA-ff52-ph69-cf7x",
+          "GO-2026-5856"
+        ],
+        "1.49.0-r1": [
+          "GHSA-hrxh-6v49-42gf",
+          "GO-2026-6061"
+        ],
+        "1.5.0-r1": [
+          "CVE-2024-24789",
+          "CVE-2024-24790",
+          "GHSA-236w-p7wf-5ph8",
+          "GHSA-49gw-vxvf-fc2g",
+          "GO-2024-2887",
+          "GO-2024-2888"
+        ],
+        "1.50.0-r1": [
+          "CVE-2026-71556",
+          "CVE-2026-71557",
+          "GHSA-hc8v-wwc9-vgxm",
+          "GHSA-qgq7-7hm3-q39j",
+          "GO-2026-6213",
+          "GO-2026-6214"
+        ],
+        "1.51.0-r1": [
+          "CVE-2026-33818",
+          "CVE-2026-46600",
+          "CVE-2026-56853",
+          "CVE-2026-56858",
+          "CVE-2026-56859",
+          "CVE-2026-56860",
+          "CVE-2026-56862",
+          "GHSA-25mv-j2qr-v5jq",
+          "GHSA-76p8-fhrm-vpc7",
+          "GHSA-7qch-w8m5-g3h3",
+          "GHSA-c974-w86c-vpfw",
+          "GHSA-gg3m-vvp2-p2c5",
+          "GHSA-xc2p-8ggw-6cr5",
+          "GHSA-xphw-4f88-5f39",
+          "GO-2026-5942",
+          "GO-2026-5972",
+          "GO-2026-6088",
+          "GO-2026-6089",
+          "GO-2026-6090",
+          "GO-2026-6091",
+          "GO-2026-6218"
+        ],
+        "1.51.1-r1": [
+          "CVE-2026-84304",
+          "GHSA-vp52-pcj8-j9qc",
+          "GO-2026-6348"
+        ],
+        "1.51.1-r2": [
+          "CVE-2026-56855",
+          "CVE-2026-78662",
+          "GO-2026-6354",
+          "GO-2026-6355"
+        ],
+        "1.51.1-r3": [
+          "CVE-2026-84445",
+          "GHSA-2v4p-qf9q-27wj",
+          "GO-2026-6443"
+        ],
+        "1.51.1-r4": [
+          "CVE-2026-53495",
+          "GHSA-7jxh-36q5-gcqv",
+          "GO-2026-6444"
+        ],
+        "1.52.0-r1": [
+          "CVE-2026-81870",
+          "GHSA-8wmf-6v46-5gfg",
+          "GO-2026-6505"
+        ],
+        "1.52.0-r2": [
+          "CVE-2026-53493",
+          "GHSA-pg57-6jwg-q645",
+          "GO-2026-6597"
+        ],
+        "1.54.1-r2": [
+          "CVE-2026-78659",
+          "CVE-2026-78660",
+          "CVE-2026-78663",
+          "CVE-2026-78669",
+          "CVE-2026-97032",
+          "GO-2026-6603",
+          "GO-2026-6610",
+          "GO-2026-6611",
+          "GO-2026-6612",
+          "GO-2026-6617"
+        ],
+        "1.55.0-r2": [
+          "CVE-2026-116587",
+          "GHSA-mgcc-cww5-fp2q",
+          "GO-2026-6810"
+        ],
+        "1.57.1-r2": [
+          "CVE-2026-128085",
+          "GHSA-q7gw-24fr-5p69",
+          "GO-2026-6974"
+        ],
+        "1.57.2-r2": [
+          "CVE-2026-97044",
+          "GHSA-h87h-c7mg-j78c",
+          "GO-2026-7051"
+        ],
+        "1.58.0-r0": [
+          "GHSA-8r27-mm5g-38ww",
+          "GO-2026-6905",
+          "GO-2026-7043"
+        ],
+        "1.8.0-r1": [
+          "CVE-2024-24791",
+          "GHSA-hw49-2p59-3mhj",
+          "GO-2024-2963"
+        ]
+      }
+    }
+  }
+}

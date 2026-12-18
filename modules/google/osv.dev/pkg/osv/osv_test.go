@@ -375,3 +375,50 @@ func TestFixesRefusesUnorderedEcosystem(t *testing.T) {
 		t.Error("Fixes took a Wolfi package")
 	}
 }
+
+// Vulnerabilities asks for a package with no version without one, so osv.dev
+// names every vulnerability of the package, and returns each record with its
+// modified time.
+func TestVulnerabilities(t *testing.T) {
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		var body string
+
+		switch req.URL.Path {
+		case batchPath:
+			var in struct {
+				Queries []map[string]any `json:"queries"`
+			}
+			if err := json.NewDecoder(req.Body).Decode(&in); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, versioned := in.Queries[0]["version"]; versioned || len(in.Queries) != 1 {
+				t.Errorf("queries = %+v, want one with no version", in.Queries)
+			}
+
+			body = `{"results":[{"vulns":[{"id":"GO-1"}]}]}`
+		case "/v1/vulns/GO-1":
+			body = `{"id":"GO-1","modified":"2026-12-16T21:59:06Z","affected":[]}`
+		default:
+			t.Errorf("unexpected %s %s", req.Method, req.URL)
+		}
+
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)),
+		}, nil
+	})}
+	net := Package{Ecosystem: Go, Name: xnet}
+
+	got, err := Vulnerabilities(context.Background(), client, []Package{net})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got[net]) != 1 || got[net][0].Modified != "2026-12-16T21:59:06Z" {
+		t.Errorf("Vulnerabilities = %v, want GO-1 with its modified time", got)
+	}
+
+	if _, err := Vulnerabilities(context.Background(), nil, nil); err == nil {
+		t.Error("Vulnerabilities with no client succeeded")
+	}
+}

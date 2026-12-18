@@ -35,6 +35,7 @@ var (
 
 			return declaration.KeepsEachValue(was, is)
 		},
+		Order: orderValues,
 	}
 	fileSetters = &declaration.PartKind{
 		Name: "FileSetters",
@@ -53,7 +54,8 @@ var (
 // SourceSetters is the values of the setters that name a source, such as
 // ${https://github.com/siderolabs/talos.git}, which the pin transformers
 // resolve: in a value whose template has several setters, only the part each
-// writes.
+// writes. Their values are ordered as RegisterOrder registers for each
+// setter, so a floor may raise one.
 func SourceSetters() declaration.Part {
 	return sourceSetters.Part()
 }
@@ -72,6 +74,36 @@ func FileSetters(file string) declaration.Part {
 // not change the value of one it keeps, which SourceSetters owns.
 func PinLines() declaration.Part {
 	return pinLines.Part()
+}
+
+// An order compares the values of the setters owns reports true for, as
+// cmp.Compare does.
+type order struct {
+	owns    func(setter string) bool
+	compare func(a, b string) (int, error)
+}
+
+// orders is the orders RegisterOrder registers.
+var orders []order
+
+// RegisterOrder registers the order of the values of the setters owns reports
+// true for, so a floor may raise them. The package that knows how a source
+// versions its values registers it in init, as a part's owner registers the
+// part.
+func RegisterOrder(owns func(setter string) bool, compare func(a, b string) (int, error)) {
+	orders = append(orders, order{owns: owns, compare: compare})
+}
+
+// orderValues orders two values of setter by the order registered for it. It
+// fails on a setter none is registered for, whose values have no order.
+func orderValues(setter, a, b string) (int, error) {
+	for _, o := range orders {
+		if o.owns(setter) {
+			return o.compare(a, b)
+		}
+	}
+
+	return 0, fmt.Errorf("${%s} has no registered order", setter)
 }
 
 // maskSetters masks the values of the setters mine reports true for.
