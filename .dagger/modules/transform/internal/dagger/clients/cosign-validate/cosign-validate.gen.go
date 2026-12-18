@@ -90,9 +90,10 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // sign anything keylessly as themselves. It is declared in two places, both in
 // the format of Talos's ImageVerificationConfig:
 //
-//   - modules/sigstore/cosign/policy.yaml, for every image and GitHub release
-//     asset a setter pins anywhere in the workspace (see pins.go). Each must be
-//     pinned by digest, the one immutable reference, and be governed by a rule.
+//   - the workspace's own ImageVerificationConfig, found by its kind wherever
+//     the workspace keeps it, for every image and GitHub release asset a
+//     setter pins anywhere in the workspace (see pins.go). Each must be pinned
+//     by digest, the one immutable reference, and be governed by a rule.
 //   - each rendered Talos node's own ImageVerificationConfig, for every image the
 //     node's configuration pins (see nodes): the node enforces it on every pull,
 //     so a pin no node would accept fails here, before it lands.
@@ -101,7 +102,7 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // Sigstore's trusted root fetched once for the run, as a node keeps it. An
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:54:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:55:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)

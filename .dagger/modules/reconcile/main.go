@@ -30,6 +30,13 @@ import (
 // its checks, by what a change reaches.
 type Reconcile struct{}
 
+// covered are the checks whose analysis another workflow of this repository
+// runs in CI already, which Plan leaves out of check.yaml's jobs: the codeql
+// workflow runs the queries of codeql-action-validate/actions and uploads what
+// they find to code scanning. A local dagger check still runs them, to fail
+// before a push.
+var covered = []string{"codeql-action-validate/actions"}
+
 // Workspace reconciles the workspace: it returns the change that regenerates
 // what a change leaves out of date, the checkout's uncommitted changes or
 // everything changed since base.
@@ -204,14 +211,14 @@ func (*Reconcile) Plan(
 		err     error
 	)
 	if network {
-		planned, err = reconcile.Network(ctx, ws)
+		planned, err = reconcile.Network(ctx, ws, covered)
 	} else {
 		var change *dagger.Changeset
 		if base != "" {
 			change = reconcile.Since(ws, base)
 		}
 
-		planned, err = reconcile.Checks(ctx, ws, change, base == "")
+		planned, err = reconcile.Checks(ctx, ws, change, base == "", covered)
 	}
 
 	if err != nil {
@@ -326,7 +333,7 @@ func (*Reconcile) Wakes(
 		return "", fmt.Errorf("more than %d commits since %s", maxWakes-1, since)
 	}
 
-	wakes, err := reconcile.History(ctx, ws, log)
+	wakes, err := reconcile.History(ctx, ws, log, covered)
 	if err != nil {
 		return "", err
 	}

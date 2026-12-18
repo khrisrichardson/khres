@@ -115,14 +115,18 @@ its release directory, `cli.coderabbit.ai/releases`. CodeRabbit publishes no
 Sigstore bundle beside it, so the check requires a rule that skips it, and fails
 on none or on one that names a signer.
 
-`cosign-transform/policy` keeps `policy.yaml` to what it governs. It drops a
-rule, with the comment above it, once it is the first rule to match no pin,
-either because nothing it matches is pinned or because an earlier rule takes
-each pin it would match. Its stale check fails on such a rule. One rule may
-govern no pin and stay: the rule for the GitHub release of a toolchain module
-whose install form was chosen among those that qualify, as talosctl's is while
-it is built from source. That CLI goes back to its release once one qualifies,
-and who must sign the release is declared here, never read from its signature.
+`cosign-transform/policy` keeps the workspace's policy to what it governs. It
+finds the policy by its kind: the one hand-written YAML file holding an
+`ImageVerificationConfig`, here [`policy.yaml`](policy.yaml), wherever a
+workspace keeps it. With none it changes nothing, and with several it fails,
+since by its kind alone none of them is the workspace's. It drops a rule, with
+the comment above it, once it is the first rule to match no pin, either because
+nothing it matches is pinned or because an earlier rule takes each pin it would
+match. Its stale check fails on such a rule. One rule may govern no pin and
+stay: the rule for the GitHub release of a toolchain module whose install form
+was chosen among those that qualify, as talosctl's is while it is built from
+source. That CLI goes back to its release once one qualifies, and who must sign
+the release is declared here, never read from its signature.
 
 ## Library
 
@@ -170,8 +174,8 @@ shares one reading of it.
 | [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                     |
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                           |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L54)                   | fails when a pin or a node's image is not signed by whom it must be |
-| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L49) | drops from policy.yaml every rule that governs nothing              |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L55)                   | fails when a pin or a node's image is not signed by whom it must be |
+| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L54) | drops from the workspace's policy every rule that governs nothing   |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L39)          | regenerates commands.gen.go from the pinned cosign                  |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 

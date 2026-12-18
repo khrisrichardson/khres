@@ -32,15 +32,17 @@ const replaying = 4
 // parent, in the order of commits: the generators Reach finds and the checks
 // Checks finds. Both are found as ws declares them now, so History answers
 // what each change would wake today, which is what a change to a declaration
-// is judged by.
-func History(ctx context.Context, ws *core.Workspace, commits []core.GitCommit) ([]Woke, error) {
+// is judged by. A check covered names is left out, as Checks leaves it out.
+func History(
+	ctx context.Context, ws *core.Workspace, commits []core.GitCommit, covered []string,
+) ([]Woke, error) {
 	out := make([]Woke, len(commits))
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(replaying)
 
 	for i := range commits {
 		g.Go(func() error {
-			w, err := replay(gctx, ws, &commits[i])
+			w, err := replay(gctx, ws, &commits[i], covered)
 			out[i] = w
 
 			return err
@@ -50,8 +52,10 @@ func History(ctx context.Context, ws *core.Workspace, commits []core.GitCommit) 
 	return out, g.Wait()
 }
 
-// replay returns what the change of c woke.
-func replay(ctx context.Context, ws *core.Workspace, c *core.GitCommit) (Woke, error) {
+// replay returns what the change of c woke, but the checks covered names.
+func replay(
+	ctx context.Context, ws *core.Workspace, c *core.GitCommit, covered []string,
+) (Woke, error) {
 	sha, err := c.SHA(ctx)
 	if err != nil {
 		return Woke{}, err
@@ -64,7 +68,7 @@ func replay(ctx context.Context, ws *core.Workspace, c *core.GitCommit) (Woke, e
 		return Woke{}, fmt.Errorf("%s: %w", sha, err)
 	}
 
-	planned, err := Checks(ctx, ws, change, false)
+	planned, err := Checks(ctx, ws, change, false, covered)
 	if err != nil {
 		return Woke{}, fmt.Errorf("%s: %w", sha, err)
 	}

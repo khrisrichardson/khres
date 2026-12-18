@@ -66,10 +66,12 @@ with one reconcile from the pull request's base in place of a stale check per
 generator. A push to main does the same from main's last commit that passed, so
 it reaches everything since, however many pushes came between and whether their
 runs failed. A nightly run runs every check and every generator but those that
-read the network, in both orders. A check whose `Files` say `Covered` runs only
-locally: another workflow runs its analysis in CI already, such as `codeql`,
-which uploads what it finds to code scanning, so `reconcile plan` lists it for
-no job.
+read the network, in both orders. A check the repository names as covered runs
+only locally: another workflow runs its analysis in CI already, such as
+`codeql`, which uploads what it finds to code scanning, so `reconcile plan`
+lists it for no job. Which workflows a repository runs is its own CI
+configuration, so the repository names the checks they cover, not the modules
+that hold them.
 
 ## Alternatives
 

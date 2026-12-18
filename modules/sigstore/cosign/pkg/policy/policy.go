@@ -27,6 +27,7 @@ import (
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -84,7 +85,7 @@ func Parse(contents string) ([]Rule, []string, error) {
 			return nil, nil, err
 		}
 
-		if doc.Kind == "ImageVerificationConfig" {
+		if doc.Kind == Kind {
 			for i := range doc.Rules {
 				var r Rule
 				if err := doc.Rules[i].Decode(&r); err != nil {
@@ -189,39 +190,103 @@ func normalizeDomain(domain string) string {
 	return domain
 }
 
-// File says who may sign each image and GitHub release asset the workspace
-// pins, in the format of Talos's ImageVerificationConfig.
-const File = "modules/sigstore/cosign/policy.yaml"
+// APIVersion and Kind are those of a Talos ImageVerificationConfig document,
+// the format of every policy file Files finds.
+const (
+	APIVersion = "v1alpha1"
+	Kind       = "ImageVerificationConfig"
+)
 
-// Files returns the files whose rules govern a pin, in the order they apply:
-// File, then each other hand-written YAML file of dir that holds an
-// ImageVerificationConfig, in path order, so a file the workspace adds, such
-// as the policy its own Talos nodes enforce, governs the pins it names with no
-// list to keep.
+// Files returns the files whose rules govern a pin, in path order: each
+// hand-written YAML file of dir that holds an ImageVerificationConfig, found
+// by its apiVersion and kind wherever the workspace keeps it, such as the
+// rules for the workspace's pins and the policy its own Talos nodes enforce,
+// so each governs the pins it names with no list to keep. A workspace that
+// holds none has no rules.
 func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 	authored, err := workspace.WithoutGenerated(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
 
-	matches, err := workspace.Search(
-		ctx, authored, `^kind: ImageVerificationConfig$`, "**/*.yaml", "**/*.yml",
-	)
+	matches, err := workspace.Search(ctx, authored, `^kind: `+Kind+`$`, declaration.YAMLFiles...)
 	if err != nil {
 		return nil, err
 	}
 
-	var others []string
+	var files []string
 
 	for _, m := range matches {
-		if m.File != File {
-			others = append(others, m.File)
+		if slices.Contains(files, m.File) {
+			continue
+		}
+
+		contents, err := authored.File(m.File).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", m.File, err)
+		}
+
+		ok, err := Holds(contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", m.File, err)
+		}
+
+		if ok {
+			files = append(files, m.File)
 		}
 	}
 
-	slices.Sort(others)
+	slices.Sort(files)
 
-	return append([]string{File}, others...), nil
+	return files, nil
+}
+
+// File returns the one file of dir Files finds, the workspace's policy, which
+// cosign-transform/policy keeps to what it governs, or false when there is
+// none. It fails when there are several, saying which, since by its kind
+// alone no one of them is the workspace's.
+func File(ctx context.Context, dir *core.Directory) (path string, found bool, err error) {
+	files, err := Files(ctx, dir)
+	if err != nil {
+		return "", false, err
+	}
+
+	switch len(files) {
+	case 0:
+		return "", false, nil
+	case 1:
+		return files[0], true, nil
+	default:
+		return "", false, fmt.Errorf("several files hold an %s, %s, where one may: "+
+			"by its kind alone, none of them is the workspace's policy",
+			Kind, strings.Join(files, ", "))
+	}
+}
+
+// Holds reports whether contents, a YAML file, holds a document whose
+// apiVersion and kind are those of an ImageVerificationConfig.
+func Holds(contents string) (bool, error) {
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+
+	for {
+		var doc struct {
+			APIVersion string `yaml:"apiVersion"`
+			Kind       string `yaml:"kind"`
+		}
+
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			return false, nil
+		}
+
+		if err != nil {
+			return false, err
+		}
+
+		if doc.APIVersion == APIVersion && doc.Kind == Kind {
+			return true, nil
+		}
+	}
 }
 
 // ImageRefs returns, for each image pins pin, the references by digest it is

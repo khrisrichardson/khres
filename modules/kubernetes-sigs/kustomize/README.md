@@ -113,6 +113,7 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | Package                                                      | What it does                                                                                                                                                                                                                                                                                          | Plain Go |
 | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/krm`](pkg/krm)                                         | Runs a transformer as a KRM function or over a package directory, and loads, indexes and selects the resources it reads                                                                                                                                                                               | yes      |
+| [`pkg/krm/document`](pkg/krm/document)                       | Owns the parts of a KRM document that a generator may claim: a field of the documents of one apiVersion and kind, wherever the workspace keeps them                                                                                                                                                   | no       |
 | [`pkg/krm/fetch`](pkg/krm/fetch)                             | Collects concurrently what KRM functions read                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/krm/function`](pkg/krm/function)                       | Names what finding the workspace's KRM functions reads, as the kustomize module's Functions finds them, so a check or generator that runs them declares the reads it rests on rather than repeating them                                                                                              | yes      |
 | [`pkg/kustomization`](pkg/kustomization)                     | Reads what a kustomization names of other files and directories, as kustomize reads it, so whatever follows a kustomization's references, a check or a transformer, finds the same ones                                                                                                               | no       |
@@ -120,6 +121,15 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | [`pkg/transform/transformtest`](pkg/transform/transformtest) | Checks that a pin transformer holds to the contract every pin transformer shares, as httptest serves what an HTTP test needs: a transformer's own tests call API with its Transformer API and Kind with a source it serves, so the contract is written once and each transformer is held to all of it | yes      |
 | [`pkg/version`](pkg/version)                                 | Holds the filter and policy API every Transformer shares, with its defaults and validation, and the status of the version it selects                                                                                                                                                                  | yes      |
 | [`pkg/version/policy`](pkg/version/policy)                   | Selects one version from a list of candidates, in SemVer, numerical or alphabetical order                                                                                                                                                                                                             | yes      |
+
+<details><summary>pkg/krm/document</summary>
+
+Package document owns the parts of a KRM document that a generator may claim: a
+field of the documents of one apiVersion and kind, wherever the workspace keeps
+them. It registers them with the engine's part registry, so the engine knows
+nothing of apiVersion or kind.
+
+</details>
 
 <details><summary>pkg/kustomization</summary>
 

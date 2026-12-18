@@ -9,9 +9,8 @@
 // archive CodeRabbit's release directory serves, by version and digest, which
 // coderabbitai/coderabbit keeps current. CodeRabbit signs each release's
 // SHA256SUMS with keys only its install script publishes, so the digest is all
-// that fixes those bytes: the rule for it in
-// modules/sigstore/cosign/policy.yaml skips signature verification and says
-// why.
+// that fixes those bytes: the rule for it in the cosign policy skips
+// signature verification and says why.
 package main
 
 // Copyright 2026 Khris Richardson

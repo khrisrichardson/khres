@@ -62,8 +62,8 @@ func (v *verifier) verifyRelease(
 
 	switch {
 	case !governed:
-		return fmt.Errorf("no rule of %s governs %s: add one naming its signer%s",
-			policy.File, a.Repository(), signerOf(b))
+		return fmt.Errorf("no %s rule governs %s: add one naming its signer%s",
+			policy.Kind, a.Repository(), signerOf(b))
 	case r.Keyless == nil:
 		return fmt.Errorf("the rule for %s is not keyless, which a release asset's bundle "+
 			"needs", r.Image)

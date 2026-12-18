@@ -4,9 +4,10 @@
 # to main, and weekly, as its queries grow. Each Go module builds from the
 # checkout alone, since the code Dagger generates for it is committed.
 # codeql-action-validate runs the same queries locally: the Actions ones as a
-# check, whose Files say Covered, since this workflow runs them, so check.yaml
-# runs no job for it; and the Go ones on demand, as its go function, since one
-# database of every module takes longer than the rest of dagger check.
+# check, which the reconcile module names as covered, since this workflow runs
+# them, so check.yaml runs no job for it; and the Go ones on demand, as its go
+# function, since one database of every module takes longer than the rest of
+# dagger check.
 name: codeql
 on:
   push:
