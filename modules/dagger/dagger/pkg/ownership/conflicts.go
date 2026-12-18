@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -53,7 +53,7 @@ type Write struct {
 // each a Shared one owns something of, as the file stands, a part of it. A
 // setter's claim on a file with no such setter writes nothing of it.
 func Written(
-	ctx context.Context, f declaration.Files, source tree.Tree, among func(file string) bool,
+	ctx context.Context, f model.Files, source tree.Tree, among func(file string) bool,
 ) ([]Write, error) {
 	owning, err := owned(ctx, f, source)
 	if err != nil {
@@ -68,7 +68,7 @@ func Written(
 				continue
 			}
 
-			if o.Kind == declaration.Exclusive {
+			if o.Kind == model.Exclusive {
 				out = append(out, Write{file, true})
 
 				continue
@@ -95,14 +95,14 @@ func Written(
 
 // output is an output with the files of a directory it names.
 type output struct {
-	declaration.Output
+	model.Output
 
 	files []string
 }
 
 // owned returns f's outputs that do not yield, each with the files of source
 // it names.
-func owned(ctx context.Context, f declaration.Files, source tree.Tree) ([]output, error) {
+func owned(ctx context.Context, f model.Files, source tree.Tree) ([]output, error) {
 	writes, err := Resolve(ctx, f.Outputs, source)
 	if err != nil {
 		return nil, err
@@ -129,13 +129,13 @@ func owned(ctx context.Context, f declaration.Files, source tree.Tree) ([]output
 // claim is an output of a generator that names a file.
 type claim struct {
 	generator string
-	output    declaration.Output
+	output    model.Output
 }
 
 // yields reports whether o claims nothing another output may claim: a
 // normalizer's claim, a Seed or a Cleanup.
-func yields(o *declaration.Output) bool {
-	return o.Kind == declaration.Shared && (o.Part.Normalizes() || o.Part.Lifecycle())
+func yields(o *model.Output) bool {
+	return o.Kind == model.Shared && (o.Part.Normalizes() || o.Part.Lifecycle())
 }
 
 // conflicts returns the conflicts among the claims on each file of byFile,
@@ -176,7 +176,7 @@ func conflicts(byFile map[string][]claim, read func(string) (string, error)) err
 type owning struct {
 	claim
 
-	values []declaration.Value
+	values []model.Value
 }
 
 // claimed returns the claims on file, as contents holds it, that claim any of
@@ -185,7 +185,7 @@ func claimed(file, contents string, claims []claim) ([]owning, error) {
 	var out []owning
 
 	for _, c := range claims {
-		if c.output.Kind == declaration.Exclusive {
+		if c.output.Kind == model.Exclusive {
 			out = append(out, owning{claim: c})
 
 			continue
@@ -218,16 +218,16 @@ func wholeConflicts(file string, claims []owning) []error {
 				continue
 			}
 
-			if b.output.Kind == declaration.Exclusive && a.output.Kind != declaration.Exclusive {
+			if b.output.Kind == model.Exclusive && a.output.Kind != model.Exclusive {
 				a, b = b, a
 			}
 
 			var msg string
 
 			switch {
-			case b.output.Kind == declaration.Exclusive:
+			case b.output.Kind == model.Exclusive:
 				msg = fmt.Sprintf("%s and %s both write %s whole", a.generator, b.generator, file)
-			case a.output.Kind == declaration.Exclusive:
+			case a.output.Kind == model.Exclusive:
 				msg = fmt.Sprintf("%s writes %s whole, and %s claims %s of it",
 					a.generator, file, b.generator, b.output.Part)
 			}

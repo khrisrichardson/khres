@@ -16,13 +16,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // Declarations are what the generators of a workspace declare, each by its
 // manager's name, <module>/<function>.
-type Declarations map[string]declaration.Files
+type Declarations map[string]model.Files
 
 // scope is how much of the workspace's declarations a check sees.
 type scope int
@@ -109,15 +109,15 @@ func (g Declarations) checkIn(
 // checkFile checks the change cs makes to file, which outputs of generator
 // name, in a check that sees what s says.
 func (g Declarations) checkFile(
-	ctx context.Context, generator string, cs tree.Changes, file string, outputs []declaration.Output,
+	ctx context.Context, generator string, cs tree.Changes, file string, outputs []model.Output,
 	s scope,
 ) error {
-	exclusive := func(o declaration.Output) bool { return o.Kind == declaration.Exclusive }
+	exclusive := func(o model.Output) bool { return o.Kind == model.Exclusive }
 	if slices.ContainsFunc(outputs, exclusive) {
 		return nil
 	}
 
-	if !slices.ContainsFunc(outputs, func(o declaration.Output) bool { return !o.Part.Lifecycle() }) {
+	if !slices.ContainsFunc(outputs, func(o model.Output) bool { return !o.Part.Lifecycle() }) {
 		was, err := cs.Before().Exists(ctx, file)
 		if err != nil {
 			return fmt.Errorf("read %s before: %w", file, err)
@@ -136,9 +136,9 @@ func (g Declarations) checkFile(
 		return err
 	}
 
-	others := map[string][]declaration.Output{}
+	others := map[string][]model.Output{}
 
-	if slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+	if slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Part.Normalizes() || o.Floor
 	}) {
 		for _, name := range sortedKeys(g) {
@@ -192,7 +192,7 @@ func beyondDeclared(undeclared, every []string) []string {
 // are Seed or Cleanup, made a change one of them allows: a Seed writing the
 // file where there was none, or a Cleanup removing it. was and is are whether
 // the file is there before and after.
-func comesOrGoes(generator, file string, outputs []declaration.Output, was, is bool) error {
+func comesOrGoes(generator, file string, outputs []model.Output, was, is bool) error {
 	for _, o := range outputs {
 		if o.Part.Allows(was, is) {
 			return nil
@@ -217,14 +217,14 @@ func comesOrGoes(generator, file string, outputs []declaration.Output, was, is b
 // what its outputs own. Of what others own, a generator may change only what
 // it floors, and only by raising a value, as checkFloors says.
 func checkChange(
-	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
+	generator, file string, outputs []model.Output, others map[string][]model.Output,
 	before, after string, s scope,
 ) error {
 	if err := checkFloors(generator, file, outputs, others, before, after, s); err != nil {
 		return err
 	}
 
-	if slices.ContainsFunc(outputs, func(o declaration.Output) bool { return o.Part.Normalizes() }) {
+	if slices.ContainsFunc(outputs, func(o model.Output) bool { return o.Part.Normalizes() }) {
 		return checkNormalizer(generator, file, outputs, others, before, after)
 	}
 
@@ -260,10 +260,10 @@ func checkChange(
 // but what its floors may raise: no file another writes whole, and no part
 // another owns beyond what that part's Keeps allows.
 func checkNormalizer(
-	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
+	generator, file string, outputs []model.Output, others map[string][]model.Output,
 	before, after string,
 ) error {
-	choosesPins := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+	choosesPins := slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Part.ChoosesValues()
 	})
 	for _, name := range sortedKeys(others) {
@@ -273,7 +273,7 @@ func checkNormalizer(
 				continue
 			}
 
-			if o.Kind == declaration.Exclusive {
+			if o.Kind == model.Exclusive {
 				return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
 			}
 
@@ -313,10 +313,10 @@ func checkNormalizer(
 // its generator with a normalizer leaves the adding and dropping to the
 // normalizer's claim, which checkChange holds.
 func checkFloors(
-	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
+	generator, file string, outputs []model.Output, others map[string][]model.Output,
 	before, after string, s scope,
 ) error {
-	normalizes := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+	normalizes := slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Part.Normalizes()
 	})
 
@@ -361,8 +361,8 @@ func checkFloors(
 }
 
 // floored reports whether outputs hold a floor of part.
-func floored(outputs []declaration.Output, part declaration.Part) bool {
-	return slices.ContainsFunc(outputs, func(o declaration.Output) bool {
+func floored(outputs []model.Output, part model.Part) bool {
+	return slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Floor && o.Part.String() == part.String()
 	})
 }
@@ -370,16 +370,16 @@ func floored(outputs []declaration.Output, part declaration.Part) bool {
 // ownedByAnother reports whether an output of others that is no floor claims
 // part, as a floor of it names it, and so owns name, a value of it in was.
 func ownedByAnother(
-	part declaration.Part, name string, others map[string][]declaration.Output,
-	was []declaration.Value,
+	part model.Part, name string, others map[string][]model.Output,
+	was []model.Value,
 ) bool {
-	if !slices.ContainsFunc(was, func(v declaration.Value) bool { return v.Name == name }) {
+	if !slices.ContainsFunc(was, func(v model.Value) bool { return v.Name == name }) {
 		return false
 	}
 
 	for _, outputs := range others {
-		if slices.ContainsFunc(outputs, func(o declaration.Output) bool {
-			return !o.Floor && o.Kind == declaration.Shared && o.Part.String() == part.String()
+		if slices.ContainsFunc(outputs, func(o model.Output) bool {
+			return !o.Floor && o.Kind == model.Shared && o.Part.String() == part.String()
 		}) {
 			return true
 		}
@@ -392,8 +392,8 @@ func ownedByAnother(
 // each directory a marker it finds is in, in any of dirs: the files each names
 // in them. It fails on an output InModule, which InDir has not placed.
 func Resolve(
-	ctx context.Context, outputs []declaration.Output, dirs ...tree.Tree,
-) ([]declaration.Output, error) {
+	ctx context.Context, outputs []model.Output, dirs ...tree.Tree,
+) ([]model.Output, error) {
 	resolved := slices.Clone(outputs)
 	for i, o := range resolved {
 		if o.InModule {
@@ -438,9 +438,9 @@ func Resolve(
 // covered returns the files cs changes that outputs name, each with the outputs
 // that name it.
 func covered(
-	ctx context.Context, cs tree.Changes, outputs []declaration.Output,
-) (map[string][]declaration.Output, error) {
-	byFile := map[string][]declaration.Output{}
+	ctx context.Context, cs tree.Changes, outputs []model.Output,
+) (map[string][]model.Output, error) {
+	byFile := map[string][]model.Output{}
 
 	for _, o := range outputs {
 		// An empty Include would keep every file.

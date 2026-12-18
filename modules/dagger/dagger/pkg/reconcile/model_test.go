@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // The model: a workspace of a few files, each one bit, and generators, each a
@@ -161,19 +161,19 @@ func (sys system) fakeOf(state uint8) *fake {
 		out := map[string]fakeGen{}
 
 		for i, g := range sys.gens {
-			kind, part := declaration.Exclusive, declaration.Part{}
+			kind, part := model.Exclusive, model.Part{}
 			if !g.whole {
-				kind, part = declaration.Shared, declaration.Regions()
+				kind, part = model.Shared, model.Regions()
 			}
 
-			fg := fakeGen{files: declaration.Files{
-				Outputs: []declaration.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
+			fg := fakeGen{Files: model.Files{
+				Outputs: []model.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
 			}}
 			for j, in := range g.inputs {
 				if g.code>>j&1 == 1 {
-					fg.code = append(fg.code, fileName(in))
+					fg.Code = append(fg.Code, fileName(in))
 				} else {
-					fg.files.Inputs = append(fg.files.Inputs, fileName(in))
+					fg.Files.Inputs = append(fg.Files.Inputs, fileName(in))
 				}
 			}
 
@@ -208,7 +208,7 @@ type outcome struct {
 
 // run reconciles sys from state, with start, the files changed to reach it,
 // or every generator with all.
-func (sys system) run(state uint8, start []int, all, reverse bool) outcome {
+func (sys system) Run(state uint8, start []int, all, reverse bool) outcome {
 	f := sys.fakeOf(state)
 
 	d := delta{}
@@ -216,7 +216,7 @@ func (sys system) run(state uint8, start []int, all, reverse bool) outcome {
 		d[fileName(i)] = f.files[fileName(i)]
 	}
 
-	err := settle[delta](context.Background(), f, d, Options{All: all, Reverse: reverse})
+	err := Settle[delta](context.Background(), f, d, Options{All: all, Reverse: reverse})
 
 	return outcome{stateOf(f.files, sys.files), err}
 }
@@ -269,7 +269,7 @@ func (sys system) check(st *stats) error {
 func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) error {
 	st.runs++
 	fixed, loops := sys.reachable(s0)
-	got := sys.run(s0, start, all, false)
+	got := sys.Run(s0, start, all, false)
 
 	where := fmt.Sprintf("%+v from %03b, changed %v", sys.gens, s0, start)
 	switch {
@@ -297,7 +297,7 @@ func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) er
 
 	if len(fixed) > 1 {
 		st.orderDependent++
-		if rev := sys.run(s0, start, all, true); rev.err == nil && rev.state != got.state {
+		if rev := sys.Run(s0, start, all, true); rev.err == nil && rev.state != got.state {
 			st.reverseFound++
 		}
 	}

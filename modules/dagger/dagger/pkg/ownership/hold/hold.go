@@ -16,6 +16,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
@@ -55,7 +56,7 @@ func Changes(ctx context.Context, f declaration.Files, cs **core.Changeset, err 
 		return
 	}
 
-	own := ownership.Declarations{name: f.InDir(dir)}
+	own := ownership.Declarations{name: model.Files(f.InDir(dir))}
 	if cerr := own.CheckOwn(ctx, name, directory.Changes{Changeset: *cs}); cerr != nil {
 		*cs, *err = nil, cerr
 	}

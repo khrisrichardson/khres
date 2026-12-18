@@ -4,142 +4,88 @@
 package declaration
 
 import (
-	"errors"
-	"fmt"
-	"go/token"
-	"net/url"
 	"reflect"
-	"runtime"
-	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
+
+// The Part constructors of this package are registered by its own import
+// path, which a declaration calls them by.
+//
+//nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
+func init() {
+	for _, constructor := range []any{
+		Regions, LineCommentRegions, Field, Layout, TOMLKeys, Cleanup, Seed,
+	} {
+		model.RegisterPart(constructor)
+	}
+}
+
+// Regions is the text of each region named names, or of every region without
+// names: what lies between the HTML comments that mark its BEGIN and END, the
+// markers included.
+func Regions(names ...string) Part {
+	return model.Regions(names...)
+}
+
+// LineCommentRegions is the text of each region named names, or of every
+// region without names, as Regions is, in a file whose comments are lines
+// that start with prefix: its markers are the lines prefix BEGIN name and
+// prefix END name, such as # BEGIN name. The declaring generator names the
+// prefix, since a file's comment syntax is its format's.
+func LineCommentRegions(prefix string, names ...string) Part {
+	return model.LineCommentRegions(prefix, names...)
+}
+
+// Field is the value of the field at keys in each YAML document, which may be
+// a block of several lines.
+func Field(keys ...string) Part {
+	return model.Field(keys...)
+}
+
+// Layout is everything of a file that no other output owns: what a formatter
+// writes, and the weakest claim, which yields to every other.
+func Layout() Part {
+	return model.Layout()
+}
+
+// TOMLKeys is the values of the TOML keys at paths, each a dotted key in which
+// an asterisk stands for any one element, such as `modules.*.source`.
+func TOMLKeys(paths ...string) Part {
+	return model.TOMLKeys(paths...)
+}
+
+// Cleanup is the removal of a file that no owner writes any longer, such as a
+// client directory dagger.toml no longer records.
+func Cleanup() Part {
+	return model.Cleanup()
+}
+
+// Seed is the creation of a file that is not there, such as a new module's
+// go.mod, which its owners keep from then on.
+func Seed() Part {
+	return model.Seed()
+}
 
 // A PartKey names a Part constructor as a declaration calls it: by the import
 // path of its package and its name.
-type PartKey struct {
-	ImportPath, Name string
-}
-
-// String returns the key as Go names the function, path.Name.
-func (k PartKey) String() string {
-	return k.ImportPath + "." + k.Name
-}
-
-// engineParts are the Part constructors the engine registers itself: those of
-// the formats it reads. Each other kind goes to the package that owns its
-// format, which registers it.
-var engineParts = []any{
-	Regions, LineCommentRegions, Field, Layout, TOMLKeys, Cleanup, Seed,
-}
-
-// partType is the type every Part constructor returns.
-var partType = reflect.TypeFor[Part]()
-
-// parts holds each registered Part constructor by its key, and refusedParts
-// the error of each registration RegisterPart refused.
-var parts, refusedParts = func() (map[PartKey]reflect.Value, []error) {
-	r := map[PartKey]reflect.Value{}
-
-	var errs []error
-
-	for _, c := range engineParts {
-		if err := addPart(r, c); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	return r, errs
-}()
+type PartKey = model.PartKey
 
 // RegisterPart makes constructor a Part constructor a declaration may call,
-// by the import path of its package and its name, which it is registered by.
-// The package that owns a kind of part registers its constructors from its
-// init, as a database/sql driver registers itself, so a process that reads a
-// declaration calling one imports the owner and so has it. It refuses what
-// is not an exported function of a package, one that takes anything but
-// strings or returns anything but a Part, and one already registered; an
-// init returns no error, so RefusedParts reports each it refused.
+// by the import path of its package and its name, as model.RegisterPart
+// does.
 func RegisterPart(constructor any) {
-	if err := addPart(parts, constructor); err != nil {
-		refusedParts = append(refusedParts, err)
-	}
-}
-
-// addPart adds constructor to r, or returns why RegisterPart refuses it.
-func addPart(r map[PartKey]reflect.Value, constructor any) error {
-	fn := reflect.ValueOf(constructor)
-	if fn.Kind() != reflect.Func || fn.IsNil() {
-		return fmt.Errorf("declaration: a Part constructor is a function, not %T", constructor)
-	}
-
-	key, ok := funcKey(fn)
-	if !ok {
-		return fmt.Errorf("declaration: %s is no exported function of a package",
-			runtime.FuncForPC(fn.Pointer()).Name())
-	}
-
-	t := fn.Type()
-	if t.NumOut() != 1 || t.Out(0) != partType {
-		return fmt.Errorf("declaration: %s returns no Part alone", key)
-	}
-
-	for i := range t.NumIn() {
-		in := t.In(i)
-		if t.IsVariadic() && i == t.NumIn()-1 {
-			in = in.Elem()
-		}
-
-		if in.Kind() != reflect.String {
-			return fmt.Errorf("declaration: %s takes a %s, not only strings", key, t.In(i))
-		}
-	}
-
-	if _, ok := r[key]; ok {
-		return fmt.Errorf("declaration: %s is registered twice", key)
-	}
-
-	r[key] = fn
-
-	return nil
-}
-
-// funcKey returns the key of fn, a function of a package, from the name Go's
-// runtime gives it: its package's import path, with each byte the linker
-// escapes escaped, a dot and its name. A closure, a method or an instance of
-// a generic function has a name no exported identifier is, and has no key.
-func funcKey(fn reflect.Value) (PartKey, bool) {
-	f := runtime.FuncForPC(fn.Pointer())
-	if f == nil {
-		return PartKey{}, false
-	}
-
-	full := f.Name()
-	slash := strings.LastIndex(full, "/")
-
-	dot := strings.Index(full[slash+1:], ".")
-	if dot < 0 {
-		return PartKey{}, false
-	}
-
-	escaped, name := full[:slash+1+dot], full[slash+1+dot+1:]
-
-	importPath, err := url.PathUnescape(escaped)
-	if err != nil || !token.IsIdentifier(name) || !token.IsExported(name) {
-		return PartKey{}, false
-	}
-
-	return PartKey{ImportPath: importPath, Name: name}, true
+	model.RegisterPart(constructor)
 }
 
 // RegisteredPart returns the Part constructor registered by key, which a
 // declaration calls, and whether one is.
 func RegisteredPart(key PartKey) (reflect.Value, bool) {
-	fn, ok := parts[key]
-
-	return fn, ok
+	return model.RegisteredPart(key)
 }
 
 // RefusedParts returns an error naming each registration RegisterPart
 // refused, or nil when it refused none.
 func RefusedParts() error {
-	return errors.Join(refusedParts...)
+	return model.RefusedParts()
 }

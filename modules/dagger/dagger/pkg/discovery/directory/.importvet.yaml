@@ -7,4 +7,4 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|tree(/directory)?|declaration)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|tree(/directory)?|declaration(/model)?)$

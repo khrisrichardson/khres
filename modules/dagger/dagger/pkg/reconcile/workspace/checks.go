@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package reconcile
+package workspace
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
@@ -188,7 +188,7 @@ func endsOf(
 // end of change in at: as Checks says, short of its items. When it does, it
 // returns the paths of change among what the check reads, or of its code.
 func (l *live) reachesCheck(
-	ctx context.Context, change *core.Changeset, f *declaration.Files, code []string,
+	ctx context.Context, change *core.Changeset, f *model.Files, code []string,
 	at twoEnds, empty bool,
 ) (reached bool, why []string, err error) {
 	found := at.found
@@ -197,7 +197,7 @@ func (l *live) reachesCheck(
 
 	patterns := slices.Concat(discovery.WithFound(*f, found[0], found[1]).Read(), code)
 	if !reached {
-		if reached, err = l.reaches(ctx, change, patterns); !reached || err != nil {
+		if reached, err = l.Reaches(ctx, change, patterns); !reached || err != nil {
 			return false, nil, err
 		}
 	}
@@ -212,7 +212,7 @@ func (l *live) reachesCheck(
 func (l *live) paths(
 	ctx context.Context, change *core.Changeset, patterns []string,
 ) ([]string, error) {
-	paths, err := l.changed(ctx, change.Filter(core.ChangesetFilterOpts{Include: patterns}))
+	paths, err := l.Changed(ctx, change.Filter(core.ChangesetFilterOpts{Include: patterns}))
 	if err != nil {
 		return nil, err
 	}
@@ -362,7 +362,7 @@ func (m *collections) reached(
 				return nil
 			}
 
-			reached, rerr := m.l.reaches(gctx, m.change, is)
+			reached, rerr := m.l.Reaches(gctx, m.change, is)
 			hit[i] = reached
 
 			return rerr

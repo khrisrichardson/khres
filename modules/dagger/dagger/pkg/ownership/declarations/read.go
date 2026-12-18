@@ -23,6 +23,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -102,7 +103,7 @@ func declared(
 		}
 
 		files, _ := reflect.TypeAssert[declaration.Files](val)
-		out[name] = files.InDir(dir)
+		out[name] = model.Files(files.InDir(dir))
 	}
 
 	return out, nil

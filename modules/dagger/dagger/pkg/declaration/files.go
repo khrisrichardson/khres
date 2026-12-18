@@ -3,97 +3,56 @@
 
 // Package declaration declares what a check or generator of this workspace's
 // Dagger modules reads and writes: its Files, the outputs it writes whole or
-// shares, and the parts of a shared file it owns. It holds the registry of
-// those kinds of part, in which the package that owns a format registers its
-// own, with RegisterPart.
+// shares, and the parts of a shared file it owns. It is the model package's
+// declaration with the methods that read the workspace through Dagger: the
+// Files a module declares are the model's, and each name of the model a
+// declaration calls is here too, so a module declares its files through this
+// package alone.
 //
-// It imports no other package of this workspace, so a module that declares
-// its files builds against nothing of the engine's reading of the workspace.
+// It imports no other package of this workspace but the model, so a module
+// that declares its files builds against nothing of the engine's reading of
+// the workspace.
 package declaration
 
 import (
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
-	"path"
-	"regexp"
-	"slices"
-	"strconv"
-	"strings"
-
-	"github.com/pelletier/go-toml/v2"
-	"go.yaml.in/yaml/v3"
-
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
-// Files is what a generator reads and what it writes, declared as a COSI
-// controller declares its inputs and outputs: what it reads decides which
-// changes wake it, and what it writes is checked against every change it makes,
-// so every file, and every part of a file generators share, has one owner, and
-// the workspace a run of generators ends at does not depend on the order they
-// ran in. Paths are Dagger's include patterns, which the engine matches, so a
-// pattern means here what it means to the filter a generator reads through.
-type Files struct {
-	// Inputs are the patterns of the files it reads, besides those it writes.
-	Inputs []string
-	// Outputs are what it writes, which it reads too: a diff is the
-	// change to the files it writes, and a part is written within its
-	// file.
-	Outputs []Output
-	// Network is true for a generator whose output follows the network, such as
-	// one that resolves the newest version of something: no change wakes it, so
-	// it runs only when asked to.
-	Network bool
-	// ChangeWakes is true for a Network generator whose output follows its
-	// inputs too, such as one that checks what the workspace pins against the
-	// network: a change to what it reads wakes it as it wakes any other. A
-	// reconcile runs a Network generator at most once, so one that a change
-	// wakes, and the generators its own change wakes, form no cycle.
-	ChangeWakes bool
-	// DaggerModules is true for one that reads the workspace's Dagger modules,
-	// through Artifacts: it reads what DaggerModules lists.
-	DaggerModules bool
-	// History is true for one that reads the Git history, through Git: every
-	// change reaches it, since a change is a commit.
-	History bool
-	// Collection names the collection of a check that runs once for each of
-	// its items, such as the Go modules of the workspace, by the stand-in of
-	// the Discovery that finds them, which the package owning the collection
-	// registers: an item reads what that Discovery finds it reads, besides
-	// Inputs.
-	Collection string
-}
+// Files is what a generator reads and what it writes, as model.Files
+// declares it, with the methods that read the workspace through Dagger. The
+// model reads model.Files, which a Files converts to.
+type Files model.Files
 
 // AllFiles is every file of the workspace.
-var AllFiles = []string{"**"}
+var AllFiles = model.AllFiles
 
 const (
 	// GoSources are the workspace's Go files.
-	GoSources = "**/*.go"
+	GoSources = model.GoSources
 	// GoMods are the workspace's go.mod files.
-	GoMods = "**/go.mod"
+	GoMods = model.GoMods
 	// GoSums are the workspace's go.sum files.
-	GoSums = "**/go.sum"
+	GoSums = model.GoSums
 	// Config is the workspace's Dagger configuration.
-	Config = "dagger.toml"
+	Config = model.Config
 )
 
 // ShellBlockLanguages are the languages a fenced block of Markdown names when
 // it holds a shell script.
-var ShellBlockLanguages = []string{"bash", "sh", "shell"}
+var ShellBlockLanguages = model.ShellBlockLanguages
 
 // GoModFiles are each Go module's go.mod and go.sum.
-var GoModFiles = []string{GoMods, GoSums}
+var GoModFiles = model.GoModFiles
 
 // ModuleConfig is the modules' configuration: the workspace's and each
 // module's own.
-var ModuleConfig = []string{Config, "**/dagger-module.toml"}
+var ModuleConfig = model.ModuleConfig
 
 // ModuleFiles are what reading the workspace's modules reads: their
 // configuration and their code.
-var ModuleFiles = slices.Concat(ModuleConfig, []string{GoSources})
+var ModuleFiles = model.ModuleFiles
 
 // Source returns the files of ws that f reads or writes, but .git and what
 // .gitignore ignores: all a check or generator that declares f may read.
@@ -108,61 +67,13 @@ func (f Files) Source(ws *core.Workspace) *core.Directory {
 // Read returns the patterns of the files f reads: its Inputs, and the paths of
 // its Outputs.
 func (f Files) Read() []string {
-	read := slices.Clone(f.Inputs)
-	for _, o := range f.Outputs {
-		if o.Beside == "" && !o.InModule {
-			read = append(read, o.Paths...)
-
-			continue
-		}
-		// Every file by each name, a superset of those beside a marker or in
-		// the module, since a pattern cannot name only those.
-		if o.Beside != "" {
-			read = append(read, o.Beside)
-		}
-
-		for _, p := range o.Paths {
-			for strings.HasPrefix(p, "../") {
-				p = strings.TrimPrefix(p, "../")
-			}
-
-			read = append(read, "**/"+p)
-		}
-	}
-
-	return read
+	return model.Files(f).Read()
 }
 
 // InDir returns f with the paths of its outputs in its module joined to dir,
 // the directory of the module that declares f.
 func (f Files) InDir(dir string) Files {
-	f.Outputs = slices.Clone(f.Outputs)
-	for i, o := range f.Outputs {
-		if !o.InModule {
-			continue
-		}
-
-		paths := make([]string, 0, len(o.Paths))
-		for _, p := range o.Paths {
-			paths = append(paths, path.Join(dir, p))
-		}
-
-		f.Outputs[i].Paths, f.Outputs[i].InModule = paths, false
-	}
-
-	return f
-}
-
-// writesInModule reports whether f declares an output in its module that
-// names file, a path in the module's directory.
-func (f Files) writesInModule(file string) bool {
-	return slices.ContainsFunc(f.Outputs, func(o Output) bool {
-		return o.InModule && slices.ContainsFunc(o.Paths, func(p string) bool {
-			ok, err := path.Match(p, file)
-
-			return err == nil && ok
-		})
-	})
+	return Files(model.Files(f).InDir(dir))
 }
 
 // Artifacts returns the workspace's modules' artifacts, such as their checks and
@@ -192,705 +103,45 @@ func (Files) WithUpdatedLock(
 
 // OutputKind is how an Output owns the files it names, as COSI's output kinds
 // own resources.
-type OutputKind int
+type OutputKind = model.OutputKind
 
 const (
 	// Exclusive owns each file it names whole: no other output names it.
-	Exclusive OutputKind = iota
+	Exclusive = model.Exclusive
 	// Shared owns one part of each file it names, which other outputs may name
 	// for parts of their own.
-	Shared
+	Shared = model.Shared
 )
 
 // Output is files a generator writes: whole, or a part of each.
-type Output struct {
-	Kind OutputKind
-	// Paths are the patterns of the files, or with Beside, of the files in each
-	// directory Beside finds, or with InModule, of the files in the directory
-	// of the module that declares the output.
-	Paths []string
-	// InModule is true for files of the declaring module's own directory, such
-	// as the bindings it generates for its tool, which InDir places.
-	InModule bool
-	// Beside, when set, is the pattern of the files that mark the directories
-	// Paths are in, such as **/toolchain.yaml for the files Toolchains writes
-	// beside each record: a directory a glob alone cannot tell from others.
-	Beside string
-	// Part is the part of each file a Shared output owns.
-	Part Part
-	// Floor is true for a Shared output that owns none of its Part, but may
-	// raise a value of it that another output owns, in the order of the Part's
-	// kind, and never lower it or choose it otherwise: a lower bound, such as
-	// the version that fixes a vulnerability, on a value its owner chooses.
-	// Only a Part whose kind has an Order may be floored.
-	Floor bool
-}
+type Output = model.Output
 
-// Validate fails unless o is an output a declaration may hold: a floor is a
-// Shared output of a Part whose kind orders its values.
-func (o *Output) Validate() error {
-	if !o.Floor {
-		return nil
-	}
+// Part is a part of a file that a Shared output owns.
+type Part = model.Part
 
-	if o.Kind != Shared || o.Part.Normalizes() || o.Part.Lifecycle() {
-		return fmt.Errorf("a floor of %v is a Shared output of a Part that owns values", o.Paths)
-	}
-
-	if o.Part.partKind().Order == nil {
-		return fmt.Errorf("a floor of %v floors %s, whose kind has no Order", o.Paths, o.Part)
-	}
-
-	return nil
-}
-
-// Part is a part of a file that a Shared output owns: a part of a kind, with
-// the arguments the kind reads, such as the names of the regions Regions owns.
-type Part struct {
-	kind *PartKind
-	args []string
-}
-
-// PartKind is what a kind of part means: the name a declaration calls it by,
-// what of a file a part of it owns, and how its claim meets the claims of
-// others. Every part of a kind holds the same PartKind, by its address.
-type PartKind struct {
-	// Name is what a declaration calls the kind by, such as Regions.
-	Name string
-	// Mask returns contents with what a part of the kind, with args, owns
-	// replaced by Owned, and what it owns. It is nil for a kind that owns no
-	// value of a file, whose part leaves the contents as they are.
-	Mask func(contents string, args []string) (Masked, error)
-	// Owns names what a part of the kind owns of a file, for a conflict. It is
-	// empty for a kind that owns no value of a file, whose part a conflict
-	// names as it is declared.
-	Owns string
-	// Normalizes is true for a normalizer's claim: all of a file that no other
-	// output owns, which yields to every other claim, and which several
-	// generators may hold, since what a normalizer writes follows from what the
-	// owners of the rest chose.
-	Normalizes bool
-	// ChoosesValues is true for a kind whose holder decides which values a
-	// file holds, though not the value of one it keeps.
-	ChoosesValues bool
-	// Keeps, when set, reports whether a normalizer's change, from was to is,
-	// the values of a part of the kind in a file, leaves them to their owner,
-	// for a kind whose values a normalizer may add or drop. When it is nil,
-	// only a change that leaves every value as it was does.
-	Keeps func(was, is []Value, choosesValues bool) bool
-	// Allows, when set, makes the kind a claim on only a file's coming or
-	// going, not what it holds: it reports whether a change to a file that was
-	// there before, was, and is after, is, is the one change the kind allows.
-	Allows func(was, is bool) bool
-	// Allowed names the one change the kind allows, with Allows: to create a
-	// file, or to remove it.
-	Allowed string
-	// Order, when set, orders two contents of the value name of a part of the
-	// kind, as cmp.Compare orders a and b, so a floor may raise the value. It
-	// fails for a value it cannot order. A kind with none cannot be floored.
-	Order func(name, a, b string) (int, error)
-}
-
-// Part returns a part of kind k with args.
-func (k *PartKind) Part(args ...string) Part {
-	return Part{kind: k, args: args}
-}
-
-// noKind is the kind of the zero Part, which an Exclusive output holds: one
-// that owns nothing and allows nothing.
-var noKind PartKind
-
-// partKind returns the kind of p, or noKind for the zero Part.
-func (p Part) partKind() *PartKind {
-	if p.kind == nil {
-		return &noKind
-	}
-
-	return p.kind
-}
-
-// Normalizes reports whether p is a normalizer's claim, such as Layout:
-// all of a file that no other output owns, which yields to every
-// other claim, and which several generators may hold, since what a normalizer
-// writes follows from what the owners of the rest chose.
-func (p Part) Normalizes() bool {
-	return p.partKind().Normalizes
-}
-
-// ChoosesValues reports whether p's kind has its holder decide which values a
-// file holds, though not the value of one it keeps.
-func (p Part) ChoosesValues() bool {
-	return p.partKind().ChoosesValues
-}
-
-// KeepsEachValue reports whether every value in both was and is has the same
-// content in each, though is may have gained a value or lost one: the Keeps of
-// a kind whose values a normalizer may add or drop, but whose owner holds the
-// value of each it keeps.
-func KeepsEachValue(was, is []Value) bool {
-	for _, w := range was {
-		for _, v := range is {
-			if v.Name == w.Name && v.Content != w.Content {
-				return false
-			}
-		}
-	}
-
-	return true
-}
-
-// The kinds of part the engine knows, one for each constructor below: those
-// of the formats it reads. A package that owns another format holds its kinds,
-// and registers their constructors with RegisterPart.
-var (
-	regions            = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
-	lineCommentRegions = &PartKind{
-		Name: "LineCommentRegions", Mask: maskLineCommentRegions, Owns: "region",
-	}
-	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
-	layout   = &PartKind{Name: "Layout", Normalizes: true}
-	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
-	cleanup  = &PartKind{
-		Name:    "Cleanup",
-		Allows:  func(_, is bool) bool { return !is },
-		Allowed: "remove",
-	}
-	seed = &PartKind{
-		Name:    "Seed",
-		Allows:  func(was, _ bool) bool { return !was },
-		Allowed: "create",
-	}
-)
-
-// Regions is the text of each region named names, or of every region without
-// names: what lies between the HTML comments that mark its BEGIN and END, the
-// markers included.
-func Regions(names ...string) Part {
-	return regions.Part(names...)
-}
-
-// LineCommentRegions is the text of each region named names, or of every
-// region without names, as Regions is, in a file whose comments are lines
-// that start with prefix: its markers are the lines prefix BEGIN name and
-// prefix END name, such as # BEGIN name. The declaring generator names the
-// prefix, since a file's comment syntax is its format's.
-func LineCommentRegions(prefix string, names ...string) Part {
-	return lineCommentRegions.Part(append([]string{prefix}, names...)...)
-}
-
-// Field is the value of the field at keys in each YAML document, which may be
-// a block of several lines.
-func Field(keys ...string) Part {
-	return field.Part(keys...)
-}
-
-// Layout is everything of a file that no other output owns: what a formatter
-// writes, and the weakest claim, which yields to every other.
-func Layout() Part {
-	return layout.Part()
-}
-
-// TOMLKeys is the values of the TOML keys at paths, each a dotted key in which
-// an asterisk stands for any one element, such as `modules.*.source`. A
-// table's header holds no value, so the owner of a table's keys may add,
-// remove and order the table, but every other line of the file stays in its
-// table, in its order.
-func TOMLKeys(paths ...string) Part {
-	return tomlKeys.Part(paths...)
-}
-
-// Cleanup is the removal of a file that no owner writes any longer, such as a
-// client directory dagger.toml no longer records: as COSI tears down what its
-// owner no longer wants, a generator removes what is no longer called for by
-// what it owns. It owns nothing, so it yields to every claim, and the one change it
-// allows is to remove the file. Should an owner write the file again, the two
-// would never settle.
-func Cleanup() Part {
-	return cleanup.Part()
-}
-
-// Seed is the creation of a file that is not there, such as a new module's
-// go.mod, which its owners keep from then on. It owns nothing, so it yields to
-// every claim, and the one change it allows is to write the file where there
-// was none.
-func Seed() Part {
-	return seed.Part()
-}
-
-// Lifecycle reports whether p claims only a file's coming or going, Seed or
-// Cleanup, not what it holds.
-func (p Part) Lifecycle() bool {
-	return p.partKind().Allows != nil
-}
-
-// String returns the part as it is declared.
-func (p Part) String() string {
-	return p.partKind().Name + "(" + strings.Join(p.args, ", ") + ")"
-}
+// PartKind is what a kind of part means.
+type PartKind = model.PartKind
 
 // Masked is a file's text with what a part owns replaced by Owned, and what it
 // owns.
-type Masked struct {
-	Text   string
-	Values []Value
-}
+type Masked = model.Masked
 
-// Value is one thing a part owns of a file, such as a setter or a region, by
-// its name, with its content.
-type Value struct {
-	Name, Content string
-}
+// Value is one thing a part owns of a file, by its name, with its content.
+type Value = model.Value
 
 // Owned is the text that stands for a part's content once masked, which a
 // kind's Mask writes in its place.
-const Owned = "\x00owned"
-
-// Mask returns contents with what p owns replaced by Owned, and what it owns,
-// each by its name, with its content as YAML or TOML reads it, so a change of
-// layout alone, such as a value quoted differently, leaves it the same.
-func (p Part) Mask(contents string) (Masked, error) {
-	if mask := p.partKind().Mask; mask != nil {
-		return mask(contents, p.args)
-	}
-
-	return Masked{Text: contents}, nil
-}
-
-// maskTOMLKeys masks the values of the keys at paths: the lines that set them
-// are left out, as are table headers and blank lines, and every other line is
-// kept with the table it is in. A comment right above a header is the header's
-// table's. The values are read as TOML reads them, so a value laid out again
-// is the same value.
-func maskTOMLKeys(contents string, paths []string) (Masked, error) {
-	var table map[string]any
-	if err := toml.Unmarshal([]byte(contents), &table); err != nil {
-		return Masked{}, fmt.Errorf("read TOML: %w", err)
-	}
-
-	owns := tomlOwns(paths)
-
-	var found []Value
-	if err := ownedValues(table, nil, owns, &found); err != nil {
-		return Masked{}, err
-	}
-
-	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
-
-	return Masked{tomlRemainder(contents, owns), found}, nil
-}
-
-// tomlOwns returns whether a key is at one of paths, each a dotted key whose *
-// stands for any one element.
-func tomlOwns(paths []string) func(key []string) bool {
-	patterns := make([][]string, 0, len(paths))
-	for _, p := range paths {
-		patterns = append(patterns, tomlKey(p))
-	}
-
-	return func(key []string) bool {
-		return slices.ContainsFunc(patterns, func(p []string) bool {
-			if len(p) != len(key) {
-				return false
-			}
-
-			for i, e := range p {
-				if e != "*" && e != key[i] {
-					return false
-				}
-			}
-
-			return true
-		})
-	}
-}
-
-// tomlRemainder returns each line of contents that sets no key owns reports
-// true for, but table headers and blank lines, after the table it is in: a
-// comment right above a header is the header's table's.
-func tomlRemainder(contents string, owns func(key []string) bool) string {
-	var (
-		b        strings.Builder
-		comments []string
-	)
-
-	table, open, mine := []string(nil), 0, false
-	keep := func(lines ...string) {
-		for _, line := range lines {
-			b.WriteString(strings.Join(table, ".") + "\t" + line + "\n")
-		}
-	}
-
-	for line := range strings.Lines(contents) {
-		t := strings.TrimSpace(line)
-		switch {
-		case open > 0:
-			open += tomlBrackets(t)
-			if !mine {
-				keep(t)
-			}
-		case strings.HasPrefix(t, "#"):
-			comments = append(comments, t)
-
-			continue
-		case strings.HasPrefix(t, "["):
-			table = tomlKey(strings.Trim(t, "[]"))
-		case t != "":
-			key, value, _ := strings.Cut(t, "=")
-			mine = owns(slices.Concat(table, tomlKey(strings.TrimSpace(key))))
-			open = tomlBrackets(value)
-
-			keep(comments...)
-			comments = nil
-
-			if !mine {
-				keep(t)
-			}
-
-			continue
-		}
-
-		keep(comments...)
-		comments = nil
-	}
-
-	keep(comments...)
-
-	return b.String()
-}
-
-// ownedValues appends to found each value of table, at key, whose key owns
-// reports true for, as its dotted key, =, and its value as JSON.
-func ownedValues(
-	table map[string]any, key []string, owns func([]string) bool, found *[]Value,
-) error {
-	for k, v := range table {
-		at := append(slices.Clone(key), k)
-		if owns(at) {
-			b, err := json.Marshal(v)
-			if err != nil {
-				return err
-			}
-
-			*found = append(*found, Value{strings.Join(at, "."), string(b)})
-
-			continue
-		}
-
-		if sub, ok := v.(map[string]any); ok {
-			if err := ownedValues(sub, at, owns, found); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
-}
-
-// tomlKey returns the elements of a dotted TOML key, each unquoted.
-func tomlKey(key string) []string {
-	var (
-		elems []string
-		cur   strings.Builder
-	)
-
-	quoted := false
-
-	for _, r := range key {
-		switch {
-		case r == '"':
-			quoted = !quoted
-
-			cur.WriteRune(r)
-		case r == '.' && !quoted:
-			elems = append(elems, cur.String())
-			cur.Reset()
-		default:
-			cur.WriteRune(r)
-		}
-	}
-
-	elems = append(elems, cur.String())
-	for i, e := range elems {
-		e = strings.TrimSpace(e)
-		if u, err := strconv.Unquote(e); err == nil {
-			e = u
-		}
-
-		elems[i] = e
-	}
-
-	return elems
-}
-
-// tomlBrackets returns how many more arrays text opens than it closes, outside
-// its strings and comments.
-func tomlBrackets(text string) int {
-	n, quoted := 0, false
-
-	for _, r := range text {
-		switch {
-		case r == '"':
-			quoted = !quoted
-		case quoted:
-		case r == '#':
-			return n
-		case r == '[':
-			n++
-		case r == ']':
-			n--
-		}
-	}
-
-	return n
-}
-
-// marker matches a region's markers, as HTML comments.
-var marker = regexp.MustCompile(`^<!-- (BEGIN|END) (\S+) -->$`)
-
-// maskRegions masks each region of names, or every region without names,
-// marked by HTML comments.
-func maskRegions(contents string, names []string) (Masked, error) {
-	return maskMarked(contents, names, marker)
-}
-
-// maskLineCommentRegions masks each region of args[1:], or every region
-// without them, marked by line comments that start with args[0].
-func maskLineCommentRegions(contents string, args []string) (Masked, error) {
-	if len(args) == 0 || args[0] == "" {
-		return Masked{}, errors.New("LineCommentRegions names no comment prefix")
-	}
-
-	lineMarker := regexp.MustCompile(`^` + regexp.QuoteMeta(args[0]) + ` (BEGIN|END) (\S+)$`)
-
-	return maskMarked(contents, args[1:], lineMarker)
-}
-
-// maskMarked masks each region of names, or every region without names, whose
-// markers m matches: BEGIN or END, and the region's name.
-func maskMarked(contents string, names []string, m *regexp.Regexp) (Masked, error) {
-	var (
-		b, inner strings.Builder
-		found    []Value
-	)
-
-	open := ""
-
-	for line := range strings.Lines(contents) {
-		verb, name := "", ""
-		if sub := m.FindStringSubmatch(strings.TrimRight(line, "\n")); sub != nil {
-			verb, name = sub[1], sub[2]
-		}
-
-		switch {
-		case verb == "BEGIN" && open == "" && (len(names) == 0 || slices.Contains(names, name)):
-			open = name
-
-			inner.Reset()
-			b.WriteString(Owned + " " + open + "\n")
-		case verb == "END" && name == open:
-			found = append(found, Value{open, inner.String()})
-			open = ""
-		case open == "":
-			b.WriteString(line)
-		default:
-			inner.WriteString(line)
-		}
-	}
-
-	if open != "" {
-		return Masked{}, fmt.Errorf("region %s has no END marker", open)
-	}
-
-	return Masked{b.String(), found}, nil
-}
-
-// maskField masks the value of the field at keys in each YAML document: its
-// line after the key, and every line after it indented deeper than the key.
-func maskField(contents string, keys []string) (Masked, error) {
-	lines := strings.SplitAfter(contents, "\n")
-	dec := yaml.NewDecoder(strings.NewReader(contents))
-
-	var found []Value
-
-	for {
-		var doc yaml.Node
-		if err := dec.Decode(&doc); err != nil {
-			if errors.Is(err, io.EOF) {
-				break
-			}
-
-			return Masked{}, fmt.Errorf("read YAML: %w", err)
-		}
-
-		key, node := lookup(&doc, keys)
-		if key == nil {
-			continue
-		}
-
-		b, err := yaml.Marshal(node)
-		if err != nil {
-			return Masked{}, err
-		}
-
-		found = append(found, Value{strings.Join(keys, "."), string(b)})
-		first := key.Line - 1
-
-		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + Owned + "\n"
-		for i := first + 1; i < len(lines); i++ {
-			text := strings.TrimRight(lines[i], "\n")
-			if strings.TrimSpace(text) != "" && !continues(text, key.Column, node) {
-				break
-			}
-
-			lines[i] = ""
-		}
-	}
-
-	return Masked{strings.Join(lines, ""), found}, nil
-}
-
-// lookup returns the key and value nodes of the field at keys in doc, or nils.
-func lookup(doc *yaml.Node, keys []string) (key, value *yaml.Node) {
-	n := doc
-	if n.Kind == yaml.DocumentNode && len(n.Content) == 1 {
-		n = n.Content[0]
-	}
-
-	for _, k := range keys {
-		if n.Kind != yaml.MappingNode {
-			return nil, nil
-		}
-
-		i := -1
-
-		for j := 0; j+1 < len(n.Content); j += 2 {
-			if n.Content[j].Value == k {
-				i = j
-
-				break
-			}
-		}
-
-		if i < 0 {
-			return nil, nil
-		}
-
-		key, n = n.Content[i], n.Content[i+1]
-	}
-
-	return key, n
-}
-
-// indent returns the column, from 1, of line's first non-space character.
-func indent(line string) int {
-	return len(line) - len(strings.TrimLeft(line, " ")) + 1
-}
-
-// continues reports whether line, not blank, is part of the value of the key
-// at column: indented past the key, or, for a sequence, an item at the key's
-// own indent, as YAML allows and yaml.v3 writes it.
-func continues(line string, column int, value *yaml.Node) bool {
-	at := indent(line)
-	if at > column {
-		return true
-	}
-
-	item := strings.TrimLeft(line, " ")
-
-	return at == column && value.Kind == yaml.SequenceNode &&
-		(item == "-" || strings.HasPrefix(item, "- "))
-}
-
-// Keeps reports whether a normalizer's change, from was to is, the values of p
-// in a file, leaves them to their owner: every one as it was, but as p's kind
-// allows a normalizer to add or drop one, when the normalizer chooses which
-// values a file holds, as ChoosesValues reports. Of one in both, the value is
-// its owner's.
-func (p Part) Keeps(was, is []Value, choosesPins bool) bool {
-	if keeps := p.partKind().Keeps; keeps != nil {
-		return keeps(was, is, choosesPins)
-	}
-
-	return slices.Equal(was, is)
-}
-
-// Order orders a and b, two contents of p's value name, as p's kind does.
-func (p Part) Order(name, a, b string) (int, error) {
-	order := p.partKind().Order
-	if order == nil {
-		return 0, fmt.Errorf("%s orders no value", p)
-	}
-
-	return order(name, a, b)
-}
-
-// Rises returns is, the values of p in a file after a floor's change, with
-// each that rose from was, in p's order, set back to its content in was, and
-// the names of those that rose. It fails for a value that changed but did not
-// rise. A floor's change raised values and did nothing else when what it
-// returns equals was.
-func (p Part) Rises(was, is []Value) ([]Value, []string, error) {
-	before := map[string]string{}
-	for _, v := range was {
-		before[v.Name] = v.Content
-	}
-
-	kept := slices.Clone(is)
-
-	var rose []string
-
-	for i, v := range kept {
-		content, ok := before[v.Name]
-		if !ok || content == v.Content {
-			continue
-		}
-
-		order, err := p.Order(v.Name, content, v.Content)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		if order >= 0 {
-			return nil, nil, fmt.Errorf("the %s %s moves from %s to %s, which is no rise",
-				p.Owns(), v.Name, content, v.Content)
-		}
-
-		kept[i].Content = content
-
-		rose = append(rose, v.Name)
-	}
-
-	return kept, rose, nil
-}
-
-// Allows reports whether p, a Seed or a Cleanup, allows a change to a file
-// that was there before, was, and is after, is: a Seed writing it where there
-// was none, or a Cleanup removing it.
-func (p Part) Allows(was, is bool) bool {
-	allows := p.partKind().Allows
-
-	return allows != nil && allows(was, is)
-}
-
-// Allowed names what p, a Seed or a Cleanup, allows of a file: to create it,
-// or to remove it.
-func (p Part) Allowed() string {
-	return p.partKind().Allowed
-}
-
-// Owns names what a part owns of a file, for a conflict: setters of either
-// kind, which may name the same setter, are one.
-func (p Part) Owns() string {
-	if owns := p.partKind().Owns; owns != "" {
-		return owns
-	}
-
-	return p.String()
+const Owned = model.Owned
+
+// KeepsEachValue reports whether every value in both was and is has the same
+// content in each, though is may have gained a value or lost one.
+func KeepsEachValue(was, is []Value) bool {
+	return model.KeepsEachValue(was, is)
 }
 
 // Attributes is the .gitattributes WithoutGenerated reads which files are
 // generated from.
-const Attributes = ".gitattributes"
+const Attributes = model.Attributes
 
 // YAMLFiles are the patterns of the workspace's YAML files.
-var YAMLFiles = []string{"**/*.yaml", "**/*.yml"}
+var YAMLFiles = model.YAMLFiles

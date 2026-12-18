@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // DaggerModuleHome returns the directory a module's source stands for: the
@@ -41,7 +43,7 @@ func (f Files) WithDaggerModuleFile(
 	name string,
 	file *core.File,
 ) (*core.Changeset, error) {
-	if !f.writesInModule(name) {
+	if !model.Files(f).WritesInModule(name) {
 		return nil, fmt.Errorf("%s is no output its Files declares in its module", name)
 	}
 
@@ -72,7 +74,7 @@ func (f Files) WithDaggerModuleDirectory(
 	}
 
 	for _, e := range entries {
-		if !strings.HasSuffix(e, "/") && !f.writesInModule(e) {
+		if !strings.HasSuffix(e, "/") && !model.Files(f).WritesInModule(e) {
 			return nil, fmt.Errorf("%s is no output its Files declares in its module", e)
 		}
 	}

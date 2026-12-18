@@ -27,6 +27,7 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -126,7 +127,7 @@ func Checks(
 
 	for name := range inSource {
 		if _, ok := out[name]; !ok {
-			out[name] = declaration.Files{}
+			out[name] = model.Files{}
 		}
 	}
 
@@ -207,7 +208,7 @@ func place(
 					"package that owns the %s SDK's language", name, sdk, sdk)
 			}
 
-			builtin[name] = r.Generator
+			builtin[name] = model.Files(r.Generator)
 		default:
 			return nil, nil, fmt.Errorf("%s is the generator of a module from elsewhere, "+
 				"which declares nothing it reads or writes", name)

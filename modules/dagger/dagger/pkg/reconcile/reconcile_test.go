@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -46,7 +46,7 @@ type fake struct {
 
 // fakeGen is a generator of the fake workspace.
 type fakeGen struct {
-	generator
+	Generator
 
 	do func(files map[string]string) delta
 	// fail, when set, is the generator's own failure on files, or nil; a
@@ -86,16 +86,16 @@ func matchesAny(patterns []string, file string) bool {
 	return slices.ContainsFunc(patterns, func(p string) bool { return match(p, file) })
 }
 
-func (f *fake) generators(context.Context) (map[string]generator, error) {
-	out := map[string]generator{}
+func (f *fake) Generators(context.Context) (map[string]Generator, error) {
+	out := map[string]Generator{}
 	for name, g := range f.gens(f.files) {
-		out[name] = g.generator
+		out[name] = g.Generator
 	}
 
 	return out, nil
 }
 
-func (f *fake) matching(_ context.Context, patterns []string) ([]string, error) {
+func (f *fake) Matching(_ context.Context, patterns []string) ([]string, error) {
 	var out []string
 
 	for _, file := range slices.Sorted(maps.Keys(f.files)) {
@@ -107,15 +107,15 @@ func (f *fake) matching(_ context.Context, patterns []string) ([]string, error) 
 	return out, nil
 }
 
-func (f *fake) written(
-	_ context.Context, files declaration.Files, among func(string) bool,
+func (f *fake) Written(
+	_ context.Context, files model.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
 	var out []ownership.Write
 
 	for _, o := range files.Outputs {
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
-				out = append(out, ownership.Write{File: file, Whole: o.Kind == declaration.Exclusive})
+				out = append(out, ownership.Write{File: file, Whole: o.Kind == model.Exclusive})
 			}
 		}
 	}
@@ -123,7 +123,7 @@ func (f *fake) written(
 	return out, nil
 }
 
-func (f *fake) run(_ context.Context, name string, _ ownership.Declarations) (delta, error) {
+func (f *fake) Run(_ context.Context, name string, _ ownership.Declarations) (delta, error) {
 	f.mu.Lock()
 	f.ran = append(f.ran, name)
 	f.mu.Unlock()
@@ -146,7 +146,7 @@ func (f *fake) run(_ context.Context, name string, _ ownership.Declarations) (de
 	return out, nil
 }
 
-func (f *fake) digest(context.Context) (string, error) {
+func (f *fake) Digest(context.Context) (string, error) {
 	var b strings.Builder
 	for _, file := range slices.Sorted(maps.Keys(f.files)) {
 		fmt.Fprintf(&b, "%q=%q\n", file, f.files[file])
@@ -155,19 +155,19 @@ func (f *fake) digest(context.Context) (string, error) {
 	return b.String(), nil
 }
 
-func (f *fake) apply(d delta) {
+func (f *fake) Apply(d delta) {
 	maps.Copy(f.files, d)
 }
 
-func (*fake) changed(_ context.Context, d delta) ([]string, error) {
+func (*fake) Changed(_ context.Context, d delta) ([]string, error) {
 	return slices.Sorted(maps.Keys(d)), nil
 }
 
-func (f *fake) declares(ctx context.Context, d delta) (bool, error) {
-	return f.reaches(ctx, d, declaration.ModuleFiles)
+func (f *fake) Declares(ctx context.Context, d delta) (bool, error) {
+	return f.Reaches(ctx, d, model.ModuleFiles)
 }
 
-func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error) {
+func (*fake) Reaches(_ context.Context, d delta, patterns []string) (bool, error) {
 	if patterns == nil {
 		return len(d) > 0, nil
 	}
@@ -185,9 +185,9 @@ func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error
 // contents of from with suffix added.
 func copies(from, to, suffix string) fakeGen {
 	return fakeGen{
-		files: declaration.Files{
+		Files: model.Files{
 			Inputs:  []string{from},
-			Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{to}}},
+			Outputs: []model.Output{{Kind: model.Exclusive, Paths: []string{to}}},
 		},
 		do: func(files map[string]string) delta { return delta{to: files[from] + suffix} },
 	}
@@ -208,7 +208,7 @@ func TestReconcileChain(t *testing.T) {
 			}
 		},
 	}
-	if err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
+	if err := Settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -224,7 +224,7 @@ func TestReconcileOrder(t *testing.T) {
 		files: map[string]string{inFile: "1", "b/main.go": "", "b.out": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			b := copies(inFile, "b.out", "")
-			b.code = []string{"b/*.go"}
+			b.Code = []string{"b/*.go"}
 			b.do = func(files map[string]string) delta {
 				return delta{"b.out": files[inFile] + files["b/main.go"]}
 			}
@@ -235,7 +235,7 @@ func TestReconcileOrder(t *testing.T) {
 			}
 		},
 	}
-	if err := settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
+	if err := Settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -254,10 +254,10 @@ func TestReconcileRequeues(t *testing.T) {
 			files: map[string]string{inFile: "1", "ready": "", outFile: ""},
 			gens: func(map[string]string) map[string]fakeGen {
 				build := copies(inFile, outFile, "+")
-				build.files.Inputs = append(build.files.Inputs, "ready")
+				build.Files.Inputs = append(build.Files.Inputs, "ready")
 				build.fail = func(files map[string]string) error {
 					if files["ready"] != "yes" {
-						return failed{errors.New("not ready")}
+						return GeneratorError{Err: errors.New("not ready")}
 					}
 
 					return nil
@@ -271,12 +271,12 @@ func TestReconcileRequeues(t *testing.T) {
 				// other, and build runs first by name.
 				check := copies(inFile, "ready", "")
 				check.writeOnly("ready", ready)
-				check.files.Inputs = append(check.files.Inputs, outFile)
+				check.Files.Inputs = append(check.Files.Inputs, outFile)
 
 				return map[string]fakeGen{buildGen: build, "b/ready": check}
 			},
 		}
-		err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{})
+		err := Settle[delta](context.Background(), f, delta{inFile: "1"}, Options{})
 
 		want := []string{buildGen, "b/ready", buildGen}
 		if fixed {
@@ -309,7 +309,7 @@ func TestReconcileDeclarationFails(t *testing.T) {
 		},
 	}
 
-	err := settle[delta](context.Background(), f, nil, Options{All: true})
+	err := Settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "does not own") {
 		t.Errorf("reconcile = %v, want a/bad's error", err)
 	}
@@ -332,7 +332,7 @@ func sortedBatches(ran []string, i, j int) []string {
 
 // writeOnly makes g write contents to file, whatever it reads.
 func (g *fakeGen) writeOnly(file, contents string) {
-	g.files.Outputs = []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{file}}}
+	g.Files.Outputs = []model.Output{{Kind: model.Exclusive, Paths: []string{file}}}
 	g.do = func(map[string]string) delta { return delta{file: contents} }
 }
 
@@ -350,7 +350,7 @@ func TestReconcileLog(t *testing.T) {
 	}
 
 	var log strings.Builder
-	if err := settle[delta](context.Background(), f, nil, Options{All: true, Log: &log}); err != nil {
+	if err := Settle[delta](context.Background(), f, nil, Options{All: true, Log: &log}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -377,13 +377,13 @@ func TestReconcileNetwork(t *testing.T) {
 				files: map[string]string{inFile: "1"},
 				gens: func(map[string]string) map[string]fakeGen {
 					pins := copies(inFile, "pins", "+")
-					pins.files.Network = true
+					pins.Files.Network = true
 
 					return map[string]fakeGen{"x/pins": pins}
 				},
 			}
 
-			err := settle[delta](context.Background(), f, nil, Options{All: all, Network: network})
+			err := Settle[delta](context.Background(), f, nil, Options{All: all, Network: network})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -403,14 +403,14 @@ func TestReconcileChangeWakes(t *testing.T) {
 			files: map[string]string{inFile: "0"},
 			gens: func(map[string]string) map[string]fakeGen {
 				accepted := copies(inFile, "accepted", "+")
-				accepted.files.Network = true
-				accepted.files.ChangeWakes = true
+				accepted.Files.Network = true
+				accepted.Files.ChangeWakes = true
 
 				return map[string]fakeGen{"x/accepted": accepted}
 			},
 		}
 
-		if err := settle[delta](context.Background(), f, start, Options{}); err != nil {
+		if err := Settle[delta](context.Background(), f, start, Options{}); err != nil {
 			t.Fatal(err)
 		}
 
@@ -428,16 +428,16 @@ func TestReconcileNetworkOnce(t *testing.T) {
 		files: map[string]string{inFile: "0", "accepted": "0"},
 		gens: func(map[string]string) map[string]fakeGen {
 			upgrade := copies("accepted", inFile, "+")
-			upgrade.files.Network = true
+			upgrade.Files.Network = true
 			accepted := copies(inFile, "accepted", "+")
-			accepted.files.Network = true
-			accepted.files.ChangeWakes = true
+			accepted.Files.Network = true
+			accepted.Files.ChangeWakes = true
 
 			return map[string]fakeGen{"x/upgrade": upgrade, "y/accepted": accepted}
 		},
 	}
 
-	if err := settle[delta](context.Background(), f, nil, Options{Network: true}); err != nil {
+	if err := Settle[delta](context.Background(), f, nil, Options{Network: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -458,7 +458,7 @@ func TestReconcileNeverSettles(t *testing.T) {
 		},
 	}
 
-	err := settle[delta](context.Background(), f, nil, Options{All: true})
+	err := Settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "still changes the workspace after") {
 		t.Errorf("reconcile = %v, want one still changing it", err)
 	}
@@ -481,7 +481,7 @@ func TestReconcileLoops(t *testing.T) {
 		},
 	}
 
-	err := settle[delta](context.Background(), f, nil, Options{All: true})
+	err := Settle[delta](context.Background(), f, nil, Options{All: true})
 	if err == nil || !strings.Contains(err.Error(), "never settle") ||
 		!strings.Contains(err.Error(), "x/flip") || !strings.Contains(err.Error(), "x/copy") {
 		t.Errorf("reconcile = %v, want x/flip and x/copy never settle", err)
@@ -494,14 +494,14 @@ func TestReconcileCycle(t *testing.T) {
 		files: map[string]string{"a/main.go": "", "b/main.go": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			a := copies(inFile, "b/main.go", "")
-			a.code = []string{"a/*.go"}
+			a.Code = []string{"a/*.go"}
 			b := copies(inFile, "a/main.go", "")
-			b.code = []string{"b/*.go"}
+			b.Code = []string{"b/*.go"}
 
 			return map[string]fakeGen{"a/gen": a, "b/gen": b}
 		},
 	}
-	err := settle[delta](context.Background(), f, nil, Options{All: true})
+	err := Settle[delta](context.Background(), f, nil, Options{All: true})
 
 	want := "a/gen writes whole b/main.go, of b/gen; b/gen writes whole a/main.go, of a/gen"
 	if err == nil || !strings.HasSuffix(err.Error(), want) {
@@ -513,13 +513,13 @@ func TestReconcileCycle(t *testing.T) {
 // another's code, from what it reads.
 func shares(from, to, value string, code ...string) fakeGen {
 	return fakeGen{
-		files: declaration.Files{
+		Files: model.Files{
 			Inputs: []string{from},
-			Outputs: []declaration.Output{{
-				Kind: declaration.Shared, Paths: []string{to}, Part: declaration.Regions(),
+			Outputs: []model.Output{{
+				Kind: model.Shared, Paths: []string{to}, Part: model.Regions(),
 			}},
 		},
-		code: code,
+		Code: code,
 		do:   func(map[string]string) delta { return delta{to: value} },
 	}
 }
@@ -533,7 +533,7 @@ func TestReconcileSharedLoop(t *testing.T) {
 		files: map[string]string{inFile: "1", "a/go.mod": "", "b/go.mod": "", "c.out": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			c := copies(inFile, "c.out", "")
-			c.code = []string{"b/go.mod"}
+			c.Code = []string{"b/go.mod"}
 			c.do = func(files map[string]string) delta { return delta{"c.out": files["b/go.mod"]} }
 
 			return map[string]fakeGen{
@@ -543,7 +543,7 @@ func TestReconcileSharedLoop(t *testing.T) {
 			}
 		},
 	}
-	if err := settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
+	if err := Settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
 		t.Fatal(err)
 	}
 	// port runs first, then update beside a/after, which port fed; update's
@@ -563,13 +563,13 @@ func TestReconcileSameModule(t *testing.T) {
 		files: map[string]string{inFile: "1", "m/crd.yaml": "", "m/go.mod": ""},
 		gens: func(map[string]string) map[string]fakeGen {
 			crds := copies(inFile, "m/crd.yaml", "")
-			crds.code = []string{"m/*"}
+			crds.Code = []string{"m/*"}
 			update := shares(inFile, "m/go.mod", "latest", "m/*")
 
 			return map[string]fakeGen{crdsGen: crds, "m/update": update}
 		},
 	}
-	if err := settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
+	if err := Settle[delta](context.Background(), f, nil, Options{All: true}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -643,7 +643,7 @@ func TestReconcileRediscovers(t *testing.T) {
 			return gens
 		},
 	}
-	if err := settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
+	if err := Settle[delta](context.Background(), f, delta{inFile: "1"}, Options{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -678,7 +678,7 @@ func TestNextWaitsForWhatFeedsIt(t *testing.T) {
 	const docs, tool, other = "docs", "tool", "other"
 
 	part := func(file string) edge { return edge{File: file} }
-	gens := map[string]generator{docs: {}, tool: {}, other: {}}
+	gens := map[string]Generator{docs: {}, tool: {}, other: {}}
 
 	order := []string{docs, tool, other}
 	for _, c := range []struct {
@@ -715,7 +715,7 @@ func TestLogfConcurrent(t *testing.T) {
 		wg sync.WaitGroup
 	)
 	for i := range 50 {
-		wg.Go(func() { logf(&b, "generator %d ran\n", i) })
+		wg.Go(func() { Logf(&b, "generator %d ran\n", i) })
 	}
 
 	wg.Wait()

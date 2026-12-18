@@ -23,7 +23,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -224,7 +224,7 @@ func Discover(
 // replaced by what found holds for it, as Discover returns it, and by the
 // patterns of the files its Discovery reads to find them: a change to those,
 // such as a kustomization removed, changes what is found.
-func WithDiscovered(f declaration.Files, found map[string][]string) declaration.Files {
+func WithDiscovered(f model.Files, found map[string][]string) model.Files {
 	reads := make([]string, 0, len(f.Inputs))
 	for _, r := range f.Inputs {
 		patterns, ok := found[r]
@@ -252,7 +252,7 @@ func WithDiscovered(f declaration.Files, found map[string][]string) declaration.
 // for one tree: the files f reads in any of those trees. Unlike WithDiscovered,
 // it adds nothing of what the Discovery reads to find them; Refound says
 // whether that changed what it finds.
-func WithFound(f declaration.Files, found ...map[string][]string) declaration.Files {
+func WithFound(f model.Files, found ...map[string][]string) model.Files {
 	reads := make([]string, 0, len(f.Inputs))
 	for _, r := range f.Inputs {
 		if holding(r) {
@@ -279,7 +279,7 @@ func WithFound(f declaration.Files, found ...map[string][]string) declaration.Fi
 // Refound reports whether a Discovery that f reads finds something different
 // in before than in after, each as Discover returns it for one tree: a file
 // that became, or stopped being, one f reads.
-func Refound(f declaration.Files, before, after map[string][]string) bool {
+func Refound(f model.Files, before, after map[string][]string) bool {
 	for _, r := range f.Inputs {
 		if !slices.Equal(before[r], after[r]) {
 			return true
@@ -295,10 +295,10 @@ func Refound(f declaration.Files, before, after map[string][]string) bool {
 // WithDiscovered puts it, and with no stand-in of one with Holds; and held,
 // what a reader holds of each file a Discovery with Holds finds, by its path.
 func Resolve(
-	ctx context.Context, f declaration.Files, source func(declaration.Files) tree.Tree,
-) (whole declaration.Files, held map[string]string, err error) {
+	ctx context.Context, f model.Files, source func(model.Files) tree.Tree,
+) (whole model.Files, held map[string]string, err error) {
 	if err := Unregistered(f.Inputs); err != nil {
-		return declaration.Files{}, nil, err
+		return model.Files{}, nil, err
 	}
 
 	found := map[string][]string{}
@@ -309,11 +309,11 @@ func Resolve(
 			continue
 		}
 
-		files := source(declaration.Files{Inputs: slices.Concat(d.From, d.Within)})
+		files := source(model.Files{Inputs: slices.Concat(d.From, d.Within)})
 
 		patterns, err := d.Find(ctx, files)
 		if err != nil {
-			return declaration.Files{}, nil, err
+			return model.Files{}, nil, err
 		}
 
 		if d.Holds == nil {
@@ -324,7 +324,7 @@ func Resolve(
 
 		parts, err := d.Holds(ctx, files, patterns)
 		if err != nil {
-			return declaration.Files{}, nil, err
+			return model.Files{}, nil, err
 		}
 
 		maps.Copy(held, parts)

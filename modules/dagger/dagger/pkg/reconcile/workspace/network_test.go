@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package reconcile
+package workspace
 
 import (
 	"maps"
@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -20,10 +20,10 @@ const codeqlActions = "codeql-action-validate/actions"
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
 	got := networkChecks(ownership.Declarations{
-		"vuln-validate/packages": {Inputs: declaration.YAMLFiles, Network: true},
+		"vuln-validate/packages": {Inputs: model.YAMLFiles, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
-		goTest:                   {Inputs: []string{declaration.GoSources}},
+		goTest:                   {Inputs: []string{model.GoSources}},
 	})
 
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
@@ -38,7 +38,7 @@ func TestUncovered(t *testing.T) {
 	checks := ownership.Declarations{
 		codeqlActions:                {Inputs: []string{".github/**"}},
 		"betterleaks-validate/leaks": {Network: true},
-		goTest:                       {Inputs: []string{declaration.GoSources}},
+		goTest:                       {Inputs: []string{model.GoSources}},
 	}
 
 	covered := []string{codeqlActions, "betterleaks-validate/leaks"}

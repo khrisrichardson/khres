@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -30,10 +30,10 @@ const (
 
 // versionKind is a kind of part that owns every version of a versions file and
 // orders them as integers, as a kind with an Order does.
-var versionKind = &declaration.PartKind{
+var versionKind = &model.PartKind{
 	Name: "Versions",
-	Mask: func(contents string, _ []string) (declaration.Masked, error) {
-		var m declaration.Masked
+	Mask: func(contents string, _ []string) (model.Masked, error) {
+		var m model.Masked
 
 		var b strings.Builder
 
@@ -45,8 +45,8 @@ var versionKind = &declaration.PartKind{
 				continue
 			}
 
-			m.Values = append(m.Values, declaration.Value{Name: name, Content: version})
-			b.WriteString(name + ": " + declaration.Owned + "\n")
+			m.Values = append(m.Values, model.Value{Name: name, Content: version})
+			b.WriteString(name + ": " + model.Owned + "\n")
 		}
 
 		m.Text = b.String()
@@ -71,11 +71,11 @@ var versionKind = &declaration.PartKind{
 
 // blockKind is versionKind as a kind that masks the whole file as one block,
 // so a value added or dropped leaves the text the same, as a region's does.
-var blockKind = &declaration.PartKind{
+var blockKind = &model.PartKind{
 	Name: "VersionBlock",
-	Mask: func(contents string, args []string) (declaration.Masked, error) {
+	Mask: func(contents string, args []string) (model.Masked, error) {
 		m, err := versionKind.Mask(contents, args)
-		m.Text = declaration.Owned
+		m.Text = model.Owned
 
 		return m, err
 	},
@@ -86,14 +86,14 @@ var blockKind = &declaration.PartKind{
 // The outputs of the owner of the versions, of a floor on them, and of a
 // normalizer that lays the file out.
 var (
-	versionsOwner = declaration.Output{
-		Kind: declaration.Shared, Paths: []string{versionsFile}, Part: versionKind.Part(),
+	versionsOwner = model.Output{
+		Kind: model.Shared, Paths: []string{versionsFile}, Part: versionKind.Part(),
 	}
-	versionsFloor = declaration.Output{
-		Kind: declaration.Shared, Paths: []string{versionsFile}, Part: versionKind.Part(), Floor: true,
+	versionsFloor = model.Output{
+		Kind: model.Shared, Paths: []string{versionsFile}, Part: versionKind.Part(), Floor: true,
 	}
-	versionsLayout = declaration.Output{
-		Kind: declaration.Shared, Paths: []string{versionsFile}, Part: declaration.Layout(),
+	versionsLayout = model.Output{
+		Kind: model.Shared, Paths: []string{versionsFile}, Part: model.Layout(),
 	}
 )
 
@@ -106,9 +106,9 @@ func TestFloorCheck(t *testing.T) {
 		lowered = "# Versions.\na: 0\nb: 2\n"
 	)
 
-	owned := map[string][]declaration.Output{ownerGen: {versionsOwner}}
-	floor := []declaration.Output{versionsFloor}
-	floorAndLayout := []declaration.Output{versionsFloor, versionsLayout}
+	owned := map[string][]model.Output{ownerGen: {versionsOwner}}
+	floor := []model.Output{versionsFloor}
+	floorAndLayout := []model.Output{versionsFloor, versionsLayout}
 
 	checkChanges(t, versionsFile, before, []change{
 		{"a floor raises an owned value", "# Versions.\na: 3\nb: 2\n", floor, owned, true},
@@ -133,14 +133,14 @@ func TestFloorCheck(t *testing.T) {
 		{
 			"a normalizer beside another's floor changes the values",
 			lowered,
-			[]declaration.Output{versionsLayout},
-			map[string][]declaration.Output{floorGen: floor},
+			[]model.Output{versionsLayout},
+			map[string][]model.Output{floorGen: floor},
 			true,
 		},
 		{
 			"a normalizer beside an owner changes a value",
 			lowered,
-			[]declaration.Output{versionsLayout},
+			[]model.Output{versionsLayout},
 			owned, false,
 		},
 	})
@@ -150,11 +150,11 @@ func TestFloorCheck(t *testing.T) {
 // the text around the part stays the same.
 func TestFloorCheckBlock(t *testing.T) {
 	part := blockKind.Part()
-	owned := map[string][]declaration.Output{ownerGen: {{
-		Kind: declaration.Shared, Paths: []string{versionsFile}, Part: part,
+	owned := map[string][]model.Output{ownerGen: {{
+		Kind: model.Shared, Paths: []string{versionsFile}, Part: part,
 	}}}
-	floor := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{versionsFile}, Part: part, Floor: true,
+	floor := []model.Output{{
+		Kind: model.Shared, Paths: []string{versionsFile}, Part: part, Floor: true,
 	}}
 
 	checkChanges(t, versionsFile, "a: 1\nb: 2\n", []change{
@@ -211,7 +211,7 @@ func TestFloorConflicts(t *testing.T) {
 // raise, so what the check sees comes from the call, not from how many
 // declarations it is given.
 func TestFloorCheckOwn(t *testing.T) {
-	floorOnly := Declarations{floorGen: {Outputs: []declaration.Output{versionsFloor}}}
+	floorOnly := Declarations{floorGen: {Outputs: []model.Output{versionsFloor}}}
 	from := tree.Files{versionsFile: "a: 1\nb: 2\n"}
 
 	for _, tc := range []struct {

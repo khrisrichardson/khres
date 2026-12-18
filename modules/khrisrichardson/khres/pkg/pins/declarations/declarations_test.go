@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -31,8 +32,8 @@ const (
 )
 
 // shared declares an output of part in the files paths match.
-func shared(paths []string, part declaration.Part) declaration.Files {
-	return declaration.Files{Outputs: []declaration.Output{{
+func shared(paths []string, part declaration.Part) model.Files {
+	return model.Files{Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: paths, Part: part,
 	}}}
 }
@@ -147,7 +148,7 @@ func TestSettersConflict(t *testing.T) {
 	paths := []string{file}
 	sources := shared(paths, pins.SourceSetters())
 	engine := shared(paths, pins.FileSetters(declaration.Config))
-	whole := declaration.Files{
+	whole := model.Files{
 		Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: paths}},
 	}
 

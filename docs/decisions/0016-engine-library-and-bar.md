@@ -78,6 +78,9 @@ one, so an import upward fails lint.
 
 - `.golangci.yml`, depguard's `engine` rule: the deny, and each allow with the
   issue that removes it.
+- `.golangci.yml`, depguard's `model` rule: the deny of the Dagger SDK and the
+  generated clients, and each package left out, an adapter or one still to be
+  split, with the issue that splits it.
 - `modules/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
   engine's import closure.
 - [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer

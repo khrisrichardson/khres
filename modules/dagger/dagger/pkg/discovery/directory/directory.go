@@ -18,6 +18,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
@@ -30,13 +31,14 @@ import (
 func Resolved(
 	ctx context.Context, ws *core.Workspace, f declaration.Files,
 ) (*core.Directory, error) {
-	whole, held, err := discovery.Resolve(ctx, f, func(read declaration.Files) tree.Tree {
-		return treedirectory.Tree{Directory: read.Source(ws)}
+	found, held, err := discovery.Resolve(ctx, model.Files(f), func(read model.Files) tree.Tree {
+		return treedirectory.Tree{Directory: declaration.Files(read).Source(ws)}
 	})
 	if err != nil {
 		return nil, err
 	}
 
+	whole := declaration.Files(found)
 	if len(held) == 0 {
 		return whole.Source(ws), nil
 	}

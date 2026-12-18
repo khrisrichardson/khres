@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // The files of fixtures.
@@ -35,10 +35,10 @@ func readFixture(file string) (string, error) { return fixtures[file], nil }
 func TestConflicts(t *testing.T) {
 	const engineGen, two = "engine", "two"
 
-	images := declaration.Output{Kind: declaration.Shared, Part: declaration.Field("image")}
-	engine := declaration.Output{Kind: declaration.Shared, Part: declaration.Field("engine")}
+	images := model.Output{Kind: model.Shared, Part: model.Field("image")}
+	engine := model.Output{Kind: model.Shared, Part: model.Field("engine")}
 
-	whole := declaration.Output{Kind: declaration.Exclusive}
+	whole := model.Output{Kind: model.Exclusive}
 	for _, tc := range []struct {
 		name   string
 		byFile map[string][]claim
@@ -80,16 +80,16 @@ func TestConflicts(t *testing.T) {
 		name: "named regions apart",
 		byFile: map[string][]claim{
 			ownedReadme: {
-				{"one", declaration.Output{Kind: declaration.Shared, Part: declaration.Regions("one")}},
-				{two, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions(two)}},
+				{"one", model.Output{Kind: model.Shared, Part: model.Regions("one")}},
+				{two, model.Output{Kind: model.Shared, Part: model.Regions(two)}},
 			},
 		},
 	}, {
 		name: "every region and one",
 		byFile: map[string][]claim{
 			ownedReadme: {
-				{docsGen, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions()}},
-				{two, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions(two)}},
+				{docsGen, model.Output{Kind: model.Shared, Part: model.Regions()}},
+				{two, model.Output{Kind: model.Shared, Part: model.Regions(two)}},
 			},
 		},
 		want: []string{"docs and two both own the region two of README.md"},
@@ -111,17 +111,17 @@ func TestConflicts(t *testing.T) {
 
 // A normalizer's claim and a Cleanup yield; every other claim does not.
 func TestYields(t *testing.T) {
-	normalizer := &declaration.PartKind{Name: "Normalizer", Normalizes: true}
+	normalizer := &model.PartKind{Name: "Normalizer", Normalizes: true}
 
 	for _, tc := range []struct {
-		o    declaration.Output
+		o    model.Output
 		want bool
 	}{
-		{declaration.Output{Kind: declaration.Shared, Part: declaration.Layout()}, true},
-		{declaration.Output{Kind: declaration.Shared, Part: normalizer.Part()}, true},
-		{declaration.Output{Kind: declaration.Shared, Part: declaration.Cleanup()}, true},
-		{declaration.Output{Kind: declaration.Shared, Part: declaration.Regions()}, false},
-		{declaration.Output{Kind: declaration.Exclusive}, false},
+		{model.Output{Kind: model.Shared, Part: model.Layout()}, true},
+		{model.Output{Kind: model.Shared, Part: normalizer.Part()}, true},
+		{model.Output{Kind: model.Shared, Part: model.Cleanup()}, true},
+		{model.Output{Kind: model.Shared, Part: model.Regions()}, false},
+		{model.Output{Kind: model.Exclusive}, false},
 	} {
 		if got := yields(&tc.o); got != tc.want {
 			t.Errorf("%v yields = %v, want %v", tc.o.Part, got, tc.want)
