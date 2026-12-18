@@ -9,11 +9,25 @@
 
 <!-- END modules -->
 
-[`pkg/release`](pkg/release) reads commits written as the decision
-[Conventional Commits](https://www.conventionalcommits.org), as
-`conform-validate/commits` holds every commit here to, and decides from those
-since the last release whether another is due, its semantic version, and its
-notes. It reads no repository: its caller gives it the commits.
+[`pkg/release`](pkg/release) holds the commit grammar: a
+[Conventional Commits](https://www.conventionalcommits.org) header, and git
+trailers of the keys it knows. From the commits since the last release it
+decides whether another is due, its semantic version, and its notes. It reads no
+repository: its caller gives it the commits.
+
+`conventionalcommits-org-validate/commits` holds HEAD to that grammar. Its
+header must parse as a release reads it, without the `(#N)` suffix a squash
+merge appends, and be of a type the package knows. Its trailers are read with
+`git interpret-trailers --parse`, as git reads them, and each must have a known
+key: `Signed-off-by` and `Co-Authored-By` naming a person as `Name <address>`, a
+closing keyword such as `Closes` naming an issue as an `issue:` reference,
+`Decision-Reason`, or `Link` naming an issue of this repository, such as
+`issue:#276`. A line shaped like one of those trailers outside the last
+paragraph, where git does not read it, fails. A commit that changes a decision
+record's Decision section carries a `Decision-Reason:` and at least one
+`Link: issue:` trailer. conform keeps the style rules; `.conform.yaml` lists the
+release package's types, since conform needs them to apply its rules to the
+description, and the check holds the two lists equal.
 
 The `release` module, [`cmd/release`](cmd/release), gives it the workspace's
 history through Dagger's Git API, and `release.yaml` cuts the release it plans
@@ -30,16 +44,17 @@ cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...
 
 <!-- BEGIN library -->
 
-| Package                      | What it does                                                                                                                                                                                                          | Plain Go |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/release`](pkg/release) | Reads commits written as Conventional Commits, as conform-validate holds every commit of this workspace to, and decides from those since the last release whether another is due, its semantic version, and its notes | yes      |
+| Package                      | What it does                                                                                                                                                               | Plain Go |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/release`](pkg/release) | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this workspace to | yes      |
 
 <details><summary>pkg/release</summary>
 
-Package release reads commits written as Conventional Commits, as
-conform-validate holds every commit of this workspace to, and decides from those
-since the last release whether another is due, its semantic version, and its
-notes. It reads no repository: its caller gives it the commits.
+Package release holds the commit grammar: a Conventional Commits header, and
+trailers of the keys it knows, which conventionalcommits-org-validate holds
+every commit of this workspace to. It decides from the commits since the last
+release whether another is due, its semantic version, and its notes. It reads no
+repository: its caller gives it the commits.
 
 </details>
 
@@ -49,10 +64,14 @@ notes. It reads no repository: its caller gives it the commits.
 
 <!-- BEGIN running -->
 
-| Command                                                                             | What it does                                              |
-| :---------------------------------------------------------------------------------- | :-------------------------------------------------------- |
-| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate` |
-| [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                          |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L50) | fails when HEAD's header is not one a release counts      |
+| Command                                                                             | What it does                                                     |
+| :---------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate`        |
+| [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                                 |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L67) | fails when HEAD's message breaks the grammar releases read it by |
+
+| Pin                                      | Pinned by               | Verified by                                    | Value       |
+| :--------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `https://packages.wolfi.dev/os?name=git` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
 
 <!-- END running -->

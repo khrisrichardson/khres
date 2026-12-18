@@ -38,7 +38,9 @@ written. A bug fix or a documentation change can go straight to a pull request.
   then run the generator, as `dagger generate --generator=<name> -y`.
 - **Decisions kept current.** A change that alters a decision rewrites its
   record in [docs/decisions](docs/decisions), so every record describes the
-  workspace as it is.
+  workspace as it is. A commit that changes a record's Decision section says why
+  in a `Decision-Reason:` trailer and names the issue that decided it in a
+  `Link:` trailer, such as `Link: issue:#276`.
 - **Commits that pass `conform-validate/commits`,** which checks them against
   [.conform.yaml](.conform.yaml): a
   [conventional](https://www.conventionalcommits.org) header in the imperative
@@ -46,3 +48,9 @@ written. A bug fix or a documentation change can go straight to a pull request.
   a body, US spelling, and a [DCO](https://developercertificate.org) sign-off,
   which `git commit -s` adds. `main` accepts only signed commits, and a pull
   request merges as one squashed commit.
+- **Commits that pass `conventionalcommits-org-validate/commits`,** which reads
+  them with the grammar releases read them by: a header of a type the release
+  package knows, and trailers, all in the message's last paragraph, of the keys
+  it knows: `Signed-off-by` and `Co-Authored-By` as `Name <address>`,
+  `Decision-Reason`, `Link`, and a closing keyword such as `Closes` naming an
+  issue as an `issue:` reference.
