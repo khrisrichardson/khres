@@ -88,7 +88,8 @@ jobs:
     # transform caches adds which cache volumes each job restores and keeps,
     # and transform shards spreads a check of every Go module, when the change
     # reaches every one, over several jobs, each with cache volumes of its own,
-    # which is this repository's CI policy.
+    # and transform commits runs every check that reads only the commits in
+    # one job, which is this repository's CI policy.
     # GitHub starts a matrix's jobs in its order, as many at once as the
     # account allows, so the slowest in main's last successful run go first,
     # and a job with no time yet before them. The order changes only when a
@@ -128,6 +129,7 @@ jobs:
         modules=$(bash .github/retry.sh dagger call reconcile plan --base="$BASE")
         modules=$(bash .github/retry.sh dagger call transform caches --plan="$modules")
         modules=$(bash .github/retry.sh dagger call transform shards --plan="$modules")
+        modules=$(bash .github/retry.sh dagger call transform commits --plan="$modules")
         if ! durations=$(sh .github/checks-durations.sh); then
           echo "::warning::No job times from main's last run, so the jobs start in name order"
           durations={}
