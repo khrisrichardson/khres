@@ -53,6 +53,7 @@ var functions = []functionSpec{
 	{Name: "format", Receiver: "Transform", FnName: "Format", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "layout", Receiver: "Transform", FnName: "Layout", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Transform", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "registrations", Receiver: "Transform", FnName: "Registrations", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "replaces", Receiver: "Transform", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "shards", Receiver: "Transform", FnName: "Shards", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "tidy", Receiver: "Transform", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

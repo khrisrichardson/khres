@@ -12,6 +12,9 @@ require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-20261218220704-529456b49904
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-20261218220704-529456b49904
+	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-20261218220704-529456b49904
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.66
@@ -97,6 +100,9 @@ replace (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../modules/khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
+	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
+	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
+	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../modules/sigstore/cosign/pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../modules/yaml/go-yaml/pkg

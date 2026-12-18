@@ -39,9 +39,8 @@ anything is built. Two checks hold them:
 - **Each run** of a generator is held to its declaration: a change to a file it
   does not write, or to a part of one that another owns, fails it, but for a
   floor's rise of a value another owns.
-- **`dagger-validate/conflicts`** fails when two generators own the same of a
-  file, or a floor bounds a value none owns, as the files stand, before any
-  runs.
+- **`reconcile/conflicts`** fails when two generators own the same of a file, or
+  a floor bounds a value none owns, as the files stand, before any runs.
 
 `reconcile workspace` runs what a change reaches: the checkout's uncommitted
 changes wake each generator that reads what they changed, or whose code they
@@ -135,9 +134,9 @@ no job.
   where every schedule settles, refuses a system only for a loop through a file
   written whole, and reports a system that never settles only when one would go
   round for ever.
-- `dagger-validate/conflicts` holds the pins and the engine's generator to
-  different setters in the same files, and `dagger.toml`'s keys and layout to
-  their owners.
+- `reconcile/conflicts` holds the pins and the engine's generator to different
+  setters in the same files, and `dagger.toml`'s keys and layout to their
+  owners.
 - The ownership tests hold a floor to raising an owned value, and fail one that
   lowers a value, raises one no other output owns, adds or drops one, or changes
   what it does not claim.

@@ -14,7 +14,7 @@ require (
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000
-	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-20261218124150-9e7e74c47495
+	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.66
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0

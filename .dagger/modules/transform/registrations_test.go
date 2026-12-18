@@ -1,0 +1,119 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// engineModule is the engine's Go module, whose registries and readers the
+// fixtures call.
+const engineModule = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg"
+
+const (
+	// engineDir is the engine module's directory in the fixtures.
+	engineDir = "modules/dagger/dagger/pkg/"
+	// mainPackage is a Dagger module's main package that reads nothing.
+	mainPackage = "package main\n"
+	// readsDeclarations is a Dagger module's main package that reads the
+	// declarations, through the engine's planner.
+	readsDeclarations = mainPackage +
+		"\nimport \"" + engineModule + "/reconcile\"\n\nvar _ = reconcile.Plan\n"
+	// planRegistrations is the registrations file of the fixture's reader.
+	planRegistrations = ".dagger/modules/plan/" + registrationsFile
+)
+
+// registrationsTree is a workspace with the engine, a toolchain package that
+// registers a stand-in, one that only uses it, and a consumer's Dagger module
+// that reads the declarations through a package it imports.
+func registrationsTree() tree.Files {
+	return tree.Files{
+		engineDir + "go.mod":                 "module " + engineModule + "\n",
+		engineDir + "discovery/discovery.go": "package discovery\n\nfunc Register(any) {}\n",
+		engineDir + "ownership/declarations/declarations.go": "package declarations\n\n" +
+			"func Generators() {}\n",
+		engineDir + "reconcile/reconcile.go": `package reconcile
+
+import "` + engineModule + `/ownership/declarations"
+
+func Plan() { declarations.Generators() }
+`,
+		"modules/example/tool/pkg/go.mod": "module example.com/tool/pkg\n",
+		"modules/example/tool/pkg/thing/thing.go": `package thing
+
+import "` + engineModule + `/discovery"
+
+func init() { discovery.Register(nil) }
+`,
+		"modules/example/tool/pkg/user/user.go": `package user
+
+import "` + engineModule + `/discovery"
+
+func Use() { discovery.Register(nil) }
+`,
+		"modules/example/tool/cmd/tool/go.mod":             "module dagger/tool\n",
+		"modules/example/tool/cmd/tool/dagger-module.toml": "name = \"tool\"\n",
+		"modules/example/tool/cmd/tool/main.go":            mainPackage,
+		".dagger/modules/plan/go.mod":                      "module dagger/plan\n",
+		".dagger/modules/plan/dagger-module.toml":          "name = \"plan\"\n",
+		".dagger/modules/plan/main.go":                     readsDeclarations,
+		".dagger/modules/other/go.mod":                     "module dagger/other\n",
+		".dagger/modules/other/dagger-module.toml":         "name = \"other\"\n",
+		".dagger/modules/other/main.go":                    mainPackage,
+	}
+}
+
+func TestRegistrations(t *testing.T) {
+	got, err := registrations(t.Context(), registrationsTree())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{planRegistrations}; !slices.Equal(slices.Sorted(maps.Keys(got)), want) {
+		t.Fatalf("registrations wrote %v, want %v", slices.Sorted(maps.Keys(got)), want)
+	}
+
+	file := got[planRegistrations]
+	if !strings.Contains(file, "\t_ \"example.com/tool/pkg/thing\"\n") {
+		t.Errorf("the registrations file imports no registrant:\n%s", file)
+	}
+
+	if strings.Contains(file, "example.com/tool/pkg/user") {
+		t.Errorf("the registrations file imports a package that only calls the registry:\n%s", file)
+	}
+}
+
+func TestRegistrationsFindsANewRegistrant(t *testing.T) {
+	files := registrationsTree()
+	files["modules/example/tool/pkg/more/more.go"] = `package more
+
+import "` + engineModule + `/discovery"
+
+func init() { discovery.Register(nil) }
+`
+
+	got, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if file := got[planRegistrations]; !strings.Contains(file, "example.com/tool/pkg/more") {
+		t.Errorf("a new registrant is not imported:\n%s", file)
+	}
+}
+
+func TestRegistrationsRefusesALibraryReader(t *testing.T) {
+	files := registrationsTree()
+	files["modules/example/tool/cmd/tool/main.go"] = readsDeclarations
+
+	_, err := registrations(t.Context(), files)
+	if err == nil || !strings.Contains(err.Error(), "modules/example/tool/cmd/tool") {
+		t.Errorf("registrations = %v, want a refusal naming the library module", err)
+	}
+}

@@ -23,18 +23,6 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 
-	// The concepts this repository's Files name, each registering its
-	// stand-in or collection, so the planner finds what every function reads,
-	// its kinds of part, so the planner reads every declaration, and the order
-	// of its values, so the reconcile holds a floor to rises.
-	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
-	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
-	_ "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
-	_ "github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
-	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
-	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
-
 	"dagger/reconcile/internal/dagger"
 )
 

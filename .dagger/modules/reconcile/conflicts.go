@@ -10,13 +10,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 
-	// The packages that own a kind of part this repository's generators
-	// declare, each registering its constructors, so Generators reads every
-	// declaration.
-	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
-	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
-	"dagger/dagger-validate/internal/dagger"
+	"dagger/reconcile/internal/dagger"
 )
 
 // conflictsFiles is what Conflicts reads: every file, since a generator may
@@ -31,9 +25,11 @@ var conflictsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModul
 // that share a file own different parts of it, but for a normalizer's output
 // or a Cleanup, which yield to every other. Conflicts holds the declarations to
 // that as the files stand, so the files generators settle on do not depend
-// on which of them ran last.
+// on which of them ran last. It reads the declarations with every package
+// that registers a kind of part or a stand-in imported, as the registrations
+// this module imports name them.
 // +check
-func (*DaggerValidate) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
+func (*Reconcile) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
 	source := conflictsFiles.Source(ws)
 
 	generators, err := declarations.Generators(ctx, source, conflictsFiles.Artifacts(ws))
