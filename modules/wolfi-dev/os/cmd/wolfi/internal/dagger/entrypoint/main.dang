@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Wolfi", description: "Wolfi provides a pinned Wolfi base container.", sourceMap: sourceMap("main.go", 32, 6))
+      typeDef.withObject("Wolfi", description: "Wolfi provides a pinned Wolfi base container.", sourceMap: sourceMap("main.go", 35, 6))
         .withFunction(
           function("Apk", typeDef.withObject("Apk"))
             .withDescription("Apk installs Wolfi's current package name in the pinned image and returns\nit, with no version when Wolfi has no such package, or when apk installs\nanother package that provides the name. It reads apk's installed\ndatabase with apko's parser, so it runs nothing in the image to list it.")
@@ -60,31 +60,33 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("BuildBase", typeDef.withObject("Container"))
-            .withDescription("BuildBase returns the pinned image with the Wolfi packages env.yaml pins,\nbuild-base, Wolfi's C toolchain, installed as a layer of its own, then the\ngiven packages on top. Every\ntoolchain that compiles C, the Go toolchain for cgo and cargo for crates'\nbuild scripts, builds on this one layer.\n\nThe layer installs exactly the packages apk.lock.json holds, every one at its\nlocked version, so no dependency is resolved from the index as it is at\nbuild time. With lock, the lock PackageLock returns for the packages, so do\nthe packages on top, and they move no package of the layer. A lock resolved\nfor other pins installs the packages as installed says.")
-            .withSourceMap(sourceMap("main.go", 148, 1))
-            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 151, 2))
-            .withArg("lock", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("main.go", 153, 2))
+            .withDescription("BuildBase returns the pinned image with the Wolfi packages env.yaml pins,\nbuild-base, Wolfi's C toolchain, installed as a layer of its own, then the\ngiven packages on top. Every\ntoolchain that compiles C, the Go toolchain for cgo and cargo for crates'\nbuild scripts, builds on this one layer.\n\nThe layer installs exactly the packages apk.lock.json holds, every one at its\nlocked version, so no dependency is resolved from the index as it is at\nbuild time. A lock resolved for other pins installs the layer as baseLayer\nsays. With lock, the lock PackageLock returns for the packages, so do the\npackages on top, and they move no package of the layer. A lock resolved for\nother pins installs the packages as installed says.")
+            .withSourceMap(sourceMap("main.go", 152, 1))
+            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 155, 2))
+            .withArg("lock", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("main.go", 157, 2))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the pinned wolfi-base image, optionally with the given\npackages installed, pinned as name=version.\n\nWith lock, the lock PackageLock returns for the packages, it installs\nexactly what the lock holds, every package at its locked version, so no\ndependency is resolved from the index as it is at build time. With a lock\nresolved for other pins, it installs the packages as installed says.")
-            .withSourceMap(sourceMap("main.go", 41, 1))
-            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 44, 2))
-            .withArg("lock", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("main.go", 46, 2))
+            .withSourceMap(sourceMap("main.go", 44, 1))
+            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), sourceMap: sourceMap("main.go", 47, 2))
+            .withArg("lock", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("main.go", 49, 2))
         )
         .withFunction(
           function("Lock", typeDef.withObject("Changeset"))
-            .withDescription("Lock writes apk.lock.json, the closure of the build base's pinned packages.\n\nThe closure is that of the Wolfi packages env.yaml pins on the pinned\nwolfi-base, for each architecture Wolfi builds. It resolves with apko's\nresolver, from the repositories, signing keys and pinned packages of the\nimage, as the image's apk would resolve an apk add of the pinned packages.\nIt keeps every version the lock already holds that the pins still allow, so\nthe lock follows env.yaml, not the index, and its stale check fails only\nwhen a pin moved and the lock did not, or when the lock lacks a package the\nclosure needs. BuildBase installs exactly what the lock holds.")
-            .withSourceMap(sourceMap("lock.go", 69, 1))
+            .withDescription("Lock writes apk.lock.json, the closure of the build base's pinned packages.\n\nThe closure is that of the Wolfi packages env.yaml pins on the pinned\nwolfi-base, for each architecture Wolfi builds. It resolves with apko's\nresolver, from the repositories, signing keys and pinned packages of the\nimage, as the image's apk would resolve an apk add of the pinned packages.\nIt keeps every version the lock already holds that the pins still allow, so\nthe lock follows env.yaml, not the index, and its stale check fails only\nwhen a pin moved and the lock did not, or when the lock lacks a package the\nclosure needs. BuildBase installs exactly what the lock holds.\n\nIt reads env.yaml as the workspace holds it, not the copy built into this\nmodule, so it follows a pin a reconcile moved earlier in the same run.")
+            .withSourceMap(sourceMap("lock.go", 76, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 69, 41))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 76, 41))
         )
         .withFunction(
           function("PackageLock", typeDef.withObject("File"))
-            .withDescription("PackageLock returns the lock of packages, pinned as name=version, for a\nmodule that installs them with Container or BuildBase, in apko's lock\nformat, as Lock writes the build base's.\n\nThe lock holds the closure of the packages on the pinned wolfi-base, for each\narchitecture Wolfi builds, resolved as Lock resolves the build base's. Of\neach package the build base's lock holds, it keeps that version, so the\npackages install on the build base without moving any it holds. Of the rest,\nit keeps the version previous, the lock it returned before, holds, so a lock\nmoves only where a pin moved. Its checksum is that of the pinned wolfi-base,\nthe build base's lock and the packages, so a move of any of them makes the\nlock stale.")
-            .withSourceMap(sourceMap("packages.go", 36, 1))
-            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("packages.go", 38, 2))
-            .withArg("previous", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("packages.go", 40, 2))
+            .withDescription("PackageLock returns the lock of packages, pinned as name=version, for a\nmodule that installs them with Container or BuildBase, in apko's lock\nformat, as Lock writes the build base's.\n\nThe lock holds the closure of the packages on the pinned wolfi-base, for each\narchitecture Wolfi builds, resolved as Lock resolves the build base's. Of\neach package the build base's lock holds, it keeps that version, so the\npackages install on the build base without moving any it holds. Of the rest,\nit keeps the version previous, the lock it returned before, holds, so a lock\nmoves only where a pin moved. Its checksum is that of the pinned wolfi-base,\nthe build base's lock and the packages, so a move of any of them makes the\nlock stale.\n\nA generator passes basePins and baseLock, this module's env.yaml and\napk.lock.json as its workspace holds them, and the lock is resolved from\nthem rather than from this module's own source: a reconcile that moves them\nchanges the workspace as it runs, and every caller's lock follows them in\nthe same run. Without them, it reads this module's own.")
+            .withSourceMap(sourceMap("packages.go", 42, 1))
+            .withArg("packages", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("packages.go", 44, 2))
+            .withArg("previous", typeDef.withObject("File").withOptional(true), sourceMap: sourceMap("packages.go", 46, 2))
+            .withArg("basePins", typeDef.withObject("File").withOptional(true), description: "This module's env.yaml, which pins wolfi-base, as the caller's workspace\nholds it.", sourceMap: sourceMap("packages.go", 50, 2))
+            .withArg("baseLock", typeDef.withObject("File").withOptional(true), description: "This module's apk.lock.json, the build base's lock, as the caller's\nworkspace holds it.", sourceMap: sourceMap("packages.go", 54, 2))
         )
         .withConstructor(function("", typeDef.withObject("Wolfi"))),
       typeDef.withObject("Apk", description: "Apk is a Wolfi package as the pinned image installs it.", sourceMap: sourceMap("apk.go", 23, 6))

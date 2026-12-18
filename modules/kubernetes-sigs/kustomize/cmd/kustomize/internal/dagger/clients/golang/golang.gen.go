@@ -413,14 +413,15 @@ func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:116
 }
 
 // WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
-// as the wolfi module's PackageLock resolves it.
+// as the wolfi module's PackageLock resolves it from the wolfi module's
+// env.yaml and lock as the workspace holds them.
 //
 // The module installs exactly what the lock holds, every package at its locked
 // version, by passing wolfiLock to the wolfi module, so no dependency is
 // resolved from the index as it is at build time. The lock keeps every version
 // it already holds that the pins still allow, and its stale check fails when a
 // pin, wolfi-base or the build base moved and the lock did not.
-func (r *Golang) WolfiLock(ws *Workspace) *Generator { // golang (../../lock.gen.go:41:1)
+func (r *Golang) WolfiLock(ws *Workspace) *Generator { // golang (../../lock.gen.go:48:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("wolfiLock")
 	q = q.Arg("ws", ws)

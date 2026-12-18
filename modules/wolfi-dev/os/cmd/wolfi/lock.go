@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	pathpkg "path"
 	"slices"
 	"strings"
@@ -34,9 +35,12 @@ import (
 // pinned wolfi-base, by architecture, with its version and checksum.
 const lockFile = "apk.lock.json"
 
-// lockFiles is what Lock writes, the lock, which it derives from env.yaml and
-// the lock it wrote before rather than from the rest of the workspace.
+// lockFiles is what Lock reads, env.yaml, and writes, the lock, which it
+// derives from env.yaml and the lock it wrote before rather than from the rest
+// of the workspace. Every env.yaml is a superset of this module's, since a
+// pattern cannot name only the files of the declaring module.
 var lockFiles = declaration.Files{
+	Inputs: []string{"**/" + envName},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, InModule: true, Paths: []string{lockFile},
 	}},
@@ -65,6 +69,9 @@ const (
 // the lock follows env.yaml, not the index, and its stale check fails only
 // when a pin moved and the lock did not, or when the lock lacks a package the
 // closure needs. BuildBase installs exactly what the lock holds.
+//
+// It reads env.yaml as the workspace holds it, not the copy built into this
+// module, so it follows a pin a reconcile moved earlier in the same run.
 // +generate
 func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, lockFiles, &cs, &err)
@@ -78,6 +85,11 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 
 	src, file := lockFiles.Source(ws), pathpkg.Join(dir, lockFile)
 
+	env, err := src.File(pathpkg.Join(dir, envName)).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	exists, err := src.Exists(ctx, file)
 	if err != nil {
 		return nil, err
@@ -89,12 +101,12 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 		}
 	}
 
-	base, err := pins.Pinned(envFile, baseSetter)
+	base, err := pins.Pinned([]byte(env), baseSetter)
 	if err != nil {
 		return nil, err
 	}
 
-	named, err := wolfios.Packages(envFile)
+	named, err := wolfios.Packages([]byte(env))
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +137,7 @@ func resolveLock(
 ) (pkglock.Lock, error) {
 	lock := pkglock.Lock{
 		Version: "v1",
-		Config:  &pkglock.Config{Name: "env.yaml", DeepChecksum: checksum},
+		Config:  &pkglock.Config{Name: envName, DeepChecksum: checksum},
 		Contents: pkglock.LockContents{
 			Keyrings:                []pkglock.LockKeyring{},
 			BuildRepositories:       []pkglock.LockRepo{},
@@ -355,7 +367,8 @@ func marshalLock(lock *pkglock.Lock) ([]byte, error) {
 
 // buildBaseLayer returns the packages the lock holds for the default
 // platform's architecture, the build-base layer, as the name=version apk add
-// takes, once it checks the lock was resolved for env.yaml's pins.
+// takes, once it checks the lock was resolved for env.yaml's pins, or, when it
+// was not, the packages env.yaml pins, as baseLayer says.
 func buildBaseLayer(ctx context.Context) ([]string, error) {
 	base, err := pins.Pinned(envFile, baseSetter)
 	if err != nil {
@@ -377,7 +390,27 @@ func buildBaseLayer(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	return locked(&lock, apkArchitecture(platform), pinsChecksum(base, named), named, errStaleLock)
+	layer, err := locked(
+		&lock, apkArchitecture(platform), pinsChecksum(base, named), named, errStaleLock)
+
+	return baseLayer(layer, err, named)
+}
+
+// baseLayer returns layer, what the lock holds of the build base, or, when err
+// says the lock is stale, named, the packages env.yaml pins, unlocked, with a
+// line on stderr naming the generator that rewrites the lock. They do not
+// fail, as installed's do not: every module that compiles C builds on this
+// layer, so a stale lock, such as a wolfi-base bump leaves, would fail each of
+// them before the lock generator rewrites it in the same reconcile. The
+// reconcile's stale check holds the lock in the tree to env.yaml's pins.
+func baseLayer(layer []string, err error, named []string) ([]string, error) {
+	if errors.Is(err, errStaleLock) {
+		fmt.Fprintf(os.Stderr, "%v; installing %s unlocked\n", err, strings.Join(named, " "))
+
+		return named, nil
+	}
+
+	return layer, err
 }
 
 // ownLock returns this module's lock, that of the build base.

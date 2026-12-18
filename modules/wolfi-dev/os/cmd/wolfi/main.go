@@ -28,6 +28,9 @@ import (
 //go:embed env.yaml
 var envFile []byte
 
+// envName is the name of envFile in this module's directory.
+const envName = "env.yaml"
+
 // Wolfi provides a pinned Wolfi base container.
 type Wolfi struct{}
 
@@ -142,9 +145,10 @@ func uncached(ctr *dagger.Container) *dagger.Container {
 //
 // The layer installs exactly the packages apk.lock.json holds, every one at its
 // locked version, so no dependency is resolved from the index as it is at
-// build time. With lock, the lock PackageLock returns for the packages, so do
-// the packages on top, and they move no package of the layer. A lock resolved
-// for other pins installs the packages as installed says.
+// build time. A lock resolved for other pins installs the layer as baseLayer
+// says. With lock, the lock PackageLock returns for the packages, so do the
+// packages on top, and they move no package of the layer. A lock resolved for
+// other pins installs the packages as installed says.
 func (*Wolfi) BuildBase(
 	ctx context.Context,
 	// +optional

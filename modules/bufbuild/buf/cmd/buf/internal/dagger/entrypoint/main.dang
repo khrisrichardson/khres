@@ -172,10 +172,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
-            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
-            .withSourceMap(sourceMap("lock.gen.go", 41, 1))
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it from the wolfi module's\nenv.yaml and lock as the workspace holds them.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withSourceMap(sourceMap("lock.gen.go", 48, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 41, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 44))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with buf as its entrypoint.", sourceMap: sourceMap("main.go", 35, 2))
         .withConstructor(

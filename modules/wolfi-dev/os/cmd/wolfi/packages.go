@@ -33,11 +33,25 @@ import (
 // moves only where a pin moved. Its checksum is that of the pinned wolfi-base,
 // the build base's lock and the packages, so a move of any of them makes the
 // lock stale.
+//
+// A generator passes basePins and baseLock, this module's env.yaml and
+// apk.lock.json as its workspace holds them, and the lock is resolved from
+// them rather than from this module's own source: a reconcile that moves them
+// changes the workspace as it runs, and every caller's lock follows them in
+// the same run. Without them, it reads this module's own.
 func (*Wolfi) PackageLock(
 	ctx context.Context,
 	packages []string,
 	// +optional
 	previous *dagger.File,
+	// This module's env.yaml, which pins wolfi-base, as the caller's workspace
+	// holds it.
+	// +optional
+	basePins *dagger.File,
+	// This module's apk.lock.json, the build base's lock, as the caller's
+	// workspace holds it.
+	// +optional
+	baseLock *dagger.File,
 ) (*dagger.File, error) {
 	var held pkglock.Lock
 
@@ -48,12 +62,7 @@ func (*Wolfi) PackageLock(
 		}
 	}
 
-	base, err := pins.Pinned(envFile, baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
-	layer, err := ownLock(ctx)
+	base, layer, err := buildBase(ctx, basePins, baseLock)
 	if err != nil {
 		return nil, err
 	}
@@ -70,6 +79,38 @@ func (*Wolfi) PackageLock(
 	}
 
 	return core.NewDirectory().WithNewFile(lockFile, string(contents)).File(lockFile), nil
+}
+
+// buildBase returns the pinned wolfi-base and the build base's lock, from
+// basePins and baseLock when given, and otherwise from this module's own
+// env.yaml and lock.
+func buildBase(
+	ctx context.Context, basePins, baseLock *dagger.File,
+) (string, pkglock.Lock, error) {
+	env := envFile
+
+	if basePins != nil {
+		contents, err := basePins.Contents(ctx)
+		if err != nil {
+			return "", pkglock.Lock{}, err
+		}
+
+		env = []byte(contents)
+	}
+
+	base, err := pins.Pinned(env, baseSetter)
+	if err != nil {
+		return "", pkglock.Lock{}, err
+	}
+
+	var layer pkglock.Lock
+	if baseLock == nil {
+		layer, err = ownLock(ctx)
+	} else {
+		layer, err = readLock(ctx, baseLock)
+	}
+
+	return base, layer, err
 }
 
 // heldVersions returns the version of each package to keep in a lock for

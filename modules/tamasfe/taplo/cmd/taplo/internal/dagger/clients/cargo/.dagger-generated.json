@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "cargo.gen.go": "aba6d770be89de5b439ca4a204badab495940dae20d92994bb23599272bf172d",
+    "cargo.gen.go": "5d63b3d0f3445124b67c5570d1c731e9731b08262f52ab7e6833452fd46f7eb9",
     "dagger.gen.go": "39754f36eea0e064f09d14b33733d2d7e5d2cecda83523b0a8723abd57f2c105"
   }
 }

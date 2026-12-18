@@ -96,7 +96,7 @@ packages reads them the same way.
 | Command                                                              | What it does                                                          |
 | :------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | [`dagger call wolfi --help`](cmd/wolfi)                              | lists the functions of `wolfi`                                        |
-| [`dagger generate --generator=wolfi/lock -y`](cmd/wolfi/lock.go#L69) | writes apk.lock.json, the closure of the build base's pinned packages |
+| [`dagger generate --generator=wolfi/lock -y`](cmd/wolfi/lock.go#L76) | writes apk.lock.json, the closure of the build base's pinned packages |
 
 | Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
