@@ -345,9 +345,14 @@ func runEach[T any](
 	return results, nil
 }
 
+// vendorDirectory is the name Go gives a directory of vendored packages: go
+// mod vendor writes one at a module's root, and go work use -r skips every
+// directory of that name, so a go.mod inside one is never a module of its own.
+const vendorDirectory = "vendor"
+
 // vendored reports whether file lies in a vendor directory, whose go.mod Go
 // never reads as a module of its own: go work use -r skips it, and go mod
 // vendor writes none.
 func vendored(file string) bool {
-	return slices.Contains(strings.Split(path.Dir(file), "/"), "vendor")
+	return slices.Contains(strings.Split(path.Dir(file), "/"), vendorDirectory)
 }

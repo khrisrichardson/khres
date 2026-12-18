@@ -37,9 +37,15 @@ var goTree = map[string]string{
 	"library/testdata/m/go.mod": "module example.com/m\n\ngo 1.21\n",
 }
 
-// writeGoTree writes goTree into a new directory and returns it.
+// writeGoTree writes goTree into a new directory and returns it. It skips
+// the test without a go binary, since each test of the tree takes go as its
+// oracle.
 func writeGoTree(t *testing.T) string {
 	t.Helper()
+
+	if _, err := exec.LookPath("go"); err != nil {
+		t.Skip("go binary not found; go is the oracle these tests compare against")
+	}
 
 	dir := t.TempDir()
 	for name, contents := range goTree {
