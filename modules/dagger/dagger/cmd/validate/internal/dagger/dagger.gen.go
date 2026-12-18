@@ -15,7 +15,6 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-type Artifacts = core.Artifacts
 type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node

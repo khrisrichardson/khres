@@ -90,10 +90,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Layout fails when a module or a project breaks this repository's layout.\n\nThis repository keeps one project per upstream repository, at\nmodules/<owner>/<repo>, and each Dagger module of a project at\nmodules/<owner>/<repo>/cmd/<name>, or for a KRM function's, in the .dagger\ndirectory there; its own modules are in .dagger/modules. Each project has\na README, where a reviewer starts, and transform/docs fills its sections\nonly between their BEGIN and END markers, so a project's README holds the\nmarkers of every section it can fill: running, for a project with modules\nor a KRM function, modules, for one with modules, and library, for one with\nGo packages under pkg. The library modules assume none of this; it is this\nrepository's own.")
-            .withSourceMap(sourceMap("layout.go", 49, 1))
+            .withDescription("Layout fails when a project's README is missing or lacks a section's markers.\n\nThis repository keeps one project per upstream repository, at\nmodules/<owner>/<repo>. Each has a README, where a reviewer starts, and\ntransform/docs fills its sections only between their BEGIN and END markers,\nso a project's README holds the markers of every section it can fill:\nrunning, for a project with modules or a KRM function, modules, for one with\nmodules, and library, for one with Go packages under pkg. Where a module lies\nsays nothing about it, so its place is not checked. The library modules\nassume none of this; it is this repository's own.")
+            .withSourceMap(sourceMap("layout.go", 43, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 49, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 43, 47))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))

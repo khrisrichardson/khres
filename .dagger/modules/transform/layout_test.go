@@ -8,29 +8,6 @@ import (
 	"testing"
 )
 
-func TestMisplaced(t *testing.T) {
-	got := misplaced(map[string]string{
-		"tool":       "modules/o/r/cmd/tool",
-		"function":   "modules/o/r/cmd/transform/.dagger",
-		"transform":  ".dagger/modules/transform",
-		"stray":      "modules/o/r/tool",
-		"elsewhere":  "apps/web",
-		"too-nested": ".dagger/modules/a/b",
-	})
-
-	const places = " lies at neither modules/<owner>/<repo>/cmd/<name> nor .dagger/modules/<name>"
-
-	want := []string{
-		".dagger/modules/a/b: module too-nested" + places,
-		"apps/web: module elsewhere" + places,
-		"modules/o/r/tool: module stray" + places,
-	}
-
-	if !slices.Equal(got, want) {
-		t.Errorf("misplaced() = %q, want %q", got, want)
-	}
-}
-
 func TestProjectsOf(t *testing.T) {
 	got := projectsOf([]string{
 		"modules/o/r/cmd", "modules/o/r/pkg", "modules/p/q/go.mod", ".dagger/modules/x",
