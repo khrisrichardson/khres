@@ -14,7 +14,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
@@ -32,12 +33,12 @@ var tabled = []string{"**/README.md", "docs/*.md"}
 // modules' functions among them, and what it writes: the tables of every
 // file of tabled, and the layout of each that holds one, which Prettier lays
 // out as transform/format does.
-var docsFiles = workspace.Files{
-	Inputs:        workspace.AllFiles,
+var docsFiles = declaration.Files{
+	Inputs:        declaration.AllFiles,
 	DaggerModules: true,
-	Outputs: []workspace.Output{
-		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Regions()},
-		{Kind: workspace.Shared, Paths: tabled, Part: workspace.Layout()},
+	Outputs: []declaration.Output{
+		{Kind: declaration.Shared, Paths: tabled, Part: declaration.Regions()},
+		{Kind: declaration.Shared, Paths: tabled, Part: declaration.Layout()},
 	},
 }
 
@@ -132,7 +133,7 @@ func withModulesSection(contents string) string {
 func (*Transform) Docs(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, docsFiles, &cs, &err)
+	defer hold.Changes(ctx, docsFiles, &cs, &err)
 
 	source := docsFiles.Source(ws)
 
@@ -198,7 +199,7 @@ type tables struct {
 	// dirs are the workspace's modules' directories, by module name.
 	dirs once[map[string]string]
 	// decls are where each module's methods are declared, by its directory.
-	decls onceBy[string, map[string][]declaration]
+	decls onceBy[string, map[string][]functionLocation]
 	// pins are every pin of the workspace.
 	pins once[[]khrespins.Pin]
 	// branches are the setters whose pin follows a branch.

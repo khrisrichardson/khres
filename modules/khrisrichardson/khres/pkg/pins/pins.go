@@ -6,7 +6,7 @@
 // kpt's .krmignore does not leave out, and finds the pin transformers that
 // resolve them. It owns what the engine knows of them, and registers it
 // from its init: the parts of a file a generator may own of its pins, with
-// workspace.RegisterPart, and the stand-ins Files, for the files that hold
+// declaration.RegisterPart, and the stand-ins Files, for the files that hold
 // pins, and Transformers, for what the pin transformers are built from, with
 // discovery.Register.
 //
@@ -24,8 +24,8 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -63,7 +63,7 @@ func (p *Pin) Tag() string {
 
 // Patterns are what Read reads: the YAML files, and the .krmignore that tells
 // it which to leave alone.
-var Patterns = append([]string{krmignore.File}, workspace.YAMLFiles...)
+var Patterns = append([]string{krmignore.File}, declaration.YAMLFiles...)
 
 // Read returns every pin in the YAML files of source, but those .krmignore
 // tells the pin transformers to leave alone, such as examples that keep stale
@@ -76,7 +76,7 @@ func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
+	matches, err := source.Search(ctx, setters.Default.Search(), declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}

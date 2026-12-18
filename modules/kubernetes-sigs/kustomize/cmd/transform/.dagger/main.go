@@ -10,8 +10,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -27,10 +28,10 @@ var manifests = []string{"**/kustomization.yaml", "**/resources.yaml"}
 
 // formatFiles is what Format reads, the manifests and the transformer's source,
 // and lays out: the manifests.
-var formatFiles = workspace.Files{
+var formatFiles = declaration.Files{
 	Inputs: slices.Concat(manifests, []string{pins.Transformers}),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: manifests, Part: workspace.Layout(),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: manifests, Part: declaration.Layout(),
 	}},
 }
 
@@ -42,7 +43,7 @@ var formatFiles = workspace.Files{
 func (*KustomizeTransform) Format(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, formatFiles, &cs, &err)
+	defer hold.Changes(ctx, formatFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, formatFiles)
 	if err != nil {
@@ -77,7 +78,7 @@ func (*KustomizeTransform) Changes(
 func changes(ctx context.Context, repo, source *dagger.Directory) (*dagger.Changeset, error) {
 	owned := source.Filter(dagger.DirectoryFilterOpts{Include: manifests})
 
-	dir, err := workspace.DaggerModuleDir(ctx)
+	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}

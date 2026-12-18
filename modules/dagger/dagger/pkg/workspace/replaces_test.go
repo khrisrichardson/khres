@@ -6,9 +6,12 @@ package workspace
 import (
 	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // goMod returns a go.mod of module path that requires each of requires.
@@ -152,5 +155,16 @@ func TestLocalReplaces(t *testing.T) {
 
 	if !slices.Equal(got, []string{"lib"}) {
 		t.Errorf("LocalReplaces = %v, want [lib]", got)
+	}
+}
+
+// Replaces, the kind the engine holds, is registered by this package's
+// import path, as a declaration calls it.
+func TestReplacesRegistered(t *testing.T) {
+	key := declaration.PartKey{
+		ImportPath: reflect.TypeFor[GoModule]().PkgPath(), Name: "Replaces",
+	}
+	if _, ok := declaration.RegisteredPart(key); !ok {
+		t.Errorf("%s is not registered", key)
 	}
 }

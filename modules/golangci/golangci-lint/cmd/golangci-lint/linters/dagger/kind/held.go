@@ -12,13 +12,13 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-// declaredPackage is the library whose Hold holds a generator to the
-// workspace.Files it declares.
-const declaredPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+// holdPackage is the library whose Changes holds a generator to the
+// declaration.Files it declares.
+const holdPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 // reportUnheld reports a generator fn that returns a change and an error, and
-// declares own, its workspace.Files, unless its first statement defers
-// declared.Hold with own and its two results. Hold then refuses a change
+// declares own, its declaration.Files, unless its first statement defers
+// hold.Changes with own and its two results. Changes then refuses a change
 // outside what fn declares however it runs, under a reconcile or a plain
 // dagger generate.
 func reportUnheld(pass *analysis.Pass, fn *ast.FuncDecl, own types.Object) {
@@ -31,12 +31,12 @@ func reportUnheld(pass *analysis.Pass, fn *ast.FuncDecl, own types.Object) {
 		return
 	}
 
-	pass.Reportf(fn.Name.Pos(), "%s is a generator: its first statement defers declared.Hold "+
+	pass.Reportf(fn.Name.Pos(), "%s is a generator: its first statement defers hold.Changes "+
 		"with %s and its named results, so it refuses a change outside what it declares "+
 		"however it runs", fn.Name.Name, own.Name())
 }
 
-// defersHold reports whether stmt is defer declared.Hold(ctx, own, &a, &b),
+// defersHold reports whether stmt is defer hold.Changes(ctx, own, &a, &b),
 // a and b the results.
 func defersHold(pass *analysis.Pass, stmt ast.Stmt, own types.Object, results *ast.FieldList) bool {
 	d, ok := stmt.(*ast.DeferStmt)
@@ -45,8 +45,8 @@ func defersHold(pass *analysis.Pass, stmt ast.Stmt, own types.Object, results *a
 	}
 
 	callee, ok := typeutil.Callee(pass.TypesInfo, d.Call).(*types.Func)
-	if !ok || callee.Name() != "Hold" || callee.Pkg() == nil ||
-		callee.Pkg().Path() != declaredPackage {
+	if !ok || callee.Name() != "Changes" || callee.Pkg() == nil ||
+		callee.Pkg().Path() != holdPackage {
 		return false
 	}
 

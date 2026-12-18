@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
 
 // through counts each module once for a directory, however many of its
@@ -125,13 +125,13 @@ func TestReachedStringBindings(t *testing.T) {
 // told apart by, so it holds the files each writes whole, and nothing it
 // shares.
 func TestGeneratedCode(t *testing.T) {
-	builtins := map[string]declared.SDK{
-		"go": {Generator: workspace.Files{Outputs: []workspace.Output{
-			{Kind: workspace.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
-			{Kind: workspace.Shared, Paths: []string{"**/go.mod"}, Part: workspace.Layout()},
+	builtins := map[string]declarations.SDK{
+		"go": {Generator: declaration.Files{Outputs: []declaration.Output{
+			{Kind: declaration.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
+			{Kind: declaration.Shared, Paths: []string{"**/go.mod"}, Part: declaration.Layout()},
 		}}},
-		"python": {Generator: workspace.Files{Outputs: []workspace.Output{
-			{Kind: workspace.Exclusive, Paths: []string{"**/sdk/**"}},
+		"python": {Generator: declaration.Files{Outputs: []declaration.Output{
+			{Kind: declaration.Exclusive, Paths: []string{"**/sdk/**"}},
 		}}},
 	}
 

@@ -22,8 +22,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -76,11 +77,11 @@ func New(
 // pinsFiles is what Pins reads, every file a setter may be in and the pin
 // transformers it runs, and what it writes: the values of the setters that name
 // a source. It follows the network, so no change wakes it.
-var pinsFiles = workspace.Files{
-	Inputs:  workspace.AllFiles,
+var pinsFiles = declaration.Files{
+	Inputs:  declaration.AllFiles,
 	Network: true,
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{"**/*.yaml", "**/*.yml"},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{"**/*.yaml", "**/*.yml"},
 		Part: khrespins.SourceSetters(),
 	}},
 }
@@ -101,7 +102,7 @@ var pinsFiles = workspace.Files{
 func (t *Transform) Pins(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, pinsFiles, &cs, &err)
+	defer hold.Changes(ctx, pinsFiles, &cs, &err)
 
 	source := pinsFiles.Source(ws)
 
@@ -194,13 +195,13 @@ func releasedBefore(now time.Time) string {
 }
 
 // holdRejected returns what the pin transformers changed of source, pinned,
-// with each pin whose new release its signature rule rejects held, as hold
+// with each pin whose new release its signature rule rejects held, as holdPins
 // holds it, and prints on standard error a pinRecord for each source whose pins
-// moved or held, as results and hold say why.
+// moved or held, as results and holdPins say why.
 func holdRejected(
 	ctx context.Context, source, pinned *dagger.Directory, results []engineResult,
 ) (*dagger.Changeset, error) {
-	out, held, was, now, err := hold(ctx, source, pinned)
+	out, held, was, now, err := holdPins(ctx, source, pinned)
 	if err != nil {
 		return nil, err
 	}
@@ -260,7 +261,7 @@ func (*Transform) UpgradeNotes(
 func (*Transform) Format(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, formatFiles, &cs, &err)
+	defer hold.Changes(ctx, formatFiles, &cs, &err)
 
 	return inParallel(ctx, formatFiles.Source(ws), formatters, inTurn)
 }
@@ -269,10 +270,10 @@ func (*Transform) Format(
 // formatter reads, which is any file, as shfmt finds a script by its first
 // line. A layout yields to every other claim: a file a generator writes whole,
 // and what a generator owns of a file, stay as that generator wrote them.
-var formatFiles = workspace.Files{
-	Inputs: workspace.AllFiles,
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.AllFiles, Part: workspace.Layout(),
+var formatFiles = declaration.Files{
+	Inputs: declaration.AllFiles,
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: declaration.AllFiles, Part: declaration.Layout(),
 	}},
 }
 
@@ -344,7 +345,7 @@ func inParallel[T any](
 func (*Transform) Update(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, updateFiles, &cs, &err)
+	defer hold.Changes(ctx, updateFiles, &cs, &err)
 
 	source := updateFiles.Source(ws)
 
@@ -381,24 +382,26 @@ const lockFile = "dagger.lock"
 // itself, and what it writes: the lock file, each module's direct
 // requirements, and what go mod tidy derives from them. It follows the network,
 // so no change wakes it.
-var updateFiles = workspace.Files{
-	Inputs:        workspace.AllFiles,
+var updateFiles = declaration.Files{
+	Inputs:        declaration.AllFiles,
 	DaggerModules: true,
 	Network:       true,
-	Outputs: []workspace.Output{
-		{Kind: workspace.Exclusive, Paths: []string{lockFile}},
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: module.GoRequires()},
-		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: module.Tidy()},
+	Outputs: []declaration.Output{
+		{Kind: declaration.Exclusive, Paths: []string{lockFile}},
+		{Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: module.GoRequires()},
+		{Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: module.Tidy()},
 	},
 }
 
 // crdsFiles is what Crds reads, the Go modules whose types controller-gen reads
 // and .gitattributes, which says which Go files are generated, and the CRDs it
 // writes.
-var crdsFiles = workspace.Files{
-	Inputs: []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, workspace.Attributes},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, Paths: []string{"**/api/*/*_transformers.yaml"},
+var crdsFiles = declaration.Files{
+	Inputs: []string{
+		declaration.GoSources, declaration.GoMods, declaration.GoSums, declaration.Attributes,
+	},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Paths: []string{"**/api/*/*_transformers.yaml"},
 	}},
 }
 
@@ -410,7 +413,7 @@ var crdsFiles = workspace.Files{
 func (*Transform) Crds(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, crdsFiles, &cs, &err)
+	defer hold.Changes(ctx, crdsFiles, &cs, &err)
 
 	changes, err := crds(ctx, crdsFiles.Source(ws))
 	if err != nil {
@@ -424,10 +427,10 @@ func (*Transform) Crds(
 // the Dagger modules it leaves out, and writes: what go mod tidy derives in
 // each module. The module proxy serves a version as it was first published, so
 // only a change here changes what it writes.
-var tidyFiles = workspace.Files{
-	Inputs: slices.Concat(module.PackageFiles, []string{workspace.Config}),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: module.Tidy(),
+var tidyFiles = declaration.Files{
+	Inputs: slices.Concat(module.PackageFiles, []string{declaration.Config}),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: module.Tidy(),
 	}},
 }
 
@@ -442,7 +445,7 @@ var tidyFiles = workspace.Files{
 func (*Transform) Tidy(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, tidyFiles, &cs, &err)
+	defer hold.Changes(ctx, tidyFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, tidyFiles)
 	if err != nil {
@@ -474,10 +477,10 @@ func (*Transform) Tidy(
 // rewrites, which it claims as a formatter claims a layout. go fix rewrites
 // from the code and the go directive alone, so only a change here changes
 // what it writes.
-var fixFiles = workspace.Files{
+var fixFiles = declaration.Files{
 	Inputs: module.PackageFiles,
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{workspace.GoSources}, Part: workspace.Layout(),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{declaration.GoSources}, Part: declaration.Layout(),
 	}},
 }
 
@@ -489,7 +492,7 @@ var fixFiles = workspace.Files{
 // Its stale check fails when go fix would still rewrite a Go file.
 // +generate
 func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, fixFiles, &cs, &err)
+	defer hold.Changes(ctx, fixFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, fixFiles)
 	if err != nil {

@@ -12,6 +12,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -26,7 +27,7 @@ import (
 type KustomizeValidate struct{}
 
 // reproducibleFiles is what Reproducible reads: the pin transformers' sources.
-var reproducibleFiles = workspace.Files{Inputs: []string{pins.Transformers}}
+var reproducibleFiles = declaration.Files{Inputs: []string{pins.Transformers}}
 
 // Reproducible fails when a KRM function image does not build reproducibly.
 //
@@ -69,7 +70,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 // buildFiles is what Build reads: what the workspace's kustomizations build
 // from, and the pin transformers' sources, from which a kustomization's
 // functions run.
-var buildFiles = workspace.Files{
+var buildFiles = declaration.Files{
 	Inputs: []string{pins.Transformers, kustomization.References},
 }
 

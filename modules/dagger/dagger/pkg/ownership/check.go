@@ -5,7 +5,7 @@
 // it writes: what a generator changes beyond its declared outputs, and which
 // files, or parts of files, two generators both own: a conflict.
 //
-// It rests on workspace and tree, and imports no Dagger: tree/directory adapts
+// It rests on declaration and tree, and imports no Dagger: tree/directory adapts
 // Dagger's Changeset for a caller that has one.
 package ownership
 
@@ -16,13 +16,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Declarations are what the generators of a workspace declare, each by its
 // manager's name, <module>/<function>.
-type Declarations map[string]workspace.Files
+type Declarations map[string]declaration.Files
 
 // Check fails unless every change of cs is one generator may make: to a file an
 // output of its own names, and, for a file it shares, to what it owns of it.
@@ -77,14 +77,14 @@ func (g Declarations) Check(ctx context.Context, generator string, cs tree.Chang
 
 // checkFile checks the change cs makes to file, which outputs of generator name.
 func (g Declarations) checkFile(
-	ctx context.Context, generator string, cs tree.Changes, file string, outputs []workspace.Output,
+	ctx context.Context, generator string, cs tree.Changes, file string, outputs []declaration.Output,
 ) error {
-	exclusive := func(o workspace.Output) bool { return o.Kind == workspace.Exclusive }
+	exclusive := func(o declaration.Output) bool { return o.Kind == declaration.Exclusive }
 	if slices.ContainsFunc(outputs, exclusive) {
 		return nil
 	}
 
-	if !slices.ContainsFunc(outputs, func(o workspace.Output) bool { return !o.Part.Lifecycle() }) {
+	if !slices.ContainsFunc(outputs, func(o declaration.Output) bool { return !o.Part.Lifecycle() }) {
 		was, err := cs.Before().Exists(ctx, file)
 		if err != nil {
 			return fmt.Errorf("read %s before: %w", file, err)
@@ -103,9 +103,9 @@ func (g Declarations) checkFile(
 		return err
 	}
 
-	others := map[string][]workspace.Output{}
+	others := map[string][]declaration.Output{}
 
-	if slices.ContainsFunc(outputs, func(o workspace.Output) bool { return o.Part.Normalizes() }) {
+	if slices.ContainsFunc(outputs, func(o declaration.Output) bool { return o.Part.Normalizes() }) {
 		for _, name := range sortedKeys(g) {
 			if name == generator {
 				continue
@@ -157,7 +157,7 @@ func beyondDeclared(undeclared, every []string) []string {
 // are Seed or Cleanup, made a change one of them allows: a Seed writing the
 // file where there was none, or a Cleanup removing it. was and is are whether
 // the file is there before and after.
-func comesOrGoes(generator, file string, outputs []workspace.Output, was, is bool) error {
+func comesOrGoes(generator, file string, outputs []declaration.Output, was, is bool) error {
 	for _, o := range outputs {
 		if o.Part.Allows(was, is) {
 			return nil
@@ -181,16 +181,16 @@ func comesOrGoes(generator, file string, outputs []workspace.Output, was, is boo
 // the outputs of other generators that name it, own; any other may change only
 // what its outputs own.
 func checkChange(
-	generator, file string, outputs []workspace.Output, others map[string][]workspace.Output,
+	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
 	before, after string,
 ) error {
-	if slices.ContainsFunc(outputs, func(o workspace.Output) bool { return o.Part.Normalizes() }) {
-		choosesPins := slices.ContainsFunc(outputs, func(o workspace.Output) bool {
+	if slices.ContainsFunc(outputs, func(o declaration.Output) bool { return o.Part.Normalizes() }) {
+		choosesPins := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
 			return o.Part.ChoosesValues()
 		})
 		for _, name := range sortedKeys(others) {
 			for _, o := range others[name] {
-				if o.Kind == workspace.Exclusive {
+				if o.Kind == declaration.Exclusive {
 					return fmt.Errorf("%s changes %s, which %s writes whole", generator, file, name)
 				}
 
@@ -244,8 +244,8 @@ func checkChange(
 // resolve returns outputs with the Paths of each that has Beside joined to
 // each directory a marker it finds is in, in any of dirs.
 func resolve(
-	ctx context.Context, outputs []workspace.Output, dirs ...tree.Tree,
-) ([]workspace.Output, error) {
+	ctx context.Context, outputs []declaration.Output, dirs ...tree.Tree,
+) ([]declaration.Output, error) {
 	resolved := slices.Clone(outputs)
 	for i, o := range resolved {
 		if o.InModule {
@@ -290,9 +290,9 @@ func resolve(
 // covered returns the files cs changes that outputs name, each with the outputs
 // that name it.
 func covered(
-	ctx context.Context, cs tree.Changes, outputs []workspace.Output,
-) (map[string][]workspace.Output, error) {
-	byFile := map[string][]workspace.Output{}
+	ctx context.Context, cs tree.Changes, outputs []declaration.Output,
+) (map[string][]declaration.Output, error) {
+	byFile := map[string][]declaration.Output{}
 
 	for _, o := range outputs {
 		// An empty Include would keep every file.

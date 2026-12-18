@@ -10,15 +10,15 @@ under the project it wraps, in [`modules`](../../../modules).
 
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/crds`](main.go#L410)        | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L132)        | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L491)         | runs go fix in every Go module                                           |
-| [`transform/format`](main.go#L260)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L101)        | brings every pinned version in the workspace up to date                  |
-| [`transform/replaces`](replaces.go#L36) | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L442)        | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/triggers`](triggers.go#L54) | writes the pull_request paths of each workflow that filters on them      |
-| [`transform/update`](main.go#L344)      | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/crds`](main.go#L413)        | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/docs`](docs.go#L133)        | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/fix`](main.go#L494)         | runs go fix in every Go module                                           |
+| [`transform/format`](main.go#L261)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L102)        | brings every pinned version in the workspace up to date                  |
+| [`transform/replaces`](replaces.go#L37) | writes each go.mod's replaces of the workspace's own modules             |
+| [`transform/tidy`](main.go#L445)        | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/triggers`](triggers.go#L56) | writes the pull_request paths of each workflow that filters on them      |
+| [`transform/update`](main.go#L345)      | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 

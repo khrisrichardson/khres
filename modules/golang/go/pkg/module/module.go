@@ -24,6 +24,7 @@ import (
 	"path"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -47,21 +48,21 @@ const Files = "go:modules"
 
 // PackageFiles are what loading the workspace's Go packages reads: their Go
 // files and modules, and the files they embed.
-var PackageFiles = []string{workspace.GoSources, workspace.GoMods, workspace.GoSums, Embeds}
+var PackageFiles = []string{declaration.GoSources, declaration.GoMods, declaration.GoSums, Embeds}
 
 // from are the patterns of the files finding either collection's items reads.
-var from = []string{workspace.GoMods, workspace.GoSources, workspace.Config}
+var from = []string{declaration.GoMods, declaration.GoSources, declaration.Config}
 
 //nolint:gochecknoinits // an owner registers its discoveries in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Embeds,
-		From:     []string{workspace.GoSources},
+		From:     []string{declaration.GoSources},
 		Find:     Embedded,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{workspace.GoMods},
+		From:     []string{declaration.GoMods},
 		Find:     files,
 	})
 	discovery.Register(&discovery.Discovery{
@@ -81,7 +82,7 @@ func init() {
 // files returns the patterns of every file of the Go modules of source:
 // everything below each directory with a go.mod.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
-	mods, err := source.Matching(ctx, []string{workspace.GoMods})
+	mods, err := source.Matching(ctx, []string{declaration.GoMods})
 	if err != nil {
 		return nil, err
 	}

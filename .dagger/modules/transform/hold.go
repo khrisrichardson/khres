@@ -18,13 +18,13 @@ import (
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 )
 
-// hold returns pinned, source after the pin transformers ran, with each setter
-// they moved to an image or a GitHub release asset its signature rule rejects
-// back at its value in source, and the setters that say more of the same pin,
-// such as its digest or its asset's name, with it; each it held, and why; and
-// the value of each setter in source and in pinned. The next run asks again,
-// so a pin moves once its release passes.
-func hold(
+// holdPins returns pinned, source after the pin transformers ran, with each
+// setter they moved to an image or a GitHub release asset its signature rule
+// rejects back at its value in source, and the setters that say more of the
+// same pin, such as its digest or its asset's name, with it; each it held, and
+// why; and the value of each setter in source and in pinned. The next run asks
+// again, so a pin moves once its release passes.
+func holdPins(
 	ctx context.Context, source, pinned *dagger.Directory,
 ) (out *dagger.Directory, held []heldPin, was, now map[string]string, err error) {
 	before, err := khrespins.Read(ctx, directory.Tree{Directory: source})

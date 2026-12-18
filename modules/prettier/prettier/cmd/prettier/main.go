@@ -21,8 +21,8 @@ import (
 	"context"
 	pathpkg "path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger.io/dagger/core"
 
@@ -97,10 +97,10 @@ const overridesFile = "overrides.json"
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
 // derives from env.yaml, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.
-var lockFiles = workspace.Files{
+var lockFiles = declaration.Files{
 	Inputs: []string{"**/" + overridesFile},
-	Outputs: []workspace.Output{{
-		Kind:     workspace.Exclusive,
+	Outputs: []declaration.Output{{
+		Kind:     declaration.Exclusive,
 		InModule: true,
 		Paths:    []string{"package.json", "package-lock.json"},
 	}},
@@ -117,9 +117,9 @@ var lockFiles = workspace.Files{
 // lock did not.
 // +generate
 func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, lockFiles, &cs, &err)
+	defer hold.Changes(ctx, lockFiles, &cs, &err)
 
-	dir, err := workspace.DaggerModuleDir(ctx)
+	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -147,10 +147,10 @@ func (*Prettier) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Cha
 
 // overridesFiles is what Overrides writes, overrides.json, which follows
 // osv.dev rather than the workspace.
-var overridesFiles = workspace.Files{
+var overridesFiles = declaration.Files{
 	Network: true,
-	Outputs: []workspace.Output{{
-		Kind:     workspace.Exclusive,
+	Outputs: []declaration.Output{{
+		Kind:     declaration.Exclusive,
 		InModule: true,
 		Paths:    []string{overridesFile},
 	}},
@@ -167,7 +167,7 @@ var overridesFiles = workspace.Files{
 func (*Prettier) Overrides(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, overridesFiles, &cs, &err)
+	defer hold.Changes(ctx, overridesFiles, &cs, &err)
 
 	env := core.NewCurrentModule().Source().File("env.yaml")
 
@@ -186,7 +186,7 @@ func (m *Prettier) Run(ctx context.Context) (string, error) {
 func (m *Prettier) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }
 
 // Directory runs prettier with the configured arguments and returns the source

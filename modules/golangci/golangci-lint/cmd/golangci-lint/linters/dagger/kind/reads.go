@@ -13,11 +13,11 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-// filesType is the workspace library's type a check or generator declares
+// filesType is the declaration library's type a check or generator declares
 // what it reads and writes with, and reads the workspace through.
 const filesType = "Files"
 
-// filesName returns the name of the package-level workspace.Files a check or
+// filesName returns the name of the package-level declaration.Files a check or
 // generator fn declares: Pins declares pinsFiles.
 func filesName(fn *ast.FuncDecl) string {
 	name := fn.Name.Name
@@ -26,14 +26,14 @@ func filesName(fn *ast.FuncDecl) string {
 }
 
 // reportWorkspaceReads reports where a check or generator reads the workspace
-// other than through the workspace.Files it declares, so what it declares it
+// other than through the declaration.Files it declares, so what it declares it
 // reads is all it can read. A check or generator declares its Files in a
 // package-level variable named for it, when it takes the workspace, and calls
 // only that variable's methods. It passes the workspace only to a method of
 // that Files, such as Source, or WithDaggerModuleFile, which writes the
 // module's own directory; to a call that also takes that Files, such as
 // directory.Resolved, which reads the workspace through it; and to a function of
-// the package, which takes a workspace.Files too and is held to the same rule,
+// the package, which takes a declaration.Files too and is held to the same rule,
 // calling only that parameter's methods. Since Dagger calls New before any
 // check or generator, a module that holds one takes no workspace in New. Any
 // other function, such as one a person calls with the workspace, reads it as it
@@ -66,7 +66,7 @@ func reportWorkspaceReads(pass *analysis.Pass, m *module) {
 
 			own = pass.Pkg.Scope().Lookup(name)
 			if v, ok := own.(*types.Var); !ok || !isFiles(v.Type()) {
-				pass.Reportf(fn.Name.Pos(), "%s declares no workspace.%s: a check or "+
+				pass.Reportf(fn.Name.Pos(), "%s declares no declaration.%s: a check or "+
 					"generator declares what it reads and writes in a package-level %s",
 					fn.Name.Name, filesType, name)
 
@@ -95,7 +95,7 @@ func reportNewReads(pass *analysis.Pass, m *module) {
 	for _, field := range m.newFn.Type.Params.List {
 		if isDagger(pass.TypesInfo.TypeOf(field.Type), m.name, "Workspace") {
 			pass.Reportf(field.Pos(), "New takes the workspace: a module with checks or "+
-				"generators reads it only in each, through its workspace.%s", filesType)
+				"generators reads it only in each, through its declaration.%s", filesType)
 		}
 	}
 }
@@ -116,7 +116,7 @@ func funcDecls(pass *analysis.Pass) map[types.Object]*ast.FuncDecl {
 }
 
 // reportReadsIn reports each use of a workspace parameter of fn that is not one
-// reportWorkspaceReads allows, and each workspace.Files it uses that is not
+// reportWorkspaceReads allows, and each declaration.Files it uses that is not
 // its own: own, a check's or generator's, or else one of its parameters. It
 // returns the functions of the package fn passes the workspace to.
 func reportReadsIn(
@@ -144,7 +144,7 @@ func reportReadsIn(
 
 		for _, arg := range call.Args {
 			if isFiles(pass.TypesInfo.TypeOf(arg)) && !refersTo(pass, arg, files) {
-				pass.Reportf(arg.Pos(), "%s passes a workspace.%s that is not its own",
+				pass.Reportf(arg.Pos(), "%s passes a declaration.%s that is not its own",
 					fn.Name.Name, filesType)
 			}
 
@@ -162,7 +162,7 @@ func reportReadsIn(
 			case takesOwnFiles(pass, call, files):
 			default:
 				pass.Reportf(id.Pos(), "%s passes the workspace to %s: a check or generator "+
-					"reads the workspace only through its workspace.%s",
+					"reads the workspace only through its declaration.%s",
 					fn.Name.Name, calleeName(callee), filesType)
 			}
 		}
@@ -182,7 +182,7 @@ func takesOwnFiles(pass *analysis.Pass, call *ast.CallExpr, files map[types.Obje
 	})
 }
 
-// params returns fn's workspace parameters and its workspace.Files ones.
+// params returns fn's workspace parameters and its declaration.Files ones.
 func params(
 	pass *analysis.Pass, m *module, fn *ast.FuncDecl,
 ) (workspaces, files map[types.Object]bool) {
@@ -214,14 +214,14 @@ func reportDirectReads(
 		id, ok := n.(*ast.Ident)
 		if ok && workspaces[pass.TypesInfo.Uses[id]] && !allowed[id] {
 			pass.Reportf(id.Pos(), "%s reads the workspace directly: a check or generator "+
-				"reads it only through its workspace.%s", fn.Name.Name, filesType)
+				"reads it only through its declaration.%s", fn.Name.Name, filesType)
 		}
 
 		return true
 	})
 }
 
-// reportForeignFiles reports call, a method of workspace.Files, unless its
+// reportForeignFiles reports call, a method of declaration.Files, unless its
 // receiver is one of files.
 func reportForeignFiles(
 	pass *analysis.Pass, fn *ast.FuncDecl, call *ast.CallExpr, files map[types.Object]bool,
@@ -231,7 +231,7 @@ func reportForeignFiles(
 		return
 	}
 
-	pass.Reportf(call.Pos(), "%s reads through a workspace.%s that is not its own",
+	pass.Reportf(call.Pos(), "%s reads through a declaration.%s that is not its own",
 		fn.Name.Name, filesType)
 }
 
@@ -242,15 +242,15 @@ func refersTo(pass *analysis.Pass, expr ast.Expr, objs map[types.Object]bool) bo
 	return ok && objs[pass.TypesInfo.Uses[id]]
 }
 
-// isFiles reports whether t is workspace.Files.
+// isFiles reports whether t is declaration.Files.
 func isFiles(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 
 	return ok && named.Obj().Name() == filesType && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == workspacePackage
+		named.Obj().Pkg().Path() == declarationPackage
 }
 
-// isFilesMethod reports whether fn is a method of workspace.Files.
+// isFilesMethod reports whether fn is a method of declaration.Files.
 func isFilesMethod(fn *types.Func) bool {
 	if fn == nil {
 		return false

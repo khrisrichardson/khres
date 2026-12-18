@@ -6,10 +6,10 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // Resolved stands in for reading the workspace through f.
-func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
+func Resolved(ctx context.Context, ws *core.Workspace, f declaration.Files) (*core.Directory, error) {
 	return nil, nil
 }

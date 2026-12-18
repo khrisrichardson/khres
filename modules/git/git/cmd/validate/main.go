@@ -13,7 +13,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/git-validate/internal/dagger"
 )
@@ -23,7 +23,7 @@ type GitValidate struct{}
 
 // conflictMarkersFiles is what ConflictMarkers reads: every file, since a
 // conflict may be left in any.
-var conflictMarkersFiles = workspace.Files{Inputs: workspace.AllFiles}
+var conflictMarkersFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // ConflictMarkers fails when a file holds a conflict marker Git left.
 //

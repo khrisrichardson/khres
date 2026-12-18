@@ -17,6 +17,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -33,8 +34,8 @@ import (
 type ToolsValidate struct{}
 
 // unreachableFiles is what Unreachable reads: the Go packages.
-var unreachableFiles = workspace.Files{
-	Inputs: slices.Concat(gomodule.PackageFiles, []string{workspace.Config}),
+var unreachableFiles = declaration.Files{
+	Inputs: slices.Concat(gomodule.PackageFiles, []string{declaration.Config}),
 }
 
 // Unreachable fails when deadcode finds a function that nothing reaches.

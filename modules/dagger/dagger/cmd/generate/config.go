@@ -19,7 +19,8 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -46,15 +47,18 @@ const clientSearch = `dagger/[a-z0-9-]+/internal/dagger/clients/`
 // the source of each module and each scope in dagger.toml, which it lays out
 // with taplo, and the client directories no recorded client generates, which
 // it removes.
-var configFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.ModuleFiles, []string{workspace.Attributes}),
-	Outputs: []workspace.Output{
+var configFiles = declaration.Files{
+	Inputs: slices.Concat(declaration.ModuleFiles, []string{declaration.Attributes}),
+	Outputs: []declaration.Output{
 		{
-			Kind: workspace.Shared, Paths: []string{workspace.Config},
-			Part: workspace.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),
+			Kind: declaration.Shared, Paths: []string{declaration.Config},
+			Part: declaration.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),
 		},
-		{Kind: workspace.Shared, Paths: []string{workspace.Config}, Part: workspace.Layout()},
-		{Kind: workspace.Shared, Paths: []string{"**/" + clientsDir + "/**"}, Part: workspace.Cleanup()},
+		{Kind: declaration.Shared, Paths: []string{declaration.Config}, Part: declaration.Layout()},
+		{
+			Kind: declaration.Shared, Paths: []string{"**/" + clientsDir + "/**"},
+			Part: declaration.Cleanup(),
+		},
 	},
 }
 
@@ -78,7 +82,7 @@ var configFiles = workspace.Files{
 func (*DaggerGenerate) Config(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, configFiles, &cs, &err)
+	defer hold.Changes(ctx, configFiles, &cs, &err)
 
 	src := configFiles.Source(ws)
 
@@ -87,7 +91,7 @@ func (*DaggerGenerate) Config(
 		return nil, err
 	}
 
-	contents, err := src.File(workspace.Config).Contents(ctx)
+	contents, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
@@ -112,7 +116,7 @@ func (*DaggerGenerate) Config(
 			edited = s(edited)
 		}
 
-		out = out.WithFile(workspace.Config, edited.WithWorkdir(".").File(workspace.Config))
+		out = out.WithFile(declaration.Config, edited.WithWorkdir(".").File(declaration.Config))
 	}
 
 	if out, err = withRegistrations(ctx, out, want, added); err != nil {
@@ -190,7 +194,7 @@ func moduleNames(
 // clientFiles returns the Go files of src that mention a client, each once.
 func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	hits, err := src.Search(ctx, clientSearch, dagger.DirectorySearchOpts{
-		Globs: []string{workspace.GoSources},
+		Globs: []string{declaration.GoSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find client imports: %w", err)
@@ -421,7 +425,7 @@ func withRegistrations(
 		return src, nil
 	}
 
-	contents, err := src.File(workspace.Config).Contents(ctx)
+	contents, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
@@ -440,13 +444,13 @@ func withRegistrations(
 		contents = strings.TrimRight(contents, "\n") + "\n\n" + registration(dir, c.names[dir], clients)
 	}
 
-	return src.WithNewFile(workspace.Config, contents), nil
+	return src.WithNewFile(declaration.Config, contents), nil
 }
 
 // withCanonicalConfig returns src with its dagger.toml written canonically, as
 // canonical orders it and taplo formats it.
 func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Directory, error) {
-	contents, err := src.File(workspace.Config).Contents(ctx)
+	contents, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}
@@ -457,9 +461,9 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 	}
 
 	formatted := taplo.New(taplo.TaploOpts{
-		Source: src.WithNewFile(workspace.Config, ordered),
-		Args:   []string{"--colors", "never", "fmt", workspace.Config},
-	}).Directory().File(workspace.Config)
+		Source: src.WithNewFile(declaration.Config, ordered),
+		Args:   []string{"--colors", "never", "fmt", declaration.Config},
+	}).Directory().File(declaration.Config)
 
 	written, err := formatted.Contents(ctx)
 	if err != nil {
@@ -470,7 +474,7 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 		return src, nil
 	}
 
-	return src.WithNewFile(workspace.Config, written), nil
+	return src.WithNewFile(declaration.Config, written), nil
 }
 
 // registration returns the dagger.toml text that records the module dir named

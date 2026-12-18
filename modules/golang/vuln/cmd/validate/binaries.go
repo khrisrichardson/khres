@@ -19,9 +19,9 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -42,7 +42,7 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // binariesFiles is what Binaries reads: the accepted vulnerabilities, the pins
 // that name the binaries, and the vulnerability database, which changes with no
 // change here.
-var binariesFiles = workspace.Files{
+var binariesFiles = declaration.Files{
 	Inputs:  []string{acceptedFile, khrespins.Files},
 	Network: true,
 }

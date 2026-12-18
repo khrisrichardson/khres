@@ -4,10 +4,10 @@ package main
 import (
 	_ "dagger/importvet-validate/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-var importsFiles, rulesFiles = workspace.Files{}, workspace.Files{}
+var importsFiles, rulesFiles = declaration.Files{}, declaration.Files{}
 
 type ImportvetValidate struct{}
 

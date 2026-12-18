@@ -14,8 +14,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // The files most tests' generators read and write: a test changes inFile to
@@ -108,14 +108,14 @@ func (f *fake) matching(_ context.Context, patterns []string) ([]string, error) 
 }
 
 func (f *fake) written(
-	_ context.Context, files workspace.Files, among func(string) bool,
+	_ context.Context, files declaration.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
 	var out []ownership.Write
 
 	for _, o := range files.Outputs {
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
-				out = append(out, ownership.Write{File: file, Whole: o.Kind == workspace.Exclusive})
+				out = append(out, ownership.Write{File: file, Whole: o.Kind == declaration.Exclusive})
 			}
 		}
 	}
@@ -164,7 +164,7 @@ func (*fake) changed(_ context.Context, d delta) ([]string, error) {
 }
 
 func (f *fake) declares(ctx context.Context, d delta) (bool, error) {
-	return f.reaches(ctx, d, workspace.ModuleFiles)
+	return f.reaches(ctx, d, declaration.ModuleFiles)
 }
 
 func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error) {
@@ -185,9 +185,9 @@ func (*fake) reaches(_ context.Context, d delta, patterns []string) (bool, error
 // contents of from with suffix added.
 func copies(from, to, suffix string) fakeGen {
 	return fakeGen{
-		files: workspace.Files{
+		files: declaration.Files{
 			Inputs:  []string{from},
-			Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{to}}},
+			Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{to}}},
 		},
 		do: func(files map[string]string) delta { return delta{to: files[from] + suffix} },
 	}
@@ -332,7 +332,7 @@ func sortedBatches(ran []string, i, j int) []string {
 
 // writeOnly makes g write contents to file, whatever it reads.
 func (g *fakeGen) writeOnly(file, contents string) {
-	g.files.Outputs = []workspace.Output{{Kind: workspace.Exclusive, Paths: []string{file}}}
+	g.files.Outputs = []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{file}}}
 	g.do = func(map[string]string) delta { return delta{file: contents} }
 }
 
@@ -513,10 +513,10 @@ func TestReconcileCycle(t *testing.T) {
 // another's code, from what it reads.
 func shares(from, to, value string, code ...string) fakeGen {
 	return fakeGen{
-		files: workspace.Files{
+		files: declaration.Files{
 			Inputs: []string{from},
-			Outputs: []workspace.Output{{
-				Kind: workspace.Shared, Paths: []string{to}, Part: workspace.Regions(),
+			Outputs: []declaration.Output{{
+				Kind: declaration.Shared, Paths: []string{to}, Part: declaration.Regions(),
 			}},
 		},
 		code: code,

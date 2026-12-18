@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -18,8 +19,8 @@ import (
 
 // keysFiles is what Keys reads: the YAML and Markdown a setter may be in, and
 // .gitattributes, which says which are generated.
-var keysFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.YAMLFiles, []string{"**/*.md", workspace.Attributes}),
+var keysFiles = declaration.Files{
+	Inputs: slices.Concat(declaration.YAMLFiles, []string{"**/*.md", declaration.Attributes}),
 }
 
 // Keys fails when a pinned value's key does not mirror its kpt-set setter.

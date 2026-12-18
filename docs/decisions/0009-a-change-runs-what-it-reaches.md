@@ -18,7 +18,7 @@ undo each other.
 ## Decision
 
 Each check and generator declares what it reads and what it writes, in a
-`workspace.Files` beside it, as a
+`declaration.Files` beside it, as a
 [COSI](https://github.com/cosi-project/runtime) controller declares its inputs
 and outputs. It reads the workspace only through that declaration, so what it
 declares is all it can read; `daggerkind` holds it to that. It writes a file

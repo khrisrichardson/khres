@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 
@@ -25,7 +25,7 @@ const npmLock = "package-lock.json"
 
 // npmFiles is what Npm reads: the accepted vulnerabilities, the npm tools'
 // locks, and osv.dev, which changes with no change here.
-var npmFiles = workspace.Files{
+var npmFiles = declaration.Files{
 	Inputs:  []string{acceptedFile, "**/" + npmLock},
 	Network: true,
 }

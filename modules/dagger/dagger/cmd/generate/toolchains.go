@@ -12,9 +12,9 @@ import (
 	"strings"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger.io/dagger/core"
@@ -119,27 +119,27 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 // record again, whose install form Installs owns; those a new module starts
 // from, which others own once written; and the bindings generator's output in
 // a flag CLI, which has none, so it removes it.
-var toolchainsFiles = workspace.Files{
+var toolchainsFiles = declaration.Files{
 	Inputs: gomodule.PackageFiles,
-	Outputs: []workspace.Output{
+	Outputs: []declaration.Output{
 		{
-			Kind: workspace.Exclusive, Beside: "**/" + record.File,
+			Kind: declaration.Exclusive, Beside: "**/" + record.File,
 			Paths: []string{
 				attributesFile, ".gitignore", "main.go", "command.go", "bindings.go",
 			},
 		},
 		{
-			Kind: workspace.Shared, Beside: "**/" + record.File,
-			Paths: []string{record.File}, Part: workspace.Layout(),
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{record.File}, Part: declaration.Layout(),
 		},
 		{
-			Kind: workspace.Shared, Beside: "**/" + record.File,
-			Paths: []string{bindingsFile}, Part: workspace.Cleanup(),
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{bindingsFile}, Part: declaration.Cleanup(),
 		},
 		{
-			Kind: workspace.Shared, Beside: "**/" + record.File,
+			Kind: declaration.Shared, Beside: "**/" + record.File,
 			Paths: []string{moduleManifest, goModFile, "go.sum", projectReadme},
-			Part:  workspace.Seed(),
+			Part:  declaration.Seed(),
 		},
 	},
 }
@@ -170,7 +170,7 @@ const projectReadme = "../../README.md"
 func (*DaggerGenerate) Toolchains(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, toolchainsFiles, &cs, &err)
+	defer hold.Changes(ctx, toolchainsFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, toolchainsFiles)
 	if err != nil {
@@ -334,7 +334,7 @@ func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
 }
 
 // attributesFile is the .gitattributes Toolchains writes into a module.
-const attributesFile = workspace.Attributes
+const attributesFile = declaration.Attributes
 
 // generatedAttribute is the established attribute for a file a generator
 // writes. Which generator writes it stays in that generator's declaration.

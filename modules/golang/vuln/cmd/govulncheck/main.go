@@ -16,7 +16,7 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/govulncheck/internal/dagger"
 	gotool "dagger/govulncheck/internal/dagger/clients/golang"
@@ -98,7 +98,7 @@ func (m *Govulncheck) Run(ctx context.Context) (string, error) {
 func (m *Govulncheck) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }
 
 // Directory runs govulncheck with the configured arguments and returns the source

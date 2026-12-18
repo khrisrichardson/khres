@@ -16,8 +16,8 @@ import (
 	"dagger.io/dagger/core"
 	"github.com/iancoleman/strcase"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger/controller-gen/internal/dagger"
 )
@@ -27,9 +27,9 @@ const bindingsFile = "commands.gen.go"
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned controller-gen rather than from the workspace.
-var bindingsFiles = workspace.Files{
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
+var bindingsFiles = declaration.Files{
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }
 
@@ -42,7 +42,7 @@ func (m *ControllerGen) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 
 	out, err := m.Ctr.
 		WithExec([]string{"-hhhh"}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).

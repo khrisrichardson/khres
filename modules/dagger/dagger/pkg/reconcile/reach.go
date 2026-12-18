@@ -16,8 +16,8 @@ import (
 	"dagger.io/dagger/core"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
 
 // Reached is what a change reaches of a reconcile, found before anything runs.
@@ -67,13 +67,13 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	source := l.source()
 
-	code, err := declared.ModuleCode(ctx, source)
+	code, err := declarations.ModuleCode(ctx, source)
 	if err != nil {
 		return Reached{}, err
 	}
 
 	byModule, err := changedCode(ctx, l, change.Filter(core.ChangesetFilterOpts{
-		Exclude: generatedCode(declared.Builtins()),
+		Exclude: generatedCode(declarations.Builtins()),
 	}), code)
 	if err != nil {
 		return Reached{}, err
@@ -105,9 +105,9 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 	slices.Sort(r.Modules)
 	r.Through, r.Most = through(byModule)
 
-	config, err := source.File(workspace.Config).Contents(ctx)
+	config, err := source.File(declaration.Config).Contents(ctx)
 	if err != nil {
-		return Reached{}, fmt.Errorf("read %s: %w", workspace.Config, err)
+		return Reached{}, fmt.Errorf("read %s: %w", declaration.Config, err)
 	}
 
 	clients, err := daggertoml.Clients(config)
@@ -143,12 +143,12 @@ func users(changed []string, clients map[string][]string) []string {
 
 // generatedCode returns the patterns of the SDK code the generator of each SDK
 // of builtins writes whole.
-func generatedCode(builtins map[string]declared.SDK) []string {
+func generatedCode(builtins map[string]declarations.SDK) []string {
 	var out []string
 
 	for _, sdk := range slices.Sorted(maps.Keys(builtins)) {
 		for _, o := range builtins[sdk].Generator.Outputs {
-			if o.Kind == workspace.Exclusive {
+			if o.Kind == declaration.Exclusive {
 				out = append(out, o.Paths...)
 			}
 		}

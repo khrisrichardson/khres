@@ -8,14 +8,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// Files stands, among the patterns a workspace.Files reads, for what Read
+// Files stands, among the patterns a declaration.Files reads, for what Read
 // reads that bears on its pins: the .krmignore, and each YAML file it does not
 // ignore with a line that names a setter, of which a reader holds only those
 // lines.
@@ -40,7 +40,7 @@ func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, setters.Default.Search(), workspace.YAMLFiles)
+	matches, err := source.Search(ctx, setters.Default.Search(), declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}

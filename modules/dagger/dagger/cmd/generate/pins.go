@@ -12,9 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -26,10 +26,10 @@ const pinsFile = "pins.gen.go"
 
 // pinsFiles is what Pins reads, each env.yaml and the go.mod beside it, and
 // writes: the Go file beside each env.yaml of a Go module.
-var pinsFiles = workspace.Files{
-	Inputs: []string{"**/" + envFile, workspace.GoMods},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile},
+var pinsFiles = declaration.Files{
+	Inputs: []string{"**/" + envFile, declaration.GoMods},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile},
 	}},
 }
 
@@ -47,7 +47,7 @@ var pinsFiles = workspace.Files{
 func (*DaggerGenerate) Pins(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, pinsFiles, &cs, &err)
+	defer hold.Changes(ctx, pinsFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, pinsFiles)
 	if err != nil {

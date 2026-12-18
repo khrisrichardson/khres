@@ -4,10 +4,10 @@ package main
 import (
 	_ "dagger/talos-transform/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-var renderFiles = workspace.Files{}
+var renderFiles = declaration.Files{}
 
 type TalosTransform struct{}
 

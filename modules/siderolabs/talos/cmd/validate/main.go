@@ -20,6 +20,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
@@ -54,8 +55,8 @@ type TalosValidate struct{}
 
 // clustersFiles is what Clusters reads: the cluster templates and their
 // patches, and .gitattributes, which says which is generated.
-var clustersFiles = workspace.Files{
-	Inputs: []string{template.Files, workspace.Attributes},
+var clustersFiles = declaration.Files{
+	Inputs: []string{template.Files, declaration.Attributes},
 }
 
 // Clusters fails when an Omni cluster template's Talos configuration is invalid.
@@ -82,11 +83,11 @@ func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error 
 
 	for path, t := range templates {
 		if err := supported(ctx, t.Talos, t.Kubernetes); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
+			errs = append(errs, fmt.Errorf("%s: %w", path, declaration.Explain(err)))
 		}
 
 		if err := validate(ctx, stable(src), path, t); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
+			errs = append(errs, fmt.Errorf("%s: %w", path, declaration.Explain(err)))
 		}
 	}
 
@@ -118,8 +119,8 @@ func supported(ctx context.Context, talos, kubernetes string) error {
 // patchesFiles is what Patches reads: the YAML, the cluster templates
 // and their patches among it, and .gitattributes, which says which is
 // generated.
-var patchesFiles = workspace.Files{
-	Inputs: []string{template.Files, workspace.Attributes},
+var patchesFiles = declaration.Files{
+	Inputs: []string{template.Files, declaration.Attributes},
 }
 
 // Patches fails when a Talos config patch is not a single typed document.
@@ -180,7 +181,7 @@ func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
-var fleetsFiles = workspace.Files{Inputs: []string{fleet.Files}}
+var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files}}
 
 // Fleets fails when a node of a Talos fleet has an invalid configuration.
 //
@@ -239,7 +240,7 @@ func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 			for _, file := range nodes {
 				verr := validateNode(ctx, src, stable(src), "", pathpkg.Base(root), role, file)
 				if verr != nil {
-					errs = append(errs, fmt.Errorf("%s: %w", file, workspace.Explain(verr)))
+					errs = append(errs, fmt.Errorf("%s: %w", file, declaration.Explain(verr)))
 				}
 			}
 		}
@@ -376,8 +377,8 @@ func stable(src *dagger.Directory) *dagger.Container {
 
 // nextFiles is what Next reads: the cluster templates, their patches and the
 // fleets, and .gitattributes, which says which is generated.
-var nextFiles = workspace.Files{
-	Inputs: []string{template.Files, fleet.Files, workspace.Attributes},
+var nextFiles = declaration.Files{
+	Inputs: []string{template.Files, fleet.Files, declaration.Attributes},
 }
 
 // Next fails when a cluster would not survive the next Talos release.
@@ -415,11 +416,11 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 
 		at.Talos = next
 		if serr := supported(ctx, next, at.Kubernetes); serr != nil {
-			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, workspace.Explain(serr)))
+			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, declaration.Explain(serr)))
 		}
 
 		if verr := validate(ctx, ctl, path, &at); verr != nil {
-			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, workspace.Explain(verr)))
+			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, declaration.Explain(verr)))
 		}
 	}
 
@@ -438,7 +439,7 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 			for _, file := range nodes {
 				verr := validateNode(ctx, src, ctl, next, pathpkg.Base(f.Root), role, file)
 				if verr != nil {
-					errs = append(errs, fmt.Errorf("%s at %s: %w", file, next, workspace.Explain(verr)))
+					errs = append(errs, fmt.Errorf("%s at %s: %w", file, next, declaration.Explain(verr)))
 				}
 			}
 		}

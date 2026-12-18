@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
@@ -23,8 +24,8 @@ type OmniValidate struct{}
 
 // templatesFiles is what Templates reads: the templates and the patches they
 // name, and .gitattributes, which says which is generated.
-var templatesFiles = workspace.Files{
-	Inputs: []string{template.Files, workspace.Attributes},
+var templatesFiles = declaration.Files{
+	Inputs: []string{template.Files, declaration.Attributes},
 }
 
 // Templates fails when an Omni cluster template breaks Omni's rules.
@@ -59,7 +60,7 @@ func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error 
 			WithExec([]string{"--file", t.Path}).
 			Stdout(ctx)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", t.Path, workspace.Explain(err)))
+			errs = append(errs, fmt.Errorf("%s: %w", t.Path, declaration.Explain(err)))
 		}
 	}
 

@@ -12,7 +12,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -25,7 +25,7 @@ import (
 
 // frameworksFiles is what Frameworks reads: each toolchain record, and the
 // env.yaml beside it that pins the version whose imports it reads.
-var frameworksFiles = workspace.Files{Inputs: []string{"**/" + record.File, "**/env.yaml"}}
+var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "**/env.yaml"}}
 
 // Frameworks fails when a toolchain record names a framework its CLI does not use.
 //

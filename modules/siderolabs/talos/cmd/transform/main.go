@@ -15,8 +15,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -39,10 +40,10 @@ type TalosTransform struct{}
 
 // renderFiles is what Render reads, what the workspace's kustomizations build
 // from, and writes: each fleet's rendered directory.
-var renderFiles = workspace.Files{
+var renderFiles = declaration.Files{
 	Inputs: []string{kustomization.References},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, Paths: []string{"**/" + fleet.Rendered + "/**"},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Paths: []string{"**/" + fleet.Rendered + "/**"},
 	}},
 }
 
@@ -61,7 +62,7 @@ var renderFiles = workspace.Files{
 func (*TalosTransform) Render(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, renderFiles, &cs, &err)
+	defer hold.Changes(ctx, renderFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, renderFiles)
 	if err != nil {

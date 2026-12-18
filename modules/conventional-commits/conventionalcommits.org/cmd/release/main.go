@@ -14,7 +14,7 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/release/internal/dagger"
 )
@@ -23,7 +23,7 @@ import (
 type Release struct{}
 
 // planFiles is what Plan reads: the Git history, its tags among it.
-var planFiles = workspace.Files{History: true}
+var planFiles = declaration.Files{History: true}
 
 // maxCommits bounds the commits since the last release that Plan reads; a
 // history with more fails rather than leaving some out of the notes.

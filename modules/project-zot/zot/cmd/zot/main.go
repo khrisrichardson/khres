@@ -19,7 +19,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/certificate"
 
 	"dagger/zot/internal/dagger"
 	gotool "dagger/zot/internal/dagger/clients/golang"
@@ -68,7 +68,7 @@ func New(
 	// +default="zot"
 	host string,
 ) (*Zot, error) {
-	cert, certKey, err := workspace.Certificate(host, lifetime, "zot-tls-key")
+	cert, certKey, err := certificate.SelfSigned(host, lifetime, "zot-tls-key")
 	if err != nil {
 		return nil, err
 	}

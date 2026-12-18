@@ -13,8 +13,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -40,10 +41,10 @@ const daggerPaths = `^(dagger\.io|dagger)/`
 // rulesFiles is what Rules reads, the pin transformers' sources, which go list
 // loads, and writes: the rule files of their KRM functions and Transformer
 // APIs.
-var rulesFiles = workspace.Files{
+var rulesFiles = declaration.Files{
 	Inputs: []string{pins.Transformers},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, Paths: []string{"modules/**/" + config},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Paths: []string{"modules/**/" + config},
 	}},
 }
 
@@ -73,7 +74,7 @@ var rulesFiles = workspace.Files{
 func (*ImportvetTransform) Rules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, rulesFiles, &cs, &err)
+	defer hold.Changes(ctx, rulesFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, rulesFiles)
 	if err != nil {
@@ -162,7 +163,7 @@ func reachedPackages(
 			Stdout(ctx)
 		if err != nil {
 			return fmt.Errorf("list the packages its KRM function reaches: %w",
-				workspace.Explain(err))
+				declaration.Explain(err))
 		}
 
 		pkgs, err := golist.OwnPackages(out)

@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger.io/dagger/core"
 
@@ -131,7 +131,7 @@ func (m *Deadcode) Run(ctx context.Context) (string, error) {
 func (m *Deadcode) Check(ctx context.Context) error {
 	out, err := m.Run(ctx)
 	if err != nil {
-		return workspace.Explain(err)
+		return declaration.Explain(err)
 	}
 
 	if strings.TrimSpace(out) != "" {

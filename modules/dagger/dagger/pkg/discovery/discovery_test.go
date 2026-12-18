@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // WithDiscovered puts what each discovery found where its stand-in stood,
@@ -28,10 +28,10 @@ func TestWithDiscovered(t *testing.T) {
 		marked:  {"a/env.yaml"},
 		modules: {"k/**"},
 	}
-	reads := []string{workspace.GoSources, marked, modules}
-	f := WithDiscovered(workspace.Files{Inputs: reads}, found)
+	reads := []string{declaration.GoSources, marked, modules}
+	f := WithDiscovered(declaration.Files{Inputs: reads}, found)
 	want := slices.Concat(
-		[]string{workspace.GoSources, workspace.GoMods, "a/env.yaml", "k/**"}, workspace.YAMLFiles,
+		[]string{declaration.GoSources, declaration.GoMods, "a/env.yaml", "k/**"}, declaration.YAMLFiles,
 	)
 	slices.Sort(want)
 	want = slices.Compact(want)
@@ -40,12 +40,12 @@ func TestWithDiscovered(t *testing.T) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithDiscovered(workspace.Files{Inputs: workspace.AllFiles}, found)
-	if !slices.Equal(g.Inputs, workspace.AllFiles) {
+	g := WithDiscovered(declaration.Files{Inputs: declaration.AllFiles}, found)
+	if !slices.Equal(g.Inputs, declaration.AllFiles) {
 		t.Errorf("Inputs = %q", g.Inputs)
 	}
 
-	if want := []string{workspace.GoSources, marked, modules}; !slices.Equal(reads, want) {
+	if want := []string{declaration.GoSources, marked, modules}; !slices.Equal(reads, want) {
 		t.Error("WithDiscovered changed what it was given")
 	}
 }
@@ -67,15 +67,15 @@ func TestWithFound(t *testing.T) {
 
 	before := map[string][]string{modules: {moduleFile, "c/p.yaml"}}
 	after := map[string][]string{modules: {moduleFile, "c/q.yaml"}}
-	reads := []string{modules, workspace.Attributes}
-	f := WithFound(workspace.Files{Inputs: reads}, before, after)
+	reads := []string{modules, declaration.Attributes}
+	f := WithFound(declaration.Files{Inputs: reads}, before, after)
 
-	want := []string{workspace.Attributes, moduleFile, "c/p.yaml", "c/q.yaml"}
+	want := []string{declaration.Attributes, moduleFile, "c/p.yaml", "c/q.yaml"}
 	if !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 
-	g := WithFound(workspace.Files{Inputs: []string{marked}}, before, after)
+	g := WithFound(declaration.Files{Inputs: []string{marked}}, before, after)
 	if len(g.Inputs) != 0 {
 		t.Errorf("Inputs = %q, want none: nothing found", g.Inputs)
 	}
@@ -87,7 +87,7 @@ func TestRefound(t *testing.T) {
 	before := map[string][]string{modules: {moduleFile}, marked: {"f.yaml"}}
 	same := map[string][]string{modules: {moduleFile}, marked: {"g.yaml"}}
 
-	f := workspace.Files{Inputs: []string{modules, workspace.Attributes}}
+	f := declaration.Files{Inputs: []string{modules, declaration.Attributes}}
 	if Refound(f, before, same) {
 		t.Error("Refound = true for a discovery f does not read")
 	}

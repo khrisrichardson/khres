@@ -15,6 +15,8 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // Replaces is a go.mod's replaces of a module of the workspace by its
@@ -22,7 +24,7 @@ import (
 // that holds only them, with the comment above it. Go reads no replace but the
 // main module's, so a module needs one for every module of the workspace it
 // builds with, not only those it requires itself.
-func Replaces() Part {
+func Replaces() declaration.Part {
 	return workspaceReplaces.Part()
 }
 
@@ -55,9 +57,9 @@ func LocalReplaces(file, contents string) ([]string, error) {
 // GoModContents returns the contents of each go.mod of dir, by the directory of
 // its module.
 func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string, error) {
-	files, err := dir.Glob(ctx, GoMods)
+	files, err := dir.Glob(ctx, declaration.GoMods)
 	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", GoMods, err)
+		return nil, fmt.Errorf("find %s: %w", declaration.GoMods, err)
 	}
 
 	out := make(map[string]string, len(files))
@@ -226,7 +228,7 @@ func afterRequires(lines []string) int {
 // maskWorkspaceReplaces masks a go.mod's workspace replaces: their lines are
 // left out, with the block and comment that hold them and the blank line
 // before, so where they stand, and whether they are there at all, is theirs.
-func maskWorkspaceReplaces(contents string) (Masked, error) {
+func maskWorkspaceReplaces(contents string) (declaration.Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, found := workspaceReplaceSpans(lines)
 
@@ -240,7 +242,7 @@ func maskWorkspaceReplaces(contents string) (Masked, error) {
 
 	b.WriteString(strings.Join(lines[last:], ""))
 
-	return Masked{b.String(), found}, nil
+	return declaration.Masked{Text: b.String(), Values: found}, nil
 }
 
 // workspaceReplaceSpans returns the spans of lines, [start, end), that a
@@ -248,13 +250,13 @@ func maskWorkspaceReplaces(contents string) (Masked, error) {
 // the replaces, by module path, with their directories: a block whose every
 // directive replaces a module by a directory, with the comment right above it,
 // and each such directive on a line of its own.
-func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
+func workspaceReplaceSpans(lines []string) (spans [][2]int, found []declaration.Value) {
 	for i := 0; i < len(lines); i++ {
 		text := strings.TrimSpace(lines[i])
 
 		var (
 			end     int
-			entries []Value
+			entries []declaration.Value
 		)
 
 		switch {
@@ -268,7 +270,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 				continue
 			}
 
-			entries, end = []Value{v}, i+1
+			entries, end = []declaration.Value{v}, i+1
 		default:
 			continue
 		}
@@ -287,7 +289,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 		i = end - 1
 	}
 
-	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(found, func(a, b declaration.Value) int { return strings.Compare(a.Name, b.Name) })
 
 	return spans, found
 }
@@ -296,7 +298,7 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []Value) {
 // lines[i], with the index of the line after the block, when the block is
 // closed, holds a directive, and replaces only modules by directories; it
 // returns none otherwise.
-func dirReplaceBlock(lines []string, i int) (entries []Value, end int) {
+func dirReplaceBlock(lines []string, i int) (entries []declaration.Value, end int) {
 	j := i + 1
 	for ; j < len(lines) && strings.TrimSpace(lines[j]) != ")"; j++ {
 		entry := strings.TrimSpace(lines[j])
@@ -321,23 +323,38 @@ func dirReplaceBlock(lines []string, i int) (entries []Value, end int) {
 
 // dirReplace returns the module and directory of entry, a replace directive
 // without its keyword, when it replaces a module by a directory.
-func dirReplace(entry string) (Value, bool) {
+func dirReplace(entry string) (declaration.Value, bool) {
 	entry, _, _ = strings.Cut(entry, "//")
 
 	from, to, ok := strings.Cut(entry, "=>")
 	if !ok {
-		return Value{}, false
+		return declaration.Value{}, false
 	}
 
 	fields := strings.Fields(to)
 	if len(fields) != 1 || len(strings.Fields(from)) != 1 {
-		return Value{}, false
+		return declaration.Value{}, false
 	}
 
 	dir := fields[0]
 	if !modfile.IsDirectoryPath(dir) {
-		return Value{}, false
+		return declaration.Value{}, false
 	}
 
-	return Value{strings.TrimSpace(from), dir}, true
+	return declaration.Value{Name: strings.TrimSpace(from), Content: dir}, true
+}
+
+// workspaceReplaces is the kind of Replaces, which the engine registers, since
+// reading a go.mod's workspace replaces is the engine's.
+var workspaceReplaces = &declaration.PartKind{
+	Name: "Replaces",
+	Mask: func(contents string, _ []string) (declaration.Masked, error) {
+		return maskWorkspaceReplaces(contents)
+	},
+	Owns: "workspace replace",
+}
+
+//nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
+func init() {
+	declaration.RegisterPart(Replaces)
 }

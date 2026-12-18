@@ -13,11 +13,11 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Since returns the change from base, a commit of the checkout's history such
@@ -68,7 +68,7 @@ func Checks(
 	l := &live{ws: ws}
 	now := l.source()
 
-	checks, err := declared.Checks(ctx, now, ws.Artifacts())
+	checks, err := declarations.Checks(ctx, now, ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func Checks(
 		return whole(names), nil
 	}
 
-	code, err := declared.Code(ctx, now, names)
+	code, err := declarations.Code(ctx, now, names)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +183,7 @@ func endsOf(
 // end of change in at: as Checks says, short of its items. When it does, it
 // returns the paths of change among what the check reads, or of its code.
 func (l *live) reachesCheck(
-	ctx context.Context, change *core.Changeset, f *workspace.Files, code []string,
+	ctx context.Context, change *core.Changeset, f *declaration.Files, code []string,
 	at twoEnds, empty bool,
 ) (reached bool, why []string, err error) {
 	found := at.found
@@ -226,7 +226,7 @@ func (l *live) paths(
 func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 	l := &live{ws: ws}
 
-	checks, err := declared.Checks(ctx, l.source(), ws.Artifacts())
+	checks, err := declarations.Checks(ctx, l.source(), ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +240,7 @@ func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 // covers it: CI runs that workflow, so a job of its own would run the same
 // analysis twice.
 func uncovered(checks ownership.Declarations) {
-	maps.DeleteFunc(checks, func(_ string, f workspace.Files) bool { return f.Covered })
+	maps.DeleteFunc(checks, func(_ string, f declaration.Files) bool { return f.Covered })
 }
 
 // networkChecks returns the names of the checks whose Files say Network,

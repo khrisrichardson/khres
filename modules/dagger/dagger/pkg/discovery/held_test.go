@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // A stand-in whose Discovery has Holds is held by part, and no other is.
@@ -19,7 +19,7 @@ func TestHolding(t *testing.T) {
 		t.Errorf("%s is not held by part", marked)
 	}
 
-	for _, r := range []string{modules, workspace.GoSources} {
+	for _, r := range []string{modules, declaration.GoSources} {
 		if holding(r) {
 			t.Errorf("%s is held by part", r)
 		}
@@ -33,7 +33,7 @@ func TestReheld(t *testing.T) {
 
 	line := "- uses: actions/checkout@abc " + mark + "\n"
 	before := map[string]map[string]string{marked: {upgrade: line}}
-	f := workspace.Files{Inputs: []string{marked, workspace.Attributes}}
+	f := declaration.Files{Inputs: []string{marked, declaration.Attributes}}
 
 	tests := []struct {
 		name  string
@@ -57,7 +57,7 @@ func TestReheld(t *testing.T) {
 		}
 	}
 
-	other := workspace.Files{Inputs: []string{workspace.Attributes}}
+	other := declaration.Files{Inputs: []string{declaration.Attributes}}
 	if Reheld(other, before, map[string]map[string]string{}) {
 		t.Error("Reheld reached a reader that reads nothing held by part")
 	}
@@ -69,10 +69,10 @@ func TestWithFoundHeld(t *testing.T) {
 	withMarked(t)
 
 	found := map[string][]string{marked: {"env.yaml"}}
-	reads := []string{marked, workspace.Attributes}
+	reads := []string{marked, declaration.Attributes}
 
-	f := WithFound(workspace.Files{Inputs: reads}, found, found)
-	if want := []string{workspace.Attributes}; len(f.Inputs) != 1 || f.Inputs[0] != want[0] {
+	f := WithFound(declaration.Files{Inputs: reads}, found, found)
+	if want := []string{declaration.Attributes}; len(f.Inputs) != 1 || f.Inputs[0] != want[0] {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 }

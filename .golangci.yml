@@ -109,8 +109,6 @@ linters:
             reason: "upstream: Sidero Labs' own name for the tool"
           - term: krmignore
             reason: "upstream: kpt's .krmignore file"
-          - term: selfsigned
-            reason: "domain: a self-signed certificate, as docs/glossary.md defines it"
           - term: shellcheck
             reason: "upstream: ShellCheck's own name for its CLI"
           - term: workspace
@@ -199,6 +197,20 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
             desc: "a module reads its own pins from pins.gen.go, which dagger-generate/pins writes"
+        # A tool module declares what it reads and writes with pkg/declaration,
+        # so it builds without the engine's reading of the workspace, whose
+        # every change would otherwise rebuild it. kustomize's KRM functions
+        # still find the projects of the workspace through it.
+        declaration-only:
+          files:
+          - "**/modules/*/*/cmd/**"
+          - "!**/modules/*/*/cmd/generate/**"
+          - "!**/modules/*/*/cmd/transform/**"
+          - "!**/modules/*/*/cmd/validate/**"
+          - "!**/modules/kubernetes-sigs/kustomize/cmd/kustomize/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace
+            desc: "a tool module declares what it reads and writes with pkg/declaration, not the engine's workspace package"
         deprecated:
           deny:
           - pkg: io/ioutil

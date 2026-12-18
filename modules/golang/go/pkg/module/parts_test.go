@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -22,21 +23,21 @@ const (
 )
 
 // goMods declares an output of each of parts in the workspace's go.mod files.
-func goMods(parts ...workspace.Part) workspace.Files {
-	var f workspace.Files
+func goMods(parts ...declaration.Part) declaration.Files {
+	var f declaration.Files
 	for _, p := range parts {
-		f.Outputs = append(f.Outputs, workspace.Output{
-			Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: p,
+		f.Outputs = append(f.Outputs, declaration.Output{
+			Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: p,
 		})
 	}
 
 	return f
 }
 
-// declarations are what the generators of go.mod declare: update owns the
+// goModDeclarations are what the generators of go.mod declare: update owns the
 // direct requirements, port the held versions, and replaces the workspace
 // replaces; update and port tidy.
-var declarations = ownership.Declarations{
+var goModDeclarations = ownership.Declarations{
 	update:   goMods(GoRequires(), Tidy()),
 	port:     goMods(GoReplaces(), Tidy()),
 	replaces: goMods(workspace.Replaces()),
@@ -50,13 +51,13 @@ type change struct {
 
 // Each part is registered by this package's import path and its name.
 func TestPartsRegistered(t *testing.T) {
-	if err := workspace.RefusedParts(); err != nil {
+	if err := declaration.RefusedParts(); err != nil {
 		t.Fatal(err)
 	}
 
 	importPath := reflect.TypeFor[change]().PkgPath()
 	for _, name := range []string{"GoRequires", "GoReplaces", "Tidy"} {
-		if _, ok := workspace.RegisteredPart(workspace.PartKey{
+		if _, ok := declaration.RegisteredPart(declaration.PartKey{
 			ImportPath: importPath, Name: name,
 		}); !ok {
 			t.Errorf("%s.%s is not registered", importPath, name)
@@ -116,7 +117,7 @@ func TestGoModuleParts(t *testing.T) {
 				From: tree.Files{"go.mod": before}, To: tree.Files{"go.mod": c.after},
 			}
 
-			err := declarations.Check(t.Context(), c.generator, cs)
+			err := goModDeclarations.Check(t.Context(), c.generator, cs)
 			if (err == nil) != c.ok {
 				t.Errorf("Check = %v, want ok %v", err, c.ok)
 			}

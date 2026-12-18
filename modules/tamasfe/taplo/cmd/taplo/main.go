@@ -20,7 +20,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/taplo/internal/dagger"
 	"dagger/taplo/internal/dagger/clients/cargo"
@@ -124,7 +124,7 @@ func (m *Taplo) Check(ctx context.Context) error {
 	}
 
 	if err != nil {
-		return fmt.Errorf("taplo: %w", workspace.Explain(err))
+		return fmt.Errorf("taplo: %w", declaration.Explain(err))
 	}
 
 	return nil

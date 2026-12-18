@@ -16,8 +16,9 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger/transform/internal/dagger"
 )
@@ -32,10 +33,11 @@ var pullRequestPaths = []string{"on", "pull_request", "paths"}
 // triggersFiles is what Triggers reads, the workflows and the manifests that
 // say what each module is built from and which modules it calls, and writes:
 // the paths each workflow's pull_request trigger filters on.
-var triggersFiles = workspace.Files{
-	Inputs: slices.Concat([]string{workflows}, workspace.ModuleConfig),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{workflows}, Part: workspace.Field(pullRequestPaths...),
+var triggersFiles = declaration.Files{
+	Inputs: slices.Concat([]string{workflows}, declaration.ModuleConfig),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{workflows},
+		Part: declaration.Field(pullRequestPaths...),
 	}},
 }
 
@@ -54,13 +56,13 @@ var triggersFiles = workspace.Files{
 func (*Transform) Triggers(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, triggersFiles, &cs, &err)
+	defer hold.Changes(ctx, triggersFiles, &cs, &err)
 
 	source := triggersFiles.Source(ws)
 
-	config, err := source.File(workspace.Config).Contents(ctx)
+	config, err := source.File(declaration.Config).Contents(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", workspace.Config, err)
+		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
 	}
 
 	modules, err := daggertoml.Modules(config)
@@ -83,7 +85,7 @@ func (*Transform) Triggers(
 			return nil, fmt.Errorf("read %s: %w", file, readErr)
 		}
 
-		if includes[dir], err = declared.Included(dir, contents); err != nil {
+		if includes[dir], err = declarations.Included(dir, contents); err != nil {
 			return nil, err
 		}
 	}
@@ -133,7 +135,7 @@ func (c closure) paths(names []string) ([]string, error) {
 		dir, ok := c.modules[n]
 		if !ok {
 			return nil, fmt.Errorf("dagger call names %s, which %s records no module of",
-				n, workspace.Config)
+				n, declaration.Config)
 		}
 
 		next = append(next, dir)
@@ -260,7 +262,7 @@ func withTriggers(file, contents string, c closure) (string, error) {
 		return "", err
 	}
 
-	paths := []string{file, workspace.Config}
+	paths := []string{file, declaration.Config}
 	for _, s := range sources {
 		paths = append(paths, path.Join(s, "**"))
 	}

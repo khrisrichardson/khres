@@ -16,7 +16,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
 	"dagger/conventionalcommits-org-validate/internal/dagger/clients/wolfi"
@@ -29,7 +29,7 @@ type ConventionalcommitsOrgValidate struct{}
 // commitsFiles is what Commits reads: the history it reads HEAD's message and
 // changes from, and .conform.yaml, whose copy of the types it holds to the
 // grammar's.
-var commitsFiles = workspace.Files{Inputs: []string{conformFile}, History: true}
+var commitsFiles = declaration.Files{Inputs: []string{conformFile}, History: true}
 
 // conformFile is conform's policy, which lists the types its own header check
 // admits besides feat and fix.
@@ -110,7 +110,7 @@ func readTrailers(ctx context.Context, message string) ([]release.Trailer, error
 		WithExec([]string{"git", "interpret-trailers", "--parse", file}).
 		Stdout(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read HEAD's trailers: %w", workspace.Explain(err))
+		return nil, fmt.Errorf("read HEAD's trailers: %w", declaration.Explain(err))
 	}
 
 	return release.ParseTrailers(parsed)

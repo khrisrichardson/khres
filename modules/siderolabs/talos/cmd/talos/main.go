@@ -23,7 +23,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 
 	"dagger/talos/internal/dagger"
 	gotool "dagger/talos/internal/dagger/clients/golang"
@@ -115,7 +115,7 @@ func (*Talos) Node(
 		return nil, fmt.Errorf("read the machine config: %w", err)
 	}
 	// Named for its contents, so two nodes' configs never share a secret.
-	encoded := workspace.Secret("talos-userdata", []byte(plain),
+	encoded := secret.New("talos-userdata", []byte(plain),
 		base64.StdEncoding.EncodeToString([]byte(plain)))
 
 	ctr := core.NewContainer().From(image + ":" + ref)

@@ -104,10 +104,10 @@ unified client bindings alias.
 | Command                                                                          | What it does                                                            |
 | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | [`dagger call omni --help`](cmd/omni)                                            | lists the functions of `omni`                                           |
-| [`dagger call omni service up`](cmd/omni/main.go#L171)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
+| [`dagger call omni service up`](cmd/omni/main.go#L173)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
 | [`dagger call omni-validate --help`](cmd/validate)                               | lists the functions of `omni-validate`                                  |
 | [`dagger call omnictl --help`](cmd/omnictl)                                      | lists the functions of `omnictl`                                        |
-| [`dagger check omni-validate/templates`](cmd/validate/main.go#L37)               | fails when an Omni cluster template breaks Omni's rules                 |
+| [`dagger check omni-validate/templates`](cmd/validate/main.go#L38)               | fails when an Omni cluster template breaks Omni's rules                 |
 | [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L39) | regenerates commands.gen.go from the pinned omnictl                     |
 
 | Pin                                      | Pinned by                     | Verified by                                                                            | Value                                                                             |

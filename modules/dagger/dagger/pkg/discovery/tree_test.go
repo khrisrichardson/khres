@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // A Discovery reads a tree held in memory as it reads Dagger's,
@@ -32,7 +32,7 @@ func withMarked(t *testing.T) {
 	t.Helper()
 
 	find := func(ctx context.Context, source tree.Tree) ([]string, error) {
-		matches, err := source.Search(ctx, mark, workspace.YAMLFiles)
+		matches, err := source.Search(ctx, mark, declaration.YAMLFiles)
 		if err != nil {
 			return nil, err
 		}
@@ -59,7 +59,7 @@ func withMarked(t *testing.T) {
 	}
 
 	if err := add(registry, &Discovery{
-		StandsIn: marked, From: workspace.YAMLFiles, Find: find, Holds: holds,
+		StandsIn: marked, From: declaration.YAMLFiles, Find: find, Holds: holds,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func withModules(t *testing.T) {
 	t.Helper()
 
 	find := func(ctx context.Context, source tree.Tree) ([]string, error) {
-		mods, err := source.Matching(ctx, []string{workspace.GoMods})
+		mods, err := source.Matching(ctx, []string{declaration.GoMods})
 		if err != nil {
 			return nil, err
 		}
@@ -90,7 +90,7 @@ func withModules(t *testing.T) {
 	}
 
 	if err := add(registry, &Discovery{
-		StandsIn: modules, From: []string{workspace.GoMods}, Find: find,
+		StandsIn: modules, From: []string{declaration.GoMods}, Find: find,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestDiscover(t *testing.T) {
 	withMarked(t)
 	withModules(t)
 
-	reads := []string{modules, marked, workspace.Attributes}
+	reads := []string{modules, marked, declaration.Attributes}
 
 	got, err := Discover(t.Context(), workspaceFiles, reads)
 	if err != nil {
@@ -165,20 +165,20 @@ func TestResolve(t *testing.T) {
 
 	var asked [][]string
 
-	source := func(f workspace.Files) tree.Tree {
+	source := func(f declaration.Files) tree.Tree {
 		asked = append(asked, f.Inputs)
 
 		return workspaceFiles
 	}
 
-	reads := []string{modules, marked, workspace.Attributes}
+	reads := []string{modules, marked, declaration.Attributes}
 
-	whole, parts, err := Resolve(t.Context(), workspace.Files{Inputs: reads}, source)
+	whole, parts, err := Resolve(t.Context(), declaration.Files{Inputs: reads}, source)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := slices.Sorted(slices.Values([]string{workspace.GoMods, workspace.Attributes, "m/**"}))
+	want := slices.Sorted(slices.Values([]string{declaration.GoMods, declaration.Attributes, "m/**"}))
 	if !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}
@@ -187,11 +187,11 @@ func TestResolve(t *testing.T) {
 		t.Errorf("held = %q, want %q", parts, markedHeld)
 	}
 
-	if len(asked) != 2 || !slices.Equal(asked[1], []string{workspace.GoMods}) {
+	if len(asked) != 2 || !slices.Equal(asked[1], []string{declaration.GoMods}) {
 		t.Errorf("trees asked for = %q, want the YAML files, then the go.mod files", asked)
 	}
 
-	unknown := workspace.Files{Inputs: []string{standIn}}
+	unknown := declaration.Files{Inputs: []string{standIn}}
 	if _, _, err := Resolve(t.Context(), unknown, source); err == nil {
 		t.Error("Resolve read a stand-in no Discovery is registered for")
 	}

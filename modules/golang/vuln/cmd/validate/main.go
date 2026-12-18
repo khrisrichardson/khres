@@ -10,7 +10,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -24,7 +24,7 @@ type VulnValidate struct{}
 // module's Go packages and those of the modules it replaces, which
 // module.Packages finds, and the vulnerability database, which changes with
 // no change here.
-var modulesVulnerabilitiesFiles = workspace.Files{
+var modulesVulnerabilitiesFiles = declaration.Files{
 	Collection: module.Packages,
 	Network:    true,
 }
@@ -83,5 +83,5 @@ func (m *GoModule) Vulnerabilities(ctx context.Context) error {
 		Path:   m.Path,
 	}).Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }

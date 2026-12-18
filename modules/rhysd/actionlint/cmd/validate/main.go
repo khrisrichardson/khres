@@ -9,7 +9,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/actionlint-validate/internal/dagger"
 	"dagger/actionlint-validate/internal/dagger/clients/actionlint"
@@ -25,7 +25,7 @@ type ActionlintValidate struct{}
 
 // workflowsFiles is what Workflows reads: the workflows, and the local
 // actions, whose action.yml says what inputs a step that uses one may pass.
-var workflowsFiles = workspace.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
+var workflowsFiles = declaration.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
 
 // Workflows fails when actionlint finds a problem in a GitHub Actions workflow.
 //

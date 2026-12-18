@@ -11,10 +11,10 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -25,11 +25,11 @@ import (
 // ImageVerificationConfigs, .gitattributes, which says which files are
 // generated, and the toolchain modules' records; and what it writes: the rules
 // of policy.yaml.
-var policyFiles = workspace.Files{
+var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
-		[]string{workspace.Attributes, "**/" + cli.File}),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{policy.File}, Part: workspace.Field("rules"),
+		[]string{declaration.Attributes, "**/" + cli.File}),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{policy.File}, Part: declaration.Field("rules"),
 	}},
 }
 
@@ -49,7 +49,7 @@ var policyFiles = workspace.Files{
 func (*CosignTransform) Policy(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, policyFiles, &cs, &err)
+	defer hold.Changes(ctx, policyFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, policyFiles)
 	if err != nil {

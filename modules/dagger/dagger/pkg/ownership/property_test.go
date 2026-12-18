@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // The files, regions and new text the property tests use.
@@ -68,21 +68,21 @@ func edits() []edit {
 
 // outputs are every output a generator of a system may declare: a file or a
 // glob written whole, or every region, or one, of a file or a glob.
-func outputs() []workspace.Output {
+func outputs() []declaration.Output {
 	whole := []string{aMarkdown, bMarkdown, plainFile, markdownFiles, everyFile}
 	regioned := []string{aMarkdown, bMarkdown, markdownFiles}
-	parts := []workspace.Part{
-		workspace.Regions(), workspace.Regions(regionOne), workspace.Regions(regionTwo),
+	parts := []declaration.Part{
+		declaration.Regions(), declaration.Regions(regionOne), declaration.Regions(regionTwo),
 	}
-	out := make([]workspace.Output, 0, len(whole)+len(regioned)*len(parts))
+	out := make([]declaration.Output, 0, len(whole)+len(regioned)*len(parts))
 
 	for _, p := range whole {
-		out = append(out, workspace.Output{Kind: workspace.Exclusive, Paths: []string{p}})
+		out = append(out, declaration.Output{Kind: declaration.Exclusive, Paths: []string{p}})
 	}
 
 	for _, p := range regioned {
 		for _, part := range parts {
-			out = append(out, workspace.Output{Kind: workspace.Shared, Paths: []string{p}, Part: part})
+			out = append(out, declaration.Output{Kind: declaration.Shared, Paths: []string{p}, Part: part})
 		}
 	}
 
@@ -107,12 +107,12 @@ func TestNoPartHasTwoManagers(t *testing.T) {
 		for g := range 2 + r.IntN(2) {
 			n := 1 + r.IntN(2)
 
-			writes := make([]workspace.Output, 0, n)
+			writes := make([]declaration.Output, 0, n)
 			for range n {
 				writes = append(writes, pool[r.IntN(len(pool))])
 			}
 
-			gens[fmt.Sprintf("g%d", g)] = workspace.Files{Outputs: writes}
+			gens[fmt.Sprintf("g%d", g)] = declaration.Files{Outputs: writes}
 		}
 
 		conflict := gens.Conflicts(ctx, propertyBase)
@@ -157,7 +157,7 @@ func describe(gens Declarations) string {
 
 		for _, o := range gens[name].Outputs {
 			kind := "Exclusive"
-			if o.Kind == workspace.Shared {
+			if o.Kind == declaration.Shared {
 				kind = "Shared"
 			}
 

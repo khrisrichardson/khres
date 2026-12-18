@@ -9,7 +9,8 @@ import (
 	"path"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -17,10 +18,10 @@ import (
 
 // replacesFiles is what Replaces reads, every go.mod, and writes: each one's
 // replaces of the workspace's own modules by their directories.
-var replacesFiles = workspace.Files{
-	Inputs: []string{workspace.GoMods},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: workspace.Replaces(),
+var replacesFiles = declaration.Files{
+	Inputs: []string{declaration.GoMods},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: workspace.Replaces(),
 	}},
 }
 
@@ -36,7 +37,7 @@ var replacesFiles = workspace.Files{
 func (*Transform) Replaces(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, replacesFiles, &cs, &err)
+	defer hold.Changes(ctx, replacesFiles, &cs, &err)
 
 	source := replacesFiles.Source(ws)
 

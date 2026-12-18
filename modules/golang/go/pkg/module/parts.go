@@ -7,57 +7,57 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 //nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
 func init() {
-	workspace.RegisterPart(GoRequires)
-	workspace.RegisterPart(GoReplaces)
-	workspace.RegisterPart(Tidy)
+	declaration.RegisterPart(GoRequires)
+	declaration.RegisterPart(GoReplaces)
+	declaration.RegisterPart(Tidy)
 }
 
 // The kinds of part of a go.mod a generator may own, one for each constructor
 // below.
 var (
-	goRequires = &workspace.PartKind{
+	goRequires = &declaration.PartKind{
 		Name: "GoRequires",
-		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+		Mask: func(contents string, _ []string) (declaration.Masked, error) {
 			return maskGoLines(contents, "require", directRequire)
 		},
 		Owns: "requirement",
-		Keeps: func(was, is []workspace.Value, _ bool) bool {
-			return workspace.KeepsEachValue(was, is)
+		Keeps: func(was, is []declaration.Value, _ bool) bool {
+			return declaration.KeepsEachValue(was, is)
 		},
 	}
-	goReplaces = &workspace.PartKind{
+	goReplaces = &declaration.PartKind{
 		Name: "GoReplaces",
-		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+		Mask: func(contents string, _ []string) (declaration.Masked, error) {
 			return maskGoLines(contents, "replace", heldReplace)
 		},
 		Owns: "replace",
 	}
-	tidy = &workspace.PartKind{Name: "Tidy", Normalizes: true}
+	tidy = &declaration.PartKind{Name: "Tidy", Normalizes: true}
 )
 
 // GoRequires is the versions of a go.mod's direct requirements: those not
 // marked // indirect. Which requirements a module has follows from what its
 // packages import, which Tidy derives, so tidying may add one or drop one,
 // but not move the version of one it keeps.
-func GoRequires() workspace.Part {
+func GoRequires() declaration.Part {
 	return goRequires.Part()
 }
 
 // GoReplaces is a go.mod's held versions: each replace of a module by itself at
 // a version, which holds it there.
-func GoReplaces() workspace.Part {
+func GoReplaces() declaration.Part {
 	return goReplaces.Part()
 }
 
 // Tidy is all of a go.mod and go.sum that go mod tidy derives from the rest:
 // indirect requirements and checksums. It is a normalizer's claim, as
-// workspace.Layout is, so every generator that tidies a module may hold it.
-func Tidy() workspace.Part {
+// declaration.Layout is, so every generator that tidies a module may hold it.
+func Tidy() declaration.Part {
 	return tidy.Part()
 }
 
@@ -72,10 +72,10 @@ var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
 // maskGoLines masks the entries of a go.mod's directive, require or replace,
 // that entry matches, whether in a block or on the directive's line, each as
 // its path and its version.
-func maskGoLines(contents, directive string, entry *regexp.Regexp) (workspace.Masked, error) {
+func maskGoLines(contents, directive string, entry *regexp.Regexp) (declaration.Masked, error) {
 	var (
 		b     strings.Builder
-		found []workspace.Value
+		found []declaration.Value
 	)
 
 	inBlock := false
@@ -95,12 +95,12 @@ func maskGoLines(contents, directive string, entry *regexp.Regexp) (workspace.Ma
 				break
 			}
 
-			found = append(found, workspace.Value{Name: m[1], Content: m[len(m)-1]})
-			line = workspace.Owned + " " + m[1] + "\n"
+			found = append(found, declaration.Value{Name: m[1], Content: m[len(m)-1]})
+			line = declaration.Owned + " " + m[1] + "\n"
 		}
 
 		b.WriteString(line)
 	}
 
-	return workspace.Masked{Text: b.String(), Values: found}, nil
+	return declaration.Masked{Text: b.String(), Values: found}, nil
 }
