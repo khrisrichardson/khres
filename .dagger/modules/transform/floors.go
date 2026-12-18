@@ -10,9 +10,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
 )
@@ -23,27 +21,12 @@ import (
 //go:embed advisories.json
 var advisoriesJSON []byte
 
-// floorsFiles is what Floors writes, each go.mod and env.yaml, which it reads
-// too. It raises, as a floor, each module's requirements, which
-// transform/update owns, and the values of the Wolfi pins of each env.yaml,
-// which transform/pins owns, and owns neither; it may also raise the
-// requirements go mod tidy derives, as a normalizer may. It reads
-// advisories.json from this module. A declaration is read from its source,
-// so it names the parts it floors, as the blank imports in advisories.go name
-// the sources, until both are generated.
-var floorsFiles = declaration.Files{
-	Outputs: []declaration.Output{
-		{
-			Kind: declaration.Shared, Floor: true,
-			Paths: []string{declaration.GoMods}, Part: module.GoRequires(),
-		},
-		{Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: module.Tidy()},
-		{
-			Kind: declaration.Shared, Floor: true,
-			Paths: []string{"**/" + envFile}, Part: khrespins.SourceSetters(),
-		},
-	},
-}
+// floorsFiles is what Floors writes: what every source of advisories raises,
+// as advisories.gen.go joins each source's outputs, of the files it reads too.
+// A source raises as a floor what another output owns, such as a module's
+// requirements or a pin's value, and owns none of it. It reads
+// advisories.json from this module.
+var floorsFiles = declaration.Files{Outputs: advisorySourceOutputs}
 
 // Floors raises every pin past its known vulnerabilities.
 //

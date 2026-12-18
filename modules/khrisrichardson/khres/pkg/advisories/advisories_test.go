@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -22,11 +23,15 @@ const (
 	fakeFile = "fake.txt"
 )
 
+// fakeFiles are the files fake pins in.
+var fakeFiles = []string{"**/" + fakeFile}
+
 // fake is a source registered here rather than in any consumer: it pins the
 // words of fake.txt and fixes each by appending "+fixed".
 var fake = Source{
-	Name:  fakeName,
-	Files: []string{"**/" + fakeFile},
+	Name:    fakeName,
+	Files:   fakeFiles,
+	Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: fakeFiles}},
 	Pinned: func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 		contents, err := source.Contents(ctx, fakeFile)
 
@@ -62,7 +67,7 @@ var fake = Source{
 
 //nolint:gochecknoinits // the test registers its source as a package that knows an ecosystem does
 func init() {
-	Register(fake)
+	Register(&fake)
 }
 
 // A source registered outside any consumer shows up in the file Write writes,
@@ -98,19 +103,31 @@ func TestRegisteredSource(t *testing.T) {
 	}
 }
 
-// Register refuses a source without its steps and a second source of a
-// name, and Write and Raise then fail, naming it.
+// withOutputs returns fake, named name, with outputs in place of its own.
+func withOutputs(name string, outputs ...declaration.Output) Source {
+	s := fake
+	s.Name, s.Outputs = name, outputs
+
+	return s
+}
+
+// Register refuses a source without its steps, without what it raises or
+// raising outside its files, and a second source of a name, and Write and
+// Raise then fail, naming it.
 func TestRegisterRefuses(t *testing.T) {
 	for name, s := range map[string]Source{
 		"no steps":     {Name: "empty", Files: []string{"**/x"}},
 		"a name twice": fake,
+		"no outputs":   withOutputs("unraised"),
+		"an output outside its files": withOutputs(
+			"outside", declaration.Output{Kind: declaration.Exclusive, Paths: []string{"**/other.txt"}}),
 	} {
-		if err := add(map[string]Source{fakeName: fake}, s); err == nil {
+		if err := add(map[string]Source{fakeName: fake}, &s); err == nil {
 			t.Errorf("%s: add refused nothing", name)
 		}
 	}
 
-	Register(fake)
+	Register(&fake)
 
 	t.Cleanup(func() { refused = nil })
 

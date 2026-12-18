@@ -39,7 +39,8 @@ var registrationsFiles = declaration.Files{
 		declaration.ModuleConfig, []string{declaration.GoSources, declaration.GoMods},
 	),
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{"**/" + registrationsFile},
+		Kind:  declaration.Exclusive,
+		Paths: []string{"**/" + registrationsFile, "**/" + advisorySourcesFile},
 	}},
 }
 
@@ -60,18 +61,23 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 // It writes the list in each Dagger module of this workspace that reads the
 // declarations of every module.
 //
-// A program has what a package registers only when it imports the package, so
-// a program that reads every module's declarations, as the reconcile does,
+// A program has what a package registers only when it imports the package, so a
+// program that reads every module's declarations, as the reconcile does,
 // imports every package that registers a stand-in, a kind of part, an SDK or
-// the order of a pin's values.
-// Registrations finds those packages, the Go packages whose init calls a
-// registry's function, and writes registrations.gen.go, which imports each for
-// its init, in each Dagger module whose package, or a package it imports,
-// calls a function that reads the declarations. A new registrant reaches every
-// reader with no edit, and no two readers' lists can differ, since each is the
-// same file. A library or engine module never reads them: one that does fails
-// the generator, which names it, since the registrants are this workspace's,
-// not the module's.
+// the order of a pin's values. Registrations finds those packages, the Go
+// packages whose init calls a registry's function, and writes
+// registrations.gen.go, which imports each for its init, in each Dagger module
+// whose package, or a package it imports, calls a function that reads the
+// declarations. A new registrant reaches every reader with no edit, and no two
+// readers' lists can differ, since each is the same file. A library or engine
+// module never reads them: one that does fails the generator, which names it,
+// since the registrants are this workspace's, not the module's.
+//
+// In each module that writes or applies the advisories, it writes
+// advisories.gen.go the same way: it imports each package that registers a
+// source of advisories, and joins the variables in which each states the
+// files it pins and what it raises, so the declarations of the generators
+// that write and apply the advisories name no ecosystem.
 // +generate
 func (*Transform) Registrations(
 	ctx context.Context, ws *dagger.Workspace,
@@ -98,51 +104,87 @@ func (*Transform) Registrations(
 	return out.Changes(source), nil
 }
 
-// registrations returns the registrations file of each Dagger module of
-// source that reads the declarations, by its path.
+// A use is one registry whose registrants a reader imports: the file each
+// reading module gets, the functions that read the registry, and the file's
+// contents.
+type use struct {
+	file     string
+	readers  []any
+	contents func(ctx context.Context, source tree.Tree) (string, error)
+}
+
+// uses are the registries Registrations writes a file for: the engine's,
+// which every reader of the declarations needs, and the advisories', which
+// declare what applying the advisories reads and writes.
+var uses = []use{
+	{file: registrationsFile, readers: readerFunctions, contents: engineRegistrations},
+	{file: advisorySourcesFile, readers: advisoryReaders, contents: advisorySources},
+}
+
+// registrations returns the file of each use in each Dagger module of source
+// that reads its registry, by its path.
 func registrations(ctx context.Context, source tree.Tree) (map[string]string, error) {
-	registries, err := functionsOf(registryFunctions)
-	if err != nil {
-		return nil, err
-	}
-
-	reads, err := functionsOf(readerFunctions)
-	if err != nil {
-		return nil, err
-	}
-
-	registrants, err := registration.Registrants(ctx, source, registries...)
-	if err != nil {
-		return nil, err
-	}
-
-	modules, err := readingModules(ctx, source, reads)
-	if err != nil {
-		return nil, err
-	}
-
 	var refused []string
 
 	out := map[string]string{}
 
-	for _, dir := range modules {
-		if _, ok := layout.Project(dir); ok {
-			refused = append(refused, dir)
+	for _, u := range uses {
+		reads, err := functionsOf(u.readers)
+		if err != nil {
+			return nil, err
+		}
 
+		modules, err := readingModules(ctx, source, reads)
+		if err != nil {
+			return nil, err
+		}
+
+		if len(modules) == 0 {
 			continue
 		}
 
-		out[path.Join(dir, registrationsFile)] = registrationsSource(registrants)
+		contents, err := u.contents(ctx, source)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, dir := range modules {
+			if _, ok := layout.Project(dir); ok {
+				refused = append(refused, dir)
+
+				continue
+			}
+
+			out[path.Join(dir, u.file)] = contents
+		}
 	}
 
 	if len(refused) > 0 {
+		slices.Sort(refused)
+
 		return nil, fmt.Errorf(
-			"%s read every module's declarations, but a library or engine module "+
-				"names no workspace's registrants: read them from a module of the "+
-				"workspace instead", strings.Join(refused, ", "))
+			"%s read a registry, but a library or engine module "+
+				"names no workspace's registrants: read it from a module of the "+
+				"workspace instead", strings.Join(slices.Compact(refused), ", "))
 	}
 
 	return out, nil
+}
+
+// engineRegistrations returns the registrations file: a blank import of each
+// package of source that registers with the engine.
+func engineRegistrations(ctx context.Context, source tree.Tree) (string, error) {
+	registries, err := functionsOf(registryFunctions)
+	if err != nil {
+		return "", err
+	}
+
+	registrants, err := registration.Registrants(ctx, source, registries...)
+	if err != nil {
+		return "", err
+	}
+
+	return registrationsSource(registrants), nil
 }
 
 // readingModules returns the directories of the Dagger modules of source, by
