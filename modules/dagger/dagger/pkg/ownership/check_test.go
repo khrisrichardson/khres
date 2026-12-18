@@ -27,7 +27,7 @@ func checkChanges(t *testing.T, file, before string, changes []change) {
 
 	for _, c := range changes {
 		t.Run(c.name, func(t *testing.T) {
-			err := checkChange("g", file, c.outputs, c.others, before, c.after)
+			err := checkChange("g", file, c.outputs, c.others, before, c.after, every)
 			if (err == nil) != c.ok {
 				t.Errorf("checkChange = %v, want ok %v", err, c.ok)
 			}
@@ -130,7 +130,7 @@ func TestLayoutYieldsToExclusive(t *testing.T) {
 	}
 
 	err := checkChange("format", "a_transformers.yaml", format,
-		map[string][]declaration.Output{"crds": crds}, "a: 1\n", "a:  1\n")
+		map[string][]declaration.Output{"crds": crds}, "a: 1\n", "a:  1\n", every)
 	if err == nil {
 		t.Error("format changed a file crds writes whole")
 	}
@@ -255,7 +255,7 @@ func TestCleanup(t *testing.T) {
 	}
 
 	err := checkChange("format", "a.yaml", format, map[string][]declaration.Output{byConfig: cleanup},
-		"a: 1\n", "a:  1\n")
+		"a: 1\n", "a:  1\n", every)
 	if err != nil {
 		t.Errorf("a formatter yielded to a cleanup: %v", err)
 	}

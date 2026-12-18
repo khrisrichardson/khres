@@ -24,9 +24,40 @@ import (
 // manager's name, <module>/<function>.
 type Declarations map[string]declaration.Files
 
+// scope is how much of the workspace's declarations a check sees.
+type scope int
+
+const (
+	// every is a check that sees every generator's declaration, as the
+	// reconcile's does.
+	every scope = iota
+	// own is a check that sees only the generator's own declaration, as a
+	// generator's check of itself does.
+	own
+)
+
 // Check fails unless every change of cs is one generator may make: to a file an
-// output of its own names, and, for a file it shares, to what it owns of it.
+// output of its own names, and, for a file it shares, to what it owns of it. It
+// takes g to hold every generator's declaration, so a floor may raise only a
+// value another output of g owns.
 func (g Declarations) Check(ctx context.Context, generator string, cs tree.Changes) error {
+	return g.checkIn(ctx, generator, cs, every)
+}
+
+// CheckOwn checks cs as Check does, from generator's own declaration alone, as
+// a generator checks its own change before it returns it. It holds a floor to
+// raising values, in their order, and to adding and dropping none, but not to
+// raising only a value another output owns, which no other declaration here
+// shows: the reconcile's Check, which every declaration reaches, holds a floor
+// to that.
+func (g Declarations) CheckOwn(ctx context.Context, generator string, cs tree.Changes) error {
+	return g.checkIn(ctx, generator, cs, own)
+}
+
+// checkIn is Check and CheckOwn, in a check that sees what s says.
+func (g Declarations) checkIn(
+	ctx context.Context, generator string, cs tree.Changes, s scope,
+) error {
 	f, ok := g[generator]
 	if !ok {
 		return fmt.Errorf("%s declares no Files", generator)
@@ -67,7 +98,7 @@ func (g Declarations) Check(ctx context.Context, generator string, cs tree.Chang
 	}
 
 	for _, file := range sortedKeys(byFile) {
-		if err := g.checkFile(ctx, generator, cs, file, byFile[file]); err != nil {
+		if err := g.checkFile(ctx, generator, cs, file, byFile[file], s); err != nil {
 			return err
 		}
 	}
@@ -75,9 +106,11 @@ func (g Declarations) Check(ctx context.Context, generator string, cs tree.Chang
 	return nil
 }
 
-// checkFile checks the change cs makes to file, which outputs of generator name.
+// checkFile checks the change cs makes to file, which outputs of generator
+// name, in a check that sees what s says.
 func (g Declarations) checkFile(
 	ctx context.Context, generator string, cs tree.Changes, file string, outputs []declaration.Output,
+	s scope,
 ) error {
 	exclusive := func(o declaration.Output) bool { return o.Kind == declaration.Exclusive }
 	if slices.ContainsFunc(outputs, exclusive) {
@@ -129,7 +162,7 @@ func (g Declarations) checkFile(
 		}
 	}
 
-	return checkChange(generator, file, outputs, others, before, after)
+	return checkChange(generator, file, outputs, others, before, after, s)
 }
 
 // beyondDeclared returns the paths of undeclared, the changes no output names,
@@ -185,9 +218,9 @@ func comesOrGoes(generator, file string, outputs []declaration.Output, was, is b
 // it floors, and only by raising a value, as checkFloors says.
 func checkChange(
 	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
-	before, after string,
+	before, after string, s scope,
 ) error {
-	if err := checkFloors(generator, file, outputs, others, before, after); err != nil {
+	if err := checkFloors(generator, file, outputs, others, before, after, s); err != nil {
 		return err
 	}
 
@@ -275,12 +308,13 @@ func checkNormalizer(
 // checkFloors fails unless each floor of outputs, generator's outputs that name
 // file, changed its part from before to after only by raising values that
 // another generator, among others, owns: no value lowered or chosen otherwise,
-// added or dropped, and none raised that no other generator owns. A floor that
-// shares its generator with a normalizer leaves the adding and dropping to
-// the normalizer's claim, which checkChange holds.
+// added or dropped, and none raised that no other generator owns, which only a
+// check that sees every declaration, as s says, can tell. A floor that shares
+// its generator with a normalizer leaves the adding and dropping to the
+// normalizer's claim, which checkChange holds.
 func checkFloors(
 	generator, file string, outputs []declaration.Output, others map[string][]declaration.Output,
-	before, after string,
+	before, after string, s scope,
 ) error {
 	normalizes := slices.ContainsFunc(outputs, func(o declaration.Output) bool {
 		return o.Part.Normalizes()
@@ -309,6 +343,10 @@ func checkFloors(
 		if !normalizes && !slices.Equal(kept, was.Values) {
 			return fmt.Errorf("%s floors %s of %s, and adds or drops a value of it",
 				generator, f.Part, file)
+		}
+
+		if s == own {
+			continue
 		}
 
 		for _, name := range rose {
