@@ -415,13 +415,15 @@ included, but git stores none. A checkout holding one is therefore a different
 input from every clone of the same commit, and a clone re-runs every check that
 reads the workspace, though every file matches.
 
-## Project layout
+## READMEs
 
-`dagger-validate/module-names` holds a module's name to its directory: one in
-`cmd/<tool>` is named `<tool>`, as its binary is, but for the Go toolchain's,
-`golang`, and one in `cmd/generate`, `cmd/transform` or `cmd/validate` ends in
-`-generate`, `-transform` or `-validate`. So the name follows from the path, and
-the path from the name.
+`dagger-validate/readmes` holds each module that declares a check, a generator
+or a service to a README at or above its directory with a generated section, the
+`BEGIN` and `END` markers its documenting generator writes between. The markers
+are the declaration: a generator writes into a README only between them, so a
+README without any would leave the module undocumented, and the check fails
+instead. It assumes no layout; where a workspace keeps its modules, and which
+README holds which section, is the workspace's own to check.
 
 ## Running it
 
@@ -434,13 +436,12 @@ the path from the name.
 | [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L36)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
-| [`dagger check dagger-validate/module-names`](cmd/validate/layout.go#L67)                      | fails when a module is not named for its directory                             |
-| [`dagger check dagger-validate/project-readmes`](cmd/validate/layout.go#L33)                   | fails when a project under modules has no README                               |
+| [`dagger check dagger-validate/readmes`](cmd/validate/readmes.go#L46)                          | fails when a module's nearest README holds no generated section                |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)        | writes the go.mod and go.sum of each hand-written module that has none         |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L61)              | writes each module's pins as Go, from its env.yaml                             |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L170) | writes each toolchain module from its toolchain.yaml and the current templates |
+| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L178) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

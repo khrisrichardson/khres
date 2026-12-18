@@ -58,9 +58,17 @@ func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 	return r
 }
 
+// recordProject returns the directory of the project whose module records
+// itself in file: Toolchain writes a module at cmd/<name> of its project's
+// directory.
+func recordProject(file string) string {
+	return path.Dir(path.Dir(path.Dir(file)))
+}
+
 // fromRecord returns the toolchain r records, all but its pinned versions,
-// which env.yaml holds and the pin transformers keep.
-func fromRecord(r *record.Record) (*toolchain, error) {
+// which env.yaml holds and the pin transformers keep, in the project whose
+// directory is project.
+func fromRecord(r *record.Record, project string) (*toolchain, error) {
 	framework, err := r.Framework.Name()
 	if err != nil {
 		return nil, err
@@ -71,7 +79,7 @@ func fromRecord(r *record.Record) (*toolchain, error) {
 		return nil, err
 	}
 
-	t, err := describe(r.CLI.Repo, r.CLI.Pkg, r.CLI.Name)
+	t, err := describe(r.CLI.Repo, r.CLI.Pkg, r.CLI.Name, project)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +197,7 @@ func (*DaggerGenerate) Toolchains(
 			return nil, err
 		}
 
-		t, err := fromRecord(r)
+		t, err := fromRecord(r, recordProject(file))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}

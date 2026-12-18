@@ -1,7 +1,8 @@
 # modules/dagger/dagger/pkg/workspace:
-# the engine's reading of the workspace, which the role modules (generate,
-# transform and validate) import. It may depend on no other code of this
-# workspace than the declarations and the few small packages below.
+# the engine's reading of the workspace, which the modules whose checks and
+# generators read the workspace for the engine import. It may depend on no
+# other code of this workspace than the declarations and the few small
+# packages below.
 # importvet applies the last rule that matches.
 rules:
 - action: deny

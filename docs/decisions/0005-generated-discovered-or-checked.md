@@ -25,18 +25,20 @@ Every fact in the workspace is one of three things.
 - **Checked**, where it can be neither: a convention the discovery depends on is
   enforced by a check, so it is load-bearing and visible.
 
-Modules come in kinds, and a kind is a contract, not a habit. A module's kind is
-the last word of its name, and its name follows from its path. A check module
-holds no generator; a generator module or a writer holds no check; and a
-toolchain holds no check, and its generators write only its own directory. A pin
-transformer's `cmd/transform` holds a KRM function, no Dagger module. The
+Modules come in kinds, and a kind is a contract, not a habit. A module's kind
+follows from what it is and what it declares, never from its name: one whose
+main object has a `Ctr`, or whose `New` takes a source, wraps a tool; one with a
+`Service` method runs a server; and a function marked `+check` or `+generate`
+holds to the contract of a check or a generator, whichever module declares it. A
+pin transformer's `cmd/transform` holds a KRM function, no Dagger module. The
 [modules README](../../modules/README.md#contracts) gives each kind's contract.
 
-`dagger-validate/module-names` checks that each name is the one its path gives,
-equality rather than a pattern, and the `daggerkind` linter, built into
-golangci-lint, reads each module's type-checked code for the contract of its
-kind. `dagger-generate/toolchains` writes toolchains from a `toolchain.yaml`; a
-module written by hand meets the same contract, and the same checks hold both.
+The `daggerkind` linter, built into golangci-lint, reads each module's
+type-checked code for the contract of its kind, and `dagger-validate/readmes`
+holds each module that declares a check, a generator or a service to a README
+with a generated section. `dagger-generate/toolchains` writes toolchains from a
+`toolchain.yaml`; a module written by hand meets the same contract, and the same
+checks hold both.
 
 ## Alternatives
 

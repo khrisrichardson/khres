@@ -19,6 +19,7 @@ import (
 	"io"
 	"net/url"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,6 +27,7 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -79,15 +81,6 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 
 		return string(b), err
 	},
-	// project turns a module's directory into its project's name, owner/repo.
-	"project": func(dir string) (string, error) {
-		name, ok := workspace.Project(dir)
-		if !ok {
-			return "", fmt.Errorf("%s is in no project of %s", dir, workspace.Modules)
-		}
-
-		return name, nil
-	},
 	"base": path.Base,
 	// comment writes text as a Go comment, wrapped at commentWidth.
 	"comment": comment,
@@ -133,8 +126,13 @@ type toolchain struct {
 	Floors map[string]string // a source build's least version of each Go module
 	Files  map[string]string // the files a source build writes first, by path
 	Dir    string            // where the module goes in this repository
-	Go     string            // go directive, e.g. "1.27.4"
-	SDK    string            // dagger.io/dagger version, e.g. "v1.0.0-beta.31"
+	// Project is the directory of the CLI's project in this repository,
+	// which holds its README and Transformers, and the module at cmd/<name>.
+	Project string
+	Title   string // the README's title: the repository's path, e.g. "example/widget"
+	Writer  string // the link from the project's README to this module's directory
+	Go      string // go directive, e.g. "1.27.4"
+	SDK     string // dagger.io/dagger version, e.g. "v1.0.0-beta.31"
 
 	Framework string // "cobra", "kingpin" or "flag"
 	Generator string // module that walks the CLI's subcommands; "" for "flag"
@@ -212,6 +210,10 @@ func (m *DaggerGenerate) Toolchain(
 	// the branch moves. A branch is built from source, and excludes tag.
 	// +optional
 	branch string,
+	// Directory of the CLI's project in this repository, e.g.
+	// "modules/example/widget": its README and Transformers go there, and the
+	// module in cmd/<name> below it.
+	project string,
 	// Binary and module name; the last element of pkg when unset, or for an
 	// npm CLI, the name of its package less any @scope/. An npm CLI's binary is
 	// named for its package whatever the module is named.
@@ -279,7 +281,7 @@ func (m *DaggerGenerate) Toolchain(
 		name = npmBin(npmPackage)
 	}
 
-	t, err := describe(repo, pkg, name)
+	t, err := describe(repo, pkg, name, project)
 	if err != nil {
 		return nil, err
 	}
@@ -396,18 +398,27 @@ func withFramework(ctx context.Context, t *toolchain, framework string) error {
 	return nil
 }
 
-// withReadme returns src with a README for t's project, the directory two up
-// from the module's, when the project has none: what the tool is, where it
-// comes from, and how the module installs it, under a heading for the commands
-// that run it. A project that already has a README keeps it.
+// withReadme returns src with a README in t's project directory, when it has
+// none: what the tool is, where it comes from, and how the module installs it,
+// with the markers of its generated sections. A project that already has a
+// README keeps it.
 func withReadme(
 	ctx context.Context, src *dagger.Directory, t *toolchain,
 ) (*dagger.Directory, error) {
-	readme := path.Join(t.Dir, projectReadme)
+	readme := path.Join(t.Project, "README.md")
 
 	exists, err := src.Exists(ctx, readme)
 	if err != nil || exists {
 		return src, err
+	}
+
+	own, err := declaration.DaggerModuleDir(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if t.Writer, err = filepath.Rel(t.Project, own); err != nil {
+		return nil, err
 	}
 
 	contents, err := render("README.md.tmpl", t)
@@ -433,7 +444,7 @@ func withBranchTransformer(
 		return src, nil
 	}
 
-	file := path.Join(path.Dir(path.Dir(t.Dir)), branchTransformer)
+	file := path.Join(t.Project, branchTransformer)
 
 	contents, err := render("branch-transformer.yaml.tmpl", t)
 	if err != nil {
@@ -600,8 +611,9 @@ func frameworkGenerator(framework string, depth int, silentWhenClean bool) (stri
 	return framework + "-generate", nil
 }
 
-// describe derives the names of a toolchain from its repository and package.
-func describe(repo, pkg, name string) (*toolchain, error) {
+// describe derives the names of a toolchain from its repository and package,
+// and where it goes from its project's directory.
+func describe(repo, pkg, name, project string) (*toolchain, error) {
 	raw := repo
 	if !strings.Contains(raw, "://") {
 		raw = "https://" + raw
@@ -634,12 +646,21 @@ func describe(repo, pkg, name string) (*toolchain, error) {
 		return nil, fmt.Errorf("name %q: want lower-case letters, digits and dashes", name)
 	}
 
+	project = path.Clean(project)
+	if project == "." || path.IsAbs(project) || project == ".." || strings.HasPrefix(project, "../") {
+		return nil, fmt.Errorf(
+			"project %q: want a directory inside the repository, e.g. modules/example/widget", project)
+	}
+
 	return &toolchain{
 		Name: name,
 		Type: daggername.MainObject(name),
 		Bin:  name,
 		Repo: "https://" + u.Host + "/" + repoPath,
-		Dir:  path.Join(workspace.ProjectDir(repoPath), "cmd", name),
+		Dir:  path.Join(project, "cmd", name),
+
+		Project: project,
+		Title:   repoPath,
 	}, nil
 }
 

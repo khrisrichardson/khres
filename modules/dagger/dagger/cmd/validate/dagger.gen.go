@@ -118,7 +118,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*DaggerValidate).Frameworks(&parent, ctx, ws)
-		case "ModuleNames":
+		case "Readmes":
 			var parent DaggerValidate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -131,21 +131,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*DaggerValidate).ModuleNames(&parent, ctx, ws)
-		case "ProjectReadmes":
-			var parent DaggerValidate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return nil, (*DaggerValidate).ProjectReadmes(&parent, ctx, ws)
+			return nil, (*DaggerValidate).Readmes(&parent, ctx, ws)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -1,0 +1,9 @@
+# modules/khrisrichardson/khres/pkg/layout:
+# where this repository keeps its projects and their modules, which only this
+# repository's own modules and checks read. It depends on no other code of this
+# workspace, so nothing it names reaches the library.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout$

@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/cbom/*.go", "golang/go/pkg/cbom/*.h", "golang/go/pkg/cbom/*.s", "golang/go/pkg/cbom/*.syso", "golang/go/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/*.go", "kubernetes-sigs/kustomize/pkg/krm/*.h", "kubernetes-sigs/kustomize/pkg/krm/*.s", "kubernetes-sigs/kustomize/pkg/krm/*.syso", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.go", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.h", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.s", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "kubernetes-sigs/kustomize/pkg/transform/*.go", "kubernetes-sigs/kustomize/pkg/transform/*.h", "kubernetes-sigs/kustomize/pkg/transform/*.s", "kubernetes-sigs/kustomize/pkg/transform/*.syso", "kubernetes-sigs/kustomize/pkg/version/*.go", "kubernetes-sigs/kustomize/pkg/version/*.h", "kubernetes-sigs/kustomize/pkg/version/*.s", "kubernetes-sigs/kustomize/pkg/version/*.syso", "kubernetes-sigs/kustomize/pkg/version/policy/*.go", "kubernetes-sigs/kustomize/pkg/version/policy/*.h", "kubernetes-sigs/kustomize/pkg/version/policy/*.s", "kubernetes-sigs/kustomize/pkg/version/policy/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/cbom/*.go", "golang/go/pkg/cbom/*.h", "golang/go/pkg/cbom/*.s", "golang/go/pkg/cbom/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/layout/*.go", "khrisrichardson/khres/pkg/layout/*.h", "khrisrichardson/khres/pkg/layout/*.s", "khrisrichardson/khres/pkg/layout/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/*.go", "kubernetes-sigs/kustomize/pkg/krm/*.h", "kubernetes-sigs/kustomize/pkg/krm/*.s", "kubernetes-sigs/kustomize/pkg/krm/*.syso", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.go", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.h", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.s", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "kubernetes-sigs/kustomize/pkg/transform/*.go", "kubernetes-sigs/kustomize/pkg/transform/*.h", "kubernetes-sigs/kustomize/pkg/transform/*.s", "kubernetes-sigs/kustomize/pkg/transform/*.syso", "kubernetes-sigs/kustomize/pkg/version/*.go", "kubernetes-sigs/kustomize/pkg/version/*.h", "kubernetes-sigs/kustomize/pkg/version/*.s", "kubernetes-sigs/kustomize/pkg/version/*.syso", "kubernetes-sigs/kustomize/pkg/version/policy/*.go", "kubernetes-sigs/kustomize/pkg/version/policy/*.h", "kubernetes-sigs/kustomize/pkg/version/policy/*.s", "kubernetes-sigs/kustomize/pkg/version/policy/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -88,15 +88,15 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Function", typeDef.withObject("KrmFunction"))
             .withDescription("Function returns the pin transformer named name, such as git/git.")
-            .withSourceMap(sourceMap("functions.go", 79, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("functions.go", 80, 23))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("functions.go", 80, 45))
+            .withSourceMap(sourceMap("functions.go", 80, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("functions.go", 81, 23))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("functions.go", 81, 45))
         )
         .withFunction(
           function("Functions", typeDef.withListOf(typeDef.withObject("KrmFunction")))
             .withDescription("Functions returns the pin transformers in source, in the order they run.\nsource holds at least the files krmfunction.Inputs names, and the Go\nmodules of each toolchain they find and of what its go.mod replaces.\n\nA pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its\nKRM function in cmd/transform. It is built with the modules its go.mod replaces,\nand runs on the static runtime. Each runs after the functions its module depends on,\nso their pins are current when it reads them, then by name.")
-            .withSourceMap(sourceMap("functions.go", 33, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("functions.go", 34, 23))
+            .withSourceMap(sourceMap("functions.go", 34, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("functions.go", 35, 23))
         )
         .withFunction(
           function("KrmFunction", typeDef.withObject("KrmFunction"))
@@ -126,16 +126,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("PublishAll", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
             .withDescription("PublishAll pushes every pin transformer's image to registry, as\nregistry/khres-<org>-<project>:tag, and returns their references by digest.\nGiven a cosign key or an OIDC identity token, it also signs each image and\nattaches the three signed attestations Publish does, SBOM, CBOM and VEX,\nunless, as Publish finds, the image already carries them.\n\nA release tag, such as v0.2.0, is written last, and only once every image\nhas been pushed, signed and attested: each image is published first under\nits candidate tag, the version when one is given, and only then is the\nrelease tag written to each, after every one is found free or already\nnaming its image. An image that fails leaves the release tag unwritten on\nall of them, so a rerun of the release starts clean.")
-            .withSourceMap(sourceMap("functions.go", 282, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("functions.go", 284, 2))
-            .withArg("registry", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The registry and namespace to push to, such as ghcr.io/owner or ttl.sh.", sourceMap: sourceMap("functions.go", 286, 2))
-            .withArg("tag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tag to push, such as a commit, or 1h on ttl.sh.", sourceMap: sourceMap("functions.go", 288, 2))
-            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "A cosign private key to sign the images with.", sourceMap: sourceMap("functions.go", 291, 2))
-            .withArg("signingPassword", typeDef.withObject("Secret").withOptional(true), description: "The password of the signing key.", sourceMap: sourceMap("functions.go", 294, 2))
-            .withArg("identityToken", typeDef.withObject("Secret").withOptional(true), description: "An OIDC identity token to sign the images keyless with.", sourceMap: sourceMap("functions.go", 297, 2))
-            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The user to push the images and their signatures as.", sourceMap: sourceMap("functions.go", 300, 2))
-            .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("functions.go", 303, 2))
-            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the functions are built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("functions.go", 308, 2))
+            .withSourceMap(sourceMap("functions.go", 283, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("functions.go", 285, 2))
+            .withArg("registry", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The registry and namespace to push to, such as ghcr.io/owner or ttl.sh.", sourceMap: sourceMap("functions.go", 287, 2))
+            .withArg("tag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tag to push, such as a commit, or 1h on ttl.sh.", sourceMap: sourceMap("functions.go", 289, 2))
+            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "A cosign private key to sign the images with.", sourceMap: sourceMap("functions.go", 292, 2))
+            .withArg("signingPassword", typeDef.withObject("Secret").withOptional(true), description: "The password of the signing key.", sourceMap: sourceMap("functions.go", 295, 2))
+            .withArg("identityToken", typeDef.withObject("Secret").withOptional(true), description: "An OIDC identity token to sign the images keyless with.", sourceMap: sourceMap("functions.go", 298, 2))
+            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The user to push the images and their signatures as.", sourceMap: sourceMap("functions.go", 301, 2))
+            .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("functions.go", 304, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the functions are built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("functions.go", 309, 2))
         )
         .withFunction(
           function("StaticRuntime", typeDef.withObject("Container"))
@@ -454,13 +454,13 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs the function over source, with the credentials it may need, and\nreturns what it changed.")
-            .withSourceMap(sourceMap("functions.go", 187, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("functions.go", 190, 2))
-            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("functions.go", 193, 2))
-            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("functions.go", 196, 2))
-            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("functions.go", 199, 2))
-            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token, for a function that reads GitHub's API.", sourceMap: sourceMap("functions.go", 202, 2))
-            .withArg("releasedBefore", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a\nrelease published by then. Empty, every release qualifies.", sourceMap: sourceMap("functions.go", 206, 2))
+            .withSourceMap(sourceMap("functions.go", 188, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("functions.go", 191, 2))
+            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("functions.go", 194, 2))
+            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("functions.go", 197, 2))
+            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("functions.go", 200, 2))
+            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token, for a function that reads GitHub's API.", sourceMap: sourceMap("functions.go", 203, 2))
+            .withArg("releasedBefore", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a\nrelease published by then. Empty, every release qualifies.", sourceMap: sourceMap("functions.go", 207, 2))
         )
         .withFunction(
           function("Claims", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
@@ -490,18 +490,18 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("ImageName", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("ImageName is the function's image repository name, such as khres-git-git.")
-            .withSourceMap(sourceMap("functions.go", 266, 1))
+            .withSourceMap(sourceMap("functions.go", 267, 1))
         )
         .withFunction(
           function("Outcome", typeDef.withObject("Outcome"))
             .withDescription("Outcome runs the function over source, as Changes does, and returns what it\nchanged and what it reported, such as why each pin it moved moved.")
-            .withSourceMap(sourceMap("functions.go", 219, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("functions.go", 222, 2))
-            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("functions.go", 225, 2))
-            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("functions.go", 228, 2))
-            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("functions.go", 231, 2))
-            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token, for a function that reads GitHub's API.", sourceMap: sourceMap("functions.go", 234, 2))
-            .withArg("releasedBefore", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a\nrelease published by then. Empty, every release qualifies.", sourceMap: sourceMap("functions.go", 238, 2))
+            .withSourceMap(sourceMap("functions.go", 220, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("functions.go", 223, 2))
+            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("functions.go", 226, 2))
+            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("functions.go", 229, 2))
+            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("functions.go", 232, 2))
+            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token, for a function that reads GitHub's API.", sourceMap: sourceMap("functions.go", 235, 2))
+            .withArg("releasedBefore", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a\nrelease published by then. Empty, every release qualifies.", sourceMap: sourceMap("functions.go", 239, 2))
         )
         .withFunction(
           function("Publish", typeDef.withKind(TypeDefKind.STRING_KIND))

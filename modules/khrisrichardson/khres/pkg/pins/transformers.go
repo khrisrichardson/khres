@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
 
@@ -30,8 +31,8 @@ func init() {
 		StandsIn: Transformers,
 		From:     slices.Concat(krmfunction.Inputs, []string{declaration.Config}),
 		Within: []string{
-			workspace.ProjectDir(declaration.GoSources),
-			workspace.ProjectDir(declaration.GoMods),
+			layout.Dir(declaration.GoSources),
+			layout.Dir(declaration.GoMods),
 		},
 		Find: transformerFiles,
 	})
@@ -43,7 +44,7 @@ func init() {
 // embed. Go reads only the replaces of the module it builds, so those of the
 // directories it replaces add nothing.
 func transformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
-	apis, err := source.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
+	apis, err := source.Glob(ctx, layout.Dir("*/*/"+krmfunction.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
@@ -66,14 +67,14 @@ func transformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	layout, err := workspace.GoLayoutOf(ctx, source)
+	goLayout, err := workspace.GoLayoutOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
 	slices.Sort(built)
 
-	return workspace.GoPackagesBelow(slices.Compact(built), embedded, layout), nil
+	return workspace.GoPackagesBelow(slices.Compact(built), embedded, goLayout), nil
 }
 
 // builtWith returns root and the directories its go.mod replaces, when the

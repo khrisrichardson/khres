@@ -20,10 +20,10 @@ func (m *Kustomize) WithCtr(ctr *dagger.Container) *Kustomize { return m }
 
 // Examples fails.
 // +check
-func (m *Kustomize) Examples() error { return nil } // want `Examples is a check: it belongs in its project's validate module`
+func (m *Kustomize) Examples() error { return nil }
 
 // Pins writes the examples.
 // +generate
 func (m *Kustomize) Pins(source *dagger.Directory) *dagger.Changeset {
-	return &dagger.Changeset{} // want `Pins is a generator of a module that does no job for its project: it returns the WithDaggerModuleFile or WithDaggerModuleDirectory of its declaration.Files, which writes only the module's own directory`
+	return &dagger.Changeset{}
 }

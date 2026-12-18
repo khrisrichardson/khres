@@ -1,4 +1,5 @@
-// A transform module with a check.
+// A module named for transforming may hold a check: a role is what a module
+// declares, never its name.
 package main
 
 import (
@@ -13,4 +14,4 @@ type TalosTransform struct{}
 
 // Render fails.
 // +check
-func (*TalosTransform) Render() error { return nil } // want `Render is a check: a transform module holds none`
+func (*TalosTransform) Render() error { return nil }

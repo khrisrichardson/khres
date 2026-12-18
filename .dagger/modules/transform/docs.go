@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
@@ -45,90 +46,29 @@ var docsFiles = declaration.Files{
 // marker finds the name of each table a README holds, by its BEGIN marker.
 var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 
-// projectReadme matches a project's README, which holds its running table.
-var projectReadme = regexp.MustCompile(`^modules/[^/]+/[^/]+/README\.md$`)
-
-// runningBegin and runningEnd mark a project README's running table.
-const (
-	runningBegin = "<!-- BEGIN running -->"
-	runningEnd   = "<!-- END running -->"
-	modulesBegin = "<!-- BEGIN modules -->"
-	modulesEnd   = "<!-- END modules -->"
-	libraryBegin = "<!-- BEGIN library -->"
-	libraryEnd   = "<!-- END library -->"
-)
-
-// runningHeading is a README's Running it heading, at any level.
-var runningHeading = regexp.MustCompile(`(?m)^#+ Running it$`)
-
-// withRunningSection returns contents, a project README without a running
-// table, with the markers of one for Docs to fill: under its Running it
-// heading, so the generated commands lead its hand-written ones, or in a
-// Running it section of their own at its end. A README may end at the
-// heading, with nothing under it yet.
-func withRunningSection(contents string) string {
-	markers := runningBegin + "\n" + runningEnd + "\n"
-
-	if loc := runningHeading.FindStringIndex(contents); loc != nil {
-		rest := strings.TrimLeft(contents[loc[1]:], "\n")
-		if rest != "" {
-			rest = "\n" + rest
-		}
-
-		return contents[:loc[1]] + "\n\n" + markers + rest
-	}
-
-	return contents + "\n## Running it\n\n" + markers
-}
-
-// withLibrarySection returns contents, a project README without a library
-// table, with the markers of one for Docs to fill, in a Library section of
-// their own before its Running it heading, or at its end.
-func withLibrarySection(contents string) string {
-	section := "## Library\n\n" + libraryBegin + "\n" + libraryEnd + "\n"
-	if loc := runningHeading.FindStringIndex(contents); loc != nil {
-		return contents[:loc[0]] + section + "\n" + contents[loc[0]:]
-	}
-
-	return strings.TrimRight(contents, "\n") + "\n\n" + section
-}
-
-// withModulesSection returns contents, a project README without a modules
-// table, with the markers of one for Docs to fill, under its title.
-func withModulesSection(contents string) string {
-	markers := modulesBegin + "\n" + modulesEnd + "\n"
-
-	title, rest, ok := strings.Cut(contents, "\n")
-	if !ok {
-		return contents + "\n\n" + markers
-	}
-
-	return title + "\n\n" + markers + "\n" + strings.TrimLeft(rest, "\n")
-}
-
 // Docs writes the READMEs' reference tables from the code and the accepted list.
 //
 // The checks and generators come from the modules, the accepted
 // vulnerabilities from vuln-validate, which owns their list, and the
 // projects from the layout: each one's modules, and its KRM function, by name.
-// Each project's README holds a modules table, which Docs adds under its title
-// when it is missing: each module, with what the summary of its package doc
-// says it is. It holds a running table too, which Docs appends when it is
-// missing: the commands that run the project, and the pins it installs from,
-// with where each comes from, read from the form of its setter. A project
-// with Go packages under pkg holds a library table, which Docs adds in a
-// Library section before its running table when it is missing: each package,
-// with what the summary of its package doc says it does.
+// A project's README holds a modules table: each module, with what the
+// summary of its package doc says it is; a running table: the commands that
+// run the project, and the pins it installs from, with where each comes from,
+// read from the form of its setter; and, for a project with Go packages under
+// pkg, a library table: each package, with what the summary of its package doc
+// says it does. Docs writes only between the markers a README holds, and adds
+// none: transform/layout fails when a project's README lacks a section it can
+// fill.
 //
 // Each row is the first line of a function's doc comment, the summary Dagger
 // shows in dagger check -l and dagger generate -l, so the tables cannot drift
 // from the code. A README, or a document of docs, holds a table by its name,
 // between <!-- BEGIN name --> and <!-- END name --> markers, so a table goes
 // where its reader is, with its links relative to that file, and Prettier lays
-// out the result. Each row
-// links to the module or the function it names, found with go/ast, and the
-// longest tables are folded in a <details> element that counts their rows. Its stale
-// check fails when a committed table no longer matches.
+// out the result. Each row links to the module or the function it names,
+// found with go/ast, and the longest tables are folded in a <details> element
+// that counts their rows. Its stale check fails when a committed table no
+// longer matches.
 // +generate
 func (*Transform) Docs(
 	ctx context.Context, ws *dagger.Workspace,
@@ -240,33 +180,6 @@ func (t *tables) write(ctx context.Context, file string) (contents, written stri
 	}
 
 	written = contents
-
-	if projectReadme.MatchString(file) {
-		// A project README gets the sections its project can fill: the
-		// running section when it has modules or a KRM function, and the
-		// modules section when it has modules.
-		modules, function, runErr := t.runnable(ctx, path.Dir(file))
-		if runErr != nil {
-			return "", "", runErr
-		}
-
-		if (len(modules) > 0 || function) && !strings.Contains(written, runningBegin) {
-			written = withRunningSection(written)
-		}
-
-		if len(modules) > 0 && !strings.Contains(written, modulesBegin) {
-			written = withModulesSection(written)
-		}
-
-		library, libErr := t.hasLibrary(ctx, path.Dir(file))
-		if libErr != nil {
-			return "", "", libErr
-		}
-
-		if library && !strings.Contains(written, libraryBegin) {
-			written = withLibrarySection(written)
-		}
-	}
 
 	for _, m := range marker.FindAllStringSubmatch(written, -1) {
 		table, tableErr := t.table(ctx, m[1], path.Dir(file))
@@ -643,8 +556,8 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 	byProject := map[string][]string{}
 
 	for name, dir := range dirs {
-		if project, ok := workspace.Project(dir); ok {
-			byProject[workspace.ProjectDir(project)] = append(byProject[workspace.ProjectDir(project)], name)
+		if project, ok := layout.Project(dir); ok {
+			byProject[layout.Dir(project)] = append(byProject[layout.Dir(project)], name)
 		}
 	}
 
@@ -661,17 +574,17 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 // function, which the kustomize module finds, as it does to build and run them,
 // and the Go packages of its library and its plain commands, each linked.
 func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) {
-	dirs, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"))
+	dirs, err := t.source.Glob(ctx, layout.Dir("*/*/"))
 	if err != nil {
 		return "", err
 	}
 
-	goFiles, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+libraryGlob))
+	goFiles, err := t.source.Glob(ctx, layout.Dir("*/*/"+libraryGlob))
 	if err != nil {
 		return "", err
 	}
 
-	mains, err := t.source.Glob(ctx, workspace.ProjectDir("*/*/"+commandGlob))
+	mains, err := t.source.Glob(ctx, layout.Dir("*/*/"+commandGlob))
 	if err != nil {
 		return "", err
 	}
@@ -708,7 +621,7 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 			return "", err
 		}
 
-		name, _ := workspace.Project(project)
+		name, _ := layout.Project(project)
 
 		function := slices.Contains(functions, name)
 		if function {
@@ -818,7 +731,7 @@ func (t *tables) runnable(
 		return nil, false, err
 	}
 
-	name, _ := workspace.Project(dir)
+	name, _ := layout.Project(dir)
 
 	return byProject[dir], slices.Contains(functions, name), nil
 }
@@ -837,7 +750,7 @@ func (t *tables) runningTables(ctx context.Context, dir string) (string, error) 
 			"KRM function: remove its BEGIN and END running markers")
 	}
 
-	function, _ := workspace.Project(dir)
+	function, _ := layout.Project(dir)
 
 	var b strings.Builder
 	b.WriteString("| Command | What it does |\n| :--- | :--- |\n")

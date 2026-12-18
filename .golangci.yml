@@ -172,10 +172,11 @@ linters:
           - "**/modules/khrisrichardson/khres/pkg/pins/**"
           deny:
           - pkg: github.com/khrisrichardson/khres
-            desc: "the pins depend only on the engine, Go's module package and the upstream code they read"
+            desc: "the pins depend only on the engine, Go's module package, the repository's layout and the upstream code they read"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
@@ -367,13 +368,13 @@ linters:
     - path: (_test\.go$|/testdata/)
       linters:
       - layout
-    # Library files that still name the layout, each until the issue that
-    # frees it closes; the list only shrinks.
-    # pending: https://github.com/khrisrichardson/khres/issues/110, which finds
-    # modules from dagger.toml and retires the layout helpers
-    - path: modules/dagger/dagger/pkg/workspace/project\.go
+    # The repository's own layout, which only its own modules read, is where
+    # the layout is named.
+    - path: modules/khrisrichardson/khres/pkg/layout/
       linters:
       - layout
+    # Library files that still name the layout, each until the issue that
+    # frees it closes; the list only shrinks.
     # pending: https://github.com/khrisrichardson/khres/issues/149, which finds
     # KRM functions by their imports
     - path: modules/kubernetes-sigs/kustomize/pkg/krm/function/function\.go

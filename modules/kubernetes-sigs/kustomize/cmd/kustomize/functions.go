@@ -16,6 +16,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 
@@ -35,7 +36,7 @@ func (m *Kustomize) Functions(
 ) ([]*KrmFunction, error) {
 	repo := workspace.Repository(source)
 
-	apis, err := repo.Glob(ctx, workspace.ProjectDir("*/*/"+krmfunction.API+"/"))
+	apis, err := repo.Glob(ctx, layout.Dir("*/*/"+krmfunction.API+"/"))
 	if err != nil {
 		return nil, fmt.Errorf("find Transformer APIs: %w", err)
 	}
@@ -108,7 +109,7 @@ func (*Kustomize) load(
 		return nil, nil, err
 	}
 
-	name, ok := workspace.Project(root)
+	name, ok := layout.Project(root)
 	if !ok {
 		return nil, nil, fmt.Errorf("%s is in no project", root)
 	}

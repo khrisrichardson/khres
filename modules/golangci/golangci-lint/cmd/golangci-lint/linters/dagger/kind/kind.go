@@ -2,16 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package kind is a golangci-lint module plugin that holds each Dagger
-// module of this workspace to the contract of its kind.
-//
-// A module's kind is the last word of its name. A validate module holds checks
-// and no generator; a transform or generate module holds generators and no
-// check; and every other module, a tool, a runtime or a service, holds no
-// check, since its checks belong in its project's validate module, and its
-// generators write only its own directory, through the WithDaggerModuleFile or
-// WithDaggerModuleDirectory of their declaration.Files, since a generator that
-// writes elsewhere does a job for the project and belongs in its transform
-// module.
+// module of this workspace to the contracts of what it is, read from what it
+// declares, never from its name: any module may hold checks, generators and
+// services, and the contracts below follow from its main object.
 //
 // A module that wraps a tool, one whose main object has a Ctr, the container
 // with the tool as its entrypoint, or whose New takes a source, takes its
@@ -47,7 +40,6 @@ import (
 	"github.com/golangci/plugin-module-register/register"
 	"github.com/iancoleman/strcase"
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/types/typeutil"
 
 	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters/internal/directive"
 )
@@ -95,10 +87,6 @@ const (
 )
 
 var (
-	// roles are the kinds of module that do a job for their project, rather
-	// than build or run one of its tools.
-	roles = []string{"generate", "transform", "validate"}
-
 	// toolParams are the parameters a tool module's New takes, in this order,
 	// each optional: the source it runs against, the directory inside it to run
 	// from, and the tool's arguments. A tool takes a prefix of them.
@@ -107,10 +95,6 @@ var (
 	// sourceSetters are the methods that would give a tool module a second way
 	// to take its source, on its main object or on any type it returns.
 	sourceSetters = []string{"WithSource", "WithDirectory"}
-
-	// moduleWriters are the methods of declaration.Files that write the calling
-	// module's own directory, and nothing else.
-	moduleWriters = []string{"WithDaggerModuleFile", "WithDaggerModuleDirectory"}
 
 	// serviceFields are the string fields a service module's main object
 	// gives callers: the name it is bound under, and the address they reach
@@ -153,33 +137,12 @@ func run(pass *analysis.Pass) (any, error) {
 	reportRootCapabilities(pass)
 	reportWorkspaceReads(pass, &m)
 
-	role := roleOf(name)
-	switch {
-	case role == "validate":
-		for _, fn := range m.gens {
-			pass.Reportf(fn.Name.Pos(), "%s is a generator: a validate module holds none", fn.Name.Name)
-		}
-	case role != "":
-		for _, fn := range m.checks {
-			pass.Reportf(fn.Name.Pos(), "%s is a check: a %s module holds none", fn.Name.Name, role)
-		}
-	default:
-		for _, fn := range m.checks {
-			pass.Reportf(fn.Name.Pos(),
-				"%s is a check: it belongs in its project's validate module", fn.Name.Name)
-		}
+	if m.hasCtr() || slices.Contains(m.newParams(pass), toolParams[0]) {
+		reportTool(pass, &m)
+	}
 
-		for _, fn := range m.gens {
-			reportForeignWrites(pass, fn)
-		}
-
-		if m.hasCtr() || slices.Contains(m.newParams(pass), toolParams[0]) {
-			reportTool(pass, &m)
-		}
-
-		if m.service(pass) != nil {
-			reportService(pass, &m)
-		}
+	if m.service(pass) != nil {
+		reportService(pass, &m)
 	}
 
 	return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
@@ -201,17 +164,6 @@ func moduleName(pkg *types.Package) (string, bool) {
 	}
 
 	return "", false
-}
-
-// roleOf returns the role of the module name, the last word of its name when
-// that is a role, or "".
-func roleOf(name string) string {
-	last := name[strings.LastIndex(name, "-")+1:]
-	if slices.Contains(roles, last) {
-		return last
-	}
-
-	return ""
 }
 
 // read returns the module name, read from the package pass analyzes.
@@ -500,50 +452,6 @@ func explainsRoot(file *ast.File, fn *ast.FuncDecl) bool {
 // is wrapped across.
 func names(group *ast.CommentGroup, phrase string) bool {
 	return strings.Contains(strings.Join(strings.Fields(group.Text()), " "), phrase)
-}
-
-// reportForeignWrites reports each return of the generator fn whose change is
-// not one that writes only the module's own directory.
-func reportForeignWrites(pass *analysis.Pass, fn *ast.FuncDecl) {
-	if fn.Body == nil {
-		return
-	}
-
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.FuncLit:
-			return false
-		case *ast.ReturnStmt:
-			if len(n.Results) == 0 || isNil(pass, n.Results[0]) || writesOwnModule(pass, n.Results[0]) {
-				return true
-			}
-
-			pass.Reportf(n.Pos(), "%s is a generator of a module that does no job for its project: "+
-				"it returns the %s of its declaration.%s, which writes only the module's own directory",
-				fn.Name.Name, strings.Join(moduleWriters, " or "), filesType)
-		}
-
-		return true
-	})
-}
-
-// writesOwnModule reports whether expr calls one of the moduleWriters.
-func writesOwnModule(pass *analysis.Pass, expr ast.Expr) bool {
-	call, ok := ast.Unparen(expr).(*ast.CallExpr)
-	if !ok {
-		return false
-	}
-
-	fn, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
-
-	return ok && isFilesMethod(fn) && slices.Contains(moduleWriters, fn.Name())
-}
-
-// isNil reports whether expr is the predeclared nil.
-func isNil(pass *analysis.Pass, expr ast.Expr) bool {
-	tv, ok := pass.TypesInfo.Types[expr]
-
-	return ok && tv.IsNil()
 }
 
 // isDagger reports whether t is a pointer to the type name of the module's
