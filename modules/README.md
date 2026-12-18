@@ -5,21 +5,21 @@ Every module of the workspace but its own two,
 project, and [`reconcile`](../.dagger/modules/reconcile), which runs them all,
 under the upstream project it wraps, such as `golang/go`, `cli/cli` or
 `kubernetes-sigs/kustomize`. Inside a project, `cmd/` holds one module per job,
-named by the kind of job, as the [README](../README.md#how-it-is-organized) maps
-them. Each project's README describes its modules: the tables in it are
-generated, and the rest says what a reader would not guess from them.
+and the [README](../README.md#how-it-is-organized) shows how the layers fit.
+Each project's README describes its modules: the tables in it are generated, and
+the rest says what a reader would not guess from them.
 
 ## Contracts
 
 A module's contracts follow from what it is and what it declares, never from its
-name, so every module of a kind is used the same way, whether a generator wrote
+name, so every module in a role is used the same way, whether a generator wrote
 it or a person did. Any module may hold checks, generators and a service. The
 [`daggerkind`](golangci/golangci-lint#the-workspaces-linters) linter checks what
 the code can show.
 
-| Kind            | A module is one when                                       | Contract                                          |
+| Role            | A module is one when                                       | Contract                                          |
 | :-------------- | :--------------------------------------------------------- | :------------------------------------------------ |
-| Toolchain       | its main object has a `Ctr`, or its `New` takes a `source` | [The tool, at a pinned version](#toolchain)       |
+| Tool            | its main object has a `Ctr`, or its `New` takes a `source` | [The tool, at a pinned version](#tool)            |
 | Service         | its main object has a `Service` method                     | [A server other modules bind](#service)           |
 | Check           | it declares a function marked `+check`                     | [Fails when the workspace breaks a rule](#check)  |
 | Generator       | it declares a function marked `+generate`                  | [Brings files up to date](#generator)             |
@@ -30,12 +30,13 @@ This repository keeps each module of a project at `cmd/<name>`, or in the
 `.dagger/modules`; `transform/layout` holds it to that, and each project's
 README to the sections it can fill.
 
-### Toolchain
+### Tool
 
-[`dagger-generate`](dagger/dagger) writes a toolchain for a CLI it can install:
-from a Wolfi package, a signed GitHub release, a build from source, or an npm
-package. Any other toolchain is written by hand, such as one that installs a
-crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
+[`dagger-generate`](dagger/dagger) writes a tool's module for a CLI it can
+install: from a Wolfi package, a signed GitHub release, a build from source, or
+an npm package. Any other tool's module is written by hand, such as one that
+installs a crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo)
+does.
 
 - It takes its source only through `New(source, path, args)`, each optional and
   in that order, after the context if it takes one.
@@ -76,9 +77,9 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
   generator a change reaches, would change a committed file. Dagger's
   `<generator>/stale` check asks the same of it alone.
 - What it writes is committed, so the reconcile holds it to date, whether it
-  brings files up to date, such as a toolchain's `<tool>/bindings`, or writes
-  new code, as [`dagger-generate`](dagger/dagger) writes whole toolchain modules
-  and `dagger.toml`.
+  brings files up to date, such as a tool's `<tool>/bindings`, or writes new
+  code, as [`dagger-generate`](dagger/dagger) writes whole tool modules and
+  `dagger.toml`.
 
 ### Pin transformer
 
@@ -155,20 +156,21 @@ A service also keeps its secrets and its state to these rules:
 ## To add a module
 
 1. Write it in `modules/<owner>/<repo>/cmd/<name>`, with a `dagger-module.toml`
-   that names it and a `main.go` that holds to its kind's contract. For a CLI,
-   run `dagger call dagger-generate toolchain --repo=<repo> --pkg=<pkg> -y`
+   that names it and a `main.go` that holds to its role's contract. For a CLI,
+   run
+   `dagger call dagger-generate toolchain --repo=<repo> --pkg=<pkg> --project=<project> -y`
    instead, as [`dagger-generate`](dagger/dagger) shows.
 2. Pin what it installs or runs in the module's `env.yaml`, with a `# kpt-set`
    setter naming its source. A service's image is pinned by digest, with a rule
    for its signer in [`policy.yaml`](sigstore/cosign/policy.yaml).
-3. Run `dagger call reconcile workspace -y`, which writes the rest of a
-   toolchain module from its record, records the module and the clients it
-   imports in `dagger.toml`, writes its generated code, and runs its own
-   generators, such as `<tool>/bindings`.
+3. Run `dagger call reconcile workspace -y`, which writes the rest of a tool's
+   module from its record, records the module and the clients it imports in
+   `dagger.toml`, writes its generated code, and runs its own generators, such
+   as `<tool>/bindings`.
 4. Run `dagger check`.
 
 A tool that only formats or fixes files, such as gofumpt, Prettier, shfmt or
-taplo, needs no module beyond its toolchain.
+taplo, needs no module beyond its tool's own.
 
 ## Checks
 

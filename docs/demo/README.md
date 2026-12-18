@@ -1,88 +1,109 @@
 # Demo
 
-khres at work, one part at a time. Each part runs on its own and links to the
-README that says how it works; the [README](../../README.md) says what khres is
-and how to run it.
+Each part of the graph at work, one step at a time: what the repository
+declares, what is generated from it, how a reconcile settles, which checks a
+change reaches, and how pins, images and CI fit in. Each step links to the
+README that says how it works; the [README](../../README.md) says what khres is.
 
-## 1. Generate a toolchain for a CLI
+## Discovering what the repository declares
 
-`dagger-generate` writes a toolchain module for a CLI from its repository, and
-the reconcile does the rest: `dagger-generate/toolchains` writes the module from
-its record, `dagger-generate/config` records it in `dagger.toml`,
-`go-sdk/generate` writes its generated code, and, for a cobra or kingpin CLI,
-its bindings generator writes one method per subcommand:
+Nothing lists the checks or generators. Dagger finds them from the modules
+`dagger.toml` names, and `dagger-generate/config` writes `dagger.toml` itself
+from each module's code and imports:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
-	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
+dagger check -l
+dagger generate -l
+dagger generate --generator=dagger-generate/config -y
+```
+
+With no base, the plan is every check, by module, as JSON:
+
+```bash
+dagger call reconcile plan
+```
+
+## Generating the rest
+
+`dagger-generate` writes a module for a CLI from its repository, and the
+reconcile does the rest: `dagger-generate/toolchains` writes the module from its
+record, `dagger-generate/config` records it in `dagger.toml`, `go-sdk/generate`
+writes its generated code, and, for a cobra or kingpin CLI, its bindings
+generator writes one method per subcommand:
+
+```bash
+dagger call dagger-generate toolchain --repo=github.com/example/widget \
+	--pkg=cmd/widget --project=modules/example/widget -y
 dagger call reconcile workspace -y
-
-dagger call talosctl version with-exec --args=--client stdout
 ```
 
-A CLI with no subcommands takes `--framework=flag`, and a formatter that exits
-zero when it has findings takes `--silent-when-clean`:
+[`dagger/dagger`](../../modules/dagger/dagger#writing-a-module-from-its-record)
+says how an install is chosen, and how `dagger.toml` and every module stay in
+step with their sources.
+
+## The reconcile reaches a fixed point
+
+A reconcile runs each generator a change wakes, then each that what those write
+wakes, until none changes anything. Before it runs, `reach` says what the change
+wakes; `reconciled` fails when a reconcile would change a committed file:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/mvdan/gofumpt --pkg=. \
-	--name=gofumpt --framework=flag --silent-when-clean -y
-dagger call reconcile workspace -y
+base=$(git merge-base HEAD origin/main)
+dagger call reconcile reach --base="$base"
+dagger call reconcile workspace --base="$base" -y
+dagger call reconcile reconciled --base="$base"
 ```
 
-[`dagger/dagger`](../../modules/dagger/dagger#daggertoml) says how an install is
-chosen and how `dagger.toml` and every toolchain module stay in step with their
-sources.
+[`reconcile`](../../.dagger/modules/reconcile) says how the order is chosen and
+what a run that writes beyond its declaration does.
 
-## 2. khres runs against kres
+## A change reaches only the checks it touches
 
-`-W` points the workspace at any Git repository, so a check runs against another
-repository with no change to it. kres, whose conventions khres follows, is the
-natural one to try:
+A check is reached through what it declares it reads, or the files it is built
+from. The plan for a change since a commit is the checks it reaches, by module,
+with the items of a collection it reaches only some of:
 
 ```bash
-dagger check -W github.com/siderolabs/kres -m ./modules/golangci/golangci-lint/cmd/validate
-dagger call gofumpt --source=https://github.com/siderolabs/kres --args=-l,. check
+dagger call reconcile plan --base="$(git merge-base HEAD origin/main)"
 ```
 
-Both pass: golangci-lint, running kres's own `.golangci.yml`, reports nothing,
-and gofumpt would change none of kres's Go files. To adopt a check, a repository
-names its module in a `dagger.toml` of its own:
+The decision
+[a change runs what it reaches](../decisions/0009-a-change-runs-what-it-reaches.md)
+weighs this against running everything.
 
-```toml
-[modules.golangci-lint-validate]
-source = "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/validate"
-```
+## Pins kept current
 
-## 3. Keep pins current
-
-The pins read the network, so a reconcile runs them only when asked. It shows
-the pins' change, and what that change reaches, before applying it:
+The pins read the network, so a reconcile runs them only when asked. Without
+`-y`, it shows the pins' change, and what that change reaches, before applying
+it:
 
 ```bash
 dagger call reconcile workspace --network
 ```
 
-[`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
-says how the pin transformers are found and the order they run in, and
-[`git/git`](../../modules/git/git) gives the setter forms and how to run a
-transformer under kustomize.
-
-## 4. Why setters
-
-One transformer over [`examples/setters`](../../examples/setters), a package of
-deliberately stale manifests:
+One pin transformer over [`examples/setters`](../../examples/setters), a package
+of deliberately stale manifests:
 
 ```bash
 dagger call kustomize function --name=git/git changes --source=examples/setters
 ```
 
-The decision
+[`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
+says how the pin transformers are found and the order they run in,
+[`git/git`](../../modules/git/git#setters) gives the pin markers' forms, and the
+decision
 [pins are setters, bound by name](../decisions/0002-pins-are-setters-bound-by-name.md#alternatives)
-weighs setters against Dependabot and Renovate.
+weighs them against Dependabot and Renovate.
 
-## 5. Minimal images, scanned, signed, with SBOMs and CBOMs
+## Images built, scanned and signed
+
+A KRM function's image holds the function and CA certificates alone. It builds
+identically twice, has no fixable vulnerability, and is published signed, with
+its SBOM, CBOM, VEX and SLSA provenance:
 
 ```bash
+dagger check kustomize-validate/reproducible
+dagger check grype-validate/images
 dagger call kustomize function --name=git/git \
 	publish --address=ttl.sh/khres-git-git:1h \
 	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
@@ -91,15 +112,34 @@ dagger call kustomize function --name=git/git \
 [`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#minimal-images)
 says what an image holds, how it is signed and attested, and how to verify it;
 [`golang/vuln`](../../modules/golang/vuln#prebuilt-binaries) how the tools the
-workspace installs are scanned.
+repository installs are scanned.
 
-## 6. CI runs the same checks
+## CI runs the same checks
 
-[`.github/workflows`](../../.github/workflows) runs the checks a change reaches,
-one module's checks to a job, and publishes the images with each weekly release
-of a commit whose checks passed.
+[`.github/workflows`](../../.github/workflows) asks `reconcile plan` for the
+checks a change reaches, runs them with `dagger check`, one module's to a job,
+and holds every generated file to its generator with `reconcile reconciled`, the
+same commands as above.
 
-## 7. Fuzzing
+## Trying a check on another repository
+
+`-W` points Dagger at any Git repository, so a check runs against another
+repository with no change to it. Both of these pass on
+[kres](https://github.com/siderolabs/kres), whose conventions khres follows:
+
+```bash
+dagger check -W github.com/siderolabs/kres -m ./modules/golangci/golangci-lint/cmd/validate
+dagger call gofumpt --source=https://github.com/siderolabs/kres --args=-l,. check
+```
+
+To adopt a check, a repository names its module in a `dagger.toml` of its own:
+
+```toml
+[modules.golangci-lint-validate]
+source = "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/validate"
+```
+
+## Fuzzing
 
 The parsers that read untrusted input have Go fuzz targets that check
 properties, not just the absence of panics:

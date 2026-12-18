@@ -77,11 +77,12 @@ linters:
       daggerdoc:
         type: module
         description: Dagger checks and generators open with a one-line summary, and a module describes itself by its package doc
-      # A Dagger module keeps the contract of its kind, the last word of its
-      # name; built in from linters/dagger/kind beside dagger/doc.
+      # A Dagger module keeps the contracts of what it is, read from what it
+      # declares, never from its name; built in from linters/dagger/kind beside
+      # dagger/doc.
       daggerkind:
         type: module
-        description: Dagger modules keep the contract of their kind
+        description: Dagger modules keep the contracts of what they declare
       # Library code names no directory of this repository's own layout, so it
       # reads a repository laid out another way right; built in from
       # linters/layout. The exclusions below say which files are library code.
@@ -116,12 +117,11 @@ linters:
     depguard:
       rules:
         # The engine every check and generator is built on depends on no
-        # toolchain, so neither needs the other to be used. Each allow is a
-        # dependency still to be inverted, kept only until the toolchain it
-        # names registers what the engine needs from it; a longer allow beats
-        # the deny in lax mode, so the list can only shrink. Direct imports
-        # only: with the list empty, the engine imports nothing that could
-        # reach a toolchain.
+        # library module, so neither needs the other to be used. The allow
+        # names the engine's own packages, since a longer allow beats the deny
+        # in lax mode; any other allow would be a dependency still to be
+        # inverted. Direct imports only: the engine imports nothing that could
+        # reach a library module.
         # pending: https://github.com/khrisrichardson/khres/issues/108, which empties the list
         engine:
           list-mode: lax
@@ -132,7 +132,6 @@ linters:
             desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
-          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
         # The concepts this repository owns depend downward only: the citation
         # grammar on nothing here, the forge model on the grammar, the checks
         # a repository adopts on the forge model, the grammar and the engine,

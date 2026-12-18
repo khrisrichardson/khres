@@ -25,20 +25,20 @@ Every fact in the workspace is one of three things.
 - **Checked**, where it can be neither: a convention the discovery depends on is
   enforced by a check, so it is load-bearing and visible.
 
-Modules come in kinds, and a kind is a contract, not a habit. A module's kind
-follows from what it is and what it declares, never from its name: one whose
-main object has a `Ctr`, or whose `New` takes a source, wraps a tool; one with a
-`Service` method runs a server; and a function marked `+check` or `+generate`
-holds to the contract of a check or a generator, whichever module declares it. A
-pin transformer's `cmd/transform` holds a KRM function, no Dagger module. The
-[modules README](../../modules/README.md#contracts) gives each kind's contract.
+A module's role is a contract, not a habit. It follows from what the module is
+and what it declares, never from its name: one whose main object has a `Ctr`, or
+whose `New` takes a source, wraps a tool; one with a `Service` method runs a
+server; and a function marked `+check` or `+generate` holds to the contract of a
+check or a generator, whichever module declares it. A pin transformer's
+`cmd/transform` holds a KRM function, no Dagger module. The
+[modules README](../../modules/README.md#contracts) gives each role's contract.
 
 The `daggerkind` linter, built into golangci-lint, reads each module's
-type-checked code for the contract of its kind, and `dagger-validate/readmes`
-holds each module that declares a check, a generator or a service to a README
-with a generated section. `dagger-generate/toolchains` writes toolchains from a
-`toolchain.yaml`; a module written by hand meets the same contract, and the same
-checks hold both.
+type-checked code for the contracts of what it declares, and
+`dagger-validate/readmes` holds each module that declares a check, a generator
+or a service to a README with a generated section. `dagger-generate/toolchains`
+writes a tool's module from its `toolchain.yaml`; a module written by hand meets
+the same contract, and the same checks hold both.
 
 ## Alternatives
 
@@ -47,7 +47,7 @@ checks hold both.
   grows with each module, and review catches an omission only when someone
   thinks to look for it.
 - **One scaffold for every module.** Its best case is a fleet of near-identical
-  modules. Here the kinds differ in kind: a generated scaffold for a validate
+  modules. Here the roles differ in kind: a generated scaffold for a validate
   module would be a template around the one function that is the module, so the
   contract is checked instead.
 - **A validate module beside every generator**, such as a `taplo-validate` that
@@ -72,7 +72,7 @@ checks hold both.
 
 ## Evidence
 
-- Adding a toolchain is writing its `toolchain.yaml`: its module and its
+- Adding a tool is writing its `toolchain.yaml`: its module and its
   `dagger.toml` entry are generated, and the same checks hold it as hold every
   other.
 - `daggerkind`'s fixtures are modules that break each clause, and it reports
@@ -84,7 +84,7 @@ checks hold both.
 
 ## Revisit when
 
-- A kind gains enough members that are near-identical for a generated scaffold
-  to remove code rather than move it, as Tool modules did.
+- A role gains enough near-identical modules for a generated scaffold to remove
+  code rather than move it, as one does for tool modules.
 - A convention needs an exception. An exception declared and checked in one
   place keeps the rule; an exception by habit ends it.

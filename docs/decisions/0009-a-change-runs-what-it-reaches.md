@@ -102,19 +102,20 @@ no job.
   from, which its go.mod's replaces name, no pattern can list ahead of time. A
   declaration names a stand-in for them, and the run and the reconcile each find
   the files by reading those that name or mark them. Each such kind is a
-  discovery the workspace library knows, so a new kind is a change to the
-  library. The plan finds them at both ends of a change: a check is reached by a
-  change to what it finds at either end, or when it finds something different,
-  so a YAML file that is neither a cluster template nor holds a pin reaches no
-  check of either, though finding them reads every YAML file. A generator is
-  woken by any change to what its discoveries read to decide what they find, but
-  not by one to the files a discovery reads only within what it finds: finding a
-  pin transformer's embedded files reads every toolchain's Go sources, but only
-  a change to the go.mod, Transformer API or function that makes a toolchain
-  one, or to the modules it is built from, wakes what builds them. A Go module's
-  files stop where a Dagger module below it starts: a Dagger module is a Go
-  module of its own, which nothing built from the module above reads, as a
-  toolchain's Dagger module is none of what its pin transformer is built from.
+  discovery the package that owns its format registers with the engine, so a new
+  kind is a change to that package, not to the engine. The plan finds them at
+  both ends of a change: a check is reached by a change to what it finds at
+  either end, or when it finds something different, so a YAML file that is
+  neither a cluster template nor holds a pin reaches no check of either, though
+  finding them reads every YAML file. A generator is woken by any change to what
+  its discoveries read to decide what they find, but not by one to the files a
+  discovery reads only within what it finds: finding a pin transformer's
+  embedded files reads every toolchain's Go sources, but only a change to the
+  go.mod, Transformer API or function that makes a toolchain one, or to the
+  modules it is built from, wakes what builds them. A Go module's files stop
+  where a Dagger module below it starts: a Dagger module is a Go module of its
+  own, which nothing built from the module above reads, as a toolchain's Dagger
+  module is none of what its pin transformer is built from.
 - **A declaration that misses a read passes a change it should have failed**, on
   a pull request and on main alike, since the plan never reaches the check. The
   nightly run, which runs every check, shows it within a day.

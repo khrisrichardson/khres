@@ -6,8 +6,7 @@ set -eu
 pins=$(dirname "$0")/install.yaml
 
 # setters prints each pin of install.yaml as its setter and its value, from
-# each line KEY: VALUE # kpt-set: ${SETTER}, the form the workspace library's
-# Pinned reads.
+# each line KEY: VALUE # kpt-set: ${SETTER}, the form pins.Pinned reads.
 setters() {
 	awk 'NF == 5 && $3 == "#" && $4 == "kpt-set:" && $5 ~ /^\$\{.*\}$/ {
 		print substr($5, 3, length($5) - 3), $2
