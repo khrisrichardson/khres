@@ -1,5 +1,4 @@
 name = "kingpin-generate"
-include = []
 
 [entrypoint]
 kind = "dang"

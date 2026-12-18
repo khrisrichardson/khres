@@ -1,5 +1,4 @@
 name = "release"
-include = ["../../../../conventional-commits/conventionalcommits.org/pkg/go.mod", "../../../../conventional-commits/conventionalcommits.org/pkg/release/*.go", "../../../../conventional-commits/conventionalcommits.org/pkg/release/*.h", "../../../../conventional-commits/conventionalcommits.org/pkg/release/*.s", "../../../../conventional-commits/conventionalcommits.org/pkg/release/*.syso", "../../../../dagger/dagger/pkg/declaration/*.go", "../../../../dagger/dagger/pkg/declaration/*.h", "../../../../dagger/dagger/pkg/declaration/*.s", "../../../../dagger/dagger/pkg/declaration/*.syso", "../../../../dagger/dagger/pkg/go.mod", "../../../../khrisrichardson/khres/pkg/go.mod", "../../../../khrisrichardson/khres/pkg/reference/*.go", "../../../../khrisrichardson/khres/pkg/reference/*.h", "../../../../khrisrichardson/khres/pkg/reference/*.s", "../../../../khrisrichardson/khres/pkg/reference/*.syso", "!../../../../**/*_test.go", "**/*_test.go"]
 
 [entrypoint]
 kind = "dang"

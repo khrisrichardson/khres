@@ -19,7 +19,7 @@ these modules' `go.mod` files name (dagger/go#114).
 ## Decision
 
 The Go SDK comes from `khrisrichardson/go-sdk`, pinned in `dagger.toml` by
-commit: v1.13.0 with one change, which mounts the cache volumes around the build
+commit: v1.14.0 with one change, which mounts the cache volumes around the build
 of every module built without dagger/go, whatever its target
 (dagger/go-sdk#122). Modules keep `daggerGo = false`. The change is the one
 proposed upstream, in dagger/go-sdk#123, so the fork is dropped, not maintained,

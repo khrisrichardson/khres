@@ -1,5 +1,4 @@
 name = "protolint"
-include = ["../../../../dagger/dagger/pkg/declaration/*.go", "../../../../dagger/dagger/pkg/declaration/*.h", "../../../../dagger/dagger/pkg/declaration/*.s", "../../../../dagger/dagger/pkg/declaration/*.syso", "../../../../dagger/dagger/pkg/go.mod", "!../../../../**/*_test.go", "**/*_test.go"]
 
 [entrypoint]
 kind = "dang"
