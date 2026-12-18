@@ -82,17 +82,19 @@ linters:
       daggerkind:
         type: module
         description: Dagger modules keep the contract of their kind
-      # Library code names no directory of this repository's own layout, so it
-      # reads a repository laid out another way right; built in from
-      # linters/layout. The exclusions below say which files are library code.
+      # Library code names neither a directory of this repository's own layout
+      # nor the repository, so it reads a repository laid out or named another
+      # way right; built in from linters/layout. .github is GitHub's layout,
+      # which every repository on GitHub shares, not this repository's. The
+      # exclusions below say which files are library code.
       layout:
         type: module
-        description: Library code names no directory of the repository's own layout
+        description: Library code names neither a directory of the repository's own layout nor the repository
         settings:
           directories:
-          - .github
           - docs
           - modules
+          repository: github.com/khrisrichardson/khres
       # Package names are whole words, with the import path carrying the
       # domain, as encoding/json does; built in from linters/naming. A package's
       # words come from its own comments and identifiers. A term is a name that
@@ -359,30 +361,35 @@ linters:
     # they are left out of its reports, not of its source.
     generated: lax
     rules:
-    # layout holds library code, each project's pkg/ tree, to no literal of
-    # this repository's layout. A command, a test or test data runs in this
-    # repository, and may name it.
-    - path-except: (^|/)modules/[^/]+/[^/]+/pkg/
+    # layout holds library code, every module under modules/, commands
+    # included, to no literal of this repository's layout or name. This
+    # repository's own modules, in .dagger/modules, are where both are named;
+    # a test or test data runs in this repository, and may name it.
+    - path-except: (^|/)modules/
+      linters:
+      - layout
+    - path: (^|/)\.dagger/modules/
       linters:
       - layout
     - path: (_test\.go$|/testdata/)
       linters:
       - layout
-    # The repository's own layout, which only its own modules read, is where
-    # the layout is named.
-    - path: modules/khrisrichardson/khres/pkg/layout/
+    # Each Transformer API's group ends in the library's API domain, its
+    # identity as an API, which nothing else builds on.
+    - path: /api/[^/]+/groupversion_info\.go$
+      text: names the repository
       linters:
       - layout
-    # Library files that still name the layout, each until the issue that
-    # frees it closes; the list only shrinks.
+    # Library files that still name the layout or the repository, each until
+    # the issue that frees it closes; the list only shrinks.
     # pending: https://github.com/khrisrichardson/khres/issues/149, which finds
-    # KRM functions by their imports
-    - path: modules/kubernetes-sigs/kustomize/pkg/krm/function/function\.go
+    # KRM functions by their imports and moves the layout out of the library
+    - path: modules/(kubernetes-sigs/kustomize/(pkg/krm/function/function|cmd/kustomize/functions|cmd/transform/\.dagger/main)|khrisrichardson/khres/pkg/(layout/layout|pins/transformers))\.go
       linters:
       - layout
     # pending: https://github.com/khrisrichardson/khres/issues/148, which moves
-    # the signing policy and the release areas to the repository using them
-    - path: modules/(sigstore/cosign/pkg/policy/policy|conventional-commits/conventionalcommits\.org/pkg/release/areas)\.go
+    # consumer data and names out of the library
+    - path: modules/(sigstore/cosign/pkg/policy/policy|conventional-commits/conventionalcommits\.org/(pkg/release/(areas|grammar)|cmd/(release|validate)/main)|golang/vuln/cmd/(validate/binaries|transform/accepted)|siderolabs/(talos/(cmd/validate/boot|pkg/compat/compat|pkg/port/port)|importvet/cmd/transform/rules)|kubernetes-sigs/kustomize/cmd/transform/\.dagger/examples|dagger/dagger/cmd/generate/(main|canonical)|rust-lang/cargo/internal/provider/provider|khrisrichardson/khres/pkg/pins/files)\.go
       linters:
       - layout
     # A test, or a test-support package named by Go's <package>test

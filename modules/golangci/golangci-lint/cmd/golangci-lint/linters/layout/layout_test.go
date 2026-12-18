@@ -21,6 +21,15 @@ func TestAnalyzer(t *testing.T) {
 	}
 
 	analysistest.Run(t, analysistest.TestData(), a, "library", "tagged")
+
+	named, err := NewAnalyzer(Settings{
+		Directories: []string{"modules"}, Repository: "github.com/owner/example",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	analysistest.Run(t, analysistest.TestData(), named, "named")
 }
 
 func TestDirectories(t *testing.T) {
@@ -28,5 +37,9 @@ func TestDirectories(t *testing.T) {
 		if _, err := NewAnalyzer(Settings{Directories: directories}); err == nil {
 			t.Errorf("NewAnalyzer(%q) = nil error, want one", directories)
 		}
+	}
+
+	if _, err := NewAnalyzer(Settings{Directories: []string{"modules"}, Repository: "/"}); err == nil {
+		t.Error(`NewAnalyzer(Repository "/") = nil error, want one`)
 	}
 }
