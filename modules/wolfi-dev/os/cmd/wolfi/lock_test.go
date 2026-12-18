@@ -5,6 +5,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -173,5 +174,26 @@ func TestLocked(t *testing.T) {
 		if !errors.Is(err, errStaleLock) {
 			t.Errorf("%s: locked = %v, want %v", c.name, err, errStaleLock)
 		}
+	}
+}
+
+// A stale lock of the build base installs the packages env.yaml pins, unlocked,
+// a current one what it holds, and any other error fails.
+func TestBaseLayer(t *testing.T) {
+	named := []string{pin(toolName, toolNew)}
+	layer := []string{pin(glibcName, glibcPinned), pin(toolName, toolNew)}
+
+	if got, err := baseLayer(layer, nil, named); err != nil || !slices.Equal(got, layer) {
+		t.Errorf("a current lock: baseLayer = %v, %v, want %v", got, err, layer)
+	}
+
+	stale := fmt.Errorf("apk.lock.json lacks %s: %w", named[0], errStaleLock)
+	if got, err := baseLayer(nil, stale, named); err != nil || !slices.Equal(got, named) {
+		t.Errorf("a stale lock: baseLayer = %v, %v, want %v unlocked", got, err, named)
+	}
+
+	other := errors.New("read apk.lock.json: no such file")
+	if _, err := baseLayer(nil, other, named); !errors.Is(err, other) {
+		t.Errorf("another error: baseLayer = %v, want %v", err, other)
 	}
 }

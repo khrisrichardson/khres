@@ -21,16 +21,23 @@ import (
 // architecture, each package with its version and checksum.
 const wolfiLockFile = "apk.lock.json"
 
-// wolfiLockFiles is what WolfiLock writes, the lock, which it derives from
-// wolfiPackages and the lock it wrote before.
+// wolfiLockFiles is what WolfiLock reads, the wolfi module's env.yaml and
+// lock, which pin wolfi-base and the build base the lock is resolved on, and
+// writes, the lock, which it derives from them, wolfiPackages and the lock it
+// wrote before.
 var wolfiLockFiles = declaration.Files{
+	Inputs: []string{
+		"modules/wolfi-dev/os/cmd/wolfi/env.yaml",
+		"modules/wolfi-dev/os/cmd/wolfi/apk.lock.json",
+	},
 	Outputs: []declaration.Output{
 		{Kind: declaration.Exclusive, InModule: true, Paths: []string{wolfiLockFile}},
 	},
 }
 
 // WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
-// as the wolfi module's PackageLock resolves it.
+// as the wolfi module's PackageLock resolves it from the wolfi module's
+// env.yaml and lock as the workspace holds them.
 //
 // The module installs exactly what the lock holds, every package at its locked
 // version, by passing wolfiLock to the wolfi module, so no dependency is
@@ -53,7 +60,10 @@ func (*Grype) WolfiLock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.C
 		return nil, err
 	}
 
-	var opts wolfi.WolfiPackageLockOpts
+	opts := wolfi.WolfiPackageLockOpts{
+		BasePins: src.File("modules/wolfi-dev/os/cmd/wolfi/env.yaml"),
+		BaseLock: src.File("modules/wolfi-dev/os/cmd/wolfi/apk.lock.json"),
+	}
 	if exists {
 		opts.Previous = src.File(file)
 	}

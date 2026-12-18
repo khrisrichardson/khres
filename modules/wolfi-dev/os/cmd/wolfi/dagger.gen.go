@@ -239,7 +239,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg previous", err))
 				}
 			}
-			return (*Wolfi).PackageLock(&parent, ctx, packages, previous)
+			var basePins *core.File
+			if inputArgs["basePins"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["basePins"]), &basePins)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg basePins", err))
+				}
+			}
+			var baseLock *core.File
+			if inputArgs["baseLock"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["baseLock"]), &baseLock)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseLock", err))
+				}
+			}
+			return (*Wolfi).PackageLock(&parent, ctx, packages, previous, basePins, baseLock)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
