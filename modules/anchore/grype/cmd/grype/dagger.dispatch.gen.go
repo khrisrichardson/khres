@@ -53,6 +53,7 @@ var functions = []functionSpec{
 	{Name: "version", Receiver: "Grype", FnName: "Version", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Grype", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Grype", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "wolfiLock", Receiver: "Grype", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "config", Receiver: "Config", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "locations", Receiver: "Config", FnName: "Locations", Args: map[string]argumentSpec{}},
 	{Name: "db", Receiver: "Db", FnName: "", Args: map[string]argumentSpec{}},

@@ -67,6 +67,7 @@ var functions = []functionSpec{
 	{Name: "terminal", Receiver: "Buf", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Buf", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Buf", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "wolfiLock", Receiver: "Buf", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "beta", Receiver: "Beta", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "bufPluginV1", Receiver: "Beta", FnName: "BufPluginV1", Args: map[string]argumentSpec{}},
 	{Name: "bufPluginV1Beta1", Receiver: "Beta", FnName: "BufPluginV1Beta1", Args: map[string]argumentSpec{}},

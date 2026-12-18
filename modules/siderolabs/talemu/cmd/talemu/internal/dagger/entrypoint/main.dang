@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns talemu itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 82, 1))
+            .withSourceMap(sourceMap("main.go", 84, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -61,7 +61,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the commit talemu is built from, the head of the branch\npinned in env.yaml when it was last moved, for a module that must build\nagainst the same one: the branch itself moves, so it names no one version.")
-            .withSourceMap(sourceMap("main.go", 89, 1))
+            .withSourceMap(sourceMap("main.go", 91, 1))
         )
         .withFunction(
           function("Root", typeDef.withObject("TalemuCommand"))
@@ -71,19 +71,19 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 111, 1))
+            .withSourceMap(sourceMap("main.go", 113, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Talemu"))
             .withDescription("WithCtr returns a Talemu running in ctr.")
-            .withSourceMap(sourceMap("main.go", 99, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 99, 24))
+            .withSourceMap(sourceMap("main.go", 101, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 101, 24))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Talemu"))
             .withDescription("WithExec runs talemu with args and returns the Talemu left after it.")
-            .withSourceMap(sourceMap("main.go", 104, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 104, 27))
+            .withSourceMap(sourceMap("main.go", 106, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 106, 27))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with talemu as its entrypoint.", sourceMap: sourceMap("main.go", 46, 2))
         .withConstructor(

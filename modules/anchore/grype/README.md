@@ -29,6 +29,7 @@ covers every pin transformer the
 | [`dagger call grype-validate --help`](cmd/validate)                          | lists the functions of `grype-validate`                                  |
 | [`dagger check grype-validate/images`](cmd/validate/main.go#L42)             | fails when a published KRM function image has a vulnerability with a fix |
 | [`dagger generate --generator=grype/bindings -y`](cmd/grype/bindings.go#L39) | regenerates commands.gen.go from the pinned grype                        |
+| `dagger generate --generator=grype/wolfi-lock -y`                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,      |
 
 | Pin                                        | Pinned by               | Verified by                                    | Value        |
 | :----------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |

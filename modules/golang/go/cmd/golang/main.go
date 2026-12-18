@@ -64,7 +64,9 @@ func New(
 		})
 	}
 
-	ctr := wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{goBinary}).
 		WithEnvVariable("GOPATH", "/go").
 		WithEnvVariable("PATH", "/go/bin:${PATH}", dagger.ContainerWithEnvVariableOpts{Expand: true}).

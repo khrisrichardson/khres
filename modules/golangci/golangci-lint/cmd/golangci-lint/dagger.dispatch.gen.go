@@ -57,6 +57,7 @@ var functions = []functionSpec{
 	{Name: "version", Receiver: "GolangciLint", FnName: "Version", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "GolangciLint", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "GolangciLint", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "wolfiLock", Receiver: "GolangciLint", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "cache", Receiver: "Cache", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "clean", Receiver: "Cache", FnName: "Clean", Args: map[string]argumentSpec{}},
 	{Name: "status", Receiver: "Cache", FnName: "Status", Args: map[string]argumentSpec{}},

@@ -40,7 +40,7 @@ func (r *Betterleaks) WithGraphQLQuery(q *querybuilder.Selection) *Betterleaks {
 
 // Binary returns betterleaks itself, for another module to install in its own
 // container.
-func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:82:1)
+func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:84:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -187,7 +187,7 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of betterleaks pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:88:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:90:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -222,7 +222,7 @@ func (r *Betterleaks) Stdin() *BetterleaksCommand { // betterleaks (../../comman
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:110:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:112:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -251,7 +251,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:98:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:100:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -263,7 +263,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:103:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:105:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -271,6 +271,22 @@ func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Betterleaks) WolfiLock(ws *Workspace) *Generator { // betterleaks (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Betterleaks as a Node.

@@ -190,7 +190,7 @@ func (r *GolangciLint) Migrate() *GolangciLintCommand { // golangci-lint (../../
 // Pinned returns the version of Wolfi's golangci-lint package pinned in
 // env.yaml, whose release golangci-lint custom rebuilds, for a module that must
 // build against the same one.
-func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:151:1)
+func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:153:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -214,7 +214,7 @@ func (r *GolangciLint) Run() *GolangciLintCommand { // golangci-lint (../../comm
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:166:1)
+func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:168:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -232,7 +232,7 @@ func (r *GolangciLint) Version() *GolangciLintCommand { // golangci-lint (../../
 }
 
 // WithCtr returns a GolangciLint running in ctr.
-func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:156:1)
+func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:158:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -244,7 +244,7 @@ func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint 
 }
 
 // WithExec runs golangci-lint with args and returns the GolangciLint left after it.
-func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:161:1)
+func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:163:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -252,6 +252,22 @@ func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint 
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *GolangciLint) WolfiLock(ws *Workspace) *Generator { // golangci-lint (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this GolangciLint as a Node.

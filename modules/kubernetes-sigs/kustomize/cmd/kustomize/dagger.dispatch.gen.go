@@ -63,6 +63,7 @@ var functions = []functionSpec{
 	{Name: "withCtr", Receiver: "Kustomize", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Kustomize", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "withSshprivateKey", Receiver: "Kustomize", FnName: "WithSSHPrivateKey", Args: map[string]argumentSpec{"key": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "wolfiLock", Receiver: "Kustomize", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "kustomizeCommand", Receiver: "KustomizeCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "container", Receiver: "KustomizeCommand", FnName: "Container", Args: map[string]argumentSpec{}},
 	{Name: "directory", Receiver: "KustomizeCommand", FnName: "Directory", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

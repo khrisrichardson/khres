@@ -44,14 +44,14 @@ func (r *Govulncheck) WithGraphQLQuery(q *querybuilder.Selection) *Govulncheck {
 
 // Binary returns govulncheck itself, for another module to install in its own
 // container.
-func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:73:1)
+func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:75:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // Check runs govulncheck and fails when it exits non-zero.
-func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:98:1)
+func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:100:1)
 	if r.check != nil {
 		return nil
 	}
@@ -69,7 +69,7 @@ func (r *Govulncheck) Ctr() *Container { // govulncheck (../../main.go:39:2)
 
 // Directory runs govulncheck with the configured arguments and returns the source
 // as govulncheck left it.
-func (r *Govulncheck) Directory() *Directory { // govulncheck (../../main.go:106:1)
+func (r *Govulncheck) Directory() *Directory { // govulncheck (../../main.go:108:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -165,7 +165,7 @@ func (r *Govulncheck) Openvex(binary *File, product string, author string) *File
 
 // Pinned returns the version of govulncheck pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulncheck (../../main.go:79:1)
+func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulncheck (../../main.go:81:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -199,7 +199,7 @@ func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *Fi
 
 // Run runs govulncheck with the configured arguments and returns its output; it
 // fails when govulncheck exits non-zero.
-func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck (../../main.go:91:1)
+func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck (../../main.go:93:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -212,7 +212,7 @@ func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck 
 }
 
 // Terminal opens an interactive shell where govulncheck would run.
-func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:113:1)
+func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:115:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -220,7 +220,7 @@ func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:113:
 
 // WithCtr returns a Govulncheck running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Govulncheck) WithCtr(ctr *Container) *Govulncheck { // govulncheck (../../main.go:85:1)
+func (r *Govulncheck) WithCtr(ctr *Container) *Govulncheck { // govulncheck (../../main.go:87:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -229,6 +229,22 @@ func (r *Govulncheck) WithCtr(ctr *Container) *Govulncheck { // govulncheck (../
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Govulncheck) WolfiLock(ws *Workspace) *Generator { // govulncheck (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Govulncheck as a Node.

@@ -16,6 +16,7 @@ import (
 )
 
 type ContainerAsServiceOpts = core.ContainerAsServiceOpts
+type File = core.File
 type ID = core.ID
 type Node = core.Node
 type Service = core.Service

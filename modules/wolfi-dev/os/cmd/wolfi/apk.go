@@ -43,7 +43,7 @@ const installedDB = "/lib/apk/db/installed"
 // another package that provides the name. It reads apk's installed
 // database with apko's parser, so it runs nothing in the image to list it.
 func (m *Wolfi) Apk(ctx context.Context, name string) (*Apk, error) {
-	ctr, err := m.Container(ctx, []string{name})
+	ctr, err := m.Container(ctx, []string{name}, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns grype itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withSourceMap(sourceMap("main.go", 59, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -76,12 +76,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of grype pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 63, 1))
+            .withSourceMap(sourceMap("main.go", 65, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 80, 1))
+            .withSourceMap(sourceMap("main.go", 82, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("GrypeCommand"))
@@ -91,14 +91,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Grype"))
             .withDescription("WithCtr returns a Grype running in ctr.")
-            .withSourceMap(sourceMap("main.go", 68, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 68, 23))
+            .withSourceMap(sourceMap("main.go", 70, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 70, 23))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Grype"))
             .withDescription("WithExec runs grype with args and returns the Grype left after it.")
-            .withSourceMap(sourceMap("main.go", 73, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 73, 26))
+            .withSourceMap(sourceMap("main.go", 75, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 75, 26))
+        )
+        .withFunction(
+          function("WolfiLock", typeDef.withObject("Changeset"))
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withSourceMap(sourceMap("lock.gen.go", 41, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 41, 46))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with grype as its entrypoint.", sourceMap: sourceMap("main.go", 34, 2))
         .withConstructor(

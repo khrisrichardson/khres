@@ -42,7 +42,7 @@ func (r *Gofumpt) WithGraphQLQuery(q *querybuilder.Selection) *Gofumpt {
 
 // Binary returns gofumpt itself, for another module to install in its own
 // container.
-func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:72:1)
+func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:74:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -50,7 +50,7 @@ func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:72:1)
 
 // Check runs gofumpt and fails when it prints anything, since gofumpt exits
 // zero even when it has findings.
-func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:98:1)
+func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:100:1)
 	if r.check != nil {
 		return nil
 	}
@@ -68,7 +68,7 @@ func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:41:2)
 
 // Directory runs gofumpt with the configured arguments and returns the source
 // as gofumpt left it.
-func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:113:1)
+func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:115:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -131,7 +131,7 @@ func (r *Gofumpt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of gofumpt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:78:1)
+func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:80:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -145,7 +145,7 @@ func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../.
 
 // Run runs gofumpt with the configured arguments and returns its output; it
 // fails when gofumpt exits non-zero.
-func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:90:1)
+func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:92:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -158,7 +158,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:120:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:122:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -166,7 +166,7 @@ func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:120:1)
 
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:84:1)
+func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:86:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -175,6 +175,22 @@ func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:8
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Gofumpt) WolfiLock(ws *Workspace) *Generator { // gofumpt (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Gofumpt as a Node.

@@ -42,7 +42,9 @@ func New(
 	// +default="."
 	path string,
 ) *Kustomize {
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{kustomizeBin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))

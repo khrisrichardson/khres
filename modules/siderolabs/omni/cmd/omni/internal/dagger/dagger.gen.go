@@ -23,6 +23,7 @@ type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithExposedPortOpts = core.ContainerWithExposedPortOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory
+type File = core.File
 type ID = core.ID
 
 const NetworkProtocolUdp = core.NetworkProtocolUdp

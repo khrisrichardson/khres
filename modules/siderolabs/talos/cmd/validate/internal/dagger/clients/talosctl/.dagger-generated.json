@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "c2411874e816fe2a721424b95f9365c96a831704da8a37568f8b199b5a4ea60f",
-    "talosctl.gen.go": "d0570a1348d3062885eceb064af66a2555cd9748874653708c86a06c2ce32c8f"
+    "talosctl.gen.go": "9c2782a02e854d34ea42b0bb2675ee16f3740fd413c5b34b4dc87f32e2a34673"
   }
 }

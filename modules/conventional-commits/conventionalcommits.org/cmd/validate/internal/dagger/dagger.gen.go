@@ -15,8 +15,10 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Changeset = core.Changeset
 type ChangesetFilterOpts = core.ChangesetFilterOpts
 type Directory = core.Directory
+type File = core.File
 type GitCommit = core.GitCommit
 type GitRef = core.GitRef
 type ID = core.ID

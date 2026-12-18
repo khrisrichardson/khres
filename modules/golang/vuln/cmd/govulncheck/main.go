@@ -57,7 +57,9 @@ func New(
 	// +default=["./..."]
 	args []string,
 ) (*Govulncheck, error) {
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{bin})
 	// govulncheck reads Go code, so it runs in the Go toolchain, which mounts source
 	// at mount, with the Go module and build caches.

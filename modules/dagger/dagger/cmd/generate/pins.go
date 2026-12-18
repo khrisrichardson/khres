@@ -12,6 +12,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pelletier/go-toml/v2"
+
+	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
@@ -24,12 +27,17 @@ import (
 // pinsFile is the Go file Pins writes beside each module's env.yaml.
 const pinsFile = "pins.gen.go"
 
-// pinsFiles is what Pins reads, each env.yaml and the go.mod beside it, and
-// writes: the Go file beside each env.yaml of a Go module.
+// lockFile is the Go file Pins writes beside the env.yaml of each Dagger module,
+// with the lock of the Wolfi packages it installs and its generator.
+const lockFile = "lock.gen.go"
+
+// pinsFiles is what Pins reads, each env.yaml and the go.mod and
+// dagger-module.toml beside it, and writes: the Go files beside each env.yaml
+// of a Go module.
 var pinsFiles = declaration.Files{
-	Inputs: []string{"**/" + envFile, declaration.GoMods},
+	Inputs: []string{"**/" + envFile, declaration.GoMods, "**/" + moduleFile},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile},
+		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile, lockFile},
 	}},
 }
 
@@ -43,6 +51,12 @@ var pinsFiles = declaration.Files{
 // module imports no package to read its own pins. The pin transformers move
 // env.yaml, and Pins writes the file again in the same reconcile; its stale
 // check fails when a pin moved and the file did not.
+//
+// Beside the env.yaml of each Dagger module, it writes lock.gen.go, with
+// wolfiLock, the lock for the wolfi module to install wolfiPackages from, and,
+// when env.yaml pins Wolfi packages, the module's WolfiLock generator, which
+// writes that lock; with none, wolfiLock returns no lock. A module whose
+// env.yaml pins wolfi-base provides the image, and locks its own packages.
 // +generate
 func (*DaggerGenerate) Pins(
 	ctx context.Context, ws *dagger.Workspace,
@@ -85,6 +99,10 @@ func (*DaggerGenerate) Pins(
 		}
 
 		out = out.WithNewFile(path.Join(dir, pinsFile), code)
+
+		if out, err = withLockCode(ctx, src, out, file, []byte(env)); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
 	}
 
 	return out.Changes(src), nil
@@ -159,6 +177,84 @@ func pinsCode(file string, env []byte) (string, error) {
 	p.Commits = slices.SortedFunc(maps.Values(commits), bySetter)
 
 	return render("pins.gen.go.tmpl", p)
+}
+
+// withLockCode returns out with lock.gen.go beside file, the env.yaml env of a
+// Go module of src, when the module is a Dagger module that does not provide
+// wolfi-base, and without it otherwise.
+func withLockCode(
+	ctx context.Context, src, out *dagger.Directory, file string, env []byte,
+) (*dagger.Directory, error) {
+	dir := path.Dir(file)
+	target := path.Join(dir, lockFile)
+
+	module, err := src.Exists(ctx, path.Join(dir, moduleFile))
+	if err != nil {
+		return nil, err
+	}
+
+	if !module {
+		return out.WithoutFile(target), nil
+	}
+
+	manifest, err := src.File(path.Join(dir, moduleFile)).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	code, err := lockCode(file, []byte(manifest), env)
+	if err != nil || code == "" {
+		return out.WithoutFile(target), err
+	}
+
+	return out.WithNewFile(target, code), nil
+}
+
+// moduleLock is what lock.gen.go.tmpl is rendered with.
+type moduleLock struct {
+	File   string // the env.yaml, from the workspace root
+	Name   string // the Dagger module's name
+	Type   string // the Go type of the module
+	Locked bool   // whether env.yaml pins Wolfi packages, which the lock holds
+}
+
+// lockCode returns lock.gen.go for the Dagger module manifest names, whose
+// env.yaml is env, at file, or nothing when env pins wolfi-base, whose module
+// locks its own packages.
+func lockCode(file string, manifest, env []byte) (string, error) {
+	if pinsSetter(env, wolfios.BaseSetter) {
+		return "", nil
+	}
+
+	packages, err := wolfios.Packages(env)
+	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
+		return "", err
+	}
+
+	var m struct {
+		Name string `toml:"name"`
+	}
+	if err := toml.Unmarshal(manifest, &m); err != nil || m.Name == "" {
+		return "", fmt.Errorf("%s names no module: %w", moduleFile, err)
+	}
+
+	return render("lock.gen.go.tmpl", moduleLock{
+		File: file, Name: m.Name, Type: daggername.MainObject(m.Name), Locked: len(packages) > 0,
+	})
+}
+
+// pinsSetter reports whether env pins anything by setter.
+func pinsSetter(env []byte, setter string) bool {
+	for line := range strings.Lines(string(env)) {
+		pins, _ := khrespins.Parse(line)
+		for i := range pins {
+			if pins[i].Setter == setter {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // bySetter orders pins by their setters.

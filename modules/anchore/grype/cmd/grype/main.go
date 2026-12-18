@@ -41,7 +41,9 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Grype, error) {
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{bin})
 	// The environment toolchain.yaml gives grype.
 	ctr = ctr.WithEnvVariable("GRYPE_CHECK_FOR_APP_UPDATE", "false")

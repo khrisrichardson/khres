@@ -70,7 +70,9 @@ func New(
 		return nil, fmt.Errorf("env.yaml: %s: %w", wolfiPackages[0], err)
 	}
 
-	stock := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	stock := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		File("/usr/bin/golangci-lint")
 
 	// Rebuilt by golangci-lint custom, from the same release, with this

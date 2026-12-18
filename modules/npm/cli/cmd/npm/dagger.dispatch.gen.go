@@ -47,6 +47,7 @@ var functions = []functionSpec{
 	{Name: "install", Receiver: "Npm", FnName: "Install", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "bin": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "overrides", Receiver: "Npm", FnName: "Overrides", Args: map[string]argumentSpec{"env": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "package", Receiver: "Npm", FnName: "Package", Args: map[string]argumentSpec{"env": {Required: false, Default: "", Encoding: "string"}, "overrides": {Required: false, Default: "", Encoding: "string"}, "lock": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "wolfiLock", Receiver: "Npm", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

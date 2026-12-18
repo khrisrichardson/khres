@@ -28,7 +28,7 @@ func New() *Wolfi {
 }
 
 // Wolfi provides a pinned Wolfi base container.
-type Wolfi struct { // wolfi (../../main.go:27:6)
+type Wolfi struct { // wolfi (../../main.go:32:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -83,7 +83,9 @@ func (r *Wolfi) BaseChanges(ctx context.Context, from *File) (string, error) { /
 
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
-	Packages []string // wolfi (../../main.go:95:2)
+	Packages []string // wolfi (../../main.go:151:2)
+
+	Lock *File // wolfi (../../main.go:153:2)
 }
 
 // BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
@@ -94,14 +96,19 @@ type WolfiBuildBaseOpts struct {
 //
 // The layer installs exactly the packages apk.lock.json holds, every one at its
 // locked version, so no dependency is resolved from the index as it is at
-// build time. A lock resolved for other pins fails, naming the generator that
-// rewrites it.
-func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:92:1)
+// build time. With lock, the lock PackageLock returns for the packages, so do
+// the packages on top, and they move no package of the layer. A lock resolved
+// for other pins installs the packages as installed says.
+func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:148:1)
 	q := r.query.Select("buildBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Packages) {
 			q = q.Arg("packages", opts[i].Packages)
+		}
+		// `lock` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Lock) {
+			q = q.Arg("lock", opts[i].Lock)
 		}
 	}
 
@@ -110,17 +117,28 @@ func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../
 
 // WolfiContainerOpts contains options for Wolfi.Container
 type WolfiContainerOpts struct {
-	Packages []string // wolfi (../../main.go:34:2)
+	Packages []string // wolfi (../../main.go:44:2)
+
+	Lock *File // wolfi (../../main.go:46:2)
 }
 
 // Container returns the pinned wolfi-base image, optionally with the given
 // packages installed, pinned as name=version.
-func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:31:1)
+//
+// With lock, the lock PackageLock returns for the packages, it installs
+// exactly what the lock holds, every package at its locked version, so no
+// dependency is resolved from the index as it is at build time. With a lock
+// resolved for other pins, it installs the packages as installed says.
+func (r *Wolfi) Container(opts ...WolfiContainerOpts) *Container { // wolfi (../../main.go:41:1)
 	q := r.query.Select("container")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Packages) {
 			q = q.Arg("packages", opts[i].Packages)
+		}
+		// `lock` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Lock) {
+			q = q.Arg("lock", opts[i].Lock)
 		}
 	}
 
@@ -198,6 +216,36 @@ func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:69:1)
 	q = q.Arg("ws", ws)
 
 	return new(Generator).WithGraphQLQuery(q)
+}
+
+// WolfiPackageLockOpts contains options for Wolfi.PackageLock
+type WolfiPackageLockOpts struct {
+	Previous *File // wolfi (../../packages.go:40:2)
+}
+
+// PackageLock returns the lock of packages, pinned as name=version, for a
+// module that installs them with Container or BuildBase, in apko's lock
+// format, as Lock writes the build base's.
+//
+// The lock holds the closure of the packages on the pinned wolfi-base, for each
+// architecture Wolfi builds, resolved as Lock resolves the build base's. Of
+// each package the build base's lock holds, it keeps that version, so the
+// packages install on the build base without moving any it holds. Of the rest,
+// it keeps the version previous, the lock it returned before, holds, so a lock
+// moves only where a pin moved. Its checksum is that of the pinned wolfi-base,
+// the build base's lock and the packages, so a move of any of them makes the
+// lock stale.
+func (r *Wolfi) PackageLock(packages []string, opts ...WolfiPackageLockOpts) *File { // wolfi (../../packages.go:36:1)
+	q := r.query.Select("packageLock")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `previous` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Previous) {
+			q = q.Arg("previous", opts[i].Previous)
+		}
+	}
+	q = q.Arg("packages", packages)
+
+	return new(File).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Wolfi as a Node.

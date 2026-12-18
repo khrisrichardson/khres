@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/reference/*.go", "khrisrichardson/khres/pkg/reference/*.h", "khrisrichardson/khres/pkg/reference/*.s", "khrisrichardson/khres/pkg/reference/*.syso"],
+        include: ["conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/reference/*.go", "khrisrichardson/khres/pkg/reference/*.h", "khrisrichardson/khres/pkg/reference/*.s", "khrisrichardson/khres/pkg/reference/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -52,6 +52,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 67, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 67, 69))
+        )
+        .withFunction(
+          function("WolfiLock", typeDef.withObject("Changeset"))
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withSourceMap(sourceMap("lock.gen.go", 41, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 41, 71))
         )
         .withConstructor(function("", typeDef.withObject("ConventionalcommitsOrgValidate")))
     ]

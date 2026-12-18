@@ -83,7 +83,9 @@ func New(
 		Container().
 		File("/out/deadcode")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	// deadcode reads Go code, so it runs in the Go toolchain, which mounts source

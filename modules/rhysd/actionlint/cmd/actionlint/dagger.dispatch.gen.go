@@ -50,6 +50,7 @@ var functions = []functionSpec{
 	{Name: "run", Receiver: "Actionlint", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Actionlint", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Actionlint", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "wolfiLock", Receiver: "Actionlint", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

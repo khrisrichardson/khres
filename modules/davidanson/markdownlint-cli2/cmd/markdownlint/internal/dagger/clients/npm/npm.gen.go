@@ -98,7 +98,7 @@ func (r *Npm) UnmarshalJSON(bs []byte) error {
 // package.json does not depend on exactly what env.yaml pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
-func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:132:1)
+func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:134:1)
 	assertNotNil("source", source)
 	q := r.query.Select("install")
 	q = q.Arg("source", source)
@@ -131,12 +131,12 @@ type NpmPackageOpts struct {
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
 	//
-	Overrides *File // npm (../../main.go:75:2)
+	Overrides *File // npm (../../main.go:77:2)
 	//
 	// The package-lock.json Package wrote before, whose versions npm keeps
 	// where package.json still allows them.
 	//
-	Lock *File // npm (../../main.go:79:2)
+	Lock *File // npm (../../main.go:81:2)
 }
 
 // Package returns a package.json that depends on exactly the npm packages env,
@@ -147,7 +147,7 @@ type NpmPackageOpts struct {
 // locked that package.json still allows, so the lock moves only when a pin or
 // an override does, not whenever the registry publishes a newer release of
 // something they depend on.
-func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:66:1)
+func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:68:1)
 	assertNotNil("env", env)
 	q := r.query.Select("package")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -163,6 +163,22 @@ func (r *Npm) Package(env *File, opts ...NpmPackageOpts) *Directory { // npm (..
 	q = q.Arg("env", env)
 
 	return new(Directory).WithGraphQLQuery(q)
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Npm) WolfiLock(ws *Workspace) *Generator { // npm (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Npm as a Node.

@@ -15,6 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Changeset = core.Changeset
 type Container = core.Container
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type Directory = core.Directory
@@ -22,6 +23,7 @@ type DirectoryFilterOpts = core.DirectoryFilterOpts
 type File = core.File
 type ID = core.ID
 type Node = core.Node
+type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

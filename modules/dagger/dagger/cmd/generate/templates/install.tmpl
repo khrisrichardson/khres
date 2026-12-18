@@ -109,7 +109,9 @@ main.go.tmpl and flag.go.tmpl:
 
 {{- define "install" -}}
 {{if eq .Install "wolfi" -}}
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{bin})
 {{- else if eq .Install "release" -}}
 	platform, err := core.DefaultPlatform(ctx)
@@ -128,7 +130,9 @@ main.go.tmpl and flag.go.tmpl:
 	file := core.HTTP(releases+tag+"/{{.Bin}}-linux-"+arch,
 		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- else -}}
@@ -177,7 +181,9 @@ main.go.tmpl and flag.go.tmpl:
 		File("/out/{{.Bin}}")
 {{- end}}
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- end -}}

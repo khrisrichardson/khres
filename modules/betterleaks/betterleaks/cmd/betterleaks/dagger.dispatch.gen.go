@@ -59,6 +59,7 @@ var functions = []functionSpec{
 	{Name: "version", Receiver: "Betterleaks", FnName: "Version", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Betterleaks", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Betterleaks", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "wolfiLock", Receiver: "Betterleaks", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "config", Receiver: "Config", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Config", FnName: "Check", Args: map[string]argumentSpec{}},
 	{Name: "path", Receiver: "Config", FnName: "Path", Args: map[string]argumentSpec{}},

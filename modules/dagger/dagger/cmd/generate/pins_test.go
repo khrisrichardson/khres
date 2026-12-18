@@ -105,3 +105,59 @@ func TestPinsCodeFails(t *testing.T) {
 		}
 	}
 }
+
+// lock.gen.go gives a Dagger module that pins Wolfi packages its WolfiLock
+// generator, as Go that parses, on the module's own type and clients.
+func TestLockCode(t *testing.T) {
+	code, err := lockCode(pinsFileName, []byte(`name = "talosctl"`), []byte(pinsEnv))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := parser.ParseFile(token.NewFileSet(), lockFile, code, 0); err != nil {
+		t.Fatalf("lock.gen.go does not parse: %v\n%s", err, code)
+	}
+
+	for _, want := range []string{
+		"from " + pinsFileName + ". DO NOT EDIT.",
+		`"dagger/talosctl/internal/dagger/clients/wolfi"`,
+		"func (*Talosctl) WolfiLock(ctx context.Context, ws *dagger.Workspace)",
+		"wolfi.New().PackageLock(wolfiPackages, opts)",
+		"func wolfiLock() *core.File",
+	} {
+		if !strings.Contains(code, want) {
+			t.Errorf("lock.gen.go lacks %q:\n%s", want, code)
+		}
+	}
+}
+
+// A module that pins no Wolfi package gets a wolfiLock that returns no lock,
+// and no generator; one that pins wolfi-base provides the image and locks its
+// own packages, so it gets no lock.gen.go; a manifest that names no module
+// fails.
+func TestLockCodeNone(t *testing.T) {
+	code, err := lockCode(pinsFileName, []byte(`name = "talosctl"`), []byte(sourcePin+"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, parseErr := parser.ParseFile(token.NewFileSet(), lockFile, code, 0); parseErr != nil {
+		t.Fatalf("lock.gen.go does not parse: %v\n%s", parseErr, code)
+	}
+
+	if !strings.Contains(code, "func wolfiLock() *core.File {\n\treturn nil\n}") ||
+		strings.Contains(code, "WolfiLock") {
+		t.Errorf("lock.gen.go of a module with no Wolfi package:\n%s", code)
+	}
+
+	base := "BASE: latest@sha256:0 # kpt-set: ${cgr.dev/chainguard/wolfi-base}\n"
+
+	code, err = lockCode(pinsFileName, []byte(`name = "wolfi"`), []byte(base+gitPin+"\n"))
+	if err != nil || code != "" {
+		t.Errorf("wolfi-base: lockCode = %q, %v, want nothing", code, err)
+	}
+
+	if _, err := lockCode(pinsFileName, []byte(`other = 1`), []byte(pinsEnv)); err == nil {
+		t.Error("a manifest that names no module: lockCode succeeded")
+	}
+}

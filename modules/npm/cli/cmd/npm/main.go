@@ -48,7 +48,9 @@ type Npm struct{}
 // Container returns the pinned Wolfi image with the pinned Node.js and npm,
 // with npm as its entrypoint and a shared npm cache.
 func (*Npm) Container() (*dagger.Container, error) {
-	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	return wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		// npm's content-addressed cache is safe for concurrent use, so the
 		// volume is not locked.
 		WithMountedCache("/root/.npm", core.NewCacheVolume(tool)).

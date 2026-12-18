@@ -299,7 +299,7 @@ func (r *Kustomize) Localize() *KustomizeCommand { // kustomize (../../commands.
 
 // Pinned returns the version of kustomize pinned in env.yaml, for a module
 // that must build against the same one.
-func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:56:1)
+func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:58:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -403,7 +403,7 @@ func (r *Kustomize) StaticRuntime() *Container { // kustomize (../../function.go
 }
 
 // Terminal opens an interactive /bin/sh in the current container.
-func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:73:1)
+func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:75:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -421,7 +421,7 @@ func (r *Kustomize) Version() *KustomizeCommand { // kustomize (../../commands.g
 }
 
 // WithCtr returns a Kustomize that runs in the given container.
-func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:61:1)
+func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:63:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -433,7 +433,7 @@ func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../mai
 }
 
 // WithExec runs kustomize with the given arguments.
-func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:66:1)
+func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:68:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -466,6 +466,22 @@ func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *K
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Kustomize) WolfiLock(ws *Workspace) *Generator { // kustomize (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Kustomize as a Node.

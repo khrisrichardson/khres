@@ -142,6 +142,7 @@ and says why, and `cosign-validate` fails on an archive pin with no such rule.
 | `dagger call kustomize function --name=coderabbitai/coderabbit changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
 | `dagger call kustomize function --name=coderabbitai/coderabbit digest`             | prints the digest of the function's image, which its reproducible build fixes |
 | [`dagger call coderabbit --help`](cmd/coderabbit)                                  | lists the functions of `coderabbit`                                           |
+| `dagger generate --generator=coderabbit/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
 
 | Pin                                                                    | Pinned by                 | Verified by                                                         | Value                                                                           |
 | :--------------------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------------ |

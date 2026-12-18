@@ -101,7 +101,9 @@ func (*Codeql) Bundle(
 
 	const archive = "/codeql.tar.zst"
 
-	return wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	return wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(archive, core.HTTP(releases+tag+"/"+asset(language),
 			dagger.HTTPOpts{Checksum: digest})).
 		// Wolfi's tar is BusyBox's, which reads no zstd, so zstd unpacks it.

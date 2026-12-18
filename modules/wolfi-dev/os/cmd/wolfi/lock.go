@@ -89,7 +89,18 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 		}
 	}
 
-	lock, err := resolveLock(ctx, &previous)
+	base, err := pins.Pinned(envFile, baseSetter)
+	if err != nil {
+		return nil, err
+	}
+
+	named, err := wolfios.Packages(envFile)
+	if err != nil {
+		return nil, err
+	}
+
+	lock, err := resolveLock(ctx, base, named, pinsChecksum(base, named),
+		func(arch string) map[string]string { return lockedFor(&previous, arch) })
 	if err != nil {
 		return nil, err
 	}
@@ -104,22 +115,17 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 	return lockFiles.WithDaggerModuleFile(ctx, ws, lockFile, out)
 }
 
-// resolveLock returns the lock of the build base, for every platform of
-// lockPlatforms, keeping the versions previous holds where the pins allow.
-func resolveLock(ctx context.Context, previous *pkglock.Lock) (pkglock.Lock, error) {
-	base, err := pins.Pinned(envFile, baseSetter)
-	if err != nil {
-		return pkglock.Lock{}, err
-	}
-
-	named, err := wolfios.Packages(envFile)
-	if err != nil {
-		return pkglock.Lock{}, err
-	}
-
+// resolveLock returns the lock of named, packages as name=version, on the
+// pinned wolfi-base, base, for every platform of lockPlatforms, with checksum
+// as the checksum of what it is resolved from. It keeps the version held
+// returns for an architecture of each package the pins allow it for.
+func resolveLock(
+	ctx context.Context, base string, named []string, checksum string,
+	held func(arch string) map[string]string,
+) (pkglock.Lock, error) {
 	lock := pkglock.Lock{
 		Version: "v1",
-		Config:  &pkglock.Config{Name: "env.yaml", DeepChecksum: pinsChecksum(base, named)},
+		Config:  &pkglock.Config{Name: "env.yaml", DeepChecksum: checksum},
 		Contents: pkglock.LockContents{
 			Keyrings:                []pkglock.LockKeyring{},
 			BuildRepositories:       []pkglock.LockRepo{},
@@ -144,9 +150,9 @@ func resolveLock(ctx context.Context, previous *pkglock.Lock) (pkglock.Lock, err
 		}
 
 		packages, err := resolve(ctx, apk.BuildPkgResolver(ctx, indexes),
-			slices.Concat(world, named), lockedFor(previous, arch))
+			slices.Concat(world, named), held(arch))
 		if err != nil {
-			return pkglock.Lock{}, fmt.Errorf("resolve the build base for %s: %w", arch, err)
+			return pkglock.Lock{}, fmt.Errorf("resolve %s for %s: %w", strings.Join(named, " "), arch, err)
 		}
 
 		lock.Contents.Packages = append(lock.Contents.Packages, packages...)
@@ -290,23 +296,25 @@ var errStaleLock = errors.New(lockFile + " was resolved for other pins than env.
 	"run the wolfi module's lock generator")
 
 // locked returns the packages lock holds for arch, as the name=version apk add
-// takes, sorted. It fails when lock was resolved for other pins than base and
-// named, the packages env.yaml pins, when it lacks a package named pins at its
-// version, and when it holds nothing for arch.
-func locked(lock *pkglock.Lock, arch, base string, named []string) ([]string, error) {
-	if lock.Config == nil || lock.Config.DeepChecksum != pinsChecksum(base, named) {
-		return nil, errStaleLock
+// takes, sorted. It fails with stale when lock was resolved from other than
+// what checksum is the checksum of, when it lacks a package of named, packages
+// as name=version, at its version, and when it holds nothing for arch.
+func locked(
+	lock *pkglock.Lock, arch, checksum string, named []string, stale error,
+) ([]string, error) {
+	if lock.Config == nil || lock.Config.DeepChecksum != checksum {
+		return nil, stale
 	}
 
 	versions := lockedFor(lock, arch)
 	if len(versions) == 0 {
-		return nil, fmt.Errorf("%s holds no package for %s: %w", lockFile, arch, errStaleLock)
+		return nil, fmt.Errorf("%s holds no package for %s: %w", lockFile, arch, stale)
 	}
 
 	for _, pin := range named {
 		name, version, _ := strings.Cut(pin, "=")
 		if versions[name] != version {
-			return nil, fmt.Errorf("%s lacks %s: %w", lockFile, pin, errStaleLock)
+			return nil, fmt.Errorf("%s lacks %s: %w", lockFile, pin, stale)
 		}
 	}
 
@@ -364,12 +372,17 @@ func buildBaseLayer(ctx context.Context) ([]string, error) {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
 
-	lock, err := readLock(ctx, core.NewCurrentModule().Source().File(lockFile))
+	lock, err := ownLock(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return locked(&lock, apkArchitecture(platform), base, named)
+	return locked(&lock, apkArchitecture(platform), pinsChecksum(base, named), named, errStaleLock)
+}
+
+// ownLock returns this module's lock, that of the build base.
+func ownLock(ctx context.Context) (pkglock.Lock, error) {
+	return readLock(ctx, core.NewCurrentModule().Source().File(lockFile))
 }
 
 // apkArchitecture returns the architecture apk names platform's, such as

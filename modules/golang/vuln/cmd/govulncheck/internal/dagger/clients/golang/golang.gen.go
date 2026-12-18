@@ -110,7 +110,7 @@ func (r *Golang) Ctr() *Container { // golang (../../main.go:34:2)
 }
 
 // Directory returns the container's current working directory.
-func (r *Golang) Directory() *Directory { // golang (../../main.go:165:1)
+func (r *Golang) Directory() *Directory { // golang (../../main.go:167:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -273,7 +273,7 @@ func (r *Golang) Mod() *GolangMod { // golang (../../commands.gen.go:13:1)
 // module that must build against the same Go. The package is go-<minor>, so it
 // is found among the pins by name, and an upgrade to the next minor, which
 // renames it, changes nothing here.
-func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:95:1)
+func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:97:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -315,7 +315,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:170:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:172:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -366,7 +366,7 @@ func (r *Golang) Vet() *GolangCommand { // golang (../../commands.gen.go:205:1)
 }
 
 // WithCtr replaces the container, keeping the source and working directory.
-func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:156:1)
+func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:158:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -378,7 +378,7 @@ func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:156:
 }
 
 // WithEnv sets an environment variable for every command that follows.
-func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:147:1)
+func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:149:1)
 	q := r.query.Select("withEnv")
 	q = q.Arg("name", name)
 	q = q.Arg("value", value)
@@ -390,7 +390,7 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 }
 
 // WithExec appends raw arguments to the Go toolchain entrypoint.
-func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:134:1)
+func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:136:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -402,7 +402,7 @@ func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:134:
 
 // WithWorkDir sets the working directory. A relative path is relative to the
 // source mounted at /mnt; an absolute path is used as given.
-func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:114:1)
+func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:116:1)
 	q := r.query.Select("withWorkDir")
 	q = q.Arg("path", path)
 
@@ -410,6 +410,22 @@ func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:114
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Golang) WolfiLock(ws *Workspace) *Generator { // golang (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Work returns the "go work" subcommands.
