@@ -17,6 +17,7 @@ package declarations
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -205,11 +206,26 @@ func place(
 }
 
 // complete returns found with builtin added, failing unless every generator
-// of names declares what it writes.
+// of names declares what it writes, and every output it declares is one a
+// declaration may hold, as Output.Validate says.
 func complete(
 	found, builtin ownership.Declarations, names []string,
 ) (ownership.Declarations, error) {
 	maps.Copy(found, builtin)
+
+	var invalid []error
+
+	for _, name := range slices.Sorted(maps.Keys(found)) {
+		for i := range found[name].Outputs {
+			if err := found[name].Outputs[i].Validate(); err != nil {
+				invalid = append(invalid, fmt.Errorf("%s: %w", name, err))
+			}
+		}
+	}
+
+	if err := errors.Join(invalid...); err != nil {
+		return nil, err
+	}
 
 	var undeclared []string
 
