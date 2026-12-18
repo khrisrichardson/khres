@@ -10,7 +10,7 @@ under the project it wraps, in [`modules`](../../../modules).
 
 | Generator                                   | What it does                                                             |
 | :------------------------------------------ | :----------------------------------------------------------------------- |
-| [`transform/advisories`](advisories.go#L50) | writes advisories.json, the workspace's known vulnerabilities            |
+| [`transform/advisories`](advisories.go#L52) | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/crds`](main.go#L403)            | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L73)             | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L484)             | runs go fix in every Go module                                           |
@@ -70,8 +70,10 @@ It owns no value it moves: each is a floor on a requirement `transform/update`
 owns or a pin `transform/pins` owns, which the reconcile holds to rises, in the
 order each value's kind registers. Neither generator names an ecosystem: each
 reads the registered sources, which `advisories.go` imports until registrations
-are generated. A module no go.mod required when the file was last written has no
-floors until the next weekly run.
+are generated. The nightly run writes the file from the network and applies it;
+when a fix listed since raises a pin, it starts the upgrade, which commits both,
+so a fix arrives the night its database lists it, as do the floors of a module
+no go.mod required when the file was last written.
 
 `transform/pins` prints a `pin` record in JSON for each pin it moves or holds:
 its source, the release it was at and the one it moved to, and why. The reason

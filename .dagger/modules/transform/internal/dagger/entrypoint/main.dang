@@ -48,11 +48,11 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("Transform", description: "Transform generates the workspace's pins, formatting, go fix's rewrites, Go\nmodule updates and workspace replaces, CRDs and README reference tables.", sourceMap: sourceMap("main.go", 39, 6))
         .withFunction(
           function("Advisories", typeDef.withObject("Changeset"))
-            .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does. Floors applies the file in every reconcile.")
+            .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 50, 1))
+            .withSourceMap(sourceMap("advisories.go", 52, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 51, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 53, 23))
         )
         .withFunction(
           function("Caches", typeDef.withKind(TypeDefKind.STRING_KIND))

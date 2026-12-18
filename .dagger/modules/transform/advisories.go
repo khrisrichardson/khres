@@ -44,7 +44,9 @@ var advisoriesFiles = declaration.Files{
 // pins in that ecosystem, from its database, with the database's revision,
 // and what applying them offline needs. Its output follows the databases,
 // not the tree, so a reconcile runs it only with --network, as the weekly
-// upgrade does. Floors applies the file in every reconcile.
+// upgrade does; the nightly run writes it too, and starts the upgrade when a
+// fix it lists since raises a pin. Floors applies the file in every
+// reconcile.
 // +generate
 // +cache="session"
 func (*Transform) Advisories(

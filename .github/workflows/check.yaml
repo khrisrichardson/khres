@@ -5,8 +5,8 @@
 # already checked its tree from that commit. The nightly run runs every check
 # and every generator, in both orders, so a check a declaration misses, or a
 # result the order decides, shows within a day, as does a vulnerability
-# published since; when a check that reads the network fails, it starts
-# upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
+# published since; when a check that reads the network fails, or a fix the
+# advisories list since raises a pin, it starts upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
 # comment is written, never edited: the comment names where it comes from.
 # Actions are pinned to commits, which transform/pins keeps at their newest
 # release; ${dagger.toml} is the engine release targetVersion in dagger.toml
@@ -105,6 +105,7 @@ jobs:
     outputs:
       modules: ${{ steps.modules.outputs.modules }}
       network: ${{ steps.network.outputs.modules }}
+      floors: ${{ steps.floors.outputs.raised }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
@@ -143,6 +144,26 @@ jobs:
       run: |
         network=$(bash .github/retry.sh dagger call reconcile plan --network)
         echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
+    # On the nightly run, whether a fix the databases list since main's
+    # advisories were written raises a pin: transform/advisories writes the
+    # advisories from the network, and transform/floors, which reads only
+    # them, raises each pin below a fix. When it raises one, the upgrade job
+    # starts upgrade.yaml, whose reconcile --network writes both in its pull
+    # request, so a fix arrives the night its database lists it rather than on
+    # the weekly run. Comparing the checkout before and after floors names no
+    # file; what the step writes stays on this runner.
+    - id: floors
+      if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      run: |
+        bash .github/retry.sh dagger generate -y transform/advisories >&2
+        before=$(git status --porcelain)
+        bash .github/retry.sh dagger generate -y transform/floors >&2
+        raised=$(comm -13 <(sort <<<"$before") <(git status --porcelain | sort))
+        if [ -n "$raised" ]; then
+          echo "raised=true" >>"$GITHUB_OUTPUT"
+          mapfile -t lines <<<"$raised"
+          { echo 'A fix the advisories list since raises a pin in:'; echo; printf '    %s\n' "${lines[@]}"; } >>"$GITHUB_STEP_SUMMARY"
+        fi
     # What the reconcile job will run, told before it runs, in the run's
     # summary: the generators the change wakes, and the modules whose SDK code
     # it generates again, with the directory that reaches the most. It only
@@ -297,8 +318,9 @@ jobs:
   upgrade:
     # On the nightly run or a push to main, when a module's job with a check
     # that reads the network failed, such as a vulnerability check that a fix
-    # published since now fails, starts upgrade.yaml at once rather than on
-    # its weekly day. A pull request never starts it: what it finds there is
+    # published since now fails, or on the nightly run when a fix the
+    # advisories list since raises a pin, starts upgrade.yaml at once rather
+    # than on its weekly day. A pull request never starts it: what it finds there is
     # on main too, or is the pull request's own. From a push it starts only
     # when no upgrade is running and none began in the last 6 hours, so a
     # finding no upgrade can fix yet, such as one whose fix is still too new
@@ -308,7 +330,8 @@ jobs:
     # rebuild, stays red there. The upgrade replaces its one branch and pull
     # request each run, so a night that starts it again changes nothing else.
     needs: [plan, check]
-    if: always() && github.event_name != 'pull_request' && needs.check.result == 'failure'
+    if: >-
+      always() && github.event_name != 'pull_request' && (needs.check.result == 'failure' || needs.plan.outputs.floors == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -321,8 +344,14 @@ jobs:
         RUN: ${{ github.run_id }}
         ATTEMPT: ${{ github.run_attempt }}
         NETWORK: ${{ needs.plan.outputs.network }}
+        FLOORS: ${{ needs.plan.outputs.floors }}
         EVENT: ${{ github.event_name }}
       run: |
+        if [ "$FLOORS" = true ]; then
+          gh workflow run upgrade.yaml -R "$REPO"
+          echo "A fix the advisories list since raises a pin, so upgrade.yaml started" >>"$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
         if [ "$EVENT" = push ]; then
           since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           recent=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?created=>$since&per_page=1" --jq '.total_count')
