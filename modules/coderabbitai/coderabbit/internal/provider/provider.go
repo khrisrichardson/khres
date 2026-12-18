@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 )
 
 const (
