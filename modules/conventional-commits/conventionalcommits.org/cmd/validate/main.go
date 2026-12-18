@@ -86,6 +86,17 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 		return err
 	}
 
+	if err := checkMessage(message, trailers, changed); err != nil {
+		return fmt.Errorf("HEAD: %w", err)
+	}
+
+	return nil
+}
+
+// checkMessage returns an error unless message, whose trailers git reads as
+// trailers, meets the grammar, and says why it changes the Decision section of
+// each record in changed, if any.
+func checkMessage(message string, trailers []release.Trailer, changed []string) error {
 	errs := []error{release.Check(message), release.CheckTrailers(message, trailers)}
 	if len(changed) > 0 {
 		if err := release.CheckDecisionReason(trailers); err != nil {
@@ -94,11 +105,7 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 		}
 	}
 
-	if err := errors.Join(errs...); err != nil {
-		return fmt.Errorf("HEAD: %w", err)
-	}
-
-	return nil
+	return errors.Join(errs...)
 }
 
 // readTrailers returns the trailers git reads from message.
@@ -119,7 +126,9 @@ func readTrailers(ctx context.Context, message string) ([]release.Trailer, error
 }
 
 // changedDecisions returns the decision records whose Decision section commit
-// changes from its first parent's, sorted.
+// changes from its first parent's, sorted. A record commit adds holds a
+// decision made, not one changed, so it needs no reason: only the records
+// commit modifies are compared.
 func changedDecisions(ctx context.Context, commit *core.GitCommit) ([]string, error) {
 	changes := commit.Changes().Filter(core.ChangesetFilterOpts{Include: []string{decisionRecords}})
 
