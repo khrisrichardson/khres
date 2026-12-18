@@ -12,8 +12,7 @@ publishes it, once a fix has merged.
   and sign.
 - The workflows under `.github/`, and what they may write: the images on
   ghcr.io, their signatures and attestations, the cache, and the upgrade branch.
-- The images each release publishes, and the cluster configuration under
-  `clusters/`.
+- The images each release publishes.
 
 A vulnerability in a tool a toolchain runs belongs to that tool's project. Once
 a release fixes it, the weekly upgrade moves the pin, and

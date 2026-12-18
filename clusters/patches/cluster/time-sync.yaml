@@ -1,7 +1,0 @@
-# Network Time Security: NTP whose replies are authenticated.
-apiVersion: v1alpha1
-kind: TimeSyncConfig
-ntp:
-  servers:
-  - time.cloudflare.com
-  useNTS: true

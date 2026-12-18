@@ -49,9 +49,6 @@ modules/*/*/api/.importvet.yaml linguist-generated=true merge=generated
 # the Kubernetes version, which follow the Kubernetes Transformer beside them.
 **/kubernetes-images.yaml linguist-generated=true merge=generated
 
-# talos-transform/render: each node's rendered configuration.
-clusters/*/rendered/** linguist-generated=true merge=generated
-
 # What Dagger resolves for itself: a command that resolves something new adds
 # it.
 dagger.lock linguist-generated=true merge=generated

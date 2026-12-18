@@ -1,3 +1,0 @@
-apiVersion: v1alpha1
-kind: KubeAPIServerConfig
-image: registry.k8s.io/kube-apiserver:v1.37.4@sha256:f5047cb8d8f62ba5839d6bdff81857c87674f456f32137c98d7e76265b3ed62f # kpt-set: ${registry.k8s.io/kube-apiserver?name:tag@digest}

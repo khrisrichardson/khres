@@ -91,7 +91,6 @@ linters:
         settings:
           directories:
           - .github
-          - clusters
           - docs
           - modules
       # Package names are whole words, with the import path carrying the

@@ -61,9 +61,8 @@ dagger call omni --eula-name="$OMNI_EULA_NAME" \
 SideroLink's WireGuard interface needs the network administration capability, so
 Omni, and talemu with it, run with the engine's root capabilities.
 
-CI's [`omni.yaml`](../../../.github/workflows/omni.yaml) creates the cluster
-[`clusters/khres.yaml`](../../../clusters/khres.yaml) describes this way, with
-the name and email in the repository's `OMNI_EULA_NAME` and `OMNI_EULA_EMAIL`
+A workspace that holds an Omni cluster template can create the cluster it
+describes this way, with the name and email Omni's EULA asks for kept as
 secrets.
 
 ## omni-validate
@@ -111,9 +110,9 @@ unified client bindings alias.
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L37)               | fails when an Omni cluster template breaks Omni's rules                 |
 | [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L39) | regenerates commands.gen.go from the pinned omnictl                     |
 
-| Pin                                      | Pinned by                     | Verified by                                                                                                    | Value                                                                             |
-| :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../../clusters/patches/cluster/image-verification.yaml#L13) | `v1.14.2@sha256:aac37fed053b1a99646b90c355bea3b8c623ea314477d3e44033ccbd2ca7bdad` |
-| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                                                  | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329`                           |
+| Pin                                      | Pinned by                     | Verified by                                                                            | Value                                                                             |
+| :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.2@sha256:aac37fed053b1a99646b90c355bea3b8c623ea314477d3e44033ccbd2ca7bdad` |
+| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329`                           |
 
 <!-- END running -->
