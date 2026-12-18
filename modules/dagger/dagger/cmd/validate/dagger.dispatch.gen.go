@@ -46,7 +46,6 @@ var functions = []functionSpec{
 	{Name: "conflicts", Receiver: "DaggerValidate", FnName: "Conflicts", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "emptyDirectories", Receiver: "DaggerValidate", FnName: "EmptyDirectories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "frameworks", Receiver: "DaggerValidate", FnName: "Frameworks", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "readmes", Receiver: "DaggerValidate", FnName: "Readmes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package layout names where this repository keeps its projects: one per
-// upstream repository, at modules/<owner>/<repo>, each with a README, and
-// each Dagger module of a project at modules/<owner>/<repo>/cmd/<name>.
+// upstream repository, at modules/<owner>/<repo>, each with a README.
 //
 // It is this repository's own layout, which only this repository's own
 // modules read; the library modules find what they need from dagger.toml and
@@ -34,16 +33,4 @@ func Project(p string) (string, bool) {
 // modules/o/r for o/r.
 func Dir(name string) string {
 	return path.Join(Modules, name)
-}
-
-// Placed reports whether a module whose source is dir lies where this
-// repository keeps modules: at modules/<owner>/<repo>/cmd/<name>, or in a
-// .dagger directory there, as a KRM function's module is.
-func Placed(dir string) bool {
-	parts := strings.Split(path.Clean(dir), "/")
-	if len(parts) == 6 && parts[5] == ".dagger" {
-		parts = parts[:5]
-	}
-
-	return len(parts) == 5 && parts[0] == Modules && parts[3] == "cmd"
 }

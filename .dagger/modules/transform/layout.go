@@ -16,10 +16,6 @@ import (
 	"dagger/transform/internal/dagger"
 )
 
-// ownModules is where this repository keeps the modules of its own, which
-// lie outside its projects.
-const ownModules = ".dagger/modules"
-
 // The sections of a project's README that transform/docs fills.
 const (
 	modulesSection = "modules"
@@ -27,35 +23,28 @@ const (
 	runningSection = "running"
 )
 
-// layoutFiles is what Layout reads: the modules dagger.toml records, and what
-// each project holds.
+// layoutFiles is what Layout reads: the modules dagger.toml records, which
+// say which projects run, and what each project holds.
 var layoutFiles = declaration.Files{
 	Inputs: []string{declaration.Config, layout.Modules + "/**"},
 }
 
-// Layout fails when a module or a project breaks this repository's layout.
+// Layout fails when a project's README is missing or lacks a section's markers.
 //
 // This repository keeps one project per upstream repository, at
-// modules/<owner>/<repo>, and each Dagger module of a project at
-// modules/<owner>/<repo>/cmd/<name>, or for a KRM function's, in the .dagger
-// directory there; its own modules are in .dagger/modules. Each project has
-// a README, where a reviewer starts, and transform/docs fills its sections
-// only between their BEGIN and END markers, so a project's README holds the
-// markers of every section it can fill: running, for a project with modules
-// or a KRM function, modules, for one with modules, and library, for one with
-// Go packages under pkg. The library modules assume none of this; it is this
-// repository's own.
+// modules/<owner>/<repo>. Each has a README, where a reviewer starts, and
+// transform/docs fills its sections only between their BEGIN and END markers,
+// so a project's README holds the markers of every section it can fill:
+// running, for a project with modules or a KRM function, modules, for one with
+// modules, and library, for one with Go packages under pkg. Where a module lies
+// says nothing about it, so its place is not checked. The library modules
+// assume none of this; it is this repository's own.
 // +check
 func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 	source := layoutFiles.Source(ws)
 	t := &tables{source: source}
 
-	dirs, err := t.moduleDirs(ctx)
-	if err != nil {
-		return err
-	}
-
-	findings := misplaced(dirs)
+	var findings []string
 
 	contents, err := source.Glob(ctx, layout.Dir("*/*/*"))
 	if err != nil {
@@ -76,27 +65,6 @@ func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 	}
 
 	return nil
-}
-
-// misplaced returns, sorted, each module of dirs, by name, that lies outside
-// the repository's projects and its own modules, or in a project but not at
-// cmd/<name>.
-func misplaced(dirs map[string]string) []string {
-	var out []string
-
-	for name, dir := range dirs {
-		if layout.Placed(dir) || path.Dir(dir) == ownModules {
-			continue
-		}
-
-		out = append(out, fmt.Sprintf(
-			"%s: module %s lies at neither %s/<owner>/<repo>/cmd/<name> nor %s/<name>",
-			dir, name, layout.Modules, ownModules))
-	}
-
-	slices.Sort(out)
-
-	return out
 }
 
 // projectsOf returns, sorted, the directory of each project that holds one of

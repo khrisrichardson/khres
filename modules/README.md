@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>91 checks</summary>
+<details><summary>90 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -187,9 +187,8 @@ taplo, needs no module beyond its tool's own.
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L67) | HEAD's message breaks the grammar releases read it by                           |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L54)                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L36)                                          | two generators own the same of a file                                           |
-| [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                                       | the workspace has an empty directory                                            |
+| [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
-| [`dagger-validate/readmes`](dagger/dagger/cmd/validate/readmes.go#L46)                                              | a module's nearest README holds no generated section                            |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L36)                                                 | a file holds a conflict marker Git left                                         |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L81)                                                    | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L30)                                                    | a replace directive in any go.mod has no reason                                 |

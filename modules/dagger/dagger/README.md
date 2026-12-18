@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                                                                                    |
-| :---------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                                                    |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, their projects' READMEs, the frameworks their toolchain records name, no empty directories, and that no two generators claim the same part of a file |
+| Module            | Path                           | What it is                                                                                                                                                                                           |
+| :---------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                           |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, the frameworks their toolchain records name, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
@@ -415,16 +415,6 @@ included, but git stores none. A checkout holding one is therefore a different
 input from every clone of the same commit, and a clone re-runs every check that
 reads the workspace, though every file matches.
 
-## READMEs
-
-`dagger-validate/readmes` holds each module that declares a check, a generator
-or a service to a README at or above its directory with a generated section, the
-`BEGIN` and `END` markers its documenting generator writes between. The markers
-are the declaration: a generator writes into a README only between them, so a
-README without any would leave the module undocumented, and the check fails
-instead. It assumes no layout; where a workspace keeps its modules, and which
-README holds which section, is the workspace's own to check.
-
 ## Running it
 
 <!-- BEGIN running -->
@@ -434,9 +424,8 @@ README holds which section, is the workspace's own to check.
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
 | [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L36)                      | fails when two generators own the same of a file                               |
-| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L35)                   | fails when the workspace has an empty directory                                |
+| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
-| [`dagger check dagger-validate/readmes`](cmd/validate/readmes.go#L46)                          | fails when a module's nearest README holds no generated section                |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |

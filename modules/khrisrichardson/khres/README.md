@@ -12,7 +12,7 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 | [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                                                            | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                  | yes      |
 | [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                                                               | yes      |
-| [`pkg/layout`](pkg/layout)                     | Names where this repository keeps its projects: one per upstream repository, at modules/\<owner>/\<repo>, each with a README, and each Dagger module of a project at modules/\<owner>/\<repo>/cmd/\<name>                   | yes      |
+| [`pkg/layout`](pkg/layout)                     | Names where this repository keeps its projects: one per upstream repository, at modules/\<owner>/\<repo>, each with a README                                                                                                | yes      |
 | [`pkg/pins`](pkg/pins)                         | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the pin transformers that resolve them | no       |
 | [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                            | yes      |
 
@@ -76,8 +76,7 @@ is given, which are ready, which wait and on what, and every cycle.
 <details><summary>pkg/layout</summary>
 
 Package layout names where this repository keeps its projects: one per upstream
-repository, at modules/\<owner>/\<repo>, each with a README, and each Dagger
-module of a project at modules/\<owner>/\<repo>/cmd/\<name>.
+repository, at modules/\<owner>/\<repo>, each with a README.
 
 It is this repository's own layout, which only this repository's own modules
 read; the library modules find what they need from dagger.toml and what each

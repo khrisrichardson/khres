@@ -34,11 +34,9 @@ check or a generator, whichever module declares it. A pin transformer's
 [modules README](../../modules/README.md#contracts) gives each role's contract.
 
 The `daggerkind` linter, built into golangci-lint, reads each module's
-type-checked code for the contracts of what it declares, and
-`dagger-validate/readmes` holds each module that declares a check, a generator
-or a service to a README with a generated section. `dagger-generate/toolchains`
-writes a tool's module from its `toolchain.yaml`; a module written by hand meets
-the same contract, and the same checks hold both.
+type-checked code for the contracts of what it declares.
+`dagger-generate/toolchains` writes a tool's module from its `toolchain.yaml`; a
+module written by hand meets the same contract, and the same checks hold both.
 
 ## Alternatives
 

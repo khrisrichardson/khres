@@ -25,21 +25,3 @@ func TestProject(t *testing.T) {
 		t.Errorf("Dir = %q", got)
 	}
 }
-
-// A module lies at modules/<owner>/<repo>/cmd/<name>, or in a .dagger
-// directory there; anywhere else is misplaced.
-func TestPlaced(t *testing.T) {
-	for dir, want := range map[string]bool{
-		"modules/o/r/cmd/tool":              true,
-		"modules/o/r/cmd/transform/.dagger": true,
-		"modules/o/r/tool":                  false,
-		"modules/o/r/cmd/tool/sub":          false,
-		"modules/o/r/cmd/tool/.git":         false,
-		".dagger/modules/transform":         false,
-		"apps/web":                          false,
-	} {
-		if got := Placed(dir); got != want {
-			t.Errorf("Placed(%q) = %v, want %v", dir, got, want)
-		}
-	}
-}

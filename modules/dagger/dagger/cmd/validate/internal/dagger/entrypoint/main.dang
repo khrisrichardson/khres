@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, their projects' READMEs, the frameworks their toolchain records\nname, no empty directories, and that no two generators claim the same part of\na file."
+    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, the frameworks their toolchain records name, no empty\ndirectories, and that no two generators claim the same part of a file."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
           function("Conflicts", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Conflicts fails when two generators own the same of a file.\n\nEach generator declares the files it writes in a declaration.Files, read from\nits module's source, and, of a file it shares with others, the part it\nowns. One that writes a file whole leaves none of it to another, and two\nthat share a file own different parts of it, but for a normalizer's output\nor a Cleanup, which yield to every other. Conflicts holds the declarations to\nthat as the files stand, so the files generators settle on do not depend\non which of them ran last.")
@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("EmptyDirectories", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("EmptyDirectories fails when the workspace has an empty directory.\n\nDagger's cache keys a directory by its whole tree, empty directories\nincluded, but git stores no empty directory. A checkout holding one is\ntherefore a different input from every clone of the same commit, so neither\nreuses the other's cache: a clone re-runs every check that reads the\nworkspace, though every file matches.")
-            .withSourceMap(sourceMap("main.go", 35, 1))
+            .withSourceMap(sourceMap("main.go", 34, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 35, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 34, 62))
         )
         .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -66,13 +66,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("frameworks.go", 39, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 39, 56))
-        )
-        .withFunction(
-          function("Readmes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Readmes fails when a module's nearest README holds no generated section.\n\nA module that declares a check, a generator or a service is documented in\nthe nearest README at or above its directory, and the generators that\ndocument what a module declares write into a README only between the BEGIN\nand END markers of a section, never anywhere else. A module whose nearest\nREADME holds no section would go undocumented with nothing failing; give its\nREADME the markers of the section that lists it, such as\n<!-- BEGIN modules --> and <!-- END modules -->.")
-            .withSourceMap(sourceMap("readmes.go", 46, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("readmes.go", 46, 53))
         )
         .withConstructor(function("", typeDef.withObject("DaggerValidate")))
     ]
