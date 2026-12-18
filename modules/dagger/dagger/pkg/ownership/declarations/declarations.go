@@ -134,7 +134,8 @@ func Checks(
 }
 
 // listed returns the names of the functions of artifacts with directive, such
-// as generate, each as module/function.
+// as generate, each as module/function, or an error naming a module that
+// failed to load.
 func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([]string, error) {
 	items, err := artifacts.FilterDirectives([]string{directive}).Items(ctx)
 	if err != nil {
@@ -146,6 +147,17 @@ func listed(ctx context.Context, artifacts *core.Artifacts, directive string) ([
 		segments, err := item.Path(ctx)
 		if err != nil {
 			return nil, err
+		}
+
+		// Dagger lists a module that failed to load as a check of its own; its
+		// load error, not the name, says what went wrong.
+		loadError, err := item.LoadError(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		if loadError != "" {
+			return nil, fmt.Errorf("module %s failed to load: %s", segments[0], loadError)
 		}
 
 		names = append(names, strings.Join(segments, "/"))
