@@ -340,6 +340,11 @@ const attributesFile = workspace.Attributes
 // writes. Which generator writes it stays in that generator's declaration.
 const generatedAttribute = "linguist-generated=true"
 
+// mergeAttribute names the merge driver that keeps the upstream copy of a
+// generated file during a rebase, since regenerating writes it again. The
+// root .gitattributes says how a clone defines it.
+const mergeAttribute = "merge=generated"
+
 // attributes returns a module's .gitattributes, which marks files, the ones
 // Toolchains writes, as generated: so a reviewer can tell them from the
 // module's hand-written files, with git check-attr, and know an edit to one
@@ -350,7 +355,7 @@ func attributes(files []string) string {
 		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n")
 
 	for _, f := range slices.Sorted(slices.Values(files)) {
-		b.WriteString("/" + f + " " + generatedAttribute + "\n")
+		b.WriteString("/" + f + " " + generatedAttribute + " " + mergeAttribute + "\n")
 	}
 
 	return b.String()
