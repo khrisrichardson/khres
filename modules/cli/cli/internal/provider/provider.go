@@ -17,7 +17,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 )
 
 // timeout bounds the listing of one repository's releases.

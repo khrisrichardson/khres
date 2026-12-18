@@ -9,6 +9,8 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
+- action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters$

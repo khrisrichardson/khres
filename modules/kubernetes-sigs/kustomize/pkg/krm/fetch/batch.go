@@ -1,8 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package fetch collects what KRM functions read concurrently, over HTTP reads
-// that retry with backoff.
+// Package fetch collects concurrently what KRM functions read.
 package fetch
 
 import (

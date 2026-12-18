@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// RetryClient sends requests through a RetryTransport, so a source a pin
-// transformer reads over HTTP survives a dropped connection or a busy server.
+// RetryClient sends requests through a RetryTransport.
 var RetryClient = &http.Client{Transport: &RetryTransport{}}
 
 const (

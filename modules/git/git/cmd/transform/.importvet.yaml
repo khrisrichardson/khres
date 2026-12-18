@@ -18,6 +18,8 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/git/git/(api/v1alpha1|cmd/transform|internal/auth|internal/gittest|internal/provider|internal/transform|pkg/repository/url|pkg/transform)$
 - action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
+- action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$

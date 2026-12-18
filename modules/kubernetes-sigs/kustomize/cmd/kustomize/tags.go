@@ -16,7 +16,7 @@ import (
 
 	imgname "github.com/google/go-containerregistry/pkg/name"
 
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 
 	"dagger/kustomize/internal/dagger"
 )

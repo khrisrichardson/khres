@@ -15,7 +15,7 @@ import (
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	// Dagger's generated code in this package imports its own core.
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore"
 )

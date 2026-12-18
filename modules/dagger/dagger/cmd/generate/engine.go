@@ -23,7 +23,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
 	// Dagger's generated code in this package imports its own core.
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 
 	"dagger/dagger-generate/internal/dagger"
 )

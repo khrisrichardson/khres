@@ -7,6 +7,7 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3
 	github.com/cli/go-gh/v2 v2.17.1
 	github.com/go-git/go-git/v5 v5.19.5
+	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/stretchr/testify v1.12.1
 	k8s.io/apimachinery v0.37.4
@@ -75,6 +76,9 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../yaml/go-yaml/pkg

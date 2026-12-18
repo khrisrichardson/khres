@@ -43,6 +43,7 @@ require (
 	github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
+	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/kptdev/kpt/api v1.1.0 // indirect
@@ -84,6 +85,9 @@ require (
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/git/git => ../../git/git
+	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../golang/go/pkg
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../yaml/go-yaml/pkg
