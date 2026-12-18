@@ -15,6 +15,8 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
+
 type Artifacts = core.Artifacts
 type Changeset = core.Changeset
 type ContainerWithNewFileOpts = core.ContainerWithNewFileOpts

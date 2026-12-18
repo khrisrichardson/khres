@@ -85,12 +85,14 @@ jobs:
   plan:
     # The checks the change reaches, by module, from what each declares it
     # reads and the files it is built from: reconcile plan asks the engine,
-    # and transform caches adds which cache volumes each job restores and
-    # keeps, which is this repository's CI policy.
+    # transform caches adds which cache volumes each job restores and keeps,
+    # and transform shards spreads a check of every Go module, when the change
+    # reaches every one, over several jobs, each with cache volumes of its own,
+    # which is this repository's CI policy.
     # GitHub starts a matrix's jobs in its order, as many at once as the
     # account allows, so the slowest in main's last successful run go first,
-    # and a module with no time yet before them. The order changes only when
-    # a job starts, never which checks run.
+    # and a job with no time yet before them. The order changes only when a
+    # job starts, never which checks run.
     needs: base
     if: needs.base.outputs.reused == ''
     runs-on: ubuntu-24.04
@@ -125,11 +127,12 @@ jobs:
       run: |
         modules=$(bash .github/retry.sh dagger call reconcile plan --base="$BASE")
         modules=$(bash .github/retry.sh dagger call transform caches --plan="$modules")
+        modules=$(bash .github/retry.sh dagger call transform shards --plan="$modules")
         if ! durations=$(sh .github/checks-durations.sh); then
-          echo "::warning::No job times from main's last run, so the modules start in name order"
+          echo "::warning::No job times from main's last run, so the jobs start in name order"
           durations={}
         fi
-        echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.module] // infinite), .module])' <<<"$modules")" >>"$GITHUB_OUTPUT"
+        echo "modules=$(jq -c --argjson d "$durations" 'sort_by([-($d[.job] // infinite), .job])' <<<"$modules")" >>"$GITHUB_OUTPUT"
     # The modules with a check that reads the network, for the upgrade job, on
     # the nightly run and on a push to main: reconcile plan --network finds
     # them from what each check declares, so no list here names them.
@@ -157,14 +160,15 @@ jobs:
   check:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each item of a collection, the
-    # items it reaches. Each job builds what its module needs from its pinned
-    # sources, starting from the cache volumes main last kept of the modules it
-    # uses, the job's own where it kept some, or else the reconcile's, and the
-    # jobs run side by side. A cold job takes
+    # items it reaches; a shard's job runs its share of a check that
+    # transform shards spreads. Each job builds what its module needs from its
+    # pinned sources, starting from the cache volumes main last kept of the
+    # modules it uses, the job's own where it kept some, or else the
+    # reconcile's, and the jobs run side by side. A cold job takes
     # minutes, so a timeout of several times the slowest stops a hang early.
     needs: plan
     if: needs.plan.outputs.modules != '[]'
-    name: check (${{ matrix.module }})
+    name: check (${{ matrix.job }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -187,7 +191,7 @@ jobs:
       with:
         cache: "true"
         skip: ${{ toJSON(matrix.skip) }}
-        saver: ${{ matrix.module }}
+        restore: ${{ toJSON(matrix.restore) }}
         version: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
         sha256: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0-beta.33@sha256:8a06c8ce9be6a1773ec97b0f6a29f512b76b72229a9800b10767c93d75c0fb65 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
@@ -213,20 +217,21 @@ jobs:
       continue-on-error: true
       uses: ./.github/actions/dagger/traced
       with:
-        job: check (${{ matrix.module }})
+        job: check (${{ matrix.job }})
     # On main, a job keeps for its own later runs the namespaces of its
     # module and its own clients that its checks filled well beyond what it
-    # restored: Go's test results and race builds, which no reconcile builds,
-    # or golangci-lint's analysis. A namespace that only took a few builds
-    # more, or that is a client's of a client, such as Go's builds under
-    # golangci-lint, stays the reconcile's, so the caches stay within what
-    # GitHub keeps for a repository. The step summary lists each namespace's
-    # growth.
-    - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    # restored, as transform shards sets grown: Go's test results and race
+    # builds, which no reconcile builds, or golangci-lint's analysis. A
+    # namespace that only took a few builds more, or that is a client's of a
+    # client, such as Go's builds under golangci-lint, stays the reconcile's,
+    # so the caches stay within what GitHub keeps for a repository. A job that
+    # runs some items of several shards keeps none, since it holds part of
+    # each. The step summary lists each namespace's growth.
+    - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.saver != ''
       uses: ./.github/actions/dagger/save
       with:
-        saver: ${{ matrix.module }}
-        grown: "256"
+        saver: ${{ matrix.saver }}
+        grown: ${{ matrix.grown }}
         keep: ${{ toJSON(matrix.keep) }}
         # The nightly run builds all of main, so what it used is main's cache.
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
@@ -327,7 +332,8 @@ jobs:
         failed=$(gh api --paginate "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
           --jq '.jobs[] | select(.conclusion == "failure") | .name')
         while read -r module; do
-          if grep -qxF "check ($module)" <<<"$failed"; then
+          # A module's job, or one of its shards.
+          if grep -qxF "check ($module)" <<<"$failed" || grep -qF "check ($module, shard " <<<"$failed"; then
             gh workflow run upgrade.yaml -R "$REPO"
             echo "check ($module) reads the network and failed, so upgrade.yaml started" >>"$GITHUB_STEP_SUMMARY"
             exit 0

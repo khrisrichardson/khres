@@ -97,6 +97,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 37, 23))
         )
         .withFunction(
+          function("Shards", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Shards returns plan, as Caches gives it, with a job for each shard of a\ncheck shardCounts spreads, when the plan reaches every item of it: the items\nof the check, by the shard their key falls in, each shard a job of its own,\nwith the module's other checks in the first. Each job is named by job, and\nsaver names the job whose own cache volumes it restores and keeps: its\nmodule, or of a shard, the shard, and restore lists those it restores. A\ncheck shardCounts spreads that the plan reaches only some items of stays\none job, which restores the caches of the shards its items fall in and\nkeeps none, since it holds only part of each.")
+            .withSourceMap(sourceMap("shards.go", 46, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("shards.go", 48, 2))
+            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Caches returns it.", sourceMap: sourceMap("shards.go", 50, 2))
+        )
+        .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
             .withSourceMap(sourceMap("main.go", 442, 1))
