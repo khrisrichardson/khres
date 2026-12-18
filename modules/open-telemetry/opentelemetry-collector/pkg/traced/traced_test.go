@@ -181,6 +181,37 @@ func TestSummarizeWaits(t *testing.T) {
 	}
 }
 
+// A span with no children that a span of the same name and parent covers,
+// one with children, marks that call's cache outcome rather than doing work,
+// so has no time of its own, though its outcome counts; one that is not
+// covered keeps its time.
+func TestSummarizeMarks(t *testing.T) {
+	const s = int64(time.Second)
+
+	const run = "Check.__run"
+
+	got := Summarize("check", []Span{
+		{ID: root, Name: cli, Start: 0, End: 30 * s},
+		{ID: "call", Parent: root, Name: run, Start: 1 * s, End: 21 * s},
+		{ID: "mark", Parent: root, Name: run, Start: 1 * s, End: 21 * s, Outcome: outcomeRan},
+		{ID: "work", Parent: "call", Name: withExec, Start: 1 * s, End: 21 * s},
+		{ID: "late", Parent: root, Name: run, Start: 25 * s, End: 30 * s},
+	})
+
+	want := []Name{
+		{withExec, 1, 20},
+		{run, 2, 5},
+		{cli, 1, 5},
+	}
+	if !slices.Equal(got.Top, want) {
+		t.Errorf("top = %+v, want %+v", got.Top, want)
+	}
+
+	if got.Ran != 1 {
+		t.Errorf("ran = %d, want 1: a mark's outcome counts", got.Ran)
+	}
+}
+
 // A process's time is at most the CPU time it used, listed under the call
 // that ran it: the call above the one that made it, or, for a module
 // function's own process, the function, behind the module that serves it.
