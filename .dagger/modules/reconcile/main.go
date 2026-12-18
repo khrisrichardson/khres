@@ -297,9 +297,10 @@ const maxWakes = 1000
 // declares its generators and checks now: for each generator and check, how
 // many of the commits woke it, and the paths that woke it most often. It
 // answers what wakes too often, and through what, from the history alone. With
-// durations, the seconds each module's check job took, as a JSON object such
-// as .github/checks-durations.sh prints, it adds the minutes of CI each
-// module's check job took over those commits.
+// durations, the seconds each check job took, as a JSON object such as
+// .github/checks-durations.sh prints, it adds the minutes of CI each
+// module's check jobs took over those commits, the jobs of its shards
+// together.
 func (*Reconcile) Wakes(
 	ctx context.Context,
 	ws *dagger.Workspace,
@@ -308,7 +309,7 @@ func (*Reconcile) Wakes(
 	// The last commit to replay, a commit of HEAD's history; HEAD when empty.
 	// +optional
 	until string,
-	// The seconds each module's check job took, by module, as JSON.
+	// The seconds each check job took, by job name, as JSON.
 	// +optional
 	durations string,
 ) (string, error) {
@@ -340,7 +341,28 @@ func (*Reconcile) Wakes(
 		return "", err
 	}
 
-	return reconcile.Tally(wakes, seconds), nil
+	return reconcile.Tally(wakes, byModule(seconds)), nil
+}
+
+// shardJob matches the name of a job that checks one shard of a module, as
+// the transform module's shards names it, and holds the module's name.
+var shardJob = regexp.MustCompile(`^(.+), shard \d+ of \d+$`)
+
+// byModule returns the seconds of each check job, of jobs, by its module's
+// name, the seconds of a module's shards added together.
+func byModule(jobs map[string]int) map[string]int {
+	modules := make(map[string]int, len(jobs))
+
+	for job, seconds := range jobs {
+		module := job
+		if m := shardJob.FindStringSubmatch(job); m != nil {
+			module = m[1]
+		}
+
+		modules[module] += seconds
+	}
+
+	return modules
 }
 
 // dimension returns the name of the dimension that selects the items of the
