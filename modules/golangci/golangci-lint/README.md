@@ -33,16 +33,18 @@ another repository's configuration runs without them:
   summary, the line Dagger shows. The file that declares a module's main object
   opens with its package doc, which Dagger shows as the module's description,
   and the license header follows the package clause.
-- `daggerkind`: a Dagger module keeps the contract of its kind, the last word of
-  its name, as [the modules README](../../README.md#contracts) gives them, and a
-  check or generator of any module reads the workspace only through the
+- `daggerkind`: a Dagger module keeps the contract of its role, read from what
+  it declares, as [the modules README](../../README.md#contracts) gives them,
+  and a check or generator of any module reads the workspace only through the
   `declaration.Files` it declares. A generator's first statement defers
   `hold.Changes` with those Files, so it refuses a change outside them however
   it runs.
-- `layout`: library code names no top-level directory of the repository's own
-  layout, which the repository lists; a string literal whose first path element
-  is one of them is reported, and struct tags are left alone. The repository's
-  configuration says which files are library code.
+- `layout`: library code names neither a top-level directory of the repository's
+  own layout, which the repository lists, nor the repository: a string literal
+  whose first path element is one of those directories is reported, and so is
+  one holding the repository's name as a word, given its path, but for its own
+  import paths. Struct tags are left alone. The repository's configuration says
+  which files are library code.
 - `naming`: a package name is whole words, with the import path carrying the
   domain, as `encoding/json` does; a name that runs words together is reported
   with the split it suggests. A package's words come from its own comments and
