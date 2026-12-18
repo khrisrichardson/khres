@@ -13,8 +13,8 @@
 # cache volumes, Go's module and build caches among them, as plain
 # directories, and starts from the newest that dagger/save kept on main of
 # each namespace, but those skip names: the reconcile's, and over it, the
-# newest the job named by saver kept, which of a Go build cache holds only the
-# entries the reconcile's lacks. It records the MB it restored of each, from
+# newest each job restore names kept, or else the job saver names, which of a
+# Go build cache holds only the entries the reconcile's lacks. It records the MB it restored of each, from
 # which dagger/save tells what the job's own checks added, and for a job
 # that keeps caches of its own, the files it restored of the reconcile's,
 # which dagger/save leaves out of them. A volume is named by the module that
@@ -49,8 +49,11 @@ inputs:
     description: The namespaces, as a JSON array, whose cache volumes not to restore
     default: "[]"
   saver:
-    description: The job whose own caches to restore first, as dagger/save names it
+    description: The job whose own caches to restore, as dagger/save names it, when restore names none
     default: reconcile
+  restore:
+    description: The jobs whose own caches to restore, as a JSON array of the names dagger/save gives them, in place of saver
+    default: "[]"
   trace:
     description: Write the spans of the job's dagger commands to a file on the runner, when true
     default: "false"
@@ -64,8 +67,14 @@ runs:
       GH_TOKEN: ${{ github.token }}
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
+      RESTORE: ${{ inputs.restore }}
       SLOTS: "10"
-    run: bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$SAVER" "$SLOTS" >>"$GITHUB_OUTPUT"
+    run: |
+      # One line, as an output must be: the matrix's toJSON spreads an array
+      # over several.
+      RESTORE=$(jq -c --arg saver "$SAVER" 'if length == 0 then [$saver] else . end' <<<"$RESTORE")
+      echo "restore=$RESTORE" >>"$GITHUB_OUTPUT"
+      bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$RESTORE" "$SLOTS" >>"$GITHUB_OUTPUT"
   - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:
@@ -122,7 +131,7 @@ runs:
       SHA256: ${{ inputs.sha256 }}
       ENGINE: ${{ inputs.engine }}
       CACHE: ${{ inputs.cache }}
-      SAVER: ${{ inputs.saver }}
+      RESTORE: ${{ steps.keys.outputs.restore }}
     run: |
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
@@ -154,11 +163,16 @@ runs:
         }
         unpacking=$(date +%s)
         unpack "$RUNNER_TEMP/dagger-cache/reconcile"
-        if [ "$SAVER" != reconcile ]; then
+        if [ "$RESTORE" != '["reconcile"]' ]; then
           # The files of the reconcile's caches, which dagger/save leaves out
           # of the job's own.
           (cd "$RUNNER_TEMP" && sudo find dagger-cache-volumes -type f) | LC_ALL=C sort >"$RUNNER_TEMP/dagger-cache-base"
-          unpack "$RUNNER_TEMP/dagger-cache/$SAVER"
+          # Each job's own caches over them: those of several shards hold
+          # entries Go and golangci-lint name by what they hold, so the
+          # caches never disagree where they overlap.
+          while read -r saver; do
+            unpack "$RUNNER_TEMP/dagger-cache/$saver"
+          done < <(jq -r '.[]' <<<"$RESTORE")
         fi
         # The MB restored of each namespace, from the size each cache holds,
         # or, when one holds none, measured. With nothing restored, there is

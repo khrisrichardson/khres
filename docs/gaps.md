@@ -97,10 +97,13 @@ check covers, each with the reason and what stands in for it.
   keeps its own. A run that lists the caches while another prunes them may find
   one gone, and starts that namespace cold. The engine's own cache starts empty,
   so a job still builds each tool and image from pinned inputs, one module's
-  checks to a job. A pull request runs only the checks its change reaches, a
-  push to main those its change since main last passed reaches, or none when its
-  pull request's run already checked the same tree, and the nightly run every
-  one. A job's time is bounded only by its timeout
+  checks to a job. The lint and the tests of every Go module, when a change
+  reaches all of them, run in a job for each shard of the modules, ranges of
+  their sorted directories, each shard with cache volumes of its own: one runner
+  took 15 to 20 minutes to lint all of them. A pull request runs only the checks
+  its change reaches, a push to main those its change since main last passed
+  reaches, or none when its pull request's run already checked the same tree,
+  and the nightly run every one. A job's time is bounded only by its timeout
   ([concurrency is bounded once, at the engine](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   GitHub scopes a cache to the branch that saved it, so a pull request saves
   only for its own later runs, even with its workflow edited, and at worst

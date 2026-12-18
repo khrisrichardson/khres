@@ -46,14 +46,16 @@
 #     is used only when the job runs, so without this a run of pushes that
 #     reach other jobs would evict it before the superseded copies.
 #
-#   cache-volumes.sh keys <skip> <saver> <slots>
+#   cache-volumes.sh keys <skip> <savers> <slots>
 #     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
 #     newest caches main kept of each namespace, but those of skip, a JSON
 #     array of namespaces, as two JSON arrays in the same order: the
-#     reconcile's, then saver's own, each named <saver>/<slug>.tar.zst, the path
-#     save wrote it at, since a cache is found by its path as well as its key.
-#     A job unpacks the reconcile's first and lays its own over them. It fails
-#     when there are more than slots.
+#     reconcile's, then the own of each of savers, a JSON array of the jobs
+#     that saved them, each named <saver>/<slug>.tar.zst, the path save wrote
+#     it at, since a cache is found by its path as well as its key. A job
+#     unpacks the reconcile's first and lays its own over them, as a job that
+#     runs some items of several shards lays each shard's. It fails when there
+#     are more than slots.
 set -euo pipefail
 
 # The cache keys: dagger-cache-volumes/<slug>/<saver>/<run>-<attempt>. A key
@@ -272,7 +274,7 @@ save() {
 
 keys() {
 	local skip=${1:?gives the namespaces to skip, as a JSON array}
-	local saver=${2:?names the job restoring}
+	local savers=${2:?names the jobs whose own caches to restore, as a JSON array}
 	local slots=${3:?gives how many caches a job can restore}
 	local skipped=() newest out n
 	while IFS= read -r namespace; do
@@ -280,7 +282,7 @@ keys() {
 	done < <(jq -r '.[]' <<<"$skip")
 	newest=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
 		--sort created_at --order desc --json key --jq '[.[].key]')
-	out=$(jq -r --arg saver "$saver" --arg reconcile "$reconcile" --args '
+	out=$(jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --args '
 		($ARGS.positional) as $skip
 		# Newest first, so the first key of each slug and saver is its newest.
 		| reduce (.[] | split("/") | select(length == 3 or length == 4)) as $k ({};
@@ -289,8 +291,8 @@ keys() {
 			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
 		| with_entries(select(.key as $s | $skip | index($s) | not))
 		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar.zst", key: .value[$reconcile]}),
-			(if $saver == $reconcile then empty else
-				to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]} end)]
+			(($savers[] | select(. != $reconcile)) as $saver
+				| to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]})]
 		| "files=\(map(.file) | tojson)", "keys=\(map(.key) | tojson)"' \
 		"${skipped[@]}" <<<"$newest")
 	n=$(sed -n 's/^keys=//p' <<<"$out" | jq length)
