@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "dagger.gen.go": "4e47bc8db98151c30d707d0d3aac98302ee0f8a6b1d2bdc43ee48c2c60ff0221",
-    "grype.gen.go": "795f1024a394c129260b03a41a4e6d6adbc047519379e08139012218f99bce53"
+    "dagger.gen.go": "cff1deee622de29fc2936c7a0faec4733ab2703bca05ae3a3d065188db5259d3",
+    "grype.gen.go": "94fcbab8cbddee5306cc9b972918cd0a1768c45825664303086d6c001d3ad879"
   }
 }

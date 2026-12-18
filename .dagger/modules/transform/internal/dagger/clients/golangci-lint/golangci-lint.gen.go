@@ -42,12 +42,12 @@ func (r *GolangciLint) WithGraphQLQuery(q *querybuilder.Selection) *GolangciLint
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *GolangciLint) Bindings(ws *Workspace) *Changeset { // golangci-lint (../../bindings.go:32:1)
+func (r *GolangciLint) Bindings(ws *Workspace) *Generator { // golangci-lint (../../bindings.go:32:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Cache returns the "golangci-lint cache" subcommands.

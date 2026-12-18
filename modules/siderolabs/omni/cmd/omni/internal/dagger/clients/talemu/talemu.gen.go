@@ -84,12 +84,12 @@ func (r *Talemu) Binary() *File { // talemu (../../main.go:82:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Talemu) Bindings(ws *Workspace) *Changeset { // talemu (../../bindings.go:39:1)
+func (r *Talemu) Bindings(ws *Workspace) *Generator { // talemu (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // The container with talemu as its entrypoint.

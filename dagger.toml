@@ -14,7 +14,7 @@ source = "github.com/khrisrichardson/go-sdk@cec6dd9899f3a796241015cc494cd7467c0d
 dangEntrypoint = true
 unifiedClients = true
 daggerGo = false
-targetVersion = "v1.0.0-beta.32"
+targetVersion = "v1.0.0-beta.33"
 
 [sdks.go]
 module = "go-sdk"

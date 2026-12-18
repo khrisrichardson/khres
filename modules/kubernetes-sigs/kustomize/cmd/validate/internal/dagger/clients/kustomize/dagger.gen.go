@@ -20,6 +20,7 @@ type Container = core.Container
 type Directory = core.Directory
 type File = core.File
 type Function = core.Function
+type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient

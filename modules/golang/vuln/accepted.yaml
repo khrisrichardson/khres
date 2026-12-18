@@ -20,12 +20,6 @@
 # vuln-transform/accepted drops an entry, or a crate's or npm tool's ID, once it
 # no longer holds, in the weekly upgrade. It never adds one.
 accepted:
-- binary: cosign
-  id: GO-2026-6225
-  reason: |-
-    In github.com/chrismellard/docker-credential-acr-env, the credential helper cosign
-    uses for Azure Container Registry, which has no fixed version. It runs only for
-    azurecr.io registries, and this workspace uses none.
 - binary: grype
   id: GO-2026-6905
   reason: |-

@@ -2,9 +2,9 @@
 # dagger.toml targets, verified against the SHA-256 of its archive for the
 # platform, which dagger-generate/engine writes; the Wolfi packages, which
 # transform/pins moves, are verified against Wolfi's signing keys by apk.
-DAGGER_TOML: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
-DAGGER_TOML_LINUX_AMD64: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
-DAGGER_TOML_LINUX_ARM64: 0df8f23f40218a8b3f475a7c439af0e40dfe6cddbbb129b02e0b97e71408513d # kpt-set: ${dagger.toml@linux/arm64}
+DAGGER_TOML: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
+DAGGER_TOML_LINUX_AMD64: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
+DAGGER_TOML_LINUX_ARM64: a5349963c24cb7ffba50b24b265cd4d0276e118eec887b5f02807792175bbdea # kpt-set: ${dagger.toml@linux/arm64}
 # What an editor's server and the Dagger CLI need: a shell, Git, the C++
 # runtime, and the Docker CLI, which Dagger reaches its engine through.
 PACKAGES_WOLFI_DEV_OS_NAME_BASH: 5.3-r15 # kpt-set: ${https://packages.wolfi.dev/os?name=bash}

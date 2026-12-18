@@ -95,12 +95,12 @@ func (r *Syft) Binary() *File { // syft (../../main.go:58:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Syft) Bindings(ws *Workspace) *Changeset { // syft (../../bindings.go:39:1)
+func (r *Syft) Bindings(ws *Workspace) *Generator { // syft (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Cataloger returns the "syft cataloger" subcommands.

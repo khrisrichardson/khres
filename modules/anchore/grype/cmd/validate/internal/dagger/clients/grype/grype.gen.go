@@ -50,12 +50,12 @@ func (r *Grype) Binary() *File { // grype (../../main.go:57:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Grype) Bindings(ws *Workspace) *Changeset { // grype (../../bindings.go:39:1)
+func (r *Grype) Bindings(ws *Workspace) *Generator { // grype (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Config returns the "grype config" subcommands.
