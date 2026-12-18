@@ -5,15 +5,20 @@ package ownership
 
 import (
 	"cmp"
+	"context"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // versionsFile is a file of versions, one name: version line each.
 const versionsFile = "versions.txt"
+
+// aRaised is a versions file of a: 1 and b: 2 with a raised to 3.
+const aRaised = "a: 3\nb: 2\n"
 
 // The names of the tests' generators: the versions owner, a floor of the
 // versions, and another, which claims what one of them does.
@@ -153,7 +158,7 @@ func TestFloorCheckBlock(t *testing.T) {
 	}}
 
 	checkChanges(t, versionsFile, "a: 1\nb: 2\n", []change{
-		{"a floor raises a value of the block", "a: 3\nb: 2\n", floor, owned, true},
+		{"a floor raises a value of the block", aRaised, floor, owned, true},
 		{"a floor adds a value to the block", "a: 1\nb: 2\nc: 1\n", floor, owned, false},
 		{"a floor drops a value of the block", "a: 1\n", floor, owned, false},
 	})
@@ -195,6 +200,37 @@ func TestFloorConflicts(t *testing.T) {
 
 			if got != tc.want {
 				t.Errorf("conflicts = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// A generator's check of its own change, which sees no other declaration,
+// lets a floor raise a value without finding its owner, and still holds it to
+// rising; the full check, given only the floor's declaration, refuses the
+// raise, so what the check sees comes from the call, not from how many
+// declarations it is given.
+func TestFloorCheckOwn(t *testing.T) {
+	floorOnly := Declarations{floorGen: {Outputs: []declaration.Output{versionsFloor}}}
+	from := tree.Files{versionsFile: "a: 1\nb: 2\n"}
+
+	for _, tc := range []struct {
+		name  string
+		check func(Declarations, context.Context, string, tree.Changes) error
+		to    string
+		ok    bool
+	}{
+		{"its own check of a raise", Declarations.CheckOwn, aRaised, true},
+		{"its own check of a lowering", Declarations.CheckOwn, "a: 0\nb: 2\n", false},
+		{"its own check of an added value", Declarations.CheckOwn, "a: 1\nb: 2\nc: 1\n", false},
+		{"the full check of a raise no other owns", Declarations.Check, aRaised, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			to := tree.Files{versionsFile: tc.to}
+
+			err := tc.check(floorOnly, t.Context(), floorGen, tree.Diff{From: from, To: to})
+			if (err == nil) != tc.ok {
+				t.Errorf("err = %v, want ok %v", err, tc.ok)
 			}
 		})
 	}

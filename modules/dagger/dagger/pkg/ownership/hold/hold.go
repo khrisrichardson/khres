@@ -32,7 +32,8 @@ import (
 //
 // It knows the generator's declarations alone, not the others', so of a file
 // the generator shares it holds it to the parts it owns, and leaves a
-// normalizer's yielding to the others to the reconcile.
+// normalizer's yielding to the others, and a floor's raising only what another
+// owns, to the reconcile, by ownership's CheckOwn.
 //
 //nolint:gocritic // Changes replaces the deferring generator's error, so it takes its address.
 func Changes(ctx context.Context, f declaration.Files, cs **core.Changeset, err *error) {
@@ -55,7 +56,7 @@ func Changes(ctx context.Context, f declaration.Files, cs **core.Changeset, err 
 	}
 
 	own := ownership.Declarations{name: f.InDir(dir)}
-	if cerr := own.Check(ctx, name, directory.Changes{Changeset: *cs}); cerr != nil {
+	if cerr := own.CheckOwn(ctx, name, directory.Changes{Changeset: *cs}); cerr != nil {
 		*cs, *err = nil, cerr
 	}
 }
