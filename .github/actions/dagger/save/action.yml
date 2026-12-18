@@ -4,21 +4,23 @@
 # runs. With grown, it keeps only the namespaces that grew by at least that
 # many MB beyond what the job restored, those its own checks fill, and with
 # keep, only those of keep. It stops the engine, so that no volume is in use,
-# and saves, by cache-volumes.sh, one cache per namespace: the volumes of
-# the module that mounts them, or of the SDK, each whole, but of a Go module
-# cache only the modules it downloaded, from which Go extracts the rest. A job
-# then restores only the namespaces of the modules it uses. Each save is a new
-# cache, newest first for the next restore: GitHub never replaces one, and a
-# fuller cache must reach the jobs after it. With trim, for a run that builds
-# all of main, it keeps of a Go build cache only the entries the job used: the
-# cache for main as it stands, where Go keeps five days of builds, older mains'
-# among them, so a job downloads and unpacks less. A run that builds only what
-# a change reaches adds to it. A check job's own Go build cache holds only
-# the entries the reconcile's lacks, which the dagger action restores over the
-# reconcile's, so Go's builds are kept once. The summary lists what each Go build cache kept,
-# and every volume's size, so what grows shows. A pull request only reads
-# main's caches, so none of its own reaches main. A composite action cannot repeat a step, so each namespace
-# saves in a slot of its own, and the step before them fails when there are
+# and saves, by cache-volumes.sh, one cache per namespace, and a Go build
+# cache as one of its own: the volumes of the module that mounts them, or of
+# the SDK, each whole, but of a Go module cache only the modules it
+# downloaded, from which Go extracts the rest. A job then restores only the
+# namespaces of the modules it uses. Each save is a new cache, newest first
+# for the next restore: GitHub never replaces one, and a fuller cache must
+# reach the jobs after it. With trim, for a run that builds all of main, it
+# keeps of a Go build cache only the entries the job used: the cache for main
+# as it stands, where Go keeps five days of builds, older mains' among them,
+# so a job downloads and unpacks less. A run that builds only what a change
+# reaches adds to it. A check job keeps of every Go build cache its working
+# set, whatever grown and keep say: the entries .github/actions/dagger left
+# marked used, which its later runs restore in place of the reconcile's. The
+# summary lists what each Go build cache kept, and every volume's size, so
+# what grows shows. A pull request only reads main's caches, so none of its
+# own reaches main. A composite action cannot repeat a step, so each
+# namespace saves in a slot of its own, and the step before them fails when there are
 # more namespaces than slots.
 name: dagger/save
 description: Stop the Dagger engine and keep its cache volumes for the jobs after it
@@ -55,13 +57,7 @@ runs:
       if [ -n "$GROWN" ]; then
         restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN" "$KEEP")
       fi
-      # A check job's own Go build cache leaves out what it restored of the
-      # reconcile's.
-      base=
-      if [ "$SAVER" != reconcile ] && [ -f "$RUNNER_TEMP/dagger-cache-base" ]; then
-        base=$RUNNER_TEMP/dagger-cache-base
-      fi
-      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" BASE_FILE="$base" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
+      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
       if [ "$(wc -l <"$OUT/slugs")" -gt "$SLOTS" ]; then
         echo "::error::$(wc -l <"$OUT/slugs") namespaces of cache volumes, but $SLOTS slots: add slots to dagger/save and dagger"
         exit 1
@@ -71,39 +67,39 @@ runs:
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[0] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[0] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[0] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[1]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[1] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[1] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[1] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[2]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[2] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[2] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[2] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[3]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[3] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[3] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[3] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[4]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[4] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[4] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[4] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[5]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[5] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[5] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[5] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[6]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[6] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[6] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[6] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
   - if: fromJSON(steps.slugs.outputs.slugs)[7]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
       path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/${{ fromJSON(steps.slugs.outputs.slugs)[7] }}.tar.zst
-      key: dagger-cache-volumes/${{ fromJSON(steps.slugs.outputs.slugs)[7] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
+      key: dagger-cache-volumes-2/${{ fromJSON(steps.slugs.outputs.slugs)[7] }}/${{ inputs.saver }}/${{ github.run_id }}-${{ github.run_attempt }}
