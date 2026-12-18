@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // The model: a workspace of a few files, each one bit, and generators, each a
@@ -161,13 +161,13 @@ func (sys system) fakeOf(state uint8) *fake {
 		out := map[string]fakeGen{}
 
 		for i, g := range sys.gens {
-			kind, part := workspace.Exclusive, workspace.Part{}
+			kind, part := declaration.Exclusive, declaration.Part{}
 			if !g.whole {
-				kind, part = workspace.Shared, workspace.Regions()
+				kind, part = declaration.Shared, declaration.Regions()
 			}
 
-			fg := fakeGen{files: workspace.Files{
-				Outputs: []workspace.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
+			fg := fakeGen{files: declaration.Files{
+				Outputs: []declaration.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
 			}}
 			for j, in := range g.inputs {
 				if g.code>>j&1 == 1 {

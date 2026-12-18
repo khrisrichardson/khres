@@ -14,7 +14,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/conform-validate/internal/dagger"
 	"dagger/conform-validate/internal/dagger/clients/conform"
@@ -25,7 +25,7 @@ type ConformValidate struct{}
 
 // commitsFiles is what Commits reads: .conform.yaml, and the history it holds
 // HEAD's commits to.
-var commitsFiles = workspace.Files{Inputs: []string{".conform.yaml"}, History: true}
+var commitsFiles = declaration.Files{Inputs: []string{".conform.yaml"}, History: true}
 
 // messageFile is where Commits writes the message conform checks, inside .git
 // so the work tree is left as it was. Git writes a commit's message there too.
@@ -78,7 +78,7 @@ func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error
 		WithExec([]string{"--commit-msg-file", messageFile}).
 		Stdout(ctx)
 	if err != nil {
-		return fmt.Errorf("HEAD breaks .conform.yaml: %w", workspace.Explain(err))
+		return fmt.Errorf("HEAD breaks .conform.yaml: %w", declaration.Explain(err))
 	}
 
 	return nil

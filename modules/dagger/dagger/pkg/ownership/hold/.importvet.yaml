@@ -1,0 +1,11 @@
+# modules/dagger/dagger/pkg/ownership/hold:
+# what every generator defers first, so every module with a generator builds
+# it. It may depend on no other code of this workspace than the ownership it
+# checks, the declarations it checks against, and the tree port and its Dagger
+# adapter, so no such module builds the engine's reading of the workspace.
+# importvet applies the last rule that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(declaration|ownership(/hold)?|tree(/directory)?)$

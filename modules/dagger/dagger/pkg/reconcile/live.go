@@ -14,9 +14,10 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
@@ -52,12 +53,12 @@ func (l *live) source() *core.Directory {
 func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 	source := l.source()
 
-	gens, err := declared.Generators(ctx, source, l.ws.Artifacts())
+	gens, err := declarations.Generators(ctx, source, l.ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
 
-	if l.entrypoints, err = declared.Entrypoints(ctx, source); err != nil {
+	if l.entrypoints, err = declarations.Entrypoints(ctx, source); err != nil {
 		return nil, err
 	}
 
@@ -73,7 +74,7 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 
 	names := slices.Sorted(maps.Keys(gens))
 
-	code, err := declared.Code(ctx, source, names)
+	code, err := declarations.Code(ctx, source, names)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +92,7 @@ func (l *live) matching(ctx context.Context, patterns []string) ([]string, error
 }
 
 func (l *live) written(
-	ctx context.Context, f workspace.Files, among func(string) bool,
+	ctx context.Context, f declaration.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
 	return ownership.Written(ctx, f, directory.Tree{Directory: l.source()}, among)
 }
@@ -163,18 +164,18 @@ func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 }
 
 func (l *live) declares(ctx context.Context, c *core.Changeset) (bool, error) {
-	config, err := l.reaches(ctx, c, slices.Concat(workspace.ModuleConfig, l.entrypoints))
+	config, err := l.reaches(ctx, c, slices.Concat(declaration.ModuleConfig, l.entrypoints))
 	if err != nil || config {
 		return config, err
 	}
 
-	attrs, err := l.source().File(workspace.Attributes).Contents(ctx)
+	attrs, err := l.source().File(declaration.Attributes).Contents(ctx)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", workspace.Attributes, err)
+		return false, fmt.Errorf("read %s: %w", declaration.Attributes, err)
 	}
 
 	empty, err := c.Filter(core.ChangesetFilterOpts{
-		Include: []string{workspace.GoSources}, Exclude: workspace.Generated(attrs),
+		Include: []string{declaration.GoSources}, Exclude: workspace.Generated(attrs),
 	}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)

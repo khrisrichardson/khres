@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger/golang/internal/dagger"
 	cobragenerate "dagger/golang/internal/dagger/clients/cobra-generate"
@@ -26,9 +26,9 @@ const bindingsGenerator = "golang/bindings"
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned go rather than from the workspace.
-var bindingsFiles = workspace.Files{
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
+var bindingsFiles = declaration.Files{
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }
 
@@ -41,7 +41,7 @@ func (m *Golang) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 
 	commands, err := helpCommands(ctx, m.Ctr, nil)
 	if err != nil {

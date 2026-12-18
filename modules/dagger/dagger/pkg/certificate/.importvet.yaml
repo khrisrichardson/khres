@@ -1,0 +1,9 @@
+# modules/dagger/dagger/pkg/certificate:
+# the TLS certificates a service module serves with. It depends on no other
+# code of this workspace than the secrets it names its keys with.
+# importvet applies the last rule that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(certificate|secret)$

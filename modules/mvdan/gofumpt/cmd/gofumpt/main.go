@@ -19,7 +19,7 @@ import (
 	pathpkg "path"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/gofumpt/internal/dagger"
 	"dagger/gofumpt/internal/dagger/clients/wolfi"
@@ -98,7 +98,7 @@ func (m *Gofumpt) Run(ctx context.Context) (string, error) {
 func (m *Gofumpt) Check(ctx context.Context) error {
 	out, err := m.Run(ctx)
 	if err != nil {
-		return workspace.Explain(err)
+		return declaration.Explain(err)
 	}
 
 	if strings.TrimSpace(out) != "" {

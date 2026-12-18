@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
@@ -31,9 +31,9 @@ const (
 )
 
 // shared declares an output of part in the files paths match.
-func shared(paths []string, part workspace.Part) workspace.Files {
-	return workspace.Files{Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: paths, Part: part,
+func shared(paths []string, part declaration.Part) declaration.Files {
+	return declaration.Files{Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: paths, Part: part,
 	}}}
 }
 
@@ -77,9 +77,9 @@ func image(schematic, talos, digest string) string {
 // own, and the layout's owner owns neither.
 func TestSettersOfOneValue(t *testing.T) {
 	declarations := ownership.Declarations{
-		pinsGenerator:      shared(workspace.YAMLFiles, pins.SourceSetters()),
-		schematicGenerator: shared(workspace.YAMLFiles, pins.FileSetters("schematic.yaml")),
-		formatGenerator:    shared(workspace.YAMLFiles, workspace.Layout()),
+		pinsGenerator:      shared(declaration.YAMLFiles, pins.SourceSetters()),
+		schematicGenerator: shared(declaration.YAMLFiles, pins.FileSetters("schematic.yaml")),
+		formatGenerator:    shared(declaration.YAMLFiles, declaration.Layout()),
 	}
 	before := image("aaa", "v1.14.7", "sha256:111")
 	checkChanges(t, declarations, "installer.yaml", before, []change{
@@ -121,7 +121,7 @@ func TestPinLines(t *testing.T) {
 	declarations := ownership.Declarations{
 		pinsGenerator:     shared(paths, pins.SourceSetters()),
 		installsGenerator: shared(paths, pins.PinLines()),
-		formatGenerator:   shared(paths, workspace.Layout()),
+		formatGenerator:   shared(paths, declaration.Layout()),
 	}
 	before := source + runtime
 	checkChanges(t, declarations, "env.yaml", before, []change{
@@ -146,8 +146,10 @@ func TestSettersConflict(t *testing.T) {
 	}
 	paths := []string{file}
 	sources := shared(paths, pins.SourceSetters())
-	engine := shared(paths, pins.FileSetters(workspace.Config))
-	whole := workspace.Files{Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
+	engine := shared(paths, pins.FileSetters(declaration.Config))
+	whole := declaration.Files{
+		Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: paths}},
+	}
 
 	for _, tc := range []struct {
 		name         string

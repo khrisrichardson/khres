@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -21,7 +22,7 @@ type MarkdownlintCli2Validate struct{}
 
 // lintFiles is what Lint reads: every file, since a relative link may name any,
 // besides the Markdown, markdownlint's configuration and .gitattributes.
-var lintFiles = workspace.Files{Inputs: workspace.AllFiles}
+var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // Lint fails when markdownlint reports a problem in a Markdown file.
 //

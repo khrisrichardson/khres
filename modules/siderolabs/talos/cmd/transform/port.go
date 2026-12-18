@@ -16,8 +16,9 @@ import (
 
 	"golang.org/x/mod/modfile"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -34,11 +35,11 @@ import (
 // pins that name the Talos release and .gitattributes, which says which are
 // generated, and writes: the versions their modules hold, and what tidying
 // them derives.
-var portFiles = workspace.Files{
-	Inputs: slices.Concat(gomodule.PackageFiles, khrespins.Patterns, []string{workspace.Attributes}),
-	Outputs: []workspace.Output{
-		{Kind: workspace.Shared, Paths: []string{workspace.GoMods}, Part: gomodule.GoReplaces()},
-		{Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: gomodule.Tidy()},
+var portFiles = declaration.Files{
+	Inputs: slices.Concat(gomodule.PackageFiles, khrespins.Patterns, []string{declaration.Attributes}),
+	Outputs: []declaration.Output{
+		{Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: gomodule.GoReplaces()},
+		{Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: gomodule.Tidy()},
 	},
 }
 
@@ -61,7 +62,7 @@ var portFiles = workspace.Files{
 func (*TalosTransform) Port(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, portFiles, &cs, &err)
+	defer hold.Changes(ctx, portFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, portFiles)
 	if err != nil {
@@ -224,7 +225,7 @@ func reachedModules(
 		WithExec(args).
 		Stdout(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list what the port reaches: %w", workspace.Explain(err))
+		return nil, fmt.Errorf("list what the port reaches: %w", declaration.Explain(err))
 	}
 
 	reached := map[string]bool{}
@@ -345,7 +346,7 @@ func packagesOf(ctx context.Context, src *dagger.Directory, dir string) (package
 		WithExec([]string{"go", "list", "-deps", "-f", packagesFormat, "./..."}).
 		Stdout(ctx)
 	if err != nil {
-		return packageGraph{}, fmt.Errorf("list the module's packages: %w", workspace.Explain(err))
+		return packageGraph{}, fmt.Errorf("list the module's packages: %w", declaration.Explain(err))
 	}
 
 	return parsePackages(out), nil

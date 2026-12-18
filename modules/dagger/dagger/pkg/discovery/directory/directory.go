@@ -17,18 +17,20 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Resolved returns the files of ws that f reads or writes, as Source does,
 // with what each Discovery it reads finds in place of its stand-in. Of each
 // file a Discovery with Holds finds, it holds only that part, unless f reads
 // the file whole through another pattern.
-func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core.Directory, error) {
-	whole, held, err := discovery.Resolve(ctx, f, func(read workspace.Files) tree.Tree {
+func Resolved(
+	ctx context.Context, ws *core.Workspace, f declaration.Files,
+) (*core.Directory, error) {
+	whole, held, err := discovery.Resolve(ctx, f, func(read declaration.Files) tree.Tree {
 		return treedirectory.Tree{Directory: read.Source(ws)}
 	})
 	if err != nil {
@@ -41,7 +43,7 @@ func Resolved(ctx context.Context, ws *core.Workspace, f workspace.Files) (*core
 
 	files := slices.Sorted(maps.Keys(held))
 
-	src := workspace.Files{Inputs: files}.Source(ws)
+	src := declaration.Files{Inputs: files}.Source(ws)
 	for _, file := range files {
 		src = src.WithNewFile(file, held[file])
 	}

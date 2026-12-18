@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Conflicts fails when two generators claim the same of a file of source, so
@@ -52,7 +52,7 @@ type Write struct {
 // each a Shared one owns something of, as the file stands, a part of it. A
 // setter's claim on a file with no such setter writes nothing of it.
 func Written(
-	ctx context.Context, f workspace.Files, source tree.Tree, among func(file string) bool,
+	ctx context.Context, f declaration.Files, source tree.Tree, among func(file string) bool,
 ) ([]Write, error) {
 	owning, err := owned(ctx, f, source)
 	if err != nil {
@@ -67,7 +67,7 @@ func Written(
 				continue
 			}
 
-			if o.Kind == workspace.Exclusive {
+			if o.Kind == declaration.Exclusive {
 				out = append(out, Write{file, true})
 
 				continue
@@ -94,14 +94,14 @@ func Written(
 
 // output is an output with the files of a directory it names.
 type output struct {
-	workspace.Output
+	declaration.Output
 
 	files []string
 }
 
 // owned returns f's outputs that do not yield, each with the files of source
 // it names.
-func owned(ctx context.Context, f workspace.Files, source tree.Tree) ([]output, error) {
+func owned(ctx context.Context, f declaration.Files, source tree.Tree) ([]output, error) {
 	writes, err := resolve(ctx, f.Outputs, source)
 	if err != nil {
 		return nil, err
@@ -128,13 +128,13 @@ func owned(ctx context.Context, f workspace.Files, source tree.Tree) ([]output, 
 // claim is an output of a generator that names a file.
 type claim struct {
 	generator string
-	output    workspace.Output
+	output    declaration.Output
 }
 
 // yields reports whether o claims nothing another output may claim: a
 // normalizer's claim, a Seed or a Cleanup.
-func yields(o *workspace.Output) bool {
-	return o.Kind == workspace.Shared && (o.Part.Normalizes() || o.Part.Lifecycle())
+func yields(o *declaration.Output) bool {
+	return o.Kind == declaration.Shared && (o.Part.Normalizes() || o.Part.Lifecycle())
 }
 
 // conflicts returns the conflicts among the claims on each file of byFile,
@@ -173,7 +173,7 @@ func conflicts(byFile map[string][]claim, read func(string) (string, error)) err
 type owning struct {
 	claim
 
-	values []workspace.Value
+	values []declaration.Value
 }
 
 // claimed returns the claims on file, as contents holds it, that claim any of
@@ -182,7 +182,7 @@ func claimed(file, contents string, claims []claim) ([]owning, error) {
 	var out []owning
 
 	for _, c := range claims {
-		if c.output.Kind == workspace.Exclusive {
+		if c.output.Kind == declaration.Exclusive {
 			out = append(out, owning{claim: c})
 
 			continue
@@ -215,16 +215,16 @@ func wholeConflicts(file string, claims []owning) []error {
 				continue
 			}
 
-			if b.output.Kind == workspace.Exclusive && a.output.Kind != workspace.Exclusive {
+			if b.output.Kind == declaration.Exclusive && a.output.Kind != declaration.Exclusive {
 				a, b = b, a
 			}
 
 			var msg string
 
 			switch {
-			case b.output.Kind == workspace.Exclusive:
+			case b.output.Kind == declaration.Exclusive:
 				msg = fmt.Sprintf("%s and %s both write %s whole", a.generator, b.generator, file)
-			case a.output.Kind == workspace.Exclusive:
+			case a.output.Kind == declaration.Exclusive:
 				msg = fmt.Sprintf("%s writes %s whole, and %s claims %s of it",
 					a.generator, file, b.generator, b.output.Part)
 			}

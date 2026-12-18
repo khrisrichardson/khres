@@ -13,9 +13,9 @@ import (
 
 	apko "chainguard.dev/apko/pkg/apk/apk"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
@@ -26,7 +26,7 @@ import (
 
 // packagesFiles is what Packages reads: the pins, and osv.dev, which changes
 // with no change here.
-var packagesFiles = workspace.Files{Inputs: []string{khrespins.Files}, Network: true}
+var packagesFiles = declaration.Files{Inputs: []string{khrespins.Files}, Network: true}
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //

@@ -1,0 +1,11 @@
+# modules/dagger/dagger/pkg/ownership/declarations:
+# the engine's reader of what each generator and check of the workspace
+# declares. It may depend on no other code of this workspace than the
+# declarations, the ownership it finds them for, the discovery of stand-ins,
+# the tree port and its Dagger adapter, the workspace package and dagger.toml's
+# reader. importvet applies the last rule that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(declaration|discovery|ownership(/declarations)?|tree(/directory)?|workspace|dagger/toml)$

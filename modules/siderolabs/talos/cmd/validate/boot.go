@@ -16,8 +16,8 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
 	clustercfg "github.com/siderolabs/talos/pkg/machinery/config/types/cluster"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/talos-validate/internal/dagger"
@@ -48,8 +48,8 @@ const (
 // bootFiles is what Boot reads: the cluster templates and their patches,
 // .gitattributes, which says which is generated, and the integration suite's
 // module.
-var bootFiles = workspace.Files{
-	Inputs: []string{template.Files, workspace.Attributes, suite + "/**"},
+var bootFiles = declaration.Files{
+	Inputs: []string{template.Files, declaration.Attributes, suite + "/**"},
 }
 
 // Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.
@@ -92,7 +92,7 @@ func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
 		}
 
 		if err := boot(ctx, src, path, t); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, workspace.Explain(err)))
+			errs = append(errs, fmt.Errorf("%s: %w", path, declaration.Explain(err)))
 		}
 	}
 

@@ -9,7 +9,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/shellcheck-validate/internal/dagger"
@@ -22,7 +22,7 @@ type ShellcheckValidate struct{}
 
 // scriptsFiles is what the check of each script reads: the script, and
 // ShellCheck's configuration.
-var scriptsFiles = workspace.Files{
+var scriptsFiles = declaration.Files{
 	Collection: script.Files,
 	Inputs:     []string{"**/.shellcheckrc"},
 }
@@ -87,5 +87,5 @@ func (s *Script) Lint(ctx context.Context) error {
 		Ctr().
 		Sync(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }

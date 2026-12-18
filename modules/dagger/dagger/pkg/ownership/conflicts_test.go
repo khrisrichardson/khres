@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // The files of fixtures.
@@ -35,10 +35,10 @@ func readFixture(file string) (string, error) { return fixtures[file], nil }
 func TestConflicts(t *testing.T) {
 	const engineGen, two = "engine", "two"
 
-	images := workspace.Output{Kind: workspace.Shared, Part: workspace.Field("image")}
-	engine := workspace.Output{Kind: workspace.Shared, Part: workspace.Field("engine")}
+	images := declaration.Output{Kind: declaration.Shared, Part: declaration.Field("image")}
+	engine := declaration.Output{Kind: declaration.Shared, Part: declaration.Field("engine")}
 
-	whole := workspace.Output{Kind: workspace.Exclusive}
+	whole := declaration.Output{Kind: declaration.Exclusive}
 	for _, tc := range []struct {
 		name   string
 		byFile map[string][]claim
@@ -80,16 +80,16 @@ func TestConflicts(t *testing.T) {
 		name: "named regions apart",
 		byFile: map[string][]claim{
 			ownedReadme: {
-				{"one", workspace.Output{Kind: workspace.Shared, Part: workspace.Regions("one")}},
-				{two, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions(two)}},
+				{"one", declaration.Output{Kind: declaration.Shared, Part: declaration.Regions("one")}},
+				{two, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions(two)}},
 			},
 		},
 	}, {
 		name: "every region and one",
 		byFile: map[string][]claim{
 			ownedReadme: {
-				{docsGen, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions()}},
-				{two, workspace.Output{Kind: workspace.Shared, Part: workspace.Regions(two)}},
+				{docsGen, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions()}},
+				{two, declaration.Output{Kind: declaration.Shared, Part: declaration.Regions(two)}},
 			},
 		},
 		want: []string{"docs and two both own the region two of README.md"},
@@ -111,17 +111,17 @@ func TestConflicts(t *testing.T) {
 
 // A normalizer's claim and a Cleanup yield; every other claim does not.
 func TestYields(t *testing.T) {
-	normalizer := &workspace.PartKind{Name: "Normalizer", Normalizes: true}
+	normalizer := &declaration.PartKind{Name: "Normalizer", Normalizes: true}
 
 	for _, tc := range []struct {
-		o    workspace.Output
+		o    declaration.Output
 		want bool
 	}{
-		{workspace.Output{Kind: workspace.Shared, Part: workspace.Layout()}, true},
-		{workspace.Output{Kind: workspace.Shared, Part: normalizer.Part()}, true},
-		{workspace.Output{Kind: workspace.Shared, Part: workspace.Cleanup()}, true},
-		{workspace.Output{Kind: workspace.Shared, Part: workspace.Regions()}, false},
-		{workspace.Output{Kind: workspace.Exclusive}, false},
+		{declaration.Output{Kind: declaration.Shared, Part: declaration.Layout()}, true},
+		{declaration.Output{Kind: declaration.Shared, Part: normalizer.Part()}, true},
+		{declaration.Output{Kind: declaration.Shared, Part: declaration.Cleanup()}, true},
+		{declaration.Output{Kind: declaration.Shared, Part: declaration.Regions()}, false},
+		{declaration.Output{Kind: declaration.Exclusive}, false},
 	} {
 		if got := yields(&tc.o); got != tc.want {
 			t.Errorf("%v yields = %v, want %v", tc.o.Part, got, tc.want)

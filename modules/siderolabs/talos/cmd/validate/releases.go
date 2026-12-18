@@ -11,9 +11,9 @@ import (
 
 	"golang.org/x/mod/semver"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 
@@ -24,7 +24,7 @@ import (
 const talosImage = "ghcr.io/siderolabs/talos"
 
 // releasesFiles is what Releases reads: the pins.
-var releasesFiles = workspace.Files{Inputs: []string{khrespins.Files}}
+var releasesFiles = declaration.Files{Inputs: []string{khrespins.Files}}
 
 // Releases fails when talosctl or the boot image is not the clusters' newest Talos.
 //

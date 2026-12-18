@@ -36,8 +36,8 @@ another repository's configuration runs without them:
 - `daggerkind`: a Dagger module keeps the contract of its kind, the last word of
   its name, as [the modules README](../../README.md#contracts) gives them, and a
   check or generator of any module reads the workspace only through the
-  `workspace.Files` it declares. A generator's first statement defers
-  `declared.Hold` with those Files, so it refuses a change outside them however
+  `declaration.Files` it declares. A generator's first statement defers
+  `hold.Changes` with those Files, so it refuses a change outside them however
   it runs.
 - `layout`: library code names no top-level directory of the repository's own
   layout, which the repository lists; a string literal whose first path element

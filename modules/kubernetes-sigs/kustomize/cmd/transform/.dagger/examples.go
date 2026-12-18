@@ -13,9 +13,9 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
@@ -33,11 +33,11 @@ const functionAnnotation = "config.kubernetes.io/function"
 
 // examplesFiles is what Examples reads, the pin transformers' sources, their
 // examples among them, and writes: the function annotation of each example.
-var examplesFiles = workspace.Files{
+var examplesFiles = declaration.Files{
 	Inputs: []string{pins.Transformers},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{"modules/*/*/" + example},
-		Part: workspace.Field("metadata", "annotations", functionAnnotation),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{"modules/*/*/" + example},
+		Part: declaration.Field("metadata", "annotations", functionAnnotation),
 	}},
 }
 
@@ -53,7 +53,7 @@ func (*KustomizeTransform) Examples(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, examplesFiles, &cs, &err)
+	defer hold.Changes(ctx, examplesFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, examplesFiles)
 	if err != nil {

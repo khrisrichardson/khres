@@ -8,37 +8,37 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 //nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
 func init() {
-	workspace.RegisterPart(SourceSetters)
-	workspace.RegisterPart(FileSetters)
-	workspace.RegisterPart(PinLines)
+	declaration.RegisterPart(SourceSetters)
+	declaration.RegisterPart(FileSetters)
+	declaration.RegisterPart(PinLines)
 }
 
 // The kinds of part of a file a generator may own of its pins, one for each
 // constructor below.
 var (
-	sourceSetters = &workspace.PartKind{
+	sourceSetters = &declaration.PartKind{
 		Name: "SourceSetters",
-		Mask: func(contents string, _ []string) (workspace.Masked, error) {
+		Mask: func(contents string, _ []string) (declaration.Masked, error) {
 			return maskSetters(contents, NamesSource)
 		},
 		Owns: "setter",
-		Keeps: func(was, is []workspace.Value, choosesValues bool) bool {
+		Keeps: func(was, is []declaration.Value, choosesValues bool) bool {
 			if !choosesValues {
 				return slices.Equal(was, is)
 			}
 
-			return workspace.KeepsEachValue(was, is)
+			return declaration.KeepsEachValue(was, is)
 		},
 	}
-	fileSetters = &workspace.PartKind{
+	fileSetters = &declaration.PartKind{
 		Name: "FileSetters",
-		Mask: func(contents string, args []string) (workspace.Masked, error) {
+		Mask: func(contents string, args []string) (declaration.Masked, error) {
 			return maskSetters(contents, func(s string) bool {
 				file, ok := SetterFile(s)
 
@@ -47,21 +47,21 @@ var (
 		},
 		Owns: "setter",
 	}
-	pinLines = &workspace.PartKind{Name: "PinLines", Normalizes: true, ChoosesValues: true}
+	pinLines = &declaration.PartKind{Name: "PinLines", Normalizes: true, ChoosesValues: true}
 )
 
 // SourceSetters is the values of the setters that name a source, such as
 // ${https://github.com/siderolabs/talos.git}, which the pin transformers
 // resolve: in a value whose template has several setters, only the part each
 // writes.
-func SourceSetters() workspace.Part {
+func SourceSetters() declaration.Part {
 	return sourceSetters.Part()
 }
 
 // FileSetters is the values of the setters that name file, such as
 // ${dagger.toml} and ${dagger.toml@digest}, which the generator that derives
 // them from the file writes.
-func FileSetters(file string) workspace.Part {
+func FileSetters(file string) declaration.Part {
 	return fileSetters.Part(file)
 }
 
@@ -70,15 +70,15 @@ func FileSetters(file string) workspace.Part {
 // go.mod holds. It is a normalizer's claim, and its holder may add a pin or
 // drop one, as the form a toolchain module installs its CLI in calls for, but
 // not change the value of one it keeps, which SourceSetters owns.
-func PinLines() workspace.Part {
+func PinLines() declaration.Part {
 	return pinLines.Part()
 }
 
 // maskSetters masks the values of the setters mine reports true for.
-func maskSetters(contents string, mine func(setter string) bool) (workspace.Masked, error) {
+func maskSetters(contents string, mine func(setter string) bool) (declaration.Masked, error) {
 	var (
 		b     strings.Builder
-		names []workspace.Value
+		names []declaration.Value
 	)
 
 	for line := range strings.Lines(contents) {
@@ -95,8 +95,8 @@ func maskSetters(contents string, mine func(setter string) bool) (workspace.Mask
 
 		for _, pin := range pins {
 			if mine(pin.Setter) {
-				names = append(names, workspace.Value{Name: pin.Setter, Content: values[pin.Setter]})
-				values[pin.Setter] = workspace.Owned
+				names = append(names, declaration.Value{Name: pin.Setter, Content: values[pin.Setter]})
+				values[pin.Setter] = declaration.Owned
 				hit = true
 			}
 		}
@@ -109,12 +109,12 @@ func maskSetters(contents string, mine func(setter string) bool) (workspace.Mask
 
 		value, ok := setters.Render(p.Template, values)
 		if !ok {
-			return workspace.Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
+			return declaration.Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
 		}
 
 		prefix, _, _ := strings.Cut(line, p.Key+":")
 		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, setters.Default.Comment(p.Template))
 	}
 
-	return workspace.Masked{Text: b.String(), Values: names}, nil
+	return declaration.Masked{Text: b.String(), Values: names}, nil
 }

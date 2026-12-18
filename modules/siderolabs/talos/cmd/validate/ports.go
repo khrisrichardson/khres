@@ -11,6 +11,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -23,8 +24,8 @@ import (
 
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
-var portsFiles = workspace.Files{
-	Inputs: []string{workspace.GoSources, workspace.Attributes, khrespins.Files},
+var portsFiles = declaration.Files{
+	Inputs: []string{declaration.GoSources, declaration.Attributes, khrespins.Files},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.

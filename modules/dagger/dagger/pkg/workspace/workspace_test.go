@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -93,7 +94,7 @@ func TestModuleHome(t *testing.T) {
 		"modules/o/r/cmd/transform/.dagger": "modules/o/r/cmd/transform",
 		"modules/o/r/cmd/r":                 "modules/o/r/cmd/r",
 	} {
-		if got := DaggerModuleHome(source); got != want {
+		if got := declaration.DaggerModuleHome(source); got != want {
 			t.Errorf("DaggerModuleHome(%q) = %q, want %q", source, got, want)
 		}
 	}
@@ -122,10 +123,10 @@ func TestAuthoredYAMLIn(t *testing.T) {
 	authored := []string{"a.yaml", "c/e.yaml", "c/d.yml"}
 
 	source := tree.Files{
-		Attributes:   "gen.yaml linguist-generated\nout linguist-generated=true\n",
-		"gen.yaml":   "",
-		"out/b.yaml": "",
-		"c/f.json":   "",
+		declaration.Attributes: "gen.yaml linguist-generated\nout linguist-generated=true\n",
+		"gen.yaml":             "",
+		"out/b.yaml":           "",
+		"c/f.json":             "",
 	}
 	for _, file := range authored {
 		source[file] = ""
@@ -136,7 +137,7 @@ func TestAuthoredYAMLIn(t *testing.T) {
 		t.Errorf("AuthoredYAMLIn = %q, %v; want %q", got, err, authored)
 	}
 
-	delete(source, Attributes)
+	delete(source, declaration.Attributes)
 
 	want := []string{"a.yaml", "c/e.yaml", "gen.yaml", "out/b.yaml", "c/d.yml"}
 

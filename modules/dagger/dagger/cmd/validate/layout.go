@@ -13,13 +13,14 @@ import (
 	"dagger.io/dagger/core"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/dagger-validate/internal/dagger"
 )
 
 // projectReadmesFiles is what ProjectReadmes reads: what each project holds.
-var projectReadmesFiles = workspace.Files{Inputs: []string{workspace.Modules + "/*/*/*"}}
+var projectReadmesFiles = declaration.Files{Inputs: []string{workspace.Modules + "/*/*/*"}}
 
 // ProjectReadmes fails when a project under modules has no README.
 //
@@ -51,7 +52,7 @@ func (*DaggerValidate) ProjectReadmes(ctx context.Context, ws *dagger.Workspace)
 }
 
 // moduleNamesFiles is what ModuleNames reads: the modules dagger.toml records.
-var moduleNamesFiles = workspace.Files{Inputs: []string{workspace.Config}}
+var moduleNamesFiles = declaration.Files{Inputs: []string{declaration.Config}}
 
 // ModuleNames fails when a module is not named for its directory.
 //
@@ -80,7 +81,7 @@ func (*DaggerValidate) ModuleNames(ctx context.Context, ws *dagger.Workspace) er
 // modules returns the workspace's own modules, by name, with each one's
 // directory, as dagger.toml records them.
 func modules(ctx context.Context, src *core.Directory) (map[string]string, error) {
-	contents, err := src.File(workspace.Config).Contents(ctx)
+	contents, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -112,7 +113,7 @@ func missingReadmes(paths, readmes []string) []string {
 // a hyphen for each dot of the repo's name, such as conventionalcommits.org,
 // since a module's name becomes the name of its main type, which holds none.
 func moduleName(source string) string {
-	dir := path.Base(workspace.DaggerModuleHome(source))
+	dir := path.Base(declaration.DaggerModuleHome(source))
 	if !workspace.IsRole(dir) {
 		return dir
 	}

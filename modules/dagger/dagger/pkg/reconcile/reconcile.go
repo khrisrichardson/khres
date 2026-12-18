@@ -6,8 +6,8 @@
 // each generator that reads what it changed, or whose code it changed; the
 // changes those make wake the next, until no generator changes anything.
 //
-// The generators declare what they read and write, in the workspace.Files
-// package declared finds, so the order they run in follows from the
+// The generators declare what they read and write, in the declaration.Files
+// the declarations package finds, so the order they run in follows from the
 // declarations rather than from a list: a generator that writes a file another
 // reads, or is built from, runs first, since the other's output depends on it.
 // Generators of which none writes for another run at once, each against the
@@ -32,8 +32,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Options are what a reconcile runs.
@@ -62,7 +62,7 @@ const maxRuns = 20
 // generator is a generator as a reconcile needs it: what it declares, and the
 // patterns of the files its code is built from.
 type generator struct {
-	files workspace.Files
+	files declaration.Files
 	code  []string
 }
 
@@ -73,7 +73,9 @@ type state[C any] interface {
 	// matching returns the files of the workspace that patterns match.
 	matching(ctx context.Context, patterns []string) ([]string, error)
 	// written returns the files among which f writes, whole or in part.
-	written(ctx context.Context, f workspace.Files, among func(string) bool) ([]ownership.Write, error)
+	written(
+		ctx context.Context, f declaration.Files, among func(string) bool,
+	) ([]ownership.Write, error)
 	// run runs the generator name, which declares gens[name], and returns its
 	// change, failing when the change is not one its declaration allows. When
 	// the generator itself fails, the error is a failed.
@@ -125,7 +127,7 @@ func settle[C any](ctx context.Context, s state[C], start C, opts Options) error
 			}
 		}
 
-		applied, err := r.take(ctx, runAll(ctx, s, names, declarations(r.gens)))
+		applied, err := r.take(ctx, runAll(ctx, s, names, ownershipOf(r.gens)))
 		if err != nil {
 			return err
 		}
@@ -441,8 +443,8 @@ func repeats[C any](
 	return nil
 }
 
-// declarations returns what each of gens declares.
-func declarations(gens map[string]generator) ownership.Declarations {
+// ownershipOf returns what each of gens declares.
+func ownershipOf(gens map[string]generator) ownership.Declarations {
 	out := ownership.Declarations{}
 	for name, g := range gens {
 		out[name] = g.files
@@ -504,7 +506,7 @@ func batch(
 // runs reports whether a pending generator that declares f may run: any but a
 // Network generator, and that only once, and only with opts.Network unless
 // its declaration says a change wakes it.
-func runs(f workspace.Files, ran bool, opts Options) bool {
+func runs(f declaration.Files, ran bool, opts Options) bool {
 	if !f.Network {
 		return true
 	}

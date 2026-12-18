@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -59,7 +60,7 @@ func authored(
 
 // gofumptFormat formats every hand-written Go file with gofumpt, the stricter gofmt.
 func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, workspace.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, declaration.GoSources, func(files []string) *dagger.Directory {
 		args := append([]string{flagWrite}, files...)
 
 		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Directory()
@@ -111,7 +112,7 @@ func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 // .dagger. gofumpt is not among them: golangci-lint gives it no module path,
 // so it reads every import of a dagger/<name> module as the standard library.
 func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, workspace.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, declaration.GoSources, func(files []string) *dagger.Directory {
 		return golangcilint.New(golangcilint.GolangciLintOpts{Source: source}).
 			Fmt().WithExec(files).Directory()
 	})
@@ -153,7 +154,7 @@ func crds(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, err
 	}
 
 	hits, err := authored.Search(ctx, `^//go:generate controller-gen `, dagger.DirectorySearchOpts{
-		Globs: []string{workspace.GoSources},
+		Globs: []string{declaration.GoSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find controller-gen directives: %w", err)

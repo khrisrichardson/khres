@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declared/*.go", "dagger/dagger/pkg/declared/*.h", "dagger/dagger/pkg/declared/*.s", "dagger/dagger/pkg/declared/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso"],
+        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/declarations/*.go", "dagger/dagger/pkg/ownership/declarations/*.h", "dagger/dagger/pkg/ownership/declarations/*.s", "dagger/dagger/pkg/ownership/declarations/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ToolsValidate", description: "ToolsValidate checks the workspace's Go modules with deadcode.", sourceMap: sourceMap("main.go", 33, 6))
+      typeDef.withObject("ToolsValidate", description: "ToolsValidate checks the workspace's Go modules with deadcode.", sourceMap: sourceMap("main.go", 34, 6))
         .withFunction(
           function("Unreachable", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Unreachable fails when deadcode finds a function that nothing reaches.\n\nA function is unreachable only when no root reaches it. Libraries that\nrequire one another are analyzed together, through one go.work that uses\nthem all, so a function another library calls counts as reached; libraries\nthat share no requirement are analyzed apart, since their build lists need\nnot agree. Dagger modules, built on their own, are analyzed one by one. A\nlibrary a Dagger module requires, such as modules/dagger/dagger/pkg, is\nreached from those modules too, so its function is reported only when the\nlibraries' run and every run of a module that loads its package all find it\nunreachable.")
-            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withSourceMap(sourceMap("main.go", 53, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 56))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 53, 56))
         )
         .withConstructor(function("", typeDef.withObject("ToolsValidate")))
     ]

@@ -9,7 +9,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -22,7 +22,7 @@ type GolangciLintValidate struct{}
 // modulesLintFiles is what the lint of each Go module reads: golangci-lint's
 // configuration, and the module's Go packages and those of the modules it
 // replaces, which module.Packages finds.
-var modulesLintFiles = workspace.Files{
+var modulesLintFiles = declaration.Files{
 	Inputs:     []string{".golangci.yml"},
 	Collection: module.Packages,
 }
@@ -79,5 +79,5 @@ func (m *GoModule) Lint(ctx context.Context) error {
 		Path:   m.Path,
 	}).Run().Stdout(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }

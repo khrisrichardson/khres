@@ -17,7 +17,8 @@ import (
 	"golang.org/x/mod/modfile"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
@@ -32,12 +33,12 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 // says which Go is generated, each module's dagger-module.toml and the
 // toolchain.yaml of a module Toolchains writes, and writes: the go.mod and
 // go.sum a hand-written module starts from, which others own once written.
-var modulesFiles = workspace.Files{
+var modulesFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles,
-		[]string{workspace.Attributes, "**/" + moduleFile, "**/" + record.File}),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Beside: "**/" + moduleFile,
-		Paths: []string{goModFile, "go.sum"}, Part: workspace.Seed(),
+		[]string{declaration.Attributes, "**/" + moduleFile, "**/" + record.File}),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Beside: "**/" + moduleFile,
+		Paths: []string{goModFile, "go.sum"}, Part: declaration.Seed(),
 	}},
 }
 
@@ -54,7 +55,7 @@ var modulesFiles = workspace.Files{
 func (*DaggerGenerate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, modulesFiles, &cs, &err)
+	defer hold.Changes(ctx, modulesFiles, &cs, &err)
 
 	src := modulesFiles.Source(ws)
 
@@ -156,7 +157,7 @@ func modulePaths(mods map[string]string) (map[string]string, error) {
 func goImports(
 	ctx context.Context, authored *dagger.Directory, dir string, names map[string]string,
 ) ([]string, error) {
-	files, err := authored.Glob(ctx, path.Join(dir, workspace.GoSources))
+	files, err := authored.Glob(ctx, path.Join(dir, declaration.GoSources))
 	if err != nil {
 		return nil, fmt.Errorf("find the Go files of %s: %w", dir, err)
 	}

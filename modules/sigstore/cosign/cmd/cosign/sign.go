@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/name"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/cosign/internal/dagger"
 )
@@ -136,7 +136,7 @@ func (m *Cosign) SignImage(
 	}
 
 	if _, err := signer.Sync(ctx); err != nil {
-		return fmt.Errorf("sign %s: %w", ref, workspace.Explain(err))
+		return fmt.Errorf("sign %s: %w", ref, declaration.Explain(err))
 	}
 
 	return nil

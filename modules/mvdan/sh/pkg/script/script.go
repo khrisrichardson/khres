@@ -14,6 +14,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -34,13 +35,13 @@ const Files = "shell:script-files"
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Patterns,
-		From:     workspace.AllFiles,
+		From:     declaration.AllFiles,
 		Find:     patterns,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{Patterns, workspace.Attributes},
-		Within:   []string{Patterns, workspace.Attributes},
+		From:     []string{Patterns, declaration.Attributes},
+		Within:   []string{Patterns, declaration.Attributes},
 		Items:    items,
 	})
 }
@@ -58,7 +59,7 @@ const shebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([
 // It takes the shebang on any line, not only the first, so it finds what shfmt
 // finds and a little more, never less.
 func patterns(ctx context.Context, source tree.Tree) ([]string, error) {
-	matches, err := source.Search(ctx, shebang, workspace.AllFiles)
+	matches, err := source.Search(ctx, shebang, declaration.AllFiles)
 	if err != nil {
 		return nil, err
 	}

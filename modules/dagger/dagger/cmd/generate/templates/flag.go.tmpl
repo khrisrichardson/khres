@@ -22,9 +22,9 @@ import (
 {{- end}}
 
 {{if and (eq .Install "source") .Files}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-{{end}}{{if eq .Install "npm"}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-{{end}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-{{if ne .Install "wolfi"}}
+{{end}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+{{if eq .Install "npm"}}	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+{{end}}{{if ne .Install "wolfi"}}
 	"dagger.io/dagger/core"
 {{end}}
 	"dagger/{{.Name}}/internal/dagger"
@@ -133,10 +133,10 @@ const overridesFile = "overrides.json"
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
 // derives from env.yaml, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.
-var lockFiles = workspace.Files{
+var lockFiles = declaration.Files{
 	Inputs: []string{"**/" + overridesFile},
-	Outputs: []workspace.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
-		Kind:     workspace.Exclusive,
+	Outputs: []declaration.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
+		Kind:     declaration.Exclusive,
 		InModule: true,
 		Paths:    []string{"package.json", "package-lock.json"},
 	}},
@@ -153,9 +153,9 @@ var lockFiles = workspace.Files{
 // lock did not.
 // +generate
 func (*{{.Type}}) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, lockFiles, &cs, &err)
+	defer hold.Changes(ctx, lockFiles, &cs, &err)
 
-	dir, err := workspace.DaggerModuleDir(ctx)
+	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -183,10 +183,10 @@ func (*{{.Type}}) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Ch
 
 // overridesFiles is what Overrides writes, overrides.json, which follows
 // osv.dev rather than the workspace.
-var overridesFiles = workspace.Files{
+var overridesFiles = declaration.Files{
 	Network: true,
-	Outputs: []workspace.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
-		Kind:     workspace.Exclusive,
+	Outputs: []declaration.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
+		Kind:     declaration.Exclusive,
 		InModule: true,
 		Paths:    []string{overridesFile},
 	}},
@@ -203,7 +203,7 @@ var overridesFiles = workspace.Files{
 func (*{{.Type}}) Overrides(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, overridesFiles, &cs, &err)
+	defer hold.Changes(ctx, overridesFiles, &cs, &err)
 
 	env := core.NewCurrentModule().Source().File("env.yaml")
 
@@ -230,7 +230,7 @@ func (m *{{.Type}}) Run(ctx context.Context) (string, error) {
 func (m *{{.Type}}) Check(ctx context.Context) error {
 	out, err := m.Run(ctx)
 	if err != nil {
-		return workspace.Explain(err)
+		return declaration.Explain(err)
 	}
 
 	if strings.TrimSpace(out) != "" {
@@ -244,7 +244,7 @@ func (m *{{.Type}}) Check(ctx context.Context) error {
 func (m *{{.Type}}) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }
 {{end}}
 // Directory runs {{.Bin}} with the configured arguments and returns the source

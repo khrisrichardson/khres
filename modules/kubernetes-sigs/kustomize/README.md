@@ -358,10 +358,10 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
-| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L86)                                    | fails when a kustomization does not build, or nothing builds it        |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L39)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L87)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L40)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest            |
-| [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L42)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
+| [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L43)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
 
 | Pin                                            | Pinned by               | Verified by                                    | Value      |

@@ -6,9 +6,9 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/vuln-transform/internal/dagger"
@@ -23,10 +23,10 @@ const acceptedFile = "modules/golang/vuln/accepted.yaml"
 // with no change here; and what it writes: the entries of accepted.yaml. A
 // change to the pins or the locks wakes it, so an upgrade, or any change
 // that moves a pin, drops what the new versions no longer need accepted.
-var acceptedFiles = workspace.Files{
+var acceptedFiles = declaration.Files{
 	Inputs: []string{pins.Files, "**/package-lock.json"},
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: []string{acceptedFile}, Part: workspace.Field("accepted"),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: []string{acceptedFile}, Part: declaration.Field("accepted"),
 	}},
 	Network:     true,
 	ChangeWakes: true,
@@ -46,7 +46,7 @@ var acceptedFiles = workspace.Files{
 func (*VulnTransform) Accepted(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, acceptedFiles, &cs, &err)
+	defer hold.Changes(ctx, acceptedFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, acceptedFiles)
 	if err != nil {

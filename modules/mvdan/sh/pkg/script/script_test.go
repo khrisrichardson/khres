@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // The scripts the tests find: one by its extension, one by its shebang.
@@ -22,11 +22,11 @@ const (
 // scripts is the workspace the tests find in: a script by its extension, one
 // by its shebang, a generated one, and a file that is no script.
 var scripts = tree.Files{
-	byExtension:          "echo build\n",
-	byShebang:            "#!/usr/bin/env bash\necho run\n",
-	"gen/stub.sh":        "echo generated\n",
-	"README.md":          "Run bin/run.\n",
-	workspace.Attributes: "gen/** linguist-generated=true\n",
+	byExtension:            "echo build\n",
+	byShebang:              "#!/usr/bin/env bash\necho run\n",
+	"gen/stub.sh":          "echo generated\n",
+	"README.md":            "Run bin/run.\n",
+	declaration.Attributes: "gen/** linguist-generated=true\n",
 }
 
 // Each hand-written script is an item, keyed by its path, that reads itself.

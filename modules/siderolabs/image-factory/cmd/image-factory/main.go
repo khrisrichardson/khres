@@ -25,7 +25,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 
 	"dagger/image-factory/internal/dagger"
 	"dagger/image-factory/internal/dagger/clients/zot"
@@ -192,6 +192,6 @@ func newSigningKey() (*dagger.Secret, error) {
 		return nil, fmt.Errorf("marshal public key: %w", err)
 	}
 
-	return workspace.Secret("image-factory-signing-key", pub,
+	return secret.New("image-factory-signing-key", pub,
 		string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der}))), nil
 }

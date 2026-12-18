@@ -8,18 +8,18 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // networkChecks keeps the checks whose Files say Network, sorted, and leaves
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
 	got := networkChecks(ownership.Declarations{
-		"vuln-validate/packages": {Inputs: workspace.YAMLFiles, Network: true},
+		"vuln-validate/packages": {Inputs: declaration.YAMLFiles, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
-		"go-validate/test":       {Inputs: []string{workspace.GoSources}},
+		"go-validate/test":       {Inputs: []string{declaration.GoSources}},
 	})
 
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
@@ -34,7 +34,7 @@ func TestUncovered(t *testing.T) {
 	checks := ownership.Declarations{
 		"codeql-action-validate/actions": {Inputs: []string{".github/**"}, Covered: true},
 		"betterleaks-validate/leaks":     {Network: true, Covered: true},
-		"go-validate/test":               {Inputs: []string{workspace.GoSources}},
+		"go-validate/test":               {Inputs: []string{declaration.GoSources}},
 	}
 	uncovered(checks)
 

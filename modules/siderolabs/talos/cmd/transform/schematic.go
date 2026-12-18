@@ -14,7 +14,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/crane"
 	"github.com/siderolabs/image-factory/pkg/schematic"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -39,10 +40,11 @@ const digestSetter = schematicSetter + "@digest"
 // .gitattributes, which says which is generated, and writes: the values of the
 // setters that name a schematic. The digests it fetches are fixed by the
 // schematic and the release, so only a change here changes what it writes.
-var schematicFiles = workspace.Files{
-	Inputs: slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: khrespins.FileSetters(fleet.Schematic),
+var schematicFiles = declaration.Files{
+	Inputs: slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes}),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
+		Part: khrespins.FileSetters(fleet.Schematic),
 	}},
 }
 
@@ -69,7 +71,7 @@ var schematicFiles = workspace.Files{
 func (*TalosTransform) Schematic(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, schematicFiles, &cs, &err)
+	defer hold.Changes(ctx, schematicFiles, &cs, &err)
 
 	src := schematicFiles.Source(ws)
 

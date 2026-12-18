@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"golang.org/x/mod/modfile"
@@ -18,7 +19,7 @@ import (
 
 // replacesFiles is what Replaces reads: each go.mod, and .gitattributes, which
 // says which are generated.
-var replacesFiles = workspace.Files{Inputs: []string{workspace.GoMods, workspace.Attributes}}
+var replacesFiles = declaration.Files{Inputs: []string{declaration.GoMods, declaration.Attributes}}
 
 // Replaces fails when a replace directive in any go.mod has no reason.
 //
@@ -29,7 +30,7 @@ var replacesFiles = workspace.Files{Inputs: []string{workspace.GoMods, workspace
 func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 	src := replacesFiles.Source(ws)
 
-	files, err := workspace.Authored(ctx, src, workspace.GoMods)
+	files, err := workspace.Authored(ctx, src, declaration.GoMods)
 	if err != nil {
 		return err
 	}

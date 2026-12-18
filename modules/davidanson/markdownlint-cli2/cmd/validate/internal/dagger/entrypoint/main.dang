@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/selfsigned/*.go", "dagger/dagger/pkg/certificate/selfsigned/*.h", "dagger/dagger/pkg/certificate/selfsigned/*.s", "dagger/dagger/pkg/certificate/selfsigned/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso"],
+        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,20 +45,20 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,\nand the width of its shell blocks.", sourceMap: sourceMap("main.go", 20, 6))
+      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,\nand the width of its shell blocks.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when markdownlint reports a problem in a Markdown file.\n\nIts rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier\nalready decides, so the two never disagree: Prettier owns the layout, and\nmarkdownlint the structure, such as heading levels, link fragments and\nfenced code without a language.")
-            .withSourceMap(sourceMap("main.go", 33, 1))
+            .withSourceMap(sourceMap("main.go", 34, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 33, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 34, 60))
         )
         .withFunction(
           function("ShellWidth", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("ShellWidth fails when a shell block in hand-written Markdown has a line past Prettier's width.\n\nshfmt, which formats those blocks, keeps a script's lines as written and\nnever wraps one, so a long command runs off the page a reader sees it on.\nThe width is Prettier's printWidth, so code and prose share one. As\nmarkdownlint's line-length rule allows, a line with no space past the width,\nsuch as one long URL, passes, since no line break can shorten it; any other\nbreaks with a backslash.")
-            .withSourceMap(sourceMap("width.go", 44, 1))
+            .withSourceMap(sourceMap("width.go", 45, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("width.go", 44, 66))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("width.go", 45, 66))
         )
         .withConstructor(function("", typeDef.withObject("MarkdownlintCli2Validate")))
     ]

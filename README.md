@@ -258,7 +258,7 @@ that no check enforces is listed, with why, in [the gaps](docs/gaps.md).
   `omni-validate/templates`. `talos-validate/next` checks them against the next
   Talos release before it ships.
 - Files only a generator writes are marked in `.gitattributes`, as well as in
-  their generator's `workspace.Files`. Each is held by its generator, and the
+  their generator's `declaration.Files`. Each is held by its generator, and the
   formatters and linters skip them.
 - The layering of the transformer APIs and the shared KRM library is written
   into the `.importvet.yaml` of each KRM function and Transformer API by

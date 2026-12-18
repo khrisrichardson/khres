@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // describedAs opens the summary of every module's package doc, so the rest
@@ -57,7 +57,7 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 			return "", fmt.Errorf("module %s: %w", m, err)
 		}
 
-		shown := workspace.DaggerModuleHome(source)
+		shown := declaration.DaggerModuleHome(source)
 		rel := strings.TrimPrefix(strings.TrimPrefix(shown, dir), "/")
 
 		link, err := linkTo(dir, "`"+rel+"`", shown, 0)

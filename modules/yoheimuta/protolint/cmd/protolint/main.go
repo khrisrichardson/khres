@@ -19,7 +19,7 @@ import (
 	"context"
 	pathpkg "path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger.io/dagger/core"
 
@@ -127,7 +127,7 @@ func (m *Protolint) Run(ctx context.Context) (string, error) {
 func (m *Protolint) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }
 
 // Directory runs protolint with the configured arguments and returns the source

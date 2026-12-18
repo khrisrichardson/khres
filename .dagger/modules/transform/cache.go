@@ -10,7 +10,7 @@ import (
 	"slices"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/transform/internal/dagger"
 )
@@ -28,8 +28,8 @@ func (*Transform) Caches(
 	// The plan, as JSON, as reconcile plan returns it.
 	plan string,
 ) (string, error) {
-	config, err := workspace.Files{Inputs: []string{workspace.Config}}.Source(ws).
-		File(workspace.Config).Contents(ctx)
+	config, err := declaration.Files{Inputs: []string{declaration.Config}}.Source(ws).
+		File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return "", err
 	}

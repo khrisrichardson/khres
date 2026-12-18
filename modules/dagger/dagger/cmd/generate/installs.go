@@ -18,9 +18,9 @@ import (
 
 	clirelease "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -43,14 +43,14 @@ const stdlib = "stdlib"
 // install form the record holds, and which pins env.yaml holds for it, not the
 // value of a pin it keeps. It reads the network: Wolfi, GitHub's releases and
 // the vulnerability database.
-var installsFiles = workspace.Files{
-	Outputs: []workspace.Output{
+var installsFiles = declaration.Files{
+	Outputs: []declaration.Output{
 		{
-			Kind: workspace.Shared, Beside: "**/" + record.File,
-			Paths: []string{record.File}, Part: workspace.Field("install"),
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{record.File}, Part: declaration.Field("install"),
 		},
 		{
-			Kind: workspace.Shared, Beside: "**/" + record.File,
+			Kind: declaration.Shared, Beside: "**/" + record.File,
 			Paths: []string{envFile}, Part: khrespins.PinLines(),
 		},
 	},
@@ -78,7 +78,7 @@ var installsFiles = workspace.Files{
 func (m *DaggerGenerate) Installs(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, installsFiles, &cs, &err)
+	defer hold.Changes(ctx, installsFiles, &cs, &err)
 
 	src, err := directory.Resolved(ctx, ws, installsFiles)
 	if err != nil {

@@ -25,7 +25,7 @@ since it loads packages.
 | :-------------------------------------------------------------------- | :-------------------------------------------------------- |
 | [`dagger call deadcode --help`](cmd/deadcode)                         | lists the functions of `deadcode`                         |
 | [`dagger call tools-validate --help`](cmd/validate)                   | lists the functions of `tools-validate`                   |
-| [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L52) | fails when deadcode finds a function that nothing reaches |
+| [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L53) | fails when deadcode finds a function that nothing reaches |
 
 | Pin                                   | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

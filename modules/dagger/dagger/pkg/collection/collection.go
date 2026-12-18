@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package collection finds the items of a collection a workspace.Files declares
+// Package collection finds the items of a collection a declaration.Files declares
 // a check for each item of, such as the Go modules of the workspace or their
 // tests, and resolves the sources of the root and of each item. Each
 // collection is a discovery.Discovery with Items, which the package that owns
@@ -18,10 +18,10 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Find returns the items of the collection kind names in dir, as its
@@ -43,7 +43,7 @@ func Find(
 // files from. A collection holds the root, not each item's files beside its
 // keys, since narrowing a collection to some items narrows only its keys.
 func Root(
-	ctx context.Context, ws *core.Workspace, f workspace.Files,
+	ctx context.Context, ws *core.Workspace, f declaration.Files,
 ) ([]string, *core.Directory, error) {
 	d, err := discovery.Collection(f.Collection)
 	if err != nil {
@@ -51,7 +51,7 @@ func Root(
 	}
 
 	root, err := directory.Resolved(
-		ctx, ws, workspace.Files{Inputs: slices.Concat(f.Inputs, d.Within)},
+		ctx, ws, declaration.Files{Inputs: slices.Concat(f.Inputs, d.Within)},
 	)
 	if err != nil {
 		return nil, nil, err
@@ -69,7 +69,7 @@ func Root(
 // a check for each item of reads, from root, as Root returns it: f's
 // Inputs and the item's own.
 func Source(
-	ctx context.Context, root *core.Directory, f workspace.Files, key string,
+	ctx context.Context, root *core.Directory, f declaration.Files, key string,
 ) (*core.Directory, error) {
 	found, err := Find(ctx, root, f.Collection)
 	if err != nil {

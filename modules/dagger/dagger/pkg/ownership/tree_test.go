@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Generators and files the tree tests use.
@@ -27,17 +27,17 @@ func TestCheckTree(t *testing.T) {
 	t.Parallel()
 
 	gens := Declarations{
-		tablesGen: {Outputs: []workspace.Output{{
-			Kind: workspace.Shared, Paths: []string{"**/README.md"}, Part: workspace.Regions(),
+		tablesGen: {Outputs: []declaration.Output{{
+			Kind: declaration.Shared, Paths: []string{"**/README.md"}, Part: declaration.Regions(),
 		}}},
-		tidyGen: {Outputs: []workspace.Output{{
-			Kind: workspace.Exclusive, Paths: []string{"**/go.sum"},
+		tidyGen: {Outputs: []declaration.Output{{
+			Kind: declaration.Exclusive, Paths: []string{"**/go.sum"},
 		}}},
-		seedGen: {Outputs: []workspace.Output{{
-			Kind: workspace.Shared, Paths: []string{"**/notes.txt"}, Part: workspace.Seed(),
+		seedGen: {Outputs: []declaration.Output{{
+			Kind: declaration.Shared, Paths: []string{"**/notes.txt"}, Part: declaration.Seed(),
 		}}},
-		besideGen: {Outputs: []workspace.Output{{
-			Kind: workspace.Exclusive, Paths: []string{"main.go"}, Beside: "**/dagger.json",
+		besideGen: {Outputs: []declaration.Output{{
+			Kind: declaration.Exclusive, Paths: []string{"main.go"}, Beside: "**/dagger.json",
 		}}},
 	}
 
@@ -136,8 +136,10 @@ func TestConflictsTree(t *testing.T) {
 	t.Parallel()
 
 	source := tree.Files{goSum: "x v1\n", ownedReadme: "# m\n"}
-	whole := func(paths ...string) workspace.Files {
-		return workspace.Files{Outputs: []workspace.Output{{Kind: workspace.Exclusive, Paths: paths}}}
+	whole := func(paths ...string) declaration.Files {
+		return declaration.Files{
+			Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: paths}},
+		}
 	}
 
 	same := Declarations{"a": whole(goSum), "b": whole("**/go.sum")}

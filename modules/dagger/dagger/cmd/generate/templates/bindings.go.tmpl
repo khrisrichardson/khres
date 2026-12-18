@@ -10,8 +10,8 @@ import (
 	"context"
 	"path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger/{{.Name}}/internal/dagger"
 	{{.Framework}}generate "dagger/{{.Name}}/internal/dagger/clients/{{.Generator}}"
@@ -27,9 +27,9 @@ const bindingsDepth = {{.Depth}}
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned {{.Bin}} rather than from the workspace.
-var bindingsFiles = workspace.Files{
-	Outputs: []workspace.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
-		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
+var bindingsFiles = declaration.Files{
+	Outputs: []declaration.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }
 
@@ -42,7 +42,7 @@ func (m *{{.Type}}) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 
 {{- if eq .Framework "cobra"}}
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}",

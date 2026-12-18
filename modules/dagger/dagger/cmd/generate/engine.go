@@ -16,9 +16,9 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
@@ -35,7 +35,7 @@ const (
 	// CLI.
 	daggerAction = "./.github/actions/dagger"
 	// versionSetter is the setter of the engine release dagger.toml targets.
-	versionSetter = workspace.Config
+	versionSetter = declaration.Config
 	// digestSetter is the setter of that release's engine image digest: the
 	// @digest of the image transformer's suffixes, of dagger.toml's release.
 	digestSetter = "dagger.toml@digest"
@@ -61,10 +61,11 @@ var actionInputs = []string{"version", "sha256", "engine"}
 // writes: the values of the setters that name dagger.toml. The release's
 // digests it fetches are fixed by its version, so only a change here changes
 // what it writes.
-var engineFiles = workspace.Files{
-	Inputs: slices.Concat([]string{workspace.Config}, khrespins.Patterns),
-	Outputs: []workspace.Output{{
-		Kind: workspace.Shared, Paths: workspace.YAMLFiles, Part: khrespins.FileSetters(workspace.Config),
+var engineFiles = declaration.Files{
+	Inputs: slices.Concat([]string{declaration.Config}, khrespins.Patterns),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
+		Part: khrespins.FileSetters(declaration.Config),
 	}},
 }
 
@@ -91,11 +92,11 @@ var engineFiles = workspace.Files{
 func (*DaggerGenerate) Engine(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, engineFiles, &cs, &err)
+	defer hold.Changes(ctx, engineFiles, &cs, &err)
 
 	src := engineFiles.Source(ws)
 
-	config, err := src.File(workspace.Config).Contents(ctx)
+	config, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read dagger.toml: %w", err)
 	}

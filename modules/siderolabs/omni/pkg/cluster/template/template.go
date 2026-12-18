@@ -23,6 +23,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
@@ -38,7 +39,7 @@ const Files = "omni:templates"
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     slices.Concat(workspace.YAMLFiles, []string{workspace.Attributes}),
+		From:     slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes}),
 		Find:     files,
 	})
 }

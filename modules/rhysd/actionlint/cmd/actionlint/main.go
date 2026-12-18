@@ -17,7 +17,7 @@ import (
 	"context"
 	pathpkg "path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/actionlint/internal/dagger"
 	"dagger/actionlint/internal/dagger/clients/wolfi"
@@ -95,7 +95,7 @@ func (m *Actionlint) Run(ctx context.Context) (string, error) {
 func (m *Actionlint) Check(ctx context.Context) error {
 	_, err := m.Run(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }
 
 // Directory runs actionlint with the configured arguments and returns the source

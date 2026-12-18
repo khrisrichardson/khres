@@ -4,10 +4,10 @@ package main
 import (
 	"dagger/kustomize-transform/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-var examplesFiles = workspace.Files{}
+var examplesFiles = declaration.Files{}
 
 type KustomizeTransform struct{}
 

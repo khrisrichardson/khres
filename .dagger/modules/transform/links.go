@@ -18,9 +18,9 @@ import (
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 )
 
-// declaration is where a module's function is declared: its file, from the
+// functionLocation is where a module's function is declared: its file, from the
 // repository root, and the line its func keyword is on.
-type declaration struct {
+type functionLocation struct {
 	file string
 	line int
 	// receiver is the type the method is declared on.
@@ -47,8 +47,10 @@ func (t *tables) readModuleDirs(ctx context.Context) (map[string]string, error) 
 // declarations returns where each method of the module in dir is declared, by
 // its name folded to lower case, parsed once. Only the module's own top-level
 // Go files count: not its tests, nor the code the SDK generates.
-func (t *tables) declarations(ctx context.Context, dir string) (map[string][]declaration, error) {
-	return t.decls.get(dir, func() (map[string][]declaration, error) {
+func (t *tables) declarations(
+	ctx context.Context, dir string,
+) (map[string][]functionLocation, error) {
+	return t.decls.get(dir, func() (map[string][]functionLocation, error) {
 		return t.readDeclarations(ctx, dir)
 	})
 }
@@ -56,13 +58,13 @@ func (t *tables) declarations(ctx context.Context, dir string) (map[string][]dec
 // readDeclarations reads what declarations returns.
 func (t *tables) readDeclarations(
 	ctx context.Context, dir string,
-) (map[string][]declaration, error) {
+) (map[string][]functionLocation, error) {
 	files, err := t.source.Directory(dir).Glob(ctx, "*.go")
 	if err != nil {
 		return nil, err
 	}
 
-	decls := map[string][]declaration{}
+	decls := map[string][]functionLocation{}
 	fset := token.NewFileSet()
 
 	for _, f := range files {
@@ -85,7 +87,7 @@ func (t *tables) readDeclarations(
 		for _, d := range parsed.Decls {
 			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv != nil {
 				key := strings.ToLower(fn.Name.Name)
-				decls[key] = append(decls[key], declaration{
+				decls[key] = append(decls[key], functionLocation{
 					file:     file,
 					line:     fset.Position(fn.Pos()).Line,
 					receiver: receiverName(fn.Recv.List[0].Type),
@@ -100,25 +102,25 @@ func (t *tables) readDeclarations(
 // declared returns where the function Dagger names name, such as
 // dagger-validate/project-readmes, is declared, and false for one of a module
 // outside the workspace, or one it cannot find.
-func (t *tables) declared(ctx context.Context, name string) (declaration, bool, error) {
+func (t *tables) declared(ctx context.Context, name string) (functionLocation, bool, error) {
 	module, rest, ok := strings.Cut(name, "/")
 	if !ok {
-		return declaration{}, false, nil
+		return functionLocation{}, false, nil
 	}
 
 	dirs, err := t.moduleDirs(ctx)
 	if err != nil {
-		return declaration{}, false, err
+		return functionLocation{}, false, err
 	}
 
 	dir, ok := dirs[module]
 	if !ok {
-		return declaration{}, false, nil
+		return functionLocation{}, false, nil
 	}
 
 	decls, err := t.declarations(ctx, dir)
 	if err != nil {
-		return declaration{}, false, err
+		return functionLocation{}, false, err
 	}
 
 	function := rest[strings.LastIndex(rest, "/")+1:]
@@ -128,9 +130,9 @@ func (t *tables) declared(ctx context.Context, name string) (declaration, bool, 
 		// A function of the module itself is a method of its main object.
 		main := daggername.MainObject(module)
 
-		i := slices.IndexFunc(candidates, func(d declaration) bool { return d.receiver == main })
+		i := slices.IndexFunc(candidates, func(d functionLocation) bool { return d.receiver == main })
 		if i < 0 {
-			return declaration{}, false, nil
+			return functionLocation{}, false, nil
 		}
 
 		return candidates[i], true, nil
@@ -138,7 +140,7 @@ func (t *tables) declared(ctx context.Context, name string) (declaration, bool, 
 	// A function of a nested object is linked only when one type declares a
 	// method of its name: which type the path leads to is Dagger's to say.
 	if len(candidates) != 1 {
-		return declaration{}, false, nil
+		return functionLocation{}, false, nil
 	}
 
 	return candidates[0], true, nil

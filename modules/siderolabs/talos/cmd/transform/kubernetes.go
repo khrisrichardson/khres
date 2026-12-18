@@ -17,7 +17,8 @@ import (
 	"golang.org/x/mod/semver"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gitv1 "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
@@ -57,14 +58,14 @@ func isKubernetes(remote string) bool {
 // kubernetesFiles is what Kubernetes reads, the pins that name Talos, the
 // Kubernetes Transformers, and .gitattributes, which says which are generated,
 // and writes: their SemVer constraints, and the Transformers of the images.
-var kubernetesFiles = workspace.Files{
-	Inputs: slices.Concat(khrespins.Patterns, []string{workspace.Attributes}),
-	Outputs: []workspace.Output{
+var kubernetesFiles = declaration.Files{
+	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.Attributes}),
+	Outputs: []declaration.Output{
 		{
-			Kind: workspace.Shared, Paths: workspace.YAMLFiles,
-			Part: workspace.Field("spec", "policy", "semver", "constraints"),
+			Kind: declaration.Shared, Paths: declaration.YAMLFiles,
+			Part: declaration.Field("spec", "policy", "semver", "constraints"),
 		},
-		{Kind: workspace.Exclusive, Paths: []string{"**/" + imagesFile}},
+		{Kind: declaration.Exclusive, Paths: []string{"**/" + imagesFile}},
 	},
 }
 
@@ -88,7 +89,7 @@ var kubernetesFiles = workspace.Files{
 func (*TalosTransform) Kubernetes(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, kubernetesFiles, &cs, &err)
+	defer hold.Changes(ctx, kubernetesFiles, &cs, &err)
 
 	src := kubernetesFiles.Source(ws)
 
@@ -252,7 +253,7 @@ func kubernetesRelease(
 		WithExec([]string{bin}).
 		Stdout(ctx)
 	if err != nil {
-		return "", "", nil, workspace.Explain(err)
+		return "", "", nil, declaration.Explain(err)
 	}
 
 	return parseRelease(out)

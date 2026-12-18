@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -18,8 +19,8 @@ import (
 
 // settersFiles is what Setters reads: the pins, and .gitattributes, which says
 // which files are generated.
-var settersFiles = workspace.Files{
-	Inputs: []string{khrespins.Files, workspace.Attributes},
+var settersFiles = declaration.Files{
+	Inputs: []string{khrespins.Files, declaration.Attributes},
 }
 
 // Setters fails when a kpt-set setter names neither its source nor a file.
@@ -70,7 +71,7 @@ func unnamed(pins []khrespins.Pin) []string {
 // authoredPins returns the pins of the files f reads from ws that no generator
 // writes: a generated file's pins follow the files it is generated from.
 func authoredPins(
-	ctx context.Context, ws *dagger.Workspace, f workspace.Files,
+	ctx context.Context, ws *dagger.Workspace, f declaration.Files,
 ) ([]khrespins.Pin, error) {
 	src, err := directory.Resolved(ctx, ws, f)
 	if err != nil {

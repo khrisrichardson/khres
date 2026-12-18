@@ -29,7 +29,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/certificate"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 
 	"dagger/omni/internal/dagger"
 	"dagger/omni/internal/dagger/clients/dex"
@@ -120,7 +122,7 @@ func New(
 	// +default="omni"
 	host string,
 ) (*Omni, error) {
-	cert, certKey, err := workspace.Certificate(host, lifetime, "omni-tls-key")
+	cert, certKey, err := certificate.SelfSigned(host, lifetime, "omni-tls-key")
 	if err != nil {
 		return nil, err
 	}
@@ -323,7 +325,7 @@ func (m *Omni) Cluster(
 			dagger.ContainerWithExecOpts{InsecureRootCapabilities: true}).
 		Stdout(ctx)
 	// On failure, the script's output says why: omnictl's error, or talemu's log.
-	return status, workspace.Explain(err)
+	return status, declaration.Explain(err)
 }
 
 // clusterScript returns the script that starts talemu with a machine for each
@@ -429,7 +431,7 @@ func newOIDCSecret() (*dagger.Secret, error) {
 		return nil, fmt.Errorf("generate OIDC client secret: %w", err)
 	}
 
-	return workspace.Secret("omni-oidc-secret", b, hex.EncodeToString(b)), nil
+	return secret.New("omni-oidc-secret", b, hex.EncodeToString(b)), nil
 }
 
 // newEtcdKey returns a new PGP key, armored, for Omni to encrypt its

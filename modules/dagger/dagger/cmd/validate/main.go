@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/dagger-validate/internal/dagger"
 )
@@ -22,7 +22,7 @@ import (
 type DaggerValidate struct{}
 
 // emptyDirectoriesFiles is what EmptyDirectories reads: every path.
-var emptyDirectoriesFiles = workspace.Files{Inputs: workspace.AllFiles}
+var emptyDirectoriesFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // EmptyDirectories fails when the workspace has an empty directory.
 //

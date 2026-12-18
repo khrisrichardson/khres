@@ -8,7 +8,7 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/betterleaks-validate/internal/dagger"
 	"dagger/betterleaks-validate/internal/dagger/clients/betterleaks"
@@ -22,7 +22,7 @@ const config = ".betterleaks.toml"
 type BetterleaksValidate struct{}
 
 // secretsFiles is what Secrets reads: every file, since a secret may be in any.
-var secretsFiles = workspace.Files{Inputs: workspace.AllFiles}
+var secretsFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // Secrets fails when betterleaks finds a secret in a file of the workspace.
 //
@@ -40,5 +40,5 @@ func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) e
 		}).
 		Stdout(ctx)
 
-	return workspace.Explain(err)
+	return declaration.Explain(err)
 }

@@ -5,10 +5,10 @@ package main
 import (
 	"dagger/kustomize/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-var examplesFiles, pinsFiles = workspace.Files{}, workspace.Files{}
+var examplesFiles, pinsFiles = declaration.Files{}, declaration.Files{}
 
 type Kustomize struct{ Ctr *dagger.Container } // want `Kustomize wraps a tool: a tool module has Pinned`
 
@@ -25,5 +25,5 @@ func (m *Kustomize) Examples() error { return nil } // want `Examples is a check
 // Pins writes the examples.
 // +generate
 func (m *Kustomize) Pins(source *dagger.Directory) *dagger.Changeset {
-	return &dagger.Changeset{} // want `Pins is a generator of a module that does no job for its project: it returns the WithDaggerModuleFile or WithDaggerModuleDirectory of its workspace.Files, which writes only the module's own directory`
+	return &dagger.Changeset{} // want `Pins is a generator of a module that does no job for its project: it returns the WithDaggerModuleFile or WithDaggerModuleDirectory of its declaration.Files, which writes only the module's own directory`
 }

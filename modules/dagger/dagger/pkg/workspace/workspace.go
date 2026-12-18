@@ -1,12 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package workspace tells this workspace's Dagger modules what they share
-// about the workspace itself: which files are its sources, which of those a
-// generator writes, and which directories are Go modules, with a way to run a
-// step in each at once. It holds the kinds of part of a file a generator may
-// own of the formats the engine reads, and registers their constructors as
-// the package that owns another format registers its own, with RegisterPart.
+// Package workspace reads this workspace for the engine: which files are its
+// sources, which of those a generator writes, and which directories are Go
+// modules, with a way to run a step in each at once. It registers the kind of
+// part it owns, a go.mod's workspace replaces, with declaration.RegisterPart,
+// as the package that owns any other kind registers its own.
 //
 // It is a Go package, not a Dagger module, so a function can pass it a
 // callback. Its types are the core API's, which every module's unified client
@@ -27,6 +26,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
@@ -51,10 +51,6 @@ func Repository(source *core.Directory) *core.Directory {
 	})
 }
 
-// Attributes is the .gitattributes WithoutGenerated reads which files are
-// generated from.
-const Attributes = ".gitattributes"
-
 // WithoutGenerated returns dir without the files its .gitattributes marks
 // linguist-generated: the ones a generator writes, whose stale check, not a
 // formatter or linter, decides whether they are right. The same list tells
@@ -62,18 +58,18 @@ const Attributes = ".gitattributes"
 // .gitattributes, or one that marks nothing, has no generated files, so it is
 // returned whole.
 func WithoutGenerated(ctx context.Context, dir *core.Directory) (*core.Directory, error) {
-	ok, err := dir.Exists(ctx, Attributes)
+	ok, err := dir.Exists(ctx, declaration.Attributes)
 	if err != nil {
-		return nil, fmt.Errorf("look for %s: %w", Attributes, err)
+		return nil, fmt.Errorf("look for %s: %w", declaration.Attributes, err)
 	}
 
 	if !ok {
 		return dir, nil
 	}
 
-	attrs, err := dir.File(Attributes).Contents(ctx)
+	attrs, err := dir.File(declaration.Attributes).Contents(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", Attributes, err)
+		return nil, fmt.Errorf("read %s: %w", declaration.Attributes, err)
 	}
 
 	patterns := Generated(attrs)
@@ -100,15 +96,12 @@ func Authored(ctx context.Context, dir *core.Directory, pattern string) ([]strin
 	return files, nil
 }
 
-// YAMLFiles are the patterns of the workspace's YAML files.
-var YAMLFiles = []string{"**/*.yaml", "**/*.yml"}
-
 // AuthoredYAML returns the YAML files of dir that no generator writes, the
 // .yaml files and then the .yml.
 func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 	var out []string
 
-	for _, pattern := range YAMLFiles {
+	for _, pattern := range declaration.YAMLFiles {
 		files, err := Authored(ctx, dir, pattern)
 		if err != nil {
 			return nil, err
@@ -124,7 +117,7 @@ func AuthoredYAML(ctx context.Context, dir *core.Directory) ([]string, error) {
 // AuthoredYAML does: the .yaml files and then the .yml, each sorted, but those
 // the .gitattributes of source marks linguist-generated.
 func AuthoredYAMLIn(ctx context.Context, source tree.Tree) ([]string, error) {
-	return AuthoredIn(ctx, source, YAMLFiles...)
+	return AuthoredIn(ctx, source, declaration.YAMLFiles...)
 }
 
 // AuthoredIn returns the files of source that patterns match, as Authored
@@ -157,16 +150,16 @@ func AuthoredIn(ctx context.Context, source tree.Tree, patterns ...string) ([]st
 // generatedIn returns the files of source that its .gitattributes marks
 // linguist-generated, sorted: those WithoutGenerated leaves out.
 func generatedIn(ctx context.Context, source tree.Tree) ([]string, error) {
-	ok, err := source.Exists(ctx, Attributes)
+	ok, err := source.Exists(ctx, declaration.Attributes)
 	if err != nil {
-		return nil, fmt.Errorf("look for %s: %w", Attributes, err)
+		return nil, fmt.Errorf("look for %s: %w", declaration.Attributes, err)
 	}
 
 	if !ok {
 		return nil, nil
 	}
 
-	attrs, err := source.Contents(ctx, Attributes)
+	attrs, err := source.Contents(ctx, declaration.Attributes)
 	if err != nil {
 		return nil, err
 	}

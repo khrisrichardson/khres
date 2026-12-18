@@ -12,6 +12,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -28,8 +29,8 @@ const (
 
 // shellWidthFiles is what ShellWidth reads: the Markdown, Prettier's
 // configuration, and .gitattributes, which says which Markdown is generated.
-var shellWidthFiles = workspace.Files{
-	Inputs: []string{"**/*.md", prettierConfig, workspace.Attributes},
+var shellWidthFiles = declaration.Files{
+	Inputs: []string{"**/*.md", prettierConfig, declaration.Attributes},
 }
 
 // ShellWidth fails when a shell block in hand-written Markdown has a line past Prettier's width.
@@ -114,7 +115,7 @@ func wideShellLines(md string, width int) []wideLine {
 			if fence := fenceOf(trimmed); fence != "" {
 				open = fence
 				info := strings.Fields(trimmed[len(fence):])
-				shell = len(info) > 0 && slices.Contains(workspace.ShellBlockLanguages, info[0])
+				shell = len(info) > 0 && slices.Contains(declaration.ShellBlockLanguages, info[0])
 			}
 
 			continue

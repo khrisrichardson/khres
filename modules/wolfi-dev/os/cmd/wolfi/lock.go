@@ -20,8 +20,8 @@ import (
 	pkglock "chainguard.dev/apko/pkg/lock"
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -36,9 +36,9 @@ const lockFile = "apk.lock.json"
 
 // lockFiles is what Lock writes, the lock, which it derives from env.yaml and
 // the lock it wrote before rather than from the rest of the workspace.
-var lockFiles = workspace.Files{
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, InModule: true, Paths: []string{lockFile},
+var lockFiles = declaration.Files{
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{lockFile},
 	}},
 }
 
@@ -67,9 +67,9 @@ const (
 // closure needs. BuildBase installs exactly what the lock holds.
 // +generate
 func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, lockFiles, &cs, &err)
+	defer hold.Changes(ctx, lockFiles, &cs, &err)
 
-	dir, err := workspace.DaggerModuleDir(ctx)
+	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}

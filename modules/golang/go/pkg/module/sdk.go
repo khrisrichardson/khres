@@ -6,8 +6,8 @@ package module
 import (
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
 
 // sdk is the name dagger.toml records the Go SDK by, as [sdks.go].
@@ -15,7 +15,7 @@ const sdk = "go"
 
 //nolint:gochecknoinits // an owner registers its SDK in init, as a database/sql driver does
 func init() {
-	declared.RegisterBuiltin(sdk, &declared.SDK{Generator: GoSDK, Code: PackageFiles})
+	declarations.RegisterBuiltin(sdk, &declarations.SDK{Generator: GoSDK, Code: PackageFiles})
 }
 
 // GoSDK is what the generator of Dagger's Go SDK, generate, reads and writes:
@@ -25,16 +25,16 @@ func init() {
 // in the workspace to declare it, so this package registers it with the
 // declared package, with PackageFiles as what a module written with the SDK is
 // built from: its Go files and modules, and the files they embed.
-var GoSDK = workspace.Files{
-	Inputs:        slices.Concat(workspace.ModuleFiles, workspace.GoModFiles),
+var GoSDK = declaration.Files{
+	Inputs:        slices.Concat(declaration.ModuleFiles, declaration.GoModFiles),
 	DaggerModules: true,
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive,
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive,
 		Paths: []string{
 			"**/dagger-module.toml", "**/dagger.gen.go", "**/dagger.dispatch.gen.go",
 			"**/.dagger-generated.json", "**/internal/dagger/**",
 		},
 	}, {
-		Kind: workspace.Shared, Paths: workspace.GoModFiles, Part: Tidy(),
+		Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: Tidy(),
 	}},
 }

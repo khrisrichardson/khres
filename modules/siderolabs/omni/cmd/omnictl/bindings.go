@@ -10,8 +10,8 @@ import (
 	"context"
 	"path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declared"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 
 	"dagger/omnictl/internal/dagger"
 	cobragenerate "dagger/omnictl/internal/dagger/clients/cobra-generate"
@@ -25,9 +25,9 @@ const bindingsDepth = 3
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned omnictl rather than from the workspace.
-var bindingsFiles = workspace.Files{
-	Outputs: []workspace.Output{{
-		Kind: workspace.Exclusive, InModule: true, Paths: []string{bindingsFile},
+var bindingsFiles = declaration.Files{
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{bindingsFile},
 	}},
 }
 
@@ -40,7 +40,7 @@ func (m *Omnictl) Bindings(
 	ctx context.Context,
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer declared.Hold(ctx, bindingsFiles, &cs, &err)
+	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Omnictl",
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
 

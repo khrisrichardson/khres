@@ -23,9 +23,9 @@ import (
 	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/mod/semver"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
@@ -36,7 +36,7 @@ import (
 
 // cratesFiles is what Crates reads: the accepted vulnerabilities, the pins, and
 // crates.io and osv.dev, which change with no change here.
-var cratesFiles = workspace.Files{
+var cratesFiles = declaration.Files{
 	Inputs:  []string{acceptedFile, khrespins.Files},
 	Network: true,
 }

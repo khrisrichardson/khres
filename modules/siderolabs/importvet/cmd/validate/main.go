@@ -12,6 +12,7 @@ import (
 	pathpkg "path"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -28,7 +29,7 @@ type ImportvetValidate struct{}
 
 // importsFiles is what Imports reads: the rule files, and the Go packages they
 // govern.
-var importsFiles = workspace.Files{
+var importsFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles, []string{"**/.importvet.yaml"}),
 }
 
@@ -66,7 +67,7 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 			Path:   t.Path,
 		}).Run(ctx)
 
-		return workspace.Explain(err)
+		return declaration.Explain(err)
 	})
 }
 

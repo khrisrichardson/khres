@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -18,8 +18,8 @@ import (
 
 // valuesFiles is what Values reads: the pins, and .gitattributes, which says
 // which files are generated.
-var valuesFiles = workspace.Files{
-	Inputs: []string{khrespins.Files, workspace.Attributes},
+var valuesFiles = declaration.Files{
+	Inputs: []string{khrespins.Files, declaration.Attributes},
 }
 
 // Values fails when a kpt-set setter writes two values.

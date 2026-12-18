@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Embeds stands, among the patterns a Files reads, for the files the
@@ -30,7 +30,9 @@ const embedDirective = "//go:embed"
 // A pattern may name a directory, which embeds what it holds, so each is
 // given as itself and as everything below it.
 func Embedded(ctx context.Context, source tree.Tree) ([]string, error) {
-	matches, err := source.Search(ctx, regexp.QuoteMeta(embedDirective), []string{workspace.GoSources})
+	matches, err := source.Search(
+		ctx, regexp.QuoteMeta(embedDirective), []string{declaration.GoSources},
+	)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)
 	}

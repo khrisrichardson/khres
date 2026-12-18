@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -17,7 +18,7 @@ import (
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
 
-// Transformers stands, among the patterns a workspace.Files reads, for what
+// Transformers stands, among the patterns a declaration.Files reads, for what
 // the workspace's pin transformers are built from: the Go packages of each
 // toolchain with a Transformer API and a KRM function, and of the directories
 // its go.mod replaces, with what they embed.
@@ -27,10 +28,10 @@ const Transformers = "khres:pin-transformers"
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Transformers,
-		From:     slices.Concat(krmfunction.Inputs, []string{workspace.Config}),
+		From:     slices.Concat(krmfunction.Inputs, []string{declaration.Config}),
 		Within: []string{
-			workspace.ProjectDir(workspace.GoSources),
-			workspace.ProjectDir(workspace.GoMods),
+			workspace.ProjectDir(declaration.GoSources),
+			workspace.ProjectDir(declaration.GoMods),
 		},
 		Find: transformerFiles,
 	})

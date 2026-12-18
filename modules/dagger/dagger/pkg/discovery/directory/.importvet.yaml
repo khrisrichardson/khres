@@ -2,15 +2,9 @@
 # the Dagger adapter of discovery, which every Dagger module that reads the
 # workspace through a Files imports. It may depend on no other code of this
 # workspace than discovery, the tree port and its Dagger adapter, and the
-# workspace declarations, besides what the rules of discovery allow of what
-# those import. importvet applies the last rule that matches.
+# declarations. importvet applies the last rule that matches.
 rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|tree(/directory)?|workspace)$
-# What those import, as the rules of discovery allow it.
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(certificate/selfsigned|dagger/toml)(/|$)
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/(krm/function|kustomization)(/|$)
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(discovery|tree(/directory)?|declaration)$

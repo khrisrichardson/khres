@@ -9,7 +9,7 @@
 // check; and every other module, a tool, a runtime or a service, holds no
 // check, since its checks belong in its project's validate module, and its
 // generators write only its own directory, through the WithDaggerModuleFile or
-// WithDaggerModuleDirectory of their workspace.Files, since a generator that
+// WithDaggerModuleDirectory of their declaration.Files, since a generator that
 // writes elsewhere does a job for the project and belongs in its transform
 // module.
 //
@@ -34,7 +34,7 @@
 // body that names the root capabilities.
 //
 // A check or generator of any module reads the workspace only through the
-// workspace.Files it declares, so what it declares it reads is all it can
+// declaration.Files it declares, so what it declares it reads is all it can
 // read; reads.go gives the rule.
 package kind
 
@@ -89,9 +89,9 @@ const (
 	modulePrefix = "dagger/"
 	// sdkCore is the Dagger Go SDK's package of core types.
 	sdkCore = "dagger.io/dagger/core"
-	// workspacePackage is the workspace library a module writes its own
+	// declarationPackage is the library whose Files a module writes its own
 	// directory with.
-	workspacePackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	declarationPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 var (
@@ -108,7 +108,7 @@ var (
 	// to take its source, on its main object or on any type it returns.
 	sourceSetters = []string{"WithSource", "WithDirectory"}
 
-	// moduleWriters are the methods of workspace.Files that write the calling
+	// moduleWriters are the methods of declaration.Files that write the calling
 	// module's own directory, and nothing else.
 	moduleWriters = []string{"WithDaggerModuleFile", "WithDaggerModuleDirectory"}
 
@@ -519,7 +519,7 @@ func reportForeignWrites(pass *analysis.Pass, fn *ast.FuncDecl) {
 			}
 
 			pass.Reportf(n.Pos(), "%s is a generator of a module that does no job for its project: "+
-				"it returns the %s of its workspace.%s, which writes only the module's own directory",
+				"it returns the %s of its declaration.%s, which writes only the module's own directory",
 				fn.Name.Name, strings.Join(moduleWriters, " or "), filesType)
 		}
 
