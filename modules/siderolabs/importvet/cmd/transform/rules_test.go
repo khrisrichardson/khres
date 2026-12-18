@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
 
 const (
@@ -36,9 +36,9 @@ const (
 )
 
 // The pin transformers git/git and apk-tools, which builds on git/git.
-var sample = []workspace.GoModule{
-	{Path: git, Module: own + git},
-	{Path: apk, Module: own + apk},
+var sample = []krmfunction.Function{
+	{Path: own + git, Module: git, Main: git + "/cmd/transform", API: git + "/api/v1alpha1"},
+	{Path: own + apk, Module: apk, Main: apk + "/cmd/transform", API: apk + "/api/v1alpha1"},
 }
 
 // The packages the sample's KRM functions and Transformer APIs reach, as go
@@ -64,8 +64,8 @@ func TestRulesFiles(t *testing.T) {
 	}
 
 	want := []string{
-		apk + "/api/" + config, apk + "/cmd/transform/" + config,
-		git + "/api/" + config, git + "/cmd/transform/" + config,
+		apk + "/api/v1alpha1/" + config, apk + "/cmd/transform/" + config,
+		git + "/api/v1alpha1/" + config, git + "/cmd/transform/" + config,
 	}
 	if got := slices.Sorted(maps.Keys(files)); !slices.Equal(got, want) {
 		t.Errorf("rules() files = %q, want %q", got, want)
@@ -103,7 +103,7 @@ func TestRulesContents(t *testing.T) {
 	for file, want := range map[string]string{
 		git + "/cmd/transform/" + config: "rules:\n" + denyOwn + allowAPK + allowGit + allowLibs +
 			denyDagger,
-		git + "/api/" + config: "rules:\n" + denyOwn + allowLibs + denyDagger,
+		git + "/api/v1alpha1/" + config: "rules:\n" + denyOwn + allowLibs + denyDagger,
 	} {
 		_, rules, ok := strings.Cut(files[file], "rules:\n")
 		if !ok || "rules:\n"+rules != want {
@@ -123,9 +123,9 @@ func TestRulesAllowARootPackage(t *testing.T) {
 
 	const want = "- action: allow\n  regexp: ^github\\.com/khrisrichardson/khres/" +
 		"modules/kubernetes-sigs/kustomize(/(pkg/krm|pkg/krm/fetch))?$\n"
-	if !strings.Contains(files[git+"/api/"+config], want) {
+	if !strings.Contains(files[git+"/api/v1alpha1/"+config], want) {
 		t.Errorf("%s does not allow the library's root package:\n%s",
-			git+"/api/"+config, files[git+"/api/"+config])
+			git+"/api/v1alpha1/"+config, files[git+"/api/v1alpha1/"+config])
 	}
 }
 

@@ -115,7 +115,7 @@ func pin(
 		return "", err
 	}
 
-	image, err := f.ImageName(ctx)
+	group, err := f.Group(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -125,7 +125,7 @@ func pin(
 		return "", fmt.Errorf("%s: %w", fname, err)
 	}
 
-	pinned, err := withDigest(contents, image, digest)
+	pinned, err := withDigest(contents, group, digest)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", file, err)
 	}
@@ -133,15 +133,20 @@ func pin(
 	return pinned, nil
 }
 
-// withDigest returns contents, a KRM function's configuration, with the
-// container image of its function annotation, an image whose repository's last
-// element is image, pinned to digest, in place. The annotation is a literal
+// withDigest returns contents, a KRM function's configuration, a resource of
+// the config API whose group is group, with the container image of its
+// function annotation pinned to digest, in place. The annotation is a literal
 // block of YAML, so the image is replaced where it sits in that block, and the
 // rest of the file stays as written.
-func withDigest(contents, image, digest string) (string, error) {
+func withDigest(contents, group, digest string) (string, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
 		return "", err
+	}
+
+	if version := lookup(&doc, "apiVersion"); version == nil ||
+		!strings.HasPrefix(version.Value, group+"/") {
+		return "", fmt.Errorf("is no resource of the %s config API", group)
 	}
 
 	annotation := lookup(&doc, "metadata", "annotations", functionAnnotation)
@@ -161,8 +166,8 @@ func withDigest(contents, image, digest string) (string, error) {
 	}
 
 	ref, err := name.ParseReference(node.Value)
-	if err != nil || path.Base(ref.Context().RepositoryStr()) != image {
-		return "", fmt.Errorf("names no %s image", image)
+	if err != nil {
+		return "", fmt.Errorf("parse %s: %w", node.Value, err)
 	}
 
 	written := *node

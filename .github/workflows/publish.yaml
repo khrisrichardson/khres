@@ -79,6 +79,8 @@ jobs:
         refs=$(bash .github/retry.sh dagger call --json kustomize publish-all \
           --registry="$REGISTRY" \
           --tag="$TAG" \
+          --within=github.com/khrisrichardson/khres/modules \
+          --prefix=khres- \
           --version="$version" \
           --identity-token='cmd://sh .github/sigstore-id-token.sh' \
           --registry-username="$ACTOR" \

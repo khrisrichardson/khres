@@ -102,7 +102,7 @@ func (t *tables) projectFindings(ctx context.Context, dir string) ([]string, err
 		return nil, err
 	}
 
-	modules, function, err := t.runnable(ctx, dir)
+	modules, _, function, err := t.runnable(ctx, dir)
 	if err != nil {
 		return nil, err
 	}

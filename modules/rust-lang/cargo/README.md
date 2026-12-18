@@ -109,12 +109,12 @@ change.
 
 <!-- BEGIN running -->
 
-| Command                                                                    | What it does                                                                  |
-| :------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `dagger call kustomize function --name=rust-lang/cargo changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
-| `dagger call kustomize function --name=rust-lang/cargo digest`             | prints the digest of the function's image, which its reproducible build fixes |
-| [`dagger call cargo --help`](cmd/cargo)                                    | lists the functions of `cargo`                                                |
-| `dagger generate --generator=cargo/wolfi-lock -y`                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
+| Command                                                                                                             | What it does                                                                  |
+| :------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/rust-lang/cargo changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/rust-lang/cargo digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| [`dagger call cargo --help`](cmd/cargo)                                                                             | lists the functions of `cargo`                                                |
+| `dagger generate --generator=cargo/wolfi-lock -y`                                                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
 
 | Pin                                             | Pinned by               | Verified by                                    | Value        |
 | :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |

@@ -48,14 +48,14 @@ func (f *KrmFunction) labels(ctx context.Context) ([]label, error) {
 		return nil, fmt.Errorf("read %s: %w", modFile, err)
 	}
 
-	mainFile := path.Join(f.Root, f.Paths.BuildContext, "main.go")
+	mainFile := path.Join(f.Main, "main.go")
 
 	main, err := f.Repo.File(mainFile).Contents(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", mainFile, err)
 	}
 
-	return labelsOf(f.Root, f.ImageName(), mod, mainFile, main)
+	return labelsOf(f.Root, f.Name, mod, mainFile, main)
 }
 
 // labelsOf returns the labels of the image title of the function whose

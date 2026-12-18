@@ -42,7 +42,8 @@ const (
 // KrmFunction is a transformer KRM function built from a Go module in a
 // repository. (Not "Function": that name is taken by the Dagger core API.)
 type KrmFunction struct {
-	// Name is the function's toolchain, such as git/git, for one Functions found.
+	// Name is the path of the function's Go module, its identity, such as
+	// example.com/tools/git.
 	Name string
 
 	// +private
@@ -60,21 +61,30 @@ type KrmFunction struct {
 	// is built from.
 	Modules []string
 
-	// The repository path of the function's own module, its toolchain's
-	// directory, such as modules/git/git.
+	// The repository path of the function's own module, such as tools/git.
 	Root string
 
-	// The repository path of the function's Transformer API package, such as
-	// modules/git/git/api/v1alpha1, for one Functions found.
+	// The repository path of the function's main package, such as
+	// tools/git/cmd/transform.
+	Main string
+
+	// The repository path of the package of the function's config API, which
+	// embeds its CustomResourceDefinition, such as tools/git/api/v1, for one
+	// Functions found.
 	API string
+
+	// The group of the function's config API: a resource whose apiVersion is
+	// of it configures the function, for one Functions found.
+	Group string
 
 	// The names of the functions it runs after, those whose modules its own
 	// replaces, for one Functions found.
 	After []string
 }
 
-// KrmFunction returns the transformer KRM function with module path name (such
-// as "khres.dev/git/git"), built from the Go module at root in repo.
+// KrmFunction returns the transformer KRM function with module path name, such
+// as example.com/tools/git, built from the Go module at root in repo, whose
+// main package is the module's cmd/transform.
 func (*Kustomize) KrmFunction(
 	// The repository holding the function's module and its dependencies.
 	repo *dagger.Directory,
@@ -86,11 +96,15 @@ func (*Kustomize) KrmFunction(
 	// +optional
 	deps []string,
 ) *KrmFunction {
+	const main = "cmd/transform"
+
 	return &KrmFunction{
+		Name:    name,
 		Repo:    repo,
-		Paths:   transformerPaths(name),
+		Paths:   transformerPaths(name, main),
 		Modules: append([]string{root}, deps...),
 		Root:    root,
+		Main:    path.Join(root, main),
 	}
 }
 

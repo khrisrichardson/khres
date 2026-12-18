@@ -131,9 +131,9 @@ its versions come from.
 
 <!-- BEGIN running -->
 
-| Command                                                                          | What it does                                                                  |
-| :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `dagger call kustomize function --name=alpinelinux/apk-tools changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
-| `dagger call kustomize function --name=alpinelinux/apk-tools digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| Command                                                                                                                   | What it does                                                                  |
+| :------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools digest`             | prints the digest of the function's image, which its reproducible build fixes |
 
 <!-- END running -->

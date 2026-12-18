@@ -50,7 +50,7 @@ func TestOrdered(t *testing.T) {
 	}
 
 	if got[0].Name != gitGit {
-		t.Errorf("first = %s, want git/git", got[0].Name)
+		t.Errorf("first = %s, want %s", got[0].Name, gitGit)
 	}
 
 	deps[gitRoot] = []string{a}

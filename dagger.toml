@@ -544,10 +544,7 @@ source = "modules/siderolabs/importvet/cmd/transform"
 [sdks.go.scopes."modules/siderolabs/importvet/cmd/transform"]
 is-module = true
 name = "importvet-transform"
-clients = [
-  "./modules/golang/go/cmd/golang",
-  "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
-]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.buf]
 source = "modules/bufbuild/buf/cmd/buf"

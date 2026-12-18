@@ -10,6 +10,7 @@ require (
 	github.com/kptdev/krm-functions-catalog/functions/go/apply-setters v0.3.1
 	github.com/stretchr/testify v1.12.1
 	go.yaml.in/yaml/v3 v3.0.6
+	golang.org/x/mod v0.44.0
 	golang.org/x/sync v0.25.0
 	k8s.io/apimachinery v0.37.4
 	k8s.io/klog/v2 v2.140.0

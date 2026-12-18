@@ -160,7 +160,9 @@ func (r KrmFunction) MarshalJSON() ([]byte, error) {
 		Paths   FnPaths
 		Modules []string
 		Root    string
+		Main    string
 		API     string
+		Group   string
 		After   []string
 	}
 	concrete.Name = r.Name
@@ -169,7 +171,9 @@ func (r KrmFunction) MarshalJSON() ([]byte, error) {
 	concrete.Paths = r.Paths
 	concrete.Modules = r.Modules
 	concrete.Root = r.Root
+	concrete.Main = r.Main
 	concrete.API = r.API
+	concrete.Group = r.Group
 	concrete.After = r.After
 	return json.Marshal(&concrete)
 }
@@ -182,7 +186,9 @@ func (r *KrmFunction) UnmarshalJSON(bs []byte) error {
 		Paths   FnPaths
 		Modules []string
 		Root    string
+		Main    string
 		API     string
+		Group   string
 		After   []string
 	}
 	err := json.Unmarshal(bs, &concrete)
@@ -195,7 +201,9 @@ func (r *KrmFunction) UnmarshalJSON(bs []byte) error {
 	r.Paths = concrete.Paths
 	r.Modules = concrete.Modules
 	r.Root = concrete.Root
+	r.Main = concrete.Main
 	r.API = concrete.API
+	r.Group = concrete.Group
 	r.After = concrete.After
 	return nil
 }
@@ -836,7 +844,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*KrmFunction).ImageName(&parent), nil
+			var within string
+			if inputArgs["within"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["within"]), &within)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg within", err))
+				}
+			}
+			var prefix string
+			if inputArgs["prefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["prefix"]), &prefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg prefix", err))
+				}
+			}
+			return (*KrmFunction).ImageName(&parent, within, prefix), nil
 		case "Outcome":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1222,6 +1244,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tag", err))
 				}
 			}
+			var within string
+			if inputArgs["within"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["within"]), &within)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg within", err))
+				}
+			}
+			var prefix string
+			if inputArgs["prefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["prefix"]), &prefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg prefix", err))
+				}
+			}
 			var signingKey *core.Secret
 			if inputArgs["signingKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["signingKey"]), &signingKey)
@@ -1264,7 +1300,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
 				}
 			}
-			return (*Kustomize).PublishAll(&parent, ctx, ws, registry, tag, signingKey, signingPassword, identityToken, registryUsername, registryPassword, version)
+			return (*Kustomize).PublishAll(&parent, ctx, ws, registry, tag, within, prefix, signingKey, signingPassword, identityToken, registryUsername, registryPassword, version)
 		case "StaticRuntime":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

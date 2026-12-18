@@ -8,16 +8,17 @@ import (
 	"testing"
 )
 
-const (
-	// gitGit is the git/git pin transformer, and gitGitImage its image's name.
-	gitGit      = "git/git"
-	gitGitImage = "khres-git-git"
-)
+// gitGit is the name of a git pin transformer, its module's path.
+const gitGit = "example.com/tools/git/git"
 
-// A function from one of the workspace's images runs from its source, as an
-// executable; one from any other image, and every other field, stay as written.
+// A function configured by a resource of one of the workspace's config APIs
+// runs from its source, as an executable; one configured by any other, and
+// every other field, stay as written.
 func TestFromSource(t *testing.T) {
-	git := &KrmFunction{Name: gitGit, Paths: FnPaths{ExecPath: "/usr/local/bin/git-git"}}
+	git := &KrmFunction{
+		Name: gitGit, Group: "git.git.khres.dev",
+		Paths: FnPaths{ExecPath: "/usr/local/bin/git-git"},
+	}
 
 	const config = `# A comment.
 apiVersion: git.git.khres.dev/v1alpha1
@@ -74,16 +75,17 @@ metadata:
 	}
 }
 
-func TestRepositoryName(t *testing.T) {
-	for image, want := range map[string]string{
-		"ttl.sh/" + gitGitImage + "@" + vexDigest:            gitGitImage,
-		"ghcr.io/org/" + gitGitImage + ":v1":                 gitGitImage,
-		"localhost:5000/" + gitGitImage + ":v1@" + vexDigest: gitGitImage,
-		gitGitImage:              gitGitImage,
-		"not an image reference": "",
+func TestImageName(t *testing.T) {
+	git := &KrmFunction{Name: gitGit}
+
+	for _, c := range []struct{ within, prefix, want string }{
+		{"example.com/tools", "tools-", "tools-git-git"},
+		{"example.com/tools/", "", "example.com-tools-git-git"},
+		{"example.com/other", "", "example.com-tools-git-git"},
+		{"", "x-", "x-example.com-tools-git-git"},
 	} {
-		if got := repositoryName(image); got != want {
-			t.Errorf("repositoryName(%q) = %q, want %q", image, got, want)
+		if got := git.ImageName(c.within, c.prefix); got != c.want {
+			t.Errorf("ImageName(%q, %q) = %q, want %q", c.within, c.prefix, got, c.want)
 		}
 	}
 }

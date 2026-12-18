@@ -31,7 +31,7 @@ spec:
 
 // The image is pinned to the digest in place, and nothing else changes.
 func TestWithDigest(t *testing.T) {
-	got, err := withDigest(exampleYAML, "khres-git-git", digest)
+	got, err := withDigest(exampleYAML, "git.git.khres.dev", digest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,11 +42,11 @@ func TestWithDigest(t *testing.T) {
 	}
 
 	tagged := strings.Replace(exampleYAML, "@sha256:"+strings.Repeat("0", 64), ":v1", 1)
-	if got, err = withDigest(tagged, "khres-git-git", digest); err != nil || got != want {
+	if got, err = withDigest(tagged, "git.git.khres.dev", digest); err != nil || got != want {
 		t.Errorf("withDigest of a tagged image =\n%s, %v\nwant\n%s", got, err, want)
 	}
 
-	if _, err := withDigest(exampleYAML, "khres-cli-cli", digest); err == nil {
-		t.Error("withDigest pinned another function's image")
+	if _, err := withDigest(exampleYAML, "cli.cli.khres.dev", digest); err == nil {
+		t.Error("withDigest pinned the image of another function's resource")
 	}
 }

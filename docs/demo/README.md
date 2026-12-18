@@ -85,7 +85,9 @@ One pin transformer over [`examples/setters`](../../examples/setters), a package
 of deliberately stale manifests:
 
 ```bash
-dagger call kustomize function --name=git/git changes --source=examples/setters
+dagger call kustomize function \
+	--name=github.com/khrisrichardson/khres/modules/git/git \
+	changes --source=examples/setters
 ```
 
 [`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
@@ -104,7 +106,8 @@ its SBOM, CBOM, VEX and SLSA provenance:
 ```bash
 dagger check kustomize-validate/reproducible
 dagger check grype-validate/images
-dagger call kustomize function --name=git/git \
+dagger call kustomize function \
+	--name=github.com/khrisrichardson/khres/modules/git/git \
 	publish --address=ttl.sh/khres-git-git:1h \
 	--signing-key=file://cosign.key --signing-password=env://COSIGN_PASSWORD
 ```

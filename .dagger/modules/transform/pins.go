@@ -154,8 +154,8 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 	}
 
 	verifies := make(map[string]string, len(transformers))
-	for _, f := range transformers {
-		verifies[f.name] = f.verifies
+	for i := range transformers {
+		verifies[transformers[i].name] = transformers[i].verifies
 	}
 
 	files, err := policy.Files(ctx, t.source)
@@ -230,7 +230,10 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 	errs := make([]error, len(transformers))
 
 	var wg sync.WaitGroup
-	for i, f := range transformers {
+
+	for i := range transformers {
+		f := &transformers[i]
+
 		wg.Go(func() {
 			if claims[i], errs[i] = f.fn.Claims(ctx, setters); errs[i] != nil {
 				errs[i] = fmt.Errorf("ask %s which setters it pins: %w", f.name, errs[i])

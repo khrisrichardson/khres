@@ -121,7 +121,9 @@ func (t *tables) fieldRows(ctx context.Context) (map[string][]string, error) {
 		}
 
 		byRoot := make(map[string][]string, len(transformers))
-		for _, f := range transformers {
+		for i := range transformers {
+			f := &transformers[i]
+
 			crds, err := t.source.Glob(ctx, path.Join(f.api, crdGlob))
 			if err != nil {
 				return nil, err
