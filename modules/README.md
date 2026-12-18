@@ -196,7 +196,7 @@ taplo, needs no module beyond its toolchain.
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L54)                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L36)                                          | two generators own the same of a file                                           |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                                       | the workspace has an empty directory                                            |
-| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L38)                                        | a toolchain record names a framework its CLI does not use                       |
+| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L66)                                          | a module is not named for its directory                                         |
 | [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L32)                                       | a project under modules has no README                                           |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L36)                                                 | a file holds a conflict marker Git left                                         |

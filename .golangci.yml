@@ -136,9 +136,6 @@ linters:
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
-          # Go discovery, which the engine will own.
-          # pending: https://github.com/khrisrichardson/khres/issues/110
-          - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
         # The concepts this repository owns depend downward only: the citation
         # grammar on nothing here, the forge model on the grammar, the checks
         # a repository adopts on the forge model, the grammar and the engine,

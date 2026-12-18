@@ -16,20 +16,11 @@ const toolchains = "github.com/khrisrichardson/khres/modules/"
 // engine is the import path of the engine's own packages.
 const engine = toolchains + "dagger/dagger/pkg"
 
-// reachable are the toolchains' packages the engine may still reach, through
-// what it imports or what those import in turn: the one .golangci.yml's
-// engine rule allows it to import, and what that one imports. depguard checks
-// only what a package imports itself, so without this, an allowed package
-// could pull in more of a toolchain unseen. Each goes when the rule's does;
-// with the rule's list empty, the engine reaches no toolchain through
-// anything, and this test goes too. Emptying it is
-// https://github.com/khrisrichardson/khres/issues/108.
-var reachable = []string{
-	toolchains + "golang/go/pkg/golist",
-}
-
-// The engine, with its tests, reaches no toolchain package beyond reachable.
-func TestEngineReachesNoMoreToolchains(t *testing.T) {
+// The engine, with its tests, reaches no toolchain package, through what it
+// imports or what those import in turn. .golangci.yml's engine rule checks only
+// what a package imports itself, so without this, an allowed package could
+// pull in a toolchain unseen.
+func TestEngineReachesNoToolchain(t *testing.T) {
 	root, err := exec.CommandContext(t.Context(), "go", "list", "-m", "-f", "{{.Dir}}").Output()
 	if err != nil {
 		t.Fatalf("find the engine's module: %v", err)
@@ -49,7 +40,7 @@ func TestEngineReachesNoMoreToolchains(t *testing.T) {
 	for pkg := range strings.FieldsSeq(string(out)) {
 		// A test variant is listed as "p [p.test]"; Fields splits it.
 		if !strings.HasPrefix(pkg, toolchains) || pkg == engine ||
-			strings.HasPrefix(pkg, engine+"/") || slices.Contains(reachable, pkg) {
+			strings.HasPrefix(pkg, engine+"/") {
 			continue
 		}
 
@@ -59,6 +50,6 @@ func TestEngineReachesNoMoreToolchains(t *testing.T) {
 	slices.Sort(extra)
 
 	if extra = slices.Compact(extra); len(extra) > 0 {
-		t.Errorf("the engine reaches toolchain packages beyond reachable: %q", extra)
+		t.Errorf("the engine reaches toolchain packages: %q", extra)
 	}
 }

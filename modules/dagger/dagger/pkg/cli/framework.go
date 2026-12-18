@@ -6,8 +6,6 @@ package cli
 import (
 	"fmt"
 	"slices"
-
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 )
 
 // Command-line frameworks: two whose subcommands a module binds, and plain
@@ -50,17 +48,4 @@ func FrameworkOf(imports []string) (string, error) {
 	}
 
 	return "", fmt.Errorf("its packages import both %s and %s", found[0], found[1])
-}
-
-// FrameworkOfList returns the framework a CLI reads its commands with, from
-// the output of go list -deps -json for its main package: what its own
-// packages import, as golist.OwnImports reads them, named by FrameworkOf. A
-// library the CLI uses does not make its imports the CLI's own.
-func FrameworkOfList(listJSON string) (string, error) {
-	imports, err := golist.OwnImports(listJSON)
-	if err != nil {
-		return "", err
-	}
-
-	return FrameworkOf(imports)
 }

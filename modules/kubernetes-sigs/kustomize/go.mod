@@ -60,7 +60,6 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../dagger/dagger/pkg
-	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../yaml/go-yaml/pkg
 )

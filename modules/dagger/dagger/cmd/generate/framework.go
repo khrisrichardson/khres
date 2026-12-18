@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 
 	"dagger.io/dagger/core"
 
@@ -28,7 +29,12 @@ func discoverFramework(ctx context.Context, t *toolchain) (string, error) {
 		return "", fmt.Errorf("list the imports of %s: %w", t.Pkg, err)
 	}
 
-	framework, err := record.FrameworkOfList(out)
+	imports, err := golist.OwnImports(out)
+	if err != nil {
+		return "", fmt.Errorf("read the imports of %s: %w", t.Pkg, err)
+	}
+
+	framework, err := record.FrameworkOf(imports)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w: pass the framework", t.Pkg, err)
 	}
