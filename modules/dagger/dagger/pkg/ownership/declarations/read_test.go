@@ -56,14 +56,14 @@ var pinsFiles = declaration.Files{
 		{Kind: declaration.Exclusive, InModule: true, Paths: []string{lock}},
 		{
 			Kind:  declaration.Shared,
-			Paths: []string{workspace.Modules + "/*/README.md"},
+			Paths: []string{"modules/*/README.md"},
 			Part:  declaration.Regions("a", "b"),
 		},
 		{Kind: declaration.Shared, Paths: []string{lock}, Part: declarations.Owned("c", "d")},
 	},
 }
 
-var projectReadmesFiles = declaration.Files{Inputs: declaration.AllFiles}
+var emptyDirectoriesFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 var badFiles = declaration.Files{Inputs: strings.Fields("a b")}
 
@@ -152,9 +152,9 @@ var declaringMods = []string{"cmd/x/go.mod", path.Join(path.Dir(libraryDir), "go
 // its package and of others, joined, and its outputs in its module placed.
 func TestDeclared(t *testing.T) {
 	got, err := declared(declaringRead, declaringList, declaringMods, map[string]string{
-		xPins:               xDir,
-		"x/project-readmes": xDir,
-		"x/undeclared":      xDir,
+		xPins:                 xDir,
+		"x/empty-directories": xDir,
+		"x/undeclared":        xDir,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestDeclared(t *testing.T) {
 				Kind: declaration.Shared, Paths: []string{"lock.json"}, Part: Owned("c", "d"),
 			}},
 		},
-		"x/project-readmes": {Inputs: declaration.AllFiles},
+		"x/empty-directories": {Inputs: declaration.AllFiles},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("declared =\n%#v\nwant\n%#v", got, want)
@@ -292,10 +292,10 @@ func declaredOutputKinds(d *ast.GenDecl) []string {
 // filesVar names a function's Files from Dagger's name for it.
 func TestFilesVar(t *testing.T) {
 	for fn, want := range map[string]string{
-		"pins":            "pinsFiles",
-		"project-readmes": "projectReadmesFiles",
-		"a-b-c":           "aBCFiles",
-		"modules/lint":    "modulesLintFiles",
+		"pins":              "pinsFiles",
+		"empty-directories": "emptyDirectoriesFiles",
+		"a-b-c":             "aBCFiles",
+		"modules/lint":      "modulesLintFiles",
 	} {
 		if got := filesVar(fn); got != want {
 			t.Errorf("filesVar(%q) = %q, want %q", fn, got, want)

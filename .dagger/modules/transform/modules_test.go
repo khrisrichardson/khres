@@ -24,16 +24,3 @@ func TestDescribedBy(t *testing.T) {
 		}
 	}
 }
-
-func TestWithModulesSection(t *testing.T) {
-	markers := modulesBegin + "\n" + modulesEnd + "\n"
-	for in, want := range map[string]string{
-		"# p\n\nProse.\n": "# p\n\n" + markers + "\nProse.\n",
-		"# p\nProse.\n":   "# p\n\n" + markers + "\nProse.\n",
-		"# p":             "# p\n\n" + markers,
-	} {
-		if got := withModulesSection(in); got != want {
-			t.Errorf("withModulesSection(%q) = %q, want %q", in, got, want)
-		}
-	}
-}

@@ -41,36 +41,47 @@ const (
 
 func TestDescribe(t *testing.T) {
 	tests := []struct {
-		repo, pkg, name string
-		want            toolchain
+		repo, pkg, name, project string
+		want                     toolchain
 	}{
 		{
-			repo: widgetRepo, pkg: widgetPkg,
+			repo: widgetRepo, pkg: widgetPkg, project: "modules/example/widget",
 			want: toolchain{
 				Name: widget, Type: "Widget", Bin: widget,
 				Repo: "https://github.com/example/widget",
 				Dir:  "modules/example/widget/cmd/widget",
+
+				Project: "modules/example/widget",
+				Title:   "example/widget",
 			},
 		},
 		{
 			repo: "https://github.com/example/rooted.git", pkg: ".", name: rooted,
+			project: "modules/example/rooted",
 			want: toolchain{
 				Name: rooted, Type: "Rooted", Bin: rooted,
 				Repo: "https://github.com/example/rooted",
 				Dir:  "modules/example/rooted/cmd/rooted",
+
+				Project: "modules/example/rooted",
+				Title:   "example/rooted",
 			},
 		},
 		{
 			repo: "github.com/example/multi-word", pkg: "./cmd/multi-word",
+			project: "modules/example/multi-word",
 			want: toolchain{
 				Name: multiWord, Type: "MultiWord", Bin: multiWord,
 				Repo: "https://github.com/example/multi-word",
 				Dir:  "modules/example/multi-word/cmd/multi-word",
+
+				Project: "modules/example/multi-word",
+				Title:   "example/multi-word",
 			},
 		},
 	}
 	for _, tt := range tests {
-		got, err := describe(tt.repo, tt.pkg, tt.name)
+		got, err := describe(tt.repo, tt.pkg, tt.name, tt.project)
 		if err != nil {
 			t.Errorf("describe(%q, %q): %v", tt.repo, tt.pkg, err)
 
@@ -84,14 +95,18 @@ func TestDescribe(t *testing.T) {
 }
 
 func TestDescribeRejects(t *testing.T) {
-	for _, tt := range []struct{ repo, pkg, name, why string }{
-		{"github.com/widget", widgetPkg, "", "repo without owner"},
-		{widgetRepo, "../cmd", "", "pkg outside the repository"},
-		{widgetRepo, "/cmd", "", "absolute pkg"},
-		{widgetRepo, ".", "", "root pkg without a name"},
-		{widgetRepo, "cmd/Wid_GET", "", "name that is not a module name"},
+	const project = "modules/example/widget"
+	for _, tt := range []struct{ repo, pkg, name, project, why string }{
+		{"github.com/widget", widgetPkg, "", project, "repo without owner"},
+		{widgetRepo, "../cmd", "", project, "pkg outside the repository"},
+		{widgetRepo, "/cmd", "", project, "absolute pkg"},
+		{widgetRepo, ".", "", project, "root pkg without a name"},
+		{widgetRepo, "cmd/Wid_GET", "", project, "name that is not a module name"},
+		{widgetRepo, widgetPkg, "", ".", "project at the repository root"},
+		{widgetRepo, widgetPkg, "", "../widget", "project outside the repository"},
+		{widgetRepo, widgetPkg, "", "/widget", "absolute project"},
 	} {
-		if _, err := describe(tt.repo, tt.pkg, tt.name); err == nil {
+		if _, err := describe(tt.repo, tt.pkg, tt.name, tt.project); err == nil {
 			t.Errorf("describe accepted %s: %q %q", tt.why, tt.repo, tt.pkg)
 		}
 	}
@@ -252,7 +267,7 @@ func TestRenderBranch(t *testing.T) {
 func renderable(t *testing.T, framework string, silent bool, install string) *toolchain {
 	t.Helper()
 
-	tc, err := describe(widgetRepo, widgetPkg, "")
+	tc, err := describe(widgetRepo, widgetPkg, "", "modules/example/widget")
 	if err != nil {
 		t.Fatal(err)
 	}

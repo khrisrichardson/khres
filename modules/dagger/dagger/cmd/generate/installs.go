@@ -113,7 +113,7 @@ func reinstall(
 		return src, err
 	}
 
-	was, err := fromRecord(r)
+	was, err := fromRecord(r, recordProject(file))
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,9 @@
-# {{project .Dir}}
+# {{.Title}}
 
-[`dagger-generate`](../../dagger/dagger) wrote the `{{.Name}}` module. It
+<!-- BEGIN modules -->
+<!-- END modules -->
+
+[`dagger-generate`]({{.Writer}}) wrote the `{{.Name}}` module. It
 installs `{{.Bin}}`
 {{- if eq .Install "wolfi"}} from Wolfi's `{{.Apk}}` package
 {{- else if eq .Install "release"}} from the release assets of
@@ -24,3 +27,6 @@ branch's head.
 {{- end}}
 
 ## Running it
+
+<!-- BEGIN running -->
+<!-- END running -->

@@ -31,9 +31,10 @@ var areas = []string{
 	CI, Clusters, Docs, Workspace,
 }
 
-// kinds are the areas of a Dagger module by its kind, the last word of its
-// name, as daggerkind reads it: any other kind is a tool, a runtime or a
-// service.
+// kinds are the areas of a Dagger module of a project by the last word of its
+// directory's name, where this repository keeps a project's checks, generators
+// and writers: any other is a tool, a runtime or a service. The notes group by
+// path, which a change gives, not by what each module declares.
 var kinds = map[string]string{
 	"validate":  Checks,
 	"transform": Generators,
@@ -117,7 +118,7 @@ func (l Layout) toolchainArea(project string, rest []string) string {
 	return Toolchains
 }
 
-// lastWord returns the last word of a module's name, its kind.
+// lastWord returns the last word of a module's directory's name.
 func lastWord(name string) string {
 	return name[strings.LastIndex(name, "-")+1:]
 }

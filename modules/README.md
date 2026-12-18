@@ -11,23 +11,24 @@ generated, and the rest says what a reader would not guess from them.
 
 ## Contracts
 
-Each kind of module holds to one contract, so every module of a kind is used the
-same way, whether a generator wrote it or a person did. The
+A module's contracts follow from what it is and what it declares, never from its
+name, so every module of a kind is used the same way, whether a generator wrote
+it or a person did. Any module may hold checks, generators and a service. The
 [`daggerkind`](golangci/golangci-lint#the-workspaces-linters) linter checks what
 the code can show.
 
-| Kind            | Module                                                            | Contract                                          |
-| :-------------- | :---------------------------------------------------------------- | :------------------------------------------------ |
-| Toolchain       | `<tool>`, in `cmd/<tool>`                                         | [The tool, at a pinned version](#toolchain)       |
-| Service         | `<server>`, in `cmd/<server>`                                     | [A server other modules bind](#service)           |
-| Check           | `<repo>-validate`, in `cmd/validate`                              | [Fails when the workspace breaks a rule](#check)  |
-| Generator       | `<repo>-transform`, in `cmd/transform` or `cmd/transform/.dagger` | [Brings files up to date](#generator)             |
-| Writer          | `<repo>-generate`, in `cmd/generate`                              | [Writes code for other modules](#writer)          |
-| Pin transformer | none: `api/v1alpha1` and `cmd/transform`                          | [Keeps one kind of pin current](#pin-transformer) |
+| Kind            | A module is one when                                       | Contract                                          |
+| :-------------- | :--------------------------------------------------------- | :------------------------------------------------ |
+| Toolchain       | its main object has a `Ctr`, or its `New` takes a `source` | [The tool, at a pinned version](#toolchain)       |
+| Service         | its main object has a `Service` method                     | [A server other modules bind](#service)           |
+| Check           | it declares a function marked `+check`                     | [Fails when the workspace breaks a rule](#check)  |
+| Generator       | it declares a function marked `+generate`                  | [Brings files up to date](#generator)             |
+| Pin transformer | none: `api/v1alpha1` and `cmd/transform`                   | [Keeps one kind of pin current](#pin-transformer) |
 
-A kind is named for what Dagger calls its functions, a check or a generator, and
-a module for what it does to the workspace: a `-transform` module's generators
-bring files up to date, and a `-generate` module writes new code.
+This repository keeps each module of a project at `cmd/<name>`, or in the
+`.dagger` directory there for a KRM function's, and its own in
+`.dagger/modules`; `transform/layout` holds it to that, and each project's
+README to the sections it can fill.
 
 ### Toolchain
 
@@ -44,9 +45,6 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
   around another container through `WithCtr`. A tool whose install its own
   generator writes, such as an npm lock, has no `Ctr`, so a stale lock fails
   only the generator that fixes it.
-- Its generators write only its own directory: the `<tool>/bindings` generator
-  of a Cobra or kingpin CLI, which regenerates its methods from the tool's help,
-  and the `<tool>/lock` and `<tool>/overrides` generators of an npm CLI.
 
 ### Service
 
@@ -65,30 +63,22 @@ crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo) does.
 
 ### Check
 
-- A module whose name ends in `-validate` holds checks, functions marked
-  `+check`, and no generator.
 - Each check's doc comment opens with a one-line summary of when it fails, which
   Dagger shows and the [checks table](#checks) lists.
-- A check reads the workspace and writes nothing, and needs no credentials.
+- A check reads the workspace only through the files it declares, writes
+  nothing, and needs no credentials.
 
 ### Generator
 
-- A module whose name ends in `-transform` holds generators, functions marked
-  `+generate`, and no check.
-- Each returns the diff that brings the files it owns up to date, and its doc
-  comment opens with a one-line summary of what it writes.
+- Each returns the diff that brings the files it declares it writes up to date,
+  and its doc comment opens with a one-line summary of what it writes.
 - Its validation is the reconcile: `reconcile reconciled` fails when it, or any
   generator a change reaches, would change a committed file. Dagger's
   `<generator>/stale` check asks the same of it alone.
-
-### Writer
-
-- A module whose name ends in `-generate` writes code for other modules, such as
-  a toolchain's bindings, and holds no check.
-- Its output is committed, and a generator writes it, `<tool>/bindings` for a
-  toolchain's bindings, so the reconcile holds it to date.
-- [`dagger-generate`](dagger/dagger) also writes whole toolchain modules and
-  `dagger.toml`.
+- What it writes is committed, so the reconcile holds it to date, whether it
+  brings files up to date, such as a toolchain's `<tool>/bindings`, or writes
+  new code, as [`dagger-generate`](dagger/dagger) writes whole toolchain modules
+  and `dagger.toml`.
 
 ### Pin transformer
 
@@ -184,7 +174,7 @@ taplo, needs no module beyond its toolchain.
 
 <!-- BEGIN checks -->
 
-<details><summary>92 checks</summary>
+<details><summary>91 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -197,8 +187,7 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-validate/conflicts`](dagger/dagger/cmd/validate/conflicts.go#L36)                                          | two generators own the same of a file                                           |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L35)                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
-| [`dagger-validate/module-names`](dagger/dagger/cmd/validate/layout.go#L67)                                          | a module is not named for its directory                                         |
-| [`dagger-validate/project-readmes`](dagger/dagger/cmd/validate/layout.go#L33)                                       | a project under modules has no README                                           |
+| [`dagger-validate/readmes`](dagger/dagger/cmd/validate/readmes.go#L46)                                              | a module's nearest README holds no generated section                            |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L36)                                                 | a file holds a conflict marker Git left                                         |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L81)                                                    | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L30)                                                    | a replace directive in any go.mod has no reason                                 |
@@ -257,7 +246,7 @@ taplo, needs no module beyond its toolchain.
 | [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each toolchain module installs its CLI                                                                           |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L55)                            | writes the go.mod and go.sum of each hand-written module that has none                                                             |
 | [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L61)                                  | writes each module's pins as Go, from its env.yaml                                                                                 |
-| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L170)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
+| [`dagger-generate/toolchains`](dagger/dagger/cmd/generate/toolchains.go#L178)                     | writes each toolchain module from its toolchain.yaml and the current templates                                                     |
 | `gofumpt/wolfi-lock`                                                                              | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | `golang/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | `golangci-lint/wolfi-lock`                                                                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
@@ -265,7 +254,7 @@ taplo, needs no module beyond its toolchain.
 | `grype/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L74)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest                                                                        |
-| [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L43)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
+| [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
 | `kustomize/wolfi-lock`                                                                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L119)                 | writes the lockfile for the npm packages env.yaml pins                                                                             |
 | [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L167)            | writes overrides.json, the fix of each vulnerable package version                                                                  |
@@ -315,7 +304,7 @@ taplo, needs no module beyond its toolchain.
 | [`golangci/golangci-lint`](golangci/golangci-lint)                                             | [`golangci-lint`](golangci/golangci-lint/cmd/golangci-lint) (bindings), [`golangci-lint-validate`](golangci/golangci-lint/cmd/validate)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [`google/go-containerregistry`](google/go-containerregistry)                                   | KRM function `google/go-containerregistry`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`google/osv.dev`](google/osv.dev)                                                             | [`pkg/osv`](google/osv.dev/pkg/osv)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`khrisrichardson/khres`](khrisrichardson/khres)                                               | [`pkg/checks/ratchet`](khrisrichardson/khres/pkg/checks/ratchet), [`pkg/checks/stability`](khrisrichardson/khres/pkg/checks/stability), [`pkg/forge`](khrisrichardson/khres/pkg/forge), [`pkg/pins`](khrisrichardson/khres/pkg/pins), [`pkg/reference`](khrisrichardson/khres/pkg/reference)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| [`khrisrichardson/khres`](khrisrichardson/khres)                                               | [`pkg/checks/ratchet`](khrisrichardson/khres/pkg/checks/ratchet), [`pkg/checks/stability`](khrisrichardson/khres/pkg/checks/stability), [`pkg/forge`](khrisrichardson/khres/pkg/forge), [`pkg/layout`](khrisrichardson/khres/pkg/layout), [`pkg/pins`](khrisrichardson/khres/pkg/pins), [`pkg/reference`](khrisrichardson/khres/pkg/reference)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | [`koalaman/shellcheck`](koalaman/shellcheck)                                                   | [`shellcheck`](koalaman/shellcheck/cmd/shellcheck), [`shellcheck-validate`](koalaman/shellcheck/cmd/validate)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog)                                 | [`krm-functions-catalog-validate`](kptdev/krm-functions-catalog/cmd/validate), [`pkg/krmignore`](kptdev/krm-functions-catalog/pkg/krmignore), [`pkg/setters`](kptdev/krm-functions-catalog/pkg/setters)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | [`kubernetes-sigs/controller-tools`](kubernetes-sigs/controller-tools)                         | [`controller-gen`](kubernetes-sigs/controller-tools/cmd/controller-gen) (bindings)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |

@@ -1,4 +1,5 @@
-// A transform module may take a source, and its generators write anywhere.
+// A module whose New takes no source wraps no tool, whatever its name, and
+// its generators write what they declare.
 package main
 
 import (
@@ -11,7 +12,7 @@ var examplesFiles = declaration.Files{}
 
 type KustomizeTransform struct{}
 
-func New(source *dagger.Directory) *KustomizeTransform { return nil }
+func New() *KustomizeTransform { return nil }
 
 // Examples writes the examples.
 // +generate

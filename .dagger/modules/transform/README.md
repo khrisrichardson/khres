@@ -11,7 +11,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | Generator                               | What it does                                                             |
 | :-------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/crds`](main.go#L413)        | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L133)        | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L73)         | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L494)         | runs go fix in every Go module                                           |
 | [`transform/format`](main.go#L261)      | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L102)        | brings every pinned version in the workspace up to date                  |
@@ -83,10 +83,11 @@ the same reconcile.
 
 `transform/docs` writes each project README's tables of its modules, of the Go
 packages of its `pkg` directory, and of the commands that run them, between
-`BEGIN` and `END` markers, adding each pair to a README that lacks it, and draws
-the dependency graph of `modules/README.md` from the clients `dagger.toml`
-records. It writes only into READMEs that exist, so
-`dagger-validate/project-readmes` fails on a project with none.
+`BEGIN` and `END` markers, and draws the dependency graph of `modules/README.md`
+from the clients `dagger.toml` records. It writes only between markers a README
+holds, and adds none: `transform/layout` fails on a project without a README, or
+whose README lacks a section the project can fill, and on a module that lies
+outside the repository's layout.
 
 [`reconcile`](../reconcile) runs these generators, with every other module's, to
 a fixed point.

@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/kustomize-transform/internal/dagger"
@@ -83,13 +84,13 @@ func changes(ctx context.Context, repo, source *dagger.Directory) (*dagger.Chang
 		return nil, err
 	}
 
-	project, ok := workspace.Project(dir)
+	project, ok := layout.Project(dir)
 	if !ok {
 		return nil, fmt.Errorf("%s is in no project", dir)
 	}
 
 	formatted := kustomize.New().
-		KrmFunction(repo, "khres.dev/"+project, workspace.ProjectDir(project)).
+		KrmFunction(repo, "khres.dev/"+project, layout.Dir(project)).
 		Exec(kustomize.New().Ctr(), owned)
 
 	return source.WithChanges(formatted).Changes(source).Sync(ctx)

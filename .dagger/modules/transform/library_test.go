@@ -88,21 +88,6 @@ func TestLibraryRows(t *testing.T) {
 	}
 }
 
-// The Library section goes before the Running it heading, or at the end.
-func TestWithLibrarySection(t *testing.T) {
-	const prose, running = "# p\n\nProse.\n\n", "## Running it\n\nRun.\n"
-
-	section := "## Library\n\n" + libraryBegin + "\n" + libraryEnd + "\n"
-	for in, want := range map[string]string{
-		prose + running:   prose + section + "\n" + running,
-		"# p\n\nProse.\n": prose + section,
-	} {
-		if got := withLibrarySection(in); got != want {
-			t.Errorf("withLibrarySection(%q) = %q, want %q", in, got, want)
-		}
-	}
-}
-
 // A sentence ends at a period and a space, or at the end, but not after an
 // abbreviation or inside a file name.
 func TestFirstSentence(t *testing.T) {

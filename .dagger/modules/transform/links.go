@@ -100,7 +100,7 @@ func (t *tables) readDeclarations(
 }
 
 // declared returns where the function Dagger names name, such as
-// dagger-validate/project-readmes, is declared, and false for one of a module
+// dagger-validate/readmes, is declared, and false for one of a module
 // outside the workspace, or one it cannot find.
 func (t *tables) declared(ctx context.Context, name string) (functionLocation, bool, error) {
 	module, rest, ok := strings.Cut(name, "/")

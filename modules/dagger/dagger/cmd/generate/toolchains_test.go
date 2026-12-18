@@ -45,7 +45,7 @@ func TestRecordRoundTrip(t *testing.T) {
 				t.Fatalf("%s/%s: %v", install, framework, err)
 			}
 
-			again, err := fromRecord(r)
+			again, err := fromRecord(r, "modules/example/widget")
 			if err != nil {
 				t.Fatalf("%s/%s: %v", install, framework, err)
 			}

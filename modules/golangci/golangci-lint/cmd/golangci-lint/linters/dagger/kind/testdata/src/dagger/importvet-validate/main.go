@@ -1,4 +1,5 @@
-// A validate module with a generator.
+// A module named for validating may hold a generator: a role is what a
+// module declares, never its name.
 package main
 
 import (
@@ -17,4 +18,4 @@ func (*ImportvetValidate) Imports() error { return nil }
 
 // Rules writes the rules.
 // +generate
-func (*ImportvetValidate) Rules() {} // want `Rules is a generator: a validate module holds none`
+func (*ImportvetValidate) Rules() {}
