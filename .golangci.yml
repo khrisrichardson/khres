@@ -315,6 +315,18 @@ linters:
       # and test-support packages may panic; see the exclusion below.
       - pattern: ^panic$
         msg: "return an error instead"
+      # Consumer code reaches the library's domains through the engine's
+      # registries: it uses a library package's identifiers only if the
+      # package is the engine's, under modules/dagger/dagger/pkg, and
+      # blank-imports a domain package, which registers itself. A blank import
+      # uses no identifiers, and a named one that uses none doesn't compile, so
+      # a use of a domain identifier is exactly a named import of its package.
+      # Go's regexp has no negative lookahead, so the pattern leaves out the
+      # engine's prefix one character at a time. The exclusions below say which
+      # files are consumer code.
+      - pattern: .*
+        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^p]|p[^k]|pk[^g]|pkg[^/])))"
+        msg: "blank-import a domain package and reach it through the engine's registries"
     funlen:
       lines: -1
       statements: 50
@@ -474,6 +486,26 @@ linters:
     # convention such as providertest, may panic on a broken fixture.
     - path: (_test\.go$|(^|/)[a-z]+test/[^/]+\.go$)
       text: return an error instead
+      linters:
+      - forbidigo
+    # forbidigo holds consumer code, this repository's own modules in
+    # .dagger/modules, to the engine's registries; a test may name what it
+    # checks.
+    - path-except: (^|/)\.dagger/modules/
+      text: reach it through the engine's registries
+      linters:
+      - forbidigo
+    - path: _test\.go$
+      text: reach it through the engine's registries
+      linters:
+      - forbidigo
+    # Consumer files that still use domain packages, each until the issue that
+    # frees it closes; the list only shrinks. forbidigo reports a use, not an
+    # import, so a file is named, not a package.
+    # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
+    # each generator out of transform to the module that owns it
+    - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|replaces|shell|tools)\.go$
+      text: reach it through the engine's registries
       linters:
       - forbidigo
     # The file that declares a Dagger module's main object opens with its
