@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "cargo", Receiver: "Cargo", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "container", Receiver: "Cargo", FnName: "Container", Args: map[string]argumentSpec{}},
 	{Name: "install", Receiver: "Cargo", FnName: "Install", Args: map[string]argumentSpec{"crate": {Required: true, Default: "", Encoding: "string"}, "version": {Required: true, Default: "", Encoding: "string"}, "bin": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "wolfiLock", Receiver: "Cargo", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

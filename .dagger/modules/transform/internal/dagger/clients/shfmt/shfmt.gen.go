@@ -94,7 +94,7 @@ func (r *Shfmt) WithGraphQLQuery(q *querybuilder.Selection) *Shfmt {
 
 // Binary returns shfmt itself, for another module to install in its own
 // container.
-func (r *Shfmt) Binary() *File { // shfmt (../../main.go:72:1)
+func (r *Shfmt) Binary() *File { // shfmt (../../main.go:74:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -102,7 +102,7 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:72:1)
 
 // Check runs shfmt and fails when it prints anything, since shfmt exits
 // zero even when it has findings.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:98:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:100:1)
 	if r.check != nil {
 		return nil
 	}
@@ -120,7 +120,7 @@ func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:41:2)
 
 // Directory runs shfmt with the configured arguments and returns the source
 // as shfmt left it.
-func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:113:1)
+func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:115:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -198,7 +198,7 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:78:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:80:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -212,7 +212,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:90:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:92:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -225,7 +225,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:120:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:122:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -233,7 +233,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:120:1)
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:84:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:86:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -242,6 +242,22 @@ func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:84:1)
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Shfmt) WolfiLock(ws *Workspace) *Generator { // shfmt (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Shfmt as a Node.

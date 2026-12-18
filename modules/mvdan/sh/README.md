@@ -43,9 +43,10 @@ tree.Tree, with no Dagger in it.
 
 <!-- BEGIN running -->
 
-| Command                                 | What it does                   |
-| :-------------------------------------- | :----------------------------- |
-| [`dagger call shfmt --help`](cmd/shfmt) | lists the functions of `shfmt` |
+| Command                                           | What it does                                                        |
+| :------------------------------------------------ | :------------------------------------------------------------------ |
+| [`dagger call shfmt --help`](cmd/shfmt)           | lists the functions of `shfmt`                                      |
+| `dagger generate --generator=shfmt/wolfi-lock -y` | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                        | Pinned by               | Verified by                                    | Value       |
 | :----------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

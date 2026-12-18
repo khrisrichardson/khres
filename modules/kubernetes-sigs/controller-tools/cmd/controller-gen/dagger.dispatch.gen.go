@@ -54,6 +54,7 @@ var functions = []functionSpec{
 	{Name: "webhook", Receiver: "ControllerGen", FnName: "Webhook", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "ControllerGen", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "ControllerGen", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "wolfiLock", Receiver: "ControllerGen", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "controllerGenCommand", Receiver: "ControllerGenCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "container", Receiver: "ControllerGenCommand", FnName: "Container", Args: map[string]argumentSpec{}},
 	{Name: "directory", Receiver: "ControllerGenCommand", FnName: "Directory", Args: map[string]argumentSpec{}},

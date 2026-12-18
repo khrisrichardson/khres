@@ -45,9 +45,10 @@ var functions = []functionSpec{
 	{Name: "wolfi", Receiver: "Wolfi", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "apk", Receiver: "Wolfi", FnName: "Apk", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "baseChanges", Receiver: "Wolfi", FnName: "BaseChanges", Args: map[string]argumentSpec{"from": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "buildBase", Receiver: "Wolfi", FnName: "BuildBase", Args: map[string]argumentSpec{"packages": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "container", Receiver: "Wolfi", FnName: "Container", Args: map[string]argumentSpec{"packages": {Required: false, Default: "", Encoding: "json"}}},
+	{Name: "buildBase", Receiver: "Wolfi", FnName: "BuildBase", Args: map[string]argumentSpec{"packages": {Required: false, Default: "", Encoding: "json"}, "lock": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "container", Receiver: "Wolfi", FnName: "Container", Args: map[string]argumentSpec{"packages": {Required: false, Default: "", Encoding: "json"}, "lock": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lock", Receiver: "Wolfi", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "packageLock", Receiver: "Wolfi", FnName: "PackageLock", Args: map[string]argumentSpec{"packages": {Required: true, Default: "", Encoding: "json"}, "previous": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "apk", Receiver: "Apk", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "file", Receiver: "Apk", FnName: "File", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 }

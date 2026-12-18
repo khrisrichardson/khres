@@ -23,9 +23,10 @@ dagger call gofumpt --source=https://github.com/example/project --args=-l,. chec
 
 <!-- BEGIN running -->
 
-| Command                                     | What it does                     |
-| :------------------------------------------ | :------------------------------- |
-| [`dagger call gofumpt --help`](cmd/gofumpt) | lists the functions of `gofumpt` |
+| Command                                             | What it does                                                        |
+| :-------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call gofumpt --help`](cmd/gofumpt)         | lists the functions of `gofumpt`                                    |
+| `dagger generate --generator=gofumpt/wolfi-lock -y` | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

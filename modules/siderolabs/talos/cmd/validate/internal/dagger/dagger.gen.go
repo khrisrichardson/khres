@@ -19,6 +19,7 @@ type Container = core.Container
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type Directory = core.Directory
 type DirectoryFilterOpts = core.DirectoryFilterOpts
+type File = core.File
 type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret

@@ -97,13 +97,29 @@ func (r *Cargo) UnmarshalJSON(bs []byte) error {
 // Install builds crate at exactly version from crates.io with cargo install
 // --locked, and returns its executable bin. cargo verifies the crate against
 // the checksum in the index.
-func (r *Cargo) Install(crate string, version string, bin string) *File { // cargo (../../main.go:52:1)
+func (r *Cargo) Install(crate string, version string, bin string) *File { // cargo (../../main.go:54:1)
 	q := r.query.Select("install")
 	q = q.Arg("crate", crate)
 	q = q.Arg("version", version)
 	q = q.Arg("bin", bin)
 
 	return new(File).WithGraphQLQuery(q)
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Cargo) WolfiLock(ws *Workspace) *Generator { // cargo (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Cargo as a Node.

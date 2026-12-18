@@ -40,7 +40,7 @@ func (r *CbomkitTheia) WithGraphQLQuery(q *querybuilder.Selection) *CbomkitTheia
 
 // Binary returns cbomkit-theia itself, for another module to install in its own
 // container.
-func (r *CbomkitTheia) Binary() *File { // cbomkit-theia (../../main.go:83:1)
+func (r *CbomkitTheia) Binary() *File { // cbomkit-theia (../../main.go:85:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -144,7 +144,7 @@ func (r *CbomkitTheia) Image() *CbomkitTheiaCommand { // cbomkit-theia (../../co
 
 // Pinned returns the tag of cbomkit-theia pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:89:1)
+func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -157,14 +157,14 @@ func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:111:1)
+func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:113:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a CbomkitTheia running in ctr.
-func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:99:1)
+func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:101:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -176,7 +176,7 @@ func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia 
 }
 
 // WithExec runs cbomkit-theia with args and returns the CbomkitTheia left after it.
-func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:104:1)
+func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:106:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

@@ -17,10 +17,12 @@ import (
 
 type Container = core.Container
 type Directory = core.Directory
+type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
 type Terminal = core.Terminal
+type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

@@ -10,9 +10,14 @@ package main
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
+	"os"
+	"strings"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/wolfi/internal/dagger"
 )
@@ -28,17 +33,67 @@ type Wolfi struct{}
 
 // Container returns the pinned wolfi-base image, optionally with the given
 // packages installed, pinned as name=version.
+//
+// With lock, the lock PackageLock returns for the packages, it installs
+// exactly what the lock holds, every package at its locked version, so no
+// dependency is resolved from the index as it is at build time. With a lock
+// resolved for other pins, it installs the packages as installed says.
 func (*Wolfi) Container(
 	ctx context.Context,
 	// +optional
 	packages []string,
+	// +optional
+	lock *dagger.File,
 ) (*dagger.Container, error) {
 	ctr, err := cached(ctx)
 	if err != nil {
 		return nil, err
 	}
 
+	if lock != nil {
+		if packages, err = installed(ctx, lock, packages, nil); err != nil {
+			return nil, err
+		}
+	}
+
 	return uncached(add(ctr, packages)), nil
+}
+
+// installed returns what to install of packages, pinned as name=version, with
+// lock, the lock PackageLock returns for them: every package the lock holds,
+// at its locked version. On layer, the build base's packages, it holds those
+// that move none of them.
+//
+// A lock resolved for other pins is stale, and then the packages install
+// unlocked, as named, with a line on stderr naming the generator that
+// rewrites the lock. They do not fail: a module installs its packages when it
+// is built, and its WolfiLock generator, which rewrites the lock, runs on the
+// module, so a module that failed on a stale lock could never rewrite it. The
+// reconcile's stale check holds every lock in the tree to its pins.
+func installed(ctx context.Context, lock *dagger.File, packages, layer []string) ([]string, error) {
+	locked, err := lockedPackages(ctx, lock, packages)
+
+	return choose(locked, err, packages, layer)
+}
+
+// choose returns locked, what a lock holds of packages, or, when err says the
+// lock is stale or locked would move a package of layer, packages themselves,
+// as installed says.
+func choose(locked []string, err error, packages, layer []string) ([]string, error) {
+	if err == nil {
+		if moved := moves(layer, locked); len(moved) > 0 {
+			err = fmt.Errorf("%s would move %s of the build base: %w",
+				lockFile, strings.Join(moved, ", "), errStalePackageLock)
+		}
+	}
+
+	if errors.Is(err, errStalePackageLock) {
+		fmt.Fprintf(os.Stderr, "%v; installing %s unlocked\n", err, strings.Join(packages, " "))
+
+		return packages, nil
+	}
+
+	return locked, err
 }
 
 // apkCache is where apk keeps the packages it downloads.
@@ -87,12 +142,15 @@ func uncached(ctr *dagger.Container) *dagger.Container {
 //
 // The layer installs exactly the packages apk.lock.json holds, every one at its
 // locked version, so no dependency is resolved from the index as it is at
-// build time. A lock resolved for other pins fails, naming the generator that
-// rewrites it.
+// build time. With lock, the lock PackageLock returns for the packages, so do
+// the packages on top, and they move no package of the layer. A lock resolved
+// for other pins installs the packages as installed says.
 func (*Wolfi) BuildBase(
 	ctx context.Context,
 	// +optional
 	packages []string,
+	// +optional
+	lock *dagger.File,
 ) (*dagger.Container, error) {
 	layer, err := buildBaseLayer(ctx)
 	if err != nil {
@@ -104,7 +162,15 @@ func (*Wolfi) BuildBase(
 		return nil, err
 	}
 
-	return uncached(add(add(ctr, layer), packages)), nil
+	ctr = add(ctr, layer)
+
+	if lock != nil {
+		if packages, err = installed(ctx, lock, packages, layer); err != nil {
+			return nil, err
+		}
+	}
+
+	return uncached(add(ctr, packages)), nil
 }
 
 // add installs packages, pinned as name=version, in one layer.
@@ -126,4 +192,4 @@ func addCommand(packages []string) []string {
 
 // baseSetter is wolfi-base's image repository, the setter of its pinned tag and
 // digest in env.yaml.
-const baseSetter = "cgr.dev/chainguard/wolfi-base"
+const baseSetter = wolfios.BaseSetter

@@ -144,7 +144,7 @@ func (r *ControllerGen) Object() *ControllerGenCommand { // controller-gen (../.
 
 // Pinned returns the version of controller-gen pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:55:1)
+func (r *ControllerGen) Pinned(ctx context.Context) (string, error) { // controller-gen (../../main.go:57:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -177,7 +177,7 @@ func (r *ControllerGen) Schemapatch() *ControllerGenCommand { // controller-gen 
 }
 
 // Terminal opens an interactive /bin/sh in the container.
-func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:72:1)
+func (r *ControllerGen) Terminal() *Container { // controller-gen (../../main.go:74:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -194,7 +194,7 @@ func (r *ControllerGen) Webhook() *ControllerGenCommand { // controller-gen (../
 }
 
 // WithCtr returns a ControllerGen running in ctr.
-func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:60:1)
+func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-gen (../../main.go:62:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -206,7 +206,7 @@ func (r *ControllerGen) WithCtr(ctr *Container) *ControllerGen { // controller-g
 }
 
 // WithExec runs controller-gen with the given arguments.
-func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:65:1)
+func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-gen (../../main.go:67:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -214,6 +214,22 @@ func (r *ControllerGen) WithExec(args []string) *ControllerGen { // controller-g
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *ControllerGen) WolfiLock(ws *Workspace) *Generator { // controller-gen (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this ControllerGen as a Node.

@@ -26,11 +26,12 @@ step fails the check.
 
 <!-- BEGIN running -->
 
-| Command                                                                  | What it does                                                       |
-| :----------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| [`dagger call actionlint --help`](cmd/actionlint)                        | lists the functions of `actionlint`                                |
-| [`dagger call actionlint-validate --help`](cmd/validate)                 | lists the functions of `actionlint-validate`                       |
-| [`dagger check actionlint-validate/workflows`](cmd/validate/main.go#L38) | fails when actionlint finds a problem in a GitHub Actions workflow |
+| Command                                                                  | What it does                                                        |
+| :----------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call actionlint --help`](cmd/actionlint)                        | lists the functions of `actionlint`                                 |
+| [`dagger call actionlint-validate --help`](cmd/validate)                 | lists the functions of `actionlint-validate`                        |
+| [`dagger check actionlint-validate/workflows`](cmd/validate/main.go#L38) | fails when actionlint finds a problem in a GitHub Actions workflow  |
+| `dagger generate --generator=actionlint/wolfi-lock -y`                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                             | Pinned by               | Verified by                                    | Value        |
 | :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |

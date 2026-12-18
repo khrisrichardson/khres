@@ -83,7 +83,9 @@ func (m *Kustomize) BuildKustomization(
 		return "", err
 	}
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages})
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	})
 
 	for _, f := range used {
 		bin, err := f.Binary()

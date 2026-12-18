@@ -36,7 +36,9 @@ type Cargo struct{}
 // changed since the volumes last filled.
 func (*Cargo) Container() (*dagger.Container, error) {
 	// Rust on the build-base layer, for crates whose build scripts compile C.
-	return wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{Packages: wolfiPackages}).
+	return wolfi.New().BuildBase(wolfi.WolfiBuildBaseOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		// cargo locks its registry cache itself, so the volume is not locked.
 		WithMountedCache("/root/.cargo/registry", core.NewCacheVolume("cargo-registry")).
 		// cargo locks its build directory too, and cargo install keeps what it

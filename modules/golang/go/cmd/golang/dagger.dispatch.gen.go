@@ -70,6 +70,7 @@ var functions = []functionSpec{
 	{Name: "withEnv", Receiver: "Golang", FnName: "WithEnv", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "value": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Golang", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "withWorkDir", Receiver: "Golang", FnName: "WithWorkDir", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "wolfiLock", Receiver: "Golang", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "work", Receiver: "Golang", FnName: "Work", Args: map[string]argumentSpec{}},
 	{Name: "golangCommand", Receiver: "GolangCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "container", Receiver: "GolangCommand", FnName: "Container", Args: map[string]argumentSpec{}},

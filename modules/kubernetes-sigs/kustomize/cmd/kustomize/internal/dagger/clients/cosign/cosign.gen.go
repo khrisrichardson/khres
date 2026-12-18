@@ -125,7 +125,7 @@ func (r *Cosign) Attestations(ctx context.Context, ref string, kind string, opts
 
 // Binary returns cosign itself, for another module to install in its own
 // container.
-func (r *Cosign) Binary() *File { // cosign (../../main.go:56:1)
+func (r *Cosign) Binary() *File { // cosign (../../main.go:58:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -304,7 +304,7 @@ func (r *Cosign) Login() *CosignCommand { // cosign (../../commands.gen.go:153:1
 
 // Pinned returns the version of cosign pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:62:1)
+func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:64:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -550,7 +550,7 @@ func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../command
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Cosign) Terminal() *Container { // cosign (../../main.go:79:1)
+func (r *Cosign) Terminal() *Container { // cosign (../../main.go:81:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -633,7 +633,7 @@ func (r *Cosign) Version() *CosignCommand { // cosign (../../commands.gen.go:213
 }
 
 // WithCtr returns a Cosign running in ctr.
-func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:67:1)
+func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:69:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -645,7 +645,7 @@ func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:67:1
 }
 
 // WithExec runs cosign with args and returns the Cosign left after it.
-func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:72:1)
+func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:74:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -653,6 +653,22 @@ func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:72:1
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Cosign) WolfiLock(ws *Workspace) *Generator { // cosign (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Cosign as a Node.

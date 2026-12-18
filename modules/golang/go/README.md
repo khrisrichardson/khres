@@ -113,13 +113,14 @@ until their registries move to the engine's model (#158).
 
 <!-- BEGIN running -->
 
-| Command                                                                        | What it does                                               |
-| :----------------------------------------------------------------------------- | :--------------------------------------------------------- |
-| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                       |
-| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                            |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L81)            | fails when a test fails in the Go module                   |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L30)            | fails when a replace directive in any go.mod has no reason |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go             |
+| Command                                                                        | What it does                                                        |
+| :----------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                                |
+| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                                     |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L81)            | fails when a test fails in the Go module                            |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L30)            | fails when a replace directive in any go.mod has no reason          |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go                      |
+| `dagger generate --generator=golang/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

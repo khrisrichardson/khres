@@ -42,14 +42,14 @@ func (r *Actionlint) WithGraphQLQuery(q *querybuilder.Selection) *Actionlint {
 
 // Binary returns actionlint itself, for another module to install in its own
 // container.
-func (r *Actionlint) Binary() *File { // actionlint (../../main.go:70:1)
+func (r *Actionlint) Binary() *File { // actionlint (../../main.go:72:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // Check runs actionlint and fails when it exits non-zero.
-func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:95:1)
+func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:97:1)
 	if r.check != nil {
 		return nil
 	}
@@ -67,7 +67,7 @@ func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:39:2)
 
 // Directory runs actionlint with the configured arguments and returns the source
 // as actionlint left it.
-func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:103:1)
+func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:105:1)
 	q := r.query.Select("directory")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -130,7 +130,7 @@ func (r *Actionlint) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of actionlint pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:76:1)
+func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:78:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -144,7 +144,7 @@ func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint
 
 // Run runs actionlint with the configured arguments and returns its output; it
 // fails when actionlint exits non-zero.
-func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:88:1)
+func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:90:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -157,7 +157,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:110:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:112:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -165,7 +165,7 @@ func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:110:1)
 
 // WithCtr returns a Actionlint running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:82:1)
+func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:84:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -174,6 +174,22 @@ func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Actionlint) WolfiLock(ws *Workspace) *Generator { // actionlint (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Actionlint as a Node.

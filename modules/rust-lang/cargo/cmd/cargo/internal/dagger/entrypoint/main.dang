@@ -4,6 +4,11 @@
 type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
+      .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
+        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
+        exclude: ["**/.git", "**/*_test.go"],
+        gitignore: true,
+      ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
   }
 
@@ -49,10 +54,17 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Install", typeDef.withObject("File"))
             .withDescription("Install builds crate at exactly version from crates.io with cargo install\n--locked, and returns its executable bin. cargo verifies the crate against\nthe checksum in the index.")
-            .withSourceMap(sourceMap("main.go", 52, 1))
-            .withArg("crate", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The crate, such as taplo-cli.", sourceMap: sourceMap("main.go", 54, 2))
-            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Its exact version: cargo install would read a bare version as ^version.", sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to return.", sourceMap: sourceMap("main.go", 58, 2))
+            .withSourceMap(sourceMap("main.go", 54, 1))
+            .withArg("crate", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The crate, such as taplo-cli.", sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Its exact version: cargo install would read a bare version as ^version.", sourceMap: sourceMap("main.go", 58, 2))
+            .withArg("bin", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The executable to return.", sourceMap: sourceMap("main.go", 60, 2))
+        )
+        .withFunction(
+          function("WolfiLock", typeDef.withObject("Changeset"))
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withSourceMap(sourceMap("lock.gen.go", 41, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 41, 46))
         )
         .withConstructor(function("", typeDef.withObject("Cargo")))
     ]

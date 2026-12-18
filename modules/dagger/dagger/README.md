@@ -440,7 +440,7 @@ the path from the name.
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L47)              | writes each module's pins as Go, from its env.yaml                             |
+| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L61)              | writes each module's pins as Go, from its env.yaml                             |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L170) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

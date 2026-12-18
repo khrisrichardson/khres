@@ -70,11 +70,12 @@ dagger call codeql bundle --language=go entries
 
 <!-- BEGIN running -->
 
-| Command                                                                   | What it does                                                   |
-| :------------------------------------------------------------------------ | :------------------------------------------------------------- |
-| [`dagger call codeql --help`](cmd/codeql)                                 | lists the functions of `codeql`                                |
-| [`dagger call codeql-action-validate --help`](cmd/validate)               | lists the functions of `codeql-action-validate`                |
-| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L58) | fails when CodeQL finds a flaw in a workflow or a local action |
+| Command                                                                   | What it does                                                        |
+| :------------------------------------------------------------------------ | :------------------------------------------------------------------ |
+| [`dagger call codeql --help`](cmd/codeql)                                 | lists the functions of `codeql`                                     |
+| [`dagger call codeql-action-validate --help`](cmd/validate)               | lists the functions of `codeql-action-validate`                     |
+| [`dagger check codeql-action-validate/actions`](cmd/validate/main.go#L58) | fails when CodeQL finds a flaw in a workflow or a local action      |
+| `dagger generate --generator=codeql/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                                                                                      | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :------------------------------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |

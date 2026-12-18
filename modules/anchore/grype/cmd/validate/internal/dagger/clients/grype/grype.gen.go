@@ -40,7 +40,7 @@ func (r *Grype) WithGraphQLQuery(q *querybuilder.Selection) *Grype {
 
 // Binary returns grype itself, for another module to install in its own
 // container.
-func (r *Grype) Binary() *File { // grype (../../main.go:57:1)
+func (r *Grype) Binary() *File { // grype (../../main.go:59:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -153,7 +153,7 @@ func (r *Grype) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of grype pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:63:1)
+func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:65:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -166,7 +166,7 @@ func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../ma
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Grype) Terminal() *Container { // grype (../../main.go:80:1)
+func (r *Grype) Terminal() *Container { // grype (../../main.go:82:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -184,7 +184,7 @@ func (r *Grype) Version() *GrypeCommand { // grype (../../commands.gen.go:103:1)
 }
 
 // WithCtr returns a Grype running in ctr.
-func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:68:1)
+func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:70:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -196,7 +196,7 @@ func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:68:1)
 }
 
 // WithExec runs grype with args and returns the Grype left after it.
-func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:73:1)
+func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:75:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -204,6 +204,22 @@ func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:73:1)
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Grype) WolfiLock(ws *Workspace) *Generator { // grype (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Grype as a Node.

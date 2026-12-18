@@ -85,7 +85,7 @@ func (r *Talosctl) ApplyConfig() *TalosctlCommand { // talosctl (../../commands.
 
 // Binary returns talosctl itself, for another module to install in its own
 // container.
-func (r *Talosctl) Binary() *File { // talosctl (../../main.go:98:1)
+func (r *Talosctl) Binary() *File { // talosctl (../../main.go:100:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -476,7 +476,7 @@ func (r *Talosctl) Pcap() *TalosctlCommand { // talosctl (../../commands.gen.go:
 
 // Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:104:1)
+func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:106:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -621,7 +621,7 @@ func (r *Talosctl) Support() *TalosctlCommand { // talosctl (../../commands.gen.
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:126:1)
+func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:128:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -704,7 +704,7 @@ func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:467
 }
 
 // WithCtr returns a Talosctl running in ctr.
-func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:114:1)
+func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:116:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -716,7 +716,7 @@ func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.g
 }
 
 // WithExec runs talosctl with args and returns the Talosctl left after it.
-func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:119:1)
+func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:121:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

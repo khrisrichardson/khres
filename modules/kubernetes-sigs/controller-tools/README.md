@@ -20,10 +20,11 @@ dagger generate --generator=transform/crds -y
 
 <!-- BEGIN running -->
 
-| Command                                                                                        | What it does                                               |
-| :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
-| [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                    |
-| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen |
+| Command                                                                                        | What it does                                                        |
+| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                             |
+| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen          |
+| `dagger generate --generator=controller-gen/wolfi-lock -y`                                     | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                                 | Pinned by               | Verified by                                    | Value       |
 | :-------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

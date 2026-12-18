@@ -83,7 +83,9 @@ func New(
 		WithExec([]string{"go", "build", "-o", "/out/talosctl", pkg}).
 		File("/out/talosctl")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {

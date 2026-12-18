@@ -105,7 +105,9 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 func readTrailers(ctx context.Context, message string) ([]release.Trailer, error) {
 	const file = "/message"
 
-	parsed, err := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	parsed, err := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithNewFile(file, message).
 		WithExec([]string{"git", "interpret-trailers", "--parse", file}).
 		Stdout(ctx)

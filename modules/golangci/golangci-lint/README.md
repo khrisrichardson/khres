@@ -55,12 +55,13 @@ another repository's configuration runs without them:
 
 <!-- BEGIN running -->
 
-| Command                                                                                      | What it does                                               |
-| :------------------------------------------------------------------------------------------- | :--------------------------------------------------------- |
-| [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                     |
-| [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`            |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L76)               | fails when golangci-lint reports anything in the Go module |
-| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint  |
+| Command                                                                                      | What it does                                                        |
+| :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                              |
+| [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                     |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L76)               | fails when golangci-lint reports anything in the Go module          |
+| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint           |
+| `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                                | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

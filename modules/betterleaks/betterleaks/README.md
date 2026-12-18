@@ -35,12 +35,13 @@ dagger call betterleaks --source=. git \
 
 <!-- BEGIN running -->
 
-| Command                                                                                  | What it does                                                     |
-| :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
-| [`dagger call betterleaks --help`](cmd/betterleaks)                                      | lists the functions of `betterleaks`                             |
-| [`dagger call betterleaks-validate --help`](cmd/validate)                                | lists the functions of `betterleaks-validate`                    |
-| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L35)                  | fails when betterleaks finds a secret in a file of the workspace |
-| [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks          |
+| Command                                                                                  | What it does                                                        |
+| :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call betterleaks --help`](cmd/betterleaks)                                      | lists the functions of `betterleaks`                                |
+| [`dagger call betterleaks-validate --help`](cmd/validate)                                | lists the functions of `betterleaks-validate`                       |
+| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L35)                  | fails when betterleaks finds a secret in a file of the workspace    |
+| [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks             |
+| `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                              | Pinned by               | Verified by                                    | Value                                                   |
 | :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :------------------------------------------------------ |

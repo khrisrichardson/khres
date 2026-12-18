@@ -85,7 +85,7 @@ func (r *Syft) Attest() *SyftCommand { // syft (../../commands.gen.go:43:1)
 
 // Binary returns syft itself, for another module to install in its own
 // container.
-func (r *Syft) Binary() *File { // syft (../../main.go:58:1)
+func (r *Syft) Binary() *File { // syft (../../main.go:60:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -209,7 +209,7 @@ func (r *Syft) Login() *SyftCommand { // syft (../../commands.gen.go:55:1)
 
 // Pinned returns the version of syft pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:64:1)
+func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:66:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -244,7 +244,7 @@ func (r *Syft) Spdx(image *Container) *File { // syft (../../spdx.go:11:1)
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Syft) Terminal() *Container { // syft (../../main.go:81:1)
+func (r *Syft) Terminal() *Container { // syft (../../main.go:83:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -262,7 +262,7 @@ func (r *Syft) Version() *SyftCommand { // syft (../../commands.gen.go:67:1)
 }
 
 // WithCtr returns a Syft running in ctr.
-func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:69:1)
+func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:71:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -274,7 +274,7 @@ func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:69:1)
 }
 
 // WithExec runs syft with args and returns the Syft left after it.
-func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:74:1)
+func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:76:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -282,6 +282,22 @@ func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:74:1)
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// as the wolfi module's PackageLock resolves it.
+//
+// The module installs exactly what the lock holds, every package at its locked
+// version, by passing wolfiLock to the wolfi module, so no dependency is
+// resolved from the index as it is at build time. The lock keeps every version
+// it already holds that the pins still allow, and its stale check fails when a
+// pin, wolfi-base or the build base moved and the lock did not.
+func (r *Syft) WolfiLock(ws *Workspace) *Generator { // syft (../../lock.gen.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("wolfiLock")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Syft as a Node.

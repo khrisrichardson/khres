@@ -42,7 +42,9 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Syft, error) {
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithEntrypoint([]string{bin})
 	// The environment toolchain.yaml gives syft.
 	ctr = ctr.WithEnvVariable("SYFT_CHECK_FOR_APP_UPDATE", "false")

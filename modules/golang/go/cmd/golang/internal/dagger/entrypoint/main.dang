@@ -77,7 +77,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directory", typeDef.withObject("Directory"))
             .withDescription("Directory returns the container's current working directory.")
-            .withSourceMap(sourceMap("main.go", 165, 1))
+            .withSourceMap(sourceMap("main.go", 167, 1))
         )
         .withFunction(
           function("Doc", typeDef.withObject("GolangCommand"))
@@ -127,7 +127,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a\nmodule that must build against the same Go. The package is go-<minor>, so it\nis found among the pins by name, and an upgrade to the next minor, which\nrenames it, changes nothing here.")
-            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withSourceMap(sourceMap("main.go", 97, 1))
         )
         .withFunction(
           function("Run", typeDef.withObject("GolangCommand"))
@@ -142,7 +142,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 170, 1))
+            .withSourceMap(sourceMap("main.go", 172, 1))
         )
         .withFunction(
           function("Test", typeDef.withObject("GolangCommand"))
@@ -167,27 +167,34 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Golang"))
             .withDescription("WithCtr replaces the container, keeping the source and working directory.")
-            .withSourceMap(sourceMap("main.go", 156, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 156, 26))
+            .withSourceMap(sourceMap("main.go", 158, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 158, 26))
         )
         .withFunction(
           function("WithEnv", typeDef.withObject("Golang"))
             .withDescription("WithEnv sets an environment variable for every command that follows.")
-            .withSourceMap(sourceMap("main.go", 147, 1))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 147, 26))
-            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 147, 32))
+            .withSourceMap(sourceMap("main.go", 149, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 149, 26))
+            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 149, 32))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Golang"))
             .withDescription("WithExec appends raw arguments to the Go toolchain entrypoint.")
-            .withSourceMap(sourceMap("main.go", 134, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 134, 27))
+            .withSourceMap(sourceMap("main.go", 136, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 136, 27))
         )
         .withFunction(
           function("WithWorkDir", typeDef.withObject("Golang"))
             .withDescription("WithWorkDir sets the working directory. A relative path is relative to the\nsource mounted at /mnt; an absolute path is used as given.")
-            .withSourceMap(sourceMap("main.go", 114, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 114, 30))
+            .withSourceMap(sourceMap("main.go", 116, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 116, 30))
+        )
+        .withFunction(
+          function("WolfiLock", typeDef.withObject("Changeset"))
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withSourceMap(sourceMap("lock.gen.go", 41, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 41, 47))
         )
         .withFunction(
           function("Work", typeDef.withObject("Work"))

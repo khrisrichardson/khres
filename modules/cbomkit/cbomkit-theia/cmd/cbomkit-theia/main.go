@@ -68,7 +68,9 @@ func New(
 		Container().
 		File("/out/cbomkit-theia")
 
-	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: wolfiPackages}).
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: wolfiPackages, Lock: wolfiLock(),
+	}).
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 	if source != nil {

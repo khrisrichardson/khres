@@ -74,7 +74,7 @@ func (r *Talemu) WithGraphQLQuery(q *querybuilder.Selection) *Talemu {
 
 // Binary returns talemu itself, for another module to install in its own
 // container.
-func (r *Talemu) Binary() *File { // talemu (../../main.go:82:1)
+func (r *Talemu) Binary() *File { // talemu (../../main.go:84:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -157,7 +157,7 @@ func (r *Talemu) UnmarshalJSON(bs []byte) error {
 // Pinned returns the commit talemu is built from, the head of the branch
 // pinned in env.yaml when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
-func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:89:1)
+func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -180,14 +180,14 @@ func (r *Talemu) Root() *TalemuCommand { // talemu (../../commands.gen.go:8:1)
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talemu) Terminal() *Container { // talemu (../../main.go:111:1)
+func (r *Talemu) Terminal() *Container { // talemu (../../main.go:113:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Talemu running in ctr.
-func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:99:1)
+func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:101:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -199,7 +199,7 @@ func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:99:1
 }
 
 // WithExec runs talemu with args and returns the Talemu left after it.
-func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:104:1)
+func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:106:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

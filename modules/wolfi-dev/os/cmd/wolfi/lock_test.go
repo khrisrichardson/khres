@@ -137,7 +137,7 @@ func testLock(named []string) *pkglock.Lock {
 func TestLocked(t *testing.T) {
 	named := []string{pin(toolName, toolOld)}
 
-	got, err := locked(testLock(named), testArch, testBase, named)
+	got, err := locked(testLock(named), testArch, pinsChecksum(testBase, named), named, errStaleLock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,8 @@ func TestLocked(t *testing.T) {
 		{"a lock without the named package", testLock(other), testArch, testBase, other},
 		{"no checksum", &pkglock.Lock{}, testArch, testBase, named},
 	} {
-		if _, err := locked(c.lock, c.arch, c.base, c.named); !errors.Is(err, errStaleLock) {
+		_, err := locked(c.lock, c.arch, pinsChecksum(c.base, c.named), c.named, errStaleLock)
+		if !errors.Is(err, errStaleLock) {
 			t.Errorf("%s: locked = %v, want %v", c.name, err, errStaleLock)
 		}
 	}

@@ -25,6 +25,11 @@ import (
 // package, as in ${https://packages.wolfi.dev/os?name=git}.
 const wolfiPackages = "https://packages.wolfi.dev/os?"
 
+// BaseSetter is the setter of the pinned wolfi-base image, its repository: the
+// image Wolfi packages install on. A module whose env.yaml pins it provides
+// the image.
+const BaseSetter = "cgr.dev/chainguard/wolfi-base"
+
 // Setter returns the setter that pins the version of the Wolfi package name.
 func Setter(name string) string {
 	return wolfiPackages + "name=" + name

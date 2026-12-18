@@ -176,7 +176,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg packages", err))
 				}
 			}
-			return (*Wolfi).BuildBase(&parent, ctx, packages)
+			var lock *core.File
+			if inputArgs["lock"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["lock"]), &lock)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lock", err))
+				}
+			}
+			return (*Wolfi).BuildBase(&parent, ctx, packages, lock)
 		case "Container":
 			var parent Wolfi
 			err = json.Unmarshal(parentJSON, &parent)
@@ -190,7 +197,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg packages", err))
 				}
 			}
-			return (*Wolfi).Container(&parent, ctx, packages)
+			var lock *core.File
+			if inputArgs["lock"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["lock"]), &lock)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lock", err))
+				}
+			}
+			return (*Wolfi).Container(&parent, ctx, packages, lock)
 		case "Lock":
 			var parent Wolfi
 			err = json.Unmarshal(parentJSON, &parent)
@@ -205,6 +219,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Wolfi).Lock(&parent, ctx, ws)
+		case "PackageLock":
+			var parent Wolfi
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var packages []string
+			if inputArgs["packages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["packages"]), &packages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg packages", err))
+				}
+			}
+			var previous *core.File
+			if inputArgs["previous"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["previous"]), &previous)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg previous", err))
+				}
+			}
+			return (*Wolfi).PackageLock(&parent, ctx, packages, previous)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
