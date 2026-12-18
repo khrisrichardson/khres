@@ -4,10 +4,33 @@
 package main
 
 import (
+	"maps"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestByModule(t *testing.T) {
+	got := byModule(map[string]int{
+		"golangci-lint-validate, shard 1 of 4": 300,
+		"golangci-lint-validate, shard 2 of 4": 240,
+		"go-validate":                          500,
+		"commits":                              60,
+	})
+
+	want := map[string]int{"golangci-lint-validate": 540, "go-validate": 500, "commits": 60}
+	if !maps.Equal(got, want) {
+		t.Errorf("byModule = %v, want %v", got, want)
+	}
+}
+
+func TestByModuleUnsharded(t *testing.T) {
+	jobs := map[string]int{"shard-validate": 10, "a, shard of 2": 20, "b, shard 1 of": 30}
+
+	if got := byModule(jobs); !maps.Equal(got, jobs) {
+		t.Errorf("byModule = %v, want the jobs unchanged, %v", got, jobs)
+	}
+}
 
 func TestReconciledSummary(t *testing.T) {
 	log := "  found 2 generators, in this order: a/b, c/d, in 1.2s\n" +
