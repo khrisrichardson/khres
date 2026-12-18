@@ -43,12 +43,12 @@ func (r *Kustomize) WithGraphQLQuery(q *querybuilder.Selection) *Kustomize {
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Kustomize) Bindings(ws *Workspace) *Changeset { // kustomize (../../bindings.go:32:1)
+func (r *Kustomize) Bindings(ws *Workspace) *Generator { // kustomize (../../bindings.go:32:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Build prepares the "kustomize build" command.

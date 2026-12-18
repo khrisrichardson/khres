@@ -3,7 +3,7 @@
   "files": {
     "dagger.dispatch.gen.go": "f40229d4e2cc19cbc49a2aeb010d2fb41ed066cec406e44fc9c602d47e8b0465",
     "dagger.gen.go": "e7747b2f7e12d90b0b5fc9b630b7792f14389b0569794a7753fc3b61b41744f4",
-    "internal/dagger/dagger.gen.go": "fad88293d42c52ee599ab0a01de3a6d4788c3c770f4e4a05a4adebc4a20107d2",
-    "internal/dagger/entrypoint/main.dang": "6d01d77081b79d086aa3cca15740fefcebabd0064ba51c1564e4629a807f2f4d"
+    "internal/dagger/dagger.gen.go": "76a1d9c8d97430ee445eb6d53a0c0e02c4e723a7c507ccaa301ccb0973d58066",
+    "internal/dagger/entrypoint/main.dang": "9c4d3fc7a2e5358c7dbf3a8f6fb09eca40f7396876d86d4c7b129afd6f5cb4b3"
   }
 }

@@ -95,12 +95,12 @@ func (r *Talosctl) Binary() *File { // talosctl (../../main.go:98:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Talosctl) Bindings(ws *Workspace) *Changeset { // talosctl (../../bindings.go:39:1)
+func (r *Talosctl) Bindings(ws *Workspace) *Generator { // talosctl (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Bootstrap prepares the "talosctl bootstrap" command.

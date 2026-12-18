@@ -192,12 +192,12 @@ func (r *Wolfi) UnmarshalJSON(bs []byte) error {
 // the lock follows env.yaml, not the index, and its stale check fails only
 // when a pin moved and the lock did not, or when the lock lacks a package the
 // closure needs. BuildBase installs exactly what the lock holds.
-func (r *Wolfi) Lock(ws *Workspace) *Changeset { // wolfi (../../lock.go:69:1)
+func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:69:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this Wolfi as a Node.

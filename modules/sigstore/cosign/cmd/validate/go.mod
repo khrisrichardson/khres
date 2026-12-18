@@ -3,7 +3,7 @@ module dagger/cosign-validate
 go 1.27.5
 
 require (
-	dagger.io/dagger v1.0.0-beta.32
+	dagger.io/dagger v1.0.0-beta.33
 	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
@@ -142,7 +142,7 @@ require (
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261118221215-c8830f628b3f // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
-	google.golang.org/grpc v1.85.0 // indirect
+	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	k8s.io/apimachinery v0.37.4 // indirect
@@ -249,6 +249,4 @@ replace (
 	golang.org/x/oauth2 => golang.org/x/oauth2 v0.36.0
 	golang.org/x/term => golang.org/x/term v0.47.0
 	google.golang.org/genproto/googleapis/api => google.golang.org/genproto/googleapis/api v0.0.0-20260928230214-8a89bd6388cc
-	google.golang.org/genproto/googleapis/rpc => google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc
-	google.golang.org/grpc => google.golang.org/grpc v1.83.2
 )

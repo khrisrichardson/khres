@@ -56,9 +56,9 @@ jobs:
         fetch-tags: true
     - uses: ./.github/actions/dagger
       with:
-        version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
-        sha256: ca856b5ef26d4c5e425c4cdc276d7112128022ca327d0442bd3743eec61da021 # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a679df84de06ab841a92a4255580e6b1262538a8b684b3087b4c483ee3 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        version: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
+        sha256: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0-beta.33@sha256:8a06c8ce9be6a1773ec97b0f6a29f512b76b72229a9800b10767c93d75c0fb65 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     - id: plan
       name: Plan the release from the commits since the last
       # The plan is an object, so each field is asked for by name; the engine

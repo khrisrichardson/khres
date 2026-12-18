@@ -72,12 +72,12 @@ func (r *Omnictl) Binary() *File { // omnictl (../../main.go:81:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Omnictl) Bindings(ws *Workspace) *Changeset { // omnictl (../../bindings.go:39:1)
+func (r *Omnictl) Bindings(ws *Workspace) *Generator { // omnictl (../../bindings.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Cluster returns the "omnictl cluster" subcommands.

@@ -114,12 +114,12 @@ func (r *Markdownlint) UnmarshalJSON(bs []byte) error {
 // allows, so the lock follows env.yaml and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Markdownlint) Lock(ws *Workspace) *Changeset { // markdownlint (../../main.go:119:1)
+func (r *Markdownlint) Lock(ws *Workspace) *Generator { // markdownlint (../../main.go:119:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Overrides writes overrides.json, the fix of each vulnerable package version.
@@ -129,12 +129,12 @@ func (r *Markdownlint) Lock(ws *Workspace) *Changeset { // markdownlint (../../m
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Markdownlint) Overrides(ws *Workspace) *Changeset { // markdownlint (../../main.go:167:1)
+func (r *Markdownlint) Overrides(ws *Workspace) *Generator { // markdownlint (../../main.go:167:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
 
-	return new(Changeset).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // Pinned returns the version of markdownlint-cli2 pinned in env.yaml, for a
