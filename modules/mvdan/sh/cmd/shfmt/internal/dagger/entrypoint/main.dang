@@ -52,14 +52,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 74, 1))
         )
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs shfmt with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
+            .withSourceMap(sourceMap("main.go", 116, 1))
+        )
+        .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs shfmt and fails when it prints anything, since shfmt exits\nzero even when it has findings.")
             .withSourceMap(sourceMap("main.go", 100, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory runs shfmt with the configured arguments and returns the source\nas shfmt left it.")
-            .withSourceMap(sourceMap("main.go", 115, 1))
         )
         .withFunction(
           function("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
@@ -80,7 +80,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where shfmt would run.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
+            .withSourceMap(sourceMap("main.go", 125, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Shfmt"))

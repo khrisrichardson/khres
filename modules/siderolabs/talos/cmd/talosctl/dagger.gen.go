@@ -1307,6 +1307,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &TalosctlCommand{}, nil
+		case "Changes":
+			var parent TalosctlCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*TalosctlCommand).Changes(&parent), nil
 		case "Container":
 			var parent TalosctlCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1314,13 +1321,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*TalosctlCommand).Container(&parent), nil
-		case "Directory":
-			var parent TalosctlCommand
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*TalosctlCommand).Directory(&parent), nil
 		case "Stdout":
 			var parent TalosctlCommand
 			err = json.Unmarshal(parentJSON, &parent)

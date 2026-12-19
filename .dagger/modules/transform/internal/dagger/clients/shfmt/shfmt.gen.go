@@ -100,6 +100,15 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:74:1)
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Changes runs shfmt with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:116:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs shfmt and fails when it prints anything, since shfmt exits
 // zero even when it has findings.
 func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:100:1)
@@ -116,14 +125,6 @@ func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:41:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs shfmt with the configured arguments and returns the source
-// as shfmt left it.
-func (r *Shfmt) Directory() *Directory { // shfmt (../../main.go:115:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // Files returns the shell scripts in source, by path from its root, as shfmt
@@ -225,7 +226,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:122:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:125:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

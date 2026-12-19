@@ -277,19 +277,19 @@ func (r *ControllerGenCommand) Args(ctx context.Context) ([]string, error) { // 
 	return response, q.Execute(ctx)
 }
 
+// Changes runs the command and returns what it changed in the source, such as
+// the CRDs it generated: the files it wrote, added or removed, and no other.
+func (r *ControllerGenCommand) Changes() *Changeset { // controller-gen (../../command.go:62:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Container returns the controller-gen container with the accumulated arguments queued to run.
 func (r *ControllerGenCommand) Container() *Container { // controller-gen (../../command.go:44:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs the command and returns the source as it left it, such as with
-// generated CRDs.
-func (r *ControllerGenCommand) Directory() *Directory { // controller-gen (../../command.go:62:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this ControllerGenCommand.

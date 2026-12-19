@@ -44,8 +44,8 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "govulncheck", Receiver: "Govulncheck", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "[\"./...\"]", Encoding: "json"}}},
 	{Name: "binary", Receiver: "Govulncheck", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "changes", Receiver: "Govulncheck", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Govulncheck", FnName: "Check", Args: map[string]argumentSpec{}},
-	{Name: "directory", Receiver: "Govulncheck", FnName: "Directory", Args: map[string]argumentSpec{}},
 	{Name: "json", Receiver: "Govulncheck", FnName: "JSON", Args: map[string]argumentSpec{}},
 	{Name: "openvex", Receiver: "Govulncheck", FnName: "Openvex", Args: map[string]argumentSpec{"binary": {Required: false, Default: "", Encoding: "string"}, "product": {Required: true, Default: "", Encoding: "string"}, "author": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Govulncheck", FnName: "Pinned", Args: map[string]argumentSpec{}},

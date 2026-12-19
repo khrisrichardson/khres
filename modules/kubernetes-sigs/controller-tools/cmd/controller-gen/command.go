@@ -57,10 +57,10 @@ func (m *ControllerGenCommand) Sync(ctx context.Context) (*dagger.Container, err
 	return m.Container().Sync(ctx)
 }
 
-// Directory runs the command and returns the source as it left it, such as with
-// generated CRDs.
-func (m *ControllerGenCommand) Directory() *dagger.Directory {
-	return m.Container().Directory(mount)
+// Changes runs the command and returns what it changed in the source, such as
+// the CRDs it generated: the files it wrote, added or removed, and no other.
+func (m *ControllerGenCommand) Changes() *dagger.Changeset {
+	return m.Container().Directory(mount).Changes(m.M.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where the command would run.

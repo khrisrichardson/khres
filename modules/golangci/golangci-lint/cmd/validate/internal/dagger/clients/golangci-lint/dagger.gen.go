@@ -15,6 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Changeset = core.Changeset
 type Container = core.Container
 type Directory = core.Directory
 type Generator = core.Generator

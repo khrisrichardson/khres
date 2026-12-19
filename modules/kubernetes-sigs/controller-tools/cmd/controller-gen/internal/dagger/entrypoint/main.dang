@@ -122,14 +122,14 @@ type Entrypoint implements ModuleEntrypoint {
         ),
       typeDef.withObject("ControllerGenCommand", description: "ControllerGenCommand accumulates controller-gen arguments before running them.", sourceMap: sourceMap("command.go", 14, 6))
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs the command and returns what it changed in the source, such as\nthe CRDs it generated: the files it wrote, added or removed, and no other.")
+            .withSourceMap(sourceMap("command.go", 62, 1))
+        )
+        .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the controller-gen container with the accumulated arguments queued to run.")
             .withSourceMap(sourceMap("command.go", 44, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory runs the command and returns the source as it left it, such as with\ngenerated CRDs.")
-            .withSourceMap(sourceMap("command.go", 62, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))

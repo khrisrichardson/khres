@@ -50,6 +50,15 @@ func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:75:1)
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Changes runs govulncheck with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:109:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs govulncheck and fails when it exits non-zero.
 func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:100:1)
 	if r.check != nil {
@@ -65,14 +74,6 @@ func (r *Govulncheck) Ctr() *Container { // govulncheck (../../main.go:39:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs govulncheck with the configured arguments and returns the source
-// as govulncheck left it.
-func (r *Govulncheck) Directory() *Directory { // govulncheck (../../main.go:108:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Govulncheck.
@@ -212,7 +213,7 @@ func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck 
 }
 
 // Terminal opens an interactive shell where govulncheck would run.
-func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:115:1)
+func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:118:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

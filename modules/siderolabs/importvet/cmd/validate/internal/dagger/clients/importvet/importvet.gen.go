@@ -104,7 +104,7 @@ func (r *Importvet) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of importvet pinned in env.yaml, for a module that
 // must build against the same one.
-func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:99:1)
+func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:100:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -118,7 +118,7 @@ func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (
 
 // Run runs importvet on every package of the module and returns its output; it
 // fails when importvet reports a denied import.
-func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:115:1)
+func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:116:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -131,14 +131,14 @@ func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../
 }
 
 // Terminal opens an interactive shell where importvet would run.
-func (r *Importvet) Terminal() *Container { // importvet (../../main.go:122:1)
+func (r *Importvet) Terminal() *Container { // importvet (../../main.go:123:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns an Importvet running in ctr.
-func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:109:1)
+func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:110:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

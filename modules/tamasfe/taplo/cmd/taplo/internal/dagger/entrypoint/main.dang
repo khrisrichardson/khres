@@ -47,14 +47,14 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("Taplo", description: "Taplo runs taplo against a source directory.", sourceMap: sourceMap("main.go", 46, 6))
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs taplo with the configured arguments and returns what it changed\nin the source: the files it wrote, added or removed, and no other.")
+            .withSourceMap(sourceMap("main.go", 135, 1))
+        )
+        .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs taplo with the configured arguments, usually fmt --check and a\nlist of files, and fails when it exits non-zero. taplo's own diff output is\nalways colored, so the error lists the files fmt --check would reformat\ninstead.")
             .withSourceMap(sourceMap("main.go", 108, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory runs taplo with the configured arguments and returns the source\nas taplo left it.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -69,7 +69,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where taplo would run.")
-            .withSourceMap(sourceMap("main.go", 142, 1))
+            .withSourceMap(sourceMap("main.go", 143, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Taplo"))

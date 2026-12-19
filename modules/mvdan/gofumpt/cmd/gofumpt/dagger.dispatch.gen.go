@@ -44,8 +44,8 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "gofumpt", Receiver: "Gofumpt", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "binary", Receiver: "Gofumpt", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "changes", Receiver: "Gofumpt", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Gofumpt", FnName: "Check", Args: map[string]argumentSpec{}},
-	{Name: "directory", Receiver: "Gofumpt", FnName: "Directory", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Gofumpt", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Gofumpt", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Gofumpt", FnName: "Terminal", Args: map[string]argumentSpec{}},

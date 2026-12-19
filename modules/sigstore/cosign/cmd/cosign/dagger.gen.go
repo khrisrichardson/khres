@@ -692,6 +692,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &CosignCommand{}, nil
+		case "Changes":
+			var parent CosignCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*CosignCommand).Changes(&parent), nil
 		case "Container":
 			var parent CosignCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -699,13 +706,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*CosignCommand).Container(&parent), nil
-		case "Directory":
-			var parent CosignCommand
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*CosignCommand).Directory(&parent), nil
 		case "Stdout":
 			var parent CosignCommand
 			err = json.Unmarshal(parentJSON, &parent)

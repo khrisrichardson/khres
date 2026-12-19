@@ -103,12 +103,15 @@ func (m *Govulncheck) Check(ctx context.Context) error {
 	return declaration.Explain(err)
 }
 
-// Directory runs govulncheck with the configured arguments and returns the source
-// as govulncheck left it.
-func (m *Govulncheck) Directory() *dagger.Directory {
-	return m.Ctr.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+// Changes runs govulncheck with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (m *Govulncheck) Changes() *dagger.Changeset {
+	ctr := m.Ctr
+
+	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where govulncheck would run.

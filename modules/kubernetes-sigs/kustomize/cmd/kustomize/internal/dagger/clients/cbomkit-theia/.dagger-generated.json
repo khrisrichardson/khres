@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "cbomkit-theia.gen.go": "9ac1fee5efa56e43e4a095a73b909d75528bfe437afba61b6ad891de2f140210",
-    "dagger.gen.go": "cf5eb3175c9bd9e559f1c28daf802554ee573aa5405f6928b7b9266d52867e71"
+    "cbomkit-theia.gen.go": "2211a1fcc7c5d689ac1acba77eaf7e1c3f032bc22157085ac5c43f8f5575e2a2",
+    "dagger.gen.go": "53e1d2b62f72df6e496fe27f1d37f1321e6d7e7ee903834778dd551d3c55f109"
   }
 }

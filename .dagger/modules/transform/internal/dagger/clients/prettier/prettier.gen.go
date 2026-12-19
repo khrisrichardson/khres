@@ -32,6 +32,15 @@ func (r *Prettier) WithGraphQLQuery(q *querybuilder.Selection) *Prettier {
 	}
 }
 
+// Changes runs prettier with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:195:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs prettier and fails when it exits non-zero.
 func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go:186:1)
 	if r.check != nil {
@@ -40,14 +49,6 @@ func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go
 	q := r.query.Select("check")
 
 	return q.Execute(ctx)
-}
-
-// Directory runs prettier with the configured arguments and returns the source
-// as prettier left it.
-func (r *Prettier) Directory() *Directory { // prettier (../../main.go:194:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Prettier.
@@ -166,7 +167,7 @@ func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../..
 }
 
 // Terminal opens an interactive shell where prettier would run.
-func (r *Prettier) Terminal() *Container { // prettier (../../main.go:201:1)
+func (r *Prettier) Terminal() *Container { // prettier (../../main.go:204:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

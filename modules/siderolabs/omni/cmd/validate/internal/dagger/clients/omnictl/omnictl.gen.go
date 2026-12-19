@@ -752,18 +752,20 @@ func (r *OmnictlCommand) Args(ctx context.Context) ([]string, error) { // omnict
 	return response, q.Execute(ctx)
 }
 
+// Changes runs the subcommand and returns what it changed in the source
+// mounted at /mnt: the files it wrote, added or removed, and no other, so
+// applying them over a working tree leaves every other file as it was.
+func (r *OmnictlCommand) Changes() *Changeset { // omnictl (../../command.go:63:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Container returns the container with the subcommand queued to run.
 func (r *OmnictlCommand) Container() *Container { // omnictl (../../command.go:41:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory returns the source mounted at /mnt after the subcommand has run.
-func (r *OmnictlCommand) Directory() *Directory { // omnictl (../../command.go:61:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this OmnictlCommand.
@@ -851,7 +853,7 @@ func (r *OmnictlCommand) Sync() *Container { // omnictl (../../command.go:56:1)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:66:1)
+func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:68:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

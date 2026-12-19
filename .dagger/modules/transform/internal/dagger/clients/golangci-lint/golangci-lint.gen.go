@@ -428,18 +428,20 @@ func (r *GolangciLintCommand) Args(ctx context.Context) ([]string, error) { // g
 	return response, q.Execute(ctx)
 }
 
+// Changes runs the subcommand and returns what it changed in the source, such
+// as what "run --fix" or "fmt" rewrote: the files it wrote, added or removed,
+// and no other.
+func (r *GolangciLintCommand) Changes() *Changeset { // golangci-lint (../../command.go:49:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Container runs the subcommand and returns the resulting container.
 func (r *GolangciLintCommand) Container() *Container { // golangci-lint (../../command.go:34:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory returns the source after the subcommand, e.g. after "run --fix" or "fmt".
-func (r *GolangciLintCommand) Directory() *Directory { // golangci-lint (../../command.go:47:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this GolangciLintCommand.
@@ -520,14 +522,14 @@ func (r *GolangciLintCommand) Stdout(ctx context.Context) (string, error) { // g
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *GolangciLintCommand) Sync() *Container { // golangci-lint (../../command.go:52:1)
+func (r *GolangciLintCommand) Sync() *Container { // golangci-lint (../../command.go:54:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *GolangciLintCommand) Terminal() *Container { // golangci-lint (../../command.go:57:1)
+func (r *GolangciLintCommand) Terminal() *Container { // golangci-lint (../../command.go:59:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

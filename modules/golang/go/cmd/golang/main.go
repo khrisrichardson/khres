@@ -163,9 +163,16 @@ func (m *Golang) WithCtr(ctr *dagger.Container) *Golang {
 	}
 }
 
-// Directory returns the container's current working directory.
-func (m *Golang) Directory() *dagger.Directory {
-	return m.Ctr.Directory(".")
+// Changes returns what the commands run so far, with WithExec, changed in the
+// source mounted at /mnt: the files they wrote, added or removed, and no
+// other.
+func (m *Golang) Changes() *dagger.Changeset {
+	before := m.Source
+	if before == nil {
+		before = core.NewDirectory()
+	}
+
+	return m.Ctr.Directory(mount).Changes(before)
 }
 
 // Terminal opens an interactive shell in the container.

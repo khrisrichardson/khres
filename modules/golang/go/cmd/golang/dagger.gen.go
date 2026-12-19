@@ -207,6 +207,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Golang).BuildVersion(&parent, ctx, binary)
+		case "Changes":
+			var parent Golang
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Golang).Changes(&parent), nil
 		case "Clean":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)
@@ -214,13 +221,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Golang).Clean(&parent), nil
-		case "Directory":
-			var parent Golang
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*Golang).Directory(&parent), nil
 		case "Doc":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)
@@ -448,6 +448,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &GolangCommand{}, nil
+		case "Changes":
+			var parent GolangCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*GolangCommand).Changes(&parent), nil
 		case "Container":
 			var parent GolangCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -455,13 +462,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*GolangCommand).Container(&parent), nil
-		case "Directory":
-			var parent GolangCommand
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*GolangCommand).Directory(&parent), nil
 		case "Stdout":
 			var parent GolangCommand
 			err = json.Unmarshal(parentJSON, &parent)

@@ -39,7 +39,7 @@ What the module gets:
 
 - A CLI whose own packages import cobra or kingpin, as `go list` reads them at
   the pinned commit, gets a bindings generator, with one method per subcommand.
-  Any other CLI is flag-based, and gets `run`, `check` and `directory` instead.
+  Any other CLI is flag-based, and gets `run`, `check` and `changes` instead.
 - Every Wolfi package its `env.yaml` pins, so a CLI that runs another program,
   such as `git`, gets it from one pin there.
 - `pinned`, which returns the version it pins, so a module that must build
@@ -483,6 +483,7 @@ reads the workspace, though every file matches.
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
+| [`dagger check dagger-validate/changes`](cmd/validate/changes.go#L51)                          | fails when a tool module's changes hold more or less than its tool wrote       |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                              | fails when a skip in dagger.toml names no function of its module               |

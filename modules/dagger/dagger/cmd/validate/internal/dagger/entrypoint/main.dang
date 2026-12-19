@@ -47,6 +47,12 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
+          function("Changes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Changes fails when a tool module's changes hold more or less than its tool wrote.\n\nA tool module returns what its tool changed in the source as a Changeset,\nwhich a caller applies over a working tree, so the Changeset must hold the\nfiles the tool wrote and no other. It runs tools over planted sources: shfmt,\nfrom the generated flag template, listing a file it would not rewrite,\nwhich writes nothing, and rewriting a file, which writes it alone; and go fmt,\nfrom the golang module, whose container leaves the source's .git directory\nout, which must still be there once the changes are applied.")
+            .withSourceMap(sourceMap("changes.go", 51, 1))
+            .withCheck
+        )
+        .withFunction(
           function("EmptyDirectories", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("EmptyDirectories fails when the workspace has an empty directory.\n\nDagger's cache keys a directory by its whole tree, empty directories\nincluded, but git stores no empty directory. A checkout holding one is\ntherefore a different input from every clone of the same commit, so neither\nreuses the other's cache: a clone re-runs every check that reads the\nworkspace, though every file matches.")
             .withSourceMap(sourceMap("main.go", 34, 1))

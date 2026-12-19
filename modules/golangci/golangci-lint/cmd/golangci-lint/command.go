@@ -43,9 +43,11 @@ func (c *GolangciLintCommand) Stdout(ctx context.Context) (string, error) {
 	return c.Container().Stdout(ctx)
 }
 
-// Directory returns the source after the subcommand, e.g. after "run --fix" or "fmt".
-func (c *GolangciLintCommand) Directory() *dagger.Directory {
-	return c.Container().Directory(mount)
+// Changes runs the subcommand and returns what it changed in the source, such
+// as what "run --fix" or "fmt" rewrote: the files it wrote, added or removed,
+// and no other.
+func (c *GolangciLintCommand) Changes() *dagger.Changeset {
+	return c.Container().Directory(mount).Changes(c.M.Ctr.Directory(mount))
 }
 
 // Sync runs the subcommand and returns the resulting container.

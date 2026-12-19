@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "dagger.gen.go": "b65f93439bba366ac2e3ab75cf2ee46b06ab0297bd0c16a27ece871e4b578e82",
-    "deadcode.gen.go": "27672f59c7d34f641700dc598c401ec62d4029c13a74d8633c5ceaf0cfffe45e"
+    "dagger.gen.go": "acadcde250af0284ce410392f5fa01b804787b3500a7daae67f07335cde73409",
+    "deadcode.gen.go": "14a832510bdaac3a9a170828f59fa539cbdf5c2ce0fe50869876c31927120865"
   }
 }

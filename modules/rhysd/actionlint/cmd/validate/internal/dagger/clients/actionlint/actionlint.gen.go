@@ -48,6 +48,15 @@ func (r *Actionlint) Binary() *File { // actionlint (../../main.go:72:1)
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Changes runs actionlint with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:106:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs actionlint and fails when it exits non-zero.
 func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:97:1)
 	if r.check != nil {
@@ -63,14 +72,6 @@ func (r *Actionlint) Ctr() *Container { // actionlint (../../main.go:39:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs actionlint with the configured arguments and returns the source
-// as actionlint left it.
-func (r *Actionlint) Directory() *Directory { // actionlint (../../main.go:105:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Actionlint.
@@ -157,7 +158,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:112:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:115:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
