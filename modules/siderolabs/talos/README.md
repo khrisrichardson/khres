@@ -115,12 +115,13 @@ which builds a small program inside Talos's machinery module at that tag, and
   such as an installer:
   `factory.talos.dev/metal-installer/${schematic.yaml}:${https://github.com/siderolabs/talos.git}`.
   The ID is the sha256 of the schematic's canonical YAML, computed with Image
-  Factory's own `schematic` package from the nearest `schematic.yaml` at or
-  above the reference. An Image Factory reference whose template does not derive
-  its ID fails, so does a setter with no schematic above it, and so does a
-  schematic Image Factory would refuse. A custom schematic must also be
-  registered with Image Factory once, by posting it to `/schematics`, before its
-  images can be pulled.
+  Factory's own `schematic` package from the nearest schematic at or above the
+  reference: a YAML file of Image Factory's schema, a `customization` and an
+  optional `overlay`, whatever it is named. An Image Factory reference whose
+  template does not derive its ID fails, so does a setter with no schematic
+  above it or two in one directory, and so does a schematic Image Factory would
+  refuse. A custom schematic must also be registered with Image Factory once, by
+  posting it to `/schematics`, before its images can be pulled.
 
 Their stale checks fail when a cap, a held version or a schematic ID differs
 from what Talos or Image Factory says.
@@ -133,6 +134,16 @@ components, but it cannot load a document without a `metadata.name`, and Talos
 documents have none. `talos-transform/render` adds each document's Talos
 identity, its kind and its own name, as a `metadata.name` for the build, strips
 it from the output, and writes one rendered file per node.
+
+A node is a kustomization that no other includes and whose resources and
+components reach Talos documents, as Talos's `machinery/config` reads them,
+wherever it is kept. Its role is the `machine.type` those documents set, and a
+node that sets none fails; its name is its directory's. Its configuration goes
+to `rendered/<role>/<node>.yaml` three directories above its kustomization, as
+`<fleet>/nodes/<role>/<node>` puts it at `<fleet>/rendered`, and the nodes that
+render to one directory are a fleet, in which two nodes of one name fail. A base
+that nothing includes any longer but that sets `machine.type` is read as a node:
+nothing in the files tells it from one.
 
 ```bash
 dagger generate --generator=talos-transform/render -y
@@ -235,7 +246,7 @@ go test -v ./... -args -talos.endpoint="$ENDPOINT" \
 | Package                    | What it does                                                                                                                                                                                                                                | Plain Go |
 | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
 | [`pkg/compat`](pkg/compat) | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either | yes      |
-| [`pkg/fleet`](pkg/fleet)   | States the layout of a Talos fleet in this workspace: a directory with one kustomization per node, under nodes/\<role>/\<node>, and each node's rendered configuration, at rendered/\<role>/\<node>.yaml                                    | no       |
+| [`pkg/fleet`](pkg/fleet)   | Finds the workspace's Talos fleets by their documents, not by where they are kept                                                                                                                                                           | no       |
 | [`pkg/port`](pkg/port)     | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
 
 <details><summary>pkg/compat</summary>
@@ -252,11 +263,15 @@ Talos tag in question, the module that holds the answer for that release.
 
 <details><summary>pkg/fleet</summary>
 
-Package fleet states the layout of a Talos fleet in this workspace: a directory
-with one kustomization per node, under nodes/\<role>/\<node>, and each node's
-rendered configuration, at rendered/\<role>/\<node>.yaml. The transformer that
-renders fleets and the checks that validate and verify them all find fleets
-here, so the layout is stated once.
+Package fleet finds the workspace's Talos fleets by their documents, not by
+where they are kept. A node is a kustomization that no other includes and whose
+resources and components reach Talos machine configuration, as Talos's own
+machinery/config reads it; its role is the machine.type that configuration sets,
+and its name is its directory's. An Image Factory schematic is a YAML file of
+Image Factory's schema, whatever its name, and a node's rendered configuration
+is a file that carries the renderer's header and holds Talos documents. The
+transformer that renders fleets and the checks that validate and verify them all
+find fleets here, so the rules are stated once.
 
 It is a Go package, not a Dagger module, like the workspace package of
 modules/dagger/dagger/pkg. Its types are the core API's, which every module's
@@ -302,8 +317,8 @@ with what those files hold at a newer release.
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L38)                         | fails when talosctl or the boot image is not the clusters' newest Talos                    |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L89) | caps each Kubernetes Transformer, and the images following it, at what Talos supports      |
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L62)             | holds each module that ports Talos code at the versions Talos builds with                  |
-| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L62)           | writes each node's configuration for every Talos fleet in the workspace                    |
-| [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L71)   | writes each Image Factory schematic's ID into its images' setters                          |
+| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L67)           | writes each node's configuration for every Talos fleet in the workspace                    |
+| [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)   | writes each Image Factory schematic's ID into its images' setters                          |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L39)             | regenerates commands.gen.go from the pinned talosctl                                       |
 
 | Pin                                            | Pinned by                     | Verified by                                                                            | Value                                                                             |

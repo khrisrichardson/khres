@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	pathpkg "path"
 	"regexp"
@@ -28,8 +29,8 @@ import (
 // ID: the host, the image or download path, and the ID.
 var factoryRef = regexp.MustCompile(`factory\.talos\.dev/[a-z0-9-]+/[0-9a-f]{64}`)
 
-// schematicSetter is the setter of a schematic ID: ${schematic.yaml}, which
-// names the file the ID is derived from.
+// schematicSetter is the setter of a schematic ID: ${schematic.yaml}, whose
+// value is derived from the nearest schematic, whatever its file is named.
 const schematicSetter = fleet.Schematic
 
 // digestSetter is the setter of the digest of the Image Factory image a value
@@ -55,12 +56,13 @@ var schematicFiles = declaration.Files{
 // of the schematic's canonical YAML. So a reference to an Image Factory image
 // writes its ID with a ${schematic.yaml} setter, as in
 // factory.talos.dev/metal-installer/${schematic.yaml}:${<talos>}, and Schematic
-// writes it: the ID of the nearest schematic.yaml at or above the file,
-// computed with Image Factory's own schematic package, keeping the other
-// setters' values. A schematic is written down, and its ID is never copied by
-// hand: an Image Factory reference whose template does not derive its ID
-// fails, as do a setter with no schematic above it and a schematic Image
-// Factory would refuse. A reference can be pinned by digest too, as
+// writes it: the ID of the nearest schematic at or above the file, a YAML file
+// of Image Factory's schema whatever its name, computed with Image Factory's
+// own schematic package, keeping the other setters' values. A schematic is
+// written down, and its ID is never copied by hand: an Image Factory reference
+// whose template does not derive its ID fails, as do a setter with no
+// schematic above it, a directory with two, and a schematic Image Factory
+// would refuse. A reference can be pinned by digest too, as
 // factory.talos.dev/metal-installer/${schematic.yaml}:${<talos>}@${schematic.yaml@digest},
 // and Schematic writes the digest Image Factory serves for the reference the
 // rest of the value names, so a node installs the image the workspace checked.
@@ -84,12 +86,10 @@ func (*TalosTransform) Schematic(
 
 	out := src
 	for _, file := range files {
-		dir, err := nearestDir(ctx, src, pathpkg.Dir(file), fleet.Schematic)
+		path, err := nearestSchematic(ctx, src, pathpkg.Dir(file))
 		if err != nil {
 			return nil, fmt.Errorf("%s sets ${%s}: %w", file, schematicSetter, err)
 		}
-
-		path := pathpkg.Join(dir, fleet.Schematic)
 
 		id, ok := ids[path]
 		if !ok {
@@ -259,4 +259,49 @@ func withDigests(contents string, resolve func(ref string) (string, error)) (str
 	}
 
 	return out.String(), nil
+}
+
+// nearestSchematic returns the Image Factory schematic nearest dir: the one
+// file of the first directory at or above dir that holds one, as
+// fleet.IsSchematic tells it by its schema, whatever it is named. It fails
+// when none is, and when that directory holds two.
+func nearestSchematic(ctx context.Context, src *dagger.Directory, dir string) (string, error) {
+	for {
+		var found []string
+
+		for _, pattern := range []string{"*.yaml", "*.yml"} {
+			files, err := src.Directory(dir).Glob(ctx, pattern)
+			if err != nil {
+				return "", err
+			}
+
+			for _, file := range files {
+				file = pathpkg.Join(dir, file)
+
+				contents, err := src.File(file).Contents(ctx)
+				if err != nil {
+					return "", fmt.Errorf("read %s: %w", file, err)
+				}
+
+				if fleet.IsSchematic(contents) {
+					found = append(found, file)
+				}
+			}
+		}
+
+		switch len(found) {
+		case 0:
+		case 1:
+			return found[0], nil
+		default:
+			return "", fmt.Errorf("%s holds the schematics %s; keep one to a directory",
+				dir, strings.Join(found, ", "))
+		}
+
+		if dir == "." || dir == "/" {
+			return "", errors.New("no Image Factory schematic is at or above it")
+		}
+
+		dir = pathpkg.Dir(dir)
+	}
 }

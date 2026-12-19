@@ -39,7 +39,10 @@ const mount = "/mnt"
 type TalosTransform struct{}
 
 // renderFiles is what Render reads, what the workspace's kustomizations build
-// from, and writes: each fleet's rendered directory.
+// from, and writes: each fleet's rendered directory, which is where a node's
+// configuration goes, rendered/<role>/<node>.yaml three directories above its
+// kustomization, fixed until a generator's outputs can follow a consumer's
+// setting (#504), when the location becomes the consumer's to declare.
 var renderFiles = declaration.Files{
 	Inputs: []string{kustomization.References},
 	Outputs: []declaration.Output{{
@@ -49,10 +52,12 @@ var renderFiles = declaration.Files{
 
 // Render writes each node's configuration for every Talos fleet in the workspace.
 //
-// One machine configuration patch per node, at <fleet>/rendered/<role>/<node>.yaml,
-// for talosctl gen config --config-patch or talosctl apply-config. A fleet is a
-// directory with a nodes/<role>/<node>/kustomization.yaml per node, where role
-// is controlplane or worker, built from shared bases and components.
+// One machine configuration patch per node, for talosctl gen config
+// --config-patch or talosctl apply-config. A node is a kustomization no other
+// includes whose resources and components reach Talos documents, wherever it
+// is; its role, controlplane or worker, is the machine.type they set, and its
+// name its directory's. Its configuration goes to rendered/<role>/<node>.yaml
+// three directories above it, and the nodes that render there are a fleet.
 //
 // Talos documents have no metadata.name, and kustomize needs one to load a
 // resource. So each document gets one, from its kind and its own name field,
@@ -101,7 +106,7 @@ func fleets(ctx context.Context, src *dagger.Directory) ([]fleet.Fleet, error) {
 		for _, n := range f.Nodes {
 			if !slices.Contains(fleet.Roles, n.Role) {
 				return nil, fmt.Errorf("%s: role %q is neither controlplane nor worker",
-					pathpkg.Join(f.Root, n.Dir(), "kustomization.yaml"), n.Role)
+					n.Path, n.Role)
 			}
 		}
 	}
@@ -133,23 +138,20 @@ func render(ctx context.Context, src *dagger.Directory, f fleet.Fleet) (*dagger.
 	dir := core.NewDirectory()
 
 	for _, n := range f.Nodes {
-		path := n.Dir()
-
 		built, err := ctr.
-			WithExec([]string{"build", path}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+			WithExec([]string{"build", pathpkg.Join(mount, n.Path)},
+				dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 			Stdout(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("kustomize build %s: %w", path, err)
+			return nil, fmt.Errorf("kustomize build %s: %w", n.Path, err)
 		}
 
 		stripped, err := stripNames(built)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, fmt.Errorf("%s: %w", n.Path, err)
 		}
 
-		header := fmt.Sprintf("# Rendered from %s by talos-transform/render; do not edit.\n",
-			pathpkg.Join(f.Root, path))
-		dir = dir.WithNewFile(n.RenderedFile(), header+stripped)
+		dir = dir.WithNewFile(n.RenderedFile(), fleet.RenderedHeader(n.Path)+stripped)
 	}
 
 	return dir, nil
@@ -213,13 +215,13 @@ func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, 
 	}
 
 	for _, file := range files {
-		if !fleet.Document(file) {
-			continue
-		}
-
 		contents, err := root.File(file).Contents(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		if !fleet.Document(file, contents) {
+			continue
 		}
 
 		named, err := mapDocuments(contents, addName)

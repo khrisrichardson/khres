@@ -215,15 +215,15 @@ func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 		}
 
 		for _, doc := range sources {
-			if !fleet.Document(doc) {
-				continue
-			}
-
 			file := pathpkg.Join(root, doc)
 
 			contents, err := src.File(file).Contents(ctx)
 			if err != nil {
 				return fmt.Errorf("read %s: %w", file, err)
+			}
+
+			if !fleet.Document(file, contents) {
+				continue
 			}
 
 			if err := typedDocument(contents); err != nil {

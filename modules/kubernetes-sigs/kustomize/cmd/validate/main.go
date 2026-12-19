@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
@@ -131,7 +130,7 @@ func byBuilder(roots []string, fleets []fleet.Fleet) (build, orphans []string) {
 		case i < 0:
 			build = append(build, dir)
 		case !slices.ContainsFunc(fleets[i].Nodes, func(n fleet.Node) bool {
-			return dir == path.Join(fleets[i].Root, n.Dir())
+			return dir == n.Path
 		}):
 			orphans = append(orphans, dir)
 		}
