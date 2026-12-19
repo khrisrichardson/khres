@@ -1,5 +1,4 @@
 name = "cobra-generate"
-include = []
 
 [entrypoint]
 kind = "dang"

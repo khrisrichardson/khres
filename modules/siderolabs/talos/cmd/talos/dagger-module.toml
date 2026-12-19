@@ -1,5 +1,4 @@
 name = "talos"
-include = ["../../../../dagger/dagger/pkg/go.mod", "../../../../dagger/dagger/pkg/secret/*.go", "../../../../dagger/dagger/pkg/secret/*.h", "../../../../dagger/dagger/pkg/secret/*.s", "../../../../dagger/dagger/pkg/secret/*.syso", "!../../../../**/*_test.go", "**/*_test.go"]
 
 [entrypoint]
 kind = "dang"

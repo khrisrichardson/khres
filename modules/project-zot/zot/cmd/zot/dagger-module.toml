@@ -1,5 +1,4 @@
 name = "zot"
-include = ["../../../../dagger/dagger/pkg/certificate/*.go", "../../../../dagger/dagger/pkg/certificate/*.h", "../../../../dagger/dagger/pkg/certificate/*.s", "../../../../dagger/dagger/pkg/certificate/*.syso", "../../../../dagger/dagger/pkg/go.mod", "../../../../dagger/dagger/pkg/secret/*.go", "../../../../dagger/dagger/pkg/secret/*.h", "../../../../dagger/dagger/pkg/secret/*.s", "../../../../dagger/dagger/pkg/secret/*.syso", "!../../../../**/*_test.go", "**/*_test.go"]
 
 [entrypoint]
 kind = "dang"

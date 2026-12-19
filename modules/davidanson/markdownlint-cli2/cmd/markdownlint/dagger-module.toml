@@ -1,5 +1,4 @@
 name = "markdownlint"
-include = ["../../../../dagger/dagger/pkg/declaration/*.go", "../../../../dagger/dagger/pkg/declaration/*.h", "../../../../dagger/dagger/pkg/declaration/*.s", "../../../../dagger/dagger/pkg/declaration/*.syso", "../../../../dagger/dagger/pkg/go.mod", "../../../../dagger/dagger/pkg/ownership/*.go", "../../../../dagger/dagger/pkg/ownership/*.h", "../../../../dagger/dagger/pkg/ownership/*.s", "../../../../dagger/dagger/pkg/ownership/*.syso", "../../../../dagger/dagger/pkg/ownership/hold/*.go", "../../../../dagger/dagger/pkg/ownership/hold/*.h", "../../../../dagger/dagger/pkg/ownership/hold/*.s", "../../../../dagger/dagger/pkg/ownership/hold/*.syso", "../../../../dagger/dagger/pkg/tree/*.go", "../../../../dagger/dagger/pkg/tree/*.h", "../../../../dagger/dagger/pkg/tree/*.s", "../../../../dagger/dagger/pkg/tree/*.syso", "../../../../dagger/dagger/pkg/tree/directory/*.go", "../../../../dagger/dagger/pkg/tree/directory/*.h", "../../../../dagger/dagger/pkg/tree/directory/*.s", "../../../../dagger/dagger/pkg/tree/directory/*.syso", "!../../../../**/*_test.go", "**/*_test.go"]
 
 [entrypoint]
 kind = "dang"

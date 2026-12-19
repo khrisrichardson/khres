@@ -1,5 +1,4 @@
 name = "importvet"
-include = []
 
 [entrypoint]
 kind = "dang"

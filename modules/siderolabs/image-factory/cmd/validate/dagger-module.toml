@@ -1,5 +1,4 @@
 name = "image-factory-validate"
-include = []
 
 [entrypoint]
 kind = "dang"

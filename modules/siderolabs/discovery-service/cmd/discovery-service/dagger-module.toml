@@ -1,5 +1,4 @@
 name = "discovery-service"
-include = []
 
 [entrypoint]
 kind = "dang"

@@ -1,5 +1,4 @@
 name = "shellcheck"
-include = []
 
 [entrypoint]
 kind = "dang"
