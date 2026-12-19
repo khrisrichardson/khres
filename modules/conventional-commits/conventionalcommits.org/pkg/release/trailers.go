@@ -196,9 +196,12 @@ func unread(message string, trailers []Trailer) []error {
 
 // readOnce reports whether a trailer of trailers not yet marked in read has key
 // and a value that starts with value, as git joins a value continued on the
-// lines after it, and marks the first that does.
+// lines after it, and marks the last that does. Lines are matched from the
+// last, so the last trailer is the one a line pairs with: matched from the
+// first, a line Closes: issue:#1 would take the trailer Closes: issue:#12 of
+// a line before it, and leave that line unread.
 func readOnce(key, value string, trailers []Trailer, read []bool) bool {
-	for i, t := range trailers {
+	for i, t := range slices.Backward(trailers) {
 		if !read[i] && strings.EqualFold(t.Key, key) && strings.HasPrefix(t.Value, value) {
 			read[i] = true
 
