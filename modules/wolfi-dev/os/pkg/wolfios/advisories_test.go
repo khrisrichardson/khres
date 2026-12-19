@@ -6,8 +6,13 @@ package wolfios
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"maps"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -122,5 +127,44 @@ func TestAdvisoriesRegistered(t *testing.T) {
 
 	if got, err := advisories.Raise(file, "a/go.mod", cosignPin); err != nil || got != cosignPin {
 		t.Errorf("Raise of a file Wolfi pins nothing in = %q, %v, want it unchanged", got, err)
+	}
+}
+
+// overLimit returns a client whose every request a test server answers with
+// a body of limit+1 bytes, one more than a read of at most limit allows.
+func overLimit(t *testing.T, limit int64) *http.Client {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, strings.Repeat(" ", int(limit)+1))
+	}))
+	t.Cleanup(srv.Close)
+
+	target, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return &http.Client{Transport: roundTripper(func(r *http.Request) (*http.Response, error) {
+		r = r.Clone(r.Context())
+		r.URL.Scheme, r.URL.Host = target.Scheme, target.Host
+
+		return http.DefaultTransport.RoundTrip(r)
+	})}
+}
+
+// roundTripper is an http.RoundTripper as a function.
+type roundTripper func(*http.Request) (*http.Response, error)
+
+func (f roundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestSecurityLimit checks that a security database one byte over
+// securityLimit fails, naming the limit, and is never read cut short.
+func TestSecurityLimit(t *testing.T) {
+	limit := strconv.Itoa(securityLimit)
+
+	_, err := fetchFixes(t.Context(), overLimit(t, securityLimit), nil)
+	if err == nil || !strings.Contains(err.Error(), limit) {
+		t.Errorf("fetchFixes of an oversized database = %v, want a failure naming %s", err, limit)
 	}
 }

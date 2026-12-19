@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
@@ -90,25 +90,9 @@ func pinnedVersions(ctx context.Context, source tree.Tree) (map[string][]string,
 func fetchFixes(
 	ctx context.Context, client *http.Client, pinned map[string][]string,
 ) (json.RawMessage, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, securityDatabase, http.NoBody)
+	body, header, err := fetch.Get(ctx, client, securityDatabase, nil, securityLimit)
 	if err != nil {
 		return nil, err
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", securityDatabase, err)
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("read %s: %s", securityDatabase, resp.Status)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, securityLimit))
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", securityDatabase, err)
 	}
 
 	packages, err := securityFixes(body, pinned)
@@ -116,7 +100,7 @@ func fetchFixes(
 		return nil, err
 	}
 
-	return json.Marshal(fixes{Modified: resp.Header.Get("Last-Modified"), Packages: packages})
+	return json.Marshal(fixes{Modified: header.Get("Last-Modified"), Packages: packages})
 }
 
 // securityFixes returns, of database, Wolfi's security database, the fixes of each
