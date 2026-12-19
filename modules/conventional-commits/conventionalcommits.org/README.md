@@ -74,7 +74,7 @@ repository: its caller gives it the commits.
 | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate`           |
 | [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                                    |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L74) | fails when HEAD's message breaks the grammar releases read it by    |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L77) | fails when HEAD's message breaks the grammar releases read it by    |
 | `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                      | Pinned by               | Verified by                                    | Value       |
