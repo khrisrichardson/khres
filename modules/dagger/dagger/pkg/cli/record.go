@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/sources"
 )
 
 // File is the name of the record in a tool module's directory.
@@ -177,6 +179,26 @@ func (i *Install) Name() (string, error) {
 	}
 
 	return set[0], nil
+}
+
+// Source returns the purl of the source the record installs its CLI from,
+// without a version: its Wolfi package, its npm package, or, for a release or
+// a build from source, its repository. A module's sources.yaml names every
+// other source it runs with.
+func (r *Record) Source() (string, error) {
+	form, err := r.Install.Name()
+	if err != nil {
+		return "", err
+	}
+
+	switch form {
+	case InstallWolfi:
+		return sources.Wolfi(r.Install.Wolfi.Apk), nil
+	case InstallNpm:
+		return sources.Npm(r.Install.Npm.Package), nil
+	default:
+		return sources.Repository(r.CLI.Repo)
+	}
 }
 
 // Chosen reports whether i's form was chosen among the forms that qualify,
