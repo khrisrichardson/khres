@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/google/go-containerregistry/pkg/authn"
 	imgname "github.com/google/go-containerregistry/pkg/name"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
@@ -142,15 +141,9 @@ func push(
 		return "", fmt.Errorf("%q is not an image reference by tag: %w", address, err)
 	}
 
-	auth := authn.Anonymous
-
-	if registryPassword != nil {
-		password, passwordErr := registryPassword.Plaintext(ctx)
-		if passwordErr != nil {
-			return "", passwordErr
-		}
-
-		auth = &authn.Basic{Username: registryUsername, Password: password}
+	auth, err := authenticator(ctx, registryUsername, registryPassword)
+	if err != nil {
+		return "", err
 	}
 
 	err = withCanonical(ctx, ctr, func(img ggcrv1.Image) error {
@@ -160,8 +153,9 @@ func push(
 		}
 
 		var writtenErr error
-		if ref, writtenErr = written(ctx, address, want.String(), registryUsername,
-			registryPassword); writtenErr != nil || ref != "" {
+
+		ref, writtenErr = written(ctx, address, want.String(), auth)
+		if writtenErr != nil || ref != "" {
 			return writtenErr
 		}
 
