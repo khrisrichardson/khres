@@ -29,7 +29,7 @@ import (
 	"dagger/dagger-generate/internal/dagger/clients/wolfi"
 )
 
-// envFile is a toolchain module's pins, beside its record.
+// envFile is a tool module's pins, beside its record.
 const envFile = "env.yaml"
 
 // builtFromSource heads the comment above a source pin that says why the CLI
@@ -57,9 +57,9 @@ var installsFiles = declaration.Files{
 	Network: true,
 }
 
-// Installs chooses again how each toolchain module installs its CLI.
+// Installs chooses again how each tool module installs its CLI.
 //
-// Toolchain chooses a module's form once, when it writes it: the first that
+// Tool chooses a module's form once, when it writes it: the first that
 // qualifies of a Wolfi package of the pinned release, a signed GitHub release
 // asset, and a build from source. What qualifies changes: Wolfi packages a
 // release, a project starts signing, or a prebuilt binary turns out to reach
@@ -72,7 +72,7 @@ var installsFiles = declaration.Files{
 // env.yaml says why above its pin. Once the prebuilt form qualifies again it
 // comes first, so the module goes back to it, and the floors and the reason
 // go with the source pin. It writes the record's install form, which
-// Toolchains writes the module from, and the CLI's pins in env.yaml, which
+// Tools writes the module from, and the CLI's pins in env.yaml, which
 // the pin transformers keep current from then on.
 // +generate
 func (m *DaggerGenerate) Installs(
@@ -102,7 +102,7 @@ func (m *DaggerGenerate) Installs(
 	return out.Changes(src), nil
 }
 
-// reinstall returns src with the toolchain module recorded at file installing
+// reinstall returns src with the tool module recorded at file installing
 // its CLI the way rechoose finds, when its form was chosen. token authenticates
 // the release lookup.
 func reinstall(
@@ -180,8 +180,8 @@ type reason struct {
 // with the floors those vulnerabilities call for, and why. pkg is the CLI's
 // main package, as its record has it, and token authenticates the release lookup.
 func rechoose(
-	ctx context.Context, t *toolchain, pkg string, token *dagger.Secret,
-) (*toolchain, reason, error) {
+	ctx context.Context, t *tool, pkg string, token *dagger.Secret,
+) (*tool, reason, error) {
 	forms := installForms(token)
 
 	var reached, unqualifiedBy []string
@@ -248,7 +248,7 @@ type fix struct {
 
 // prebuiltFixes returns what vuln-validate finds the linux/amd64 binary of t,
 // installed in form, reaching that a tagged release fixes.
-func prebuiltFixes(ctx context.Context, t *toolchain, form string) ([]fix, error) {
+func prebuiltFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
 	var bin *dagger.File
 	if form == installWolfi {
 		bin = wolfi.New().Apk(t.Apk).File(t.BinPath)
@@ -302,7 +302,7 @@ func raise(floors map[string]string, fixes []fix) {
 // reachedReason says which vulnerabilities t's binary, installed in form,
 // reaches, and what fixes them, as in "its v1.14.8 release reaches
 // GO-2026-7051 and GO-2026-7052, which golang.org/x/net v0.64.0 fixes".
-func reachedReason(t *toolchain, form string, fixes []fix) string {
+func reachedReason(t *tool, form string, fixes []fix) string {
 	what := "its " + t.Ref + " release"
 	if form == installWolfi {
 		what = "its Wolfi package " + t.Apk + " " + t.ApkVersion
@@ -352,7 +352,7 @@ func series(items []string) string {
 }
 
 // cliSetters returns the setters env.yaml pins t's CLI by, in its form.
-func cliSetters(t *toolchain) []string {
+func cliSetters(t *tool) []string {
 	switch t.Install {
 	case installWolfi:
 		return []string{wolfios.Setter(t.Apk)}
@@ -368,7 +368,7 @@ func cliSetters(t *toolchain) []string {
 // pinnedRef returns the release env, a module's env.yaml, pins t's CLI at: the
 // tag of its source or release asset pin, or the release its Wolfi package
 // ships.
-func pinnedRef(t *toolchain, env string) (string, error) {
+func pinnedRef(t *tool, env string) (string, error) {
 	setters := cliSetters(t)
 
 	for line := range strings.SplitSeq(env, "\n") {
@@ -402,7 +402,7 @@ func pinnedRef(t *toolchain, env string) (string, error) {
 // built from source, reaching no vulnerability, keeps the comment someone
 // wrote, unless it names vulnerabilities, which no longer hold. Every other
 // line, such as a package the CLI runs with, stays as it was.
-func withPins(env string, was, now *toolchain, why reason) (string, error) {
+func withPins(env string, was, now *tool, why reason) (string, error) {
 	lines := strings.Split(strings.TrimSuffix(env, "\n"), "\n")
 	old := cliSetters(was)
 	isPin := func(line string) bool {

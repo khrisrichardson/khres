@@ -16,7 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
-// sdkVersion is a Dagger SDK release the tests write into a toolchain.
+// sdkVersion is a Dagger SDK release the tests write into a tool module.
 const sdkVersion = "v1.0.0"
 
 // The templates the tests render by name.
@@ -42,11 +42,11 @@ const (
 func TestDescribe(t *testing.T) {
 	tests := []struct {
 		repo, pkg, name, project string
-		want                     toolchain
+		want                     tool
 	}{
 		{
 			repo: widgetRepo, pkg: widgetPkg, project: "modules/example/widget",
-			want: toolchain{
+			want: tool{
 				Name: widget, Type: "Widget", Bin: widget,
 				Repo: "https://github.com/example/widget",
 				Dir:  "modules/example/widget/cmd/widget",
@@ -58,7 +58,7 @@ func TestDescribe(t *testing.T) {
 		{
 			repo: "https://github.com/example/rooted.git", pkg: ".", name: rooted,
 			project: "modules/example/rooted",
-			want: toolchain{
+			want: tool{
 				Name: rooted, Type: "Rooted", Bin: rooted,
 				Repo: "https://github.com/example/rooted",
 				Dir:  "modules/example/rooted/cmd/rooted",
@@ -70,7 +70,7 @@ func TestDescribe(t *testing.T) {
 		{
 			repo: "github.com/example/multi-word", pkg: "./cmd/multi-word",
 			project: "modules/example/multi-word",
-			want: toolchain{
+			want: tool{
 				Name: multiWord, Type: "MultiWord", Bin: multiWord,
 				Repo: "https://github.com/example/multi-word",
 				Dir:  "modules/example/multi-word/cmd/multi-word",
@@ -186,7 +186,7 @@ func TestRender(t *testing.T) {
 
 // checkRendered fails t unless template name renders tc as Go that parses, with
 // every field resolved, and, for the module's main file, its environment set.
-func checkRendered(t *testing.T, label, name string, tc *toolchain) {
+func checkRendered(t *testing.T, label, name string, tc *tool) {
 	t.Helper()
 
 	src, err := render(name, tc)
@@ -262,9 +262,9 @@ func TestRenderBranch(t *testing.T) {
 	}
 }
 
-// renderable returns widget's toolchain, filled in for install as choose, or
+// renderable returns widget's tool module, filled in for install as choose, or
 // for npm withNpm, would.
-func renderable(t *testing.T, framework string, silent bool, install string) *toolchain {
+func renderable(t *testing.T, framework string, silent bool, install string) *tool {
 	t.Helper()
 
 	tc, err := describe(widgetRepo, widgetPkg, "", "modules/example/widget")
@@ -328,7 +328,7 @@ func templateNames(framework string) []string {
 }
 
 // Every key env.yaml.tmpl writes mirrors its setter, as krm-functions-catalog-validate/keys
-// requires, however the toolchain installs.
+// requires, however the tool module installs.
 func TestEnvKeysMirrorSetters(t *testing.T) {
 	for _, install := range []string{installWolfi, installRelease, installSource, installNpm} {
 		tc := renderable(t, frameworkFlag, false, install)

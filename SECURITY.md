@@ -8,14 +8,13 @@ publishes it, once a fix has merged.
 
 ## What is in scope
 
-- The toolchains and their modules under `modules/`, and what they check, build
-  and sign.
+- The tool modules under `modules/`, and what they check, build and sign.
 - The workflows under `.github/`, and what they may write: the images on
   ghcr.io, their signatures and attestations, the cache, and the upgrade branch.
 - The images each release publishes.
 
-A vulnerability in a tool a toolchain runs belongs to that tool's project. Once
-a release fixes it, the weekly upgrade moves the pin, and
+A vulnerability in a tool a module runs belongs to that tool's project. Once a
+release fixes it, the weekly upgrade moves the pin, and
 `vuln-validate/modules/vulnerabilities` fails on a reachable vulnerability a
 tagged release fixes until it does.
 

@@ -56,7 +56,7 @@ var attributesFiles = declaration.Files{
 // under a comment that names the generator, marked linguist-generated and
 // merge=generated. So a new generator's files are marked once it is
 // registered. An output that writes a .gitattributes of its own, as
-// dagger-generate/toolchains does in each toolchain module, marks its files
+// dagger-generate/tools does in each tool module, marks its files
 // there. It fails on an entry kept by hand outside the region that marks a
 // file no generator declares it writes, naming it, and on a .gitattributes
 // that holds no region. Its stale check fails when the region no longer

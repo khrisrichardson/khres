@@ -19,10 +19,10 @@ const (
 // talosSource and talosRelease are talosctl built from source and installed
 // from its release assets.
 var (
-	talosSource = toolchain{
+	talosSource = tool{
 		Install: installSource, Repo: talosRepo, Ref: talosRef, Commit: talosCommit, Bin: "talosctl",
 	}
-	talosRelease = toolchain{
+	talosRelease = tool{
 		Install: installRelease, Repo: talosRepo, Ref: talosRef, Bin: "talosctl",
 		Release: "siderolabs/talos", Assets: []asset{
 			{talosRef + "@sha256:aa", "talosctl-linux-amd64"},
@@ -55,7 +55,7 @@ func TestWithPins(t *testing.T) {
 	cases := []struct {
 		name     string
 		env      string
-		was, now toolchain
+		was, now tool
 		why      reason
 		want     string
 	}{

@@ -10,17 +10,17 @@ import (
 	"testing"
 )
 
-// toolchains is the import path every toolchain's packages are below.
-const toolchains = "github.com/khrisrichardson/khres/modules/"
+// modules is the import path every library module's packages are below.
+const modules = "github.com/khrisrichardson/khres/modules/"
 
 // engine is the import path of the engine's own packages.
-const engine = toolchains + "dagger/dagger/pkg"
+const engine = modules + "dagger/dagger/pkg"
 
-// The engine, with its tests, reaches no toolchain package, through what it
-// imports or what those import in turn. .golangci.yml's engine rule checks only
-// what a package imports itself, so without this, an allowed package could
-// pull in a toolchain unseen.
-func TestEngineReachesNoToolchain(t *testing.T) {
+// The engine, with its tests, reaches no library module's package, through
+// what it imports or what those import in turn. .golangci.yml's engine rule
+// checks only what a package imports itself, so without this, an allowed
+// package could pull in a library module unseen.
+func TestEngineReachesNoLibraryModule(t *testing.T) {
 	root, err := exec.CommandContext(t.Context(), "go", "list", "-m", "-f", "{{.Dir}}").Output()
 	if err != nil {
 		t.Fatalf("find the engine's module: %v", err)
@@ -39,7 +39,7 @@ func TestEngineReachesNoToolchain(t *testing.T) {
 
 	for pkg := range strings.FieldsSeq(string(out)) {
 		// A test variant is listed as "p [p.test]"; Fields splits it.
-		if !strings.HasPrefix(pkg, toolchains) || pkg == engine ||
+		if !strings.HasPrefix(pkg, modules) || pkg == engine ||
 			strings.HasPrefix(pkg, engine+"/") {
 			continue
 		}
@@ -50,6 +50,6 @@ func TestEngineReachesNoToolchain(t *testing.T) {
 	slices.Sort(extra)
 
 	if extra = slices.Compact(extra); len(extra) > 0 {
-		t.Errorf("the engine reaches toolchain packages: %q", extra)
+		t.Errorf("the engine reaches library module packages: %q", extra)
 	}
 }

@@ -1,5 +1,5 @@
 {{- /*
-How a toolchain module installs its CLI, in one of four forms, shared by
+How a tool module installs its CLI, in one of four forms, shared by
 main.go.tmpl and flag.go.tmpl:
 
   wolfi    the Wolfi package that ships the CLI's release, built with a Go no
@@ -151,7 +151,7 @@ main.go.tmpl and flag.go.tmpl:
 	src := core.Git(repo).Commit(commit).Tree()
 {{- if .Files}}
 	// What the project's own build writes for its code to embed, from
-	// toolchain.yaml.
+	// tool.yaml.
 {{- range $path, $contents := .Files}}
 	src = src.WithNewFile({{printf "%q" $path}},
 		cli.SourceFile({{printf "%q" $contents}}, tag, commit))
@@ -159,7 +159,7 @@ main.go.tmpl and flag.go.tmpl:
 {{- end}}
 	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()
 {{- if .Floors}}
-	// The least version of each Go module the build takes, from toolchain.yaml:
+	// The least version of each Go module the build takes, from tool.yaml:
 	// such as the release that fixes a known vulnerability the pinned go.mod
 	// still requires.
 	build = build.WithExec([]string{
@@ -191,7 +191,7 @@ main.go.tmpl and flag.go.tmpl:
 
 {{- define "env" -}}
 {{- if .Env}}
-	// The environment toolchain.yaml gives {{.Bin}}.
+	// The environment tool.yaml gives {{.Bin}}.
 {{- range $k, $v := .Env}}
 	ctr = ctr.WithEnvVariable({{printf "%q" $k}}, {{printf "%q" $v}})
 {{- end}}

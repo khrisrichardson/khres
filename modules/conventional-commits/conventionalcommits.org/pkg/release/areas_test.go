@@ -24,7 +24,7 @@ func TestPlace(t *testing.T) {
 		{[]string{"modules/siderolabs/talos/cmd/transform/port.go"}, Generators, "siderolabs/talos"},
 		{[]string{"modules/dagger/dagger/cmd/generate/main.go"}, Generators, "dagger/dagger"},
 		{[]string{"modules/siderolabs/conform/cmd/validate/main.go"}, Checks, "siderolabs/conform"},
-		{[]string{"modules/siderolabs/omni/cmd/omni/main.go"}, Toolchains, "siderolabs/omni"},
+		{[]string{"modules/siderolabs/omni/cmd/omni/main.go"}, ToolModules, "siderolabs/omni"},
 		{[]string{"modules/dagger/dagger/pkg/workspace/files.go"}, Libraries, "dagger/dagger"},
 		{[]string{".dagger/modules/transform/reconcile.go"}, Generators, ""},
 		{[]string{".github/workflows/check.yaml"}, CI, ""},
@@ -39,7 +39,7 @@ func TestPlace(t *testing.T) {
 		{[]string{"modules/a/b/pkg/x/x_test.go", "README.md"}, Docs, ""},
 		{[]string{
 			"modules/a/b/cmd/b/go.sum", "modules/a/b/cmd/b/dagger.gen.go",
-		}, Toolchains, "a/b"},
+		}, ToolModules, "a/b"},
 		{[]string{
 			"modules/a/b/pkg/x.go", "modules/c/d/pkg/x.go", "modules/c/d/pkg/y.go",
 		}, Libraries, "c/d"},

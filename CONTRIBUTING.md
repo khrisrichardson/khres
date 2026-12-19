@@ -14,7 +14,7 @@ and closed ones stay searchable.
 
 ## Proposing a change
 
-Open an issue first for a new feature, a new toolchain, or a change to one of
+Open an issue first for a new feature, a new tool module, or a change to one of
 the [decisions](docs/decisions), so the design is agreed before the code is
 written. A bug fix or a documentation change can go straight to a pull request.
 

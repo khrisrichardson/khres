@@ -81,7 +81,7 @@ linters:
         SPDX-License-Identifier: Apache-2.0
     custom:
       # A Dagger check or generator opens its doc comment with a one-line
-      # summary, the line Dagger shows; built in by the golangci-lint toolchain
+      # summary, the line Dagger shows. golangci-lint's tool module builds it in
       # from modules/golangci/golangci-lint/cmd/golangci-lint/linters/dagger/doc.
       daggerdoc:
         type: module
@@ -144,14 +144,14 @@ linters:
           - "**/modules/dagger/dagger/**"
           deny:
           - pkg: github.com/khrisrichardson/khres/modules
-            desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
+            desc: "the engine depends on no library module; a library module registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           # cmd/generate: engine.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
           # cmd/generate: install.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
           - github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios
-          # cmd/generate: config.go, main.go, modules.go, pins.go, toolchains.go
+          # cmd/generate: config.go, main.go, modules.go, pins.go, tools.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
           # cmd/generate: framework.go; cmd/validate: frameworks.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
@@ -491,7 +491,7 @@ linters:
       source: ^// Package main
       linters:
       - goheader
-    # A toolchain module's main.go is generated from templates/main.go.tmpl,
+    # A tool module's main.go is generated from templates/main.go.tmpl,
     # which writes the package doc, so golangci-lint leaves it out of its
     # reports, and revive then asks a hand-written file of the package for a
     # doc it already has.

@@ -45,7 +45,7 @@ type Change struct {
 	// Breaking is true for a header marked with ! or a BREAKING CHANGE footer.
 	Breaking bool
 	// Area is the area of the workspace the change lies in, as Layout.Place
-	// finds it from the commit's paths, and Project the toolchain or cluster
+	// finds it from the commit's paths, and Project the project or cluster
 	// it changes, as <org>/<project>, or "".
 	Area, Project string
 }

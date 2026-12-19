@@ -1,5 +1,5 @@
-// Package main is a Dagger module that writes Dagger modules. Toolchain turns a
-// Go CLI into a toolchain module of this repository, installed the best way it
+// Package main is a Dagger module that writes Dagger modules. Tool turns a
+// Go CLI into a tool module of this repository, installed the best way it
 // can find: from a Wolfi package, from a signed GitHub release, or built from a
 // pinned tag of its own repository, with a generator for its subcommand bindings.
 // It also turns a CLI published as an npm package into one, installed by npm.
@@ -43,7 +43,7 @@ import (
 	gotool "dagger/dagger-generate/internal/dagger/clients/golang"
 )
 
-// Command-line frameworks Toolchain writes modules for: two whose subcommands it
+// Command-line frameworks Tool writes modules for: two whose subcommands it
 // walks, and plain flag-based CLIs, which have none.
 const (
 	frameworkCobra   = record.Cobra
@@ -104,15 +104,15 @@ type DaggerGenerate struct {
 // New takes the token the release lookups send to GitHub.
 func New(
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
-	// hour; Toolchain and Installs need it when they look up a release.
+	// hour; Tool and Installs need it when they look up a release.
 	// +optional
 	githubToken *dagger.Secret,
 ) *DaggerGenerate {
 	return &DaggerGenerate{GitHubToken: githubToken}
 }
 
-// toolchain is what the templates are rendered with.
-type toolchain struct {
+// tool is what the templates are rendered with.
+type tool struct {
 	Name   string            // module name, and the binary's unless npm names it, e.g. "widget"
 	Type   string            // Go type of the module, e.g. "Widget"
 	Bin    string            // the CLI binary, e.g. "widget"
@@ -167,10 +167,10 @@ type pin struct {
 	Version string // its version, e.g. "2.52.0-r0"
 }
 
-// Toolchain starts a toolchain module for a CLI: it writes the module's
-// toolchain.yaml, what it was asked for and what it found, and its env.yaml,
+// Tool starts a tool module for a CLI: it writes the module's
+// tool.yaml, what it was asked for and what it found, and its env.yaml,
 // the versions it resolved. The rest follows from those two:
-// dagger-generate/toolchains writes the module from its record,
+// dagger-generate/tools writes the module from its record,
 // dagger-generate/config records it in dagger.toml with the clients it
 // imports, go-sdk/generate writes its SDK code, and its own generator its
 // bindings, or for an npm CLI, its lockfile. The module installs a Go CLI the
@@ -187,12 +187,12 @@ type pin struct {
 // A project without a README gets one saying what the tool is and how the
 // module installs it.
 //
-//	dagger call dagger-generate toolchain \
+//	dagger call dagger-generate tool \
 //	  --repo=github.com/example/widget --pkg=cmd/widget -y
 //
-//	dagger call dagger-generate toolchain --repo=github.com/example/widget \
+//	dagger call dagger-generate tool --repo=github.com/example/widget \
 //	  --pkg=. --install=npm --npm-package=widget -y
-func (m *DaggerGenerate) Toolchain(
+func (m *DaggerGenerate) Tool(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// Git repository of the CLI, e.g. "github.com/example/widget" or
@@ -337,7 +337,7 @@ func (m *DaggerGenerate) Toolchain(
 // pkg, with the framework it reads its commands with, how it is installed, and
 // the Wolfi packages it runs with. token authenticates its release lookup.
 func withGo(
-	ctx context.Context, t *toolchain, tag, branch, pkg, framework, install string,
+	ctx context.Context, t *tool, tag, branch, pkg, framework, install string,
 	packages []string, token *dagger.Secret,
 ) error {
 	var err error
@@ -382,7 +382,7 @@ func refInstall(tag, branch, install string) (string, error) {
 
 // withFramework sets t's framework, the one its CLI's packages import unless
 // framework names one, and the generator that writes its bindings.
-func withFramework(ctx context.Context, t *toolchain, framework string) error {
+func withFramework(ctx context.Context, t *tool, framework string) error {
 	var err error
 	if framework == "" {
 		if framework, err = discoverFramework(ctx, t); err != nil {
@@ -404,7 +404,7 @@ func withFramework(ctx context.Context, t *toolchain, framework string) error {
 // with the markers of its generated sections. A project that already has a
 // README keeps it.
 func withReadme(
-	ctx context.Context, src *dagger.Directory, t *toolchain,
+	ctx context.Context, src *dagger.Directory, t *tool,
 ) (*dagger.Directory, error) {
 	readme := path.Join(t.Project, "README.md")
 
@@ -439,7 +439,7 @@ const branchTransformer = "krm/transformers/khres.dev/git/git/resources.yaml"
 // be moved to the repository's newest release tag. A project that declares Git
 // Transformers already gets it as another document of that file.
 func withBranchTransformer(
-	ctx context.Context, src *dagger.Directory, t *toolchain,
+	ctx context.Context, src *dagger.Directory, t *tool,
 ) (*dagger.Directory, error) {
 	if t.Branch == "" {
 		return src, nil
@@ -506,7 +506,7 @@ func withDocument(existing, name, document string) (string, error) {
 }
 
 // unclaimed fails when t's directory or module name is already taken.
-func unclaimed(ctx context.Context, base *dagger.Directory, t *toolchain) error {
+func unclaimed(ctx context.Context, base *dagger.Directory, t *tool) error {
 	exists, err := base.Exists(ctx, t.Dir)
 	if err != nil {
 		return fmt.Errorf("check %s: %w", t.Dir, err)
@@ -570,10 +570,10 @@ func resolve(
 }
 
 // withRecord returns base with t's record r and its env.yaml, the pins of
-// what it installs, in its module's directory: what Toolchain alone can write,
-// since only it resolves them. Toolchains writes the rest of the module from
+// what it installs, in its module's directory: what Tool alone can write,
+// since only it resolves them. Tools writes the rest of the module from
 // the record.
-func withRecord(base *dagger.Directory, t *toolchain, r *record.Record) (*dagger.Directory, error) {
+func withRecord(base *dagger.Directory, t *tool, r *record.Record) (*dagger.Directory, error) {
 	rec, err := record.Marshal(r)
 	if err != nil {
 		return nil, err
@@ -613,9 +613,9 @@ func frameworkGenerator(framework string, depth int, silentWhenClean bool) (stri
 	return framework + "-generate", nil
 }
 
-// describe derives the names of a toolchain from its repository and package,
+// describe derives the names of a tool module from its repository and package,
 // and where it goes from its project's directory.
-func describe(repo, pkg, name, project string) (*toolchain, error) {
+func describe(repo, pkg, name, project string) (*tool, error) {
 	raw := repo
 	if !strings.Contains(raw, "://") {
 		raw = "https://" + raw
@@ -654,7 +654,7 @@ func describe(repo, pkg, name, project string) (*toolchain, error) {
 			"project %q: want a directory inside the repository, e.g. modules/example/widget", project)
 	}
 
-	return &toolchain{
+	return &tool{
 		Name: name,
 		Type: daggername.MainObject(name),
 		Bin:  name,
@@ -743,7 +743,7 @@ func sdk() (goVersion, sdkVersion string, err error) {
 // withModule adds go.mod and go.sum to dir, the files of t's module, from the
 // go.mod its template renders, as withGoMod writes them.
 func withModule(
-	ctx context.Context, base, dir *dagger.Directory, t *toolchain,
+	ctx context.Context, base, dir *dagger.Directory, t *tool,
 ) (*dagger.Directory, error) {
 	mod, err := render("go.mod.tmpl", t)
 	if err != nil {
@@ -861,7 +861,7 @@ func comment(text string) string {
 
 // withRuntime sets what t runs in: the Go toolchain when goRuntime is set,
 // which takes no packages, and the environment env, a list of KEY=VALUE.
-func withRuntime(t *toolchain, goRuntime bool, packages, env []string) error {
+func withRuntime(t *tool, goRuntime bool, packages, env []string) error {
 	if goRuntime && len(packages) > 0 {
 		return errors.New("packages: a go-runtime CLI runs in the Go toolchain, " +
 			"not the Wolfi container they are installed in")

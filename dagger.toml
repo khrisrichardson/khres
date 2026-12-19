@@ -172,7 +172,7 @@ clients = [
 [modules.dagger-generate]
 source = "modules/dagger/dagger/cmd/generate"
 
-# Toolchain and Installs read a toolchain's latest GitHub release from GitHub's
+# Tool and Installs read a tool's latest GitHub release from GitHub's
 # API, which limits unauthenticated reads to 60 an hour. As for transform, the
 # token is resolved only when a lookup runs.
 [modules.dagger-generate.settings]

@@ -29,7 +29,7 @@ const (
 	planRegistrations = ".dagger/modules/plan/" + registrationsFile
 )
 
-// registrationsTree is a workspace with the engine, a toolchain package that
+// registrationsTree is a workspace with the engine, a library package that
 // registers a stand-in, one that only uses it, and a consumer's Dagger module
 // that reads the declarations through a package it imports.
 func registrationsTree() tree.Files {

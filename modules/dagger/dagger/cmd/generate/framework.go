@@ -18,7 +18,7 @@ import (
 // discoverFramework returns the framework t's CLI reads its commands with,
 // from what its own packages, those of its repository's modules, import at the
 // pinned commit.
-func discoverFramework(ctx context.Context, t *toolchain) (string, error) {
+func discoverFramework(ctx context.Context, t *tool) (string, error) {
 	out, err := gotool.New(gotool.GolangOpts{Source: core.Git(t.Repo).Commit(t.Commit).Tree()}).
 		WithWorkDir(t.Module).
 		WithEnv("GOWORK", "off").

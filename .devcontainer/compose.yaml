@@ -1,5 +1,5 @@
 # The dev container, for Codespaces or an editor's Dev Containers support: the
-# workspace on Wolfi, the base every toolchain runs on, with the Dagger CLI
+# workspace on Wolfi, the base every tool module runs on, with the Dagger CLI
 # install.sh installs. Its engine runs as a service beside it, the release
 # dagger.toml targets, by digest, bounded to as many containers at once as the
 # host has CPUs, as `decision://concurrency-is-bounded-once-at-the-engine` records. The CLI reaches the engine through the

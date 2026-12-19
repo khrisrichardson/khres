@@ -500,7 +500,7 @@ func failsWhen(c entry) (string, error) {
 
 // generatorsTable returns the generators of the modules in dir as a Markdown
 // table, each linked from a README in dir to where it is declared. The
-// toolchains' bindings generators, which all do the same, share one row.
+// tool modules' bindings generators, which all do the same, share one row.
 func (t *tables) generatorsTable(ctx context.Context, dir string) (string, error) {
 	generators, err := t.in(ctx, dir, generateDirective)
 	if err != nil {
@@ -539,10 +539,10 @@ func (t *tables) generatorsTable(ctx context.Context, dir string) (string, error
 
 	switch {
 	case len(bindings) == 1:
-		fmt.Fprintf(&b, "| `<toolchain>/bindings` | regenerates a toolchain's `commands.gen.go` "+
+		fmt.Fprintf(&b, "| `<tool>/bindings` | regenerates a tool module's `commands.gen.go` "+
 			"from its pinned version, for %s |\n", bindings[0])
 	case len(bindings) > 1:
-		fmt.Fprintf(&b, "| `<toolchain>/bindings` | regenerates a toolchain's `commands.gen.go` "+
+		fmt.Fprintf(&b, "| `<tool>/bindings` | regenerates a tool module's `commands.gen.go` "+
 			"from its pinned version, for each module marked %s under [Projects](#projects) |\n",
 			bindingsMark)
 	}

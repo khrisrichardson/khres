@@ -9,9 +9,9 @@
 
 <!-- END modules -->
 
-The build-base layer is for the race detector's cgo. The toolchain module is
-named `golang`, not `go`, because the Go SDK names the `dagger/go` dependency it
-gives every module `go`, and the two would clash.
+The build-base layer is for the race detector's cgo. The tool module is named
+`golang`, not `go`, because the Go SDK names the `dagger/go` dependency it gives
+every module `go`, and the two would clash.
 
 Its `build-version` reads the Go that built a binary, from the build information
 Go embeds in it.

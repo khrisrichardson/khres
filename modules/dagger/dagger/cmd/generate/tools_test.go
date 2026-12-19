@@ -19,7 +19,7 @@ func TestRecordRoundTrip(t *testing.T) {
 				continue
 			}
 
-			var first *toolchain
+			var first *tool
 
 			pkg, name := widgetPkg, ""
 
@@ -65,16 +65,16 @@ func TestRecordRoundTrip(t *testing.T) {
 	}
 }
 
-// A module's .gitattributes names each file Toolchains writes, from the module's
+// A module's .gitattributes names each file Tools writes, from the module's
 // root, in order, and nothing else.
 func TestAttributes(t *testing.T) {
-	got := attributes([]string{"main.go", ".gitignore", "toolchain.yaml"})
+	got := attributes([]string{"main.go", ".gitignore", "tool.yaml"})
 
-	const want = "# dagger-generate/toolchains writes these files, from its templates and\n" +
-		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n" +
+	const want = "# dagger-generate/tools writes these files, from its templates and\n" +
+		"# tool.yaml; its stale check fails when one drifts. Edit the templates.\n" +
 		"/.gitignore " + generatedAttribute + " " + mergeAttribute + "\n" +
 		"/main.go " + generatedAttribute + " " + mergeAttribute + "\n" +
-		"/toolchain.yaml " + generatedAttribute + " " + mergeAttribute + "\n"
+		"/tool.yaml " + generatedAttribute + " " + mergeAttribute + "\n"
 	if got != want {
 		t.Errorf("attributes = %q, want %q", got, want)
 	}

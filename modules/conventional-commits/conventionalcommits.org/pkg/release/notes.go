@@ -38,7 +38,7 @@ var sections = []section{
 // moves the version. Breaking changes are listed whole, with each one's
 // summary. Every other section is grouped by area, the larger areas first, each
 // a collapsed <details> block under its name and count. An entry
-// names the toolchain or cluster the change is to, or its scope when it has
+// names the project or cluster the change is to, or its scope when it has
 // none, then its description and its commit, which GitHub links. Changes that
 // move nothing, such as documentation, are left out. Contributors are listed by
 // name, never by GitHub login, so that the notes mention nobody.

@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for kustomize, from the Wolfi package pinned\nin env.yaml, with one method per subcommand.\n\nIt installs kustomize from Wolfi's kustomize package, at the version pinned in\nenv.yaml, on the pinned Wolfi image, like every other toolchain here. The KRM\nfunctions of this repository are built and packaged by its KrmFunction."
+    "Package main is a Dagger module for kustomize, from the Wolfi package pinned\nin env.yaml, with one method per subcommand.\n\nIt installs kustomize from Wolfi's kustomize package, at the version pinned in\nenv.yaml, on the pinned Wolfi image, like every other tool module here. The KRM\nfunctions of this repository are built and packaged by its KrmFunction."
   }
 
   pub types: [TypeDef!]! {

@@ -47,7 +47,7 @@ content or policy.
 | **collection**, **keys**, **items** | A Dagger object whose items are found by its keys, such as one item per Go module.                                                                                                          | Dagger                                                       | members                |
 | **conflict**                        | Two managers declaring the same part. It is an error, found before anything runs, and never settled by one taking over.                                                                     | Kubernetes Server-Side Apply                                 | claim                  |
 | **could not run**                   | The outcome of a check whose run proves nothing: its tool failed or names no version, or it examined nothing. It blocks, as findings do, and is never a skip.                               | decision 0017                                                | skipped                |
-| **Dagger module**                   | A module Dagger loads, declared in `dagger.toml`. Always qualified.                                                                                                                         | Dagger                                                       | toolchain, project     |
+| **Dagger module**                   | A module Dagger loads, declared in `dagger.toml`. Always qualified.                                                                                                                         | Dagger                                                       | project                |
 | **Dagger workspace**                | Dagger's `Workspace`: the files a Dagger call sees. Always qualified.                                                                                                                       | Dagger                                                       | workspace              |
 | **delta**                           | What changed between two versions.                                                                                                                                                          | SCCS (1972)                                                  |                        |
 | **diff**                            | What a generator returns: the difference between the files as they are and as it would write them, **applied** or **discarded**. Dagger's type for it, `Changeset`, keeps its name in code. | diff (1974); git                                             | changeset, patch       |
@@ -75,13 +75,14 @@ content or policy.
 | **self-signed certificate**         | A certificate signed by its own key, trusted only by a client handed it directly. The `selfsigned` package names it in one word.                                                            | RFC 5280                                                     |                        |
 | **staleness check**, **up to date** | The check Dagger derives from each generator. It passes when applying the generator's diff would change nothing.                                                                            | Dagger                                                       | stale check            |
 | **stand-in**                        | A pattern that stands for files found by reading other files, such as the images a kustomization references.                                                                                | coined, below                                                |                        |
+| **tool module**                     | A library module that wraps one tool, such as a CLI, at a pinned version. `dagger-generate tool` writes one, and records how in its `tool.yaml`.                                            | Go's `tool` directive                                        | toolchain              |
 
 ## Words not used
 
 - **Kind**, for a module's role: it collides with Kubernetes' `kind`. A Dagger
   module's roles are what it declares: `+check`, `+generate`, or a service.
 - **Toolchain**, for a library module: in Go and GNU usage a toolchain is a
-  language's compiler and tools.
+  language's compiler and tools. A module that wraps a tool is a tool module.
 - **Project**, for a group of modules: grouping by upstream repository is one
   consumer's layout. The units are the Dagger module and the Go module.
 - **Member**, for a collection's item: Dagger uses it only for the roles of a

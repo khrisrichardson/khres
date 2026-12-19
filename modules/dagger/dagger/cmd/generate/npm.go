@@ -41,7 +41,7 @@ func npmBin(npmPackage string) string {
 // CLI, and framework may say only that: its commands are not Go, so no
 // bindings generator walks them.
 func withNpm(
-	ctx context.Context, t *toolchain, framework, npmPackage string, packages []string,
+	ctx context.Context, t *tool, framework, npmPackage string, packages []string,
 ) error {
 	if framework != "" && framework != frameworkFlag {
 		return fmt.Errorf("framework %s: an npm CLI's commands are not Go, so it is a %q CLI",

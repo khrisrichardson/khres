@@ -25,11 +25,11 @@ dagger generate --generator=kustomize-transform/format -y
 ## Pin transformers
 
 The pin transformers are found, not listed. In
-[`cmd/kustomize/functions.go`](cmd/kustomize/functions.go), a toolchain is a pin
+[`cmd/kustomize/functions.go`](cmd/kustomize/functions.go), a project is a pin
 transformer when it has a Transformer API in `api/v1alpha1/` and a KRM function
 in `cmd/transform/main.go`, and its name is `<org>/<project>`. Adding one is
-adding a toolchain of that shape; no module or generator changes. Each one's
-tests hold it to the contract every pin transformer shares, through
+adding a project of that shape; no module or generator changes. Each one's tests
+hold it to the contract every pin transformer shares, through
 [`transformtest`](pkg/transform/transformtest): its Transformer API with `API`,
 and its KRM function against a source the test serves with `Kind`.
 
