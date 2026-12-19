@@ -10,10 +10,15 @@ linters:
   #                                  measured again when the version moves
   #   pending: <issue>               on once the issue named, which tracks
   #                                  the change it waits for, is closed
+  #   unconfigured: <settings>       it reports nothing without the settings
+  #                                  named, and this repository has no rule
+  #                                  for them
   # A linter that only adds a rule Go's style is silent on, such as wsl_v5's
   # and nlreturn's blank lines, which gofmt neither sets nor forbids, stays on:
   # silence is not a contradiction. A linter for one library, such as sloglint,
-  # stays on too: it reports nothing until the library is used.
+  # stays on too: it reports nothing until the library is used. A linter that
+  # reports nothing until configured, such as goheader with no template, is on
+  # only with its settings; golangci-lint-validate's configured check holds it.
   default: all
   enable:
   - daggerdoc
@@ -21,6 +26,8 @@ linters:
   - layout
   - naming
   disable:
+  # unconfigured: dec-order, and the checks of it to turn on
+  - decorder
   # deprecated: exhaustruct_v5
   - exhaustruct
   # style: "it's helpful to arrange when designing your data structures that
@@ -32,6 +39,8 @@ linters:
   - gochecknoglobals
   # deprecated: gomodguard_v2
   - gomodguard
+  # unconfigured: the declarations to require grouped or single
+  - grouper
   # style: if err := file.Chmod(0664); err != nil {
   # https://go.dev/doc/effective_go#if
   - noinlineerr
@@ -242,16 +251,14 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace
             desc: "a tool module declares what it reads and writes with pkg/declaration, not the engine's workspace package"
+        # Packages replaced by others, where the package, not its module, is
+        # what was replaced; gomodguard_v2 refuses the modules replaced whole.
         deprecated:
           deny:
           - pkg: io/ioutil
             desc: "deprecated since Go 1.16; use io and os"
-          - pkg: github.com/pkg/errors
-            desc: "use the standard errors package and fmt.Errorf with %w"
           - pkg: golang.org/x/net/context
             desc: "use the standard context package"
-          - pkg: gopkg.in/yaml.v3
-            desc: "unmaintained; use go.yaml.in/yaml/v3, the YAML organization's continuation, as kyaml does"
     dupl:
       threshold: 100
     errorlint:
@@ -292,6 +299,16 @@ linters:
       # A Dagger directive, such as +check, ends the doc comment it belongs to.
       exclude:
       - ^\s*\+
+    # Modules replaced whole, refused where a go.mod requires one and a
+    # package of it is imported.
+    gomodguard_v2:
+      blocked:
+      - module: github.com/pkg/errors
+        reason: "use the standard errors package, and fmt.Errorf to wrap"
+      - module: gopkg.in/yaml.v3
+        recommendations:
+        - go.yaml.in/yaml/v3
+        reason: "unmaintained; go.yaml.in/yaml/v3 is the YAML organization's continuation, as kyaml uses"
     # Go modules here depend on each other by relative path, each replacing
     # the ones it imports with their directory; a local replacement is how.
     gomoddirectives:
@@ -319,6 +336,9 @@ linters:
       line-length: 100
     misspell:
       locale: US
+      # importas is golangci-lint's name for a linter, not a misspelling.
+      ignore-rules:
+      - importas
     mnd:
       checks:
       - argument

@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "golangciLintValidate", Receiver: "GolangciLintValidate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "configured", Receiver: "GolangciLintValidate", FnName: "Configured", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GolangciLintValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "Modules", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "module", Receiver: "Modules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
