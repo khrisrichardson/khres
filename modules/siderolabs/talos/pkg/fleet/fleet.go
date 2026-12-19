@@ -1,11 +1,16 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package fleet states the layout of a Talos fleet in this workspace: a
-// directory with one kustomization per node, under nodes/<role>/<node>, and
-// each node's rendered configuration, at rendered/<role>/<node>.yaml. The transformer that
-// renders fleets and the checks that validate and verify them all find fleets
-// here, so the layout is stated once.
+// Package fleet finds the workspace's Talos fleets by their documents, not by
+// where they are kept. A node is a kustomization that no other includes and
+// whose resources and components reach Talos machine configuration, as
+// Talos's own machinery/config reads it; its role is the machine.type that
+// configuration sets, and its name is its directory's. An Image Factory
+// schematic is a YAML file of Image Factory's schema, whatever its name, and
+// a node's rendered configuration is a file that carries the renderer's
+// header and holds Talos documents. The transformer that renders fleets and
+// the checks that validate and verify them all find fleets here, so the rules
+// are stated once.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
 // modules/dagger/dagger/pkg. Its types are the core API's, which every
@@ -15,42 +20,59 @@ package fleet
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
+	"github.com/siderolabs/talos/pkg/machinery/config/configloader"
+	"github.com/siderolabs/talos/pkg/machinery/config/types/v1alpha1"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 const (
-	// Nodes is the directory of a fleet that holds one kustomization per
-	// node, under nodes/<role>/<node>.
-	Nodes = "nodes"
-	// Rendered is the directory of a fleet that holds each node's rendered
-	// configuration, at rendered/<role>/<node>.yaml.
+	// Rendered is the directory a fleet's rendered configurations are written
+	// in, at rendered/<role>/<node>.yaml.
 	Rendered = "rendered"
-	// Schematic is the file that holds the Image Factory schematic of the images
-	// referenced at or below its directory. It is a schematic, not a Talos
-	// document, and no kustomization loads it.
+	// Schematic is the setter, ${schematic.yaml}, that a reference to an Image
+	// Factory image derives its schematic ID from: the nearest schematic at or
+	// above the file that holds it, as IsSchematic tells one, whatever the
+	// schematic's file is named.
 	Schematic = "schematic.yaml"
+	// Header begins the first line of every rendered configuration, followed by
+	// the node's kustomization directory and the renderer's name.
+	Header = "# Rendered from "
+	// renderer ends the header's line, naming what wrote the file.
+	renderer = " by talos-transform/render; do not edit."
 )
 
-// kustomizations is the pattern of the kustomization of each node of every
-// fleet, which make up the fleets.
-const kustomizations = "**/" + Nodes + "/*/*/kustomization.yaml"
+// renderedFromNode is where a node's rendered configuration is written,
+// relative to its kustomization's directory: rendered/<role>/<node>.yaml in
+// the directory three above, its fleet's. It is fixed until a generator's
+// outputs can follow a consumer's setting, #504, when the location becomes
+// the consumer's to declare.
+const renderedFromNode = "../../../" + Rendered
 
 // Files stands, among the patterns a Files reads, for every file of the
 // workspace's Talos fleets: everything below each fleet's root.
 const Files = "talos:fleets"
 
-//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+// yamlFiles are the files a Talos document, a schematic or a rendered
+// configuration may be.
+var yamlFiles = []string{"**/*.yaml", "**/*.yml"}
+
+//nolint:gochecknoinits // an owner registers its stand-in in init
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{kustomizations},
+		From:     yamlFiles,
 		Find:     files,
 	})
 }
@@ -58,12 +80,10 @@ func init() {
 // files returns the patterns of every file of the Talos fleets of source:
 // everything below each fleet's root.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
-	matches, err := source.Glob(ctx, kustomizations)
+	fleets, err := fleetsOf(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find fleets: %w", err)
+		return nil, err
 	}
-
-	fleets := fromKustomizations(matches)
 
 	out := make([]string, 0, len(fleets))
 	for _, f := range fleets {
@@ -79,30 +99,49 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 // writes a configuration for.
 var Roles = []string{"controlplane", "worker"}
 
-// Document reports whether a fleet's YAML file is a Talos document, which is
-// every one but a kustomization and a schematic.
-func Document(file string) bool {
-	base := path.Base(file)
-
-	return base != "kustomization.yaml" && base != Schematic
+// Document reports whether a fleet's YAML file, of name file and with
+// contents, is a Talos document: every one but a kustomization, which
+// kustomize reads by its name, and a schematic, which IsSchematic tells by its
+// schema.
+func Document(file, contents string) bool {
+	return !slices.Contains(kustomization.Files, path.Base(file)) && !IsSchematic(contents)
 }
 
-// Fleet is one Talos fleet: its root directory and its nodes.
+// IsSchematic reports whether contents is an Image Factory schematic: a YAML
+// mapping of a customization, and an overlay if it has one, Image Factory's
+// schema.
+func IsSchematic(contents string) bool {
+	var doc map[string]any
+	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
+		return false
+	}
+
+	if _, ok := doc["customization"]; !ok {
+		return false
+	}
+
+	for key := range doc {
+		if key != "customization" && key != "overlay" {
+			return false
+		}
+	}
+
+	return true
+}
+
+// Fleet is one Talos fleet: the directory its nodes render into, rendered
+// below Root, and its nodes.
 type Fleet struct {
 	Root  string
 	Nodes []Node
 }
 
-// Node is one node of a fleet.
+// Node is one node of a fleet: its role, its name, and its kustomization's
+// directory in the workspace.
 type Node struct {
 	Role string
 	Name string
-}
-
-// Dir returns the directory of the node's kustomization, relative to its
-// fleet's root.
-func (n Node) Dir() string {
-	return path.Join(Nodes, n.Role, n.Name)
+	Path string
 }
 
 // RenderedFile returns the node's rendered configuration, relative to its
@@ -117,7 +156,8 @@ func (f Fleet) RenderedDir() string {
 }
 
 // RenderedFiles returns the paths in src of the fleet's rendered
-// configurations for role: the files there are, whichever nodes the fleet has.
+// configurations for role: the files there are, whichever nodes the fleet
+// has.
 func (f Fleet) RenderedFiles(
 	ctx context.Context, src *core.Directory, role string,
 ) ([]string, error) {
@@ -133,39 +173,115 @@ func (f Fleet) RenderedFiles(
 	return files, nil
 }
 
-// Find returns the fleets in src, sorted by root, each with its nodes sorted by
-// role and name. A fleet is a directory with a
-// nodes/<role>/<node>/kustomization.yaml; the role is not checked against
-// Roles, which is for the renderer to enforce.
+// Find returns the fleets in src, sorted by root, each with its nodes sorted
+// by role and name: the nodes, as the package doc tells them, grouped by the
+// directory they render into. It fails on a node whose configuration sets no
+// machine.type, or two, on two nodes of a fleet of one name, which would
+// render to one file, and on a node that would render above the workspace.
+// The role is not checked against Roles, which is for the renderer to enforce.
 func Find(ctx context.Context, src *core.Directory) ([]Fleet, error) {
-	matches, err := src.Glob(ctx, kustomizations)
-	if err != nil {
-		return nil, fmt.Errorf("find fleets: %w", err)
-	}
-
-	return fromKustomizations(matches), nil
+	return fleetsOf(ctx, treedirectory.Tree{Directory: src})
 }
 
-// AllRenderedFiles returns every rendered node configuration in src: each
-// rendered/<role>/<node>.yaml, whether or not a fleet's nodes still produce it.
+// IsRendered reports whether contents is a node's rendered configuration: its
+// first line is the renderer's header, and the rest is Talos documents.
+func IsRendered(contents string) bool {
+	first, rest, _ := strings.Cut(contents, "\n")
+	if !strings.HasPrefix(first, Header) || !strings.HasSuffix(first, renderer) {
+		return false
+	}
+
+	_, err := configloader.NewFromBytes([]byte(rest), configloader.WithNoValidation())
+
+	return err == nil
+}
+
+// RenderedHeader returns the first line of the rendered configuration of the
+// node whose kustomization is in dir.
+func RenderedHeader(dir string) string {
+	return Header + dir + renderer + "\n"
+}
+
+// AllRenderedFiles returns every rendered node configuration in src, as
+// IsRendered tells one, whether or not a fleet's nodes still produce it.
 func AllRenderedFiles(ctx context.Context, src *core.Directory) ([]string, error) {
-	files, err := src.Glob(ctx, "**/"+Rendered+"/*/*.yaml")
+	source := treedirectory.Tree{Directory: src}
+
+	matches, err := source.Search(ctx, "^"+regexp.QuoteMeta(Header), yamlFiles)
 	if err != nil {
 		return nil, fmt.Errorf("find rendered nodes: %w", err)
 	}
 
-	return files, nil
+	var out []string
+
+	for _, m := range matches {
+		contents, err := source.Contents(ctx, m.File)
+		if err != nil {
+			return nil, err
+		}
+
+		if IsRendered(contents) {
+			out = append(out, m.File)
+		}
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
 }
 
-// fromKustomizations returns the fleets that the node kustomizations at paths,
-// each <root>/nodes/<role>/<node>/kustomization.yaml, make up.
-func fromKustomizations(paths []string) []Fleet {
+// fleetsOf returns the fleets of source, as Find does.
+func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
+	ks, err := readKustomizations(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	included := map[string]bool{}
+
+	for _, k := range ks {
+		for _, d := range k.Dirs(k.dir) {
+			included[path.Clean(d)] = true
+		}
+	}
+
+	r := &resolver{
+		source: source, kustomizations: ks, reaches: map[string]bool{}, roles: map[string][]string{},
+	}
+
 	byRoot := map[string]*Fleet{}
 
-	for _, p := range paths {
-		nodeDir := path.Dir(p)
-		roleDir := path.Dir(nodeDir)
-		root := path.Dir(path.Dir(roleDir))
+	for _, dir := range slices.Sorted(maps.Keys(ks)) {
+		// A kustomization nothing includes is a node when it reaches Talos
+		// documents. So a base whose last includer is gone, such as a shared
+		// set of patches, is taken for a node when it sets machine.type, and
+		// fails as one that sets none when it does not: the static reading
+		// cannot tell a node from a base no node includes any longer.
+		if included[dir] {
+			continue
+		}
+
+		reached, roles, err := r.resolve(ctx, dir)
+		if err != nil {
+			return nil, err
+		}
+
+		if !reached {
+			continue
+		}
+
+		n, err := node(dir, roles)
+		if err != nil {
+			return nil, err
+		}
+
+		rendered := path.Join(dir, renderedFromNode)
+		if rendered == ".." || strings.HasPrefix(rendered, "../") {
+			return nil, fmt.Errorf("%s: its rendered configuration, %s/%s, would be above the "+
+				"workspace", dir, renderedFromNode, n.RenderedFile())
+		}
+
+		root := path.Dir(rendered)
 
 		f, ok := byRoot[root]
 		if !ok {
@@ -173,7 +289,12 @@ func fromKustomizations(paths []string) []Fleet {
 			byRoot[root] = f
 		}
 
-		f.Nodes = append(f.Nodes, Node{Role: path.Base(roleDir), Name: path.Base(nodeDir)})
+		if i := slices.IndexFunc(f.Nodes, func(o Node) bool { return o.Name == n.Name }); i >= 0 {
+			return nil, fmt.Errorf("%s and %s are both node %s of the fleet at %s, and would "+
+				"render to one file", f.Nodes[i].Path, dir, n.Name, root)
+		}
+
+		f.Nodes = append(f.Nodes, n)
 	}
 
 	fleets := make([]Fleet, 0, len(byRoot))
@@ -186,5 +307,161 @@ func fromKustomizations(paths []string) []Fleet {
 
 	slices.SortFunc(fleets, func(a, b Fleet) int { return strings.Compare(a.Root, b.Root) })
 
-	return fleets
+	return fleets, nil
+}
+
+// node returns the node whose kustomization is in dir, of the one role its
+// configuration's machine.type sets among roles.
+func node(dir string, roles []string) (Node, error) {
+	roles = slices.Compact(slices.Sorted(slices.Values(roles)))
+
+	switch len(roles) {
+	case 0:
+		return Node{}, fmt.Errorf("%s: it reaches Talos documents, but none sets machine.type, "+
+			"which names the node's role", dir)
+	case 1:
+		return Node{Role: roles[0], Name: path.Base(dir), Path: dir}, nil
+	}
+
+	return Node{}, fmt.Errorf("%s: its documents set machine.type to each of %s",
+		dir, strings.Join(roles, ", "))
+}
+
+// A located kustomization is a kustomization and its directory.
+type located struct {
+	kustomization.Kustomization
+
+	dir string
+}
+
+// readKustomizations returns every kustomization of source, by its directory.
+func readKustomizations(ctx context.Context, source tree.Tree) (map[string]*located, error) {
+	patterns := make([]string, 0, len(kustomization.Files))
+	for _, name := range kustomization.Files {
+		patterns = append(patterns, "**/"+name)
+	}
+
+	found, err := source.Matching(ctx, patterns)
+	if err != nil {
+		return nil, fmt.Errorf("find kustomizations: %w", err)
+	}
+
+	ks := map[string]*located{}
+
+	for _, file := range found {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		k, err := kustomization.Parse(contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+
+		dir := path.Dir(file)
+		if _, ok := ks[dir]; ok {
+			return nil, fmt.Errorf("%s: a second kustomization of %s", file, dir)
+		}
+
+		ks[dir] = &located{Kustomization: k, dir: dir}
+	}
+
+	return ks, nil
+}
+
+// A resolver follows kustomizations through their resources and components,
+// remembering what each directory reaches.
+type resolver struct {
+	source         tree.Tree
+	kustomizations map[string]*located
+	reaches        map[string]bool
+	roles          map[string][]string
+}
+
+// resolve reports whether the kustomization in dir reaches a Talos document
+// through its resources and components, transitively, and the machine types
+// those documents set. A directory it names that holds no kustomization is
+// left to kustomize to refuse.
+func (r *resolver) resolve(
+	ctx context.Context, dir string,
+) (reached bool, roles []string, err error) {
+	return r.walk(ctx, dir, map[string]bool{})
+}
+
+// walk resolves dir, as resolve does, through the directories not in seen.
+func (r *resolver) walk(
+	ctx context.Context, dir string, seen map[string]bool,
+) (reached bool, roles []string, err error) {
+	if was, ok := r.reaches[dir]; ok {
+		return was, r.roles[dir], nil
+	}
+
+	k, ok := r.kustomizations[dir]
+	if !ok || seen[dir] {
+		return false, nil, nil
+	}
+
+	seen[dir] = true
+
+	for _, file := range resourceFiles(k) {
+		contents, err := r.source.Contents(ctx, file)
+		if err != nil {
+			return false, nil, err
+		}
+
+		talos, types := documents(contents)
+		reached = reached || talos
+
+		roles = append(roles, types...)
+	}
+
+	for _, d := range k.Dirs(dir) {
+		sub, types, err := r.walk(ctx, path.Clean(d), seen)
+		if err != nil {
+			return false, nil, err
+		}
+
+		reached = reached || sub
+
+		roles = append(roles, types...)
+	}
+
+	r.reaches[dir], r.roles[dir] = reached, roles
+
+	return reached, roles, nil
+}
+
+// resourceFiles returns the YAML files k names among its resources, joined to
+// its directory.
+func resourceFiles(k *located) []string {
+	var files []string
+
+	for _, named := range k.Named(k.dir) {
+		if (strings.HasSuffix(named, ".yaml") || strings.HasSuffix(named, ".yml")) &&
+			!slices.Contains(k.Plugins(k.dir), named) {
+			files = append(files, path.Clean(named))
+		}
+	}
+
+	return files
+}
+
+// documents reports whether contents holds Talos documents, as Talos's
+// configloader reads them, and the machine.type each legacy v1alpha1 document
+// among them sets. A file it cannot read as Talos documents holds none.
+func documents(contents string) (talos bool, types []string) {
+	cfg, err := configloader.NewFromBytes([]byte(contents), configloader.WithNoValidation())
+	if err != nil {
+		return false, nil
+	}
+
+	for _, doc := range cfg.Documents() {
+		if c, ok := doc.(*v1alpha1.Config); ok && c.MachineConfig != nil &&
+			c.MachineConfig.MachineType != "" {
+			types = append(types, c.MachineConfig.MachineType)
+		}
+	}
+
+	return len(cfg.Documents()) > 0, types
 }

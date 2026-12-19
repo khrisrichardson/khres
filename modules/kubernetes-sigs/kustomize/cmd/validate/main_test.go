@@ -13,7 +13,9 @@ import (
 // A fleet's nodes are rendered, any other root inside it is built by
 // nothing, and every root outside a fleet is kustomize's.
 func TestByBuilder(t *testing.T) {
-	a := fleet.Fleet{Root: "fleets/a", Nodes: []fleet.Node{{Role: "worker", Name: "worker-1"}}}
+	a := fleet.Fleet{Root: "fleets/a", Nodes: []fleet.Node{{
+		Role: "worker", Name: "worker-1", Path: "fleets/a/nodes/worker/worker-1",
+	}}}
 
 	build, orphans := byBuilder([]string{
 		"fleets/a/nodes/worker/worker-1",
