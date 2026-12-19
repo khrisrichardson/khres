@@ -5,7 +5,7 @@
 | Module                 | Path                                 | What it is                                                                                                                                                                  |
 | :--------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `betterleaks`          | [`cmd/betterleaks`](cmd/betterleaks) | A Dagger module for betterleaks, which finds secrets in code and Git history, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand |
-| `betterleaks-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace for secrets with betterleaks                                                                                                      |
+| `betterleaks-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace, and the commits a change adds, for secrets with betterleaks                                                                      |
 
 <!-- END modules -->
 
@@ -20,11 +20,16 @@ which never resolves. A finding fails the check and is printed with its rule,
 file and line, the secret redacted. No finding is sent to a provider to validate
 it.
 
-The check reads the workspace, not the Git history, which the workspace does not
-hold. To scan a clone's history, the `betterleaks` module installs Git, pinned
-in its `env.yaml`, for betterleaks's `git` subcommand. The scan of every commit
-takes the workspace's allowlist by name, since the `git` subcommand does not
-load it on its own:
+That check reads the files, so a secret one commit of a change adds and a later
+one removes passes it, though it stays in the history. The
+`betterleaks-validate/commits` check scans the commits a change adds with
+betterleaks's `git` subcommand, the same rules and the same redaction, in the
+workspace's own history: of a merge, such as the one a forge checks a pull
+request at, every commit it brings in over its first parent, and of any other
+commit, HEAD alone, as the commit-message checks read them. The `betterleaks`
+module installs Git, pinned in its `env.yaml`, for that subcommand. A scan of
+every commit takes the workspace's allowlist by name too, since the `git`
+subcommand does not load it on its own:
 
 ```bash
 dagger call betterleaks --source=. git \
@@ -39,7 +44,8 @@ dagger call betterleaks --source=. git \
 | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call betterleaks --help`](cmd/betterleaks)                                      | lists the functions of `betterleaks`                                |
 | [`dagger call betterleaks-validate --help`](cmd/validate)                                | lists the functions of `betterleaks-validate`                       |
-| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L35)                  | fails when betterleaks finds a secret in a file of the workspace    |
+| [`dagger check betterleaks-validate/commits`](cmd/validate/main.go#L67)                  | fails when betterleaks finds a secret in a commit HEAD adds         |
+| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L40)                  | fails when betterleaks finds a secret in a file of the workspace    |
 | [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks             |
 | `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
