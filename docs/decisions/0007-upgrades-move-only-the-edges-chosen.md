@@ -14,8 +14,10 @@ the libraries of a port of Talos code, which must match what Talos builds with.
 
 `transform/update` moves each Go module's **direct** requirements, each to
 `@upgrade`: its newest release, or the version required now when that is newer,
-so a module on a prerelease is not moved back. The indirect requirements follow
-what the direct ones declare. Two edges are held:
+so a module on a prerelease is not moved back. A version the module proxy says
+was published after the release-age floor's cutoff, the one the pins wait for,
+gives way to the newest older one. The indirect requirements follow what the
+direct ones declare. Two edges are held:
 
 - `dagger.io/dagger` moves to the release `targetVersion` in `dagger.toml`
   names, the one the Go SDK generates the modules for. `@upgrade` would never

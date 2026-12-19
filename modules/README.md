@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>92 checks</summary>
+<details><summary>93 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -192,7 +192,8 @@ taplo, needs no module beyond its tool's own.
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                  | a skip in dagger.toml names no function of its module                           |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L37)                                                 | a file holds a conflict marker Git left                                         |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L61)                                                      | the workspace holds an executable binary                                        |
-| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L81)                                                    | a test fails in the Go module                                                   |
+| [`go-validate/directives`](golang/go/cmd/validate/directives.go#L41)                                                | a Go module's go directive is not the one its kind calls for                    |
+| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L82)                                                    | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L30)                                                    | a replace directive in any go.mod has no reason                                 |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                            | golangci-lint reports anything in the Go module                                 |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L42)                                                   | a published KRM function image has a vulnerability with a fix                   |

@@ -9,10 +9,13 @@ import (
 	"fmt"
 	"path"
 	"slices"
+	"strings"
+	"time"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
@@ -25,8 +28,8 @@ import (
 )
 
 // updateScript updates every Go module, run in the pinned Go container at the
-// workspace root: the newest dependencies, and a go directive matching the
-// toolchain that builds the module.
+// workspace root: the newest dependencies the release-age floor admits, and
+// the go directive the module's kind calls for.
 //
 //go:embed update.sh
 var updateScript string
@@ -118,8 +121,12 @@ func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 	})
 }
 
-// goUpdate moves every Go module to its newest dependencies, and
-// dagger.io/dagger to the release dagger.toml's targetVersion names.
+// goUpdate moves every Go module to its newest dependencies the release-age
+// floor admits, and dagger.io/dagger to the release dagger.toml's
+// targetVersion names. A library module's go directive starts from the oldest
+// supported Go release, while the pinned toolchain is the newest, and go mod
+// tidy raises it to the oldest its dependencies allow; every other module's
+// names the pinned toolchain.
 func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	config, err := source.File("dagger.toml").Contents(ctx)
 	if err != nil {
@@ -131,16 +138,58 @@ func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset,
 		return nil, err
 	}
 
-	return gotool.New().Ctr().
+	libraries, err := goLibraries(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	golang := gotool.New()
+
+	toolchain, err := golang.Env().WithExec([]string{"GOVERSION"}).Container().Stdout(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	floor, err := directive.Floor(strings.TrimSpace(toolchain))
+	if err != nil {
+		return nil, err
+	}
+
+	return golang.Ctr().
 		WithDirectory(mount, source).
 		WithWorkdir(mount).
 		WithEnvVariable("DAGGER_SDK_VERSION", sdk).
+		WithEnvVariable("GO_LIBRARIES", strings.Join(libraries, "\n")).
+		WithEnvVariable("GO_LIBRARY_FLOOR", floor).
+		WithEnvVariable("RELEASED_BEFORE", releasedBefore(time.Now())).
 		WithNewFile("/usr/local/bin/go-update", updateScript, dagger.ContainerWithNewFileOpts{
 			Permissions: 0o755,
 		}).
 		WithExec([]string{"go-update"}).
 		Directory(mount).
 		Changes(source), nil
+}
+
+// goLibraries returns the directories of source's library modules, the Go
+// modules another requires, as the directive package finds them.
+func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error) {
+	files, err := workspace.Authored(ctx, source, declaration.GoMods)
+	if err != nil {
+		return nil, err
+	}
+
+	mods := make(map[string][]byte, len(files))
+
+	for _, file := range files {
+		contents, err := source.File(file).Contents(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		mods[path.Dir(file)] = []byte(contents)
+	}
+
+	return directive.Libraries(mods)
 }
 
 // crds runs go generate, with the pinned controller-gen on the PATH, in every package

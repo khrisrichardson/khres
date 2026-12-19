@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg
 
-go 1.27.5
+go 1.27.3
 
 require (
 	dagger.io/dagger v1.0.0-beta.33

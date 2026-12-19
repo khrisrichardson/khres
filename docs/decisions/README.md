@@ -21,7 +21,7 @@ name, never its number.
 - [10. The Go SDK comes from a fork that mounts Go caches](0010-the-go-sdk-from-a-fork-with-go-caches.md)
 - [11. A check holds what it reads](0011-a-check-holds-what-it-reads.md)
 - [12. Releases are cut weekly, from the commits](0012-releases-are-cut-weekly-from-the-commits.md)
-- [13. A library builds with both supported Go releases](0013-a-library-builds-with-the-two-supported-go-releases.md)
+- [13. A library names the oldest Go its dependencies allow](0013-a-library-names-the-oldest-go-its-dependencies-allow.md)
 - [14. An incompatible change is a breaking release](0014-an-incompatible-change-is-a-breaking-release.md)
 - [15. Repositories couple only through pins](0015-repositories-couple-only-through-pins.md)
 - [16. The engine, the library and the admission bar](0016-engine-library-and-bar.md)

@@ -1,5 +1,5 @@
 module github.com/khrisrichardson/khres/modules/golang/vuln/pkg
 
-go 1.27.5
+go 1.26.0
 
 require golang.org/x/mod v0.44.0

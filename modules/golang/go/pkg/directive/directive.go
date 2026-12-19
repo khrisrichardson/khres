@@ -1,11 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package directive checks the go directives of a repository's library modules
-// against `decision://a-library-builds-with-the-two-supported-go-releases`: a
-// library module, one another Go module requires, names the oldest supported Go
-// release at its first patch, so a consumer on either supported release can
-// build it.
+// Package directive checks the go directives of a repository's Go modules
+// against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a
+// library module, one another module of the repository requires, names the
+// oldest Go its dependencies allow, and no older than the oldest supported Go
+// release at its first patch, so a consumer on any Go that its dependencies
+// admit can build it. Every other module names the pinned toolchain's version.
 //
 // Library modules are found from the require and replace directives of the
 // repository's go.mod files, never from a path: a module another requires by
@@ -15,6 +16,7 @@ package directive
 import (
 	"fmt"
 	"go/version"
+	"maps"
 	"path"
 	"slices"
 	"strconv"
@@ -23,27 +25,69 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// Violation is a library module whose go directive names a newer release than
-// the oldest supported one.
+// Violation is a module whose go directive names another release than the one
+// its kind calls for: a library module's floor, or the pinned toolchain.
 type Violation struct {
 	// Dir is the module's directory, slash-separated, from the repository root.
 	Dir string
-	// Directive is its go directive; Floor the oldest supported release.
-	Directive, Floor string
+	// Directive is its go directive, empty when it has none; Want the release it
+	// must name.
+	Directive, Want string
+	// Library is set for a library module, whose Want is its floor.
+	Library bool
+	// SetBy is the module of a library's graph whose go directive sets Want,
+	// empty when Want is the oldest supported release.
+	SetBy string
 }
 
 // String describes v, for a check's report.
 func (v Violation) String() string {
-	return fmt.Sprintf(
-		"%s: go %s, but a library module builds with go %s, the oldest supported release",
-		v.Dir, v.Directive, v.Floor)
+	named := "go " + v.Directive
+	if v.Directive == "" {
+		named = "no go directive, which Go reads as go 1.16"
+	}
+
+	if !v.Library {
+		return fmt.Sprintf("%s: %s, but a module no other requires names go %s, "+
+			"the pinned toolchain", v.Dir, named, v.Want)
+	}
+
+	why := "the oldest supported release"
+	if v.SetBy != "" {
+		why = "the go directive of " + v.SetBy + ", which it requires"
+	}
+
+	return fmt.Sprintf("%s: %s, but a library module names go %s, %s",
+		v.Dir, named, v.Want, why)
+}
+
+// Requirement is a module of a library module's graph and its go directive.
+type Requirement struct {
+	// Path is the module's path; Go its go directive.
+	Path, Go string
+}
+
+// Graph returns the requirements go list -m prints, one per line as its path and
+// its go directive, separated by a space. A line with no go directive is left
+// out, as are blank lines.
+func Graph(list string) []Requirement {
+	var graph []Requirement
+
+	for line := range strings.Lines(list) {
+		modulePath, goVersion, ok := strings.Cut(strings.TrimSpace(line), " ")
+		if ok && goVersion != "" {
+			graph = append(graph, Requirement{Path: modulePath, Go: goVersion})
+		}
+	}
+
+	return graph
 }
 
 // Floor returns the oldest supported Go release at its first patch, while
-// toolchain, such as 1.27.5, is the newest: 1.26.0. Go supports its two newest
-// minor releases.
+// toolchain, such as 1.27.5 or go1.27.5, as go env GOVERSION prints it, is the
+// newest: 1.26.0. Go supports its two newest minor releases.
 func Floor(toolchain string) (string, error) {
-	lang := version.Lang("go" + toolchain)
+	lang := version.Lang("go" + strings.TrimPrefix(toolchain, "go"))
 	if lang == "" {
 		return "", fmt.Errorf("%q is not a Go release", toolchain)
 	}
@@ -109,11 +153,15 @@ func libraryDirs(files map[string]*modfile.File) []string {
 	return dirs
 }
 
-// Check returns a Violation for each library module among mods whose go
-// directive names a newer release than the oldest supported one, while
-// toolchain is the newest.
-func Check(mods map[string][]byte, toolchain string) ([]Violation, error) {
-	floor, err := Floor(toolchain)
+// Check returns a Violation for each module among mods whose go directive
+// names another release than its kind calls for, while toolchain, as Floor
+// reads it, is the newest. A library module names its floor: the higher of the
+// oldest supported release and the highest go directive of graphs[dir], the
+// requirements of the module at dir. Every other module names toolchain.
+func Check(
+	mods map[string][]byte, toolchain string, graphs map[string][]Requirement,
+) ([]Violation, error) {
+	supported, err := Floor(toolchain)
 	if err != nil {
 		return nil, err
 	}
@@ -123,20 +171,51 @@ func Check(mods map[string][]byte, toolchain string) ([]Violation, error) {
 		return nil, err
 	}
 
+	libraries := libraryDirs(files)
+
 	var violations []Violation
 
-	for _, dir := range libraryDirs(files) {
+	for _, dir := range libraries {
 		f := files[dir]
-		if f.Go == nil {
+		floor, setBy := supported, ""
+
+		for _, r := range graphs[dir] {
+			if version.Compare("go"+r.Go, "go"+floor) > 0 {
+				floor, setBy = r.Go, r.Path
+			}
+		}
+
+		if got := goLine(f); got == "" || version.Compare("go"+got, "go"+floor) != 0 {
+			violations = append(violations, Violation{
+				Dir: dir, Directive: got, Want: floor, Library: true, SetBy: setBy,
+			})
+		}
+	}
+
+	pinned := strings.TrimPrefix(toolchain, "go")
+
+	for _, dir := range slices.Sorted(maps.Keys(files)) {
+		f := files[dir]
+		if slices.Contains(libraries, dir) {
 			continue
 		}
 
-		if version.Compare("go"+f.Go.Version, "go"+floor) > 0 {
-			violations = append(violations, Violation{Dir: dir, Directive: f.Go.Version, Floor: floor})
+		if got := goLine(f); got == "" || version.Compare("go"+got, "go"+pinned) != 0 {
+			violations = append(violations, Violation{Dir: dir, Directive: got, Want: pinned})
 		}
 	}
 
 	return violations, nil
+}
+
+// goLine is f's go directive, or empty when it has none: Go then reads go 1.16,
+// which neither kind of module may name.
+func goLine(f *modfile.File) string {
+	if f.Go == nil {
+		return ""
+	}
+
+	return f.Go.Version
 }
 
 // parse returns each go.mod of mods parsed, by its directory, which must name
