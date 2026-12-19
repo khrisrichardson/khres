@@ -19,13 +19,11 @@ import (
 // First is the version of the first release.
 const First = "v0.1.0"
 
-// Commit is a commit: its hash, its whole message, its author's name and the
-// paths it changes.
+// Commit is a commit: its hash, its whole message and its author's name.
 type Commit struct {
 	SHA     string
 	Message string
 	Author  string
-	Paths   []string
 }
 
 // Change is what a commit says it changes, read from its Conventional Commits
@@ -44,10 +42,6 @@ type Change struct {
 	Summary string
 	// Breaking is true for a header marked with ! or a BREAKING CHANGE footer.
 	Breaking bool
-	// Area is the area of the workspace the change lies in, as Layout.Place
-	// finds it from the commit's paths, and Project the project or cluster
-	// it changes, as <org>/<project>, or "".
-	Area, Project string
 }
 
 // The types of change that move the version, besides a breaking change of any

@@ -29,16 +29,13 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   fix or a performance change the patch.
 - **Its notes.** A line of counts, then a section for each kind of change, laid
   out as Talos's release notes are. Breaking changes are listed whole, each with
-  the first paragraph of its body, the commit's own summary. The other sections
-  group their commits by the area of the workspace most of their paths lie in:
-  tool modules and services, libraries, pin transformers, checks, generators, CI
-  and releases, docs, and the rest of the workspace. A module's area is the last
-  word of its directory's name, where the repository keeps a project's checks
-  and generators. Tests, generated files and `go.mod`/`go.sum` count only when
-  nothing else changed. Every group is collapsed under its area and count, so
-  the notes open as an outline of where the release changed things, and each
-  entry names the project it changes, as `<org>/<project>`, then the commit's
-  description and hash, which GitHub links. The contributors close the notes,
+  the first paragraph of its body, the commit's own summary, under its scope.
+  The other sections group their commits by the Conventional Commits scope of
+  their headers, the scope the commit check already holds to lower case, the
+  larger groups first. Every group is collapsed under its scope and count, so
+  the notes open as an outline of what the release changed, and each entry gives
+  the commit's description and hash, which GitHub links; the commits with no
+  scope follow the groups, listed open. The contributors close the notes,
   authors and co-authors by name, and a mention in a commit's prose is put in a
   code span, so the notes credit and notify nobody they do not mean to.
 - **Its images.** Only a release publishes: `publish.yaml` builds the commit's
@@ -96,18 +93,19 @@ images are built from, so a week whose only change is the upgrade is released.
   registry outage, shows only then, and delays the release.
 - **The notes are as good as the commit headers.** A header that says little
   gives an entry that says little; the commit check does not judge prose.
-- **A commit that spans areas is listed under one,** the one most of its files
-  lie in: a commit that adds a whole project, its pin transformer among it, is
-  listed with the tool modules.
+- **A commit is listed under the one scope its header names,** however many
+  projects it changes, and a commit with no scope under none: the notes group
+  only as well as the headers name their scopes.
 - **Every upgrade is released,** even a week that moved only a tool's patch
   version, since the commit cannot tell a fix that matters from one that does
   not.
 
 ## Evidence
 
-- `release plan` over the 113 commits that `v0.1.0` released gives 83 features,
-  15 fixes and 1 performance change in 8 areas, the largest 40 tool module
-  features, collapsed, and leaves out the documentation and chores.
+- `release plan` over the commits `v0.2.0` released gives 14 breaking changes,
+  41 features, 26 fixes and 7 performance changes across 26 scopes, in 31
+  collapsed groups, the largest 10 `dagger` features; 5 of the commits name no
+  scope. It leaves out the documentation and chores.
 - `gh attestation download` reads the provenance of each of the six images
   main's `e6e5878` published, by the name and digest `publish.yaml` returns.
 

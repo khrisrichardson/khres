@@ -35,13 +35,14 @@ var sections = []section{
 // and of the people who wrote them.
 //
 // A line of counts comes first, then a section for each kind of change that
-// moves the version. Breaking changes are listed whole, with each one's
-// summary. Every other section is grouped by area, the larger areas first, each
-// a collapsed <details> block under its name and count. An entry
-// names the project or cluster the change is to, or its scope when it has
-// none, then its description and its commit, which GitHub links. Changes that
-// move nothing, such as documentation, are left out. Contributors are listed by
-// name, never by GitHub login, so that the notes mention nobody.
+// moves the version. Breaking changes are listed whole, each named by its
+// scope and followed by its summary. Every other section is grouped by the
+// Conventional Commits scope of its changes, the scopes with more changes
+// first, each a collapsed <details> block under its scope and count; the
+// changes with no scope follow the blocks, listed open. An entry gives its
+// description and its commit, which GitHub links. Changes that move nothing,
+// such as documentation, are left out. Contributors are listed by name, never
+// by GitHub login, so that the notes mention nobody.
 func Notes(changes []Change, contributors []string) string {
 	var counts, parts []string
 
@@ -65,7 +66,7 @@ func Notes(changes []Change, contributors []string) string {
 			continue
 		}
 
-		parts = append(parts, "## "+s.title+"\n\n"+byArea(in))
+		parts = append(parts, "## "+s.title+"\n\n"+byScope(in))
 	}
 
 	if len(parts) == 0 {
@@ -86,39 +87,49 @@ func Notes(changes []Change, contributors []string) string {
 	return notes
 }
 
-// byArea returns changes grouped by area, each group a collapsed <details>
-// block, the groups with more changes first.
-func byArea(changes []Change) string {
+// byScope returns changes grouped by scope, each group a collapsed <details>
+// block, the groups with more changes first and then by scope, and after them
+// the changes with no scope, listed open.
+func byScope(changes []Change) string {
 	groups := map[string][]Change{}
+
+	var unscoped []Change
+
 	for _, c := range changes {
-		groups[c.Area] = append(groups[c.Area], c)
-	}
+		if c.Scope == "" {
+			unscoped = append(unscoped, c)
 
-	names := make([]string, 0, len(groups))
-	for name := range groups {
-		names = append(names, name)
-	}
-
-	slices.SortFunc(names, func(a, b string) int {
-		return cmp.Or(cmp.Compare(len(groups[b]), len(groups[a])), rank(a, b, areas))
-	})
-
-	var b strings.Builder
-
-	for i, name := range names {
-		if i > 0 {
-			b.WriteString("\n")
+			continue
 		}
 
-		fmt.Fprintf(&b, "<details><summary>%s (%d)</summary>\n\n%s\n</details>\n",
-			name, len(groups[name]), entries(groups[name], false))
+		groups[c.Scope] = append(groups[c.Scope], c)
 	}
 
-	return b.String()
+	scopes := make([]string, 0, len(groups))
+	for scope := range groups {
+		scopes = append(scopes, scope)
+	}
+
+	slices.SortFunc(scopes, func(a, b string) int {
+		return cmp.Or(cmp.Compare(len(groups[b]), len(groups[a])), cmp.Compare(a, b))
+	})
+
+	blocks := make([]string, 0, len(scopes)+1)
+	for _, scope := range scopes {
+		blocks = append(blocks, fmt.Sprintf("<details><summary>%s (%d)</summary>\n\n%s\n</details>\n",
+			scope, len(groups[scope]), entries(groups[scope], false)))
+	}
+
+	if len(unscoped) > 0 {
+		blocks = append(blocks, entries(unscoped, false))
+	}
+
+	return strings.Join(blocks, "\n")
 }
 
-// entries returns one list entry per change, each followed by its summary when
-// summaries is true.
+// entries returns one list entry per change. When summaries is true, as for
+// breaking changes, which are not grouped, each entry is named by its scope and
+// followed by its summary; otherwise its group names its scope.
 func entries(changes []Change, summaries bool) string {
 	var b strings.Builder
 
@@ -129,8 +140,8 @@ func entries(changes []Change, summaries bool) string {
 
 		b.WriteString("- ")
 
-		if label := cmp.Or(c.Project, c.Scope); label != "" {
-			b.WriteString("**" + label + ":** ")
+		if summaries && c.Scope != "" {
+			b.WriteString("**" + c.Scope + ":** ")
 		}
 
 		b.WriteString(escape(c.Description))
@@ -221,17 +232,14 @@ func Contributors(commits []Commit) []string {
 
 // Plan returns the version and notes of the release commits make after last,
 // the newest release's version, or "" for none, and false when no release is
-// due. layout places each change in its area. A commit whose header is not a
-// Conventional Commits header, such as a merge, moves nothing and is left out
-// of the notes, though its author is a contributor.
-func Plan(
-	last string, commits []Commit, layout Layout,
-) (version, notes string, due bool, err error) {
+// due. A commit whose header is not a Conventional Commits header, such as a
+// merge, moves nothing and is left out of the notes, though its author is a
+// contributor.
+func Plan(last string, commits []Commit) (version, notes string, due bool, err error) {
 	var changes []Change
 
 	for _, c := range commits {
 		if change, ok := Parse(c); ok {
-			change.Area, change.Project = layout.Place(c.Paths)
 			changes = append(changes, change)
 		}
 	}
