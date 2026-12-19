@@ -771,7 +771,7 @@ func (r *KustomizeCommand) Sync() *Container { // kustomize (../../command.go:97
 }
 
 // Terminal opens an interactive shell where the command would run.
-func (r *KustomizeCommand) Terminal() *Container { // kustomize (../../command.go:202:1)
+func (r *KustomizeCommand) Terminal() *Container { // kustomize (../../command.go:181:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

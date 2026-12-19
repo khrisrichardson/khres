@@ -4,12 +4,12 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	pathpkg "path"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"dagger/kustomize/internal/dagger"
 
@@ -155,7 +155,9 @@ func readResults(ctx context.Context, ctr *dagger.Container, path string) (*Resu
 	return summary, nil
 }
 
-// resultOf returns the Result that r reports, with its message tidied.
+// resultOf returns the Result that r reports. Its fields come from r's own:
+// the message as the function wrote it, and the URL from the resource r
+// refers to or, for a result about no resource, the source its tags name.
 func resultOf(r *framework.Result) Result {
 	res := Result{
 		Message: r.Message, Severity: string(r.Severity),
@@ -170,30 +172,7 @@ func resultOf(r *framework.Result) Result {
 		res.URL = r.ResourceRef.Name
 	}
 
-	// Strip a "[repo] " message prefix, keeping it as the URL when none is set.
-	if strings.HasPrefix(res.Message, "[") && strings.Contains(res.Message, "] ") {
-		parts := strings.SplitN(res.Message, "] ", 2)
-
-		if res.URL == "" {
-			res.URL = strings.TrimPrefix(parts[0], "[")
-		}
-
-		res.Message = parts[1]
-	}
-
-	// Keep only the last ": "-separated part, dropping wrapped connection error prefixes.
-	if strings.Contains(res.Message, ": ") {
-		parts := strings.Split(res.Message, ": ")
-
-		last := strings.TrimSpace(parts[len(parts)-1])
-		if last != "" {
-			res.Message = last
-		}
-	}
-
-	if res.Message != "" {
-		res.Message = strings.ToUpper(res.Message[:1]) + res.Message[1:]
-	}
+	res.URL = cmp.Or(res.URL, res.Source)
 
 	return res
 }
