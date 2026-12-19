@@ -21,9 +21,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
@@ -72,12 +72,12 @@ func (l *live) source() *core.Directory {
 func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, error) {
 	source := l.source()
 
-	gens, err := declarations.Generators(ctx, source, l.ws.Artifacts())
+	gens, err := directory.Generators(ctx, source, l.ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
 
-	if l.entrypoints, err = declarations.Entrypoints(ctx, source); err != nil {
+	if l.entrypoints, err = directory.Entrypoints(ctx, source); err != nil {
 		return nil, err
 	}
 
@@ -86,14 +86,14 @@ func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, 
 		reads = append(reads, f.Inputs...)
 	}
 
-	found, err := discovery.Discover(ctx, directory.Tree{Directory: source}, reads)
+	found, err := discovery.Discover(ctx, treedirectory.Tree{Directory: source}, reads)
 	if err != nil {
 		return nil, err
 	}
 
 	names := slices.Sorted(maps.Keys(gens))
 
-	code, err := declarations.Code(ctx, source, names)
+	code, err := directory.Code(ctx, source, names)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +115,7 @@ func (l *live) Matching(ctx context.Context, patterns []string) ([]string, error
 func (l *live) Written(
 	ctx context.Context, f model.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
-	return ownership.Written(ctx, f, directory.Tree{Directory: l.source()}, among)
+	return ownership.Written(ctx, f, treedirectory.Tree{Directory: l.source()}, among)
 }
 
 func (l *live) Run(
@@ -140,7 +140,7 @@ func (l *live) Run(
 	ran := time.Since(began)
 	began = time.Now()
 
-	if err := gens.Check(ctx, name, directory.Changes{Changeset: c}); err != nil {
+	if err := gens.Check(ctx, name, treedirectory.Changes{Changeset: c}); err != nil {
 		return nil, err
 	}
 

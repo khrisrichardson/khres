@@ -13,10 +13,10 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -69,7 +69,7 @@ func (*Transform) Attributes(
 
 	source := attributesFiles.Source(ws)
 
-	generators, err := declarations.Generators(ctx, source, attributesFiles.Artifacts(ws))
+	generators, err := directory.Generators(ctx, source, attributesFiles.Artifacts(ws))
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (*Transform) Attributes(
 		return nil, fmt.Errorf("read %s: %w", declaration.Attributes, err)
 	}
 
-	out, err := attributes(ctx, directory.Tree{Directory: source}, generators, contents)
+	out, err := attributes(ctx, treedirectory.Tree{Directory: source}, generators, contents)
 	if err != nil {
 		return nil, err
 	}

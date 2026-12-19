@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
 
@@ -126,12 +126,12 @@ func TestReachedStringBindings(t *testing.T) {
 // shares.
 func TestGeneratedCode(t *testing.T) {
 	builtins := map[string]declarations.SDK{
-		"go": {Generator: declaration.Files{Outputs: []declaration.Output{
-			{Kind: declaration.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
-			{Kind: declaration.Shared, Paths: []string{"**/go.mod"}, Part: declaration.Layout()},
+		"go": {Generator: model.Files{Outputs: []model.Output{
+			{Kind: model.Exclusive, Paths: []string{"**/dagger.gen.go", "**/internal/dagger/**"}},
+			{Kind: model.Shared, Paths: []string{"**/go.mod"}, Part: model.Layout()},
 		}}},
-		"python": {Generator: declaration.Files{Outputs: []declaration.Output{
-			{Kind: declaration.Exclusive, Paths: []string{"**/sdk/**"}},
+		"python": {Generator: model.Files{Outputs: []model.Output{
+			{Kind: model.Exclusive, Paths: []string{"**/sdk/**"}},
 		}}},
 	}
 

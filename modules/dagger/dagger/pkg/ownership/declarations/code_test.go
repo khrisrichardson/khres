@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
@@ -18,9 +18,9 @@ import (
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: embeds,
-		From:     declaration.YAMLFiles,
+		From:     model.YAMLFiles,
 		Find: func(ctx context.Context, source tree.Tree) ([]string, error) {
-			return source.Matching(ctx, declaration.YAMLFiles)
+			return source.Matching(ctx, model.YAMLFiles)
 		},
 	})
 }

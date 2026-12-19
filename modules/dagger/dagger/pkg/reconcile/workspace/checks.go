@@ -18,8 +18,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
 
 // Since returns the change from base, a commit of the checkout's history such
@@ -70,7 +70,7 @@ func Checks(
 	l := &live{ws: ws}
 	now := l.source()
 
-	checks, err := declarations.Checks(ctx, now, ws.Artifacts())
+	checks, err := directory.Checks(ctx, now, ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +85,7 @@ func Checks(
 		return whole(names), nil
 	}
 
-	code, err := declarations.Code(ctx, now, names)
+	code, err := directory.Code(ctx, now, names)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +97,7 @@ func Checks(
 		reads = append(reads, f.Inputs...)
 	}
 
-	found, err := discovery.Discover(ctx, directory.Tree{Directory: after}, reads)
+	found, err := discovery.Discover(ctx, treedirectory.Tree{Directory: after}, reads)
 	if err != nil {
 		return nil, err
 	}
@@ -162,17 +162,17 @@ func endsOf(
 	ctx context.Context, change *core.Changeset, now *core.Directory, reads []string,
 	found map[string][]string,
 ) (twoEnds, error) {
-	before, err := discovery.Discover(ctx, directory.Tree{Directory: change.Before()}, reads)
+	before, err := discovery.Discover(ctx, treedirectory.Tree{Directory: change.Before()}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
 
-	heldBefore, err := discovery.Held(ctx, directory.Tree{Directory: change.Before()}, reads)
+	heldBefore, err := discovery.Held(ctx, treedirectory.Tree{Directory: change.Before()}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
 
-	heldNow, err := discovery.Held(ctx, directory.Tree{Directory: now}, reads)
+	heldNow, err := discovery.Held(ctx, treedirectory.Tree{Directory: now}, reads)
 	if err != nil {
 		return twoEnds{}, err
 	}
@@ -231,7 +231,7 @@ func (l *live) paths(
 func Network(ctx context.Context, ws *core.Workspace, covered []string) ([]Planned, error) {
 	l := &live{ws: ws}
 
-	checks, err := declarations.Checks(ctx, l.source(), ws.Artifacts())
+	checks, err := directory.Checks(ctx, l.source(), ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}

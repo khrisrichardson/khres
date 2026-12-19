@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
 
@@ -20,7 +21,9 @@ const SDKModulePath = "dagger.io/dagger"
 
 //nolint:gochecknoinits // an owner registers its SDK in init, as a database/sql driver does
 func init() {
-	declarations.RegisterBuiltin(sdk, &declarations.SDK{Generator: GoSDK, Code: PackageFiles})
+	declarations.RegisterBuiltin(sdk, &declarations.SDK{
+		Generator: model.Files(GoSDK), Code: PackageFiles,
+	})
 }
 
 // GoSDK is what the generator of Dagger's Go SDK, generate, reads and writes:

@@ -7,8 +7,8 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 
 	"dagger/reconcile/internal/dagger"
 )
@@ -32,10 +32,10 @@ var conflictsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModul
 func (*Reconcile) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
 	source := conflictsFiles.Source(ws)
 
-	generators, err := declarations.Generators(ctx, source, conflictsFiles.Artifacts(ws))
+	generators, err := directory.Generators(ctx, source, conflictsFiles.Artifacts(ws))
 	if err != nil {
 		return err
 	}
 
-	return generators.Conflicts(ctx, directory.Tree{Directory: source})
+	return generators.Conflicts(ctx, treedirectory.Tree{Directory: source})
 }

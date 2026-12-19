@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // sdkName is the form of an SDK's name as dagger.toml records it, the key of
@@ -23,7 +23,7 @@ var sdkName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 type SDK struct {
 	// Generator is what the generator of the SDK declares it reads and
 	// writes.
-	Generator declaration.Files
+	Generator model.Files
 	// Code are the patterns of the files a module written with the SDK is
 	// built from, each relative to the module's directory, such as **/*.go.
 	// A stand-in among them stands for the files its Discovery finds, of

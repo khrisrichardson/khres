@@ -18,6 +18,7 @@ import (
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 )
 
@@ -66,7 +67,7 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	source := l.source()
 
-	code, err := declarations.ModuleCode(ctx, source)
+	code, err := directory.ModuleCode(ctx, source)
 	if err != nil {
 		return Reached{}, err
 	}

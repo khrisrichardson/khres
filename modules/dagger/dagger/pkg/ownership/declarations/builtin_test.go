@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // RegisterBuiltin registers an SDK by its name; Builtins returns it, and
@@ -38,7 +38,7 @@ func TestRegisterBuiltin(t *testing.T) {
 // nothing or to no path, modules built from nothing, and an SDK registered
 // twice; RefusedBuiltins reports each it refused.
 func TestRegisterBuiltinRefuses(t *testing.T) {
-	noPath := declaration.Files{Outputs: []declaration.Output{{Kind: declaration.Exclusive}}}
+	noPath := model.Files{Outputs: []model.Output{{Kind: model.Exclusive}}}
 
 	for _, tc := range []struct {
 		name, sdk  string
