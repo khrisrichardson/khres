@@ -260,7 +260,7 @@ type Name struct {
 // the span names with the most time of their own: the wall-clock time a span
 // of that name ran while none of its children did, each instant counted once
 // however many of its spans overlap. Spans that only wrap others have little,
-// so the names that lead are where the time went. Two kinds of span wait
+// so the names that lead are where the time went. Three kinds of span wait
 // rather than work, so they have none of their own:
 //
 //   - A span with no children that links to others, as one waiting on a

@@ -2,9 +2,9 @@
 
 <!-- BEGIN modules -->
 
-| Module         | Path                           | What it is                                                           |
-| :------------- | :----------------------------- | :------------------------------------------------------------------- |
-| `git-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace for what Git leaves behind |
+| Module         | Path                           | What it is                                                                                                       |
+| :------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| `git-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace for what a working tree leaves behind that should never reach a commit |
 
 <!-- END modules -->
 
@@ -179,7 +179,8 @@ express, such as one policy at most.
 | `dagger call kustomize function --name=git/git changes --source=.`       | runs the KRM function on the workspace, and asks before applying its changes  |
 | `dagger call kustomize function --name=git/git digest`                   | prints the digest of the function's image, which its reproducible build fixes |
 | [`dagger call git-validate --help`](cmd/validate)                        | lists the functions of `git-validate`                                         |
-| [`dagger check git-validate/conflict-markers`](cmd/validate/main.go#L36) | fails when a file holds a conflict marker Git left                            |
+| [`dagger check git-validate/conflict-markers`](cmd/validate/main.go#L37) | fails when a file holds a conflict marker Git left                            |
+| [`dagger check git-validate/executables`](cmd/validate/main.go#L61)      | fails when the workspace holds an executable binary                           |
 
 <!-- END running -->
 
