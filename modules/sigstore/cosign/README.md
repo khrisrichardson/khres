@@ -47,7 +47,7 @@ image. So a pin that no node would accept fails before it lands.
 
 The verification is Talos's own, ported in
 [`cmd/validate/talos.go`](cmd/validate/talos.go) from the pinned Talos release.
-Its mark, `//khres:ports github.com/siderolabs/talos@<release>`, names the Talos
+Its mark, `//talos:ports github.com/siderolabs/talos@<release>`, names the Talos
 release it was last compared with and, below it, the Talos files it ports. The
 file is built against the libraries Talos builds with (cosign, sigstore-go,
 rekor, timestamp-authority, go-containerregistry and the rest) at the versions

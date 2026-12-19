@@ -23,7 +23,7 @@ direct ones declare. Two edges are held:
   names, the one the Go SDK generates the modules for. `@upgrade` would never
   move it: its releases are prereleases, newer than any release, so the version
   required now always wins.
-- A module marked `//khres:ports github.com/siderolabs/talos` holds the
+- A module marked `//talos:ports github.com/siderolabs/talos` holds the
   libraries its port reaches at the versions the pinned Talos release requires,
   written by `talos-transform/port`, which `transform/update` cannot move.
 

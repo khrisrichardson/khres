@@ -475,7 +475,7 @@ linters:
       - layout
     # pending: https://github.com/khrisrichardson/khres/issues/148, which moves
     # consumer data and names out of the library
-    - path: modules/(conventional-commits/conventionalcommits\.org/(pkg/release/areas|cmd/release/main)|golang/vuln/cmd/(validate/binaries|transform/accepted)|siderolabs/(talos/(cmd/validate/boot|pkg/compat/compat|pkg/port/port)|importvet/cmd/transform/rules)|kubernetes-sigs/kustomize/cmd/transform/\.dagger/examples|dagger/dagger/cmd/generate/main)\.go
+    - path: modules/(conventional-commits/conventionalcommits\.org/(pkg/release/areas|cmd/release/main)|golang/vuln/cmd/(validate/binaries|transform/accepted)|siderolabs/(talos/cmd/validate/boot|importvet/cmd/transform/rules)|kubernetes-sigs/kustomize/cmd/transform/\.dagger/examples|dagger/dagger/cmd/generate/main)\.go
       linters:
       - layout
     # A test, or a test-support package named by Go's <package>test
