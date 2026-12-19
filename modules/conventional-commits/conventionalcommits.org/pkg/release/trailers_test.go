@@ -54,6 +54,12 @@ func TestCheckTrailers(t *testing.T) {
 			true,
 		},
 		{
+			"two claims, one's issue a prefix of the other's",
+			"fix: mend them\n\nThe body.\n\nCloses: issue:#12\nCloses: issue:#1\n" + signed + "\n",
+			"Closes: issue:#12\nCloses: issue:#1\n" + signed + "\n",
+			true,
+		},
+		{
 			"keys in another case",
 			"fix: mend it\n\nThe body.\n\nsigned-off-by: A Person <a.person@example.com>\n",
 			"signed-off-by: A Person <a.person@example.com>\n",

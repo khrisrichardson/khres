@@ -65,7 +65,7 @@ func declared(
 
 	e := &evaluator{
 		read: read, list: list, fset: token.NewFileSet(),
-		modules: map[string]string{}, pkgs: map[string]*pkg{},
+		modules: map[string]string{}, pkgs: map[string]*pkg{}, reading: map[string]bool{},
 	}
 	for _, mod := range mods {
 		contents, err := read(mod)
@@ -139,6 +139,7 @@ type evaluator struct {
 	fset    *token.FileSet
 	modules map[string]string // each Go module's directory, by its path
 	pkgs    map[string]*pkg   // by directory
+	reading map[string]bool   // the constants and variables being read, as dir.name
 }
 
 // pkg is a package's top-level constants and variables, by name, and the
@@ -394,10 +395,14 @@ func (e *evaluator) composite(
 		out := reflect.New(t).Elem()
 
 		for _, elt := range lit.Elts {
-			kv, ok := elt.(*ast.KeyValueExpr)
+			var key *ast.Ident
 
-			key, isIdent := kv.Key.(*ast.Ident)
-			if !ok || !isIdent {
+			kv, ok := elt.(*ast.KeyValueExpr)
+			if ok {
+				key, ok = kv.Key.(*ast.Ident)
+			}
+
+			if !ok {
 				return reflect.Value{}, e.errAt(elt, "a %s is declared with its fields named", t)
 			}
 
@@ -493,7 +498,9 @@ func (e *evaluator) eval(p *pkg, file *ast.File, x ast.Expr) (reflect.Value, err
 		"the Part constructors registered with the declaration package", types.ExprString(x))
 }
 
-// ident returns the value of the identifier name in p.
+// ident returns the value of the identifier name in p. A constant or variable
+// declared in terms of itself, as Go refuses, is an error, not an endless
+// reading.
 func (e *evaluator) ident(p *pkg, name string) (reflect.Value, error) {
 	switch name {
 	case "true":
@@ -514,6 +521,14 @@ func (e *evaluator) ident(p *pkg, name string) (reflect.Value, error) {
 	if s.expr == nil {
 		return reflect.Value{}, fmt.Errorf("%s declares %s with no value", p.dir, name)
 	}
+
+	key := p.dir + "." + name
+	if e.reading[key] {
+		return reflect.Value{}, e.errAt(s.expr, "%s declares %s in terms of itself", p.dir, name)
+	}
+
+	e.reading[key] = true
+	defer delete(e.reading, key)
 
 	if s.typ != nil {
 		t, ok := typeOf(s.file, s.typ)
@@ -592,13 +607,14 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 	}
 
 	spread := x.Ellipsis.IsValid()
+	at := e.callAt(x)
 
 	var key declaration.PartKey
 
 	switch fn := x.Fun.(type) {
 	case *ast.Ident:
 		if fn.Name == "append" && len(args) > 0 {
-			return appended(args, spread)
+			return at(appended(args, spread))
 		}
 
 		key = declaration.PartKey{ImportPath: p.importPath, Name: fn.Name}
@@ -610,14 +626,14 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 
 		importPath, _ := imported(file, pkgName.Name)
 		if importPath == "slices" && fn.Sel.Name == "Concat" && len(args) > 0 {
-			return concatenated(args), nil
+			return at(concatenated(args))
 		}
 
 		key = declaration.PartKey{ImportPath: importPath, Name: fn.Sel.Name}
 	}
 
 	if constructor, ok := declaration.RegisteredPart(key); ok {
-		return construct(constructor, args, spread), nil
+		return at(construct(constructor, args, spread))
 	}
 
 	if e.declaresPart(key) {
@@ -629,6 +645,18 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 	return reflect.Value{}, e.errAt(x, "%s calls what a declaration may not: only "+
 		"append, slices.Concat and the Part constructors registered with the workspace "+
 		"package", types.ExprString(x))
+}
+
+// callAt returns a function that passes on the value a part of x's call
+// returns, or puts the error it returns at x.
+func (e *evaluator) callAt(x *ast.CallExpr) func(reflect.Value, error) (reflect.Value, error) {
+	return func(v reflect.Value, err error) (reflect.Value, error) {
+		if err != nil {
+			return reflect.Value{}, e.errAt(x, "%s: %v", types.ExprString(x), err)
+		}
+
+		return v, nil
+	}
 }
 
 // declaresPart reports whether the package of the workspace at key's import
@@ -644,35 +672,92 @@ func (e *evaluator) declaresPart(key declaration.PartKey) bool {
 	return err == nil && p.parts[key.Name]
 }
 
-// concatenated returns slices.Concat(args...).
-func concatenated(args []reflect.Value) reflect.Value {
-	out := reflect.MakeSlice(args[0].Type(), 0, 0)
+// concatenated returns slices.Concat(args...), and an error unless each of
+// args is a slice of the same type.
+func concatenated(args []reflect.Value) (reflect.Value, error) {
+	t := args[0].Type()
+	if t.Kind() != reflect.Slice {
+		return reflect.Value{}, fmt.Errorf("slices.Concat takes slices, not a %s", t)
+	}
+
+	out := reflect.MakeSlice(t, 0, 0)
 	for _, a := range args {
+		if a.Type() != t {
+			return reflect.Value{}, fmt.Errorf("slices.Concat takes slices of one type: "+
+				"a %s and a %s", t, a.Type())
+		}
+
 		out = reflect.AppendSlice(out, a)
 	}
 
-	return out
+	return out, nil
 }
 
-// appended returns append(args...), or append(args[0], args[1]...) with spread.
+// appended returns append(args...), or append(args[0], args[1]...) with spread,
+// and an error unless args[0] is a slice and the rest are what it holds.
 func appended(args []reflect.Value, spread bool) (reflect.Value, error) {
+	t := args[0].Type()
+	if t.Kind() != reflect.Slice {
+		return reflect.Value{}, fmt.Errorf("append takes a slice first, not a %s", t)
+	}
+
 	if spread {
 		if len(args) != 2 {
 			return reflect.Value{}, errors.New("append with ... takes two arguments")
 		}
 
+		if !args[1].Type().AssignableTo(reflect.SliceOf(t.Elem())) {
+			return reflect.Value{}, fmt.Errorf("append cannot spread a %s into a %s",
+				args[1].Type(), t)
+		}
+
 		return reflect.AppendSlice(args[0], args[1]), nil
+	}
+
+	for _, a := range args[1:] {
+		if !a.Type().AssignableTo(t.Elem()) {
+			return reflect.Value{}, fmt.Errorf("append cannot add a %s to a %s", a.Type(), t)
+		}
 	}
 
 	return reflect.Append(args[0], args[1:]...), nil
 }
 
 // construct calls fn, a registered Part constructor, with args, the last
-// spread with spread.
-func construct(fn reflect.Value, args []reflect.Value, spread bool) reflect.Value {
-	if spread {
-		return fn.CallSlice(args)[0]
+// spread with spread, and returns an error unless fn takes args.
+func construct(fn reflect.Value, args []reflect.Value, spread bool) (reflect.Value, error) {
+	if !takes(fn.Type(), args, spread) {
+		return reflect.Value{}, fmt.Errorf("the arguments are not what a %s takes", fn.Type())
 	}
 
-	return fn.Call(args)[0]
+	if spread {
+		return fn.CallSlice(args)[0], nil
+	}
+
+	return fn.Call(args)[0], nil
+}
+
+// takes reports whether a function of type t takes args, the last spread with
+// spread, as Go would compile the call.
+func takes(t reflect.Type, args []reflect.Value, spread bool) bool {
+	n := t.NumIn()
+
+	variadic := t.IsVariadic() && !spread
+	if (spread && !t.IsVariadic()) || (!variadic && len(args) != n) ||
+		(variadic && len(args) < n-1) {
+		return false
+	}
+
+	for i, a := range args {
+		in := t.In(min(i, n-1))
+		if variadic && i >= n-1 {
+			in = in.Elem()
+		}
+
+		if !a.Type().AssignableTo(in) {
+			return false
+		}
+	}
+
+	return true
 }

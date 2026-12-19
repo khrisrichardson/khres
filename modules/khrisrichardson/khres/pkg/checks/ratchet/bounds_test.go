@@ -74,6 +74,9 @@ func TestReadErrors(t *testing.T) {
 		"unknown:\n",
 		"\"\": 1\n",
 		"unknown: 1\nunknown: 2\n",
+		"&k unknown: 1\n*k : 2\n",
+		"unknown: 1\n---\noversized: 2\n",
+		"unknown: 1\n---\n- [\n",
 	} {
 		if got, err := Read(contents); err == nil {
 			t.Errorf("Read(%q) = %v, want an error", contents, got)
@@ -96,6 +99,10 @@ func FuzzRead(f *testing.F) {
 	f.Add(header + "oversized: 2\nunknown: 1\n")
 	f.Add("unknown: 1\nunknown: 2\n")
 	f.Add("a: 0x10\n")
+	f.Add("a: 1\n---\nb: 2\n")
+	f.Add("&k a: 1\n*k : 2\n")
+	f.Add("a: &v 1\nb: *v\n")
+	f.Add("<<: {a: 1}\n")
 
 	f.Fuzz(func(t *testing.T, contents string) {
 		bounds, err := Read(contents)

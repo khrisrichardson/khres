@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 
@@ -22,12 +23,20 @@ const intTag = "!!int"
 
 // Read returns the bounds a bounds file holds: a YAML mapping of each
 // ratchet's name to its bound. A bound that is not a whole number of zero or
-// more, an empty name, or a name given twice is an error, since a bound read
+// more, an empty name, a name that is not written out, such as an alias, a
+// name given twice, or a second YAML document is an error, since a bound read
 // wrong would let a count rise unseen.
 func Read(contents string) (Bounds, error) {
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+
 	var doc yaml.Node
-	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
+	if err := dec.Decode(&doc); err != nil && !errors.Is(err, io.EOF) {
 		return nil, fmt.Errorf("read bounds: %w", err)
+	}
+
+	var next yaml.Node
+	if err := dec.Decode(&next); !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("read bounds: line %d: want one YAML document", next.Line)
 	}
 
 	bounds := Bounds{}
@@ -44,7 +53,8 @@ func Read(contents string) (Bounds, error) {
 		key, value := mapping.Content[i], mapping.Content[i+1]
 
 		var bound int
-		if key.Value == "" || value.ShortTag() != intTag || value.Decode(&bound) != nil || bound < 0 {
+		if key.Kind != yaml.ScalarNode || key.Value == "" || value.ShortTag() != intTag ||
+			value.Decode(&bound) != nil || bound < 0 {
 			return nil, fmt.Errorf("read bounds: line %d: %q is not a ratchet and a bound of 0 or more",
 				key.Line, key.Value)
 		}

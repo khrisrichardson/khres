@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
 	"dagger.io/dagger/core"
 )
@@ -38,7 +39,9 @@ type Port struct {
 
 // Parse returns the port the Go source code of file marks, and false when no
 // line of it is a mark. A mark without a release, or without a file below it,
-// is an error, as is a second mark.
+// is an error, as is a second mark. A release or a file is one word: a space
+// of any kind, such as a carriage return within the line, ends the listing,
+// and in the release is an error.
 func Parse(file, code string) (Port, bool, error) {
 	p := Port{File: file}
 	found, listing := false, false
@@ -51,7 +54,7 @@ func Parse(file, code string) (Port, bool, error) {
 			}
 
 			release, ok := strings.CutPrefix(rest, "@")
-			if !ok || release == "" || strings.ContainsAny(release, " \t") {
+			if !ok || release == "" || strings.ContainsFunc(release, unicode.IsSpace) {
 				return Port{}, false, fmt.Errorf("%s: %s names no release, as %s@v1.14.7",
 					file, Marker, Marker)
 			}
@@ -66,7 +69,7 @@ func Parse(file, code string) (Port, bool, error) {
 		}
 
 		source, ok := strings.CutPrefix(line, "// ")
-		if !ok || strings.TrimSpace(source) == "" || strings.ContainsAny(source, " \t") {
+		if !ok || source == "" || strings.ContainsFunc(source, unicode.IsSpace) {
 			listing = false
 
 			continue
