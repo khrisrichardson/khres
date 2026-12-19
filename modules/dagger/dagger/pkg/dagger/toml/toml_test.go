@@ -9,8 +9,11 @@ import (
 	"testing"
 )
 
-// toolDir is the directory of the tests' tool module.
-const toolDir = "modules/o/r/cmd/tool"
+// toolDir is the directory of the tests' tool module, named toolModule.
+const (
+	toolDir    = "modules/o/r/cmd/tool"
+	toolModule = "tool"
+)
 
 func TestModules(t *testing.T) {
 	got, err := Modules(`
@@ -26,8 +29,8 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 `)
 
 	want := map[string]string{
-		"tool": toolDir,
-		"mod":  ".dagger/modules/mod",
+		toolModule: toolDir,
+		"mod":      ".dagger/modules/mod",
 	}
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("Modules = %v, %v, want %v", got, err, want)
@@ -120,5 +123,33 @@ func TestLocal(t *testing.T) {
 		if got := local(source); got != want {
 			t.Errorf("local(%q) = %v, want %v", source, got, want)
 		}
+	}
+}
+
+func TestSkips(t *testing.T) {
+	got, err := Skips(`
+[modules.tool]
+source = "modules/o/r/cmd/tool"
+# What this workspace has no subject for.
+check.skip = ["clusters", "boot"]
+generate.skip = ["render"]
+
+[modules.mod]
+source = ".dagger/modules/mod"
+up.skip = ["server"]
+`)
+
+	want := []Skip{
+		{Module: "mod", Action: "up", Pattern: "server"},
+		{Module: toolModule, Action: "check", Pattern: "boot"},
+		{Module: toolModule, Action: "check", Pattern: "clusters"},
+		{Module: toolModule, Action: "generate", Pattern: "render"},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("Skips = %v, %v, want %v", got, err, want)
+	}
+
+	if _, err := Skips("[modules"); err == nil {
+		t.Error("Skips parsed a malformed dagger.toml")
 	}
 }

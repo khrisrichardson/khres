@@ -5,9 +5,11 @@
 package toml
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -123,4 +125,58 @@ func SDKModules(contents string) (map[string]string, error) {
 	}
 
 	return modules, nil
+}
+
+// A Skip is one pattern a module's entry in dagger.toml sets for an action,
+// which Dagger removes from every list of the action's artifacts it returns:
+// check.skip removes checks, generate.skip generators and their stale checks,
+// and up.skip services.
+type Skip struct {
+	// Module is the name of the module whose entry sets the pattern.
+	Module string
+	// Action is the action the pattern skips: check, generate or up.
+	Action string
+	// Pattern is what the entry sets, a function's name or a glob.
+	Pattern string
+}
+
+// Skips returns the skip patterns the dagger.toml text in contents sets, by
+// module, then action, then pattern.
+func Skips(contents string) ([]Skip, error) {
+	type skips struct {
+		Skip []string `toml:"skip"`
+	}
+
+	var config struct {
+		Modules map[string]struct {
+			Check    skips `toml:"check"`
+			Generate skips `toml:"generate"`
+			Up       skips `toml:"up"`
+		} `toml:"modules"`
+	}
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return nil, fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	var out []Skip
+
+	for module, m := range config.Modules {
+		for action, patterns := range map[string][]string{
+			"check": m.Check.Skip, "generate": m.Generate.Skip, "up": m.Up.Skip,
+		} {
+			for _, p := range patterns {
+				out = append(out, Skip{Module: module, Action: action, Pattern: p})
+			}
+		}
+	}
+
+	slices.SortFunc(out, func(a, b Skip) int {
+		return cmp.Or(
+			strings.Compare(a.Module, b.Module),
+			strings.Compare(a.Action, b.Action),
+			strings.Compare(a.Pattern, b.Pattern),
+		)
+	})
+
+	return out, nil
 }

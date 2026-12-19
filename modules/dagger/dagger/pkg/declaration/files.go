@@ -176,8 +176,8 @@ func (Files) Git(ws *core.Workspace) *core.WorkspaceGit {
 	return ws.Git()
 }
 
-// Workspace returns ws, for one that writes what it declares, such as
-// dagger.toml, through Dagger's Workspace API.
+// Workspace returns ws, for one that reads or writes what it declares, such
+// as dagger.toml, through Dagger's Workspace API.
 func (Files) Workspace(ws *core.Workspace) *core.Workspace {
 	return ws
 }
