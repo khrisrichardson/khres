@@ -15,13 +15,13 @@ import (
 	"strings"
 
 	apko "chainguard.dev/apko/pkg/apk/apk"
-	"go.yaml.in/yaml/v3"
 
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -33,17 +33,11 @@ import (
 	"dagger/vuln-validate/internal/dagger/clients/wolfi"
 )
 
-// acceptedFile lists the vulnerabilities accepted, with why: the reachable ones of
-// prebuilt binaries that no tagged release fixes yet, which Binaries reads, and those of
-// a crate's locked dependencies that no release of the crate locks a fix for, which
-// Crates reads. The README's table is generated from it.
-const acceptedFile = "modules/golang/vuln/accepted.yaml"
-
-// binariesFiles is what Binaries reads: the accepted vulnerabilities, the pins
-// that name the binaries, and the vulnerability database, which changes with no
-// change here.
+// binariesFiles is what Binaries reads: the OpenVEX documents that accept
+// vulnerabilities, the pins that name the binaries, and the vulnerability
+// database, which changes with no change here.
 var binariesFiles = declaration.Files{
-	Inputs:  []string{acceptedFile, khrespins.Files},
+	Inputs:  []string{vex.Documents, khrespins.Files},
 	Network: true,
 }
 
@@ -54,10 +48,10 @@ var binariesFiles = declaration.Files{
 // and dependencies its packager chose, so govulncheck -mode binary reads each one: its
 // symbol table shows which vulnerable functions it can reach. A vulnerability with a fix
 // in a tagged release fails: the binary must be updated or built here instead. One that
-// only an untagged commit fixes can be accepted in modules/golang/vuln/accepted.yaml,
-// with a reason. An accepted one fails once a tagged release fixes it, or once no binary
-// reaches it, until vuln-transform/accepted drops it, so the list never outlives its
-// findings.
+// only an untagged commit fixes can be accepted by an OpenVEX statement of the workspace
+// that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
+// fails once a tagged release fixes it, or once no binary reaches it, until
+// vuln-transform/accepted drops it, so the statements never outlive their findings.
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
@@ -298,99 +292,6 @@ func dedupe(found []finding) []finding {
 	return out
 }
 
-// Accepted returns the vulnerabilities accepted.yaml accepts as a Markdown
-// table, in the file's order, for the README. It reads the committed list in
-// source, the workspace's files, never a scan, so the table changes only when
-// the list does.
-func (*VulnValidate) Accepted(ctx context.Context, source *dagger.Directory) (string, error) {
-	list, err := readAccepted(ctx, source)
-	if err != nil {
-		return "", err
-	}
-
-	return acceptedTable(list), nil
-}
-
-// readAccepted returns the entries of acceptedFile in src, in the file's order. Binaries,
-// Crates and Accepted all read the committed list through it, so they agree on its
-// content.
-func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error) {
-	contents, err := src.File(acceptedFile).Contents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", acceptedFile, err)
-	}
-
-	list, err := parseAccepted(contents)
-	if err != nil {
-		return nil, fmt.Errorf("parse %s: %w", acceptedFile, err)
-	}
-
-	return list, nil
-}
-
-// parseAccepted returns the entries of contents, an accepted list. A key it does not
-// know is an error, so a misspelled one fails rather than leaving its value unread.
-func parseAccepted(contents string) ([]accepted, error) {
-	dec := yaml.NewDecoder(strings.NewReader(contents))
-	dec.KnownFields(true)
-
-	var list acceptedList
-	if err := dec.Decode(&list); err != nil && !errors.Is(err, io.EOF) {
-		return nil, err
-	}
-
-	return list.Accepted, nil
-}
-
-// acceptedTable renders accepted vulnerabilities as a Markdown table.
-func acceptedTable(list []accepted) string {
-	var b strings.Builder
-	b.WriteString("| Pin | Vulnerabilities | Why they are accepted |\n| :--- | :--- | :--- |\n")
-
-	for _, a := range list {
-		reason := strings.Join(strings.Fields(a.Reason), " ")
-		// A crate's or npm tool's IDs are folded in a <details> element that
-		// counts them, as the workspace's long tables are, on one line, as a
-		// table cell needs.
-		if kind, owner := a.lockOwner(); kind != "" {
-			links := make([]string, len(a.IDs))
-			for i, id := range a.IDs {
-				links[i] = fmt.Sprintf("[%s](https://osv.dev/vulnerability/%s)", id, id)
-			}
-
-			fmt.Fprintf(&b, "| %s `%s` | <details><summary>%d vulnerabilities</summary>"+
-				"%s</details> | %s |\n", kind, owner, len(a.IDs), strings.Join(links, " "), reason)
-
-			continue
-		}
-
-		fmt.Fprintf(&b, "| binary `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
-			a.Binary, a.ID, a.ID, reason)
-	}
-
-	if len(list) == 0 {
-		b.WriteString("| none | | |\n")
-	}
-
-	return b.String()
-}
-
-// acceptedList is the content of acceptedFile.
-type acceptedList struct {
-	Accepted []accepted `yaml:"accepted"`
-}
-
-// accepted is a vulnerability accepted, and why: one a binary reaches, by
-// Binary and ID, or those a crate's locked dependencies have, by Crate and IDs.
-type accepted struct {
-	Binary string   `yaml:"binary,omitempty"`
-	ID     string   `yaml:"id,omitempty"`
-	Crate  string   `yaml:"crate,omitempty"`
-	Npm    string   `yaml:"npm,omitempty"`
-	IDs    []string `yaml:"ids,omitempty"`
-	Reason string   `yaml:"reason"`
-}
-
 // finding is a vulnerability a binary reaches, and whether a tagged release fixes it.
 type finding struct {
 	binary, id string
@@ -442,7 +343,7 @@ func verdict(found []finding, all []accepted) error {
 
 	for _, a := range acc {
 		if strings.TrimSpace(a.Reason) == "" {
-			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", acceptedFile, a.Binary, a.ID))
+			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", a.File, a.Binary, a.ID))
 		}
 
 		listed[key(a.Binary, a.ID)] = a
@@ -459,22 +360,22 @@ func verdict(found []finding, all []accepted) error {
 		case f.fixed && ok:
 			errs = append(errs, fmt.Errorf(
 				"%s reaches %s, accepted in %s, but a tagged release now fixes it: update the binary "+
-					"or build it here, and drop the entry", f.binary, f.id, acceptedFile))
+					"or build it here, and drop the statement", f.binary, f.id, listed[k].File))
 		case f.fixed:
 			errs = append(errs, fmt.Errorf(
 				"%s reaches %s, which a tagged release fixes: update the binary or build it here",
 				f.binary, f.id))
 		case !ok:
 			errs = append(errs, fmt.Errorf(
-				"%s reaches %s, which no tagged release fixes: accept it in %s with a reason",
-				f.binary, f.id, acceptedFile))
+				"%s reaches %s, which no tagged release fixes: accept it with an OpenVEX statement "+
+					"that %s is not_affected, and why", f.binary, f.id, binaryProduct(f.binary)))
 		}
 	}
 
 	for _, a := range acc {
 		if !seen[key(a.Binary, a.ID)] {
-			errs = append(errs, fmt.Errorf("%s: %s no longer reaches %s; drop the entry",
-				acceptedFile, a.Binary, a.ID))
+			errs = append(errs, fmt.Errorf("%s: %s no longer reaches %s; drop the statement",
+				a.File, a.Binary, a.ID))
 		}
 	}
 

@@ -1,0 +1,189 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package vex finds a workspace's OpenVEX documents by their JSON-LD context,
+// wherever the workspace keeps them, and reads and writes them with the
+// OpenVEX project's own Go library. It registers them with the engine's
+// discovery, as a stand-in a declaration reads, and the part of them a
+// generator may claim, their statements, so the engine knows nothing of
+// OpenVEX.
+package vex
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	openvex "github.com/openvex/go-vex/pkg/vex"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// Documents stands, among the patterns a declaration.Files reads, for the
+// workspace's OpenVEX documents: each JSON file whose JSON-LD @context is
+// OpenVEX's, wherever the workspace keeps it.
+const Documents = "openvex:documents"
+
+// jsonFiles are the files an OpenVEX document may be: JSON, which the
+// specification writes it in.
+var jsonFiles = []string{"**/*.json"}
+
+// contextLine matches the line of a JSON file that gives OpenVEX's @context,
+// of any version of the specification.
+var contextLine = `"@context"\s*:\s*"` + regexp.QuoteMeta(openvex.Context)
+
+//nolint:gochecknoinits // an owner registers its stand-in and parts in init
+func init() {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Documents,
+		From:     jsonFiles,
+		Find:     Find,
+	})
+	declaration.RegisterPart(Statements)
+}
+
+// Find returns the OpenVEX documents of source, sorted: each JSON file with a
+// line that gives OpenVEX's @context.
+func Find(ctx context.Context, source tree.Tree) ([]string, error) {
+	matches, err := source.Search(ctx, contextLine, jsonFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make([]string, 0, len(matches))
+	for _, m := range matches {
+		files = append(files, m.File)
+	}
+
+	slices.Sort(files)
+
+	return slices.Compact(files), nil
+}
+
+// A Document is an OpenVEX document of the workspace, and the file that holds
+// it.
+type Document struct {
+	*openvex.Document
+
+	File string
+}
+
+// Read returns the OpenVEX documents of source, as Find finds them, parsed.
+// It fails on a file that gives OpenVEX's @context but is no OpenVEX
+// document, naming the file.
+func Read(ctx context.Context, source tree.Tree) ([]Document, error) {
+	files, err := Find(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	docs := make([]Document, 0, len(files))
+
+	for _, file := range files {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		doc, err := openvex.Parse([]byte(contents))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+
+		if !isOpenVEX(doc.Context) {
+			return nil, fmt.Errorf("%s: @context %q is not OpenVEX's", file, doc.Context)
+		}
+
+		docs = append(docs, Document{File: file, Document: doc})
+	}
+
+	return docs, nil
+}
+
+// Encode returns doc as the OpenVEX library writes it: indented JSON.
+func Encode(doc *openvex.Document) (string, error) {
+	var b bytes.Buffer
+	if err := doc.ToJSON(&b); err != nil {
+		return "", err
+	}
+
+	return b.String(), nil
+}
+
+// isOpenVEX reports whether locator, a document's @context, is OpenVEX's, of
+// any version.
+func isOpenVEX(locator string) bool {
+	return strings.HasPrefix(locator, openvex.Context)
+}
+
+// statementsKind is the kind of part Statements returns.
+var statementsKind = &declaration.PartKind{
+	Name: "Statements", Mask: maskStatements, Owns: "OpenVEX statements",
+}
+
+// documentFields are the fields of an OpenVEX document that its statements
+// part holds: the statements, and the version and last_updated that the
+// specification moves with every change to them.
+var documentFields = []string{"statements", "version", "last_updated"}
+
+// Statements is the statements of each OpenVEX document, with the version and
+// last_updated that move with them, wherever the workspace keeps it. A
+// document is found by its @context, so an output may name every JSON file and
+// own the statements of the OpenVEX documents alone.
+func Statements() declaration.Part {
+	return statementsKind.Part()
+}
+
+// maskStatements masks each field of documentFields in contents when it is an
+// OpenVEX document: the text left is the document's other fields, as sorted
+// compact JSON, so a change to the fields it holds, or to how the file is laid
+// out, leaves it as it was, and a change to any other field does not. Any
+// other file is left as it is.
+func maskStatements(contents string, _ []string) (declaration.Masked, error) {
+	var fields map[string]json.RawMessage
+
+	err := json.Unmarshal([]byte(contents), &fields)
+	if err != nil {
+		// A file that is no JSON object is no OpenVEX document.
+		return declaration.Masked{Text: contents}, nil //nolint:nilerr // left as it is
+	}
+
+	var locator string
+	if err = json.Unmarshal(fields["@context"], &locator); err != nil || !isOpenVEX(locator) {
+		return declaration.Masked{Text: contents}, nil //nolint:nilerr // no OpenVEX document
+	}
+
+	var masked declaration.Masked
+
+	for _, field := range documentFields {
+		value, ok := fields[field]
+		if !ok {
+			continue
+		}
+
+		var b bytes.Buffer
+		if compactErr := json.Compact(&b, value); compactErr != nil {
+			return declaration.Masked{}, compactErr
+		}
+
+		masked.Values = append(masked.Values, declaration.Value{Name: field, Content: b.String()})
+		delete(fields, field)
+	}
+
+	text, err := json.Marshal(fields)
+	if err != nil {
+		return declaration.Masked{}, err
+	}
+
+	// The fields it holds are left out, not replaced by Owned, so a
+	// last_updated that comes or goes leaves the text as it was.
+	masked.Text = string(text)
+
+	return masked, nil
+}

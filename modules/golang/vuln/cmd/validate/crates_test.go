@@ -168,7 +168,7 @@ func TestLockVerdict(t *testing.T) {
 		},
 		"unlisted": {
 			found: []lockFinding{f1, f2}, acc: []accepted{entry(rsec1)},
-			want: []string{"RUSTSEC-2 in tokio 1.36.0", "accept their IDs for taplo-cli"},
+			want: []string{"RUSTSEC-2 in tokio 1.36.0", "pkg:cargo/taplo-cli is not_affected"},
 		},
 		"no entry": {found: []lockFinding{f1}, want: []string{"RUSTSEC-1 in openssl 0.10.66"}},
 		"stale ID": {

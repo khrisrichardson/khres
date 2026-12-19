@@ -12,8 +12,9 @@ import (
 )
 
 const (
-	// prettierDir is the directory of an npm tool's lock the tests name.
-	prettierDir = "modules/prettier/prettier/cmd/prettier"
+	// prettier is the package an npm tool's lock installs at its root that the
+	// tests name.
+	prettier = "prettier"
 	// ghsa1 and ghsa2 are vulnerability IDs the npm tests name.
 	ghsa1 = "GHSA-1"
 	ghsa2 = "GHSA-2"
@@ -62,47 +63,52 @@ func TestNpmPackages(t *testing.T) {
 // lockVerdict on npm findings names the tool by its lock's directory and says
 // how its lock takes the fix, and ignores a crate's entry.
 func TestLockVerdict_Npm(t *testing.T) {
-	f := lockFinding{kind: npmKind, owner: prettierDir, id: ghsa1, dependency: "katex 0.16.47"}
-	crate := accepted{Crate: prettierDir, IDs: []string{ghsa1}, Reason: why}
+	f := lockFinding{kind: npmKind, owner: prettier, id: ghsa1, dependency: "katex 0.16.47"}
+	crate := accepted{Crate: prettier, IDs: []string{ghsa1}, Reason: why}
 
 	err := lockVerdict(npmKind, []lockFinding{f}, []accepted{crate}, "run the overrides generator")
 	for _, want := range []string{
-		"npm " + prettierDir, ghsa1 + " in katex 0.16.47", "overrides generator",
+		"npm " + prettier, ghsa1 + " in katex 0.16.47", "overrides generator",
 	} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("lockVerdict = %v, want it to mention %q", err, want)
 		}
 	}
 
-	npm := accepted{Npm: prettierDir, IDs: []string{ghsa1}, Reason: why}
+	npm := accepted{Npm: prettier, IDs: []string{ghsa1}, Reason: why}
 	if err = lockVerdict(npmKind, []lockFinding{f}, []accepted{npm}, ""); err != nil {
 		t.Errorf("lockVerdict with the ID accepted = %v, want nil", err)
+	}
+}
+
+// npmRoots names each package a lock installs at its root, sorted, and fails
+// on a lock that installs none.
+func TestNpmRoots(t *testing.T) {
+	got, err := npmRoots([]byte(`{"packages": {"": {"dependencies": {"b": "1", "a": "2"}}}}`))
+	if err != nil || !slices.Equal(got, []string{"a", "b"}) {
+		t.Errorf("npmRoots = %v, %v; want [a b]", got, err)
+	}
+
+	if _, err = npmRoots([]byte(`{"packages": {"": {}}}`)); err == nil {
+		t.Error("npmRoots of a lock with no root package = nil, want an error")
 	}
 }
 
 // prune drops an npm tool's ID its lock no longer has, and keeps one it has,
 // without mistaking a crate's finding for the tool's.
 func TestPrune_Npm(t *testing.T) {
-	const input = `accepted:
-- npm: ` + prettierDir + `
-  ids:
-  - ` + ghsa1 + `
-  - ` + ghsa2 + `
-  reason: |-
-    Why.
-`
+	product := npmKind.product(prettier)
+	doc := document(statement(ghsa1, product), statement(ghsa2, product))
 
-	got, err := prune(input, nil, []lockFinding{
-		{kind: npmKind, owner: prettierDir, id: ghsa1},
-		{kind: crateKind, owner: prettierDir, id: ghsa2},
+	changed, err := prune(doc, nil, []lockFinding{
+		{kind: npmKind, owner: prettier, id: ghsa1},
+		{kind: crateKind, owner: prettier, id: ghsa2},
 	})
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || !changed {
+		t.Fatalf("prune = %v, %v; want a change", changed, err)
 	}
 
-	want := "accepted:\n- npm: " + prettierDir + "\n  ids:\n  - " + ghsa1 +
-		"\n  reason: |-\n    Why.\n"
-	if got != want {
-		t.Errorf("prune =\n%s\nwant\n%s", got, want)
+	if got := statementIDs(doc); !slices.Equal(got, []string{ghsa1 + " " + product}) {
+		t.Errorf("prune left %v, want only %s of %s", got, ghsa1, product)
 	}
 }

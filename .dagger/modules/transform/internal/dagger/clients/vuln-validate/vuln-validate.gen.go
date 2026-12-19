@@ -37,7 +37,6 @@ type VulnValidate struct { // vuln-validate (../../main.go:21:6)
 
 	accepted *string
 	id       *ID
-	pruned   *string
 }
 
 func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate {
@@ -49,11 +48,11 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 	}
 }
 
-// Accepted returns the vulnerabilities accepted.yaml accepts as a Markdown
-// table, in the file's order, for the README. It reads the committed list in
-// source, the workspace's files, never a scan, so the table changes only when
-// the list does.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../binaries.go:305:1)
+// Accepted returns the vulnerabilities the workspace's OpenVEX documents accept
+// as a Markdown table, in the documents' order. It reads the committed
+// documents in source, the workspace's files, never a scan, so the table
+// changes only when they do.
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../accepted.go:49:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -74,11 +73,11 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // and dependencies its packager chose, so govulncheck -mode binary reads each one: its
 // symbol table shows which vulnerable functions it can reach. A vulnerability with a fix
 // in a tagged release fails: the binary must be updated or built here instead. One that
-// only an untagged commit fixes can be accepted in modules/golang/vuln/accepted.yaml,
-// with a reason. An accepted one fails once a tagged release fixes it, or once no binary
-// reaches it, until vuln-transform/accepted drops it, so the list never outlives its
-// findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:63:1)
+// only an untagged commit fixes can be accepted by an OpenVEX statement of the workspace
+// that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
+// fails once a tagged release fixes it, or once no binary reaches it, until
+// vuln-transform/accepted drops it, so the statements never outlive their findings.
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:57:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -88,8 +87,9 @@ func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../
 
 // Crates fails when a pinned crate locks a dependency that a later version fixes.
 //
-// A known vulnerability in such a dependency fails unless accepted.yaml accepts it
-// for that crate.
+// A known vulnerability in such a dependency fails unless an OpenVEX statement of
+// the workspace accepts it for that crate: that the crate, as pkg:cargo/<name>,
+// is not_affected, with why.
 //
 // cargo install --locked builds a crate with exactly the dependencies the
 // Cargo.lock published in it locks, so those are what each pinned crate runs.
@@ -98,11 +98,11 @@ func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../
 // which vulnerabilities affect each locked version. One no version fixes yet,
 // such as a notice that a crate is unmaintained, does not fail. One a later
 // version fixes can only clear when the crate's own release locks that version,
-// so the pin moves to such a release, or accepted.yaml accepts the crate's
-// vulnerabilities by ID, with a reason. An accepted list fails once it names an
-// ID the crate's dependencies no longer have, so it never outlives its findings,
-// and a new ID fails until it is added.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:62:1)
+// so the pin moves to such a release, or OpenVEX statements accept the crate's
+// vulnerabilities by ID, with why. An accepted vulnerability fails once the
+// crate's dependencies no longer have it, so the statements never outlive their
+// findings, and a new ID fails until one accepts it.
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:65:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -219,18 +219,20 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateModules { // vuln-val
 
 // Npm fails when an npm tool locks a package version that a later version fixes.
 //
-// A known vulnerability in such a package fails unless accepted.yaml accepts it
-// for that tool, by the directory of its package-lock.json.
+// A known vulnerability in such a package fails unless an OpenVEX statement of
+// the workspace accepts it for that tool: that a package the tool's
+// package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
+// with why.
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm asks
 // osv.dev, in one query, which vulnerabilities affect each version locked from
 // the npm registry. One no version fixes yet does not fail. One a later version
 // fixes clears when the tool's module's overrides generator, which the weekly
 // upgrade runs, overrides the version with its fix, and its lock follows. A
-// nightly run that fails here starts that upgrade early. An accepted list fails
-// once it names an ID the tool's lock no longer has, so it never outlives its
-// findings.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:51:1)
+// nightly run that fails here starts that upgrade early. An accepted
+// vulnerability fails once the tool's lock no longer has it, so the statements
+// never outlive their findings.
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:55:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)
@@ -256,25 +258,22 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 	return new(Check).WithGraphQLQuery(q)
 }
 
-// Pruned returns accepted.yaml, as source holds it, without what no longer
-// holds: a binary's entry once no pinned binary reaches its vulnerability, or
-// a tagged release fixes it, and a crate's or npm tool's ID once its locked
-// dependencies no longer have it, with the entry once none is left. It reads
-// the same scans Binaries, Crates and Npm do, so they agree. It only drops: an entry is
-// added by a person, with its reason. A file it drops nothing from comes back
-// as it was.
-func (r *VulnValidate) Pruned(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../prune.go:25:1)
+// Pruned returns the changes that drop from the OpenVEX documents of source
+// what no longer holds: a binary from a statement that accepts a vulnerability
+// for it once no pinned binary of its name reaches the vulnerability, or a
+// tagged release fixes it, and a crate or npm tool once its locked
+// dependencies no longer have the vulnerability, with the statement once it
+// names no product. A document it drops from takes its next version, as of
+// now, as the OpenVEX specification asks of a changed document. It reads the
+// same scans Binaries, Crates and Npm do, so they agree. It only drops: a
+// statement is made by a person, with why. A document it drops nothing from
+// is left as it is.
+func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:30:1)
 	assertNotNil("source", source)
-	if r.pruned != nil {
-		return *r.pruned, nil
-	}
 	q := r.query.Select("pruned")
 	q = q.Arg("source", source)
 
-	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // AsNode returns this VulnValidate as a Node.

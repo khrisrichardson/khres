@@ -1,0 +1,681 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/khrisrichardson/khres/blob/main/vex/accepted.openvex.json",
+  "author": "Khris Richardson",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GO-2026-6905"
+      },
+      "products": [
+        {
+          "@id": "pkg:generic/grype"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed version: a malformed archive makes it panic. The images grype scans here are built on Wolfi and hold no .deb archives."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-434x-w66g-qw3r"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-4fcv-w3qc-ppgg"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-4p46-pwfr-66x6"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-82j2-j2ch-gfr8"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-8c75-8mhr-p7r9"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-965h-392x-2mh5"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-c8m5-c952-6cm4"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-ghm9-cr32-g9qj"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-h2v8-394m-p7vv"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-h97m-ww89-6jmq"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-hppc-g8h3-xhp3"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-phqj-4mhp-q6mq"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-pqf5-4pqq-29f5"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-r6v5-fh4h-64xc"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-rhfx-m35p-ff5j"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-rpmj-rpgj-qmpm"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-rr8g-9fpq-6wmg"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-w44r-93j7-qv28"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xgp8-3hg3-c2mh"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xmgf-hq76-4vx2"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xp3w-r5p5-63rr"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xv59-967r-8726"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xwfj-jgwm-7wp5"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2024-0421"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2025-0004"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2025-0009"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2025-0022"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2025-0023"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2025-0055"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0002"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0007"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0009"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0098"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0099"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0104"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0190"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0204"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0253"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0258"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0346"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0349"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0381"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0382"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0386"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0463"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0473"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0474"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0475"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0476"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0477"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0478"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0479"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0592"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0650"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    },
+    {
+      "vulnerability": {
+        "name": "RUSTSEC-2026-0659"
+      },
+      "products": [
+        {
+          "@id": "pkg:cargo/taplo-cli"
+        }
+      ],
+      "status": "not_affected",
+      "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
+    }
+  ],
+  "timestamp": "2026-12-19T00:00:00Z"
+}

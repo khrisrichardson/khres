@@ -144,7 +144,6 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 | [`modules/coderabbitai/coderabbit`](modules/coderabbitai/coderabbit)                                                   |
 | [`modules/conventional-commits/conventionalcommits.org/pkg`](modules/conventional-commits/conventionalcommits.org/pkg) |
 | [`modules/git/git`](modules/git/git)                                                                                   |
-| [`modules/golang/vuln/pkg`](modules/golang/vuln/pkg)                                                                   |
 | [`modules/golangci/golangci-lint/cmd/golangci-lint/linters`](modules/golangci/golangci-lint/cmd/golangci-lint/linters) |
 | [`modules/google/go-containerregistry`](modules/google/go-containerregistry)                                           |
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |

@@ -4,11 +4,14 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	packageurl "github.com/package-url/packageurl-go"
 
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 )
@@ -26,13 +29,29 @@ const (
 )
 
 // lockFinding is a vulnerability that the dependencies a pin locks have, and
-// the dependency that has it: owner is the crate, or the directory of the npm
-// tool's package-lock.json.
+// the dependency that has it: owner is the crate, or a package an npm tool's
+// package-lock.json installs at its root.
 type lockFinding struct {
 	kind       lockKind
 	owner      string
 	id         string
 	dependency string
+}
+
+// product returns the package URL an accepting statement names owner, a pin
+// of kind, by.
+func (kind lockKind) product(owner string) string {
+	t := cargoType
+	if kind == npmKind {
+		t = npmType
+	}
+
+	namespace, name, scoped := strings.CutLast(owner, "/")
+	if !scoped {
+		namespace, name = "", owner
+	}
+
+	return packageurl.NewPackageURL(t, namespace, name, "", nil, "").ToString()
 }
 
 // lockOwner returns the kind and owner of a's entry when it accepts locked
@@ -91,10 +110,13 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 		}
 
 		if strings.TrimSpace(a.Reason) == "" {
-			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", acceptedFile, kind, owner))
+			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", a.File, kind, owner))
 		}
 
-		entries[owner] = a
+		e := entries[owner]
+		e.IDs = append(e.IDs, a.IDs...)
+		e.File = cmp.Or(e.File, a.File)
+		entries[owner] = e
 	}
 
 	seen := map[string]bool{}
@@ -114,15 +136,15 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 	for _, o := range slices.Sorted(maps.Keys(byOwner)) {
 		errs = append(errs, fmt.Errorf(
 			"%s %s locks dependencies with vulnerabilities later versions fix (%s): %s, "+
-				"or accept their IDs for %s in %s with a reason",
-			kind, o, strings.Join(byOwner[o], ", "), remedy, o, acceptedFile))
+				"or accept each with an OpenVEX statement that %s is not_affected, and why",
+			kind, o, strings.Join(byOwner[o], ", "), remedy, kind.product(o)))
 	}
 
 	for _, o := range slices.Sorted(maps.Keys(entries)) {
 		for _, id := range entries[o].IDs {
 			if !seen[o+" "+id] {
 				errs = append(errs, fmt.Errorf("%s: %s %s no longer locks a dependency with %s; drop it",
-					acceptedFile, kind, o, id))
+					entries[o].File, kind, o, id))
 			}
 		}
 	}

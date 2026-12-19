@@ -27,6 +27,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
@@ -34,17 +35,19 @@ import (
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// cratesFiles is what Crates reads: the accepted vulnerabilities, the pins, and
-// crates.io and osv.dev, which change with no change here.
+// cratesFiles is what Crates reads: the OpenVEX documents that accept
+// vulnerabilities, the pins, and crates.io and osv.dev, which change with no
+// change here.
 var cratesFiles = declaration.Files{
-	Inputs:  []string{acceptedFile, khrespins.Files},
+	Inputs:  []string{vex.Documents, khrespins.Files},
 	Network: true,
 }
 
 // Crates fails when a pinned crate locks a dependency that a later version fixes.
 //
-// A known vulnerability in such a dependency fails unless accepted.yaml accepts it
-// for that crate.
+// A known vulnerability in such a dependency fails unless an OpenVEX statement of
+// the workspace accepts it for that crate: that the crate, as pkg:cargo/<name>,
+// is not_affected, with why.
 //
 // cargo install --locked builds a crate with exactly the dependencies the
 // Cargo.lock published in it locks, so those are what each pinned crate runs.
@@ -53,10 +56,10 @@ var cratesFiles = declaration.Files{
 // which vulnerabilities affect each locked version. One no version fixes yet,
 // such as a notice that a crate is unmaintained, does not fail. One a later
 // version fixes can only clear when the crate's own release locks that version,
-// so the pin moves to such a release, or accepted.yaml accepts the crate's
-// vulnerabilities by ID, with a reason. An accepted list fails once it names an
-// ID the crate's dependencies no longer have, so it never outlives its findings,
-// and a new ID fails until it is added.
+// so the pin moves to such a release, or OpenVEX statements accept the crate's
+// vulnerabilities by ID, with why. An accepted vulnerability fails once the
+// crate's dependencies no longer have it, so the statements never outlive their
+// findings, and a new ID fails until one accepts it.
 // +check
 // +cache="24h"
 func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {

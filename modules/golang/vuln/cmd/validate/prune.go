@@ -4,62 +4,85 @@
 package main
 
 import (
-	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
+	"time"
 
-	"go.yaml.in/yaml/v3"
+	openvex "github.com/openvex/go-vex/pkg/vex"
+
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// Pruned returns accepted.yaml, as source holds it, without what no longer
-// holds: a binary's entry once no pinned binary reaches its vulnerability, or
-// a tagged release fixes it, and a crate's or npm tool's ID once its locked
-// dependencies no longer have it, with the entry once none is left. It reads
-// the same scans Binaries, Crates and Npm do, so they agree. It only drops: an entry is
-// added by a person, with its reason. A file it drops nothing from comes back
-// as it was.
-func (*VulnValidate) Pruned(ctx context.Context, source *dagger.Directory) (string, error) {
-	contents, err := source.File(acceptedFile).Contents(ctx)
+// Pruned returns the changes that drop from the OpenVEX documents of source
+// what no longer holds: a binary from a statement that accepts a vulnerability
+// for it once no pinned binary of its name reaches the vulnerability, or a
+// tagged release fixes it, and a crate or npm tool once its locked
+// dependencies no longer have the vulnerability, with the statement once it
+// names no product. A document it drops from takes its next version, as of
+// now, as the OpenVEX specification asks of a changed document. It reads the
+// same scans Binaries, Crates and Npm do, so they agree. It only drops: a
+// statement is made by a person, with why. A document it drops nothing from
+// is left as it is.
+func (*VulnValidate) Pruned(
+	ctx context.Context, source *dagger.Directory,
+) (*dagger.Changeset, error) {
+	docs, err := vex.Read(ctx, treedirectory.Tree{Directory: source})
 	if err != nil {
-		return "", fmt.Errorf("read %s: %w", acceptedFile, err)
+		return nil, err
 	}
 
 	binaries, err := binaryFindings(ctx, source)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	crates, err := pinnedCrateFindings(ctx, source)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	npm, err := npmFindings(ctx, source)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	pruned, err := prune(contents, binaries, slices.Concat(crates, npm))
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", acceptedFile, err)
+	pruned := source
+	now := time.Now().UTC().Truncate(time.Second)
+
+	for _, doc := range docs {
+		changed, pruneErr := prune(doc.Document, binaries, slices.Concat(crates, npm))
+		if pruneErr != nil {
+			return nil, fmt.Errorf("%s: %w", doc.File, pruneErr)
+		}
+
+		if !changed {
+			continue
+		}
+
+		doc.Version++
+		doc.LastUpdated = &now
+
+		contents, encodeErr := vex.Encode(doc.Document)
+		if encodeErr != nil {
+			return nil, fmt.Errorf("%s: %w", doc.File, encodeErr)
+		}
+
+		pruned = pruned.WithNewFile(doc.File, contents)
 	}
 
-	return pruned, nil
+	return pruned.Changes(source), nil
 }
 
-// prune returns contents, an accepted list, keeping a binary's entry only
-// while a finding of binaries matches it and no tagged release fixes that
-// finding, and a crate's or npm tool's IDs only while locked has each.
-func prune(contents string, binaries []finding, locked []lockFinding) (string, error) {
-	doc, list, err := acceptedSequence(contents)
-	if err != nil {
-		return "", err
-	}
-
+// prune drops from doc's not_affected statements each product whose
+// vulnerability no longer holds, as binaries and locked find it, and each
+// statement left with no product, and reports whether it dropped anything.
+// A binary's holds while a finding of binaries matches it and no tagged
+// release fixes that finding; a crate's or npm tool's while locked has it.
+func prune(doc *openvex.Document, binaries []finding, locked []lockFinding) (bool, error) {
 	open := map[string]bool{}
 	for _, f := range binaries {
 		open[f.binary+" "+f.id] = !f.fixed
@@ -71,117 +94,43 @@ func prune(contents string, binaries []finding, locked []lockFinding) (string, e
 	}
 
 	changed := false
+	kept := doc.Statements[:0]
 
-	kept := list.Content[:0]
-	for _, n := range list.Content {
-		keep, dropped, entryErr := pruneEntry(n, open, held)
-		if entryErr != nil {
-			return "", entryErr
+	for i := range doc.Statements {
+		s := doc.Statements[i]
+		if s.Status != openvex.StatusNotAffected {
+			kept = append(kept, s)
+
+			continue
 		}
 
-		changed = changed || dropped
+		id := string(s.Vulnerability.Name)
+		products := s.Products[:0]
 
-		if keep {
-			kept = append(kept, n)
+		for _, p := range s.Products {
+			a, err := productEntry(p.ID)
+			if err != nil {
+				return false, fmt.Errorf("statement of %s: %w", id, err)
+			}
+
+			holds := open[a.Binary+" "+id]
+			if kind, owner := a.lockOwner(); kind != "" {
+				holds = held[string(kind)+" "+owner+" "+id]
+			}
+
+			if holds {
+				products = append(products, p)
+			}
 		}
-	}
 
-	if !changed {
-		return contents, nil
-	}
+		changed = changed || len(products) < len(s.Products)
 
-	if list.Content = kept; len(kept) == 0 {
-		list.Style = yaml.FlowStyle
-	}
-
-	return encode(doc)
-}
-
-// pruneEntry drops what no longer holds of n, an entry of the accepted list:
-// a crate's or npm tool's IDs held lacks, as kind, owner and ID. It reports
-// whether to keep the entry, which a binary's open lacks, as binary and ID, or
-// a crate's or npm tool's with no ID left, does not; and whether it dropped
-// anything.
-func pruneEntry(n *yaml.Node, open, held map[string]bool) (keep, dropped bool, err error) {
-	var a accepted
-	if err = n.Decode(&a); err != nil {
-		return false, false, fmt.Errorf("line %d: %w", n.Line, err)
-	}
-
-	if a.Binary != "" {
-		keep = open[a.Binary+" "+a.ID]
-
-		return keep, !keep, nil
-	}
-
-	ids := mappingValue(n, "ids")
-
-	kind, owner := a.lockOwner()
-	if kind == "" || ids == nil {
-		return true, false, nil
-	}
-
-	still := ids.Content[:0]
-	for _, id := range ids.Content {
-		if held[string(kind)+" "+owner+" "+id.Value] {
-			still = append(still, id)
+		if s.Products = products; len(products) > 0 {
+			kept = append(kept, s)
 		}
 	}
 
-	dropped = len(still) < len(ids.Content)
-	ids.Content = still
+	doc.Statements = kept
 
-	return len(still) > 0, dropped, nil
-}
-
-// acceptedSequence parses contents, an accepted list, and returns its document
-// and the sequence of its entries.
-func acceptedSequence(contents string) (doc, list *yaml.Node, err error) {
-	doc = &yaml.Node{}
-	if parseErr := yaml.Unmarshal([]byte(contents), doc); parseErr != nil {
-		return nil, nil, parseErr
-	}
-
-	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 ||
-		doc.Content[0].Kind != yaml.MappingNode {
-		return nil, nil, errors.New("not one YAML mapping")
-	}
-
-	list = mappingValue(doc.Content[0], "accepted")
-	if list == nil || list.Kind != yaml.SequenceNode {
-		return nil, nil, errors.New("no accepted sequence")
-	}
-
-	return doc, list, nil
-}
-
-// encode returns doc as YAML in the workspace's style: two spaces deep, with a
-// sequence at its parent key's indentation, as the list is written.
-func encode(doc *yaml.Node) (string, error) {
-	var b bytes.Buffer
-
-	enc := yaml.NewEncoder(&b)
-	enc.SetIndent(2)
-	enc.CompactSeqIndent()
-
-	if err := enc.Encode(doc); err != nil {
-		return "", err
-	}
-
-	if err := enc.Close(); err != nil {
-		return "", err
-	}
-
-	return b.String(), nil
-}
-
-// mappingValue returns the value of key in the mapping m, or nil.
-func mappingValue(m *yaml.Node, key string) *yaml.Node {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return m.Content[i+1]
-		}
-	}
-
-	return nil
+	return changed, nil
 }
