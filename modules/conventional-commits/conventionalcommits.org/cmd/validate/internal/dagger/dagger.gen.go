@@ -21,6 +21,7 @@ type Directory = core.Directory
 type File = core.File
 type GitCommit = core.GitCommit
 type GitRef = core.GitRef
+type GitRefLogOpts = core.GitRefLogOpts
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace

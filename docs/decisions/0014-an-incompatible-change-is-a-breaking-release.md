@@ -86,9 +86,8 @@ it, not one or more releases ahead of it.
 - **A rename is a break.** Renaming a package into whole words (#204), or a
   function, has to be marked. Grouping renames reduces the count but doesn't
   remove the cost.
-- **The check reads the commit header.** A breaking change that lands with a
-  squashed header lacking `!` fails, and is fixed by editing the pull request's
-  title.
+- **The check reads the commit header.** A breaking change whose commit header,
+  the one that lands, lacks `!` fails, and is fixed by amending the commit.
 - **Two comparisons per change.** The check compares the Go API of each library
   module the change reaches, and the Dagger interface of each Dagger module it
   reaches.

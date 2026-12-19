@@ -166,3 +166,13 @@ func TestDecisionTrailers(t *testing.T) {
 		}
 	}
 }
+
+// A merge that brings one commit passes, as does a commit that merges nothing;
+// one that brings two, the most mergedCommits counts, fails.
+func TestOneCommit(t *testing.T) {
+	for merged, fails := range map[int]bool{0: false, 1: false, 2: true} {
+		if err := oneCommit(merged); (err != nil) != fails {
+			t.Errorf("%d commits merged: error %v, want failure %v", merged, err, fails)
+		}
+	}
+}

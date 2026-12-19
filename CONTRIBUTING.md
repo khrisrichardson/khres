@@ -47,7 +47,8 @@ written. A bug fix or a documentation change can go straight to a pull request.
   mood and lower case, of at most 89 characters and a description of at most 72,
   a body, US spelling, and a [DCO](https://developercertificate.org) sign-off,
   which `git commit -s` adds. `main` accepts only signed commits, and a pull
-  request merges as one squashed commit.
+  request holds one commit, which lands as one squashed commit with its title
+  and message.
 - **Commits that pass `conventionalcommits-org-validate/commits`,** which reads
   them with the grammar releases read them by: a header of a type the release
   package knows, and trailers, all in the message's last paragraph, of the keys

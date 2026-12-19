@@ -63,6 +63,13 @@ const decisionRecords = "docs/decisions/[0-9]*.md"
 // do so: it reads the description for its imperative and case rules only under
 // its conventional policy, which also checks the type. A .conform.yaml must
 // list the release package's types, so the two cannot admit different headers.
+//
+// Of a merge, it also fails when the commit merged in brings more than one
+// commit onto the first parent: a pull request, checked at the merge a forge
+// makes of it, must hold one commit, so that a squash merge lands that
+// commit's message, the one these checks read, rather than the pull request's
+// title, which none reads. A commit with one parent, such as a push to main,
+// has no base to count from, and passes.
 // +check
 func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
 	if err := conformAgrees(ctx, commitsFiles.Source(ws)); err != nil {
@@ -86,7 +93,12 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 		return err
 	}
 
-	if err := checkMessage(message, trailers, changed); err != nil {
+	merged, err := mergedCommits(ctx, head)
+	if err != nil {
+		return err
+	}
+
+	if err := errors.Join(checkMessage(message, trailers, changed), oneCommit(merged)); err != nil {
 		return fmt.Errorf("HEAD: %w", err)
 	}
 
@@ -248,6 +260,42 @@ func withoutDefaults(types []string) []string {
 	slices.Sort(out)
 
 	return out
+}
+
+// mergedCommits returns how many commits, up to two, the last parent of the
+// merge head names brings onto its first parent, or 0 when head names no merge.
+func mergedCommits(ctx context.Context, head *core.GitRef) (int, error) {
+	parents, err := head.TargetCommit().ParentSHAs(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("read HEAD's parents: %w", err)
+	}
+
+	if len(parents) < 2 {
+		return 0, nil
+	}
+
+	repo := head.AsRepository()
+
+	commits, err := repo.Ref(parents[len(parents)-1]).Log(ctx, core.GitRefLogOpts{
+		Limit: 2, Base: repo.Ref(parents[0]),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("list the commits HEAD merges: %w", err)
+	}
+
+	return len(commits), nil
+}
+
+// oneCommit returns an error when a merge brings merged commits, more than one,
+// onto its first parent: a squash merge would land them under the pull
+// request's title, which no check reads.
+func oneCommit(merged int) error {
+	if merged > 1 {
+		return errors.New("it merges more than one commit, which a squash merge would land " +
+			"under the pull request's title, a header nothing checks: squash them into one")
+	}
+
+	return nil
 }
 
 // headMessage returns the message of the commit head names, or of a merge, its
