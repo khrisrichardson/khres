@@ -119,10 +119,10 @@ func TestModuleOf(t *testing.T) {
 
 func TestDocBodyFencesCode(t *testing.T) {
 	got := docBody("Package port reads marks.\n\nA mark:\n\n" +
-		"\t//khres:ports x@v1\n\t// a.go\n\nIt moves.\n")
+		"\t//talos:ports x@v1\n\t// a.go\n\nIt moves.\n")
 
 	want := "Package port reads marks.\n\nA mark:\n\n" +
-		"```text\n//khres:ports x@v1\n// a.go\n```\n\nIt moves.\n"
+		"```text\n//talos:ports x@v1\n// a.go\n```\n\nIt moves.\n"
 	if got != want {
 		t.Errorf("docBody =\n%q\nwant\n%q", got, want)
 	}

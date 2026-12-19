@@ -18,7 +18,7 @@
 // builds with. The mark names the Talos release the port was last compared
 // with.
 //
-//khres:ports github.com/siderolabs/talos@v1.14.7
+//talos:ports github.com/siderolabs/talos@v1.14.7
 // internal/pkg/containers/image/verify/verify.go
 // internal/pkg/containers/image/verify/internal/cosign/cosign.go
 

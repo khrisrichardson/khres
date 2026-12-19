@@ -45,7 +45,7 @@ var portFiles = declaration.Files{
 
 // Port holds each module that ports Talos code at the versions Talos builds with.
 //
-// A Go file marked //khres:ports github.com/siderolabs/talos copies Talos code,
+// A Go file marked //talos:ports github.com/siderolabs/talos copies Talos code,
 // such as cosign-validate's image verification, which behaves as a Talos node
 // does only when it is built with the libraries Talos builds with. Port holds
 // the libraries that decide what the port accepts: every module its imports

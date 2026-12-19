@@ -23,7 +23,7 @@ const (
 	// Machinery is the module of Repo whose packages answer.
 	Machinery = "pkg/machinery"
 	// Dir is where a program is written inside Machinery to be built.
-	Dir = "cmd/khres-kubernetes-compat"
+	Dir = "cmd/kubernetes-compat"
 )
 
 // CheckProgram exits non-zero, with Talos's own explanation, when Kubernetes
@@ -94,7 +94,7 @@ func main() {
 	version := constants.DefaultKubernetesVersion
 	tagged := regexp.MustCompile("([^\\s\"']+):v" + regexp.QuoteMeta(version) +
 		"(?:[^0-9A-Za-z.+-]|$)")
-	in, err := generate.NewInput("khres", "https://127.0.0.1:6443", version)
+	in, err := generate.NewInput("talos-default", "https://127.0.0.1:6443", version)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "generate:", err)
 		os.Exit(1)

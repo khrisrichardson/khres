@@ -6,7 +6,7 @@
 // A port's mark names the Talos release it was last compared with, and the
 // Talos files it ports, one to a line below it:
 //
-//	//khres:ports github.com/siderolabs/talos@v1.14.7
+//	//talos:ports github.com/siderolabs/talos@v1.14.7
 //	// internal/pkg/containers/image/verify/verify.go
 //
 // The release is a review's record: it moves when someone has compared the
@@ -24,7 +24,7 @@ import (
 )
 
 // Marker opens a port's mark, before @ and the release.
-const Marker = "//khres:ports github.com/siderolabs/talos"
+const Marker = "//talos:ports github.com/siderolabs/talos"
 
 // A Port is a Go file of the workspace that ports Talos code.
 type Port struct {

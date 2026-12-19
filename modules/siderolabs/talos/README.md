@@ -106,7 +106,7 @@ which builds a small program inside Talos's machinery module at that tag, and
     them. The Kubernetes Transformer's version caps each, so an image Talos adds
     is pinned with no list to edit here.
 - `talos-transform/port` holds a Go module that ports Talos code, marked
-  `//khres:ports github.com/siderolabs/talos@<release>`, at the versions the
+  `//talos:ports github.com/siderolabs/talos@<release>`, at the versions the
   pinned release builds with: every module its imports reach from the publishers
   of the modules it imports directly, and every module the Go module reaches
   only through those. It fails when the pins name more than one Talos release,
@@ -273,7 +273,7 @@ A port's mark names the Talos release it was last compared with, and the Talos
 files it ports, one to a line below it:
 
 ```text
-//khres:ports github.com/siderolabs/talos@v1.14.7
+//talos:ports github.com/siderolabs/talos@v1.14.7
 // internal/pkg/containers/image/verify/verify.go
 ```
 
