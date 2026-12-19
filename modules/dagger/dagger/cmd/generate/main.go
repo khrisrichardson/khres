@@ -825,6 +825,10 @@ func render(name string, data any) (string, error) {
 		return "", fmt.Errorf("gofmt %s: %w", name, err)
 	}
 
+	if err := generated(name, src); err != nil {
+		return "", err
+	}
+
 	return string(src), nil
 }
 
