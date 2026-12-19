@@ -108,7 +108,10 @@ jobs:
     # left the go directives behind it (#59, #70). So the reconcile runs again,
     # each time in a new session, until a pass leaves the checkout as it found
     # it. A pass after the last that moved anything changes nothing, and costs
-    # the network generators' runs.
+    # the network generators' runs. A third pass that still moves files fails the
+    # run: a reconcile that does not settle is a finding, and a warning on it
+    # would let the upgrade open its pull request on a checkout that is still
+    # moving.
     - run: |
         state() { git add -A && git write-tree; }
         for pass in 1 2 3; do
@@ -119,7 +122,8 @@ jobs:
             exit 0
           fi
         done
-        echo "::warning::reconcile --network still moved files on pass 3"
+        echo "::error::reconcile --network still moved files on pass 3"
+        exit 1
       shell: bash
       env:
         # transform/pins reads it for the transformers that call GitHub, cli/cli
