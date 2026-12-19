@@ -20,7 +20,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -168,20 +167,22 @@ type tables struct {
 	daggerReach onceBy[string, map[string]bool]
 }
 
-// krmFunctions returns the names of the KRM functions the kustomize module
-// finds, as it does to build and run them.
-func (t *tables) krmFunctions(ctx context.Context) ([]string, error) {
+// functionIn returns the pin transformer whose module is the project in dir,
+// as the kustomize module finds it, and whether there is one.
+func (t *tables) functionIn(ctx context.Context, dir string) (pinTransformer, bool, error) {
 	transformers, err := t.pinTransformers(ctx)
 	if err != nil {
-		return nil, err
+		return pinTransformer{}, false, err
 	}
 
-	names := make([]string, 0, len(transformers))
-	for _, f := range transformers {
-		names = append(names, f.name)
+	i := slices.IndexFunc(transformers, func(f pinTransformer) bool {
+		return path.Clean(f.root) == path.Clean(dir)
+	})
+	if i < 0 {
+		return pinTransformer{}, false, nil
 	}
 
-	return names, nil
+	return transformers[i], true, nil
 }
 
 // write returns the README file as it is, and with every table it holds
@@ -652,11 +653,6 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 		return "", err
 	}
 
-	functions, err := t.krmFunctions(ctx)
-	if err != nil {
-		return "", err
-	}
-
 	bindings, err := t.withBindings(ctx)
 	if err != nil {
 		return "", err
@@ -676,12 +672,16 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 
 		name, _ := layout.Project(project)
 
-		function := slices.Contains(functions, name)
-		if function {
-			names = append(names, "KRM function `"+name+"`")
+		function, hasFunction, err := t.functionIn(ctx, project)
+		if err != nil {
+			return "", err
 		}
 
-		for _, part := range plainParts(project, goFiles, mains, moduleDirs, function) {
+		if hasFunction {
+			names = append(names, "KRM function `"+function.name+"`")
+		}
+
+		for _, part := range plainParts(project, goFiles, mains, moduleDirs, function.main) {
 			l, linkErr := linkTo(dir, "`"+strings.TrimPrefix(part, project+"/")+"`", part, 0)
 			if linkErr != nil {
 				return "", linkErr
@@ -731,9 +731,10 @@ const commandGlob = "cmd/*/main.go"
 // besides its modules and its KRM function: the Go packages of its library,
 // found among goFiles, then its plain commands, the directories of mains that
 // neither hold a module of moduleDirs, as kustomize's cmd/transform holds one
-// in .dagger, nor lie in one, nor are, when it has one, its KRM function's.
+// in .dagger, nor lie in one, nor are function, its KRM function's main
+// package's directory, empty when it has none.
 func plainParts(
-	project string, goFiles, mains []string, moduleDirs map[string]string, function bool,
+	project string, goFiles, mains []string, moduleDirs map[string]string, function string,
 ) []string {
 	inProject := func(f string) bool { return strings.HasPrefix(f, project+"/") }
 
@@ -756,8 +757,7 @@ func plainParts(
 		module := slices.ContainsFunc(modules, func(m string) bool {
 			return m == d || strings.HasPrefix(m, d+"/") || strings.HasPrefix(d, m+"/")
 		})
-		if !inProject(f) || module ||
-			function && d == path.Join(project, krmfunction.Function) {
+		if !inProject(f) || module || d == function {
 			continue
 		}
 
@@ -769,31 +769,29 @@ func plainParts(
 	return append(parts, commands...)
 }
 
-// runnable returns what of the project in dir runs: its modules, and whether
-// it has a KRM function.
+// runnable returns what of the project in dir runs: its modules, and its KRM
+// function, when it has one.
 func (t *tables) runnable(
 	ctx context.Context, dir string,
-) (modules []string, function bool, err error) {
+) (modules []string, function pinTransformer, hasFunction bool, err error) {
 	byProject, err := t.projectModules(ctx)
 	if err != nil {
-		return nil, false, err
+		return nil, pinTransformer{}, false, err
 	}
 
-	functions, err := t.krmFunctions(ctx)
+	function, hasFunction, err = t.functionIn(ctx, dir)
 	if err != nil {
-		return nil, false, err
+		return nil, pinTransformer{}, false, err
 	}
 
-	name, _ := layout.Project(dir)
-
-	return byProject[dir], slices.Contains(functions, name), nil
+	return byProject[dir], function, hasFunction, nil
 }
 
 // runningTables returns two Markdown tables for the project in dir: the
 // commands that run its modules and its KRM function, with the summaries Dagger
 // shows for them, and the pins it installs from, with where each one comes from.
 func (t *tables) runningTables(ctx context.Context, dir string) (string, error) {
-	modules, hasFunction, err := t.runnable(ctx, dir)
+	modules, function, hasFunction, err := t.runnable(ctx, dir)
 	if err != nil {
 		return "", err
 	}
@@ -803,13 +801,11 @@ func (t *tables) runningTables(ctx context.Context, dir string) (string, error) 
 			"KRM function: remove its BEGIN and END running markers")
 	}
 
-	function, _ := layout.Project(dir)
-
 	var b strings.Builder
 	b.WriteString("| Command | What it does |\n| :--- | :--- |\n")
 
 	if hasFunction {
-		call := "dagger call kustomize function --name=" + function
+		call := "dagger call kustomize function --name=" + function.module
 		fmt.Fprintf(&b, "| `%s changes --source=.` | runs the KRM function on the workspace, "+
 			"and asks before applying its changes |\n", call)
 		fmt.Fprintf(&b, "| `%s digest` | prints the digest of the function's image, "+

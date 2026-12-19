@@ -118,10 +118,10 @@ decides from a project's releases needs no Dagger call to read them.
 
 <!-- BEGIN running -->
 
-| Command                                                            | What it does                                                                  |
-| :----------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `dagger call kustomize function --name=cli/cli changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
-| `dagger call kustomize function --name=cli/cli digest`             | prints the digest of the function's image, which its reproducible build fixes |
+| Command                                                                                                     | What it does                                                                  |
+| :---------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/cli/cli changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
+| `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/cli/cli digest`             | prints the digest of the function's image, which its reproducible build fixes |
 
 <!-- END running -->
 

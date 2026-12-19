@@ -13,7 +13,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/google/go-containerregistry/pkg/name"
 	"go.yaml.in/yaml/v3"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
@@ -182,9 +181,10 @@ func readKustomization(
 }
 
 // fromSource returns contents, a KRM function's configuration, with each
-// function that runs from the image of one of functions set to run that
-// function's executable instead, and the functions it set. Contents with none
-// come back as they are.
+// function that runs from an image and is configured by a resource of the
+// config API of one of functions, its apiVersion of that API's group, set to
+// run that function's executable instead, and the functions it set. Contents
+// with none come back as they are.
 func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFunction, error) {
 	dec := yaml.NewDecoder(strings.NewReader(contents))
 
@@ -228,8 +228,10 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 			return "", nil, fmt.Errorf("parse %s: %w", functionAnnotation, err)
 		}
 
+		group, _, _ := strings.Cut(kyaml.NewRNode(&doc).GetApiVersion(), "/")
+
 		i := slices.IndexFunc(functions, func(f *KrmFunction) bool {
-			return repositoryName(spec.Container.Image) == f.ImageName()
+			return f.Group != "" && f.Group == group
 		})
 		if spec.Container.Image == "" || i < 0 {
 			continue
@@ -261,16 +263,4 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 	}
 
 	return out.String(), used, nil
-}
-
-// repositoryName returns the last element of an image reference's repository,
-// such as khres-git-git for ttl.sh/khres-git-git@sha256:..., or "" when image
-// is not an image reference.
-func repositoryName(image string) string {
-	ref, err := name.ParseReference(image)
-	if err != nil {
-		return ""
-	}
-
-	return path.Base(ref.Context().RepositoryStr())
 }

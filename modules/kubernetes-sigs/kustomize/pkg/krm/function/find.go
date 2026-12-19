@@ -1,0 +1,397 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package function
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"maps"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+	"golang.org/x/mod/modfile"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// Framework is the import path of kyaml's function framework, which a
+// program builds on to be a KRM function: it reads a ResourceList and writes
+// one back.
+const Framework = "sigs.k8s.io/kustomize/kyaml/fn/framework"
+
+// definitions are the files among which a config API's
+// CustomResourceDefinition lies.
+const definitions = "**/*.yaml"
+
+// daggerModule is the file that makes a directory a Dagger module's source.
+const daggerModule = "dagger-module.toml"
+
+// Inputs are the patterns of the files Find reads: the Go sources and go.mod
+// files, which say which packages are KRM functions, what each imports and
+// which Go module holds it, the Dagger modules' configuration, which says
+// which main packages are Dagger modules, and the YAML files among which the
+// CustomResourceDefinitions of their config APIs lie.
+var Inputs = []string{
+	declaration.GoSources, declaration.GoMods, "**/" + daggerModule, definitions,
+}
+
+// A Function is a KRM function that serves a config API: a program that
+// builds on Framework, and imports a package of its own Go module that embeds
+// a CustomResourceDefinition, the resources it reads its configuration from.
+type Function struct {
+	// Path is the path of the function's Go module, as its go.mod declares
+	// it: the function's identity.
+	Path string
+	// Module is the directory of the function's Go module.
+	Module string
+	// Main is the directory of the function's main package.
+	Main string
+	// API is the directory of the package that embeds its config API's
+	// CustomResourceDefinition.
+	API string
+	// Group is the group of the CustomResourceDefinition: a resource whose
+	// apiVersion is of it configures the function.
+	Group string
+}
+
+// Find returns the KRM functions of source that serve a config API, by their
+// Go module's path. A KRM function is a main package, not a Dagger module's,
+// that imports Framework, directly or through packages of source, and it
+// serves the config API of the package of its own Go module it so reaches
+// that embeds a CustomResourceDefinition. Neither where a function lies nor
+// what it or its API is named takes part. A Dagger module is a main package
+// too, and may import a config API to read the resources it describes, but
+// Dagger runs it, not kustomize. A Go module holds at most one function.
+func Find(ctx context.Context, source tree.Tree) ([]Function, error) {
+	modules, err := modulesOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	programs, err := importers(ctx, source, modules, Framework)
+	if err != nil {
+		return nil, err
+	}
+
+	mains, err := packageDirs(ctx, source, `^package main\b`)
+	if err != nil {
+		return nil, err
+	}
+
+	apis, err := configAPIs(ctx, source, modules)
+	if err != nil {
+		return nil, err
+	}
+
+	served, err := servedBy(ctx, source, modules, apis)
+	if err != nil {
+		return nil, err
+	}
+
+	byPath := map[string]Function{}
+
+	for _, dir := range slices.Sorted(maps.Keys(programs)) {
+		f, ok, err := functionIn(ctx, source, modules, dir, mains[dir], served[dir])
+		if err != nil || !ok {
+			if err != nil {
+				return nil, err
+			}
+
+			continue
+		}
+
+		if other, ok := byPath[f.Path]; ok {
+			return nil, fmt.Errorf("module %s holds more than one KRM function: %s and %s",
+				f.Path, other.Main, f.Main)
+		}
+
+		byPath[f.Path] = f
+	}
+
+	found := slices.Collect(maps.Values(byPath))
+	slices.SortFunc(found, func(a, b Function) int { return cmp.Compare(a.Path, b.Path) })
+
+	return found, nil
+}
+
+// functionIn returns the KRM function whose main package is in dir, given
+// whether dir holds a main package and the config APIs its package reaches,
+// and whether there is one.
+func functionIn(
+	ctx context.Context, source tree.Tree, modules goModules, dir string, main bool,
+	reached []configAPI,
+) (Function, bool, error) {
+	if !main || len(reached) == 0 {
+		return Function{}, false, nil
+	}
+
+	dagger, err := source.Exists(ctx, path.Join(dir, daggerModule))
+	if err != nil || dagger {
+		return Function{}, false, err
+	}
+
+	mod := modules.of(dir)
+
+	// A function may reach another's config API, as one that caps its versions
+	// at a git reference reaches git's; it serves the one of its own Go module.
+	own := slices.DeleteFunc(slices.Clone(reached), func(api configAPI) bool {
+		return modules.of(api.dir) != mod
+	})
+
+	switch {
+	case len(own) == 0 || mod.path == "":
+		return Function{}, false, nil
+	case len(own) > 1:
+		return Function{}, false, fmt.Errorf("%s serves more than one config API of its module: %s",
+			dir, strings.Join(dirsOf(own), ", "))
+	}
+
+	return Function{
+		Path: mod.path, Module: mod.dir, Main: dir, API: own[0].dir,
+		Group: own[0].group,
+	}, true, nil
+}
+
+// goModule is a Go module of the source: its directory and its path.
+type goModule struct{ dir, path string }
+
+// goModules are the Go modules of a source, deepest first, so the first that
+// holds a directory is the one it belongs to.
+type goModules []goModule
+
+// of returns the module dir belongs to, or a zero goModule.
+func (m goModules) of(dir string) goModule {
+	for _, mod := range m {
+		if mod.dir == "." || dir == mod.dir || strings.HasPrefix(dir, mod.dir+"/") {
+			return mod
+		}
+	}
+
+	return goModule{}
+}
+
+// importPath returns the import path of the package in dir, or "" when no
+// module holds it.
+func (m goModules) importPath(dir string) string {
+	mod := m.of(dir)
+
+	switch {
+	case mod.path == "":
+		return ""
+	case dir == mod.dir:
+		return mod.path
+	case mod.dir == ".":
+		return mod.path + "/" + dir
+	}
+
+	return mod.path + "/" + strings.TrimPrefix(dir, mod.dir+"/")
+}
+
+// modulesOf returns the Go modules of source.
+func modulesOf(ctx context.Context, source tree.Tree) (goModules, error) {
+	files, err := source.Glob(ctx, declaration.GoMods)
+	if err != nil {
+		return nil, fmt.Errorf("find go.mod files: %w", err)
+	}
+
+	mods := make(goModules, 0, len(files))
+
+	for _, file := range files {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		mods = append(mods, goModule{
+			dir: path.Dir(file), path: modfile.ModulePath([]byte(contents)),
+		})
+	}
+
+	slices.SortFunc(mods, func(a, b goModule) int {
+		return cmp.Or(
+			cmp.Compare(depth(b.dir), depth(a.dir)),
+			cmp.Compare(a.dir, b.dir),
+		)
+	})
+
+	return mods, nil
+}
+
+// depth returns how many directories deep dir lies, "." at none.
+func depth(dir string) int {
+	if dir == "." {
+		return 0
+	}
+
+	return strings.Count(dir, "/") + 1
+}
+
+// importers returns the directories of the packages of source that import the
+// package imported, directly or through other packages of source. A test file's imports
+// make no package an importer.
+func importers(
+	ctx context.Context, source tree.Tree, modules goModules, imported string,
+) (map[string]bool, error) {
+	found := map[string]bool{}
+	next := []string{imported}
+
+	for len(next) > 0 {
+		quoted := make([]string, len(next))
+		for i, p := range next {
+			quoted[i] = regexp.QuoteMeta(p)
+		}
+
+		dirs, err := packageDirs(ctx, source, `"(`+strings.Join(quoted, "|")+`)"`)
+		if err != nil {
+			return nil, err
+		}
+
+		next = nil
+
+		for _, dir := range slices.Sorted(maps.Keys(dirs)) {
+			if found[dir] {
+				continue
+			}
+
+			found[dir] = true
+
+			if p := modules.importPath(dir); p != "" {
+				next = append(next, p)
+			}
+		}
+	}
+
+	return found, nil
+}
+
+// packageDirs returns the directories of the Go source files of source, test
+// files left out, with a line that pattern matches.
+func packageDirs(ctx context.Context, source tree.Tree, pattern string) (map[string]bool, error) {
+	matches, err := source.Search(ctx, pattern, []string{declaration.GoSources})
+	if err != nil {
+		return nil, fmt.Errorf("search Go sources for %s: %w", pattern, err)
+	}
+
+	dirs := map[string]bool{}
+
+	for _, m := range matches {
+		if !strings.HasSuffix(m.File, "_test.go") {
+			dirs[path.Dir(m.File)] = true
+		}
+	}
+
+	return dirs, nil
+}
+
+// configAPI is a package that embeds a CustomResourceDefinition: its
+// directory, and the CustomResourceDefinition's group.
+type configAPI struct{ dir, group string }
+
+// dirsOf returns the directories of apis.
+func dirsOf(apis []configAPI) []string {
+	dirs := make([]string, len(apis))
+	for i, api := range apis {
+		dirs[i] = api.dir
+	}
+
+	return dirs
+}
+
+// configAPIs returns the packages of source that embed a
+// CustomResourceDefinition, by their import path.
+func configAPIs(
+	ctx context.Context, source tree.Tree, modules goModules,
+) (map[string]configAPI, error) {
+	matches, err := source.Search(ctx, `^kind: CustomResourceDefinition\s*$`,
+		[]string{definitions})
+	if err != nil {
+		return nil, fmt.Errorf("find CustomResourceDefinitions: %w", err)
+	}
+
+	apis := map[string]configAPI{}
+
+	for _, m := range matches {
+		dir := path.Dir(m.File)
+
+		embedded, err := source.Search(ctx,
+			`^//go:embed .*\b`+regexp.QuoteMeta(path.Base(m.File))+`\b`,
+			[]string{path.Join(dir, "*.go")})
+		if err != nil {
+			return nil, fmt.Errorf("find the embed of %s: %w", m.File, err)
+		}
+
+		p := modules.importPath(dir)
+		if len(embedded) == 0 || p == "" {
+			continue
+		}
+
+		contents, err := source.Contents(ctx, m.File)
+		if err != nil {
+			return nil, err
+		}
+
+		group, err := groupOf(m.File, contents)
+		if err != nil {
+			return nil, err
+		}
+
+		apis[p] = configAPI{dir: dir, group: group}
+	}
+
+	return apis, nil
+}
+
+// groupOf returns the group of the CustomResourceDefinition in contents, the
+// file named name.
+func groupOf(name, contents string) (string, error) {
+	var crd struct {
+		Kind string `yaml:"kind"`
+		Spec struct {
+			Group string `yaml:"group"`
+		} `yaml:"spec"`
+	}
+
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+
+	for crd.Kind != "CustomResourceDefinition" {
+		crd.Kind, crd.Spec.Group = "", ""
+
+		if err := dec.Decode(&crd); err != nil {
+			return "", fmt.Errorf("%s: read its CustomResourceDefinition: %w", name, err)
+		}
+	}
+
+	if crd.Spec.Group == "" {
+		return "", fmt.Errorf("%s: the CustomResourceDefinition names no group", name)
+	}
+
+	return crd.Spec.Group, nil
+}
+
+// servedBy returns, by the directory of each package of source that imports
+// one, directly or through packages of source, the config APIs it reaches,
+// given apis, the config APIs by their import path.
+func servedBy(
+	ctx context.Context, source tree.Tree, modules goModules, apis map[string]configAPI,
+) (map[string][]configAPI, error) {
+	served := map[string][]configAPI{}
+
+	for _, p := range slices.Sorted(maps.Keys(apis)) {
+		dirs, err := importers(ctx, source, modules, p)
+		if err != nil {
+			return nil, err
+		}
+
+		for dir := range dirs {
+			served[dir] = append(served[dir], apis[p])
+		}
+	}
+
+	return served, nil
+}

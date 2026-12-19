@@ -9,14 +9,15 @@ import (
 	"fmt"
 	"maps"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 
 	"golang.org/x/mod/modfile"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 
@@ -25,44 +26,35 @@ import (
 
 // Functions returns the pin transformers in source, in the order they run.
 // source holds at least the files krmfunction.Inputs names, and the Go
-// modules of each toolchain they find and of what its go.mod replaces.
+// modules of each function they find and of what its go.mod replaces.
 //
-// A pin transformer is a toolchain with a Transformer API in api/v1alpha1 and its
-// KRM function in cmd/transform. It is built with the modules its go.mod replaces,
-// and runs on the static runtime. Each runs after the functions its module depends on,
-// so their pins are current when it reads them, then by name.
+// A pin transformer is a KRM function that serves a config API, as
+// krmfunction.Find finds it, named by its Go module's path. It is built with
+// the modules its go.mod replaces, and runs on the static runtime. Each runs
+// after the functions its module depends on, so their pins are current when
+// it reads them, then by name.
 func (m *Kustomize) Functions(
 	ctx context.Context, source *dagger.Directory,
 ) ([]*KrmFunction, error) {
 	repo := workspace.Repository(source)
 
-	apis, err := repo.Glob(ctx, layout.Dir("*/*/"+krmfunction.API+"/"))
+	found, err := krmfunction.Find(ctx, directory.Tree{Directory: repo})
 	if err != nil {
-		return nil, fmt.Errorf("find Transformer APIs: %w", err)
+		return nil, fmt.Errorf("find the KRM functions: %w", err)
 	}
 
 	byRoot := map[string]*KrmFunction{}
 	deps := map[string][]string{}
 
-	for _, api := range apis {
-		root := strings.TrimSuffix(strings.TrimSuffix(api, "/"), "/"+krmfunction.API)
+	for i := range found {
+		fn := &found[i]
 
-		ok, err := repo.Exists(ctx, path.Join(root, krmfunction.Function, "main.go"))
-		if err != nil || !ok {
-			if err != nil {
-				return nil, err
-			}
-
-			continue
-		}
-
-		f, replaced, err := m.load(ctx, repo, root)
+		f, replaced, err := m.load(ctx, repo, fn)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", root, err)
+			return nil, fmt.Errorf("%s: %w", fn.Module, err)
 		}
 
-		f.API = strings.TrimSuffix(api, "/")
-		byRoot[root], deps[root] = f, replaced
+		byRoot[fn.Module], deps[fn.Module] = f, replaced
 	}
 
 	for root, f := range byRoot {
@@ -76,7 +68,8 @@ func (m *Kustomize) Functions(
 	return ordered(byRoot, deps)
 }
 
-// Function returns the pin transformer named name, such as git/git.
+// Function returns the pin transformer named name, its Go module's path, such
+// as example.com/tools/git.
 func (m *Kustomize) Function(
 	ctx context.Context, ws *dagger.Workspace, name string,
 ) (*KrmFunction, error) {
@@ -94,41 +87,45 @@ func (m *Kustomize) Function(
 	return nil, fmt.Errorf("no pin transformer %q", name)
 }
 
-// load returns the function of the toolchain at root, and the toolchains its
+// load returns the KRM function fn, and the directories of the modules its
 // module replaces.
 func (*Kustomize) load(
-	ctx context.Context, repo *dagger.Directory, root string,
+	ctx context.Context, repo *dagger.Directory, fn *krmfunction.Function,
 ) (*KrmFunction, []string, error) {
-	goMod, err := repo.File(path.Join(root, "go.mod")).Contents(ctx)
+	goMod, err := repo.File(path.Join(fn.Module, "go.mod")).Contents(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read go.mod: %w", err)
 	}
 
-	replaced, err := dependencies(root, goMod)
+	replaced, err := dependencies(fn.Module, goMod)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	name, ok := layout.Project(root)
-	if !ok {
-		return nil, nil, fmt.Errorf("%s is in no project", root)
+	main, err := filepath.Rel(fn.Module, fn.Main)
+	if err != nil {
+		return nil, nil, fmt.Errorf("place %s in its module: %w", fn.Main, err)
 	}
 
 	return &KrmFunction{
-		Name:    name,
+		Name:    fn.Path,
 		Repo:    repo,
 		Runtime: staticRuntime(),
-		Paths:   transformerPaths("khres.dev/" + name),
-		Modules: append([]string{root}, replaced...),
-		Root:    root,
+		Paths:   transformerPaths(fn.Path, filepath.ToSlash(main)),
+		Modules: append([]string{fn.Module}, replaced...),
+		Root:    fn.Module,
+		Main:    fn.Main,
+		API:     fn.API,
+		Group:   fn.Group,
 	}, replaced, nil
 }
 
-// dependencies returns the toolchains, by root, that the go.mod of the toolchain at
-// root replaces with a local directory, itself left out. A transformer that caps its
-// versions at a gitRef depends on git/git this way, which so runs, and writes the
-// tags it resolves, before it. It parses the go.mod as a main module's, since a
-// dependency's parse (modfile.ParseLax) drops the replace directives.
+// dependencies returns the directories of the modules that the go.mod of the
+// module at root replaces with a local directory, itself left out. A
+// transformer that caps its versions at a git reference depends on git's this
+// way, which so runs, and writes the tags it resolves, before it. It parses
+// the go.mod as a main module's, since a dependency's parse (modfile.ParseLax)
+// drops the replace directives.
 func dependencies(root, goMod string) ([]string, error) {
 	mod, err := modfile.Parse("go.mod", []byte(goMod), nil)
 	if err != nil {
@@ -263,13 +260,31 @@ func (f *KrmFunction) Outcome(
 	return f.runIn(ctx, runtime, source)
 }
 
-// ImageName is the function's image repository name, such as khres-git-git.
-func (f *KrmFunction) ImageName() string {
-	return "khres-" + strings.ReplaceAll(f.Name, "/", "-")
+// ImageName is the function's image repository name: prefix, then the
+// function's module path below within, each slash a dash. Given within
+// example.com/tools and prefix tools-, the function of the module
+// example.com/tools/git/git is tools-git-git.
+func (f *KrmFunction) ImageName(
+	// The module path the name is made from the rest of, such as
+	// example.com/tools. Empty, or not above the function's module path, the
+	// whole path is.
+	// +optional
+	within string,
+	// The prefix of the name, such as tools-.
+	// +optional
+	prefix string,
+) string {
+	name := f.Name
+	if rest, ok := strings.CutPrefix(name, within+"/"); within != "" && ok {
+		name = rest
+	}
+
+	return prefix + strings.ReplaceAll(name, "/", "-")
 }
 
 // PublishAll pushes every pin transformer's image to registry, as
-// registry/khres-<org>-<project>:tag, and returns their references by digest.
+// registry/<name>:tag, where <name> is the one ImageName gives it from within
+// and prefix, and returns their references by digest.
 // Given a cosign key or an OIDC identity token, it also signs each image and
 // attaches the three signed attestations Publish does, SBOM, CBOM and VEX,
 // unless, as Publish finds, the image already carries them.
@@ -287,6 +302,13 @@ func (m *Kustomize) PublishAll(
 	registry string,
 	// The tag to push, such as a commit, or 1h on ttl.sh.
 	tag string,
+	// The module path each image's name is made from the rest of, as
+	// ImageName takes it.
+	// +optional
+	within string,
+	// The prefix of each image's name, as ImageName takes it.
+	// +optional
+	prefix string,
 	// A cosign private key to sign the images with.
 	// +optional
 	signingKey *dagger.Secret,
@@ -324,7 +346,7 @@ func (m *Kustomize) PublishAll(
 	refs := make([]string, len(functions))
 
 	err = each(functions, func(i int, f *KrmFunction) (err error) {
-		refs[i], err = f.Publish(ctx, nil, registry+"/"+f.ImageName()+":"+first,
+		refs[i], err = f.Publish(ctx, nil, registry+"/"+f.ImageName(within, prefix)+":"+first,
 			signingKey, signingPassword, identityToken, registryUsername, registryPassword,
 			version)
 

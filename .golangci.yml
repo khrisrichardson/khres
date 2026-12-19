@@ -203,11 +203,10 @@ linters:
           - "**/modules/khrisrichardson/khres/pkg/pins/**"
           deny:
           - pkg: github.com/khrisrichardson/khres
-            desc: "the pins depend only on the engine, Go's module package, the repository's layout and the upstream code they read"
+            desc: "the pins depend only on the engine, Go's module package and the upstream code they read"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
-          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
@@ -413,7 +412,7 @@ linters:
     # the issue that frees it closes; the list only shrinks.
     # pending: https://github.com/khrisrichardson/khres/issues/149, which finds
     # KRM functions by their imports and moves the layout out of the library
-    - path: modules/(kubernetes-sigs/kustomize/(pkg/krm/function/function|cmd/kustomize/functions|cmd/transform/\.dagger/main)|khrisrichardson/khres/pkg/(layout/layout|pins/transformers))\.go
+    - path: modules/(kubernetes-sigs/kustomize/(cmd/kustomize/functions|cmd/transform/\.dagger/main)|khrisrichardson/khres/pkg/(layout/layout|pins/transformers))\.go
       linters:
       - layout
     # pending: https://github.com/khrisrichardson/khres/issues/148, which moves

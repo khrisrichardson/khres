@@ -255,7 +255,7 @@ taplo, needs no module beyond its tool's own.
 | `golangci-lint/wolfi-lock`                                                                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | `govulncheck/wolfi-lock`                                                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
 | `grype/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
-| [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L74)                    | writes the import rules of the KRM functions and their library                                                                     |
+| [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | writes the import rules of the KRM functions and their library                                                                     |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L52) | pins each transformer's example package to its built digest                                                                        |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                             |
 | `kustomize/wolfi-lock`                                                                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                |
@@ -346,7 +346,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>77 dependencies</summary>
+<details><summary>76 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -407,7 +407,6 @@ flowchart LR
   siderolabs_image_factory[siderolabs/image-factory] --> wolfi_dev_os[wolfi-dev/os]
   siderolabs_importvet[siderolabs/importvet] --> golang_go[golang/go]
   siderolabs_importvet[siderolabs/importvet] --> golang_tools[golang/tools]
-  siderolabs_importvet[siderolabs/importvet] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
   siderolabs_omni[siderolabs/omni] --> dexidp_dex[dexidp/dex]
   siderolabs_omni[siderolabs/omni] --> golang_go[golang/go]
   siderolabs_omni[siderolabs/omni] --> siderolabs_talemu[siderolabs/talemu]

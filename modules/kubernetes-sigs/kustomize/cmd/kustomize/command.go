@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	pathpkg "path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -53,22 +54,17 @@ type FnPaths struct {
 	SourceRoot string
 }
 
-// transformerPaths returns the paths of the transformer KRM function with
-// module path name, such as khres.dev/git/git, whose main package is the
-// module's cmd/transform.
-func transformerPaths(name string) FnPaths {
-	const cmd = "transform"
-
-	url := name
-	if parts := strings.Split(name, "/"); len(parts) >= 3 {
-		url = strings.Join(parts[:3], "/")
-	}
-
-	root := "/go/src/" + url
+// transformerPaths returns the paths of the transformer KRM function of the
+// module whose path is module, such as example.com/tools/git, with its main
+// package in the module's directory main, such as cmd/transform. Its source
+// lies at /go/src/<module>, by GOPATH's convention, and its binary is named
+// for its main package's directory.
+func transformerPaths(module, main string) FnPaths {
+	root := "/go/src/" + module
 
 	return FnPaths{
-		ExecPath:     root + "/cmd/" + cmd + "/" + cmd,
-		BuildContext: "cmd/" + cmd,
+		ExecPath:     pathpkg.Join(root, main, pathpkg.Base(main)),
+		BuildContext: main,
 		SourceRoot:   root,
 	}
 }

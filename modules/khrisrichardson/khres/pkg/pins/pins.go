@@ -12,9 +12,9 @@
 //
 // It rests on the engine's discovery, tree and workspace packages, on Go's
 // module package, for the files a pin transformer's Go packages embed, on
-// kpt's setters and krmignore packages, and on the layout of a pin
-// transformer that kustomize's krm/function package names. It reads a
-// tree.Tree, with no Dagger in it.
+// kpt's setters and krmignore packages, and on kustomize's krm/function
+// package, which finds the pin transformers. It reads a tree.Tree, with no
+// Dagger in it.
 package pins
 
 import (

@@ -51,12 +51,14 @@ func TestPlainParts(t *testing.T) {
 	}
 
 	want := []string{project + "/pkg/a", project + "/cmd/plain"}
-	if got := plainParts(project, goFiles, mains, modules, true); !slices.Equal(got, want) {
+
+	got := plainParts(project, goFiles, mains, modules, project+"/cmd/transform")
+	if !slices.Equal(got, want) {
 		t.Errorf("plainParts() = %q, want %q", got, want)
 	}
 
 	want = []string{project + "/pkg/a", project + "/cmd/plain", project + "/cmd/transform"}
-	if got := plainParts(project, goFiles, mains, modules, false); !slices.Equal(got, want) {
+	if got := plainParts(project, goFiles, mains, modules, ""); !slices.Equal(got, want) {
 		t.Errorf("plainParts() without a KRM function = %q, want %q", got, want)
 	}
 }

@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
+
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
@@ -28,13 +30,18 @@ var verifiesDoc = regexp.MustCompile(`Each pin is verified by ([^.]+)\.`)
 
 // pinTransformer is a pin transformer as the docs show it.
 type pinTransformer struct {
-	// name is its name, such as git/git, and its project's under modules/.
+	// name is its project's name, such as git/git, as the docs show it.
 	name string
+	// module is its Go module's path, by which the kustomize module names it.
+	module string
 	// root is its project's directory, such as modules/git/git.
 	root string
+	// main is the directory of its KRM function's main package.
+	main string
 	// api is its Transformer API package's directory.
 	api string
-	// after are the names of the pin transformers it runs after.
+	// after are the names, as the docs show them, of the pin transformers it
+	// runs after.
 	after []string
 	// pins is what it pins, such as Git tags, as its API package says.
 	pins string
@@ -58,16 +65,27 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 	}
 
 	out := make([]pinTransformer, len(found))
+	names := map[string]string{}
+
 	for i := range found {
 		f := &out[i]
 
 		f.fn = &found[i]
-		if f.name, err = found[i].Name(ctx); err != nil {
+		if f.module, err = found[i].Name(ctx); err != nil {
 			return nil, err
 		}
 
 		if f.root, err = found[i].Root(ctx); err != nil {
 			return nil, err
+		}
+
+		if f.main, err = found[i].Main(ctx); err != nil {
+			return nil, err
+		}
+
+		var ok bool
+		if f.name, ok = layout.Project(f.root); !ok {
+			return nil, fmt.Errorf("%s is in no project", f.root)
 		}
 
 		if f.api, err = found[i].API(ctx); err != nil {
@@ -80,6 +98,15 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 
 		if f.pins, f.verifies, err = t.apiDoc(ctx, f.api); err != nil {
 			return nil, err
+		}
+
+		names[f.module] = f.name
+	}
+	// The kustomize module names each function it runs after by its module's
+	// path; the docs show its project's name.
+	for i := range out {
+		for j, module := range out[i].after {
+			out[i].after[j] = names[module]
 		}
 	}
 
@@ -148,7 +175,9 @@ func (t *tables) transformersList(ctx context.Context, dir string) (string, erro
 
 	var b strings.Builder
 
-	for _, f := range transformers {
+	for i := range transformers {
+		f := &transformers[i]
+
 		rel, err := filepath.Rel(dir, f.root)
 		if err != nil {
 			return "", err
@@ -179,7 +208,9 @@ func order(transformers []pinTransformer) string {
 		first, edges, last strings.Builder
 		nodes              strings.Builder
 	)
-	for _, f := range transformers {
+
+	for i := range transformers {
+		f := &transformers[i]
 		fmt.Fprintf(&nodes, "        %s[\"%s<br/>%s\"]\n", node(f.name), f.name, f.pins)
 
 		if len(f.after) == 0 {

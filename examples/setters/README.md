@@ -8,10 +8,12 @@ skip this directory (see [`.krmignore`](../../.krmignore)), so running a
 transformer here shows a change whenever its source has moved. Each transformer
 is run by name, as
 [`kubernetes-sigs/kustomize`](../../modules/kubernetes-sigs/kustomize#pin-transformers)
-lists them, such as `git/git`:
+lists them, such as `github.com/khrisrichardson/khres/modules/git/git`:
 
 ```bash
-dagger call kustomize function --name=git/git changes --source=examples/setters
+dagger call kustomize function \
+	--name=github.com/khrisrichardson/khres/modules/git/git \
+	changes --source=examples/setters
 ```
 
 ## One source, many shapes
