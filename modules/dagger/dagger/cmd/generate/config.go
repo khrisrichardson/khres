@@ -176,6 +176,7 @@ func moduleNames(
 		var m struct {
 			Name string `toml:"name"`
 		}
+		// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
 		if err := toml.Unmarshal([]byte(contents), &m); err != nil || m.Name == "" {
 			return nil, fmt.Errorf("%s names no module: %w", f, err)
 		}

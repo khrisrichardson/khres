@@ -477,6 +477,7 @@ func withBranchTransformer(
 // named name, added as its last document. It fails when existing already
 // holds a resource of that name.
 func withDocument(existing, name, document string) (string, error) {
+	// Lenient: each document is a whole resource, of which this reads only the name.
 	dec := yaml.NewDecoder(strings.NewReader(existing))
 
 	for {

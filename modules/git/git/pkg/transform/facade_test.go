@@ -143,6 +143,13 @@ func TestCeiling(t *testing.T) {
 		"\nkind: Transformer\nmetadata:\n  name: bad\nspec: [1, 2]\n")
 	_, err = transform.Ceiling(ctx, krm.NewIndex([]*yaml.RNode{bad}), "bad")
 	require.Error(t, err)
+
+	// A field a Transformer does not have fails, naming it, rather than being left out.
+	misspelled := yaml.MustParse("apiVersion: " + v1alpha1.Group + "/" + v1alpha1.Version +
+		"\nkind: Transformer\nmetadata:\n  name: misspelled\nspec:\n  gitRepository:\n" +
+		"    url: " + r.URL() + "\n    ulr: " + r.URL() + "\n")
+	_, err = transform.Ceiling(ctx, krm.NewIndex([]*yaml.RNode{misspelled}), "misspelled")
+	require.ErrorContains(t, err, `unknown field "ulr"`)
 }
 
 // Cap keeps the candidates no newer than the gitRef's version, and every candidate

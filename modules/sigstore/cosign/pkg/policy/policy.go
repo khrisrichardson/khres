@@ -55,9 +55,18 @@ type Rule struct {
 	Line int    `yaml:"-"`
 }
 
+// imageVerificationConfig is an ImageVerificationConfig document, whole, so
+// that a key Talos does not define in one fails to parse.
+type imageVerificationConfig struct {
+	APIVersion string `yaml:"apiVersion"`
+	Kind       string `yaml:"kind"`
+	Rules      []Rule `yaml:"rules"`
+}
+
 // Parse returns the image verification rules and the images of a node's
 // rendered configuration: the image of every document that names one, and the
-// installer's.
+// installer's. A key an ImageVerificationConfig does not define is an error,
+// so a misspelled one fails rather than leaving a rule weaker than written.
 func Parse(contents string) ([]Rule, []string, error) {
 	var (
 		rules  []Rule
@@ -65,8 +74,11 @@ func Parse(contents string) ([]Rule, []string, error) {
 	)
 
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
+	strict := yaml.NewDecoder(bytes.NewBufferString(contents))
+	strict.KnownFields(true)
 
 	for {
+		// Every other kind of document is Talos's, read only for its images.
 		var doc struct {
 			Kind      string      `yaml:"kind"`
 			Image     string      `yaml:"image"`
@@ -82,6 +94,12 @@ func Parse(contents string) ([]Rule, []string, error) {
 		}
 
 		if err != nil {
+			return nil, nil, err
+		}
+
+		// strict reads the same document as dec, so its error is this document's.
+		var config imageVerificationConfig
+		if err := strict.Decode(&config); err != nil && doc.Kind == Kind {
 			return nil, nil, err
 		}
 

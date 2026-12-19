@@ -83,6 +83,7 @@ func printWidth(config string) (int, error) {
 	var c struct {
 		PrintWidth int `yaml:"printWidth"`
 	}
+	// Lenient: Prettier owns its configuration's keys, and this reads only printWidth.
 	if err := yaml.Unmarshal([]byte(config), &c); err != nil {
 		return 0, fmt.Errorf("parse %s: %w", prettierConfig, err)
 	}

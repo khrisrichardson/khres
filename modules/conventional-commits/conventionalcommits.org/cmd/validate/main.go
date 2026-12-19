@@ -234,6 +234,7 @@ func conformTypes(contents string) ([]string, error) {
 		} `yaml:"policies"`
 	}
 
+	// Lenient: conform owns .conform.yaml's keys, and this reads only the commit types.
 	if err := yaml.Unmarshal([]byte(contents), &policy); err != nil {
 		return nil, err
 	}

@@ -25,6 +25,7 @@ func Modules(contents string) (map[string]string, error) {
 			Source string `toml:"source"`
 		} `toml:"modules"`
 	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
@@ -60,6 +61,7 @@ func Clients(contents string) (map[string][]string, error) {
 			} `toml:"scopes"`
 		} `toml:"sdks"`
 	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
@@ -93,6 +95,7 @@ func TargetVersion(config string) (string, error) {
 			} `toml:"go"`
 		} `toml:"sdks"`
 	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if err := toml.Unmarshal([]byte(config), &c); err != nil {
 		return "", fmt.Errorf("parse dagger.toml: %w", err)
 	}
@@ -113,6 +116,7 @@ func SDKModules(contents string) (map[string]string, error) {
 			Module string `toml:"module"`
 		} `toml:"sdks"`
 	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}

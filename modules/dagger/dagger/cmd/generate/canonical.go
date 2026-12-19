@@ -113,6 +113,7 @@ func ownedScope(t table) (dir, name string, clients []string, ok bool) {
 			} `toml:"go"`
 		} `toml:"sdks"`
 	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if toml.Unmarshal([]byte(t.text), &s) != nil {
 		return "", "", nil, false
 	}

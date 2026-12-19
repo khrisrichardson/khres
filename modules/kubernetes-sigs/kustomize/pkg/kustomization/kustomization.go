@@ -38,6 +38,7 @@ type Kustomization struct {
 func Parse(contents string) (Kustomization, error) {
 	var k Kustomization
 
+	// Lenient: kustomize owns a kustomization's keys; this reads only those naming files.
 	err := yaml.Unmarshal([]byte(contents), &k)
 
 	return k, err
