@@ -35,11 +35,13 @@ const (
 	database = "/tmp/codeql-db"
 	// results is where Actions writes what the queries find, as SARIF.
 	results = "/tmp/codeql.sarif"
-	// actionsSuite is the suite of Actions queries the codeql workflow runs:
-	// codeql-action runs a language's code-scanning suite by default.
-	actionsSuite = "codeql/actions-queries:codeql-suites/actions-code-scanning.qls"
-	// goSuite is the suite of Go queries the codeql workflow runs.
-	goSuite = "codeql/go-queries:codeql-suites/go-code-scanning.qls"
+	// actionsSuite is the suite of Actions queries the codeql workflow runs,
+	// security-extended: the default code-scanning suite, with the security
+	// queries of lower precision or severity.
+	actionsSuite = "codeql/actions-queries:codeql-suites/actions-security-extended.qls"
+	// goSuite is the suite of Go queries the codeql workflow runs,
+	// security-extended.
+	goSuite = "codeql/go-queries:codeql-suites/go-security-extended.qls"
 	// codeqlHome is where Go installs the Go bundle in the Go toolchain's
 	// container, with the CLI in it, and mount where it mounts the workspace.
 	codeqlHome = "/opt/codeql"
@@ -49,7 +51,7 @@ const (
 // Actions fails when CodeQL finds a flaw in a workflow or a local action.
 //
 // It finds what code scanning would report on the pull request: it runs the
-// queries the codeql workflow runs, the default code-scanning suite, with the
+// queries the codeql workflow runs, the security-extended suite, with the
 // bundle the pin follows, the newest codeql-bundle release, which the
 // codeql-action the workflow pins adopts the same week.
 // +check
@@ -69,8 +71,8 @@ var goFiles = declaration.Files{Inputs: gomodule.PackageFiles}
 
 // Go fails when CodeQL finds a flaw in the workspace's Go code.
 //
-// It runs the queries the codeql workflow runs on Go, the default
-// code-scanning suite, with the Go bundle pinned beside the Actions one, and
+// It runs the queries the codeql workflow runs on Go, the security-extended
+// suite, with the Go bundle pinned beside the Actions one, and
 // builds every Go module with the workspace's Go toolchain. Like the workflow,
 // it makes one database of every module, so a flow is followed across the
 // modules a module replaces, and each package is extracted once.

@@ -44,6 +44,9 @@ jobs:
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
+        # The default code-scanning suite, with the security queries of lower
+        # precision or severity.
+        queries: security-extended
     - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # kpt-set: github/codeql-action/analyze@${https://github.com/github/codeql-action.git?ref/hash/string}
       with:
         category: /language:${{ matrix.language }}
