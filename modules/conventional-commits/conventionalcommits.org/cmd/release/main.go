@@ -8,7 +8,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"golang.org/x/mod/semver"
@@ -83,12 +82,7 @@ func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
 		return nil, err
 	}
 
-	layout, err := layoutOf(ctx, head.Tree())
-	if err != nil {
-		return nil, err
-	}
-
-	version, notes, _, err := release.Plan(last, commits, layout)
+	version, notes, _, err := release.Plan(last, commits)
 	if err != nil {
 		return nil, err
 	}
@@ -96,8 +90,7 @@ func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
 	return &Plan{Version: version, Notes: notes, Commit: sha, Previous: last}, nil
 }
 
-// commit returns c as package release reads it: its hash, message and author,
-// and the files it adds, modifies or removes, against its first parent.
+// commit returns c as package release reads it: its hash, message and author.
 func commit(ctx context.Context, c *dagger.GitCommit) (release.Commit, error) {
 	var (
 		r   release.Commit
@@ -111,51 +104,9 @@ func commit(ctx context.Context, c *dagger.GitCommit) (release.Commit, error) {
 		return r, err
 	}
 
-	if r.Author, err = c.AuthorName(ctx); err != nil {
-		return r, err
-	}
+	r.Author, err = c.AuthorName(ctx)
 
-	changes := c.Changes()
-	for _, list := range []func(context.Context) ([]string, error){
-		changes.AddedPaths, changes.ModifiedPaths, changes.RemovedPaths,
-	} {
-		paths, listErr := list(ctx)
-		if listErr != nil {
-			return r, fmt.Errorf("list the paths %s changes: %w", r.SHA, listErr)
-		}
-
-		for _, p := range paths {
-			if !strings.HasSuffix(p, "/") {
-				r.Paths = append(r.Paths, p)
-			}
-		}
-	}
-
-	return r, nil
-}
-
-// pinTransformerAPIs are the Go files of the Transformer APIs in a tree: a
-// project that has one is a pin transformer, and its cmd/transform the KRM
-// function that implements it.
-const pinTransformerAPIs = "modules/*/*/api/*/*.go"
-
-// layoutOf returns the layout of tree that a change's area is read against.
-func layoutOf(ctx context.Context, tree *dagger.Directory) (release.Layout, error) {
-	files, err := tree.Glob(ctx, pinTransformerAPIs)
-	if err != nil {
-		return release.Layout{}, fmt.Errorf("find the pin transformers: %w", err)
-	}
-
-	var l release.Layout
-
-	for _, f := range files {
-		parts := strings.Split(f, "/")
-		if p := parts[1] + "/" + parts[2]; !slices.Contains(l.PinTransformers, p) {
-			l.PinTransformers = append(l.PinTransformers, p)
-		}
-	}
-
-	return l, nil
+	return r, err
 }
 
 // newest returns the highest release version among tags, which may name a tag

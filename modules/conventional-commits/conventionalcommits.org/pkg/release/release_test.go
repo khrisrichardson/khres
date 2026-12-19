@@ -87,74 +87,72 @@ func TestNext(t *testing.T) {
 }
 
 // TestPlan checks the notes: the counts, sections in order, a breaking change
-// under its own section whatever its type and with its summary, the other
-// changes by area, the larger first and a small one open, each named by its
-// project or else its scope, a mention put in a code span, the contributors by
-// name, and changes that move nothing and headers that are not Conventional
-// Commits left out.
+// under its own section whatever its type, named by its scope and with its
+// summary, the other changes grouped by scope, the larger groups first and
+// then by scope, the changes with no scope after them, a mention put in a code
+// span, the contributors by name, and changes that move nothing and headers
+// that are not Conventional Commits left out.
 func TestPlan(t *testing.T) {
-	const conform = "modules/siderolabs/conform/cmd/validate/main.go"
-
 	commits := []Commit{
 		{Message: "docs: say how to contribute\n\nWhy.\n\n" + signOff, Author: "A"},
 		{
-			SHA: "c3", Author: "A", Paths: []string{conform},
+			SHA: "c3", Author: "A",
 			Message: "fix(conform): check a header without its number (#34)\n\n" +
 				"A squash\nmerge appends it.\n\n" + signOff,
 		},
 		{
-			SHA: "c2", Author: "B", Paths: []string{".github/workflows/release.yaml"},
+			SHA: "c2", Author: "B",
 			Message: "feat(ci): cut releases (#35)\n\nCo-authored-by: A <a@example.com>",
 		},
 		{SHA: "c1", Author: "B", Message: "feat: stamp @id in each VEX"},
-		{SHA: "c0", Author: "B", Paths: []string{".github/x.yaml"}, Message: "feat: a workflow"},
-		{
-			SHA: "b1", Author: "C", Paths: []string{conform},
-			Message: "refactor(x)!: drop a flag\n\nUse the other.",
-		},
+		{SHA: "c0", Author: "B", Message: "feat(ci): a workflow"},
+		{SHA: "a0", Author: "B", Message: "feat(apk): lock the packages"},
+		{SHA: "b1", Author: "C", Message: "refactor(conform)!: drop a flag\n\nUse the other."},
 		{Message: "Merge branch 'a'", Author: "D"},
 	}
 
-	version, notes, due, err := Plan("v0.1.0", commits, Layout{})
+	version, notes, due, err := Plan("v0.1.0", commits)
 	if err != nil || !due || version != "v0.2.0" {
 		t.Fatalf("Plan = %q, %v, %v, want v0.2.0, true", version, due, err)
 	}
 
-	want := `1 breaking change, 3 features and 1 fix.
+	want := `1 breaking change, 4 features and 1 fix.
 
 ## Breaking changes
 
-- **siderolabs/conform:** drop a flag b1
+- **conform:** drop a flag b1
 
   Use the other.
 
 ## Features
 
-<details><summary>CI and releases (2)</summary>
+<details><summary>ci (2)</summary>
 
-- **ci:** cut releases (#35) c2
+- cut releases (#35) c2
 - a workflow c0
 
 </details>
 
-<details><summary>Workspace (1)</summary>
+<details><summary>apk (1)</summary>
 
-- stamp ` + "`@id`" + ` in each VEX c1
+- lock the packages a0
 
 </details>
 
+- stamp ` + "`@id`" + ` in each VEX c1
+
 ## Fixes
 
-<details><summary>Checks (1)</summary>
+<details><summary>conform (1)</summary>
 
-- **siderolabs/conform:** check a header without its number (#34) c3
+- check a header without its number (#34) c3
 
 </details>
 
 ## Contributors
 
-- A
 - B
+- A
 - C
 - D
 `
@@ -162,7 +160,7 @@ func TestPlan(t *testing.T) {
 		t.Errorf("notes =\n%s\nwant\n%s", notes, want)
 	}
 
-	if _, _, due, err := Plan("v0.1.0", commits[:1], Layout{}); due || err != nil {
+	if _, _, due, err := Plan("v0.1.0", commits[:1]); due || err != nil {
 		t.Errorf("Plan of docs alone = %v, %v, want no release", due, err)
 	}
 }
