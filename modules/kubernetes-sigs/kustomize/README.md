@@ -290,6 +290,14 @@ and the two images have the same digest. The binary's mtime and the image's
 creation time are fixed at `sourceDateEpoch`, so a published image can be
 rebuilt from source and compared with the one that was signed.
 
+An image is compared, pinned and pushed in a canonical form, which
+[go-containerregistry](https://github.com/google/go-containerregistry) writes
+from the files of its layers and its configuration alone: each layer compressed
+again with gzip, and no history. The image Dagger exports names each layer in
+its history by the description the engine's cache holds for it, which changes
+with the cache: a layer built in the run is named by its operation, and one the
+engine found on disk as it started is a "rehydrated persisted snapshot".
+
 ## Signed images and provenance
 
 `kustomize function --name=<org>/<project>` returns a pin transformer, and
@@ -306,7 +314,8 @@ has these methods:
   CA bundle, with their keys and algorithms, which
   [cbomkit-theia](../../cbomkit/cbomkit-theia) adds.
 - `publish` pushes the image and returns its reference by digest.
-  `--registry-username` with `--registry-password` authenticate the push.
+  `--registry-username` with `--registry-password` authenticate the push;
+  without them it pushes anonymously.
 
 A function built from the workspace holds no version control, so syft and Go
 give the workspace's own modules no version. `sbom`, `cbom` and `publish` take

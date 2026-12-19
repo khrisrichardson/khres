@@ -23,9 +23,13 @@ rebuild the image and compare.
   The ordinary build may come from either cache, built at another time and in
   another run, so a match also shows that the caches give what the source gives.
   File and image timestamps are fixed to a source date epoch.
+- **Images in a canonical form.** An image is published as go-containerregistry
+  writes it from the files of its layers and its configuration, with no history,
+  not as Dagger exports it: Dagger's history names each layer by what its cache
+  holds, so the same files gave two digests as the cache stood.
 - **Digests known before publishing.** Because the build is reproducible, the
-  digest an image will have is read from its OCI layout without pushing it, so a
-  consumer, and this workspace's own examples, can pin it first.
+  digest an image will have is that of its canonical form, known without pushing
+  it, so a consumer, and this workspace's own examples, can pin it first.
 - **Published by a reusable workflow, attested by a job that builds nothing.**
   [`publish.yaml`](../../.github/workflows/publish.yaml) is a reusable workflow
   that `release.yaml` calls for each release, on a commit of `main` that passed

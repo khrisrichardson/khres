@@ -18,7 +18,6 @@ import (
 type Changeset = core.Changeset
 type Container = core.Container
 type ContainerAsTarballOpts = core.ContainerAsTarballOpts
-type ContainerPublishOpts = core.ContainerPublishOpts
 type ContainerWithDirectoryOpts = core.ContainerWithDirectoryOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithMountedSecretOpts = core.ContainerWithMountedSecretOpts
