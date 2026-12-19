@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/registration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -36,7 +37,7 @@ const daggerModuleManifest = "dagger-module.toml"
 // declarations, which no other generator writes.
 var registrationsFiles = declaration.Files{
 	Inputs: slices.Concat(
-		declaration.ModuleConfig, []string{declaration.GoSources, declaration.GoMods},
+		declaration.ModuleConfig, []string{module.GoSources, module.GoMods},
 	),
 	Outputs: []declaration.Output{{
 		Kind:  declaration.Exclusive,

@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
 )
@@ -116,7 +117,7 @@ func wideShellLines(md string, width int) []wideLine {
 			if fence := fenceOf(trimmed); fence != "" {
 				open = fence
 				info := strings.Fields(trimmed[len(fence):])
-				shell = len(info) > 0 && slices.Contains(declaration.ShellBlockLanguages, info[0])
+				shell = len(info) > 0 && slices.Contains(script.ShellBlockLanguages, info[0])
 			}
 
 			continue

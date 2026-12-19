@@ -85,9 +85,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
             .withDescription("Docs writes the READMEs' reference tables from the code and the accepted list.\n\nThe checks and generators come from the modules, the accepted\nvulnerabilities from vuln-validate, which owns their list, and the\nprojects from the layout: each one's modules, and its KRM function, by name.\nA project's README holds a modules table: each module, with what the\nsummary of its package doc says it is; a running table: the commands that\nrun the project, and the pins it installs from, with where each comes from,\nread from the form of its setter; and, for a project with Go packages under\npkg, a library table: each package, with what the summary of its package doc\nsays it does. Docs writes only between the markers a README holds, and adds\nnone: transform/layout fails when a project's README lacks a section it can\nfill.\n\nEach row is the first line of a function's doc comment, the summary Dagger\nshows in dagger check -l and dagger generate -l, so the tables cannot drift\nfrom the code. A README, or a document of docs, holds a table by its name,\nbetween <!-- BEGIN name --> and <!-- END name --> markers, so a table goes\nwhere its reader is, with its links relative to that file, and Prettier lays\nout the result. Each row links to the module or the function it names,\nfound with go/ast, and the longest tables are folded in a <details> element\nthat counts their rows. Its stale check fails when a committed table no\nlonger matches.\n\nA module's tables list every function of it, whatever this workspace's\ndagger.toml skips: a module's documentation is the module's, not one\nworkspace's choice of what to run.")
-            .withSourceMap(sourceMap("docs.go", 77, 1))
+            .withSourceMap(sourceMap("docs.go", 78, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 78, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 79, 23))
         )
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
@@ -128,9 +128,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Registrations", typeDef.withObject("Changeset"))
             .withDescription("Registrations writes the one list of packages that register with the engine.\n\nIt writes the list in each Dagger module of this workspace that reads the\ndeclarations of every module.\n\nA program has what a package registers only when it imports the package, so a\nprogram that reads every module's declarations, as the reconcile does,\nimports every package that registers a stand-in, a kind of part, an SDK or\nthe order of a pin's values. Registrations finds those packages, the Go\npackages whose init calls a registry's function, and writes\nregistrations.gen.go, which imports each for its init, in each Dagger module\nwhose package, or a package it imports, calls a function that reads the\ndeclarations. A new registrant reaches every reader with no edit, and no two\nreaders' lists can differ, since each is the same file. A library or engine\nmodule never reads them: one that does fails the generator, which names it,\nsince the registrants are this workspace's, not the module's.\n\nIn each module that writes or applies the advisories, it writes\nadvisories.gen.go the same way: it imports each package that registers a\nsource of advisories, and joins the variables in which each states the\nfiles it pins and what it raises, so the declarations of the generators\nthat write and apply the advisories name no ecosystem.")
-            .withSourceMap(sourceMap("registrations.go", 82, 1))
+            .withSourceMap(sourceMap("registrations.go", 83, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("registrations.go", 83, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("registrations.go", 84, 23))
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package module
 
 import (
 	"context"
@@ -19,12 +19,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-// Replaces is a go.mod's replaces of a module of the workspace by its
+// WorkspaceReplaces is a go.mod's replaces of a module of the workspace by its
 // directory, which builds it from its source: each such directive, and a block
 // that holds only them, with the comment above it. Go reads no replace but the
 // main module's, so a module needs one for every module of the workspace it
-// builds with, not only those it requires itself.
-func Replaces() declaration.Part {
+// builds with, not only those it requires itself. GoReplaces is the other
+// kind: a module replaced by itself at a version, which holds it there.
+func WorkspaceReplaces() declaration.Part {
 	return workspaceReplaces.Part()
 }
 
@@ -57,9 +58,9 @@ func LocalReplaces(file, contents string) ([]string, error) {
 // GoModContents returns the contents of each go.mod of dir, by the directory of
 // its module.
 func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string, error) {
-	files, err := dir.Glob(ctx, declaration.GoMods)
+	files, err := dir.Glob(ctx, GoMods)
 	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", declaration.GoMods, err)
+		return nil, fmt.Errorf("find %s: %w", GoMods, err)
 	}
 
 	out := make(map[string]string, len(files))
@@ -344,17 +345,11 @@ func dirReplace(entry string) (declaration.Value, bool) {
 	return declaration.Value{Name: strings.TrimSpace(from), Content: dir}, true
 }
 
-// workspaceReplaces is the kind of Replaces, which the engine registers, since
-// reading a go.mod's workspace replaces is the engine's.
+// workspaceReplaces is the kind of WorkspaceReplaces.
 var workspaceReplaces = &declaration.PartKind{
-	Name: "Replaces",
+	Name: "WorkspaceReplaces",
 	Mask: func(contents string, _ []string) (declaration.Masked, error) {
 		return maskWorkspaceReplaces(contents)
 	},
 	Owns: "workspace replace",
-}
-
-//nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
-func init() {
-	declaration.RegisterPart(Replaces)
 }

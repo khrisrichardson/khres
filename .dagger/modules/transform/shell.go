@@ -9,8 +9,8 @@ import (
 	"path"
 	"strconv"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/shfmt"
@@ -18,7 +18,7 @@ import (
 
 // shellBlock is a fenced shell block in Markdown, without its fence's indent:
 // its opening fence, its script, and its closing fence.
-var shellBlock = fencedBlock(declaration.ShellBlockLanguages...)
+var shellBlock = fencedBlock(shellscript.ShellBlockLanguages...)
 
 // shellBlocksDir is where the shell blocks of Markdown files are staged, one
 // file per block under each Markdown file's path, for shfmt to format.

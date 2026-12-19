@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -51,7 +52,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 	// checked as their modules are, all at once.
 	byRoot := map[string]*kustomize.KustomizeKrmFunction{}
 
-	mods := make([]workspace.GoModule, 0, len(found))
+	mods := make([]gomodule.GoModule, 0, len(found))
 	for i := range found {
 		root, err := found[i].Root(ctx)
 		if err != nil {
@@ -59,10 +60,10 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 		}
 
 		byRoot[root] = &found[i]
-		mods = append(mods, workspace.GoModule{Path: root})
+		mods = append(mods, gomodule.GoModule{Path: root})
 	}
 
-	return workspace.Each(ctx, mods, func(ctx context.Context, m workspace.GoModule) error {
+	return gomodule.Each(ctx, mods, func(ctx context.Context, m gomodule.GoModule) error {
 		return byRoot[m.Path].Reproducible(ctx)
 	})
 }

@@ -23,12 +23,12 @@ import (
 // Dagger reads that file to find a module, so it is the one list; a Go module
 // path or a file name says nothing Dagger does not.
 func DaggerModuleDirs(ctx context.Context, src *core.Directory) ([]string, error) {
-	return daggerModuleDirsIn(ctx, directory.Tree{Directory: src})
+	return DaggerModuleDirsIn(ctx, directory.Tree{Directory: src})
 }
 
-// daggerModuleDirsIn returns the directories of the workspace's own Dagger
+// DaggerModuleDirsIn returns the directories of the workspace's own Dagger
 // modules as the dagger.toml of source lists them, as DaggerModuleDirs does.
-func daggerModuleDirsIn(ctx context.Context, source tree.Tree) ([]string, error) {
+func DaggerModuleDirsIn(ctx context.Context, source tree.Tree) ([]string, error) {
 	ok, err := source.Exists(ctx, declaration.Config)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", declaration.Config, err)

@@ -11,7 +11,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
@@ -52,14 +51,14 @@ func transformerFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	goLayout, err := workspace.GoLayoutOf(ctx, source)
+	goLayout, err := gomodule.GoLayoutOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
 	slices.Sort(built)
 
-	return workspace.GoPackagesBelow(slices.Compact(built), embedded, goLayout), nil
+	return gomodule.GoPackagesBelow(slices.Compact(built), embedded, goLayout), nil
 }
 
 // modulesOf returns the directory of each function's module and of each
@@ -77,7 +76,7 @@ func modulesOf(
 			return nil, err
 		}
 
-		replaced, err := workspace.LocalReplaces(file, contents)
+		replaced, err := gomodule.LocalReplaces(file, contents)
 		if err != nil {
 			return nil, err
 		}

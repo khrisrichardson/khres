@@ -31,7 +31,7 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 | [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                                              | yes      |
 | [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                                                                          | yes      |
-| [`pkg/module`](pkg/module)               | States the workspace's Go modules as collections, each module an item a check runs for on its own, and registers them with the engine's discovery: Packages, each module as loading its packages reads it, and Tests, as its tests read it                                                                                                                                           | no       |
+| [`pkg/module`](pkg/module)               | Holds Go's concepts of a workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                             | no       |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
 
@@ -93,21 +93,28 @@ dependencies, and which of a module's packages depend on a given one.
 
 <details><summary>pkg/module</summary>
 
-Package module states the workspace's Go modules as collections, each module an
-item a check runs for on its own, and registers them with the engine's
-discovery: Packages, each module as loading its packages reads it, and Tests, as
-its tests read it. It registers too the stand-ins for the files Go's own rules
-name, Embeds, the files the Go packages embed, and Files, every file of the Go
-modules, and states PackageFiles, what loading the workspace's Go packages
-reads. It holds too the parts of a go.mod and go.sum a generator may own,
-GoRequires, GoReplaces and Tidy, and registers their constructors with the
-workspace package, so a declaration may name them; and GoSDK, what the generator
-of Dagger's Go SDK declares, which it registers with the declarations package,
-since the SDK has no source in the workspace to declare it.
+Package module holds Go's concepts of a workspace: its Go files, go.mod and
+go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each
+go.mod outside a vendor directory as go work use -r finds them, with GoModules
+and GoModulesIn, and Each and EachChange to run a step in each at once; and
+GoLayout, where its Go code lies.
+
+It states the workspace's Go modules as collections, each module an item a check
+runs for on its own, and registers them with the engine's discovery: Packages,
+each module as loading its packages reads it, and Tests, as its tests read it.
+It registers too the stand-ins for the files Go's own rules name, Embeds, the
+files the Go packages embed, and Files, every file of the Go modules, and states
+PackageFiles, what loading the workspace's Go packages reads. It holds too the
+parts of a go.mod and go.sum a generator may own, GoRequires, GoReplaces, Tidy
+and WorkspaceReplaces, the replaces of the workspace's own modules by their
+directories, and registers their constructors with the declaration package, so a
+declaration may name them; and GoSDK, what the generator of Dagger's Go SDK
+declares, which it registers with the declarations package, since the SDK has no
+source in the workspace to declare it.
 
 It rests on the engine's declaration, declarations, discovery, tree and
 workspace packages. Its finders read a tree.Tree; declaration and workspace
-bring in the Dagger SDK.
+bring in the Dagger SDK, and GoModules and EachChange take Dagger's types.
 
 </details>
 
@@ -137,9 +144,9 @@ on tree for the files, and on nothing else of the workspace.
 | :----------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                                    |
 | [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                                         |
-| [`dagger check go-validate/directives`](cmd/validate/directives.go#L41)        | fails when a Go module's go directive is not the one its kind calls for |
+| [`dagger check go-validate/directives`](cmd/validate/directives.go#L42)        | fails when a Go module's go directive is not the one its kind calls for |
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L82)            | fails when a test fails in the Go module                                |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L30)            | fails when a replace directive in any go.mod has no reason              |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L31)            | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 

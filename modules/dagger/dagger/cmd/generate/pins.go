@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -35,7 +36,7 @@ const lockFile = "lock.gen.go"
 // dagger-module.toml beside it, and writes: the Go files beside each env.yaml
 // of a Go module.
 var pinsFiles = declaration.Files{
-	Inputs: []string{"**/" + envFile, declaration.GoMods, "**/" + moduleFile},
+	Inputs: []string{"**/" + envFile, gomodule.GoMods, "**/" + moduleFile},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile, lockFile},
 	}},

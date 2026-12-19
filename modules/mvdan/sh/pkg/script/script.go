@@ -4,7 +4,9 @@
 // Package script registers the workspace's shell scripts with the engine's
 // discovery: Patterns, a stand-in for every file shfmt -f may take for a
 // script, by a shell's extension or a shebang, and Files, the hand-written
-// ones as a collection, each script an item a check runs for on its own.
+// ones as a collection, each script an item a check runs for on its own. It
+// states too ShellBlockLanguages, the languages a fenced block of Markdown
+// names when it holds a shell script.
 //
 // It rests on the engine's discovery, tree and workspace packages, and reads
 // a tree.Tree, with no Dagger in it.
@@ -45,6 +47,10 @@ func init() {
 		Items:    items,
 	})
 }
+
+// ShellBlockLanguages are the languages a fenced block of Markdown names when
+// it holds a shell script.
+var ShellBlockLanguages = []string{"bash", "sh", "shell"}
 
 // extensions are the patterns of the files shfmt -f takes for shell scripts by
 // their names, as its fileutil package reads them.

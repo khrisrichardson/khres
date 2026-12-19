@@ -11,7 +11,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/transform/internal/dagger"
 )
@@ -19,9 +19,9 @@ import (
 // replacesFiles is what Replaces reads, every go.mod, and writes: each one's
 // replaces of the workspace's own modules by their directories.
 var replacesFiles = declaration.Files{
-	Inputs: []string{declaration.GoMods},
+	Inputs: []string{module.GoMods},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: workspace.Replaces(),
+		Kind: declaration.Shared, Paths: []string{module.GoMods}, Part: module.WorkspaceReplaces(),
 	}},
 }
 
@@ -41,7 +41,7 @@ func (*Transform) Replaces(
 
 	source := replacesFiles.Source(ws)
 
-	mods, err := workspace.GoModContents(ctx, source)
+	mods, err := module.GoModContents(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -49,12 +49,12 @@ func (*Transform) Replaces(
 	out := source
 
 	for _, dir := range slices.Sorted(maps.Keys(mods)) {
-		replaces, err := workspace.ReplacesFor(dir, mods)
+		replaces, err := module.ReplacesFor(dir, mods)
 		if err != nil {
 			return nil, err
 		}
 
-		if after := workspace.WithReplaces(mods[dir], replaces); after != mods[dir] {
+		if after := module.WithReplaces(mods[dir], replaces); after != mods[dir] {
 			out = out.WithNewFile(path.Join(dir, "go.mod"), after)
 		}
 	}

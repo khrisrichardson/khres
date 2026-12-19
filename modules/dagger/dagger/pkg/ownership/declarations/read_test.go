@@ -50,7 +50,7 @@ const lock = "lock.json"
 var manifests = []string{"**/*.yaml"}
 
 var pinsFiles = declaration.Files{
-	Inputs:   slices.Concat(manifests, names.Inputs, declaration.GoModFiles),
+	Inputs:   slices.Concat(manifests, names.Inputs, declaration.ModuleConfig),
 	Network: true,
 	Outputs: []declaration.Output{
 		{Kind: declaration.Shared, Paths: manifests, Part: declaration.Field("image")},
@@ -163,7 +163,7 @@ func TestDeclared(t *testing.T) {
 
 	want := ownership.Declarations{
 		xPins: {
-			Inputs:  []string{"**/*.yaml", "x/**", "y/**", model.GoMods, model.GoSums},
+			Inputs:  []string{"**/*.yaml", "x/**", "y/**", model.Config, "**/dagger-module.toml"},
 			Network: true,
 			Outputs: []model.Output{{
 				Kind: model.Shared, Paths: []string{"**/*.yaml"}, Part: model.Field("image"),

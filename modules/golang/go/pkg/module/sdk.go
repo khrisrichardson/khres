@@ -34,7 +34,7 @@ func init() {
 // declared package, with PackageFiles as what a module written with the SDK is
 // built from: its Go files and modules, and the files they embed.
 var GoSDK = declaration.Files{
-	Inputs:        slices.Concat(declaration.ModuleFiles, declaration.GoModFiles),
+	Inputs:        slices.Concat(declaration.ModuleFiles, GoModFiles),
 	DaggerModules: true,
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive,
@@ -43,6 +43,6 @@ var GoSDK = declaration.Files{
 			"**/.dagger-generated.json", "**/internal/dagger/**",
 		},
 	}, {
-		Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: Tidy(),
+		Kind: declaration.Shared, Paths: GoModFiles, Part: Tidy(),
 	}},
 }

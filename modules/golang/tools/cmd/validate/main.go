@@ -56,7 +56,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	mods, err := workspace.GoModules(ctx, src)
+	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
 	}
@@ -74,7 +74,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 
 	checks := standalone
 	groups := libraryGroups(libraries)
-	members := map[string][]workspace.GoModule{}
+	members := map[string][]gomodule.GoModule{}
 
 	for i, g := range groups {
 		work := fmt.Sprintf(workFile, i)
@@ -87,10 +87,10 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 
 		src = src.WithNewFile(work, contents)
 		// A group runs from the root, as a module whose path is its go.work.
-		checks = append(checks, workspace.GoModule{Path: ".", Module: work})
+		checks = append(checks, gomodule.GoModule{Path: ".", Module: work})
 	}
 
-	err = workspace.Each(ctx, checks, func(ctx context.Context, t workspace.GoModule) error {
+	err = gomodule.Each(ctx, checks, func(ctx context.Context, t gomodule.GoModule) error {
 		if t.Path == "." {
 			group := members[t.Module]
 			patterns := make([]string, 0, len(group))
@@ -160,8 +160,8 @@ func deadcodeArgs(filter string, patterns ...string) []string {
 // modules, those whose directory is among daggerModules, each analyzed on its
 // own.
 func partition(
-	mods []workspace.GoModule, daggerModules []string,
-) (libraries, standalone []workspace.GoModule) {
+	mods []gomodule.GoModule, daggerModules []string,
+) (libraries, standalone []gomodule.GoModule) {
 	for _, t := range mods {
 		if !slices.Contains(daggerModules, t.Path) {
 			libraries = append(libraries, t)
@@ -175,7 +175,7 @@ func partition(
 
 // deadcodeIn returns deadcode for module t of src, with args, or its default
 // arguments when there are none, run with the go.work goWorkOf picks for t.
-func deadcodeIn(src *core.Directory, t workspace.GoModule, args []string) *deadcode.Deadcode {
+func deadcodeIn(src *core.Directory, t gomodule.GoModule, args []string) *deadcode.Deadcode {
 	d := deadcode.New(deadcode.DeadcodeOpts{Source: src, Path: t.Path, Args: args})
 	if work := goWorkOf(t); work != "" {
 		d = d.WithCtr(d.Ctr().WithEnvVariable("GOWORK", work))
@@ -188,7 +188,7 @@ func deadcodeIn(src *core.Directory, t workspace.GoModule, args []string) *deadc
 // analyzed together from the root as a module whose path is its go.work, that
 // go.work, and off for a Dagger module, which a go.work at the root must not
 // reach, since Dagger builds it on its own.
-func goWorkOf(t workspace.GoModule) string {
+func goWorkOf(t gomodule.GoModule) string {
 	if path.Ext(t.Module) != ".work" {
 		return "off"
 	}
@@ -199,7 +199,7 @@ func goWorkOf(t workspace.GoModule) string {
 // libraryGroups splits the libraries into groups, each the libraries that
 // require one another, directly or through others of the group. A library
 // that requires no other library, and none requires, is a group of its own.
-func libraryGroups(libraries []workspace.GoModule) [][]workspace.GoModule {
+func libraryGroups(libraries []gomodule.GoModule) [][]gomodule.GoModule {
 	dirOf := map[string]string{}
 	for _, l := range libraries {
 		dirOf[l.Module] = l.Path
@@ -230,14 +230,14 @@ func libraryGroups(libraries []workspace.GoModule) [][]workspace.GoModule {
 		}
 	}
 
-	byRoot := map[string][]workspace.GoModule{}
+	byRoot := map[string][]gomodule.GoModule{}
 
 	for _, l := range libraries {
 		root := find(l.Path)
 		byRoot[root] = append(byRoot[root], l)
 	}
 
-	groups := make([][]workspace.GoModule, 0, len(byRoot))
+	groups := make([][]gomodule.GoModule, 0, len(byRoot))
 	for _, root := range slices.Sorted(maps.Keys(byRoot)) {
 		groups = append(groups, byRoot[root])
 	}
@@ -246,7 +246,7 @@ func libraryGroups(libraries []workspace.GoModule) [][]workspace.GoModule {
 }
 
 // sharedLibraries returns the library module paths some Dagger module requires.
-func sharedLibraries(libraries, standalone []workspace.GoModule) map[string]bool {
+func sharedLibraries(libraries, standalone []gomodule.GoModule) map[string]bool {
 	library := map[string]bool{}
 	for _, l := range libraries {
 		library[l.Module] = true
@@ -371,7 +371,7 @@ type report []struct {
 // run runs deadcode with args in module t and returns what it found, with
 // positions relative to the workspace root.
 func run(
-	ctx context.Context, src *core.Directory, t workspace.GoModule, args []string,
+	ctx context.Context, src *core.Directory, t gomodule.GoModule, args []string,
 ) ([]finding, error) {
 	out, err := deadcodeIn(src, t, args).Run(ctx)
 	if err != nil {
@@ -403,7 +403,7 @@ func run(
 
 // loadedPackages returns the packages module t's packages and tests load.
 func loadedPackages(
-	ctx context.Context, src *core.Directory, t workspace.GoModule,
+	ctx context.Context, src *core.Directory, t gomodule.GoModule,
 ) (map[string]bool, error) {
 	ctr := deadcodeIn(src, t, nil).Ctr()
 
@@ -442,7 +442,7 @@ const (
 // goWork returns a go.work that uses every library module, at the newest Go
 // version any of them declares, since a go.work may not be older than its
 // modules.
-func goWork(libraries []workspace.GoModule) (string, error) {
+func goWork(libraries []gomodule.GoModule) (string, error) {
 	work := &modfile.WorkFile{Syntax: &modfile.FileSyntax{}}
 
 	newest := ""

@@ -16,8 +16,8 @@ import (
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/modfile"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
 
 // Framework is the import path of kyaml's function framework, which a
@@ -38,7 +38,7 @@ const daggerModule = "dagger-module.toml"
 // which main packages are Dagger modules, and the YAML files among which the
 // CustomResourceDefinitions of their config APIs lie.
 var Inputs = []string{
-	declaration.GoSources, declaration.GoMods, "**/" + daggerModule, definitions,
+	gomodule.GoSources, gomodule.GoMods, "**/" + daggerModule, definitions,
 }
 
 // A Function is a KRM function that serves a config API: a program that
@@ -195,7 +195,7 @@ func (m goModules) importPath(dir string) string {
 
 // modulesOf returns the Go modules of source.
 func modulesOf(ctx context.Context, source tree.Tree) (goModules, error) {
-	files, err := source.Glob(ctx, declaration.GoMods)
+	files, err := source.Glob(ctx, gomodule.GoMods)
 	if err != nil {
 		return nil, fmt.Errorf("find go.mod files: %w", err)
 	}
@@ -273,7 +273,7 @@ func importers(
 // packageDirs returns the directories of the Go source files of source, test
 // files left out, with a line that pattern matches.
 func packageDirs(ctx context.Context, source tree.Tree, pattern string) (map[string]bool, error) {
-	matches, err := source.Search(ctx, pattern, []string{declaration.GoSources})
+	matches, err := source.Search(ctx, pattern, []string{gomodule.GoSources})
 	if err != nil {
 		return nil, fmt.Errorf("search Go sources for %s: %w", pattern, err)
 	}

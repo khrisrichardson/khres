@@ -383,8 +383,8 @@ var updateFiles = declaration.Files{
 	Network:       true,
 	Outputs: []declaration.Output{
 		{Kind: declaration.Exclusive, Paths: []string{lockFile}},
-		{Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: module.GoRequires()},
-		{Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: module.Tidy()},
+		{Kind: declaration.Shared, Paths: []string{module.GoMods}, Part: module.GoRequires()},
+		{Kind: declaration.Shared, Paths: module.GoModFiles, Part: module.Tidy()},
 	},
 }
 
@@ -393,7 +393,7 @@ var updateFiles = declaration.Files{
 // writes.
 var crdsFiles = declaration.Files{
 	Inputs: []string{
-		declaration.GoSources, declaration.GoMods, declaration.GoSums, declaration.Attributes,
+		module.GoSources, module.GoMods, module.GoSums, declaration.Attributes,
 	},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, Paths: []string{"**/api/*/*_transformers.yaml"},
@@ -425,7 +425,7 @@ func (*Transform) Crds(
 var tidyFiles = declaration.Files{
 	Inputs: slices.Concat(module.PackageFiles, []string{declaration.Config}),
 	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: module.Tidy(),
+		Kind: declaration.Shared, Paths: module.GoModFiles, Part: module.Tidy(),
 	}},
 }
 
@@ -447,7 +447,7 @@ func (*Transform) Tidy(
 		return nil, err
 	}
 
-	mods, err := workspace.GoModules(ctx, src)
+	mods, err := module.GoModules(ctx, src)
 	if err != nil {
 		return nil, err
 	}
@@ -457,12 +457,12 @@ func (*Transform) Tidy(
 		return nil, err
 	}
 
-	mods = slices.DeleteFunc(mods, func(m workspace.GoModule) bool {
+	mods = slices.DeleteFunc(mods, func(m module.GoModule) bool {
 		return slices.Contains(daggerModules, m.Path)
 	})
 
-	return workspace.EachChange(ctx, src, mods,
-		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
+	return module.EachChange(ctx, src, mods,
+		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
 				Mod().Tidy().Directory().Changes(src), nil
 		})
@@ -475,7 +475,7 @@ func (*Transform) Tidy(
 var fixFiles = declaration.Files{
 	Inputs: module.PackageFiles,
 	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{declaration.GoSources}, Part: declaration.Layout(),
+		Kind: declaration.Shared, Paths: []string{module.GoSources}, Part: declaration.Layout(),
 	}},
 }
 
@@ -494,13 +494,13 @@ func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Cha
 		return nil, err
 	}
 
-	mods, err := workspace.GoModules(ctx, src)
+	mods, err := module.GoModules(ctx, src)
 	if err != nil {
 		return nil, err
 	}
 
-	return workspace.EachChange(ctx, src, mods,
-		func(_ context.Context, m workspace.GoModule) (*dagger.Changeset, error) {
+	return module.EachChange(ctx, src, mods,
+		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
 				Fix().WithExec([]string{"./..."}).Directory().Changes(src), nil
 		})

@@ -18,10 +18,11 @@ func init() {
 	declaration.RegisterPart(GoRequires)
 	declaration.RegisterPart(GoReplaces)
 	declaration.RegisterPart(Tidy)
+	declaration.RegisterPart(WorkspaceReplaces)
 }
 
 // The kinds of part of a go.mod a generator may own, one for each constructor
-// below.
+// below; WorkspaceReplaces is the fourth.
 var (
 	goRequires = &declaration.PartKind{
 		Name: "GoRequires",

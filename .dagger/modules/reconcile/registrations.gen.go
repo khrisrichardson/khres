@@ -8,7 +8,6 @@ package main
 // of a pin's values, each imported for its init, so this module reads every
 // declaration.
 import (
-	_ "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"

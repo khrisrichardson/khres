@@ -27,6 +27,13 @@ const (
 	markedLine = "a: b " + mark + "\n"
 )
 
+// The patterns of the files the tests' discoveries read: Go's sources and
+// modules.
+const (
+	goSources = "**/*.go"
+	goMods    = "**/go.mod"
+)
+
 // withMarked registers the Discovery of marked until t ends.
 func withMarked(t *testing.T) {
 	t.Helper()
@@ -76,7 +83,7 @@ func withModules(t *testing.T) {
 	t.Helper()
 
 	find := func(ctx context.Context, source tree.Tree) ([]string, error) {
-		mods, err := source.Matching(ctx, []string{model.GoMods})
+		mods, err := source.Matching(ctx, []string{goMods})
 		if err != nil {
 			return nil, err
 		}
@@ -90,7 +97,7 @@ func withModules(t *testing.T) {
 	}
 
 	if err := add(registry, &Discovery{
-		StandsIn: modules, From: []string{model.GoMods}, Find: find,
+		StandsIn: modules, From: []string{goMods}, Find: find,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +185,7 @@ func TestResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := slices.Sorted(slices.Values([]string{model.GoMods, model.Attributes, "m/**"}))
+	want := slices.Sorted(slices.Values([]string{goMods, model.Attributes, "m/**"}))
 	if !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}
@@ -187,7 +194,7 @@ func TestResolve(t *testing.T) {
 		t.Errorf("held = %q, want %q", parts, markedHeld)
 	}
 
-	if len(asked) != 2 || !slices.Equal(asked[1], []string{model.GoMods}) {
+	if len(asked) != 2 || !slices.Equal(asked[1], []string{goMods}) {
 		t.Errorf("trees asked for = %q, want the YAML files, then the go.mod files", asked)
 	}
 

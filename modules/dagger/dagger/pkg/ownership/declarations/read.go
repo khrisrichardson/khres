@@ -25,15 +25,20 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
+// declaringModules are the go.mod files whose module paths tell which directory
+// of the workspace a declaration's import path names, since a declaration is
+// read from its source.
+const declaringModules = "**/go.mod"
+
 // functions returns what each of functions declares it reads and writes, by
 // its name, <module>/<function>: functions holds the directory of each
 // one's module, and source the workspace's files.
 func functions(
 	ctx context.Context, source tree.Tree, functions map[string]string,
 ) (ownership.Declarations, error) {
-	mods, err := source.Glob(ctx, model.GoMods)
+	mods, err := source.Glob(ctx, declaringModules)
 	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", model.GoMods, err)
+		return nil, fmt.Errorf("find %s: %w", declaringModules, err)
 	}
 
 	read := func(file string) (string, error) { return source.Contents(ctx, file) }

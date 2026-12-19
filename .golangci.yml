@@ -151,7 +151,7 @@ linters:
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
           # cmd/generate: install.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
           - github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios
-          # cmd/generate: modules.go, toolchains.go
+          # cmd/generate: config.go, main.go, modules.go, pins.go, toolchains.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
           # cmd/generate: framework.go; cmd/validate: frameworks.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
@@ -191,6 +191,20 @@ linters:
             desc: "the engine's model imports no Dagger SDK; an adapter beside it does"
           - pkg: dagger/
             desc: "the engine's model imports no generated Dagger client"
+        # Go's concepts are the Go toolchain's: its files, its modules as go
+        # work use -r finds them, where its code lies and a go.mod's replaces
+        # of the workspace's modules live in golang/go/pkg/module, which
+        # registers what the engine needs from them. The engine parses no
+        # go.mod to discover a Go module; the one file left out is the reader
+        # of declarations, which are Go source, and reads each go.mod's module
+        # path to find the package a declaration's import path names.
+        go-modules:
+          files:
+          - "**/modules/dagger/dagger/pkg/**"
+          - "!**/modules/dagger/dagger/pkg/ownership/declarations/read.go"
+          deny:
+          - pkg: golang.org/x/mod/modfile
+            desc: "the engine discovers no Go module; Go's module package registers what the engine needs"
         # The concepts this repository owns depend downward only: the citation
         # grammar and the check receipt on nothing here, the forge model on the
         # grammar, the checks a repository adopts on the forge model, the

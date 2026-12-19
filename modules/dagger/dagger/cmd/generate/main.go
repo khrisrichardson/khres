@@ -29,6 +29,7 @@ import (
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 	"go.yaml.in/yaml/v3"
@@ -762,7 +763,7 @@ func withModule(
 func withGoMod(
 	ctx context.Context, base, dir *dagger.Directory, at, mod string,
 ) (*dagger.Directory, error) {
-	mods, err := workspace.GoModContents(ctx, base)
+	mods, err := gomodule.GoModContents(ctx, base)
 	if err != nil {
 		return nil, err
 	}
@@ -800,12 +801,12 @@ func withGoMod(
 func withReplaces(mods map[string]string, dir, mod string) (string, error) {
 	mods[dir] = mod
 
-	replaces, err := workspace.ReplacesFor(dir, mods)
+	replaces, err := gomodule.ReplacesFor(dir, mods)
 	if err != nil {
 		return "", err
 	}
 
-	return workspace.WithReplaces(mod, replaces), nil
+	return gomodule.WithReplaces(mod, replaces), nil
 }
 
 // render executes the named template with data, formatting Go source with

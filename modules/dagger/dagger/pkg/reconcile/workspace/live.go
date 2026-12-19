@@ -196,7 +196,7 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	}
 
 	empty, err := c.Filter(core.ChangesetFilterOpts{
-		Include: []string{model.GoSources}, Exclude: workspace.Generated(attrs),
+		Include: []string{model.DeclarationSources}, Exclude: workspace.Generated(attrs),
 	}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)

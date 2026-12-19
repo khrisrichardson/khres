@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
@@ -25,7 +26,7 @@ import (
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
 var portsFiles = declaration.Files{
-	Inputs: []string{declaration.GoSources, declaration.Attributes, khrespins.Files},
+	Inputs: []string{gomodule.GoSources, declaration.Attributes, khrespins.Files},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.

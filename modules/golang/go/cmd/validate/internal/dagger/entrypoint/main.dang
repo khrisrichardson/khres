@@ -55,9 +55,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Directives", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Directives fails when a Go module's go directive is not the one its kind calls for.\n\nA library module, one another module of the workspace requires, names its\nfloor: the higher of the oldest supported Go release, while the pinned\ntoolchain is the newest, and the highest go directive of its graph, as go\nlist -m reads it. A failure names the module whose go directive sets the\nfloor. Every other module names the pinned toolchain's version.")
-            .withSourceMap(sourceMap("directives.go", 41, 1))
+            .withSourceMap(sourceMap("directives.go", 42, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 41, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 42, 52))
         )
         .withFunction(
           function("Modules", typeDef.withObject("Modules"))
@@ -68,9 +68,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Replaces fails when a replace directive in any go.mod has no reason.\n\nA replace pins a dependency against what its requirers ask for, so its\nreason belongs beside it: a comment on the line, above it, or above the\nreplace block it sits in. The Dagger SDK's generated modules are left out.")
-            .withSourceMap(sourceMap("replaces.go", 30, 1))
+            .withSourceMap(sourceMap("replaces.go", 31, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 30, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 31, 50))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
       typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 45, 6))

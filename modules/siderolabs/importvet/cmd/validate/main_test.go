@@ -7,11 +7,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
 
 func TestGoverned(t *testing.T) {
-	targets := []workspace.GoModule{
+	targets := []gomodule.GoModule{
 		{Path: "."},
 		{Path: "modules/npm/cli"},
 		{Path: "modules/npm/cli/api"},
@@ -27,12 +27,12 @@ func TestGoverned(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []workspace.GoModule{
+	want := []gomodule.GoModule{
 		{Path: "modules/npm/cli/api"},
 		{Path: "modules/kubernetes-sigs/kustomize"},
 	}
 
-	samePath := func(a, b workspace.GoModule) bool { return a.Path == b.Path }
+	samePath := func(a, b gomodule.GoModule) bool { return a.Path == b.Path }
 	if !slices.EqualFunc(got, want, samePath) {
 		t.Errorf("governed = %v, want the innermost module of each, once: %v", got, want)
 	}

@@ -13,12 +13,12 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/advisories`](advisories.go#L48)       | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)       | marks in .gitattributes each file a generator writes whole               |
 | [`transform/crds`](main.go#L408)                  | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L77)                   | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L78)                   | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L489)                   | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)               | raises every pin past its known vulnerabilities                          |
 | [`transform/format`](main.go#L261)                | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L102)                  | brings every pinned version in the workspace up to date                  |
-| [`transform/registrations`](registrations.go#L82) | writes the one list of packages that register with the engine            |
+| [`transform/registrations`](registrations.go#L83) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)           | writes each go.mod's replaces of the workspace's own modules             |
 | [`transform/tidy`](main.go#L440)                  | runs go mod tidy in every Go module that is not a Dagger module          |
 | [`transform/triggers`](triggers.go#L56)           | writes the pull_request paths of each workflow that filters on them      |

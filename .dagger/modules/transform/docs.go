@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -161,7 +162,7 @@ type tables struct {
 	// project's directory.
 	fields once[map[string][]string]
 	// goMods are the workspace's Go modules.
-	goMods once[[]workspace.GoModule]
+	goMods once[[]gomodule.GoModule]
 	// daggerReach is whether each package of a Go module depends on Dagger's
 	// code, by the module's directory.
 	daggerReach onceBy[string, map[string]bool]

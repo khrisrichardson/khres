@@ -236,7 +236,7 @@ install:
 | [`pkg/tree`](pkg/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                             | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                           | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                     | yes      |
-| [`pkg/workspace`](pkg/workspace)                                               | Reads this workspace for the engine: which files are its sources, which of those a generator writes, and which directories are Go modules, with a way to run a step in each at once                                                                                                                                       | no       |
+| [`pkg/workspace`](pkg/workspace)                                               | Reads this workspace for the engine: which files are its sources, which of those a generator writes, and which directories are its Dagger modules                                                                                                                                                                         | no       |
 
 <details><summary>pkg/cli</summary>
 
@@ -456,10 +456,8 @@ It rests on tree.
 <details><summary>pkg/workspace</summary>
 
 Package workspace reads this workspace for the engine: which files are its
-sources, which of those a generator writes, and which directories are Go
-modules, with a way to run a step in each at once. It registers the kind of part
-it owns, a go.mod's workspace replaces, with declaration.RegisterPart, as the
-package that owns any other kind registers its own.
+sources, which of those a generator writes, and which directories are its Dagger
+modules.
 
 It is a Go package, not a Dagger module, so a function can pass it a callback.
 Its types are the core API's, which every module's unified client bindings
@@ -488,11 +486,11 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                              | fails when a skip in dagger.toml names no function of its module               |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L83)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L61)              | writes each module's pins as Go, from its env.yaml                             |
+| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)              | writes each module's pins as Go, from its env.yaml                             |
 | [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L178) | writes each toolchain module from its toolchain.yaml and the current templates |
 
 <!-- END running -->

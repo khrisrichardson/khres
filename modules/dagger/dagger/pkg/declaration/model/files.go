@@ -69,30 +69,21 @@ type Files struct {
 var AllFiles = []string{"**"}
 
 const (
-	// GoSources are the workspace's Go files.
-	GoSources = "**/*.go"
-	// GoMods are the workspace's go.mod files.
-	GoMods = "**/go.mod"
-	// GoSums are the workspace's go.sum files.
-	GoSums = "**/go.sum"
 	// Config is the workspace's Dagger configuration.
 	Config = "dagger.toml"
+	// DeclarationSources are the files the declarations of the workspace's
+	// modules are read from: the source each module declares its Files in,
+	// which the engine parses without building it.
+	DeclarationSources = "**/*.go"
 )
-
-// ShellBlockLanguages are the languages a fenced block of Markdown names when
-// it holds a shell script.
-var ShellBlockLanguages = []string{"bash", "sh", "shell"}
-
-// GoModFiles are each Go module's go.mod and go.sum.
-var GoModFiles = []string{GoMods, GoSums}
 
 // ModuleConfig is the modules' configuration: the workspace's and each
 // module's own.
 var ModuleConfig = []string{Config, "**/dagger-module.toml"}
 
 // ModuleFiles are what reading the workspace's modules reads: their
-// configuration and their code.
-var ModuleFiles = slices.Concat(ModuleConfig, []string{GoSources})
+// configuration and the source of their declarations.
+var ModuleFiles = slices.Concat(ModuleConfig, []string{DeclarationSources})
 
 // Read returns the patterns of the files f reads: its Inputs, and the paths of
 // its Outputs.
