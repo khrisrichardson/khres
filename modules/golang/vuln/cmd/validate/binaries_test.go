@@ -142,3 +142,15 @@ func TestAcceptedTable(t *testing.T) {
 		t.Error("acceptedTable(nil) has no none row")
 	}
 }
+
+func TestParseAccepted(t *testing.T) {
+	got, err := parseAccepted("accepted:\n- binary: b\n  id: GO-1\n  reason: r\n")
+	if err != nil || len(got) != 1 || got[0].Binary != "b" || got[0].ID != "GO-1" {
+		t.Fatalf("parseAccepted = %+v, %v; want one entry of b and GO-1", got, err)
+	}
+
+	_, err = parseAccepted("accepted:\n- binary: b\n  id: GO-1\n  reson: r\n")
+	if err == nil || !strings.Contains(err.Error(), "field reson not found") {
+		t.Errorf("parseAccepted of a misspelled key = %v, want an error naming reson", err)
+	}
+}

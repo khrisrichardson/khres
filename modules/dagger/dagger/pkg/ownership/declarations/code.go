@@ -179,6 +179,7 @@ func entrypoint(dir, contents string) (string, error) {
 			Source string `toml:"source"`
 		} `toml:"entrypoint"`
 	}
+	// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
 	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
 		return "", fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
 	}
@@ -197,6 +198,7 @@ func Included(dir, contents string) ([]string, error) {
 	var m struct {
 		Include []string `toml:"include"`
 	}
+	// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
 	if err := toml.Unmarshal([]byte(contents), &m); err != nil {
 		return nil, fmt.Errorf("parse %s: %w", path.Join(dir, manifest), err)
 	}

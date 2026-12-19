@@ -270,6 +270,7 @@ func lockCode(file string, manifest, env []byte, base string) (string, error) {
 	var m struct {
 		Name string `toml:"name"`
 	}
+	// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
 	if err := toml.Unmarshal(manifest, &m); err != nil || m.Name == "" {
 		return "", fmt.Errorf("%s names no module: %w", moduleFile, err)
 	}

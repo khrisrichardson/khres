@@ -320,9 +320,23 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 		return nil, fmt.Errorf("read %s: %w", acceptedFile, err)
 	}
 
-	var list acceptedList
-	if err := yaml.Unmarshal([]byte(contents), &list); err != nil {
+	list, err := parseAccepted(contents)
+	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", acceptedFile, err)
+	}
+
+	return list, nil
+}
+
+// parseAccepted returns the entries of contents, an accepted list. A key it does not
+// know is an error, so a misspelled one fails rather than leaving its value unread.
+func parseAccepted(contents string) ([]accepted, error) {
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+	dec.KnownFields(true)
+
+	var list acceptedList
+	if err := dec.Decode(&list); err != nil && !errors.Is(err, io.EOF) {
+		return nil, err
 	}
 
 	return list.Accepted, nil

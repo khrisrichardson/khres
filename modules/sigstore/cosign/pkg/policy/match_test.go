@@ -3,7 +3,10 @@
 
 package policy
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestMatch checks Rule matching against the semantics Talos documents for
 // ImageVerificationConfig: the first matching Rule wins, only the registry and
@@ -85,5 +88,24 @@ rules:
 	}
 	if len(images) != len(want) || images[0] != want[0] || images[1] != want[1] {
 		t.Errorf("images = %q, want %q", images, want)
+	}
+}
+
+func TestParseUnknownField(t *testing.T) {
+	_, _, err := Parse(`apiVersion: v1alpha1
+kind: KubeletConfig
+image: ghcr.io/siderolabs/kubelet:v1.37.3
+unknown: kept
+---
+apiVersion: v1alpha1
+kind: ImageVerificationConfig
+rules:
+- image: ghcr.io/siderolabs/*
+  keyless:
+    issuer: https://accounts.google.com
+    subjectRegx: '@siderolabs\.com$'
+`)
+	if err == nil || !strings.Contains(err.Error(), "line 12: field subjectRegx not found") {
+		t.Errorf("Parse of a misspelled key = %v, want an error naming subjectRegx", err)
 	}
 }

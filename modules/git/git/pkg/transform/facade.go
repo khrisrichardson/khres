@@ -203,6 +203,10 @@ func transformerNamed(idx *krm.Index, name string) (*v1alpha1.Transformer, bool,
 	}
 
 	gt := &v1alpha1.Transformer{}
+	if err := krm.Strict(node, gt); err != nil {
+		return nil, true, err
+	}
+
 	if err := yaml.Unmarshal([]byte(node.MustString()), gt); err != nil {
 		return nil, true, err
 	}
