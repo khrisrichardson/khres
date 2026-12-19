@@ -180,7 +180,7 @@ modules/anchore/grype/cmd/grype/commands.gen.go linguist-generated=true merge=ge
 modules/anchore/grype/cmd/grype/apk.lock.json linguist-generated=true merge=generated
 
 # importvet-transform/rules
-modules/**/.importvet.yaml linguist-generated=true merge=generated
+**/.importvet.yaml linguist-generated=true merge=generated
 
 # kustomize/bindings
 modules/kubernetes-sigs/kustomize/cmd/kustomize/commands.gen.go linguist-generated=true merge=generated
