@@ -13,14 +13,9 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"dagger.io/dagger/core"
-
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // manifest is the file in a Dagger module's directory that lists the files
@@ -33,12 +28,10 @@ const manifest = "dagger-module.toml"
 // and what its manifest includes from elsewhere. A change to any wakes it as a
 // change to what it reads does. An SDK's generator, which is Dagger's, is
 // built from nothing here.
-func Code(
-	ctx context.Context, source *core.Directory, names []string,
-) (map[string][]string, error) {
-	config, err := source.File(declaration.Config).Contents(ctx)
+func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]string, error) {
+	config, err := readConfig(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
+		return nil, err
 	}
 
 	inSource, _, err := place(names, config, builtins)
@@ -46,7 +39,7 @@ func Code(
 		return nil, err
 	}
 
-	byDir, err := codeOf(ctx, directory.Tree{Directory: source}, slices.Collect(maps.Values(inSource)))
+	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(inSource)))
 	if err != nil {
 		return nil, err
 	}
@@ -62,10 +55,10 @@ func Code(
 // ModuleCode returns the patterns of the files each module of the workspace is
 // built from, by its directory, as Code does for a generator's module: what
 // its SDK code is generated from.
-func ModuleCode(ctx context.Context, source *core.Directory) (map[string][]string, error) {
-	config, err := source.File(declaration.Config).Contents(ctx)
+func ModuleCode(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	config, err := readConfig(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
+		return nil, err
 	}
 
 	dirs, err := daggertoml.Modules(config)
@@ -73,7 +66,7 @@ func ModuleCode(ctx context.Context, source *core.Directory) (map[string][]strin
 		return nil, err
 	}
 
-	return codeOf(ctx, directory.Tree{Directory: source}, slices.Collect(maps.Values(dirs)))
+	return codeOf(ctx, source, slices.Collect(maps.Values(dirs)))
 }
 
 // codeOf returns the patterns of the code of the module in each of dirs, by
@@ -144,16 +137,16 @@ func modulePatterns(
 // its functions through: the entrypoint its manifest names, which the SDK
 // generates from the module's code. Its generators and checks are declared
 // there, so a change to one changes them, though only generated files change.
-func Entrypoints(ctx context.Context, source *core.Directory) ([]string, error) {
-	manifests, err := workspace.Matching(ctx, source, []string{"**/" + manifest})
+func Entrypoints(ctx context.Context, source tree.Tree) ([]string, error) {
+	manifests, err := source.Matching(ctx, []string{"**/" + manifest})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find each %s: %w", manifest, err)
 	}
 
 	var out []string
 
 	for _, file := range manifests {
-		contents, err := source.File(file).Contents(ctx)
+		contents, err := source.Contents(ctx, file)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
@@ -48,10 +47,10 @@ const (
 
 // goSDK stands in for what the package that owns Go registers for the Go
 // SDK's generator, which the engine's tests cannot import.
-var goSDK = declaration.Files{
+var goSDK = model.Files{
 	Inputs: []string{"**/go.mod"},
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{"**/dagger.gen.go"},
+	Outputs: []model.Output{{
+		Kind: model.Exclusive, Paths: []string{"**/dagger.gen.go"},
 	}},
 }
 
@@ -81,7 +80,7 @@ func TestPlace(t *testing.T) {
 		t.Errorf("in source = %v, want %v", inSource, want)
 	}
 
-	want := ownership.Declarations{goSDKGen: model.Files(goSDK)}
+	want := ownership.Declarations{goSDKGen: goSDK}
 	if !reflect.DeepEqual(builtin, want) {
 		t.Errorf("builtin = %v, want %v", builtin, want)
 	}
@@ -111,7 +110,7 @@ func TestPlaceRefusesUnregisteredSDK(t *testing.T) {
 
 // complete adds the builtins and fails when a generator declares nothing.
 func TestComplete(t *testing.T) {
-	builtins := ownership.Declarations{goSDKGen: model.Files(goSDK)}
+	builtins := ownership.Declarations{goSDKGen: goSDK}
 
 	got, err := complete(ownership.Declarations{xA: {}}, builtins, []string{xA, goSDKGen})
 	if err != nil || len(got) != 2 {
@@ -123,8 +122,8 @@ func TestComplete(t *testing.T) {
 		t.Errorf("complete = %v, want x/a and x/b undeclared", err)
 	}
 
-	floor := model.Files{Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Part: declaration.Field("a"), Floor: true,
+	floor := model.Files{Outputs: []model.Output{{
+		Kind: model.Shared, Part: model.Field("a"), Floor: true,
 	}}}
 
 	_, err = complete(ownership.Declarations{xA: floor}, nil, []string{xA})

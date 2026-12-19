@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
@@ -33,7 +33,7 @@ func (*Transform) Commits(
 	// The plan, as JSON, as Shards returns it.
 	plan string,
 ) (string, error) {
-	checks, err := declarations.Checks(ctx, workspace.Sources(ws), ws.Artifacts())
+	checks, err := directory.Checks(ctx, workspace.Sources(ws), ws.Artifacts())
 	if err != nil {
 		return "", err
 	}

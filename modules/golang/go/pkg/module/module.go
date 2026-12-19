@@ -11,12 +11,12 @@
 // go.sum a generator may own, GoRequires, GoReplaces and Tidy, and registers
 // their constructors with the workspace package, so a declaration may name
 // them; and GoSDK, what the generator of Dagger's Go SDK declares, which it
-// registers with the declared package, since the SDK has no source in the
+// registers with the declarations package, since the SDK has no source in the
 // workspace to declare it.
 //
-// It rests on the engine's declared, discovery, tree and workspace packages.
-// Its finders read a tree.Tree; declared and workspace still bring in the
-// Dagger SDK, until their registries move to the engine's model (#158).
+// It rests on the engine's declaration, declarations, discovery, tree and
+// workspace packages. Its finders read a tree.Tree; declaration and workspace
+// bring in the Dagger SDK.
 package module
 
 import (

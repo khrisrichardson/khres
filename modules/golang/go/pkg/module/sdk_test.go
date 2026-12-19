@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
 )
@@ -20,7 +21,7 @@ func TestGoSDKRegistered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := declarations.SDK{Generator: GoSDK, Code: PackageFiles}
+	want := declarations.SDK{Generator: model.Files(GoSDK), Code: PackageFiles}
 	if got, ok := declarations.Builtins()[sdk]; !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("Builtins()[%s] = %v, %v, want GoSDK and PackageFiles", sdk, got, ok)
 	}

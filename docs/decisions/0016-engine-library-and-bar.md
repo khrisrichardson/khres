@@ -32,8 +32,8 @@ The code is three layers, and each depends only on the layers below it.
   - **Its model has no framework in it.** What a change affects, who owns which
     path, and the fixed point of generators are plain Go in packages that import
     no Dagger SDK. Thin adapters translate between them and Dagger. A depguard
-    rule denies those packages the SDK and the generated clients, with an
-    allowlist that only shrinks (#158).
+    rule denies those packages the SDK and the generated clients, and leaves out
+    only the adapters (#158).
   - **It is its own Go module** (#146).
 - **The library.** Dagger modules any repository can import, each owning one
   subject. A module that wraps a tool lives under the project that publishes the
@@ -71,16 +71,15 @@ one, so an import upward fails lint.
   package and an adapter.
 - **Registration.** A module that owns a kind of file declares it, instead of
   the engine listing it.
-- **The allowlists are debts.** Each entry names the issue that removes it, and
-  the layering holds fully only when both lists are empty.
+- **The allowlist is a debt.** Each entry names the issue that removes it, and
+  the layering holds fully only when the list is empty.
 
 ## Evidence
 
 - `.golangci.yml`, depguard's `engine` rule: the deny, and each allow with the
   issue that removes it.
 - `.golangci.yml`, depguard's `model` rule: the deny of the Dagger SDK and the
-  generated clients, and each package left out, an adapter or one still to be
-  split, with the issue that splits it.
+  generated clients, and each package left out, an adapter.
 - `modules/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
   engine's import closure.
 - [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer

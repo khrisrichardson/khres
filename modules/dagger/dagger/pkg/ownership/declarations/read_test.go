@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -89,15 +90,15 @@ func Unregistered() declaration.Part {
 
 //nolint:gochecknoinits // a test registers its part as an owner does, from its init
 func init() {
-	declaration.RegisterPart(Owned)
+	model.RegisterPart(Owned)
 }
 
 // owned is the kind of part Owned returns.
-var owned = &declaration.PartKind{Name: "Owned", Owns: "owned"}
+var owned = &model.PartKind{Name: "Owned", Owns: "owned"}
 
 // Owned is a part of a kind this package registers, as a package that owns a
 // kind of part does, for a declaration of another package to call.
-func Owned(names ...string) declaration.Part {
+func Owned(names ...string) model.Part {
 	return owned.Part(names...)
 }
 
@@ -162,20 +163,20 @@ func TestDeclared(t *testing.T) {
 
 	want := ownership.Declarations{
 		xPins: {
-			Inputs:  []string{"**/*.yaml", "x/**", "y/**", declaration.GoMods, declaration.GoSums},
+			Inputs:  []string{"**/*.yaml", "x/**", "y/**", model.GoMods, model.GoSums},
 			Network: true,
-			Outputs: []declaration.Output{{
-				Kind: declaration.Shared, Paths: []string{"**/*.yaml"}, Part: declaration.Field("image"),
+			Outputs: []model.Output{{
+				Kind: model.Shared, Paths: []string{"**/*.yaml"}, Part: model.Field("image"),
 			}, {
-				Kind: declaration.Exclusive, Paths: []string{"cmd/x/lock.json"},
+				Kind: model.Exclusive, Paths: []string{"cmd/x/lock.json"},
 			}, {
-				Kind: declaration.Shared, Paths: []string{"modules/*/README.md"},
-				Part: declaration.Regions("a", "b"),
+				Kind: model.Shared, Paths: []string{"modules/*/README.md"},
+				Part: model.Regions("a", "b"),
 			}, {
-				Kind: declaration.Shared, Paths: []string{"lock.json"}, Part: Owned("c", "d"),
+				Kind: model.Shared, Paths: []string{"lock.json"}, Part: Owned("c", "d"),
 			}},
 		},
-		"x/empty-directories": {Inputs: declaration.AllFiles},
+		"x/empty-directories": {Inputs: model.AllFiles},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("declared =\n%#v\nwant\n%#v", got, want)
@@ -241,8 +242,8 @@ func TestDeclarationParts(t *testing.T) {
 		for _, d := range file.Decls {
 			switch d := d.(type) {
 			case *ast.FuncDecl:
-				key := declaration.PartKey{ImportPath: self, Name: d.Name.Name}
-				if _, ok := declaration.RegisteredPart(key); returnsPart(declarationPkg, file, d) && !ok {
+				key := model.PartKey{ImportPath: self, Name: d.Name.Name}
+				if _, ok := model.RegisteredPart(key); returnsPart(declarationPkg, file, d) && !ok {
 					t.Errorf("%s declares %s, which the declaration package does not register",
 						e.Name(), d.Name.Name)
 				}
@@ -287,6 +288,14 @@ func declaredOutputKinds(d *ast.GenDecl) []string {
 	}
 
 	return names
+}
+
+// self is the declaration package's import path, which a module declares its
+// files through.
+func TestSelf(t *testing.T) {
+	if want := reflect.TypeFor[declaration.Files]().PkgPath(); self != want {
+		t.Errorf("self = %q, want %q", self, want)
+	}
 }
 
 // filesVar names a function's Files from Dagger's name for it.

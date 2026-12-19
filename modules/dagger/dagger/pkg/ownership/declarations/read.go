@@ -20,28 +20,46 @@ import (
 
 	"golang.org/x/mod/modfile"
 
-	"dagger.io/dagger/core"
-
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // functions returns what each of functions declares it reads and writes, by
 // its name, <module>/<function>: functions holds the directory of each
 // one's module, and source the workspace's files.
 func functions(
-	ctx context.Context, source *core.Directory, functions map[string]string,
+	ctx context.Context, source tree.Tree, functions map[string]string,
 ) (ownership.Declarations, error) {
-	mods, err := source.Glob(ctx, declaration.GoMods)
+	mods, err := source.Glob(ctx, model.GoMods)
 	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", declaration.GoMods, err)
+		return nil, fmt.Errorf("find %s: %w", model.GoMods, err)
 	}
 
-	read := func(file string) (string, error) { return source.File(file).Contents(ctx) }
-	list := func(dir string) ([]string, error) { return source.Directory(dir).Glob(ctx, "*.go") }
+	read := func(file string) (string, error) { return source.Contents(ctx, file) }
+	list := func(dir string) ([]string, error) { return goFiles(ctx, source, dir) }
 
 	return declared(read, list, mods, functions)
+}
+
+// goFiles returns the names of the Go files in dir of source, each relative to
+// dir.
+func goFiles(ctx context.Context, source tree.Tree, dir string) ([]string, error) {
+	found, err := source.Glob(ctx, path.Join(dir, "*.go"))
+	if err != nil {
+		return nil, fmt.Errorf("list the Go files of %s: %w", dir, err)
+	}
+
+	names := make([]string, 0, len(found))
+	for _, f := range found {
+		if dir != "." {
+			f = strings.TrimPrefix(f, dir+"/")
+		}
+
+		names = append(names, f)
+	}
+
+	return names, nil
 }
 
 // declared is functions over read, which reads a file of the workspace, list,
@@ -60,7 +78,7 @@ func declared(
 	read func(string) (string, error), list func(string) ([]string, error),
 	mods []string, functions map[string]string,
 ) (ownership.Declarations, error) {
-	if err := declaration.RefusedParts(); err != nil {
+	if err := model.RefusedParts(); err != nil {
 		return nil, err
 	}
 
@@ -102,8 +120,8 @@ func declared(
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 
-		files, _ := reflect.TypeAssert[declaration.Files](val)
-		out[name] = model.Files(files.InDir(dir))
+		files, _ := reflect.TypeAssert[model.Files](val)
+		out[name] = files.InDir(dir)
 	}
 
 	return out, nil
@@ -162,28 +180,30 @@ type spec struct {
 }
 
 var (
-	filesType  = reflect.TypeFor[declaration.Files]()
+	filesType  = reflect.TypeFor[model.Files]()
 	stringType = reflect.TypeFor[string]()
 )
 
 // named are the types a declaration may name, by name: string and bool, and
-// the declaration package's Files and Output, of which a slice is a type too.
+// the declaration package's Files and Output, which are the model's, and of
+// which a slice is a type too.
 var named = map[string]reflect.Type{
 	"string": stringType,
 	"bool":   reflect.TypeFor[bool](),
 	"Files":  filesType,
-	"Output": reflect.TypeFor[declaration.Output](),
+	"Output": reflect.TypeFor[model.Output](),
 }
 
-// self is the declaration package's import path, whose output kinds are its own
-// values, not read from source.
-var self = filesType.PkgPath()
+// self is the import path of the declaration package, which a module declares
+// its files through: the package above its model's, whose Files are the
+// model's. Its output kinds are the model's values, not read from source.
+var self = path.Dir(filesType.PkgPath())
 
-// outputKinds are the declaration package's output kinds, which iota numbers, by
-// name.
-var outputKinds = map[string]declaration.OutputKind{
-	"Exclusive": declaration.Exclusive,
-	"Shared":    declaration.Shared,
+// outputKinds are the declaration package's output kinds, the model's, which
+// iota numbers, by name.
+var outputKinds = map[string]model.OutputKind{
+	"Exclusive": model.Exclusive,
+	"Shared":    model.Shared,
 }
 
 // load returns the package in dir, parsed once.
@@ -610,7 +630,7 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 	spread := x.Ellipsis.IsValid()
 	at := e.callAt(x)
 
-	var key declaration.PartKey
+	var key model.PartKey
 
 	switch fn := x.Fun.(type) {
 	case *ast.Ident:
@@ -618,7 +638,7 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 			return at(appended(args, spread))
 		}
 
-		key = declaration.PartKey{ImportPath: p.importPath, Name: fn.Name}
+		key = model.PartKey{ImportPath: p.importPath, Name: fn.Name}
 	case *ast.SelectorExpr:
 		pkgName, _ := fn.X.(*ast.Ident)
 		if pkgName == nil {
@@ -630,10 +650,10 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 			return at(concatenated(args))
 		}
 
-		key = declaration.PartKey{ImportPath: importPath, Name: fn.Sel.Name}
+		key = model.PartKey{ImportPath: importPath, Name: fn.Sel.Name}
 	}
 
-	if constructor, ok := declaration.RegisteredPart(key); ok {
+	if constructor, ok := model.RegisteredPart(key); ok {
 		return at(construct(constructor, args, spread))
 	}
 
@@ -662,7 +682,7 @@ func (e *evaluator) callAt(x *ast.CallExpr) func(reflect.Value, error) (reflect.
 
 // declaresPart reports whether the package of the workspace at key's import
 // path declares a function by key's name that returns a Part.
-func (e *evaluator) declaresPart(key declaration.PartKey) bool {
+func (e *evaluator) declaresPart(key model.PartKey) bool {
 	dir, ok := e.dirOf(key.ImportPath)
 	if !ok {
 		return false
