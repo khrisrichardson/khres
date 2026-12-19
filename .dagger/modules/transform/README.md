@@ -6,11 +6,12 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>12 generators</summary>
+<details><summary>13 generators</summary>
 
 | Generator                                         | What it does                                                             |
 | :------------------------------------------------ | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L52)       | writes advisories.json, the workspace's known vulnerabilities            |
+| [`transform/attributes`](attributes.go#L65)       | marks in .gitattributes each file a generator writes whole               |
 | [`transform/crds`](main.go#L403)                  | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L73)                   | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L484)                   | runs go fix in every Go module                                           |

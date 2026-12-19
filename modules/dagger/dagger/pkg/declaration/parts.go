@@ -28,7 +28,7 @@ func (k PartKey) String() string {
 // the formats it reads. Each other kind goes to the package that owns its
 // format, which registers it.
 var engineParts = []any{
-	Regions, Field, Layout, TOMLKeys, Cleanup, Seed,
+	Regions, LineCommentRegions, Field, Layout, TOMLKeys, Cleanup, Seed,
 }
 
 // partType is the type every Part constructor returns.

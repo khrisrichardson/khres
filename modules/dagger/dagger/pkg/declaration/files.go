@@ -348,7 +348,10 @@ func KeepsEachValue(was, is []Value) bool {
 // of the formats it reads. A package that owns another format holds its kinds,
 // and registers their constructors with RegisterPart.
 var (
-	regions  = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
+	regions            = &PartKind{Name: "Regions", Mask: maskRegions, Owns: "region"}
+	lineCommentRegions = &PartKind{
+		Name: "LineCommentRegions", Mask: maskLineCommentRegions, Owns: "region",
+	}
 	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
 	layout   = &PartKind{Name: "Layout", Normalizes: true}
 	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
@@ -369,6 +372,15 @@ var (
 // markers included.
 func Regions(names ...string) Part {
 	return regions.Part(names...)
+}
+
+// LineCommentRegions is the text of each region named names, or of every
+// region without names, as Regions is, in a file whose comments are lines
+// that start with prefix: its markers are the lines prefix BEGIN name and
+// prefix END name, such as # BEGIN name. The declaring generator names the
+// prefix, since a file's comment syntax is its format's.
+func LineCommentRegions(prefix string, names ...string) Part {
+	return lineCommentRegions.Part(append([]string{prefix}, names...)...)
 }
 
 // Field is the value of the field at keys in each YAML document, which may be
@@ -637,11 +649,30 @@ func tomlBrackets(text string) int {
 	return n
 }
 
-// marker matches a region's markers.
+// marker matches a region's markers, as HTML comments.
 var marker = regexp.MustCompile(`^<!-- (BEGIN|END) (\S+) -->$`)
 
-// maskRegions masks each region of names, or every region without names.
+// maskRegions masks each region of names, or every region without names,
+// marked by HTML comments.
 func maskRegions(contents string, names []string) (Masked, error) {
+	return maskMarked(contents, names, marker)
+}
+
+// maskLineCommentRegions masks each region of args[1:], or every region
+// without them, marked by line comments that start with args[0].
+func maskLineCommentRegions(contents string, args []string) (Masked, error) {
+	if len(args) == 0 || args[0] == "" {
+		return Masked{}, errors.New("LineCommentRegions names no comment prefix")
+	}
+
+	lineMarker := regexp.MustCompile(`^` + regexp.QuoteMeta(args[0]) + ` (BEGIN|END) (\S+)$`)
+
+	return maskMarked(contents, args[1:], lineMarker)
+}
+
+// maskMarked masks each region of names, or every region without names, whose
+// markers m matches: BEGIN or END, and the region's name.
+func maskMarked(contents string, names []string, m *regexp.Regexp) (Masked, error) {
 	var (
 		b, inner strings.Builder
 		found    []Value
@@ -650,15 +681,18 @@ func maskRegions(contents string, names []string) (Masked, error) {
 	open := ""
 
 	for line := range strings.Lines(contents) {
-		m := marker.FindStringSubmatch(strings.TrimRight(line, "\n"))
+		verb, name := "", ""
+		if sub := m.FindStringSubmatch(strings.TrimRight(line, "\n")); sub != nil {
+			verb, name = sub[1], sub[2]
+		}
+
 		switch {
-		case len(m) == 3 && m[1] == "BEGIN" && open == "" &&
-			(len(names) == 0 || slices.Contains(names, m[2])):
-			open = m[2]
+		case verb == "BEGIN" && open == "" && (len(names) == 0 || slices.Contains(names, name)):
+			open = name
 
 			inner.Reset()
 			b.WriteString(Owned + " " + open + "\n")
-		case len(m) == 3 && m[1] == "END" && m[2] == open:
+		case verb == "END" && name == open:
 			found = append(found, Value{open, inner.String()})
 			open = ""
 		case open == "":
