@@ -76,11 +76,17 @@ func tables(contents string) ([]table, error) {
 	return out, nil
 }
 
+// modulesTable is the key of dagger.toml's table of the modules it installs,
+// [modules], whose subtables are each one module's.
+//
+//nolint:layout // "modules" is a key of dagger.toml here, not the repository's modules/ directory.
+const modulesTable = "modules"
+
 // moduleOf returns the module a table belongs to: its name, and whether the
 // table is the module's own, [modules.<name>], rather than one of its tables.
 // It is false for a table of no module.
 func moduleOf(t table) (name string, own, ok bool) {
-	if len(t.key) < 2 || t.key[0] != "modules" {
+	if len(t.key) < 2 || t.key[0] != modulesTable {
 		return "", false, false
 	}
 
