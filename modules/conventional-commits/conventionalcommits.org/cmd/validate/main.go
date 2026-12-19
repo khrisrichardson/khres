@@ -35,8 +35,11 @@ var commitsFiles = declaration.Files{Inputs: []string{conformFile}, History: tru
 // admits besides feat and fix.
 const conformFile = ".conform.yaml"
 
-// decisionRecords are the decision records, one numbered file each.
-const decisionRecords = "docs/decisions/[0-9]*.md"
+// decisionRecords are the decision records, wherever the workspace keeps them:
+// each a Markdown file named by its number and title, such as
+// 0001-record-architecture-decisions.md, as adr-tools and MADR name them. A
+// numbered file with no Decision section never counts as changing one.
+const decisionRecords = "**/[0-9][0-9][0-9][0-9]-*.md"
 
 // Commits fails when HEAD's message breaks the grammar releases read it by.
 //

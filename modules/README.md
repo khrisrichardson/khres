@@ -185,7 +185,7 @@ taplo, needs no module beyond its tool's own.
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L40)                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                   | CodeQL finds a flaw in a workflow or a local action                             |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
-| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L74) | HEAD's message breaks the grammar releases read it by                           |
+| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L77) | HEAD's message breaks the grammar releases read it by                           |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
