@@ -103,7 +103,7 @@ type output struct {
 // owned returns f's outputs that do not yield, each with the files of source
 // it names.
 func owned(ctx context.Context, f declaration.Files, source tree.Tree) ([]output, error) {
-	writes, err := resolve(ctx, f.Outputs, source)
+	writes, err := Resolve(ctx, f.Outputs, source)
 	if err != nil {
 		return nil, err
 	}

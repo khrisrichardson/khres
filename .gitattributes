@@ -9,63 +9,238 @@
 #
 #   git config merge.generated.name "keep the upstream copy; regenerate"
 #   git config merge.generated.driver true
+#
+# transform/attributes writes the region below from what each generator
+# declares it writes whole, under the generator's name, and fails on an entry
+# kept by hand that marks a file no generator declares it writes.
 
-# go-sdk/generate: the Dagger SDK of every module, and its manifest, which the
-# SDK writes in its own layout, with the include list it reads from the
-# module's imports.
+# The files generators share, each owning a part of it: the checksums go mod
+# tidy records for each Go module, and the modules and settings Dagger loads.
+**/go.sum linguist-generated=true merge=generated
+/dagger.toml linguist-generated=true merge=generated
+
+# go mod tidy writes each go.mod's requirements, and the replaces generator its
+# replaces, so a rebase keeps the upstream copy of these too. go.mod is not
+# marked generated: a module's direct requirements are what its code imports.
+**/go.mod merge=generated
+
+# BEGIN generated
+# actionlint/wolfi-lock
+modules/rhysd/actionlint/cmd/actionlint/apk.lock.json linguist-generated=true merge=generated
+
+# betterleaks/bindings
+modules/betterleaks/betterleaks/cmd/betterleaks/commands.gen.go linguist-generated=true merge=generated
+
+# betterleaks/wolfi-lock
+modules/betterleaks/betterleaks/cmd/betterleaks/apk.lock.json linguist-generated=true merge=generated
+
+# buf/bindings
+modules/bufbuild/buf/cmd/buf/commands.gen.go linguist-generated=true merge=generated
+
+# buf/wolfi-lock
+modules/bufbuild/buf/cmd/buf/apk.lock.json linguist-generated=true merge=generated
+
+# cargo/wolfi-lock
+modules/rust-lang/cargo/cmd/cargo/apk.lock.json linguist-generated=true merge=generated
+
+# cbomkit-theia/bindings
+modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/commands.gen.go linguist-generated=true merge=generated
+
+# codeql/wolfi-lock
+modules/github/codeql-action/cmd/codeql/apk.lock.json linguist-generated=true merge=generated
+
+# coderabbit/wolfi-lock
+modules/coderabbitai/coderabbit/cmd/coderabbit/apk.lock.json linguist-generated=true merge=generated
+
+# conform/bindings
+modules/siderolabs/conform/cmd/conform/commands.gen.go linguist-generated=true merge=generated
+
+# controller-gen/bindings
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/commands.gen.go linguist-generated=true merge=generated
+
+# controller-gen/wolfi-lock
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/apk.lock.json linguist-generated=true merge=generated
+
+# conventionalcommits-org-validate/wolfi-lock
+modules/conventional-commits/conventionalcommits.org/cmd/validate/apk.lock.json linguist-generated=true merge=generated
+
+# cosign/bindings
+modules/sigstore/cosign/cmd/cosign/commands.gen.go linguist-generated=true merge=generated
+
+# cosign/wolfi-lock
+modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=generated
+
+# dagger-generate/pins
+modules/anchore/grype/cmd/grype/pins.gen.go linguist-generated=true merge=generated
+modules/anchore/grype/cmd/grype/lock.gen.go linguist-generated=true merge=generated
+modules/anchore/syft/cmd/syft/pins.gen.go linguist-generated=true merge=generated
+modules/anchore/syft/cmd/syft/lock.gen.go linguist-generated=true merge=generated
+modules/betterleaks/betterleaks/cmd/betterleaks/pins.gen.go linguist-generated=true merge=generated
+modules/betterleaks/betterleaks/cmd/betterleaks/lock.gen.go linguist-generated=true merge=generated
+modules/bufbuild/buf/cmd/buf/pins.gen.go linguist-generated=true merge=generated
+modules/bufbuild/buf/cmd/buf/lock.gen.go linguist-generated=true merge=generated
+modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/pins.gen.go linguist-generated=true merge=generated
+modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/lock.gen.go linguist-generated=true merge=generated
+modules/coderabbitai/coderabbit/cmd/coderabbit/pins.gen.go linguist-generated=true merge=generated
+modules/coderabbitai/coderabbit/cmd/coderabbit/lock.gen.go linguist-generated=true merge=generated
+modules/conventional-commits/conventionalcommits.org/cmd/validate/pins.gen.go linguist-generated=true merge=generated
+modules/conventional-commits/conventionalcommits.org/cmd/validate/lock.gen.go linguist-generated=true merge=generated
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/pins.gen.go linguist-generated=true merge=generated
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/lock.gen.go linguist-generated=true merge=generated
+modules/dexidp/dex/cmd/dex/pins.gen.go linguist-generated=true merge=generated
+modules/dexidp/dex/cmd/dex/lock.gen.go linguist-generated=true merge=generated
+modules/github/codeql-action/cmd/codeql/pins.gen.go linguist-generated=true merge=generated
+modules/github/codeql-action/cmd/codeql/lock.gen.go linguist-generated=true merge=generated
+modules/golang/go/cmd/golang/pins.gen.go linguist-generated=true merge=generated
+modules/golang/go/cmd/golang/lock.gen.go linguist-generated=true merge=generated
+modules/golang/tools/cmd/deadcode/pins.gen.go linguist-generated=true merge=generated
+modules/golang/tools/cmd/deadcode/lock.gen.go linguist-generated=true merge=generated
+modules/golang/vuln/cmd/govulncheck/pins.gen.go linguist-generated=true merge=generated
+modules/golang/vuln/cmd/govulncheck/lock.gen.go linguist-generated=true merge=generated
+modules/golangci/golangci-lint/cmd/golangci-lint/pins.gen.go linguist-generated=true merge=generated
+modules/golangci/golangci-lint/cmd/golangci-lint/lock.gen.go linguist-generated=true merge=generated
+modules/koalaman/shellcheck/cmd/shellcheck/pins.gen.go linguist-generated=true merge=generated
+modules/koalaman/shellcheck/cmd/shellcheck/lock.gen.go linguist-generated=true merge=generated
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/pins.gen.go linguist-generated=true merge=generated
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/lock.gen.go linguist-generated=true merge=generated
+modules/kubernetes-sigs/kustomize/cmd/kustomize/pins.gen.go linguist-generated=true merge=generated
+modules/kubernetes-sigs/kustomize/cmd/kustomize/lock.gen.go linguist-generated=true merge=generated
+modules/mvdan/gofumpt/cmd/gofumpt/pins.gen.go linguist-generated=true merge=generated
+modules/mvdan/gofumpt/cmd/gofumpt/lock.gen.go linguist-generated=true merge=generated
+modules/mvdan/sh/cmd/shfmt/pins.gen.go linguist-generated=true merge=generated
+modules/mvdan/sh/cmd/shfmt/lock.gen.go linguist-generated=true merge=generated
+modules/npm/cli/cmd/npm/pins.gen.go linguist-generated=true merge=generated
+modules/npm/cli/cmd/npm/lock.gen.go linguist-generated=true merge=generated
+modules/prettier/prettier/cmd/prettier/pins.gen.go linguist-generated=true merge=generated
+modules/prettier/prettier/cmd/prettier/lock.gen.go linguist-generated=true merge=generated
+modules/project-zot/zot/cmd/zot/pins.gen.go linguist-generated=true merge=generated
+modules/project-zot/zot/cmd/zot/lock.gen.go linguist-generated=true merge=generated
+modules/rhysd/actionlint/cmd/actionlint/pins.gen.go linguist-generated=true merge=generated
+modules/rhysd/actionlint/cmd/actionlint/lock.gen.go linguist-generated=true merge=generated
+modules/rust-lang/cargo/cmd/cargo/pins.gen.go linguist-generated=true merge=generated
+modules/rust-lang/cargo/cmd/cargo/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/conform/cmd/conform/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/conform/cmd/conform/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/discovery-service/cmd/discovery-service/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/discovery-service/cmd/discovery-service/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/image-factory/cmd/image-factory/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/image-factory/cmd/image-factory/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/importvet/cmd/importvet/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/importvet/cmd/importvet/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omni/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omni/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omnictl/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omnictl/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talemu/cmd/talemu/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talemu/cmd/talemu/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talos/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talos/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talosctl/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talosctl/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/lock.gen.go linguist-generated=true merge=generated
+modules/sigstore/cosign/cmd/cosign/pins.gen.go linguist-generated=true merge=generated
+modules/sigstore/cosign/cmd/cosign/lock.gen.go linguist-generated=true merge=generated
+modules/tamasfe/taplo/cmd/taplo/pins.gen.go linguist-generated=true merge=generated
+modules/tamasfe/taplo/cmd/taplo/lock.gen.go linguist-generated=true merge=generated
+modules/wolfi-dev/os/cmd/wolfi/pins.gen.go linguist-generated=true merge=generated
+modules/wolfi-dev/os/cmd/wolfi/lock.gen.go linguist-generated=true merge=generated
+modules/yoheimuta/protolint/cmd/protolint/pins.gen.go linguist-generated=true merge=generated
+modules/yoheimuta/protolint/cmd/protolint/lock.gen.go linguist-generated=true merge=generated
+
+# go-sdk/generate
 **/dagger-module.toml linguist-generated=true merge=generated
 **/dagger.gen.go linguist-generated=true merge=generated
 **/dagger.dispatch.gen.go linguist-generated=true merge=generated
 **/.dagger-generated.json linguist-generated=true merge=generated
 **/internal/dagger/** linguist-generated=true merge=generated
 
-# One method per subcommand of a pinned CLI, rendered from its command tree.
-**/commands.gen.go linguist-generated=true merge=generated
+# gofumpt/wolfi-lock
+modules/mvdan/gofumpt/cmd/gofumpt/apk.lock.json linguist-generated=true merge=generated
 
-# What a module's env.yaml pins, as Go, and the generator of the lock of its
-# Wolfi packages, which dagger-generate/pins writes.
-**/pins.gen.go linguist-generated=true
-**/lock.gen.go linguist-generated=true
+# golang/bindings
+modules/golang/go/cmd/golang/commands.gen.go linguist-generated=true merge=generated
 
-# CustomResourceDefinitions, which controller-gen writes from their Go types.
-**/api/*/*_transformers.yaml linguist-generated=true merge=generated
+# golang/wolfi-lock
+modules/golang/go/cmd/golang/apk.lock.json linguist-generated=true merge=generated
 
-# An npm tool's package.json and its lock, which the tool's lock generator
-# writes for the pinned version.
-**/package.json linguist-generated=true merge=generated
-**/package-lock.json linguist-generated=true merge=generated
+# golangci-lint/bindings
+modules/golangci/golangci-lint/cmd/golangci-lint/commands.gen.go linguist-generated=true merge=generated
 
-# transform/tidy: the checksums go mod tidy records for each Go module.
-**/go.sum linguist-generated=true merge=generated
+# golangci-lint/wolfi-lock
+modules/golangci/golangci-lint/cmd/golangci-lint/apk.lock.json linguist-generated=true merge=generated
 
-# wolfi/lock: the closure of the Wolfi packages a build base installs, resolved
-# for the pins of env.yaml.
-**/apk.lock.json linguist-generated=true merge=generated
+# govulncheck/wolfi-lock
+modules/golang/vuln/cmd/govulncheck/apk.lock.json linguist-generated=true merge=generated
 
-# importvet-transform/rules: the import rules of the KRM functions and their
-# library, from the packages the pin transformers kustomize finds import.
-modules/*/*/cmd/transform/.importvet.yaml linguist-generated=true merge=generated
-modules/*/*/api/.importvet.yaml linguist-generated=true merge=generated
+# grype/bindings
+modules/anchore/grype/cmd/grype/commands.gen.go linguist-generated=true merge=generated
 
-# talos-transform/kubernetes: the Transformers of the images a Talos node runs at
-# the Kubernetes version, which follow the Kubernetes Transformer beside them.
+# grype/wolfi-lock
+modules/anchore/grype/cmd/grype/apk.lock.json linguist-generated=true merge=generated
+
+# importvet-transform/rules
+modules/**/.importvet.yaml linguist-generated=true merge=generated
+
+# kustomize/bindings
+modules/kubernetes-sigs/kustomize/cmd/kustomize/commands.gen.go linguist-generated=true merge=generated
+
+# kustomize/wolfi-lock
+modules/kubernetes-sigs/kustomize/cmd/kustomize/apk.lock.json linguist-generated=true merge=generated
+
+# markdownlint/lock
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/package.json linguist-generated=true merge=generated
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/package-lock.json linguist-generated=true merge=generated
+
+# markdownlint/overrides
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/overrides.json linguist-generated=true merge=generated
+
+# npm/wolfi-lock
+modules/npm/cli/cmd/npm/apk.lock.json linguist-generated=true merge=generated
+
+# omnictl/bindings
+modules/siderolabs/omni/cmd/omnictl/commands.gen.go linguist-generated=true merge=generated
+
+# prettier/lock
+modules/prettier/prettier/cmd/prettier/package.json linguist-generated=true merge=generated
+modules/prettier/prettier/cmd/prettier/package-lock.json linguist-generated=true merge=generated
+
+# prettier/overrides
+modules/prettier/prettier/cmd/prettier/overrides.json linguist-generated=true merge=generated
+
+# shfmt/wolfi-lock
+modules/mvdan/sh/cmd/shfmt/apk.lock.json linguist-generated=true merge=generated
+
+# syft/bindings
+modules/anchore/syft/cmd/syft/commands.gen.go linguist-generated=true merge=generated
+
+# syft/wolfi-lock
+modules/anchore/syft/cmd/syft/apk.lock.json linguist-generated=true merge=generated
+
+# talemu/bindings
+modules/siderolabs/talemu/cmd/talemu/commands.gen.go linguist-generated=true merge=generated
+
+# talos-transform/kubernetes
 **/kubernetes-images.yaml linguist-generated=true merge=generated
 
-# transform/advisories: the known vulnerabilities of what the workspace
-# requires and pins, as of each database's revision, which transform/floors
-# applies.
+# talos-transform/render
+**/rendered/** linguist-generated=true merge=generated
+
+# talosctl/bindings
+modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true merge=generated
+
+# transform/advisories
 .dagger/modules/transform/advisories.json linguist-generated=true merge=generated
 
-# What Dagger resolves for itself: a command that resolves something new adds
-# it.
-dagger.lock linguist-generated=true merge=generated
+# transform/crds
+**/api/*/*_transformers.yaml linguist-generated=true merge=generated
 
-# dagger-generate/config: the modules and settings Dagger loads.
-# dagger-generate/toolchains marks the files it writes in each toolchain
-# module's own .gitattributes.
-dagger.toml linguist-generated=true merge=generated
+# transform/registrations
+**/registrations.gen.go linguist-generated=true merge=generated
 
-# go mod tidy writes each go.mod's requirements, and the replaces generator its
-# replaces, so a rebase keeps the upstream copy of these too. go.mod is not
-# marked generated: a module's direct requirements are what its code imports.
-**/go.mod merge=generated
+# transform/update
+/dagger.lock linguist-generated=true merge=generated
+
+# wolfi/lock
+modules/wolfi-dev/os/cmd/wolfi/apk.lock.json linguist-generated=true merge=generated
+# END generated

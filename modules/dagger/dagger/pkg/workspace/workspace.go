@@ -173,7 +173,8 @@ func generatedIn(ctx context.Context, source tree.Tree) ([]string, error) {
 }
 
 // Generated returns the patterns a .gitattributes file marks
-// linguist-generated (set, or set to true).
+// linguist-generated (set, or set to true), each as the include pattern that
+// matches what Git matches from the file's directory.
 func Generated(attrs string) []string {
 	var patterns []string
 
@@ -186,7 +187,7 @@ func Generated(attrs string) []string {
 
 		for _, attr := range fields[1:] {
 			if attr == "linguist-generated" || attr == "linguist-generated=true" {
-				patterns = append(patterns, fields[0])
+				patterns = append(patterns, includePattern(fields[0]))
 
 				break
 			}
@@ -194,6 +195,34 @@ func Generated(attrs string) []string {
 	}
 
 	return patterns
+}
+
+// includePattern returns the include pattern that matches what pattern, of a
+// .gitattributes, matches from the file's directory: Git anchors a pattern with
+// a slash there, as an include pattern is anchored with no leading slash, and
+// matches one with none at any depth.
+func includePattern(pattern string) string {
+	if anchored, ok := strings.CutPrefix(pattern, "/"); ok {
+		return anchored
+	}
+
+	if !strings.Contains(pattern, "/") {
+		return "**/" + pattern
+	}
+
+	return pattern
+}
+
+// AttributesPattern returns the .gitattributes pattern that matches, from the
+// file's directory, what include, an include pattern, matches: Generated reads
+// it back as include. An include pattern is anchored, as Git anchors only a
+// pattern with a slash.
+func AttributesPattern(include string) string {
+	if strings.Contains(include, "/") {
+		return include
+	}
+
+	return "/" + include
 }
 
 // GoModule is a directory holding a go.mod.

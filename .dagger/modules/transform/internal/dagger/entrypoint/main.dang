@@ -55,6 +55,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 53, 23))
         )
         .withFunction(
+          function("Attributes", typeDef.withObject("Changeset"))
+            .withDescription("Attributes marks in .gitattributes each file a generator writes whole.\n\nIt reads what every generator declares it writes, as the reconcile reads it,\nand writes the region of the root .gitattributes between # BEGIN generated\nand # END generated: each file an Exclusive output of a generator names,\nunder a comment that names the generator, marked linguist-generated and\nmerge=generated. So a new generator's files are marked once it is\nregistered. An output that writes a .gitattributes of its own, as\ndagger-generate/toolchains does in each toolchain module, marks its files\nthere. It fails on an entry kept by hand outside the region that marks a\nfile no generator declares it writes, naming it, and on a .gitattributes\nthat holds no region. Its stale check fails when the region no longer\nmatches what the generators declare.")
+            .withSourceMap(sourceMap("attributes.go", 65, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("attributes.go", 66, 23))
+        )
+        .withFunction(
           function("Caches", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Caches returns plan, as reconcile plan gives it, with the cache volumes of\neach module's check job: skip, the namespaces of the volumes the job has no\nuse for, of the modules it does not reach through its clients, and keep,\nthose it keeps for its own later runs, of the module and its own clients.\nWhich volumes a job restores and saves is this repository's CI policy, to\nkeep its caches within what GitHub keeps for a repository, so it lives here,\nnot in the plan.")
             .withSourceMap(sourceMap("cache.go", 25, 1))

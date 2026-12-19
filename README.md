@@ -30,7 +30,8 @@ before anything runs, and a generator that writes beyond its declaration fails.
 Every fact is generated, discovered or checked, as the decision
 [generated, discovered or checked](docs/decisions/0005-generated-discovered-or-checked.md)
 has it: about half of this repository's files are a generator's output, which
-[`.gitattributes`](.gitattributes) marks so review collapses them.
+[`.gitattributes`](.gitattributes) marks, from what each generator declares it
+writes, so review collapses them.
 
 ## How it is organized
 

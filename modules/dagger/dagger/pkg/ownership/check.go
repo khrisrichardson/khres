@@ -63,7 +63,7 @@ func (g Declarations) checkIn(
 		return fmt.Errorf("%s declares no Files", generator)
 	}
 
-	writes, err := resolve(ctx, f.Outputs, cs.Before(), cs.After())
+	writes, err := Resolve(ctx, f.Outputs, cs.Before(), cs.After())
 	if err != nil {
 		return err
 	}
@@ -146,7 +146,7 @@ func (g Declarations) checkFile(
 				continue
 			}
 
-			writes, err := resolve(ctx, g[name].Outputs, cs.Before(), cs.After())
+			writes, err := Resolve(ctx, g[name].Outputs, cs.Before(), cs.After())
 			if err != nil {
 				return err
 			}
@@ -388,9 +388,10 @@ func ownedByAnother(
 	return false
 }
 
-// resolve returns outputs with the Paths of each that has Beside joined to
-// each directory a marker it finds is in, in any of dirs.
-func resolve(
+// Resolve returns outputs with the Paths of each that has Beside joined to
+// each directory a marker it finds is in, in any of dirs: the files each names
+// in them. It fails on an output InModule, which InDir has not placed.
+func Resolve(
 	ctx context.Context, outputs []declaration.Output, dirs ...tree.Tree,
 ) ([]declaration.Output, error) {
 	resolved := slices.Clone(outputs)

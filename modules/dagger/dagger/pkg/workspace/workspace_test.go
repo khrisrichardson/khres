@@ -23,11 +23,23 @@ docs/*.md text eol=lf
 # commented linguist-generated
 vendor/** linguist-vendored
 x linguist-generated=false
+go.sum linguist-generated
+/dagger.lock linguist-generated
 `
 
-	want := []string{"**/dagger.gen.go", "**/internal/dagger/**"}
+	want := []string{"**/dagger.gen.go", "**/internal/dagger/**", "**/go.sum", "dagger.lock"}
 	if got := Generated(attrs); !slices.Equal(got, want) {
 		t.Errorf("Generated = %q, want %q", got, want)
+	}
+}
+
+// Generated reads back as include each pattern AttributesPattern writes.
+func TestAttributesPattern(t *testing.T) {
+	for _, include := range []string{"dagger.lock", "**/go.sum", "a/b.json", "**/internal/**"} {
+		attrs := AttributesPattern(include) + " linguist-generated\n"
+		if got := Generated(attrs); !slices.Equal(got, []string{include}) {
+			t.Errorf("Generated(%q) = %q, want %q", attrs, got, include)
+		}
 	}
 }
 

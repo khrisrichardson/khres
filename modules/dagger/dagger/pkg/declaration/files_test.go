@@ -31,3 +31,33 @@ func TestInModule(t *testing.T) {
 		t.Error("InDir changed the Files it was given")
 	}
 }
+
+// A region of a file whose comments start with # is marked by line comments
+// when its declaration names the prefix, and a Markdown heading written as a
+// marker is no region of Regions, which reads HTML comments alone.
+func TestLineCommentRegions(t *testing.T) {
+	masked, err := LineCommentRegions("#", "g").Mask(
+		"# hand\n/a x\n# BEGIN g\n/b x\n# END g\n/c x\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "# hand\n/a x\n" + Owned + " g\n/c x\n"; masked.Text != want {
+		t.Errorf("Mask text = %q, want %q", masked.Text, want)
+	}
+
+	if want := []Value{{"g", "/b x\n"}}; !slices.Equal(masked.Values, want) {
+		t.Errorf("Mask values = %q, want %q", masked.Values, want)
+	}
+
+	readme := "# BEGIN x\n\nProse.\n\n# END x\n"
+
+	heading, err := Regions().Mask(readme)
+	if err != nil || len(heading.Values) != 0 || heading.Text != readme {
+		t.Errorf("Regions read a heading as a region: %q, %v", heading.Values, err)
+	}
+
+	if _, err := LineCommentRegions("").Mask(readme); err == nil {
+		t.Error("LineCommentRegions masked with no comment prefix")
+	}
+}
