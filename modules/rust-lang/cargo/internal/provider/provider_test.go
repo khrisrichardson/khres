@@ -4,9 +4,11 @@
 package provider
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"runtime/debug"
 	"slices"
 	"testing"
 	"time"
@@ -64,8 +66,28 @@ func TestListSkipsYanked(t *testing.T) {
 		t.Errorf("published = %s, %s; want none, then %s", got[0].Published, got[1].Published, want)
 	}
 
-	if got := seen.Get("User-Agent"); got != userAgent {
+	if got := seen.Get("User-Agent"); got != cmp.Or(userAgent(), "Go-http-client/1.1") {
 		t.Errorf("User-Agent = %q", got)
+	}
+}
+
+// A client is named by its main module's path and version, and a program with
+// no main module path sends no name of its own.
+func TestUserAgentOf(t *testing.T) {
+	const tools = "example.com/tools"
+
+	for _, c := range []struct {
+		module debug.Module
+		want   string
+	}{
+		{debug.Module{Path: tools, Version: "v1.2.0"}, tools + " v1.2.0"},
+		{debug.Module{Path: tools, Version: "(devel)"}, tools + " (devel)"},
+		{debug.Module{Path: tools}, tools},
+		{debug.Module{}, ""},
+	} {
+		if got := userAgentOf(c.module); got != c.want {
+			t.Errorf("userAgentOf(%+v) = %q, want %q", c.module, got, c.want)
+		}
 	}
 }
 

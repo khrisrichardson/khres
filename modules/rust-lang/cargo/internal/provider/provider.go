@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -27,8 +28,6 @@ const (
 	maxIndexFile = 64 << 20
 	// timeout bounds one index request.
 	timeout = 30 * time.Second
-	// userAgent names this client to crates.io, as its crawler policy asks.
-	userAgent = "khres rust-lang/cargo"
 )
 
 // Metadata is one available version of a crate.
@@ -78,8 +77,12 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 
 	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(c.Name)
 
-	body, _, err := fetch.Get(ctx, x.Client, target, http.Header{"User-Agent": {userAgent}},
-		maxIndexFile)
+	header := http.Header{}
+	if agent := userAgent(); agent != "" {
+		header.Set("User-Agent", agent)
+	}
+
+	body, _, err := fetch.Get(ctx, x.Client, target, header, maxIndexFile)
 	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, fmt.Errorf("crates.io index: no crate %s", c.Name)
 	}
@@ -115,4 +118,27 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 	}
 
 	return out, nil
+}
+
+// userAgent names this client to crates.io, as its crawler policy asks: by the
+// running program's main module, as userAgentOf names it, so a program built
+// from another module names that one. A program without build information
+// sends Go's default.
+func userAgent() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+
+	return userAgentOf(info.Main)
+}
+
+// userAgentOf returns the name of a client whose main module is m: its path
+// and version, as go version -m prints them, or "" for a module with no path.
+func userAgentOf(m debug.Module) string {
+	if m.Path == "" {
+		return ""
+	}
+
+	return strings.TrimSpace(m.Path + " " + m.Version)
 }
