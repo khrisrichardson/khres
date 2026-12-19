@@ -4,6 +4,7 @@
 package traced
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -84,7 +85,8 @@ func TestSpanName(t *testing.T) {
 
 // A second copy of a span, which the CLI sends as it ends, replaces the first;
 // of its attributes only the cache outcome and the CPU time are read, the
-// time's numbers spelled as strings or not; and its links are counted.
+// time's numbers spelled as strings or not; and its links are counted, the
+// times a link says its span waited read, and a link of another purpose not.
 func TestReadSpans(t *testing.T) {
 	const file = `{"resourceSpans":[{"scopeSpans":[{"spans":[` +
 		`{"spanId":"r","name":"dagger call x","startTimeUnixNano":"0","endTimeUnixNano":"50"},` +
@@ -92,7 +94,12 @@ func TestReadSpans(t *testing.T) {
 		`"startTimeUnixNano":"10","endTimeUnixNano":"20",` +
 		`"attributes":[{"key":"dagger.io/cache.outcome","value":{"stringValue":"hit"}}]},` +
 		`{"spanId":"e","parentSpanId":"r","name":"exec.run",` +
-		`"startTimeUnixNano":"20","endTimeUnixNano":"40","links":[{"spanId":"a"}],` +
+		`"startTimeUnixNano":"20","endTimeUnixNano":"40","links":[{"spanId":"a","attributes":[` +
+		`{"key":"dagger.io/link.purpose","value":{"stringValue":"wait"}},` +
+		`{"key":"wcprof.wait.start_unix_ns","value":{"stringValue":"21"}},` +
+		`{"key":"wcprof.wait.end_unix_ns","value":{"stringValue":"30"}}]},` +
+		`{"spanId":"a","attributes":[` +
+		`{"key":"dagger.io/link.purpose","value":{"stringValue":"cause"}}]}],` +
 		`"attributes":[{"key":"wcprof.usage.exec_cgroup.cpu_user_us","value":{"intValue":"3"}},` +
 		`{"key":"wcprof.usage.exec_cgroup.cpu_system_us","value":{"intValue":2}}]}]}]}]}
 {"resourceSpans":[{"scopeSpans":[{"spans":[` +
@@ -108,11 +115,12 @@ func TestReadSpans(t *testing.T) {
 		{ID: "a", Parent: "r", Name: hostDir, Start: 10, End: 20, Outcome: "hit"},
 		{
 			ID: "e", Parent: "r", Name: execRun, Start: 20, End: 40,
-			Metered: true, CPU: 5 * int64(time.Microsecond), Links: 1,
+			Metered: true, CPU: 5 * int64(time.Microsecond), Links: 2,
+			Waits: []Wait{{21, 30}},
 		},
 		{ID: "r", Name: cli, Start: 0, End: 100},
 	}
-	if !slices.Equal(spans, want) {
+	if !reflect.DeepEqual(spans, want) {
 		t.Errorf("Read = %+v, want %+v", spans, want)
 	}
 }
@@ -161,20 +169,24 @@ func TestSummarize(t *testing.T) {
 }
 
 // A span with no children that links to another waits on its work, so has
-// no time of its own; one with children keeps the time none of them covers.
+// no time of its own; one with children keeps the time that none of them
+// covers and that its links do not say it waited.
 func TestSummarizeWaits(t *testing.T) {
 	const s = int64(time.Second)
 
 	got := Summarize("check", []Span{
 		{ID: root, Name: cli, Start: 0, End: 30 * s},
 		{ID: "wait", Parent: root, Name: "resume", Start: 0, End: 30 * s, Links: 1},
-		{ID: postID, Parent: root, Name: post, Start: 0, End: 10 * s, Links: 1},
+		{
+			ID: postID, Parent: root, Name: post, Start: 0, End: 10 * s, Links: 1,
+			Waits: []Wait{{5 * s, 9 * s}},
+		},
 		{ID: "work", Parent: postID, Name: artifacts, Start: 0, End: 5 * s},
 	})
 
 	want := []Name{
-		{post, 1, 5},
 		{artifacts, 1, 5},
+		{post, 1, 1},
 	}
 	if !slices.Equal(got.Top, want) {
 		t.Errorf("top = %+v, want %+v", got.Top, want)

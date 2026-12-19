@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -38,6 +39,14 @@ const (
 	// execPrefix starts the name a process's time is listed under, before the
 	// call that ran it.
 	execPrefix = "exec "
+	// purposeKey is the attribute by which the engine says why a span links
+	// to another: purposeWait when it waited on the other's work, from the
+	// time waitStartKey says to the time waitEndKey says, in nanoseconds
+	// since the epoch.
+	purposeKey   = "dagger.io/link.purpose"
+	purposeWait  = "wait"
+	waitStartKey = "wcprof.wait.start_unix_ns"
+	waitEndKey   = "wcprof.wait.end_unix_ns"
 )
 
 // callName matches the name of a span of a call to a field of a type, such as
@@ -62,14 +71,20 @@ type Span struct {
 	// nanoseconds since the epoch, and Outcome how the engine's cache answered
 	// it, when it says. Metered says the span is of a process the engine
 	// measured, and CPU is the CPU time its cgroup used, in nanoseconds. Links
-	// is how many other spans it links to.
+	// is how many other spans it links to, and Waits the times its links say
+	// it waited on the work of the span linked to.
 	ID, Parent, Name string
 	Start, End       int64
 	Outcome          string
 	Metered          bool
 	CPU              int64
 	Links            int
+	Waits            []Wait
 }
+
+// Wait is a time a span waited on work traced under another span, from Start
+// to End in nanoseconds since the epoch.
+type Wait struct{ Start, End int64 }
 
 // otlpSpans is a line of a collector's file of spans, as much as Read reads
 // of it.
@@ -83,21 +98,27 @@ type otlpSpans struct {
 
 // otlpSpan is a span of a collector's file, as much as Read reads of it.
 type otlpSpan struct {
-	SpanID       string `json:"spanId"`
-	ParentSpanID string `json:"parentSpanId"`
-	Name         string `json:"name"`
-	Start        string `json:"startTimeUnixNano"`
-	End          string `json:"endTimeUnixNano"`
-	Attributes   []struct {
-		Key   string `json:"key"`
-		Value struct {
-			StringValue string `json:"stringValue"`
-			// IntValue is a number, or, as OTLP's JSON spells one of 64
-			// bits, a string.
-			IntValue json.RawMessage `json:"intValue"`
-		} `json:"value"`
-	} `json:"attributes"`
-	Links []json.RawMessage `json:"links"`
+	SpanID       string          `json:"spanId"`
+	ParentSpanID string          `json:"parentSpanId"`
+	Name         string          `json:"name"`
+	Start        string          `json:"startTimeUnixNano"`
+	End          string          `json:"endTimeUnixNano"`
+	Attributes   []otlpAttribute `json:"attributes"`
+	Links        []struct {
+		Attributes []otlpAttribute `json:"attributes"`
+	} `json:"links"`
+}
+
+// otlpAttribute is an attribute of a span or a link, as much as Read reads of
+// it.
+type otlpAttribute struct {
+	Key   string `json:"key"`
+	Value struct {
+		StringValue string `json:"stringValue"`
+		// IntValue is a number, or, as OTLP's JSON spells one of 64 bits, a
+		// string.
+		IntValue json.RawMessage `json:"intValue"`
+	} `json:"value"`
 }
 
 // Read reads a collector's file of spans. A client can send a span again as
@@ -134,11 +155,7 @@ func Read(r io.Reader) ([]Span, error) {
 		}
 	}
 
-	spans := make([]Span, 0, len(byID))
-	for _, s := range byID {
-		spans = append(spans, s)
-	}
-
+	spans := slices.Collect(maps.Values(byID))
 	slices.SortFunc(spans, func(a, b Span) int { return cmp.Compare(a.ID, b.ID) })
 
 	return spans, nil
@@ -174,7 +191,58 @@ func readSpan(s *otlpSpan) (Span, error) {
 		}
 	}
 
+	for _, l := range s.Links {
+		w, ok, err := wait(l.Attributes)
+		if err != nil {
+			return Span{}, fmt.Errorf("span %s: link: %w", s.SpanID, err)
+		}
+
+		if ok {
+			read.Waits = append(read.Waits, w)
+		}
+	}
+
 	return read, nil
+}
+
+// wait returns the time a link of the given attributes says its span waited
+// on the work of the span linked to, or false for a link of another purpose
+// or one that does not say when.
+func wait(attributes []otlpAttribute) (Wait, bool, error) {
+	var (
+		purpose    string
+		start, end string
+	)
+
+	for _, a := range attributes {
+		switch a.Key {
+		case purposeKey:
+			purpose = a.Value.StringValue
+		case waitStartKey:
+			start = a.Value.StringValue
+		case waitEndKey:
+			end = a.Value.StringValue
+		}
+	}
+
+	if purpose != purposeWait || start == "" || end == "" {
+		return Wait{}, false, nil
+	}
+
+	var (
+		w   Wait
+		err error
+	)
+
+	if w.Start, err = strconv.ParseInt(start, 10, 64); err != nil {
+		return Wait{}, false, fmt.Errorf("%s: %w", waitStartKey, err)
+	}
+
+	if w.End, err = strconv.ParseInt(end, 10, 64); err != nil {
+		return Wait{}, false, fmt.Errorf("%s: %w", waitEndKey, err)
+	}
+
+	return w, true, nil
 }
 
 // spanName is a span's name up to its first space or parenthesis: the call or
@@ -260,8 +328,10 @@ type Name struct {
 // the span names with the most time of their own: the wall-clock time a span
 // of that name ran while none of its children did, each instant counted once
 // however many of its spans overlap. Spans that only wrap others have little,
-// so the names that lead are where the time went. Three kinds of span wait
-// rather than work, so they have none of their own:
+// so the names that lead are where the time went. A span's time is its
+// children's too while its links say it waited on another span's work, as a
+// request waits on a call that another request already started. Three kinds
+// of span wait rather than work, so they have none of their own:
 //
 //   - A span with no children that links to others, as one waiting on a
 //     result another computes does.
@@ -322,7 +392,7 @@ func Summarize(job string, spans []Span) Summary {
 			roots = append(roots, interval{s.Start, s.End})
 		}
 
-		gaps := uncovered(interval{s.Start, s.End}, children[s.ID])
+		gaps := uncovered(interval{s.Start, s.End}, covering(children[s.ID], s.Waits))
 		if p := process(byID, s); p != nil {
 			processes[p.ID] = append(processes[p.ID], gaps...)
 
@@ -373,7 +443,8 @@ func marks(spans []Span, children map[string][]interval) map[string]bool {
 
 	calls := map[key][]interval{}
 
-	for _, s := range spans {
+	for i := range spans {
+		s := &spans[i]
 		if len(children[s.ID]) > 0 {
 			k := key{s.Parent, s.Name}
 			calls[k] = append(calls[k], interval{s.Start, s.End})
@@ -382,7 +453,8 @@ func marks(spans []Span, children map[string][]interval) map[string]bool {
 
 	out := map[string]bool{}
 
-	for _, s := range spans {
+	for i := range spans {
+		s := &spans[i]
 		if len(children[s.ID]) > 0 || s.End <= s.Start {
 			continue
 		}
@@ -398,6 +470,21 @@ func marks(spans []Span, children map[string][]interval) map[string]bool {
 	}
 
 	return out
+}
+
+// covering returns the intervals that cover part of a span: its children's and
+// the times it waited on another span's work.
+func covering(children []interval, waits []Wait) []interval {
+	if len(waits) == 0 {
+		return children
+	}
+
+	all := slices.Clone(children)
+	for _, w := range waits {
+		all = append(all, interval{w.Start, w.End})
+	}
+
+	return all
 }
 
 // process returns the span of the metered process s is of: s itself, or its
