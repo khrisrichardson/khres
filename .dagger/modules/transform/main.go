@@ -336,6 +336,11 @@ func inParallel[T any](
 
 // Update moves every Go module and dagger.lock to their newest dependencies.
 //
+// A Go module's direct requirements move only to versions published by the
+// release-age floor's cutoff, as pins do: see releasedBefore. Its go directive
+// is the one `decision://a-library-names-the-oldest-go-its-dependencies-allow`
+// calls for.
+//
 // dagger.lock holds what Dagger resolves for itself, such as the Go SDK's
 // version, so it moves in the same reviewed change as the modules. Floors,
 // which runs in every reconcile, then moves any requirement a known

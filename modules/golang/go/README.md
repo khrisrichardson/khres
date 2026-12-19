@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module        | Path                           | What it is                                                                                                                                                                       |
-| :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector but for long ones, and a reason beside every replace directive |
-| `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand    |
+| Module        | Path                           | What it is                                                                                                                                                                                                                |
+| :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector but for long ones, a reason beside every replace directive, and the go directive of each library module |
+| `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand                                             |
 
 <!-- END modules -->
 
@@ -25,15 +25,15 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 
 <!-- BEGIN library -->
 
-| Package                                  | What it does                                                                                                                                                                                                                                                                                                                  | Plain Go |
-| :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/cbom`](pkg/cbom)                   | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                                                  | yes      |
-| [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's library modules against `decision://a-library-builds-with-the-two-supported-go-releases`: a library module, one another Go module requires, names the oldest supported Go release at its first patch, so a consumer on either supported release can build it                       | yes      |
-| [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                       | yes      |
-| [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                   | yes      |
-| [`pkg/module`](pkg/module)               | States the workspace's Go modules as collections, each module an item a check runs for on its own, and registers them with the engine's discovery: Packages, each module as loading its packages reads it, and Tests, as its tests read it                                                                                    | no       |
-| [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                     | yes      |
-| [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline | no       |
+| Package                                  | What it does                                                                                                                                                                                                                                                                                                                                                                         | Plain Go |
+| :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/cbom`](pkg/cbom)                   | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                                                                                                         | yes      |
+| [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
+| [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                                              | yes      |
+| [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                                                                          | yes      |
+| [`pkg/module`](pkg/module)               | States the workspace's Go modules as collections, each module an item a check runs for on its own, and registers them with the engine's discovery: Packages, each module as loading its packages reads it, and Tests, as its tests read it                                                                                                                                           | no       |
+| [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
+| [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
 
 <details><summary>pkg/cbom</summary>
 
@@ -67,11 +67,12 @@ Go release adds one.
 
 <details><summary>pkg/directive</summary>
 
-Package directive checks the go directives of a repository's library modules
-against \`decision://a-library-builds-with-the-two-supported-go-releases\`: a
-library module, one another Go module requires, names the oldest supported Go
-release at its first patch, so a consumer on either supported release can build
-it.
+Package directive checks the go directives of a repository's Go modules against
+\`decision://a-library-names-the-oldest-go-its-dependencies-allow\`: a library
+module, one another module of the repository requires, names the oldest Go its
+dependencies allow, and no older than the oldest supported Go release at its
+first patch, so a consumer on any Go that its dependencies admit can build it.
+Every other module names the pinned toolchain's version.
 
 Library modules are found from the require and replace directives of the
 repository's go.mod files, never from a path: a module another requires by its
@@ -132,14 +133,15 @@ on tree for the files, and on nothing else of the workspace.
 
 <!-- BEGIN running -->
 
-| Command                                                                        | What it does                                                        |
-| :----------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                                |
-| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                                     |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L81)            | fails when a test fails in the Go module                            |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L30)            | fails when a replace directive in any go.mod has no reason          |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go                      |
-| `dagger generate --generator=golang/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                        | What it does                                                            |
+| :----------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                                    |
+| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                                         |
+| [`dagger check go-validate/directives`](cmd/validate/directives.go#L41)        | fails when a Go module's go directive is not the one its kind calls for |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L82)            | fails when a test fails in the Go module                                |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L30)            | fails when a replace directive in any go.mod has no reason              |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go                          |
+| `dagger generate --generator=golang/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

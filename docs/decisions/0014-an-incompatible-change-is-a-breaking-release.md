@@ -30,7 +30,7 @@ version, 0.x included, and a check holds each commit to it.
 
 - **What a consumer uses.**
   - The exported Go API of each library module, found by the rule of
-    [a library builds with both supported Go releases](0013-a-library-builds-with-the-two-supported-go-releases.md).
+    [a library names the oldest Go its dependencies allow](0013-a-library-names-the-oldest-go-its-dependencies-allow.md).
     `internal` packages are left out, since no other module can import them.
   - Each Dagger module's interface: its objects and their functions, fields,
     arguments, types and defaults. Checks and generators are included, since a
@@ -104,8 +104,8 @@ it, not one or more releases ahead of it.
   at any time in major version zero.
 - [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
   a breaking change is marked with `!` or a `BREAKING CHANGE:` footer.
-- 18 library modules here by the rule of
-  [a library builds with both supported Go releases](0013-a-library-builds-with-the-two-supported-go-releases.md),
+- 20 library modules here by the rule of
+  [a library names the oldest Go its dependencies allow](0013-a-library-names-the-oldest-go-its-dependencies-allow.md),
   and 67 Dagger modules.
 
 ## Revisit when

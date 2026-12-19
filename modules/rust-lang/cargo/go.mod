@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/rust-lang/cargo
 
-go 1.27.5
+go 1.27.0
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.

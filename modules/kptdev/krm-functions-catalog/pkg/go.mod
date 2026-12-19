@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg
 
-go 1.27.5
+go 1.26.0
 
 require (
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000

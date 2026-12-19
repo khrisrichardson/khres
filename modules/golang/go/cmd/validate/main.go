@@ -1,6 +1,7 @@
 // Package main is a Dagger module that checks the workspace's Go modules with
-// the Go toolchain: their tests, with the race detector but for long ones, and
-// a reason beside every replace directive.
+// the Go toolchain: their tests, with the race detector but for long ones, a
+// reason beside every replace directive, and the go directive of each library
+// module.
 package main
 
 // Copyright 2026 Khris Richardson
