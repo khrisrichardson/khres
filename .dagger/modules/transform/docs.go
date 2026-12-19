@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -69,6 +70,10 @@ var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 // found with go/ast, and the longest tables are folded in a <details> element
 // that counts their rows. Its stale check fails when a committed table no
 // longer matches.
+//
+// A module's tables list every function of it, whatever this workspace's
+// dagger.toml skips: a module's documentation is the module's, not one
+// workspace's choice of what to run.
 // +generate
 func (*Transform) Docs(
 	ctx context.Context, ws *dagger.Workspace,
@@ -88,7 +93,12 @@ func (*Transform) Docs(
 		files = append(files, found...)
 	}
 
-	t := &tables{artifacts: docsFiles.Artifacts(ws), source: source}
+	skipped, skippedErr := skip.Skipped(ctx, docsFiles.Workspace(ws))
+	if skippedErr != nil {
+		return nil, skippedErr
+	}
+
+	t := &tables{artifacts: docsFiles.Artifacts(ws), skipped: skipped, source: source}
 	written := source
 
 	var changed []string
@@ -125,8 +135,10 @@ func (*Transform) Docs(
 
 // tables builds each reference table once, however many READMEs hold it.
 type tables struct {
-	// artifacts are the workspace's modules' functions.
+	// artifacts are the workspace's modules' functions, but those its
+	// configuration skips, which skipped holds.
 	artifacts *dagger.Artifacts
+	skipped   []skip.Function
 	source    *dagger.Directory
 	// built are the tables built, by name and directory.
 	built onceBy[string, string]
@@ -200,6 +212,10 @@ const (
 	checkDirective    = "check"
 	generateDirective = "generate"
 )
+
+// staleSuffix ends the name of a generator's stale check, which Dagger lists
+// below the generator.
+const staleSuffix = "/stale"
 
 // pinsName is the name of the table of every pin.
 const pinsName = "pins"
@@ -330,11 +346,48 @@ type entry struct {
 	summary string
 }
 
-// of returns the workspace's functions with directive, read once.
+// of returns the workspace's functions with directive, skipped or not, read
+// once.
 func (t *tables) of(ctx context.Context, directive string) ([]entry, error) {
 	return t.entries.get(directive, func() ([]entry, error) {
-		return entries(ctx, t.artifacts, directive)
+		listed, err := entries(ctx, t.artifacts, directive)
+		if err != nil {
+			return nil, err
+		}
+
+		return withSkipped(listed, t.skipped, directive), nil
 	})
+}
+
+// withSkipped returns listed, the functions with directive that Dagger lists,
+// with each function of skipped that the workspace skips whole for that
+// directive's action, sorted by name. A check or a generator directive names
+// its action, as check.skip and generate.skip do. A skip of a path below a
+// function, such as a generator's stale check, leaves the function listed. A
+// generator skipped whole is skipped with its stale check, which the checks
+// then list too.
+func withSkipped(listed []entry, skipped []skip.Function, directive string) []entry {
+	out := slices.Clone(listed)
+
+	for _, f := range skipped {
+		if strings.Contains(f.Name, "/") {
+			continue
+		}
+
+		name := f.Module + "/" + f.Name
+
+		switch {
+		case f.Action == directive:
+			summary, _, _ := strings.Cut(strings.TrimSpace(f.Description), "\n")
+			out = append(out, entry{name: name, summary: summary})
+		case f.Action == generateDirective && directive == checkDirective:
+			out = append(out, entry{name: name + staleSuffix})
+		}
+	}
+
+	slices.SortFunc(out, func(a, b entry) int { return strings.Compare(a.name, b.name) })
+
+	return slices.CompactFunc(out, func(a, b entry) bool { return a.name == b.name })
 }
 
 // in returns the functions with directive of the modules in dir, or of every
@@ -406,7 +459,7 @@ func (t *tables) checksTable(ctx context.Context, dir string) (string, error) {
 	stale := false
 
 	for _, c := range checks {
-		if strings.HasSuffix(c.name, "/stale") {
+		if strings.HasSuffix(c.name, staleSuffix) {
 			stale = true
 
 			continue
@@ -838,7 +891,7 @@ func (t *tables) functionRows(
 
 		for _, e := range found {
 			module, _, _ := strings.Cut(e.name, "/")
-			if !slices.Contains(modules, module) || strings.HasSuffix(e.name, "/stale") {
+			if !slices.Contains(modules, module) || strings.HasSuffix(e.name, staleSuffix) {
 				continue
 			}
 

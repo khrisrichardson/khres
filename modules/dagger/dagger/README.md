@@ -220,6 +220,7 @@ install:
 | [`pkg/cli`](pkg/cli)                                       | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                             | yes      |
 | [`pkg/collection`](pkg/collection)                         | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                             | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                       | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                       | yes      |
+| [`pkg/dagger/skip`](pkg/dagger/skip)                       | Reads the functions a workspace's configuration skips: the check.skip, generate.skip and up.skip patterns of each module's entry in dagger.toml                                                                                                                                                                  | no       |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/declaration`](pkg/declaration)                       | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                 | no       |
 | [`pkg/discovery`](pkg/discovery)                           | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                | no       |
@@ -263,6 +264,27 @@ own name.
 
 It is its own package, apart from workspace, so only a module that derives a
 name requires the case-conversion library Dagger derives it with.
+
+</details>
+
+<details><summary>pkg/dagger/skip</summary>
+
+Package skip reads the functions a workspace's configuration skips: the
+check.skip, generate.skip and up.skip patterns of each module's entry in
+dagger.toml. Dagger removes what they match from every list of artifacts it
+returns, so this is how one reads them: a module's documentation lists its
+functions whatever a workspace skips, and a skip that names no function, which
+removes nothing, fails.
+
+Each pattern names one function of its module's main object, by name, not a
+glob, or a path below one, such as pins/stale, a generator's stale check: a glob
+could match functions of any kind, and a module's type definitions do not say
+which are checks, so only a name says exactly what a skip removes. Below a
+function, Dagger alone resolves the path. Dagger neither lists skipped artifacts
+nor reports a pattern that matches nothing (dagger/dagger#15629); Skipped is
+removed once it does both.
+
+It rests on dagger/toml and dagger/name.
 
 </details>
 
@@ -425,6 +447,7 @@ reads the workspace, though every file matches.
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
+| [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                              | fails when a skip in dagger.toml names no function of its module               |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |

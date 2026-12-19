@@ -13,7 +13,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/advisories`](advisories.go#L48)       | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)       | marks in .gitattributes each file a generator writes whole               |
 | [`transform/crds`](main.go#L403)                  | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L73)                   | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L78)                   | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/fix`](main.go#L484)                   | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)               | raises every pin past its known vulnerabilities                          |
 | [`transform/format`](main.go#L261)                | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
