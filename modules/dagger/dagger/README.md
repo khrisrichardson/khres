@@ -223,12 +223,14 @@ install:
 | [`pkg/dagger/skip`](pkg/dagger/skip)                       | Reads the functions a workspace's configuration skips: the check.skip, generate.skip and up.skip patterns of each module's entry in dagger.toml                                                                                                                                                                  | no       |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                       | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/declaration`](pkg/declaration)                       | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                 | no       |
-| [`pkg/discovery`](pkg/discovery)                           | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                | no       |
+| [`pkg/declaration/model`](pkg/declaration/model)           | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                          | yes      |
+| [`pkg/discovery`](pkg/discovery)                           | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                | yes      |
 | [`pkg/discovery/directory`](pkg/discovery/directory)       | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory | no       |
-| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                               | no       |
+| [`pkg/ownership`](pkg/ownership)                           | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                               | yes      |
 | [`pkg/ownership/declarations`](pkg/ownership/declarations) | Finds what each generator of the workspace declares it reads and writes: the declaration.Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                 | no       |
 | [`pkg/ownership/hold`](pkg/ownership/hold)                 | Holds a generator to what it declares it writes, as it runs: a generator defers Changes first, so it refuses a change outside its declarations however it runs, under a reconcile or a plain dagger generate                                                                                                     | no       |
-| [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything                                 | no       |
+| [`pkg/reconcile`](pkg/reconcile)                           | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything                                 | yes      |
+| [`pkg/reconcile/workspace`](pkg/reconcile/workspace)       | Runs a reconcile on a Dagger workspace: it implements the planner's State over the workspace, its generators and their changesets, and plans the checks a change reaches, what it reaches of a reconcile, and what the changes of the Git history woke                                                           | no       |
 | [`pkg/secret`](pkg/secret)                                 | Names the Dagger secrets a run sets by what they hold, so values whose content differs never share a secret, and one value set twice in a run is one secret                                                                                                                                                      | no       |
 | [`pkg/tree`](pkg/tree)                                     | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                    | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                 | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                  | no       |
@@ -292,12 +294,28 @@ It rests on dagger/toml and dagger/name.
 
 Package declaration declares what a check or generator of this workspace's
 Dagger modules reads and writes: its Files, the outputs it writes whole or
-shares, and the parts of a shared file it owns. It holds the registry of those
-kinds of part, in which the package that owns a format registers its own, with
-RegisterPart.
+shares, and the parts of a shared file it owns. It is the model package's
+declaration with the methods that read the workspace through Dagger: the Files a
+module declares are the model's, and each name of the model a declaration calls
+is here too, so a module declares its files through this package alone.
 
-It imports no other package of this workspace, so a module that declares its
-files builds against nothing of the engine's reading of the workspace.
+It imports no other package of this workspace but the model, so a module that
+declares its files builds against nothing of the engine's reading of the
+workspace.
+
+</details>
+
+<details><summary>pkg/declaration/model</summary>
+
+Package model declares, with no Dagger in it, what a check or generator of this
+workspace's Dagger modules reads and writes: its Files, the outputs it writes
+whole or shares, and the parts of a shared file it owns. It holds the registry
+of those kinds of part, in which the package that owns a format registers its
+own, with RegisterPart.
+
+It imports no Dagger SDK and no other package of this workspace, so what reads a
+declaration, such as the model of ownership and the planner, runs and is tested
+without Dagger.
 
 </details>
 
@@ -363,14 +381,16 @@ workspace, as COSI's controllers reconcile resources: a change wakes each
 generator that reads what it changed, or whose code it changed; the changes
 those make wake the next, until no generator changes anything.
 
-The generators declare what they read and write, in the declaration.Files the
-declarations package finds, so the order they run in follows from the
-declarations rather than from a list: a generator that writes a file another
-reads, or is built from, runs first, since the other's output depends on it.
-Generators of which none writes for another run at once, each against the
-workspace as it stands, and their changes apply in turn; should two change the
-same file, the later runs again on the result, so a reconcile settles where
-running them one at a time would.
+The generators declare what they read and write, in their model.Files, so the
+order they run in follows from the declarations rather than from a list: a
+generator that writes a file another reads, or is built from, runs first, since
+the other's output depends on it. Generators of which none writes for another
+run at once, each against the workspace as it stands, and their changes apply in
+turn; should two change the same file, the later runs again on the result, so a
+reconcile settles where running them one at a time would.
+
+It imports no Dagger SDK: it runs generators through a State, which an adapter
+implements over a workspace that runs them.
 
 A generator that fails, as one may on a workspace another has yet to bring up to
 date, runs again when a change wakes it, as a controller is queued again; the

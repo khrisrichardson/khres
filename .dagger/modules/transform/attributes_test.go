@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -45,9 +46,9 @@ func attributesGenerators() ownership.Declarations {
 		"pins/pins": {Outputs: []declaration.Output{{
 			Kind: declaration.Exclusive, Beside: "**/env.yaml", Paths: []string{"lock.gen.go"},
 		}}},
-		"a/wolfi-lock": declaration.Files{Outputs: []declaration.Output{{
+		"a/wolfi-lock": model.Files(declaration.Files{Outputs: []declaration.Output{{
 			Kind: declaration.Exclusive, InModule: true, Paths: []string{"apk.lock"},
-		}}}.InDir("modules/a/cmd/a"),
+		}}}.InDir("modules/a/cmd/a")),
 		"tools/toolchains": {Outputs: []declaration.Output{{
 			Kind: declaration.Exclusive, Beside: "**/tool.yaml",
 			Paths: []string{declaration.Attributes, "main.go"},

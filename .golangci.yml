@@ -167,6 +167,33 @@ linters:
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           # cmd/generate: engine.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch
+        # The engine's model is plain Go: what a change reaches, who owns
+        # which path, and the fixed point of generators import no Dagger SDK
+        # and no generated client, so they run and are tested without Dagger.
+        # Each package left out is an adapter that translates between the
+        # model and Dagger, or one still to be split, with the issue that
+        # splits it; the list only shrinks.
+        model:
+          files:
+          - "**/modules/dagger/dagger/pkg/**"
+          - "!**/modules/dagger/dagger/pkg/certificate/**"
+          - "!**/modules/dagger/dagger/pkg/collection/**"
+          - "!**/modules/dagger/dagger/pkg/dagger/skip/**"
+          - "!**/modules/dagger/dagger/pkg/declaration/*.go"
+          - "!**/modules/dagger/dagger/pkg/discovery/directory/**"
+          - "!**/modules/dagger/dagger/pkg/ownership/hold/**"
+          - "!**/modules/dagger/dagger/pkg/reconcile/workspace/**"
+          - "!**/modules/dagger/dagger/pkg/secret/**"
+          - "!**/modules/dagger/dagger/pkg/tree/directory/**"
+          - "!**/modules/dagger/dagger/pkg/workspace/**"
+          # pending: https://github.com/khrisrichardson/khres/issues/158, which
+          # reads the modules' declarations through a tree.Tree.
+          - "!**/modules/dagger/dagger/pkg/ownership/declarations/**"
+          deny:
+          - pkg: dagger.io/dagger
+            desc: "the engine's model imports no Dagger SDK; an adapter beside it does"
+          - pkg: dagger/
+            desc: "the engine's model imports no generated Dagger client"
         # The concepts this repository owns depend downward only: the citation
         # grammar and the check receipt on nothing here, the forge model on the
         # grammar, the checks a repository adopts on the forge model, the

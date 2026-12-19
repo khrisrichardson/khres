@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
@@ -23,8 +24,8 @@ const (
 )
 
 // goMods declares an output of each of parts in the workspace's go.mod files.
-func goMods(parts ...declaration.Part) declaration.Files {
-	var f declaration.Files
+func goMods(parts ...declaration.Part) model.Files {
+	var f model.Files
 	for _, p := range parts {
 		f.Outputs = append(f.Outputs, declaration.Output{
 			Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: p,

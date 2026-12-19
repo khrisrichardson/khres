@@ -8,4 +8,4 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(declaration|ownership(/hold)?|tree(/directory)?)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/(declaration(/model)?|ownership(/hold)?|tree(/directory)?)$

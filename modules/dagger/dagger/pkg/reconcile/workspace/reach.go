@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package reconcile
+package workspace
 
 import (
 	"context"
@@ -16,8 +16,9 @@ import (
 	"dagger.io/dagger/core"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 )
 
 // Reached is what a change reaches of a reconcile, found before anything runs.
@@ -53,14 +54,12 @@ type Reached struct {
 func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
 	l := &live{ws: ws}
 
-	gens, err := l.generators(ctx)
+	gens, err := l.Generators(ctx)
 	if err != nil {
 		return Reached{}, err
 	}
 
-	pending := map[string]bool{}
-
-	err = wake(ctx, l, change, gens, "", pending)
+	woken, err := reconcile.Wakes[*core.Changeset](ctx, l, change, gens)
 	if err != nil {
 		return Reached{}, err
 	}
@@ -81,13 +80,13 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	r := Reached{Of: len(code), Why: map[string][]string{}}
 
-	for _, name := range woken(pending) {
+	for _, name := range woken {
 		g := gens[name]
-		if g.files.Network && !g.files.ChangeWakes {
+		if g.Files.Network && !g.Files.ChangeWakes {
 			continue
 		}
 
-		paths, pathsErr := l.paths(ctx, change, slices.Concat(g.files.Read(), g.code))
+		paths, pathsErr := l.paths(ctx, change, slices.Concat(g.Files.Read(), g.Code))
 		if pathsErr != nil {
 			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}
@@ -105,9 +104,9 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 	slices.Sort(r.Modules)
 	r.Through, r.Most = through(byModule)
 
-	config, err := source.File(declaration.Config).Contents(ctx)
+	config, err := source.File(model.Config).Contents(ctx)
 	if err != nil {
-		return Reached{}, fmt.Errorf("read %s: %w", declaration.Config, err)
+		return Reached{}, fmt.Errorf("read %s: %w", model.Config, err)
 	}
 
 	clients, err := daggertoml.Clients(config)
@@ -148,7 +147,7 @@ func generatedCode(builtins map[string]declarations.SDK) []string {
 
 	for _, sdk := range slices.Sorted(maps.Keys(builtins)) {
 		for _, o := range builtins[sdk].Generator.Outputs {
-			if o.Kind == declaration.Exclusive {
+			if o.Kind == model.Exclusive {
 				out = append(out, o.Paths...)
 			}
 		}
@@ -171,7 +170,7 @@ func changedCode(
 	for i, dir := range dirs {
 		wg.Go(func() {
 			c := change.Filter(core.ChangesetFilterOpts{Include: code[dir]})
-			if paths[i], errs[i] = l.changed(ctx, c); errs[i] != nil {
+			if paths[i], errs[i] = l.Changed(ctx, c); errs[i] != nil {
 				errs[i] = fmt.Errorf("%s: %w", dir, errs[i])
 			}
 		})

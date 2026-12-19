@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 )
 
 // change is a generator's change to a file: the file after it, the
@@ -16,8 +16,8 @@ import (
 // whether the change is the generator's to make.
 type change struct {
 	name, after string
-	outputs     []declaration.Output
-	others      map[string][]declaration.Output
+	outputs     []model.Output
+	others      map[string][]model.Output
 	ok          bool
 }
 
@@ -36,8 +36,8 @@ func checkChanges(t *testing.T, file, before string, changes []change) {
 }
 
 // format lays out the workspace's YAML files.
-var format = []declaration.Output{{
-	Kind: declaration.Shared, Paths: declaration.YAMLFiles, Part: declaration.Layout(),
+var format = []model.Output{{
+	Kind: model.Shared, Paths: model.YAMLFiles, Part: model.Layout(),
 }}
 
 // A region's owner may change only what its markers hold, and a formatter that
@@ -46,11 +46,11 @@ func TestRegions(t *testing.T) {
 	readme := func(intro, table string) string {
 		return intro + "\n\n<!-- BEGIN checks -->\n\n" + table + "\n\n<!-- END checks -->\n\nEnd.\n"
 	}
-	docs := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{"**/README.md"}, Part: declaration.Regions(),
+	docs := []model.Output{{
+		Kind: model.Shared, Paths: []string{"**/README.md"}, Part: model.Regions(),
 	}}
-	prettier := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{"**/*.md"}, Part: declaration.Layout(),
+	prettier := []model.Output{{
+		Kind: model.Shared, Paths: []string{"**/*.md"}, Part: model.Layout(),
 	}}
 	before := readme("Intro.", "| a |")
 	checkChanges(t, "README.md", before, []change{
@@ -58,17 +58,17 @@ func TestRegions(t *testing.T) {
 		{"docs writes the intro", readme("Intro, edited.", "| a |"), docs, nil, false},
 		{
 			"format wraps the intro", readme("Intro\nwrapped.", "| a |"), prettier,
-			map[string][]declaration.Output{docsGen: docs},
+			map[string][]model.Output{docsGen: docs},
 			true,
 		},
 		{
 			"format changes the table", readme("Intro.", "| a  |"), prettier,
-			map[string][]declaration.Output{docsGen: docs},
+			map[string][]model.Output{docsGen: docs},
 			false,
 		},
 	})
 
-	if _, err := declaration.Regions().Mask("<!-- BEGIN x -->\nno end\n"); err == nil {
+	if _, err := model.Regions().Mask("<!-- BEGIN x -->\nno end\n"); err == nil {
 		t.Error("a region with no END masked")
 	}
 }
@@ -90,14 +90,14 @@ spec:
   paths:
   - data.version` + extra + "\n"
 	}
-	examples := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{"**/transformer.yaml"},
-		Part: declaration.Field("metadata", "annotations", "config.kubernetes.io/function"),
+	examples := []model.Output{{
+		Kind: model.Shared, Paths: []string{"**/transformer.yaml"},
+		Part: model.Field("metadata", "annotations", "config.kubernetes.io/function"),
 	}}
 	// spec.paths is a sequence whose items sit at its key's own indent.
-	paths := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{"**/transformer.yaml"},
-		Part: declaration.Field("spec", "paths"),
+	paths := []model.Output{{
+		Kind: model.Shared, Paths: []string{"**/transformer.yaml"},
+		Part: model.Field("spec", "paths"),
 	}}
 	before := transformer("ghcr.io/x@sha256:111", "")
 	checkChanges(t, "transformer.yaml", before, []change{
@@ -111,13 +111,13 @@ spec:
 		{
 			"format adds a path", transformer("ghcr.io/x@sha256:111", "\n  - data.other"),
 			format,
-			map[string][]declaration.Output{"examples": examples},
+			map[string][]model.Output{"examples": examples},
 			true,
 		},
 		{
 			"format moves the digest", transformer("ghcr.io/x@sha256:222", ""),
 			format,
-			map[string][]declaration.Output{"examples": examples},
+			map[string][]model.Output{"examples": examples},
 			false,
 		},
 	})
@@ -125,12 +125,12 @@ spec:
 
 // A formatter may not touch a file another generator writes whole.
 func TestLayoutYieldsToExclusive(t *testing.T) {
-	crds := []declaration.Output{
-		{Kind: declaration.Exclusive, Paths: []string{"**/*_transformers.yaml"}},
+	crds := []model.Output{
+		{Kind: model.Exclusive, Paths: []string{"**/*_transformers.yaml"}},
 	}
 
 	err := checkChange("format", "a_transformers.yaml", format,
-		map[string][]declaration.Output{"crds": crds}, "a: 1\n", "a:  1\n", every)
+		map[string][]model.Output{"crds": crds}, "a: 1\n", "a:  1\n", every)
 	if err == nil {
 		t.Error("format changed a file crds writes whole")
 	}
@@ -172,11 +172,11 @@ githubToken = "env://GITHUB_TOKEN"
 // order its clients, but not change a line written by hand, nor move one to
 // another table; a formatter may lay a scope out again, but not change it.
 func TestTOMLKeys(t *testing.T) {
-	keys := declaration.Output{
-		Kind: declaration.Shared, Paths: []string{"dagger.toml"},
-		Part: declaration.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),
+	keys := model.Output{
+		Kind: model.Shared, Paths: []string{"dagger.toml"},
+		Part: model.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),
 	}
-	owner := []declaration.Output{keys}
+	owner := []model.Output{keys}
 	edited := func(from, to string) string {
 		if !strings.Contains(config, from) {
 			t.Fatalf("the fixture has no %q", from)
@@ -212,13 +212,13 @@ name = "cosign"
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]`, `clients = ["./modules/spf13/cobra/cmd/generate", "./modules/wolfi-dev/os/cmd/wolfi"]`),
 			format,
-			map[string][]declaration.Output{byConfig: owner},
+			map[string][]model.Output{byConfig: owner},
 			true,
 		},
 		{
 			"format changes a scope", edited(`name = "golang"`, `name = "go"`),
 			format,
-			map[string][]declaration.Output{byConfig: owner},
+			map[string][]model.Output{byConfig: owner},
 			false,
 		},
 	})
@@ -228,16 +228,16 @@ name = "cosign"
 // one, and neither may do anything else to it; neither owns anything a
 // formatter must leave alone.
 func TestCleanup(t *testing.T) {
-	cleanup := []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{everyFile}, Part: declaration.Cleanup(),
+	cleanup := []model.Output{{
+		Kind: model.Shared, Paths: []string{everyFile}, Part: model.Cleanup(),
 	}}
 
-	seed := []declaration.Output{
-		{Kind: declaration.Shared, Paths: []string{everyFile}, Part: declaration.Seed()},
+	seed := []model.Output{
+		{Kind: model.Shared, Paths: []string{everyFile}, Part: model.Seed()},
 	}
 	for _, c := range []struct {
 		name    string
-		outputs []declaration.Output
+		outputs []model.Output
 		was, is bool
 		ok      bool
 	}{
@@ -254,7 +254,7 @@ func TestCleanup(t *testing.T) {
 		}
 	}
 
-	err := checkChange("format", "a.yaml", format, map[string][]declaration.Output{byConfig: cleanup},
+	err := checkChange("format", "a.yaml", format, map[string][]model.Output{byConfig: cleanup},
 		"a: 1\n", "a:  1\n", every)
 	if err != nil {
 		t.Errorf("a formatter yielded to a cleanup: %v", err)

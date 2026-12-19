@@ -8,7 +8,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -51,7 +51,7 @@ func Held(
 // Reheld reports whether a reader of f holds something different in before
 // than in after, each as Held returns it for one tree: a file found or no
 // longer found, or a part it holds that changed.
-func Reheld(f declaration.Files, before, after map[string]map[string]string) bool {
+func Reheld(f model.Files, before, after map[string]map[string]string) bool {
 	for _, r := range f.Inputs {
 		if !maps.Equal(before[r], after[r]) {
 			return true

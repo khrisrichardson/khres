@@ -22,6 +22,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile/workspace"
 
 	"dagger/reconcile/internal/dagger"
 )
@@ -78,7 +79,7 @@ func reconcileLogged(
 ) (*dagger.Changeset, error) {
 	start := ws.Git().Uncommitted()
 	if base != "" {
-		start = reconcile.Since(ws, base)
+		start = workspace.Since(ws, base)
 	} else if !opts.All && opts.Log != nil {
 		// A clean checkout of a commit then wakes nothing, whatever the commit
 		// holds, so the log says what was left out.
@@ -86,7 +87,7 @@ func reconcileLogged(
 			"pass --base=<commit> to reconcile what was committed since it")
 	}
 
-	return reconcile.Reconcile(ctx, ws, start, opts)
+	return workspace.Reconcile(ctx, ws, start, opts)
 }
 
 // Reconciled fails when Workspace, with the same arguments, would change
@@ -207,18 +208,18 @@ func (*Reconcile) Plan(
 	network bool,
 ) (string, error) {
 	var (
-		planned []reconcile.Planned
+		planned []workspace.Planned
 		err     error
 	)
 	if network {
-		planned, err = reconcile.Network(ctx, ws, covered)
+		planned, err = workspace.Network(ctx, ws, covered)
 	} else {
 		var change *dagger.Changeset
 		if base != "" {
-			change = reconcile.Since(ws, base)
+			change = workspace.Since(ws, base)
 		}
 
-		planned, err = reconcile.Checks(ctx, ws, change, base == "", covered)
+		planned, err = workspace.Checks(ctx, ws, change, base == "", covered)
 	}
 
 	if err != nil {
@@ -277,7 +278,7 @@ func (*Reconcile) Reach(
 	// A commit of the checkout's history, such as a pull request's base.
 	base string,
 ) (string, error) {
-	r, err := reconcile.Reach(ctx, ws, reconcile.Since(ws, base))
+	r, err := workspace.Reach(ctx, ws, workspace.Since(ws, base))
 	if err != nil {
 		return "", err
 	}
@@ -333,12 +334,12 @@ func (*Reconcile) Wakes(
 		return "", fmt.Errorf("more than %d commits since %s", maxWakes-1, since)
 	}
 
-	wakes, err := reconcile.History(ctx, ws, log, covered)
+	wakes, err := workspace.History(ctx, ws, log, covered)
 	if err != nil {
 		return "", err
 	}
 
-	return reconcile.Tally(wakes, byModule(seconds)), nil
+	return workspace.Tally(wakes, byModule(seconds)), nil
 }
 
 // shardJob matches the name of a job that checks one shard of a module, as

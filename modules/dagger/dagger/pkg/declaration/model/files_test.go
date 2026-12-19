@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package declaration
+package model
 
 import (
 	"slices"
@@ -14,8 +14,8 @@ func TestInModule(t *testing.T) {
 	lock := Files{Outputs: []Output{{
 		Kind: Exclusive, InModule: true, Paths: []string{"package.json", "package-lock.json"},
 	}}}
-	if !lock.writesInModule("package-lock.json") || lock.writesInModule("main.go") {
-		t.Error("writesInModule does not follow the declared outputs")
+	if !lock.WritesInModule("package-lock.json") || lock.WritesInModule("main.go") {
+		t.Error("WritesInModule does not follow the declared outputs")
 	}
 
 	placed := lock.InDir("modules/npm/cli/cmd/npm")

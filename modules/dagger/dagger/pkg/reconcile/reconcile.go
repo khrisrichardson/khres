@@ -6,14 +6,17 @@
 // each generator that reads what it changed, or whose code it changed; the
 // changes those make wake the next, until no generator changes anything.
 //
-// The generators declare what they read and write, in the declaration.Files
-// the declarations package finds, so the order they run in follows from the
-// declarations rather than from a list: a generator that writes a file another
-// reads, or is built from, runs first, since the other's output depends on it.
-// Generators of which none writes for another run at once, each against the
-// workspace as it stands, and their changes apply in turn; should two change
-// the same file, the later runs again on the result, so a reconcile settles
-// where running them one at a time would.
+// The generators declare what they read and write, in their model.Files, so
+// the order they run in follows from the declarations rather than from a list:
+// a generator that writes a file another reads, or is built from, runs first,
+// since the other's output depends on it. Generators of which none writes for
+// another run at once, each against the workspace as it stands, and their
+// changes apply in turn; should two change the same file, the later runs again
+// on the result, so a reconcile settles where running them one at a time
+// would.
+//
+// It imports no Dagger SDK: it runs generators through a State, which an
+// adapter implements over a workspace that runs them.
 //
 // A generator that fails, as one may on a workspace another has yet to bring
 // up to date, runs again when a change wakes it, as a controller is queued
@@ -32,7 +35,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 )
 
@@ -59,55 +62,57 @@ type Options struct {
 // appends to what the other read, never repeats itself, but never settles.
 const maxRuns = 20
 
-// generator is a generator as a reconcile needs it: what it declares, and the
+// Generator is a generator as a reconcile needs it: what it declares, and the
 // patterns of the files its code is built from.
-type generator struct {
-	files declaration.Files
-	code  []string
+type Generator struct {
+	Files model.Files
+	Code  []string
 }
 
-// state is the workspace a reconcile changes, with changes of type C.
-type state[C any] interface {
-	// generators returns the generators of the workspace as it stands.
-	generators(ctx context.Context) (map[string]generator, error)
-	// matching returns the files of the workspace that patterns match.
-	matching(ctx context.Context, patterns []string) ([]string, error)
-	// written returns the files among which f writes, whole or in part.
-	written(
-		ctx context.Context, f declaration.Files, among func(string) bool,
+// State is the workspace a reconcile changes, with changes of type C: an
+// adapter implements it over a workspace that runs generators, and a test over
+// files in memory.
+type State[C any] interface {
+	// Generators returns the generators of the workspace as it stands.
+	Generators(ctx context.Context) (map[string]Generator, error)
+	// Matching returns the files of the workspace that patterns match.
+	Matching(ctx context.Context, patterns []string) ([]string, error)
+	// Written returns the files among which f writes, whole or in part.
+	Written(
+		ctx context.Context, f model.Files, among func(string) bool,
 	) ([]ownership.Write, error)
-	// run runs the generator name, which declares gens[name], and returns its
+	// Run runs the generator name, which declares gens[name], and returns its
 	// change, failing when the change is not one its declaration allows. When
-	// the generator itself fails, the error is a failed.
-	run(ctx context.Context, name string, gens ownership.Declarations) (C, error)
-	// apply makes c the workspace's.
-	apply(c C)
-	// reaches reports whether c changes a file patterns match; with no
+	// the generator itself fails, the error is a GeneratorError.
+	Run(ctx context.Context, name string, gens ownership.Declarations) (C, error)
+	// Apply makes c the workspace's.
+	Apply(c C)
+	// Reaches reports whether c changes a file patterns match; with no
 	// patterns, whether it changes any.
-	reaches(ctx context.Context, c C, patterns []string) (bool, error)
-	// changed returns the files c changes.
-	changed(ctx context.Context, c C) ([]string, error)
-	// declares reports whether c changes what declares the generators: the
+	Reaches(ctx context.Context, c C, patterns []string) (bool, error)
+	// Changed returns the files c changes.
+	Changed(ctx context.Context, c C) ([]string, error)
+	// Declares reports whether c changes what declares the generators: the
 	// modules' configuration, their entrypoints, or their code but what a
 	// generator writes.
-	declares(ctx context.Context, c C) (bool, error)
-	// digest returns what tells the workspace's files apart from any others.
-	digest(ctx context.Context) (string, error)
+	Declares(ctx context.Context, c C) (bool, error)
+	// Digest returns what tells the workspace's files apart from any others.
+	Digest(ctx context.Context) (string, error)
 }
 
-// failed is a generator's own failure, which a later run may not repeat.
-type failed struct{ err error }
+// GeneratorError is a generator's own failure, which a later run may not repeat.
+type GeneratorError struct{ Err error }
 
-func (f failed) Error() string { return f.err.Error() }
-func (f failed) Unwrap() error { return f.err }
+func (f GeneratorError) Error() string { return f.Err.Error() }
+func (f GeneratorError) Unwrap() error { return f.Err }
 
-// settle runs the generators start reaches, or every one with opts.All, until
+// Settle runs the generators start reaches, or every one with opts.All, until
 // none changes anything. What it runs next follows from the workspace and the
 // generators left to run, so should both be as they were before, it would go
 // round again for ever: the generators never settle. A generator that fails
 // runs again when a change wakes it; the reconcile fails, once nothing is left
 // to run, for each whose last run failed.
-func settle[C any](ctx context.Context, s state[C], start C, opts Options) error {
+func Settle[C any](ctx context.Context, s State[C], start C, opts Options) error {
 	r, err := begin(ctx, s, start, opts)
 	if err != nil {
 		return err
@@ -122,7 +127,7 @@ func settle[C any](ctx context.Context, s state[C], start C, opts Options) error
 		for _, name := range names {
 			delete(r.pending, name)
 
-			if r.gens[name].files.Network {
+			if r.gens[name].Files.Network {
 				r.networked[name] = true
 			}
 		}
@@ -145,9 +150,9 @@ func settle[C any](ctx context.Context, s state[C], start C, opts Options) error
 // reconciler is a reconcile under way: the workspace it changes, the
 // generators and the plan they run by, those pending, and what it has run.
 type reconciler[C any] struct {
-	s    state[C]
+	s    State[C]
 	opts Options
-	gens map[string]generator
+	gens map[string]Generator
 	plan plan
 	// pending is the generators left to run, by name.
 	pending map[string]bool
@@ -170,7 +175,7 @@ type reconciler[C any] struct {
 // begin returns a reconciler of the generators of s, with those start reaches
 // pending, or every one with opts.All, and with opts.Network every network
 // generator too.
-func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reconciler[C], error) {
+func begin[C any](ctx context.Context, s State[C], start C, opts Options) (*reconciler[C], error) {
 	began := time.Now()
 
 	gens, p, err := discoverGenerators(ctx, s, opts.Reverse, opts.Log)
@@ -203,7 +208,7 @@ func begin[C any](ctx context.Context, s state[C], start C, opts Options) (*reco
 	// opts.Network every one is pending, whatever the change wakes.
 	if opts.Network {
 		for name, g := range gens {
-			if g.files.Network {
+			if g.Files.Network {
 				r.pending[name] = true
 			}
 		}
@@ -226,10 +231,10 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 	)
 
 	for _, res := range results {
-		if f, ok := errors.AsType[failed](res.err); ok {
-			r.failures[res.name] = f.err
+		if f, ok := errors.AsType[GeneratorError](res.err); ok {
+			r.failures[res.name] = f.Err
 			logRun(r.opts.Log, res.name, res.began,
-				"failed, to run again when a change wakes it: "+f.err.Error())
+				"failed, to run again when a change wakes it: "+f.Err.Error())
 
 			continue
 		}
@@ -242,7 +247,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 
 		delete(r.failures, res.name)
 
-		changed, err := r.s.changed(ctx, res.change)
+		changed, err := r.s.Changed(ctx, res.change)
 		if err != nil {
 			return nil, err
 		}
@@ -271,7 +276,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 				res.name, maxRuns)
 		}
 
-		r.s.apply(res.change)
+		r.s.Apply(res.change)
 
 		touched = append(touched, changed...)
 		applied = append(applied, res)
@@ -330,7 +335,7 @@ type result[C any] struct {
 // runAll runs each of names at once, each against the workspace as it stands,
 // and returns their results in the order of names.
 func runAll[C any](
-	ctx context.Context, s state[C], names []string, gens ownership.Declarations,
+	ctx context.Context, s State[C], names []string, gens ownership.Declarations,
 ) []result[C] {
 	out := make([]result[C], len(names))
 
@@ -338,7 +343,7 @@ func runAll[C any](
 	for i, name := range names {
 		wg.Go(func() {
 			began := time.Now()
-			c, err := s.run(ctx, name, gens)
+			c, err := s.Run(ctx, name, gens)
 			out[i] = result[C]{name: name, began: began, change: c, err: err}
 		})
 	}
@@ -348,17 +353,17 @@ func runAll[C any](
 	return out
 }
 
-// precision is what a logged duration is rounded to.
-const precision = 100 * time.Millisecond
+// Precision is what a logged duration is rounded to.
+const Precision = 100 * time.Millisecond
 
 // logMu keeps the lines of generators that run at once whole, whatever log
 // writes to.
 var logMu sync.Mutex
 
-// logf writes format, with args, to log, when set. The log only reports on the
+// Logf writes format, with args, to log, when set. The log only reports on the
 // reconcile, so a failure to write it does not fail the reconcile, and its
 // error is dropped.
-func logf(log io.Writer, format string, args ...any) {
+func Logf(log io.Writer, format string, args ...any) {
 	if log == nil {
 		return
 	}
@@ -372,13 +377,13 @@ func logf(log io.Writer, format string, args ...any) {
 // logRun tells log, when set, that the generator name, which began at began,
 // did what.
 func logRun(log io.Writer, name string, began time.Time, what string) {
-	logf(log, "%s: %s, in %s\n", name, what, time.Since(began).Round(precision))
+	Logf(log, "%s: %s, in %s\n", name, what, time.Since(began).Round(Precision))
 }
 
 // logStepf tells log, when set, of a step of the reconcile's own, which began
 // at began, as format and args say.
 func logStepf(log io.Writer, began time.Time, format string, args ...any) {
-	logf(log, "  "+format+", in %s\n", append(args, time.Since(began).Round(precision))...)
+	Logf(log, "  "+format+", in %s\n", append(args, time.Since(began).Round(Precision))...)
 }
 
 // woken returns the generators pending, by name.
@@ -398,7 +403,7 @@ func woken(pending map[string]bool) []string {
 
 // failing returns an error for each generator of gens whose last run, of
 // those failures holds, failed.
-func failing(failures map[string]error, gens map[string]generator) error {
+func failing(failures map[string]error, gens map[string]Generator) error {
 	var errs []error
 
 	for _, name := range slices.Sorted(maps.Keys(failures)) {
@@ -415,9 +420,9 @@ func failing(failures map[string]error, gens map[string]generator) error {
 // the reconcile would go round again for ever. ran is the runs that changed
 // the workspace, in turn; the error names those since the earlier one.
 func repeats[C any](
-	ctx context.Context, s state[C], pending map[string]bool, seen map[string]int, ran []string,
+	ctx context.Context, s State[C], pending map[string]bool, seen map[string]int, ran []string,
 ) error {
-	digest, err := s.digest(ctx)
+	digest, err := s.Digest(ctx)
 	if err != nil {
 		return err
 	}
@@ -444,10 +449,10 @@ func repeats[C any](
 }
 
 // ownershipOf returns what each of gens declares.
-func ownershipOf(gens map[string]generator) ownership.Declarations {
+func ownershipOf(gens map[string]Generator) ownership.Declarations {
 	out := ownership.Declarations{}
 	for name, g := range gens {
-		out[name] = g.files
+		out[name] = g.Files
 	}
 
 	return out
@@ -464,13 +469,13 @@ func ownershipOf(gens map[string]generator) ownership.Declarations {
 // another, so each reads the same workspace whether the others run before it
 // or beside it.
 func batch(
-	pending map[string]bool, p plan, gens map[string]generator,
+	pending map[string]bool, p plan, gens map[string]Generator,
 	networked map[string]bool, opts Options,
 ) []string {
 	var runnable []string
 
 	for _, name := range p.order {
-		if pending[name] && runs(gens[name].files, networked[name], opts) {
+		if pending[name] && runs(gens[name].Files, networked[name], opts) {
 			runnable = append(runnable, name)
 		}
 	}
@@ -506,7 +511,7 @@ func batch(
 // runs reports whether a pending generator that declares f may run: any but a
 // Network generator, and that only once, and only with opts.Network unless
 // its declaration says a change wakes it.
-func runs(f declaration.Files, ran bool, opts Options) bool {
+func runs(f model.Files, ran bool, opts Options) bool {
 	if !f.Network {
 		return true
 	}
@@ -514,11 +519,24 @@ func runs(f declaration.Files, ran bool, opts Options) bool {
 	return !ran && (opts.Network || f.ChangeWakes)
 }
 
+// Wakes returns the generators of gens that c wakes, sorted, as a reconcile
+// wakes them: those c reaches through what they read, or their code.
+func Wakes[C any](
+	ctx context.Context, s State[C], c C, gens map[string]Generator,
+) ([]string, error) {
+	pending := map[string]bool{}
+	if err := wake(ctx, s, c, gens, "", pending); err != nil {
+		return nil, err
+	}
+
+	return woken(pending), nil
+}
+
 // wake marks pending each generator but by that c reaches: through what it
 // reads, or its code. It asks of every generator at once.
 func wake[C any](
-	ctx context.Context, s state[C], c C,
-	gens map[string]generator, by string, pending map[string]bool,
+	ctx context.Context, s State[C], c C,
+	gens map[string]Generator, by string, pending map[string]bool,
 ) error {
 	var names []string
 
@@ -535,7 +553,7 @@ func wake[C any](
 	for i, name := range names {
 		wg.Go(func() {
 			g := gens[name]
-			reached[i], errs[i] = s.reaches(ctx, c, slices.Concat(g.files.Read(), g.code))
+			reached[i], errs[i] = s.Reaches(ctx, c, slices.Concat(g.Files.Read(), g.Code))
 		})
 	}
 
@@ -555,12 +573,13 @@ func wake[C any](
 // rediscover returns the generators and their order again when one of
 // applied changes what declares them, marking each new one pending.
 func rediscover[C any](
-	ctx context.Context, s state[C], applied []result[C],
-	gens map[string]generator, p plan, pending map[string]bool, reverse bool,
-) (map[string]generator, plan, error) {
+	ctx context.Context, s State[C], applied []result[C],
+	gens map[string]Generator, p plan, pending map[string]bool, reverse bool,
+) (map[string]Generator, plan, error) {
 	declares := false
+
 	for _, r := range applied {
-		d, err := s.declares(ctx, r.change)
+		d, err := s.Declares(ctx, r.change)
 		if err != nil {
 			return nil, plan{}, err
 		}
@@ -605,9 +624,9 @@ type plan struct {
 // broken the other way with reverse. It tells log, when set, of each group of
 // generators that run together, and why.
 func discoverGenerators[C any](
-	ctx context.Context, s state[C], reverse bool, log io.Writer,
-) (map[string]generator, plan, error) {
-	gens, err := s.generators(ctx)
+	ctx context.Context, s State[C], reverse bool, log io.Writer,
+) (map[string]Generator, plan, error) {
+	gens, err := s.Generators(ctx)
 	if err != nil {
 		return nil, plan{}, err
 	}
@@ -642,12 +661,12 @@ func logGroups(log io.Writer, names []string, after edges) {
 			continue
 		}
 
-		logf(log, "  these run together until they settle: %s\n", strings.Join(g, ", "))
+		Logf(log, "  these run together until they settle: %s\n", strings.Join(g, ", "))
 
 		for _, a := range g {
 			for _, b := range slices.Sorted(maps.Keys(after[a])) {
 				if slices.Contains(g, b) {
-					logf(log, "    %s writes %s, which %s reads or is built from\n",
+					Logf(log, "    %s writes %s, which %s reads or is built from\n",
 						a, after[a][b].File, b)
 				}
 			}
@@ -716,16 +735,16 @@ func (e edges) union(f edges) edges {
 // as a formatter's, orders nothing either: whatever runs after it, its part is
 // the one that gives way.
 func derive[C any](
-	ctx context.Context, s state[C], gens map[string]generator,
+	ctx context.Context, s State[C], gens map[string]Generator,
 ) (code, data edges, err error) {
 	names := slices.Sorted(maps.Keys(gens))
 
-	codeFiles, codeKey, err := filesOf(ctx, s, gens, func(g generator) []string { return g.code })
+	codeFiles, codeKey, err := filesOf(ctx, s, gens, func(g Generator) []string { return g.Code })
 	if err != nil {
 		return nil, nil, err
 	}
 
-	readFiles, _, err := filesOf(ctx, s, gens, func(g generator) []string { return g.files.Inputs })
+	readFiles, _, err := filesOf(ctx, s, gens, func(g Generator) []string { return g.Files.Inputs })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -733,7 +752,7 @@ func derive[C any](
 	code, data = edges{}, edges{}
 
 	for _, a := range names {
-		written, err := s.written(ctx, gens[a].files, func(f string) bool {
+		written, err := s.Written(ctx, gens[a].Files, func(f string) bool {
 			return slices.ContainsFunc(names, func(b string) bool {
 				return codeFiles[b][f] || readFiles[b][f]
 			})
@@ -765,7 +784,7 @@ func derive[C any](
 // filesOf returns, for each generator of gens, the files the patterns of
 // returns match, and a key the same for generators with the same patterns.
 func filesOf[C any](
-	ctx context.Context, s state[C], gens map[string]generator, patterns func(generator) []string,
+	ctx context.Context, s State[C], gens map[string]Generator, patterns func(Generator) []string,
 ) (files map[string]map[string]bool, keys map[string]string, err error) {
 	files = map[string]map[string]bool{}
 	keys = map[string]string{}
@@ -780,7 +799,7 @@ func filesOf[C any](
 
 			if len(p) > 0 {
 				var matched []string
-				if matched, err = s.matching(ctx, p); err != nil {
+				if matched, err = s.Matching(ctx, p); err != nil {
 					return nil, nil, err
 				}
 

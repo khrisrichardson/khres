@@ -1,7 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package reconcile
+// Package workspace runs a reconcile on a Dagger workspace: it implements the
+// planner's State over the workspace, its generators and their changesets, and
+// plans the checks a change reaches, what it reaches of a reconcile, and what
+// the changes of the Git history woke.
+package workspace
 
 import (
 	"context"
@@ -14,10 +18,11 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
@@ -27,12 +32,12 @@ import (
 // in turn, until none changes anything. With opts.All, start is ignored and
 // every generator runs. Each generator's change is held to its declaration.
 func Reconcile(
-	ctx context.Context, ws *core.Workspace, start *core.Changeset, opts Options,
+	ctx context.Context, ws *core.Workspace, start *core.Changeset, opts reconcile.Options,
 ) (*core.Changeset, error) {
 	view := unchanged(ws)
 
 	s := &live{ws: view, log: opts.Log}
-	if err := settle[*core.Changeset](ctx, s, start, opts); err != nil {
+	if err := reconcile.Settle[*core.Changeset](ctx, s, start, opts); err != nil {
 		return nil, err
 	}
 
@@ -64,7 +69,7 @@ func (l *live) source() *core.Directory {
 	return workspace.Sources(l.ws)
 }
 
-func (l *live) generators(ctx context.Context) (map[string]generator, error) {
+func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, error) {
 	source := l.source()
 
 	gens, err := declarations.Generators(ctx, source, l.ws.Artifacts())
@@ -93,25 +98,27 @@ func (l *live) generators(ctx context.Context) (map[string]generator, error) {
 		return nil, err
 	}
 
-	out := make(map[string]generator, len(gens))
+	out := make(map[string]reconcile.Generator, len(gens))
 	for _, name := range names {
-		out[name] = generator{files: discovery.WithDiscovered(gens[name], found), code: code[name]}
+		out[name] = reconcile.Generator{
+			Files: discovery.WithDiscovered(gens[name], found), Code: code[name],
+		}
 	}
 
 	return out, nil
 }
 
-func (l *live) matching(ctx context.Context, patterns []string) ([]string, error) {
+func (l *live) Matching(ctx context.Context, patterns []string) ([]string, error) {
 	return workspace.Matching(ctx, l.source(), patterns)
 }
 
-func (l *live) written(
-	ctx context.Context, f declaration.Files, among func(string) bool,
+func (l *live) Written(
+	ctx context.Context, f model.Files, among func(string) bool,
 ) ([]ownership.Write, error) {
 	return ownership.Written(ctx, f, directory.Tree{Directory: l.source()}, among)
 }
 
-func (l *live) run(
+func (l *live) Run(
 	ctx context.Context, name string, gens ownership.Declarations,
 ) (*core.Changeset, error) {
 	found, err := l.ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
@@ -127,7 +134,7 @@ func (l *live) run(
 
 	c, err := found[0].Changeset().Sync(ctx)
 	if err != nil {
-		return nil, failed{err}
+		return nil, reconcile.GeneratorError{Err: err}
 	}
 
 	ran := time.Since(began)
@@ -137,17 +144,17 @@ func (l *live) run(
 		return nil, err
 	}
 
-	logf(l.log, "  %s ran in %s; its ownership check took %s\n",
-		name, ran.Round(precision), time.Since(began).Round(precision))
+	reconcile.Logf(l.log, "  %s ran in %s; its ownership check took %s\n",
+		name, ran.Round(reconcile.Precision), time.Since(began).Round(reconcile.Precision))
 
 	return c, nil
 }
 
-func (l *live) apply(c *core.Changeset) {
+func (l *live) Apply(c *core.Changeset) {
 	l.ws = l.ws.WithChanges(c)
 }
 
-func (*live) reaches(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
+func (*live) Reaches(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
 	empty, err := c.Filter(core.ChangesetFilterOpts{Include: patterns}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)
@@ -156,11 +163,11 @@ func (*live) reaches(ctx context.Context, c *core.Changeset, patterns []string) 
 	return !empty, nil
 }
 
-func (l *live) digest(ctx context.Context) (string, error) {
+func (l *live) Digest(ctx context.Context) (string, error) {
 	return l.source().Digest(ctx)
 }
 
-func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
+func (*live) Changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 	var out []string
 
 	for _, paths := range []func(context.Context) ([]string, error){
@@ -177,19 +184,19 @@ func (*live) changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 	return out, nil
 }
 
-func (l *live) declares(ctx context.Context, c *core.Changeset) (bool, error) {
-	config, err := l.reaches(ctx, c, slices.Concat(declaration.ModuleConfig, l.entrypoints))
+func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
+	config, err := l.Reaches(ctx, c, slices.Concat(model.ModuleConfig, l.entrypoints))
 	if err != nil || config {
 		return config, err
 	}
 
-	attrs, err := l.source().File(declaration.Attributes).Contents(ctx)
+	attrs, err := l.source().File(model.Attributes).Contents(ctx)
 	if err != nil {
-		return false, fmt.Errorf("read %s: %w", declaration.Attributes, err)
+		return false, fmt.Errorf("read %s: %w", model.Attributes, err)
 	}
 
 	empty, err := c.Filter(core.ChangesetFilterOpts{
-		Include: []string{declaration.GoSources}, Exclude: workspace.Generated(attrs),
+		Include: []string{model.GoSources}, Exclude: workspace.Generated(attrs),
 	}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)
