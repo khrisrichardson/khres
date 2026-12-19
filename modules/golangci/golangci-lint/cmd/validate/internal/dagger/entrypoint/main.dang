@@ -53,6 +53,13 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 20, 6))
         .withFunction(
+          function("Configured", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with the configuration.")
+            .withSourceMap(sourceMap("configured.go", 49, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 49, 62))
+        )
+        .withFunction(
           function("Modules", typeDef.withObject("Modules"))
             .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
             .withSourceMap(sourceMap("main.go", 32, 1))

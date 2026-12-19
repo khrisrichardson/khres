@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>93 checks</summary>
+<details><summary>94 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -195,6 +195,7 @@ taplo, needs no module beyond its tool's own.
 | [`go-validate/directives`](golang/go/cmd/validate/directives.go#L41)                                                | a Go module's go directive is not the one its kind calls for                    |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L82)                                                    | a test fails in the Go module                                                   |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L30)                                                    | a replace directive in any go.mod has no reason                                 |
+| [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L49)                        | a linter that needs settings is on without them                                 |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                            | golangci-lint reports anything in the Go module                                 |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L42)                                                   | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)                             | the factory does not start and store a schematic                                |
