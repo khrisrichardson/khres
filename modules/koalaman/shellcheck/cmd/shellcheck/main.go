@@ -6,8 +6,8 @@
 // neither ShellCheck nor a Haskell compiler to build it with. It installs the
 // static binary from ShellCheck's GitHub release, pinned in env.yaml by tag and
 // digest. ShellCheck signs no release, so the digest is all that fixes those
-// bytes: the rule for it in modules/sigstore/cosign/policy.yaml skips
-// signature verification and says why.
+// bytes: the rule for it in the cosign policy skips signature verification
+// and says why.
 package main
 
 // Copyright 2026 Khris Richardson

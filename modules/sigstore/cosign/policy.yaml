@@ -1,8 +1,8 @@
 # Who may sign each image, GitHub release asset and CodeRabbit release archive
 # this workspace pins, as a Talos ImageVerificationConfig, the format each
-# Talos node applies to its own images. Every pin is held to the first rule that matches it, once per
-# digest: these rules, then those of every other ImageVerificationConfig the
-# workspace holds, so an image one of them declares is not declared again here. An image no rule names fails: an unsigned image
+# Talos node applies to its own images; cosign-validate and cosign-transform
+# find it by that kind. Every pin is held to the first rule that matches it,
+# once per digest. An image no rule names fails: an unsigned image
 # needs a rule here that skips it, with a comment saying why. A release asset
 # is matched by its repository, github.com/<owner>/<repo>, and verified from the
 # Sigstore bundle the release publishes beside it. Installs then check only the

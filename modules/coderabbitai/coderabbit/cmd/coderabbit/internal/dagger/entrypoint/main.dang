@@ -40,47 +40,47 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for the CodeRabbit CLI, from the binary of\nits release, pinned in env.yaml, and for a CodeRabbit review of the\nworkspace's changes, run locally.\n\nIt is written by hand: the CLI is not open source, so Wolfi packages it not,\nand dagger-generate, which writes modules for Go CLIs and npm packages,\ncannot write it: the npm package coderabbit downloads the binary when it is\ninstalled, so pinning the package pins nothing the CLI runs. It installs the\narchive CodeRabbit's release directory serves, by version and digest, which\ncoderabbitai/coderabbit keeps current. CodeRabbit signs each release's\nSHA256SUMS with keys only its install script publishes, so the digest is all\nthat fixes those bytes: the rule for it in\nmodules/sigstore/cosign/policy.yaml skips signature verification and says\nwhy."
+    "Package main is a Dagger module for the CodeRabbit CLI, from the binary of\nits release, pinned in env.yaml, and for a CodeRabbit review of the\nworkspace's changes, run locally.\n\nIt is written by hand: the CLI is not open source, so Wolfi packages it not,\nand dagger-generate, which writes modules for Go CLIs and npm packages,\ncannot write it: the npm package coderabbit downloads the binary when it is\ninstalled, so pinning the package pins nothing the CLI runs. It installs the\narchive CodeRabbit's release directory serves, by version and digest, which\ncoderabbitai/coderabbit keeps current. CodeRabbit signs each release's\nSHA256SUMS with keys only its install script publishes, so the digest is all\nthat fixes those bytes: the rule for it in the cosign policy skips\nsignature verification and says why."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Coderabbit", description: "Coderabbit runs the CodeRabbit CLI in a container.", sourceMap: sourceMap("main.go", 51, 6))
+      typeDef.withObject("Coderabbit", description: "Coderabbit runs the CodeRabbit CLI in a container.", sourceMap: sourceMap("main.go", 50, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns the coderabbit binary, for a container whose tool runs it.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withSourceMap(sourceMap("main.go", 82, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the release of the CodeRabbit CLI pinned in env.yaml.")
-            .withSourceMap(sourceMap("main.go", 118, 1))
+            .withSourceMap(sourceMap("main.go", 117, 1))
         )
         .withFunction(
           function("Review", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Review returns CodeRabbit's review of the workspace's changes, as the\nNDJSON its CLI writes for an agent to read: the uncommitted changes, or,\nwith base, every change since that commit. The review runs on CodeRabbit's\nservice, which the key authenticates to, so it is never a check: it needs\nthat key, and the Free plan allows a few reviews an hour.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 134, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 136, 2))
-            .withArg("apiKey", typeDef.withObject("Secret"), description: "A CodeRabbit API key, which the CLI logs in with.", sourceMap: sourceMap("main.go", 138, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The commit to review the changes since, such as the merge base with\nmain. Without it, only the uncommitted changes are reviewed.", sourceMap: sourceMap("main.go", 142, 2))
+            .withSourceMap(sourceMap("main.go", 133, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 135, 2))
+            .withArg("apiKey", typeDef.withObject("Secret"), description: "A CodeRabbit API key, which the CLI logs in with.", sourceMap: sourceMap("main.go", 137, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The commit to review the changes since, such as the merge base with\nmain. Without it, only the uncommitted changes are reviewed.", sourceMap: sourceMap("main.go", 141, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 177, 1))
+            .withSourceMap(sourceMap("main.go", 176, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Coderabbit"))
             .withDescription("WithCtr returns a Coderabbit running in ctr.")
-            .withSourceMap(sourceMap("main.go", 165, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 165, 28))
+            .withSourceMap(sourceMap("main.go", 164, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 164, 28))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Coderabbit"))
             .withDescription("WithExec runs coderabbit with args and returns the Coderabbit left after it.")
-            .withSourceMap(sourceMap("main.go", 170, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 170, 31))
+            .withSourceMap(sourceMap("main.go", 169, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 169, 31))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -89,12 +89,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 51))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with coderabbit as its entrypoint.", sourceMap: sourceMap("main.go", 53, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with coderabbit as its entrypoint.", sourceMap: sourceMap("main.go", 52, 2))
         .withConstructor(
           function("", typeDef.withObject("Coderabbit"))
             .withDescription("New installs the CodeRabbit CLI at the release pinned in env.yaml, beside\ngit, which it reads the changes to review with, and with source mounted at\n/mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for coderabbit to work in.", sourceMap: sourceMap("main.go", 63, 2))
+            .withSourceMap(sourceMap("main.go", 58, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for coderabbit to work in.", sourceMap: sourceMap("main.go", 62, 2))
         )
     ]
   }

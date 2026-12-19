@@ -75,8 +75,8 @@ func archive(rules []policy.Rule, source string) error {
 	r, ok := policy.Match(rules, source)
 	switch {
 	case !ok:
-		return fmt.Errorf("no rule of %s governs %s: add one skipping it, "+
-			"with a comment saying why", policy.File, source)
+		return fmt.Errorf("no %s rule governs %s: add one skipping it, "+
+			"with a comment saying why", policy.Kind, source)
 	case !r.Skip:
 		return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
 			"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
@@ -99,8 +99,8 @@ func (v *verifier) pinned(
 	for _, ref := range refs {
 		r, ok := policy.Match(rules, ref)
 		if !ok {
-			errs = append(errs, fmt.Errorf("no rule of %s governs %s: add one naming its signer, "+
-				"or skipping it with a comment saying why", policy.File, image))
+			errs = append(errs, fmt.Errorf("no %s rule governs %s: add one naming its signer, "+
+				"or skipping it with a comment saying why", policy.Kind, image))
 
 			continue
 		}

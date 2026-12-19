@@ -58,11 +58,6 @@ type Files struct {
 	// History is true for one that reads the Git history, through Git: every
 	// change reaches it, since a change is a commit.
 	History bool
-	// Covered is true for a check whose analysis another workflow runs in CI
-	// already, such as one that uploads its results to code scanning, which the
-	// declaration names: reconcile plan leaves the check out of CI's jobs, and
-	// a local dagger check still runs it, to fail before a push.
-	Covered bool
 	// Collection names the collection of a check that runs once for each of
 	// its items, such as the Go modules of the workspace, by the stand-in of
 	// the Discovery that finds them, which the package owning the collection

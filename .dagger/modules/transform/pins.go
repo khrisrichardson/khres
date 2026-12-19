@@ -183,8 +183,8 @@ func (s pinSources) verified(dir, setter string) (string, error) {
 	if repo, ok := policy.Source(setter); ok {
 		r, ok := policy.Match(s.rules, repo)
 		if !ok {
-			return "", fmt.Errorf("no rule of %s governs %s, which cosign-validate/signatures "+
-				"also fails on", policy.File, repo)
+			return "", fmt.Errorf("no %s rule governs %s, which cosign-validate/signatures "+
+				"also fails on", policy.Kind, repo)
 		}
 
 		return linkTo(dir, cell(policy.Signer(r)), r.File, r.Line)

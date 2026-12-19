@@ -7,8 +7,7 @@
 // CLI with the queries for one language, by tag and digest. GitHub attests
 // each asset only as part of an immutable release, which says nothing of what
 // built it, so the digest is all that fixes those bytes: the rule for it in
-// modules/sigstore/cosign/policy.yaml skips signature verification and says
-// why.
+// the cosign policy skips signature verification and says why.
 package main
 
 // Copyright 2026 Khris Richardson

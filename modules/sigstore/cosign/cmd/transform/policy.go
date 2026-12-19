@@ -16,35 +16,40 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
 	"dagger/cosign-transform/internal/dagger"
 )
 
-// policyFiles is what Policy reads: the pins, the other
-// ImageVerificationConfigs, .gitattributes, which says which files are
-// generated, and the toolchain modules' records; and what it writes: the rules
-// of policy.yaml.
+// policyFiles is what Policy reads: the pins, the ImageVerificationConfigs
+// among the YAML, .gitattributes, which says which files are generated, and
+// the toolchain modules' records; and what it writes: the rules of the
+// workspace's ImageVerificationConfig, wherever the workspace keeps it.
 var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
 		[]string{declaration.Attributes, "**/" + cli.File}),
 	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{policy.File}, Part: declaration.Field("rules"),
+		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
+		Part: document.FieldOfKind(policy.APIVersion, policy.Kind, "rules"),
 	}},
 }
 
-// Policy drops from policy.yaml every rule that governs nothing.
+// Policy drops from the workspace's policy every rule that governs nothing.
 //
-// A rule governs a pin when it is the first rule to match the image, or the
-// repository of the GitHub release asset, that the pin names: policy.yaml's
-// rules first, then those of every other ImageVerificationConfig the
-// workspace holds, as cosign-validate/signatures holds each pin to one. A rule
-// no pin leads to stays only while it would govern the GitHub release of a
-// toolchain module whose install form was chosen: a CLI built from source
-// today goes back to its release once one qualifies, and who must sign that
-// release is declared here, never inferred from its signature. Every other
-// rule goes, with the comment above it, so the file never outlives what it
-// governs. Its stale check fails on a rule that governs nothing.
+// The policy is the one hand-written YAML file that holds an
+// ImageVerificationConfig, found by its kind wherever the workspace keeps it;
+// with none, Policy changes nothing, and it fails on several, since by its
+// kind alone none of them is the workspace's. A rule governs a pin when it is
+// the first rule to match the image, or the repository of the GitHub release
+// asset, that the pin names, as cosign-validate/signatures holds each pin to
+// one. A rule no pin leads to stays only while it would govern the GitHub
+// release of a toolchain module whose install form was chosen: a CLI built
+// from source today goes back to its release once one qualifies, and who must
+// sign that release is declared here, never inferred from its signature. A
+// rule that denies every image stays too, as a node's last rule does. Every
+// other rule goes, with the comment above it, so the file never outlives what
+// it governs. Its stale check fails on a rule that governs nothing.
 // +generate
 func (*CosignTransform) Policy(
 	ctx context.Context, ws *dagger.Workspace,
@@ -57,6 +62,15 @@ func (*CosignTransform) Policy(
 	}
 
 	read := func(file string) (string, error) { return src.File(file).Contents(ctx) }
+
+	own, ok, err := policy.File(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ok {
+		return src.Changes(src), nil
+	}
 
 	files, err := policy.Files(ctx, src)
 	if err != nil {
@@ -85,21 +99,21 @@ func (*CosignTransform) Policy(
 
 	governing := policy.Governing(rules, append(refs, releases...))
 
-	contents, err := read(policy.File)
+	contents, err := read(own)
 	if err != nil {
 		return nil, err
 	}
 
 	pruned, _, err := policy.Prune(contents, func(r policy.Rule) bool {
-		return slices.ContainsFunc(governing, func(g policy.Rule) bool {
-			return g.File == policy.File && g.Line == r.Line
+		return policy.DeniesAll(r) || slices.ContainsFunc(governing, func(g policy.Rule) bool {
+			return g.File == own && g.Line == r.Line
 		})
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", policy.File, err)
+		return nil, fmt.Errorf("%s: %w", own, err)
 	}
 
-	return src.WithNewFile(policy.File, pruned).Changes(src), nil
+	return src.WithNewFile(own, pruned).Changes(src), nil
 }
 
 // pinnedRefs returns what a rule is matched against for each pin of pins: each
