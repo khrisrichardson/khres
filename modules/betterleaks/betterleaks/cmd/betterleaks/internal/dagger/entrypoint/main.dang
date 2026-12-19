@@ -163,14 +163,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("M", typeDef.withObject("Betterleaks"), sourceMap: sourceMap("commands.gen.go", 9, 2)),
       typeDef.withObject("BetterleaksCommand", description: "BetterleaksCommand is one betterleaks subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 18, 6))
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs the subcommand and returns what it changed in the source\nmounted at /mnt: the files it wrote, added or removed, and no other, so\napplying them over a working tree leaves every other file as it was.")
+            .withSourceMap(sourceMap("command.go", 63, 1))
+        )
+        .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the container with the subcommand queued to run.")
             .withSourceMap(sourceMap("command.go", 41, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory returns the source mounted at /mnt after the subcommand has run.")
-            .withSourceMap(sourceMap("command.go", 61, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -185,7 +185,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 66, 1))
+            .withSourceMap(sourceMap("command.go", 68, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("BetterleaksCommand"))

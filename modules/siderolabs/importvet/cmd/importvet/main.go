@@ -71,14 +71,15 @@ func New(
 	// Built from the commit, not the tag, which can be moved. The raised
 	// x/tools needs newer requirements of its own, which go mod tidy adds to
 	// go.sum.
-	raised := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
+	tree := core.Git(repo).Commit(commit).Tree()
+	raised := tree.WithChanges(gotool.New(gotool.GolangOpts{Source: tree}).
 		Get().
 		WithExec([]string{"golang.org/x/tools@" + tools}).
-		Directory()
-	src := gotool.New(gotool.GolangOpts{Source: raised}).
+		Changes())
+	src := raised.WithChanges(gotool.New(gotool.GolangOpts{Source: raised}).
 		Mod().
 		Tidy().
-		Directory()
+		Changes())
 	importvetBin := gotool.New(gotool.GolangOpts{Source: src}).
 		Build().
 		WithExec([]string{"-o", "/out/importvet", "./cmd/importvet"}).

@@ -94,9 +94,12 @@ func (m *GolangCommand) Container() *dagger.Container {
 	return ctr.WithExec(append([]string{m.Verb}, args...), opts)
 }
 
-// Directory returns the source mount after the command has run.
-func (m *GolangCommand) Directory() *dagger.Directory {
-	return m.Container().Directory(mount)
+// Changes runs the go subcommand and returns what it changed in the source
+// mounted at /mnt: the files it wrote, added or removed, and no other, so
+// applying them over a working tree leaves every other file as it was,
+// including the .git, node_modules and vendor directories New leaves out.
+func (m *GolangCommand) Changes() *dagger.Changeset {
+	return m.Container().Directory(mount).Changes(m.M.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell in the container the command ran in.

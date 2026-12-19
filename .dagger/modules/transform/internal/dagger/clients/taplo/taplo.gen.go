@@ -92,6 +92,14 @@ func (r *Taplo) WithGraphQLQuery(q *querybuilder.Selection) *Taplo {
 	}
 }
 
+// Changes runs taplo with the configured arguments and returns what it changed
+// in the source: the files it wrote, added or removed, and no other.
+func (r *Taplo) Changes() *Changeset { // taplo (../../main.go:135:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs taplo with the configured arguments, usually fmt --check and a
 // list of files, and fails when it exits non-zero. taplo's own diff output is
 // always colored, so the error lists the files fmt --check would reformat
@@ -110,14 +118,6 @@ func (r *Taplo) Ctr() *Container { // taplo (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs taplo with the configured arguments and returns the source
-// as taplo left it.
-func (r *Taplo) Directory() *Directory { // taplo (../../main.go:135:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Taplo.
@@ -204,7 +204,7 @@ func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.
 }
 
 // Terminal opens an interactive shell where taplo would run.
-func (r *Taplo) Terminal() *Container { // taplo (../../main.go:142:1)
+func (r *Taplo) Terminal() *Container { // taplo (../../main.go:143:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

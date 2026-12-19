@@ -177,11 +177,11 @@ func heldModule(
 	}
 
 	withGoMod := src.WithNewFile(pathpkg.Join(dir, "go.mod"), edited)
-	tidied := gotool.New(gotool.GolangOpts{Source: withGoMod}).
+	tidied := withGoMod.WithChanges(gotool.New(gotool.GolangOpts{Source: withGoMod}).
 		WithWorkDir(dir).
 		Mod().
 		Tidy().
-		Directory()
+		Changes())
 
 	return tidied.Directory(dir), nil
 }

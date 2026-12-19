@@ -61,9 +61,9 @@ func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.C
 		return source.Changes(source), nil
 	}
 
-	formatted := shfmt.New(shfmt.ShfmtOpts{
+	formatted := staged.WithChanges(shfmt.New(shfmt.ShfmtOpts{
 		Source: staged, Args: append([]string{flagWrite}, scripts...),
-	}).Directory()
+	}).Changes())
 	out := source
 
 	for _, file := range files {

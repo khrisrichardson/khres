@@ -161,14 +161,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("M", typeDef.withObject("GolangciLint"), sourceMap: sourceMap("commands.gen.go", 31, 2)),
       typeDef.withObject("GolangciLintCommand", description: "GolangciLintCommand is one golangci-lint subcommand and its arguments.", sourceMap: sourceMap("command.go", 13, 6))
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs the subcommand and returns what it changed in the source, such\nas what \"run --fix\" or \"fmt\" rewrote: the files it wrote, added or removed,\nand no other.")
+            .withSourceMap(sourceMap("command.go", 49, 1))
+        )
+        .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container runs the subcommand and returns the resulting container.")
             .withSourceMap(sourceMap("command.go", 34, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory returns the source after the subcommand, e.g. after \"run --fix\" or \"fmt\".")
-            .withSourceMap(sourceMap("command.go", 47, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -178,12 +178,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 52, 1))
+            .withSourceMap(sourceMap("command.go", 54, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 57, 1))
+            .withSourceMap(sourceMap("command.go", 59, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("GolangciLintCommand"))

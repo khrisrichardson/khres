@@ -48,6 +48,15 @@ func (r *Deadcode) Binary() *File { // deadcode (../../main.go:102:1)
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Changes runs deadcode with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Deadcode) Changes() *Changeset { // deadcode (../../main.go:149:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs deadcode and fails when it prints anything, since deadcode exits
 // zero even when it has findings.
 func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:133:1)
@@ -64,14 +73,6 @@ func (r *Deadcode) Ctr() *Container { // deadcode (../../main.go:51:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs deadcode with the configured arguments and returns the source
-// as deadcode left it.
-func (r *Deadcode) Directory() *Directory { // deadcode (../../main.go:148:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Deadcode.
@@ -158,7 +159,7 @@ func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../..
 }
 
 // Terminal opens an interactive shell where deadcode would run.
-func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:155:1)
+func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:158:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

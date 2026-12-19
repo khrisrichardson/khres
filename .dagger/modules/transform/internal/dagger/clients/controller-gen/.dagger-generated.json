@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "controller-gen.gen.go": "a8f0e5b633bd8ccf0c6db88c43e26ec2dafdb84808512969c29ade7cfa0f020b",
-    "dagger.gen.go": "fe157956dc54ea25e1fdc5429b473ca5866862875c4fe09093b2686f573cd410"
+    "controller-gen.gen.go": "a961d21edb1520f88d6a00a952e31c0d6ddf1fa0d1b89560368d5d9522e26586",
+    "dagger.gen.go": "2445fb6a2d2c11255a6a3ede377e55055db35900db1e187d2e4d751b019e2e71"
   }
 }

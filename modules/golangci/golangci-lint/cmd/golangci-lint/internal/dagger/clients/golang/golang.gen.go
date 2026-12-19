@@ -91,6 +91,15 @@ func (r *Golang) BuildVersion(ctx context.Context, binary *File) (string, error)
 	return response, q.Execute(ctx)
 }
 
+// Changes returns what the commands run so far, with WithExec, changed in the
+// source mounted at /mnt: the files they wrote, added or removed, and no
+// other.
+func (r *Golang) Changes() *Changeset { // golang (../../main.go:169:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Clean prepares the "go clean" command.
 // remove object files and cached files
 func (r *Golang) Clean() *GolangCommand { // golang (../../commands.gen.go:121:1)
@@ -107,13 +116,6 @@ func (r *Golang) Ctr() *Container { // golang (../../main.go:34:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory returns the container's current working directory.
-func (r *Golang) Directory() *Directory { // golang (../../main.go:167:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // Doc prepares the "go doc" command.
@@ -315,7 +317,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:172:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:179:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -498,19 +500,22 @@ func (r *GolangCommand) Args(ctx context.Context) ([]string, error) { // golang 
 	return response, q.Execute(ctx)
 }
 
+// Changes runs the go subcommand and returns what it changed in the source
+// mounted at /mnt: the files it wrote, added or removed, and no other, so
+// applying them over a working tree leaves every other file as it was,
+// including the .git, node_modules and vendor directories New leaves out.
+func (r *GolangCommand) Changes() *Changeset { // golang (../../command.go:101:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Container returns the container that runs the go subcommand, with
 // verb-specific environment variables set.
 func (r *GolangCommand) Container() *Container { // golang (../../command.go:51:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory returns the source mount after the command has run.
-func (r *GolangCommand) Directory() *Directory { // golang (../../command.go:98:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this GolangCommand.
@@ -579,7 +584,7 @@ func (r *GolangCommand) M() *Golang { // golang (../../command.go:26:2)
 }
 
 // Stdout runs the go subcommand and returns its standard output.
-func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:108:1)
+func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:111:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -592,14 +597,14 @@ func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang 
 }
 
 // Sync runs the go subcommand and returns the resulting container.
-func (r *GolangCommand) Sync() *Container { // golang (../../command.go:113:1)
+func (r *GolangCommand) Sync() *Container { // golang (../../command.go:116:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell in the container the command ran in.
-func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:103:1)
+func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:106:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

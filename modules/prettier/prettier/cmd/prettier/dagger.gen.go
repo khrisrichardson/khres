@@ -88,6 +88,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "Changes":
+			var parent Prettier
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Prettier).Changes(&parent), nil
 		case "Check":
 			var parent Prettier
 			err = json.Unmarshal(parentJSON, &parent)
@@ -95,13 +102,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return nil, (*Prettier).Check(&parent, ctx)
-		case "Directory":
-			var parent Prettier
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*Prettier).Directory(&parent), nil
 		case "Lock":
 			var parent Prettier
 			err = json.Unmarshal(parentJSON, &parent)

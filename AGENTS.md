@@ -2,12 +2,6 @@
 
 Rules for any agent working in this repository.
 
-- Never export a Directory a tool module returns over a working tree; take its
-  changes only through a Changeset. A tool module's `Directory`, on the module
-  and on each command, returns the whole source after the tool has run, so
-  exporting it can remove or replace files the tool never touched. This rule
-  goes when [#438](https://github.com/khrisrichardson/khres/issues/438) replaces
-  `Directory` with a Changeset.
 - Never make a check pass by deleting, emptying or narrowing what it reads; fix
   the cause, or record in the change why the check no longer applies. A check
   over nothing passes forever. This rule goes when

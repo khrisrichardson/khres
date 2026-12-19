@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>94 checks</summary>
+<details><summary>95 checks</summary>
 
 | Check                                                                                                               | Fails when                                                                      |
 | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
@@ -187,6 +187,7 @@ taplo, needs no module beyond its tool's own.
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L77) | HEAD's message breaks the grammar releases read it by                           |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                            | a pin or a node's image is not signed by whom it must be                        |
+| [`dagger-validate/changes`](dagger/dagger/cmd/validate/changes.go#L51)                                              | a tool module's changes hold more or less than its tool wrote                   |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                  | a skip in dagger.toml names no function of its module                           |
@@ -348,7 +349,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>76 dependencies</summary>
+<details><summary>77 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -370,6 +371,7 @@ flowchart LR
   conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
   dagger_dagger[dagger/dagger] --> golang_go[golang/go]
   dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
+  dagger_dagger[dagger/dagger] --> mvdan_sh[mvdan/sh]
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]

@@ -44,8 +44,8 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "deadcode", Receiver: "Deadcode", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "[\"-test\",\"./...\"]", Encoding: "json"}}},
 	{Name: "binary", Receiver: "Deadcode", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "changes", Receiver: "Deadcode", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Deadcode", FnName: "Check", Args: map[string]argumentSpec{}},
-	{Name: "directory", Receiver: "Deadcode", FnName: "Directory", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Deadcode", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Deadcode", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Deadcode", FnName: "Terminal", Args: map[string]argumentSpec{}},

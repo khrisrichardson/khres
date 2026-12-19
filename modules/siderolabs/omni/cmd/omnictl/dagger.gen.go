@@ -1016,6 +1016,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &OmnictlCommand{}, nil
+		case "Changes":
+			var parent OmnictlCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*OmnictlCommand).Changes(&parent), nil
 		case "Container":
 			var parent OmnictlCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1023,13 +1030,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*OmnictlCommand).Container(&parent), nil
-		case "Directory":
-			var parent OmnictlCommand
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*OmnictlCommand).Directory(&parent), nil
 		case "Stdout":
 			var parent OmnictlCommand
 			err = json.Unmarshal(parentJSON, &parent)

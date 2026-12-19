@@ -383,6 +383,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &GrypeCommand{}, nil
+		case "Changes":
+			var parent GrypeCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*GrypeCommand).Changes(&parent), nil
 		case "Container":
 			var parent GrypeCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -390,13 +397,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*GrypeCommand).Container(&parent), nil
-		case "Directory":
-			var parent GrypeCommand
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*GrypeCommand).Directory(&parent), nil
 		case "Stdout":
 			var parent GrypeCommand
 			err = json.Unmarshal(parentJSON, &parent)

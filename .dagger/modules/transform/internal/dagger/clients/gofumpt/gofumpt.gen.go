@@ -48,6 +48,15 @@ func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:74:1)
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Changes runs gofumpt with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:116:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs gofumpt and fails when it prints anything, since gofumpt exits
 // zero even when it has findings.
 func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:100:1)
@@ -64,14 +73,6 @@ func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:41:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
-}
-
-// Directory runs gofumpt with the configured arguments and returns the source
-// as gofumpt left it.
-func (r *Gofumpt) Directory() *Directory { // gofumpt (../../main.go:115:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Gofumpt.
@@ -158,7 +159,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:122:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:125:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

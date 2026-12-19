@@ -183,7 +183,7 @@ type pin struct {
 // is installed by npm, from a lockfile the module's own Lock generator writes.
 // Its pins are ones the pin transformers keep current. A CLI whose own
 // packages import cobra or kingpin also gets a bindings generator that writes
-// one method per subcommand; a flag CLI gets Run, Check and Directory instead.
+// one method per subcommand; a flag CLI gets Run, Check and Changes instead.
 // A project without a README gets one saying what the tool is and how the
 // module installs it.
 //
@@ -774,13 +774,13 @@ func withGoMod(
 
 	source := base.WithDirectory(at, dir.WithNewFile(goModFile, mod))
 
-	tidied := gotool.New(gotool.GolangOpts{Source: source}).
+	tidied := source.WithChanges(gotool.New(gotool.GolangOpts{Source: source}).
 		WithWorkDir(at).
 		WithEnv("GOWORK", "off").
 		Mod().
 		Tidy().
 		WithExec([]string{"-e"}).
-		Directory().
+		Changes()).
 		Directory(at)
 	if mod, err = tidied.File(goModFile).Contents(ctx); err != nil {
 		return nil, fmt.Errorf("tidy %s: %w", at, err)

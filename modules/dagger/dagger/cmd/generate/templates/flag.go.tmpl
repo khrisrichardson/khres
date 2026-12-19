@@ -247,12 +247,15 @@ func (m *{{.Type}}) Check(ctx context.Context) error {
 	return declaration.Explain(err)
 }
 {{end}}
-// Directory runs {{.Bin}} with the configured arguments and returns the source
-// as {{.Bin}} left it.
-func (m *{{.Type}}) Directory() *dagger.Directory {
-	return {{template "ctr" .}}.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+// Changes runs {{.Bin}} with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (m *{{.Type}}) Changes() *dagger.Changeset {
+	ctr := {{template "ctr" .}}
+
+	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where {{.Bin}} would run.

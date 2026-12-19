@@ -52,14 +52,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 102, 1))
         )
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs deadcode with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
+            .withSourceMap(sourceMap("main.go", 149, 1))
+        )
+        .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs deadcode and fails when it prints anything, since deadcode exits\nzero even when it has findings.")
             .withSourceMap(sourceMap("main.go", 133, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory runs deadcode with the configured arguments and returns the source\nas deadcode left it.")
-            .withSourceMap(sourceMap("main.go", 148, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -74,7 +74,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where deadcode would run.")
-            .withSourceMap(sourceMap("main.go", 155, 1))
+            .withSourceMap(sourceMap("main.go", 158, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Deadcode"))

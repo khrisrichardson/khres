@@ -132,12 +132,15 @@ func (m *Protolint) Check(ctx context.Context) error {
 	return declaration.Explain(err)
 }
 
-// Directory runs protolint with the configured arguments and returns the source
-// as protolint left it.
-func (m *Protolint) Directory() *dagger.Directory {
-	return m.Ctr.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+// Changes runs protolint with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (m *Protolint) Changes() *dagger.Changeset {
+	ctr := m.Ctr
+
+	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where protolint would run.

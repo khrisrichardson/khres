@@ -32,6 +32,15 @@ func (r *Markdownlint) WithGraphQLQuery(q *querybuilder.Selection) *Markdownlint
 	}
 }
 
+// Changes runs markdownlint-cli2 with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:195:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
 // Check runs markdownlint-cli2 and fails when it exits non-zero.
 func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:186:1)
 	if r.check != nil {
@@ -40,14 +49,6 @@ func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../..
 	q := r.query.Select("check")
 
 	return q.Execute(ctx)
-}
-
-// Directory runs markdownlint-cli2 with the configured arguments and returns the source
-// as markdownlint-cli2 left it.
-func (r *Markdownlint) Directory() *Directory { // markdownlint (../../main.go:194:1)
-	q := r.query.Select("directory")
-
-	return new(Directory).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Markdownlint.
@@ -166,7 +167,7 @@ func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlin
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.
-func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:201:1)
+func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:204:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

@@ -130,12 +130,13 @@ func (m *Taplo) Check(ctx context.Context) error {
 	return nil
 }
 
-// Directory runs taplo with the configured arguments and returns the source
-// as taplo left it.
-func (m *Taplo) Directory() *dagger.Directory {
+// Changes runs taplo with the configured arguments and returns what it changed
+// in the source: the files it wrote, added or removed, and no other.
+func (m *Taplo) Changes() *dagger.Changeset {
 	return m.Ctr.
 		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+		Directory(mount).
+		Changes(m.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where taplo would run.

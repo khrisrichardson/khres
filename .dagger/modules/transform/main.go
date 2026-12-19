@@ -464,7 +464,7 @@ func (*Transform) Tidy(
 	return module.EachChange(ctx, src, mods,
 		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
-				Mod().Tidy().Directory().Changes(src), nil
+				Mod().Tidy().Changes(), nil
 		})
 }
 
@@ -502,7 +502,7 @@ func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Cha
 	return module.EachChange(ctx, src, mods,
 		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
 			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
-				Fix().WithExec([]string{"./..."}).Directory().Changes(src), nil
+				Fix().WithExec([]string{"./..."}).Changes(), nil
 		})
 }
 

@@ -57,9 +57,11 @@ func (c *BetterleaksCommand) Sync(ctx context.Context) (*dagger.Container, error
 	return c.Container().Sync(ctx)
 }
 
-// Directory returns the source mounted at /mnt after the subcommand has run.
-func (c *BetterleaksCommand) Directory() *dagger.Directory {
-	return c.Container().Directory(mount)
+// Changes runs the subcommand and returns what it changed in the source
+// mounted at /mnt: the files it wrote, added or removed, and no other, so
+// applying them over a working tree leaves every other file as it was.
+func (c *BetterleaksCommand) Changes() *dagger.Changeset {
+	return c.Container().Directory(mount).Changes(c.M.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where the subcommand would run.

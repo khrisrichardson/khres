@@ -462,10 +462,11 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 		return nil, err
 	}
 
-	formatted := taplo.New(taplo.TaploOpts{
-		Source: src.WithNewFile(declaration.Config, ordered),
+	staged := src.WithNewFile(declaration.Config, ordered)
+	formatted := staged.WithChanges(taplo.New(taplo.TaploOpts{
+		Source: staged,
 		Args:   []string{"--colors", "never", "fmt", declaration.Config},
-	}).Directory().File(declaration.Config)
+	}).Changes()).File(declaration.Config)
 
 	written, err := formatted.Contents(ctx)
 	if err != nil {

@@ -189,12 +189,15 @@ func (m *Markdownlint) Check(ctx context.Context) error {
 	return declaration.Explain(err)
 }
 
-// Directory runs markdownlint-cli2 with the configured arguments and returns the source
-// as markdownlint-cli2 left it.
-func (m *Markdownlint) Directory() *dagger.Directory {
-	return m.container().
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+// Changes runs markdownlint-cli2 with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (m *Markdownlint) Changes() *dagger.Changeset {
+	ctr := m.container()
+
+	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.

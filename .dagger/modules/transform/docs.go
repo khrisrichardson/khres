@@ -123,12 +123,9 @@ func (*Transform) Docs(
 	}
 	// Prettier lays out only the READMEs with tables: the other Markdown files
 	// are transform/format's, whose stale check reports them.
-	formatted := prettier.New(prettier.PrettierOpts{
+	written = written.WithChanges(prettier.New(prettier.PrettierOpts{
 		Source: written, Args: append([]string{"--write"}, changed...),
-	}).Directory()
-	for _, file := range changed {
-		written = written.WithFile(file, formatted.File(file))
-	}
+	}).Changes())
 
 	return written.Changes(source), nil
 }

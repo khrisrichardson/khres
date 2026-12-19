@@ -143,12 +143,15 @@ func (m *Deadcode) Check(ctx context.Context) error {
 	return nil
 }
 
-// Directory runs deadcode with the configured arguments and returns the source
-// as deadcode left it.
-func (m *Deadcode) Directory() *dagger.Directory {
-	return m.Ctr.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount)
+// Changes runs deadcode with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (m *Deadcode) Changes() *dagger.Changeset {
+	ctr := m.Ctr
+
+	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where deadcode would run.

@@ -47,14 +47,14 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("Prettier", description: "Prettier runs prettier against a source directory.", sourceMap: sourceMap("main.go", 43, 6))
         .withFunction(
+          function("Changes", typeDef.withObject("Changeset"))
+            .withDescription("Changes runs prettier with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
+            .withSourceMap(sourceMap("main.go", 195, 1))
+        )
+        .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs prettier and fails when it exits non-zero.")
             .withSourceMap(sourceMap("main.go", 186, 1))
-        )
-        .withFunction(
-          function("Directory", typeDef.withObject("Directory"))
-            .withDescription("Directory runs prettier with the configured arguments and returns the source\nas prettier left it.")
-            .withSourceMap(sourceMap("main.go", 194, 1))
         )
         .withFunction(
           function("Lock", typeDef.withObject("Changeset"))
@@ -83,7 +83,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where prettier would run.")
-            .withSourceMap(sourceMap("main.go", 201, 1))
+            .withSourceMap(sourceMap("main.go", 204, 1))
         )
         .withConstructor(
           function("", typeDef.withObject("Prettier"))

@@ -47,7 +47,7 @@ const (
 // what it changed in source.
 func authored(
 	ctx context.Context, source *dagger.Directory, glob string,
-	format func(files []string) *dagger.Directory,
+	format func(files []string) *dagger.Changeset,
 ) (*dagger.Changeset, error) {
 	files, err := workspace.Authored(ctx, source, glob)
 	if err != nil {
@@ -58,24 +58,24 @@ func authored(
 		return source.Changes(source), nil
 	}
 
-	return format(files).Changes(source), nil
+	return format(files), nil
 }
 
 // gofumptFormat formats every hand-written Go file with gofumpt, the stricter gofmt.
 func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Changeset {
 		args := append([]string{flagWrite}, files...)
 
-		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Directory()
+		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Changes()
 	})
 }
 
 // taploFormat formats every hand-written TOML file.
 func taploFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, "**/*.toml", func(files []string) *dagger.Directory {
+	return authored(ctx, source, "**/*.toml", func(files []string) *dagger.Changeset {
 		args := append([]string{"--colors", "never", "fmt"}, files...)
 
-		return taplo.New(taplo.TaploOpts{Source: source, Args: args}).Directory()
+		return taplo.New(taplo.TaploOpts{Source: source, Args: args}).Changes()
 	})
 }
 
@@ -97,15 +97,15 @@ func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 	}
 
 	return shfmt.New(shfmt.ShfmtOpts{Source: source, Args: append([]string{flagWrite}, files...)}).
-		Directory().Changes(source), nil
+		Changes(), nil
 }
 
 // prettierFormat formats every hand-written Markdown file.
 func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, "**/*.md", func(files []string) *dagger.Directory {
+	return authored(ctx, source, "**/*.md", func(files []string) *dagger.Changeset {
 		args := append([]string{"--write"}, files...)
 
-		return prettier.New(prettier.PrettierOpts{Source: source, Args: args}).Directory()
+		return prettier.New(prettier.PrettierOpts{Source: source, Args: args}).Changes()
 	})
 }
 
@@ -115,9 +115,9 @@ func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 // .dagger. gofumpt is not among them: golangci-lint gives it no module path,
 // so it reads every import of a dagger/<name> module as the standard library.
 func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Changeset {
 		return golangcilint.New(golangcilint.GolangciLintOpts{Source: source}).
-			Fmt().WithExec(files).Directory()
+			Fmt().WithExec(files).Changes()
 	})
 }
 

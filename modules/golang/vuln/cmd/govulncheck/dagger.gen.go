@@ -91,6 +91,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Govulncheck).Binary(&parent), nil
+		case "Changes":
+			var parent Govulncheck
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Govulncheck).Changes(&parent), nil
 		case "Check":
 			var parent Govulncheck
 			err = json.Unmarshal(parentJSON, &parent)
@@ -98,13 +105,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return nil, (*Govulncheck).Check(&parent, ctx)
-		case "Directory":
-			var parent Govulncheck
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*Govulncheck).Directory(&parent), nil
 		case "JSON":
 			var parent Govulncheck
 			err = json.Unmarshal(parentJSON, &parent)
