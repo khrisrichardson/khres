@@ -38,34 +38,79 @@ func TestConformTypes(t *testing.T) {
 	}
 }
 
-// A change within a record's Decision section, its subsections included,
-// changes the section; a change to the title or to another section does not.
-func TestDecisionSection(t *testing.T) {
-	const record = "# 1. A title\n\n## Context\n\nWhy.\n\n## Decision\n\nWhat.\n\n" +
-		"### Detail\n\nMore.\n\n## Alternatives\n\nOthers.\n"
+// adrTools and madr are records of the two templates, as their own templates
+// lay them out; numbered is notes that are no record, named as a record is.
+const (
+	adrTools = "# 1. A title\n\nDate: 2021-01-01\n\n## Status\n\nAccepted\n\n" +
+		"## Context\n\nWhy.\n\n## Decision\n\nWhat.\n\n### Detail\n\nMore.\n\n" +
+		"## Consequences\n\nThen.\n"
+	madr = "---\nstatus: accepted\n---\n\n# A title\n\n" +
+		"## Context and Problem Statement\n\nWhy.\n\n## Considered Options\n\n* One\n* Two\n\n" +
+		"## Decision Outcome\n\nChosen option: One.\n\n### Consequences\n\n* Good.\n\n" +
+		"## Pros and Cons of the Options\n\nSome.\n"
+	numbered = "# Notes\n\n## Decision\n\nWhat.\n\n## Later\n\nMore.\n"
+)
 
+// A record is known by its template's sections, whatever its file's name, and
+// a change within its decision section, subsections included, changes the
+// decision; a change elsewhere, or to a file that is no record, does not.
+func TestDecisionChanged(t *testing.T) {
 	for _, tc := range []struct {
 		name, before, after string
 		changed             bool
 	}{
-		{"the same record", record, record, false},
+		{"the same record", adrTools, adrTools, false},
+		{"an adr-tools decision", adrTools, strings.Replace(adrTools, "What.", "What else.", 1), true},
+		{"an adr-tools subsection", adrTools, strings.Replace(adrTools, "More.", "Less.", 1), true},
+		{"a MADR decision", madr, strings.Replace(madr, "One.", "Two.", 1), true},
 		{
-			"another section's wording",
-			record, strings.Replace(record, "Why.", "Why, said again.", 1), false,
+			"a MADR outcome's consequences",
+			madr, strings.Replace(madr, "* Good.", "* Bad.", 1), true,
 		},
-		{"the title", record, strings.Replace(record, "A title", "Another title", 1), false},
+		{"an adr-tools context", adrTools, strings.Replace(adrTools, "Why.", "Why so.", 1), false},
+		{"a MADR option", madr, strings.Replace(madr, "* Two", "* Three", 1), false},
+		{"a title", adrTools, strings.Replace(adrTools, "A title", "Another", 1), false},
+		{"notes no template holds", numbered, strings.Replace(numbered, "What.", "Else.", 1), false},
 		{
-			"the decision's wording",
-			record, strings.Replace(record, "What.", "What else.", 1), true,
+			"a decision in a code block",
+			numbered + "\n```\n## Context\n```\n", numbered + "\n```\n## Context\n```\nElse.\n",
+			false,
 		},
 		{
-			"a subsection of the decision",
-			record, strings.Replace(record, "More.", "Less.", 1), true,
+			"a record that stops being one",
+			adrTools, strings.Replace(adrTools, "## Decision\n", "## Choice\n", 1), true,
 		},
 	} {
-		if got := decisionSection(tc.before) != decisionSection(tc.after); got != tc.changed {
+		if got := decisionChanged(tc.before, tc.after); got != tc.changed {
 			t.Errorf("%s: changed = %v, want %v", tc.name, got, tc.changed)
 		}
+	}
+}
+
+// changedDecisions reads every modified Markdown file, as markdownFiles
+// includes them, and its name decides nothing: a record named by a date or an
+// ADR number needs a reason for a changed decision, a numbered file of notes
+// never does, and a record's wording outside its decision needs none.
+func TestDecisionRecordNames(t *testing.T) {
+	files := map[string][2]string{
+		"docs/adr/20210101-title.md": {adrTools, strings.Replace(adrTools, "What.", "Else.", 1)},
+		"ADR-001.md":                 {madr, strings.Replace(madr, "One.", "Two.", 1)},
+		"notes/0001-notes.md":        {numbered, strings.Replace(numbered, "What.", "Else.", 1)},
+		"0002-wording.md":            {adrTools, strings.Replace(adrTools, "Why.", "Why so.", 1)},
+	}
+
+	var changed []string
+
+	for name, f := range files {
+		if decisionChanged(f[0], f[1]) {
+			changed = append(changed, name)
+		}
+	}
+
+	slices.Sort(changed)
+
+	if want := []string{"ADR-001.md", "docs/adr/20210101-title.md"}; !slices.Equal(changed, want) {
+		t.Errorf("changed = %v, want %v", changed, want)
 	}
 }
 
@@ -98,7 +143,7 @@ func gitTrailers(t *testing.T, message string) []release.Trailer {
 	return trailers
 }
 
-// A commit that changes a record's Decision section passes only when git reads
+// A commit that changes a record's decision section passes only when git reads
 // a Decision-Reason and a Link from its message, which it does from the last
 // paragraph alone; a commit that adds a record, or changes another section of
 // one, needs neither.
@@ -112,10 +157,10 @@ func TestDecisionTrailers(t *testing.T) {
 		before = "# 1. A title\n\n## Context\n\nWhy.\n\n## Decision\n\nWhat.\n"
 	)
 
-	// changed returns the records HEAD changes the Decision section of, when it
+	// changed returns the records HEAD changes the decision section of, when it
 	// changes record from before to after.
 	changed := func(after string) []string {
-		if decisionSection(before) == decisionSection(after) {
+		if !decisionChanged(before, after) {
 			return nil
 		}
 
@@ -156,7 +201,7 @@ func TestDecisionTrailers(t *testing.T) {
 			header + signed, nil, true,
 		},
 		{
-			"a change outside the Decision section with no trailers",
+			"a change outside the decision section with no trailers",
 			header + signed, changed(strings.Replace(before, "Why.", "Why, again.", 1)), true,
 		},
 	} {

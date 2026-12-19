@@ -178,52 +178,52 @@ taplo, needs no module beyond its tool's own.
 
 <details><summary>95 checks</summary>
 
-| Check                                                                                                               | Fails when                                                                      |
-| :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
-| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                        | actionlint finds a problem in a GitHub Actions workflow                         |
-| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L67)                                  | betterleaks finds a secret in a commit HEAD adds                                |
-| [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L40)                                  | betterleaks finds a secret in a file of the workspace                           |
-| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                   | CodeQL finds a flaw in a workflow or a local action                             |
-| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
-| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L77) | HEAD's message breaks the grammar releases read it by                           |
-| [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                            | a pin or a node's image is not signed by whom it must be                        |
-| [`dagger-validate/changes`](dagger/dagger/cmd/validate/changes.go#L51)                                              | a tool module's changes hold more or less than its tool wrote                   |
-| [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                       | the workspace has an empty directory                                            |
-| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                        | a toolchain record names a framework its CLI does not use                       |
-| [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                  | a skip in dagger.toml names no function of its module                           |
-| [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L37)                                                 | a file holds a conflict marker Git left                                         |
-| [`git-validate/executables`](git/git/cmd/validate/main.go#L61)                                                      | the workspace holds an executable binary                                        |
-| [`go-validate/directives`](golang/go/cmd/validate/directives.go#L42)                                                | a Go module's go directive is not the one its kind calls for                    |
-| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L82)                                                    | a test fails in the Go module                                                   |
-| [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L31)                                                    | a replace directive in any go.mod has no reason                                 |
-| [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L49)                        | a linter that needs settings is on without them                                 |
-| [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                            | golangci-lint reports anything in the Go module                                 |
-| [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L42)                                                   | a published KRM function image has a vulnerability with a fix                   |
-| [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)                             | the factory does not start and store a schematic                                |
-| [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L43)                                       | a package imports a path an .importvet.yaml rule denies                         |
-| [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L36)                      | a pinned value's key does not mirror its kpt-set setter                         |
-| [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L37)                | a kpt-set setter names neither its source nor a file                            |
-| [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)                  | a kpt-set setter writes two values                                              |
-| [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L88)                                    | a kustomization does not build, or nothing builds it                            |
-| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L41)                             | a KRM function image does not build reproducibly                                |
-| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L34)                          | markdownlint reports a problem in a Markdown file                               |
-| [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L46)                  | a shell block in hand-written Markdown has a line past Prettier's width         |
-| [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L38)                                               | an Omni cluster template breaks Omni's rules                                    |
-| [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L75)                                  | ShellCheck finds a problem in the script                                        |
-| [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                                  | an Omni cluster template's cluster does not boot and pass the integration suite |
-| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L71)                                              | an Omni cluster template's Talos configuration is invalid                       |
-| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L196)                                               | a node of a Talos fleet has an invalid configuration                            |
-| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L394)                                                 | a cluster would not survive the next Talos release                              |
-| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L134)                                              | a Talos config patch is not a single typed document                             |
-| [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L41)                                                | Talos has changed a file a port copies since the release it was compared with   |
-| [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L38)                                          | talosctl or the boot image is not the clusters' newest Talos                    |
-| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L53)                                               | deadcode finds a function that nothing reaches                                  |
-| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L63)                                                | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
-| [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L62)                                                    | a pinned crate locks a dependency that a later version fixes                    |
-| [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L80)                                     | the module's code reaches a known vulnerability                                 |
-| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L51)                                                          | an npm tool locks a package version that a later version fixes                  |
-| [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L43)                                                | a pinned Wolfi package has a vulnerability a later version fixes                |
-| `<generator>/stale`                                                                                                 | a generator would change a committed file                                       |
+| Check                                                                                                                | Fails when                                                                      |
+| :------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                         | actionlint finds a problem in a GitHub Actions workflow                         |
+| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L67)                                   | betterleaks finds a secret in a commit HEAD adds                                |
+| [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L40)                                   | betterleaks finds a secret in a file of the workspace                           |
+| [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                    | CodeQL finds a flaw in a workflow or a local action                             |
+| [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                            | the commit at HEAD breaks the workspace's .conform.yaml                         |
+| [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L101) | HEAD's message breaks the grammar releases read it by                           |
+| [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                             | a pin or a node's image is not signed by whom it must be                        |
+| [`dagger-validate/changes`](dagger/dagger/cmd/validate/changes.go#L51)                                               | a tool module's changes hold more or less than its tool wrote                   |
+| [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                        | the workspace has an empty directory                                            |
+| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                         | a toolchain record names a framework its CLI does not use                       |
+| [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                   | a skip in dagger.toml names no function of its module                           |
+| [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L37)                                                  | a file holds a conflict marker Git left                                         |
+| [`git-validate/executables`](git/git/cmd/validate/main.go#L61)                                                       | the workspace holds an executable binary                                        |
+| [`go-validate/directives`](golang/go/cmd/validate/directives.go#L42)                                                 | a Go module's go directive is not the one its kind calls for                    |
+| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L82)                                                     | a test fails in the Go module                                                   |
+| [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L31)                                                     | a replace directive in any go.mod has no reason                                 |
+| [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L49)                         | a linter that needs settings is on without them                                 |
+| [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L76)                             | golangci-lint reports anything in the Go module                                 |
+| [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L42)                                                    | a published KRM function image has a vulnerability with a fix                   |
+| [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L38)                              | the factory does not start and store a schematic                                |
+| [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L43)                                        | a package imports a path an .importvet.yaml rule denies                         |
+| [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L36)                       | a pinned value's key does not mirror its kpt-set setter                         |
+| [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L37)                 | a kpt-set setter names neither its source nor a file                            |
+| [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)                   | a kpt-set setter writes two values                                              |
+| [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L88)                                     | a kustomization does not build, or nothing builds it                            |
+| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L41)                              | a KRM function image does not build reproducibly                                |
+| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L34)                           | markdownlint reports a problem in a Markdown file                               |
+| [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L46)                   | a shell block in hand-written Markdown has a line past Prettier's width         |
+| [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L38)                                                | an Omni cluster template breaks Omni's rules                                    |
+| [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L75)                                   | ShellCheck finds a problem in the script                                        |
+| [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L68)                                                   | an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L71)                                               | an Omni cluster template's Talos configuration is invalid                       |
+| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L196)                                                | a node of a Talos fleet has an invalid configuration                            |
+| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L394)                                                  | a cluster would not survive the next Talos release                              |
+| [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L134)                                               | a Talos config patch is not a single typed document                             |
+| [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L41)                                                 | Talos has changed a file a port copies since the release it was compared with   |
+| [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L38)                                           | talosctl or the boot image is not the clusters' newest Talos                    |
+| [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L53)                                                | deadcode finds a function that nothing reaches                                  |
+| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L63)                                                 | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
+| [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L62)                                                     | a pinned crate locks a dependency that a later version fixes                    |
+| [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L80)                                      | the module's code reaches a known vulnerability                                 |
+| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L51)                                                           | an npm tool locks a package version that a later version fixes                  |
+| [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L43)                                                 | a pinned Wolfi package has a vulnerability a later version fixes                |
+| `<generator>/stale`                                                                                                  | a generator would change a committed file                                       |
 
 </details>
 
