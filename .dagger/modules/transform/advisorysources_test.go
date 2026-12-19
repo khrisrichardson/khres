@@ -1,0 +1,77 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+)
+
+// advisoriesTree is a workspace with the advisories registry, two sources of
+// advisories, one of which names only another package's variables, and a
+// consumer's Dagger module that applies them.
+func advisoriesTree() tree.Files {
+	registry := reflect.TypeFor[advisories.Source]().PkgPath()
+	module := strings.TrimSuffix(registry, "/advisories")
+
+	return tree.Files{
+		"khres/pkg/go.mod": "module " + module + "\n",
+		"khres/pkg/advisories/registry.go": "package advisories\n\n" +
+			"func Register(any) {}\n\nfunc Raise() {}\n",
+		"tools/go.mod":           "module example.com/tools\n",
+		"tools/shared/shared.go": "package shared\n\nvar Files, Outputs = 1, 2\n",
+		"tools/lang/lang.go": "package lang\n\nimport \"" + registry + "\"\n\n" +
+			"var Files, Floors = 1, 2\n\n" +
+			"func init() { advisories.Register(advisories.Source{Files: Files, Outputs: Floors}) }\n",
+		"tools/distro/distro.go": "package distro\n\nimport (\n\t\"" + registry + "\"\n" +
+			"\t\"example.com/tools/shared\"\n)\n\n" +
+			"func init() {\n\tadvisories.Register(advisories.Source{\n" +
+			"\t\tFiles: shared.Files, Outputs: shared.Outputs,\n\t})\n}\n",
+		".dagger/modules/apply/go.mod":             "module dagger/apply\n",
+		".dagger/modules/apply/dagger-module.toml": "name = \"apply\"\n",
+		".dagger/modules/apply/main.go": mainPackage + "\nimport \"" + registry + "\"\n\n" +
+			"func floors() { advisories.Raise() }\n",
+	}
+}
+
+func TestAdvisorySources(t *testing.T) {
+	got, err := registrations(t.Context(), advisoriesTree())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file, ok := got[".dagger/modules/apply/"+advisorySourcesFile]
+	if !ok {
+		t.Fatalf("registrations wrote %v, want the advisories file of the module that applies them", got)
+	}
+
+	for _, want := range []string{
+		"\t_ \"example.com/tools/distro\"\n",
+		"\t\"example.com/tools/lang\"\n",
+		"\t\"example.com/tools/shared\"\n",
+		"var advisorySourceFiles = slices.Concat(shared.Files, lang.Files)\n",
+		"var advisorySourceOutputs = slices.Concat(shared.Outputs, lang.Floors)\n",
+	} {
+		if !strings.Contains(file, want) {
+			t.Errorf("the advisories file lacks %q:\n%s", want, file)
+		}
+	}
+}
+
+func TestAdvisorySourcesRefusesALiteral(t *testing.T) {
+	files := advisoriesTree()
+
+	const lang = "tools/lang/lang.go"
+
+	files[lang] = strings.Replace(files[lang], "Outputs: Floors", "Outputs: 2", 1)
+
+	_, err := registrations(t.Context(), files)
+	if err == nil || !strings.Contains(err.Error(), "Outputs") {
+		t.Errorf("registrations = %v, want a refusal naming the field", err)
+	}
+}

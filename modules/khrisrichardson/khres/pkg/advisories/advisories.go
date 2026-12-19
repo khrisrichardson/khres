@@ -24,6 +24,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -34,6 +35,12 @@ type Source struct {
 	// Files are the patterns of the files that pin the source's packages,
 	// which Pinned reads and Raise raises.
 	Files []string
+	// Outputs are what Raise writes of those files: the part of each it
+	// raises as a floor, and any part it may also change, such as what a
+	// normalizer derives. Each names its files by patterns among Files. A
+	// consumer declares the generator that applies the file with every
+	// source's Outputs, so a source states once what it raises.
+	Outputs []declaration.Output
 	// Pinned returns the packages source pins in the source's ecosystem, by
 	// name, each with the versions it pins.
 	Pinned func(ctx context.Context, source tree.Tree) (map[string][]string, error)
@@ -64,7 +71,7 @@ var (
 // lacks a name, a step or a file pattern, and a name registered already,
 // since two sources would write one section; an init returns no error, so
 // Write and Raise fail with each it refused.
-func Register(s Source) {
+func Register(s *Source) {
 	mu.Lock()
 	defer mu.Unlock()
 
@@ -74,16 +81,28 @@ func Register(s Source) {
 }
 
 // add adds s to r, or returns why Register refuses it.
-func add(r map[string]Source, s Source) error {
+func add(r map[string]Source, s *Source) error {
 	if s.Name == "" || len(s.Files) == 0 || s.Pinned == nil || s.Fetch == nil || s.Raise == nil {
 		return fmt.Errorf("advisories: source %q lacks a name, a file pattern or a step", s.Name)
+	}
+
+	if len(s.Outputs) == 0 {
+		return fmt.Errorf("advisories: source %q declares nothing it raises", s.Name)
+	}
+
+	for _, o := range s.Outputs {
+		for _, p := range o.Paths {
+			if !slices.Contains(s.Files, p) {
+				return fmt.Errorf("advisories: source %q raises %s, which is not among its files", s.Name, p)
+			}
+		}
 	}
 
 	if _, ok := r[s.Name]; ok {
 		return fmt.Errorf("advisories: source %q is registered twice", s.Name)
 	}
 
-	r[s.Name] = s
+	r[s.Name] = *s
 
 	return nil
 }

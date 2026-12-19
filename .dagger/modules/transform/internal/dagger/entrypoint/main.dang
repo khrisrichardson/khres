@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 52, 1))
+            .withSourceMap(sourceMap("advisories.go", 48, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 53, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 49, 23))
         )
         .withFunction(
           function("Attributes", typeDef.withObject("Changeset"))
@@ -99,9 +99,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Floors", typeDef.withObject("Changeset"))
             .withDescription("Floors raises every pin past its known vulnerabilities.\n\nEach source of advisories an ecosystem registers raises each pin in its\nfiles that a vulnerability advisories.json records affects out of its\nreach, as the source decides, offline, and never down. It reads no\nvulnerability database, only the file, which Advisories rewrites with\n--network, so it runs in every reconcile, and its stale check holds every\nfile to the floors. With nothing below a floor, it changes nothing.")
-            .withSourceMap(sourceMap("floors.go", 57, 1))
+            .withSourceMap(sourceMap("floors.go", 40, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 58, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 41, 23))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
@@ -127,10 +127,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Registrations", typeDef.withObject("Changeset"))
-            .withDescription("Registrations writes the one list of packages that register with the engine.\n\nIt writes the list in each Dagger module of this workspace that reads the\ndeclarations of every module.\n\nA program has what a package registers only when it imports the package, so\na program that reads every module's declarations, as the reconcile does,\nimports every package that registers a stand-in, a kind of part, an SDK or\nthe order of a pin's values.\nRegistrations finds those packages, the Go packages whose init calls a\nregistry's function, and writes registrations.gen.go, which imports each for\nits init, in each Dagger module whose package, or a package it imports,\ncalls a function that reads the declarations. A new registrant reaches every\nreader with no edit, and no two readers' lists can differ, since each is the\nsame file. A library or engine module never reads them: one that does fails\nthe generator, which names it, since the registrants are this workspace's,\nnot the module's.")
-            .withSourceMap(sourceMap("registrations.go", 76, 1))
+            .withDescription("Registrations writes the one list of packages that register with the engine.\n\nIt writes the list in each Dagger module of this workspace that reads the\ndeclarations of every module.\n\nA program has what a package registers only when it imports the package, so a\nprogram that reads every module's declarations, as the reconcile does,\nimports every package that registers a stand-in, a kind of part, an SDK or\nthe order of a pin's values. Registrations finds those packages, the Go\npackages whose init calls a registry's function, and writes\nregistrations.gen.go, which imports each for its init, in each Dagger module\nwhose package, or a package it imports, calls a function that reads the\ndeclarations. A new registrant reaches every reader with no edit, and no two\nreaders' lists can differ, since each is the same file. A library or engine\nmodule never reads them: one that does fails the generator, which names it,\nsince the registrants are this workspace's, not the module's.\n\nIn each module that writes or applies the advisories, it writes\nadvisories.gen.go the same way: it imports each package that registers a\nsource of advisories, and joins the variables in which each states the\nfiles it pins and what it raises, so the declarations of the generators\nthat write and apply the advisories name no ecosystem.")
+            .withSourceMap(sourceMap("registrations.go", 82, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("registrations.go", 77, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("registrations.go", 83, 23))
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))

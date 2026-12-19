@@ -237,6 +237,7 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 
 # transform/registrations
 **/registrations.gen.go linguist-generated=true merge=generated
+**/advisories.gen.go linguist-generated=true merge=generated
 
 # transform/update
 /dagger.lock linguist-generated=true merge=generated

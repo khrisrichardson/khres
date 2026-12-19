@@ -16,19 +16,25 @@ import (
 const (
 	registry = "example.com/engine/registry"
 	register = "Register"
+
+	// The go.mod paths and files of the two modules every test workspace has.
+	engineModule     = "engine/go.mod"
+	engineModuleFile = "module example.com/engine\n"
+	toolsModule      = "tools/go.mod"
+	toolsModuleFile  = "module example.com/tools\n"
 )
 
 // source is a workspace of two modules: the registry's, and one whose
 // packages register with it, or only look as if they do.
 var source = tree.Files{
-	"engine/go.mod": "module example.com/engine\n",
+	engineModule: engineModuleFile,
 	"engine/registry/registry.go": `package registry
 
 func Register(string) {}
 
 func init() { Register("its own") }
 `,
-	"tools/go.mod": "module example.com/tools\n",
+	toolsModule: toolsModuleFile,
 	"tools/named/named.go": `package named
 
 import r "example.com/engine/registry"
@@ -152,11 +158,11 @@ func TestFunctionOf(t *testing.T) {
 
 func TestImporters(t *testing.T) {
 	files := tree.Files{
-		"engine/go.mod":           "module example.com/engine\n",
+		engineModule:              engineModuleFile,
 		"engine/reader/reader.go": "package reader\n",
 		"engine/plan/plan.go": "package plan\n\n" +
 			"import (\n\t\"fmt\"\n\n\tr \"example.com/engine/reader\"\n)\n",
-		"tools/go.mod":      "module example.com/tools\n",
+		toolsModule:         toolsModuleFile,
 		"tools/app/main.go": "package main\n\nimport \"example.com/engine/plan\"\n",
 		"tools/lib/lib.go": "package lib\n\n" +
 			"// Reader is named, not imported.\nconst Reader = \"example.com/engine/reader\"\n",

@@ -26,7 +26,6 @@ import (
 	"path"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"golang.org/x/mod/modfile"
@@ -144,15 +143,9 @@ func callsIn(file, contents string, inInit bool, functions []Function) (bool, er
 		return false, fmt.Errorf("parse %s: %w", file, err)
 	}
 
-	imported := map[string]string{}
-
-	for _, spec := range f.Imports {
-		importPath, err := strconv.Unquote(spec.Path.Value)
-		if err != nil {
-			return false, fmt.Errorf("parse %s: import %s: %w", file, spec.Path.Value, err)
-		}
-
-		imported[localName(spec, importPath)] = importPath
+	imported, err := imports(file, f)
+	if err != nil {
+		return false, err
 	}
 
 	found := false
@@ -164,22 +157,11 @@ func callsIn(file, contents string, inInit bool, functions []Function) (bool, er
 		}
 
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return !found
+			if call, ok := n.(*ast.CallExpr); ok {
+				found = slices.ContainsFunc(functions, func(fn Function) bool {
+					return calls(call, imported, fn)
+				})
 			}
-
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return !found
-			}
-
-			x, ok := sel.X.(*ast.Ident)
-			if !ok {
-				return !found
-			}
-
-			found = slices.Contains(functions, Function{Package: imported[x.Name], Name: sel.Sel.Name})
 
 			return !found
 		})

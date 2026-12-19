@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -28,14 +29,24 @@ const securityLimit = 64 << 20
 // advisoriesName keys Wolfi's section of the advisories file.
 const advisoriesName = "wolfi"
 
+// AdvisoryFiles are the files that pin Wolfi packages: each env.yaml.
+var AdvisoryFiles = []string{"**/" + khrespins.EnvFile}
+
+// AdvisoryFloors are what Wolfi's source raises of AdvisoryFiles: the values
+// of their source setters, as a floor, which the pins' owner chooses.
+var AdvisoryFloors = []declaration.Output{
+	{Kind: declaration.Shared, Floor: true, Paths: AdvisoryFiles, Part: khrespins.SourceSetters()},
+}
+
 //nolint:gochecknoinits // an owner registers its source in init, as a database/sql driver does
 func init() {
-	advisories.Register(advisories.Source{
-		Name:   advisoriesName,
-		Files:  []string{"**/" + khrespins.EnvFile},
-		Pinned: pinnedVersions,
-		Fetch:  fetchFixes,
-		Raise:  raisePins,
+	advisories.Register(&advisories.Source{
+		Name:    advisoriesName,
+		Files:   AdvisoryFiles,
+		Outputs: AdvisoryFloors,
+		Pinned:  pinnedVersions,
+		Fetch:   fetchFixes,
+		Raise:   raisePins,
 	})
 }
 

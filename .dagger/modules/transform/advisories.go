@@ -15,11 +15,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/transform/internal/dagger"
-
-	// The ecosystems whose advisories the workspace records, each registering
-	// its source with the advisories package.
-	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/vulnerability"
-	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
 // advisoriesFile is the known vulnerabilities of what the workspace pins, as
@@ -27,10 +22,11 @@ import (
 const advisoriesFile = "advisories.json"
 
 // advisoriesFiles is what Advisories reads, the files that pin what each
-// registered source reads advisories of, and writes: the advisories, in this
-// module. It follows the network, so no change wakes it.
+// registered source reads advisories of, as advisories.gen.go joins them, and
+// writes: the advisories, in this module. It follows the network, so no change
+// wakes it.
 var advisoriesFiles = declaration.Files{
-	Inputs:  []string{declaration.GoMods, "**/" + envFile},
+	Inputs:  advisorySourceFiles,
 	Network: true,
 	Outputs: []declaration.Output{
 		{Kind: declaration.Exclusive, InModule: true, Paths: []string{advisoriesFile}},
