@@ -22,9 +22,9 @@ import (
 	"dagger/dagger-generate/internal/dagger"
 )
 
-// recordOf returns how t was written, from Toolchain's arguments, its install
+// recordOf returns how t was written, from Tool's arguments, its install
 // form named when it was asked for by name.
-func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
+func recordOf(t *tool, pkg, name string, named bool) *record.Record {
 	r := &record.Record{CLI: record.CLI{
 		Repo: strings.TrimPrefix(t.Repo, "https://"), Pkg: pkg, Name: name, About: t.About,
 		Env: t.Env, Files: t.Files,
@@ -59,16 +59,16 @@ func recordOf(t *toolchain, pkg, name string, named bool) *record.Record {
 }
 
 // recordProject returns the directory of the project whose module records
-// itself in file: Toolchain writes a module at cmd/<name> of its project's
+// itself in file: Tool writes a module at cmd/<name> of its project's
 // directory.
 func recordProject(file string) string {
 	return path.Dir(path.Dir(path.Dir(file)))
 }
 
-// fromRecord returns the toolchain r records, all but its pinned versions,
+// fromRecord returns the tool module r records, all but its pinned versions,
 // which env.yaml holds and the pin transformers keep, in the project whose
 // directory is project.
-func fromRecord(r *record.Record, project string) (*toolchain, error) {
+func fromRecord(r *record.Record, project string) (*tool, error) {
 	framework, err := r.Framework.Name()
 	if err != nil {
 		return nil, err
@@ -121,13 +121,13 @@ func fromRecord(r *record.Record, project string) (*toolchain, error) {
 	return t, nil
 }
 
-// toolchainsFiles is what Toolchains reads, each module's record and, to tidy a
+// toolsFiles is what Tools reads, each module's record and, to tidy a
 // new module, the Go packages it builds with, and writes: the files the
 // templates own, beside each record; the record's layout, as it marshals the
 // record again, whose install form Installs owns; those a new module starts
 // from, which others own once written; and the bindings generator's output in
 // a flag CLI, which has none, so it removes it.
-var toolchainsFiles = declaration.Files{
+var toolsFiles = declaration.Files{
 	Inputs: gomodule.PackageFiles,
 	Outputs: []declaration.Output{
 		{
@@ -153,16 +153,16 @@ var toolchainsFiles = declaration.Files{
 }
 
 // moduleManifest is a Dagger module's manifest, which go-sdk/generate fills in
-// once Toolchains has written it.
+// once Tools has written it.
 const moduleManifest = "dagger-module.toml"
 
-// projectReadme is the README of a toolchain's project, relative to its
+// projectReadme is the README of a tool module's project, relative to its
 // module's directory.
 const projectReadme = "../../README.md"
 
-// Toolchains writes each toolchain module from its toolchain.yaml and the current templates.
+// Tools writes each tool module from its tool.yaml and the current templates.
 //
-// Toolchain records each module in toolchain.yaml, so a change to the templates
+// Tool records each module in tool.yaml, so a change to the templates
 // reaches every module written from them, not only the next one. It rewrites
 // the files the templates own: the Go sources, .gitignore, and a
 // .gitattributes that marks each of them linguist-generated. A
@@ -170,17 +170,17 @@ const projectReadme = "../../README.md"
 // dagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which
 // dependency updates move; and, for a project without one, a README saying what
 // the tool is and how the module installs it. It leaves alone env.yaml, which
-// Toolchain writes and the pin transformers keep current, and an npm CLI's
+// Tool writes and the pin transformers keep current, and an npm CLI's
 // package.json and package-lock.json, which its module's Lock writes, and
 // overrides.json, which its Overrides writes. Its stale check fails when a
 // module has drifted from its templates.
 // +generate
-func (*DaggerGenerate) Toolchains(
+func (*DaggerGenerate) Tools(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, toolchainsFiles, &cs, &err)
+	defer hold.Changes(ctx, toolsFiles, &cs, &err)
 
-	src, err := directory.Resolved(ctx, ws, toolchainsFiles)
+	src, err := directory.Resolved(ctx, ws, toolsFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +228,7 @@ func (*DaggerGenerate) Toolchains(
 // withStart returns src with what t's module starts from, where it is missing:
 // its dagger-module.toml, its go.mod and go.sum, and its project's README.
 func withStart(
-	ctx context.Context, src *dagger.Directory, t *toolchain,
+	ctx context.Context, src *dagger.Directory, t *tool,
 ) (*dagger.Directory, error) {
 	has := func(file string) (bool, error) { return src.Exists(ctx, path.Join(t.Dir, file)) }
 
@@ -289,7 +289,7 @@ func subcommandFiles(dir string) []string {
 	return files
 }
 
-// readRecord returns the record a toolchain.yaml at file in src holds.
+// readRecord returns the record a tool.yaml at file in src holds.
 func readRecord(ctx context.Context, src *dagger.Directory, file string) (*record.Record, error) {
 	contents, err := src.File(file).Contents(ctx)
 	if err != nil {
@@ -305,9 +305,9 @@ func readRecord(ctx context.Context, src *dagger.Directory, file string) (*recor
 }
 
 // owned returns the files of t's module that its templates own for good, which
-// Toolchains writes again whenever they change: the Go sources, .gitignore, the
+// Tools writes again whenever they change: the Go sources, .gitignore, the
 // record r of how the module was written, and a .gitattributes naming them all.
-func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
+func owned(t *tool, r *record.Record) (*dagger.Directory, error) {
 	templates := map[string]string{
 		".gitignore": "gitignore.tmpl",
 		"main.go":    "main.go.tmpl",
@@ -341,7 +341,7 @@ func owned(t *toolchain, r *record.Record) (*dagger.Directory, error) {
 		WithNewFile(attributesFile, attributes(files)), nil
 }
 
-// attributesFile is the .gitattributes Toolchains writes into a module.
+// attributesFile is the .gitattributes Tools writes into a module.
 const attributesFile = declaration.Attributes
 
 // generatedAttribute is the established attribute for a file a generator
@@ -354,13 +354,13 @@ const generatedAttribute = "linguist-generated=true"
 const mergeAttribute = "merge=generated"
 
 // attributes returns a module's .gitattributes, which marks files, the ones
-// Toolchains writes, as generated: so a reviewer can tell them from the
+// Tools writes, as generated: so a reviewer can tell them from the
 // module's hand-written files, with git check-attr, and know an edit to one
 // belongs in its template.
 func attributes(files []string) string {
 	var b strings.Builder
-	b.WriteString("# dagger-generate/toolchains writes these files, from its templates and\n" +
-		"# toolchain.yaml; its stale check fails when one drifts. Edit the templates.\n")
+	b.WriteString("# dagger-generate/tools writes these files, from its templates and\n" +
+		"# tool.yaml; its stale check fails when one drifts. Edit the templates.\n")
 
 	for _, f := range slices.Sorted(slices.Values(files)) {
 		b.WriteString("/" + f + " " + generatedAttribute + " " + mergeAttribute + "\n")

@@ -103,8 +103,8 @@ jobs:
     # last attempt of each pass ran.
     #
     # A reconcile runs in one Dagger session, and its modules are those the
-    # session loaded, so a pin it moves in a toolchain's env.yaml, such as Go's,
-    # moves the toolchain only for the next session: the run that moved Go's pin
+    # session loaded, so a pin it moves in a tool module's env.yaml, such as Go's,
+    # moves the tool module only for the next session: the run that moved Go's pin
     # left the go directives behind it (#59, #70). So the reconcile runs again,
     # each time in a new session, until a pass leaves the checkout as it found
     # it. A pass after the last that moved anything changes nothing, and costs

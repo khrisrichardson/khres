@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, the frameworks their toolchain records name, no empty\ndirectories, and that no two generators claim the same part of a file."
+    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, the frameworks their tool modules' records name, no empty\ndirectories, and that no two generators claim the same part of a file."
   }
 
   pub types: [TypeDef!]! {
@@ -61,7 +61,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Frameworks fails when a toolchain record names a framework its CLI does not use.\n\ndagger-generate toolchain finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin or neither, and records it in the module's\ntoolchain.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this reads the imports again at the\nversion env.yaml pins.")
+            .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\ndagger-generate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin or neither, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this reads the imports again at the\nversion env.yaml pins.")
             .withSourceMap(sourceMap("frameworks.go", 39, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 39, 56))

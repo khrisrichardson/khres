@@ -26,13 +26,13 @@ dagger call reconcile plan
 ## Generating the rest
 
 `dagger-generate` writes a module for a CLI from its repository, and the
-reconcile does the rest: `dagger-generate/toolchains` writes the module from its
+reconcile does the rest: `dagger-generate/tools` writes the module from its
 record, `dagger-generate/config` records it in `dagger.toml`, `go-sdk/generate`
 writes its generated code, and, for a cobra or kingpin CLI, its bindings
 generator writes one method per subcommand:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/example/widget \
+dagger call dagger-generate tool --repo=github.com/example/widget \
 	--pkg=cmd/widget --project=modules/example/widget -y
 dagger call reconcile workspace -y
 ```

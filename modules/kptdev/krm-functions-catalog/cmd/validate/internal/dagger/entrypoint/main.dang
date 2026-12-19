@@ -62,7 +62,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Values", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Values fails when a kpt-set setter writes two values.\n\nA setter names one source, which is resolved once and written into every\nvalue that names it, so every value that names a setter holds what it last\nresolved. Two values for one setter mean a pin was written by something else\nsince, such as a toolchain generated at a package's newest version, and\nresolving the setter again brings it back in step. It reads the pins that\nfollow their sources: every hand-written YAML file but those .krmignore leaves\nalone, such as examples that keep stale pins on purpose. A generated file's\npins follow the files it is generated from, and its own stale check holds it\nto them.")
+            .withDescription("Values fails when a kpt-set setter writes two values.\n\nA setter names one source, which is resolved once and written into every\nvalue that names it, so every value that names a setter holds what it last\nresolved. Two values for one setter mean a pin was written by something else\nsince, such as a tool module generated at a package's newest version, and\nresolving the setter again brings it back in step. It reads the pins that\nfollow their sources: every hand-written YAML file but those .krmignore leaves\nalone, such as examples that keep stale pins on purpose. A generated file's\npins follow the files it is generated from, and its own stale check holds it\nto them.")
             .withSourceMap(sourceMap("values.go", 37, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("values.go", 37, 65))

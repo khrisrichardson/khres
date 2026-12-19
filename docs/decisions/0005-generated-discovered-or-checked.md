@@ -34,9 +34,9 @@ check or a generator, whichever module declares it. A pin transformer's
 [modules README](../../modules/README.md#contracts) gives each role's contract.
 
 The `daggerkind` linter, built into golangci-lint, reads each module's
-type-checked code for the contracts of what it declares.
-`dagger-generate/toolchains` writes a tool's module from its `toolchain.yaml`; a
-module written by hand meets the same contract, and the same checks hold both.
+type-checked code for the contracts of what it declares. `dagger-generate/tools`
+writes a tool module from its `tool.yaml`; a module written by hand meets the
+same contract, and the same checks hold both.
 
 ## Alternatives
 
@@ -70,7 +70,7 @@ module written by hand meets the same contract, and the same checks hold both.
 
 ## Evidence
 
-- Adding a tool is writing its `toolchain.yaml`: its module and its
+- Adding a tool module is writing its `tool.yaml`: its module and its
   `dagger.toml` entry are generated, and the same checks hold it as hold every
   other.
 - `daggerkind`'s fixtures are modules that break each clause, and it reports

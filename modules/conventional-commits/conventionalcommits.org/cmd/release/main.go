@@ -135,7 +135,7 @@ func commit(ctx context.Context, c *dagger.GitCommit) (release.Commit, error) {
 }
 
 // pinTransformerAPIs are the Go files of the Transformer APIs in a tree: a
-// toolchain that has one is a pin transformer, and its cmd/transform the KRM
+// project that has one is a pin transformer, and its cmd/transform the KRM
 // function that implements it.
 const pinTransformerAPIs = "modules/*/*/api/*/*.go"
 

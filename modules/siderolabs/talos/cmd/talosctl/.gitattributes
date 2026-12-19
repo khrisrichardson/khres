@@ -1,8 +1,8 @@
-# dagger-generate/toolchains writes these files, from its templates and
-# toolchain.yaml; its stale check fails when one drifts. Edit the templates.
+# dagger-generate/tools writes these files, from its templates and
+# tool.yaml; its stale check fails when one drifts. Edit the templates.
 /.gitattributes linguist-generated=true merge=generated
 /.gitignore linguist-generated=true merge=generated
 /bindings.go linguist-generated=true merge=generated
 /command.go linguist-generated=true merge=generated
 /main.go linguist-generated=true merge=generated
-/toolchain.yaml linguist-generated=true merge=generated
+/tool.yaml linguist-generated=true merge=generated

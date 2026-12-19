@@ -1,4 +1,4 @@
-# How dagger-generate toolchain wrote this module, for dagger-generate/toolchains
+# How dagger-generate tool wrote this module, for dagger-generate/tools
 # to write it again whenever its templates change.
 cli:
   repo: github.com/davidanson/markdownlint-cli2

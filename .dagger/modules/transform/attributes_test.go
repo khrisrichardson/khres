@@ -18,7 +18,7 @@ import (
 const attributesHead = "# Generated files.\n\n**/go.mod merge=generated\n\n"
 
 // attributesTree is a workspace with a module whose lock a generator writes
-// beside its env.yaml, a toolchain module that marks its own files, a go.sum
+// beside its env.yaml, a tool module that marks its own files, a go.sum
 // go mod tidy writes, a README a generator owns regions of, and a
 // hand-written file a generator only seeds, every file of which a formatter
 // lays out.
@@ -49,7 +49,7 @@ func attributesGenerators() ownership.Declarations {
 		"a/wolfi-lock": model.Files(declaration.Files{Outputs: []declaration.Output{{
 			Kind: declaration.Exclusive, InModule: true, Paths: []string{"apk.lock"},
 		}}}.InDir("modules/a/cmd/a")),
-		"tools/toolchains": {Outputs: []declaration.Output{{
+		"tools/tools": {Outputs: []declaration.Output{{
 			Kind: declaration.Exclusive, Beside: "**/tool.yaml",
 			Paths: []string{declaration.Attributes, "main.go"},
 		}}},

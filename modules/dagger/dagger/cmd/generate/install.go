@@ -27,7 +27,7 @@ import (
 	"dagger/dagger-generate/internal/dagger/clients/wolfi"
 )
 
-// Ways a toolchain module installs its CLI: auto, the first of the next three
+// Ways a tool module installs its CLI: auto, the first of the next three
 // that qualifies, from the most preferred, and npm, which is only ever asked
 // for by name.
 const (
@@ -45,9 +45,9 @@ type asset struct {
 
 // choose fills in how t installs its CLI. Auto takes the first form that qualifies:
 // a Wolfi package of the release, then a signed GitHub release asset, then a build
-// from source. A form asked for by name must qualify, or Toolchain fails, saying why.
+// from source. A form asked for by name must qualify, or Tool fails, saying why.
 // token authenticates the release lookup.
-func choose(ctx context.Context, t *toolchain, install string, token *dagger.Secret) error {
+func choose(ctx context.Context, t *tool, install string, token *dagger.Secret) error {
 	forms := installForms(token)
 
 	switch install {
@@ -101,7 +101,7 @@ func unqualified(format string, a ...any) error {
 // fromWolfi qualifies a Wolfi package that ships t's pinned release, named after the
 // CLI or after the CLI and its major version, such as cosign-3, and built with a Go no
 // older than the workspace's.
-func fromWolfi(ctx context.Context, t *toolchain) error {
+func fromWolfi(ctx context.Context, t *tool) error {
 	major := strings.TrimPrefix(semver.Major(t.Ref), "v")
 
 	var reasons []string
@@ -169,7 +169,7 @@ func wolfiLatest(ctx context.Context, name string) (string, error) {
 
 // wolfiPackage fills in t from the Wolfi package name and returns "", or says why the
 // package does not qualify.
-func wolfiPackage(ctx context.Context, t *toolchain, name string) (string, error) {
+func wolfiPackage(ctx context.Context, t *tool, name string) (string, error) {
 	apk := wolfi.New().Apk(name)
 
 	pkgVersion, err := apk.Version(ctx)
@@ -218,10 +218,10 @@ func wolfiPackage(ctx context.Context, t *toolchain, name string) (string, error
 
 // installForms returns each prebuilt form's qualifier, by form, with the release
 // lookup authenticated by token.
-func installForms(token *dagger.Secret) map[string]func(context.Context, *toolchain) error {
-	return map[string]func(context.Context, *toolchain) error{
+func installForms(token *dagger.Secret) map[string]func(context.Context, *tool) error {
+	return map[string]func(context.Context, *tool) error{
 		installWolfi: fromWolfi,
-		installRelease: func(ctx context.Context, t *toolchain) error {
+		installRelease: func(ctx context.Context, t *tool) error {
 			return fromRelease(ctx, t, token)
 		},
 	}
@@ -232,7 +232,7 @@ func installForms(token *dagger.Secret) map[string]func(context.Context, *toolch
 // all with sha256 digests, and the amd64 bundle signed keyless by a GitHub Actions
 // workflow of the repository at that tag. The module pins each asset's digest;
 // who must sign it is not the module's to declare.
-func fromRelease(ctx context.Context, t *toolchain, token *dagger.Secret) error {
+func fromRelease(ctx context.Context, t *tool, token *dagger.Secret) error {
 	u, err := url.Parse(t.Repo)
 	if err != nil || u.Host != "github.com" {
 		return unqualified("%s is not on github.com", t.Repo)
@@ -312,7 +312,7 @@ func bundleSuffix(digests map[string]string, name string) string {
 
 // releaseAssets returns the linux-amd64 and linux-arm64 assets of t's release, which
 // must each have a digest and a Sigstore bundle, named with suffix, with one too.
-func releaseAssets(t *toolchain, digests map[string]string, suffix string) ([]asset, error) {
+func releaseAssets(t *tool, digests map[string]string, suffix string) ([]asset, error) {
 	var assets []asset
 
 	for _, arch := range []string{"amd64", "arm64"} {
@@ -331,7 +331,7 @@ func releaseAssets(t *toolchain, digests map[string]string, suffix string) ([]as
 // signed keyless by a GitHub Actions workflow of repo at t's tag. Only a release
 // its own CI signed qualifies.
 func signedByCI(
-	ctx context.Context, t *toolchain, repo string, digests map[string]string, suffix string,
+	ctx context.Context, t *tool, repo string, digests map[string]string, suffix string,
 ) error {
 	name := t.Bin + "-linux-amd64" + suffix
 	owner, project, _ := strings.Cut(repo, "/")
@@ -368,6 +368,6 @@ func assetSetter(repo, name string) string { return record.AssetSetter(repo, nam
 func sourceSetter(repo string) string { return record.SourceSetter(repo) }
 
 // releaseOf returns the GitHub repository of t's releases, owner/name.
-func releaseOf(t *toolchain) string {
+func releaseOf(t *tool) string {
 	return strings.TrimPrefix(t.Repo, "https://github.com/")
 }

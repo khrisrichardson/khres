@@ -8,12 +8,12 @@
 # Sigstore bundle the release publishes beside it. Installs then check only the
 # pinned digest. A CodeRabbit archive is matched by its release directory,
 # cli.coderabbit.ai/releases, and its rule must skip it. cosign-transform/policy drops a rule that governs no pin, with
-# its comment, unless it governs the release of a toolchain module whose install
+# its comment, unless it governs the release of a tool module whose install
 # form was chosen, which may go back to that release.
 apiVersion: v1alpha1
 kind: ImageVerificationConfig
 rules:
-# wolfi-base, the base of every toolchain: signed keyless by Chainguard's
+# wolfi-base, the base of every tool module: signed keyless by Chainguard's
 # release workflow, on the main branch of its images repository.
 - image: cgr.dev/chainguard/*
   keyless:

@@ -23,15 +23,15 @@ import (
 	gotool "dagger/dagger-validate/internal/dagger/clients/golang"
 )
 
-// frameworksFiles is what Frameworks reads: each toolchain record, and the
+// frameworksFiles is what Frameworks reads: each tool module's record, and the
 // env.yaml beside it that pins the version whose imports it reads.
 var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "**/env.yaml"}}
 
-// Frameworks fails when a toolchain record names a framework its CLI does not use.
+// Frameworks fails when a tool module's record names a framework its CLI does not use.
 //
-// dagger-generate toolchain finds a CLI's framework from what the CLI's own
+// dagger-generate tool finds a CLI's framework from what the CLI's own
 // packages import, cobra, kingpin or neither, and records it in the module's
-// toolchain.yaml, from which the module's bindings are written. A later release
+// tool.yaml, from which the module's bindings are written. A later release
 // can change framework, and the pin transformers move the version the module
 // installs without writing it again, so this reads the imports again at the
 // version env.yaml pins.
@@ -74,7 +74,7 @@ func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) err
 
 	if len(found) > 0 {
 		return fmt.Errorf("these records name a framework their CLI does not use; "+
-			"write the module again with dagger-generate toolchain:\n%s",
+			"write the module again with dagger-generate tool:\n%s",
 			strings.Join(found, "\n"))
 	}
 

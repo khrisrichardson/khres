@@ -19,7 +19,7 @@ Besides its modules:
 [`dagger-generate`](../../dagger/dagger) wrote the `talosctl` module:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/talos \
+dagger call dagger-generate tool --repo=github.com/siderolabs/talos \
 	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 ```
 
@@ -29,10 +29,9 @@ Wolfi image. `dagger-generate/installs` chooses how. Talos signs its release
 assets, so the module installs them while their binary reaches no vulnerability
 that a tagged release fixes. While it reaches one, the module builds `talosctl`
 from source at the tag's commit, raising the modules that fix it, as its
-[`toolchain.yaml`](cmd/talosctl/toolchain.yaml) records, and `env.yaml` says
-why. The record also names the files Talos's own build writes for `talosctl` to
-embed: its tag, its commit, and the registry user of the default installer
-image.
+[`tool.yaml`](cmd/talosctl/tool.yaml) records, and `env.yaml` says why. The
+record also names the files Talos's own build writes for `talosctl` to embed:
+its tag, its commit, and the registry user of the default installer image.
 
 ## talos-validate
 

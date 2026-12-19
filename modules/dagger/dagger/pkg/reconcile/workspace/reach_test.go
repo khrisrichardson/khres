@@ -39,7 +39,7 @@ func TestThrough(t *testing.T) {
 // and a list with nothing in it is left out.
 func TestReachedString(t *testing.T) {
 	r := Reached{
-		Generators: []string{"dagger-generate/toolchains", "go-sdk/generate"},
+		Generators: []string{"dagger-generate/tools", "go-sdk/generate"},
 		Modules:    []string{"a", "b"},
 		Of:         59,
 		Through:    "modules/dagger/dagger/pkg/workspace",
@@ -50,7 +50,7 @@ func TestReachedString(t *testing.T) {
 	want := "**Reconcile:** wakes 2 generators and generates the SDK code of 2 of 59 " +
 		"modules, most through `modules/dagger/dagger/pkg/workspace` (2).\n" +
 		"\n<details><summary>Generators woken</summary>\n\n" +
-		"- `dagger-generate/toolchains`\n- `go-sdk/generate`, by `b/b.go`\n\n</details>\n" +
+		"- `dagger-generate/tools`\n- `go-sdk/generate`, by `b/b.go`\n\n</details>\n" +
 		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
 		"- `a`\n- `b`\n\n</details>\n"
 	if got := r.String(); got != want {

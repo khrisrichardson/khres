@@ -24,7 +24,7 @@ import (
 
 // policyFiles is what Policy reads: the pins, the ImageVerificationConfigs
 // among the YAML, .gitattributes, which says which files are generated, and
-// the toolchain modules' records; and what it writes: the rules of the
+// the tool modules' records; and what it writes: the rules of the
 // workspace's ImageVerificationConfig, wherever the workspace keeps it.
 var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
@@ -44,7 +44,7 @@ var policyFiles = declaration.Files{
 // the first rule to match the image, or the repository of the GitHub release
 // asset, that the pin names, as cosign-validate/signatures holds each pin to
 // one. A rule no pin leads to stays only while it would govern the GitHub
-// release of a toolchain module whose install form was chosen: a CLI built
+// release of a tool module whose install form was chosen: a CLI built
 // from source today goes back to its release once one qualifies, and who must
 // sign that release is declared here, never inferred from its signature. A
 // rule that denies every image stays too, as a node's last rule does. Every
@@ -146,7 +146,7 @@ func pinnedRefs(pins []khrespins.Pin) ([]string, error) {
 }
 
 // chosenReleases returns the GitHub release repository, github.com/owner/repo,
-// of every toolchain module in src whose install form was chosen, as its
+// of every tool module in src whose install form was chosen, as its
 // record says, so may be chosen again.
 func chosenReleases(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	files, err := src.Glob(ctx, "**/"+cli.File)

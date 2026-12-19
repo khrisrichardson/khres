@@ -31,7 +31,7 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 
 // modulesFiles is what Modules reads, the Go packages, .gitattributes, which
 // says which Go is generated, each module's dagger-module.toml and the
-// toolchain.yaml of a module Toolchains writes, and writes: the go.mod and
+// tool.yaml of a module Tools writes, and writes: the go.mod and
 // go.sum a hand-written module starts from, which others own once written.
 var modulesFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles,
@@ -49,7 +49,7 @@ var modulesFiles = declaration.Files{
 // Modules writes one: it requires the SDK and each workspace module the
 // module's hand-written Go imports, with their replaces, tidied. Replaces,
 // go-sdk/generate and dependency updates own it from then on. A module that
-// Toolchains writes from a toolchain.yaml starts from what Toolchains writes.
+// Tools writes from a tool.yaml starts from what Tools writes.
 // Its stale check fails when a hand-written module has no go.mod.
 // +generate
 func (*DaggerGenerate) Modules(
@@ -114,7 +114,7 @@ func (*DaggerGenerate) Modules(
 }
 
 // started reports whether the module in dir needs no go.mod from Modules: it has
-// one, or Toolchains writes it from a toolchain.yaml.
+// one, or Tools writes it from a tool.yaml.
 func started(ctx context.Context, src *dagger.Directory, dir string) (bool, error) {
 	for _, file := range []string{goModFile, record.File} {
 		found, err := src.Exists(ctx, path.Join(dir, file))

@@ -13,7 +13,7 @@ import (
 // The areas of the workspace a change can fall in, in the order the notes list
 // them when two hold as many changes.
 const (
-	Toolchains      = "Toolchains and services"
+	ToolModules     = "Tool modules and services"
 	Libraries       = "Libraries"
 	PinTransformers = "Pin transformers"
 	Checks          = "Checks"
@@ -25,7 +25,7 @@ const (
 
 // areas are the areas, in order.
 var areas = []string{
-	Toolchains, Libraries, PinTransformers, Checks, Generators, CI, Docs,
+	ToolModules, Libraries, PinTransformers, Checks, Generators, CI, Docs,
 	Workspace,
 }
 
@@ -45,7 +45,7 @@ const modulesDirectory = "modules"
 
 // Layout is what a change's paths are read against to find its area.
 type Layout struct {
-	// PinTransformers are the toolchains, each as its <org>/<project>, whose
+	// PinTransformers are the projects, each as its <org>/<project>, whose
 	// cmd/transform is a pin transformer, a KRM function, not a Dagger module.
 	PinTransformers []string
 }
@@ -82,16 +82,15 @@ func (l Layout) placeOf(p string) place {
 		return place{Docs, ""}
 	case modulesDirectory:
 		if len(parts) > 3 {
-			return place{l.toolchainArea(parts[1]+"/"+parts[2], parts[3:]), parts[1] + "/" + parts[2]}
+			return place{l.projectArea(parts[1]+"/"+parts[2], parts[3:]), parts[1] + "/" + parts[2]}
 		}
 	}
 
 	return place{Workspace, ""}
 }
 
-// toolchainArea returns the area of the path rest within the toolchain
-// project.
-func (l Layout) toolchainArea(project string, rest []string) string {
+// projectArea returns the area of the path rest within the project.
+func (l Layout) projectArea(project string, rest []string) string {
 	switch {
 	case rest[0] == "api":
 		return PinTransformers
@@ -107,7 +106,7 @@ func (l Layout) toolchainArea(project string, rest []string) string {
 		}
 	}
 
-	return Toolchains
+	return ToolModules
 }
 
 // lastWord returns the last word of a module's directory's name.

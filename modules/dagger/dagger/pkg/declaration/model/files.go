@@ -168,7 +168,7 @@ type Output struct {
 	// as the bindings it generates for its tool, which InDir places.
 	InModule bool
 	// Beside, when set, is the pattern of the files that mark the directories
-	// Paths are in, such as **/toolchain.yaml for the files Toolchains writes
+	// Paths are in, such as **/tool.yaml for the files Tools writes
 	// beside each record: a directory a glob alone cannot tell from others.
 	Beside string
 	// Part is the part of each file a Shared output owns.

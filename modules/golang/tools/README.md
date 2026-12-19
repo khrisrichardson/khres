@@ -14,8 +14,8 @@ libraries that require one another, through one `go.work`, so a call from
 another library counts; it reports a library's function only when every Dagger
 module that loads it finds it unreachable too.
 
-deadcode is built with the [`golang`](../go) toolchain module and runs in it,
-since it loads packages.
+deadcode is built with the [`golang`](../go) tool module and runs in it, since
+it loads packages.
 
 ## Running it
 

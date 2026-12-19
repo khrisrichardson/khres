@@ -1,5 +1,5 @@
 // Package main is a Dagger module that checks the workspace's Dagger modules:
-// their names, the frameworks their toolchain records name, no empty
+// their names, the frameworks their tool modules' records name, no empty
 // directories, and that no two generators claim the same part of a file.
 package main
 

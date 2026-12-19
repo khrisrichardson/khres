@@ -150,7 +150,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*DaggerGenerate).Pins(&parent, ctx, ws)
-		case "Toolchain":
+		case "Tool":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -275,8 +275,8 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg environment", err))
 				}
 			}
-			return (*DaggerGenerate).Toolchain(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, args, goRuntime, packages, install, npmPackage, environment)
-		case "Toolchains":
+			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, args, goRuntime, packages, install, npmPackage, environment)
+		case "Tools":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -289,7 +289,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*DaggerGenerate).Toolchains(&parent, ctx, ws)
+			return (*DaggerGenerate).Tools(&parent, ctx, ws)
 		case "":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)

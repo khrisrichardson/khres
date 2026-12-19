@@ -2,7 +2,7 @@
 
 ## Context
 
-The workspace's generators feed each other. A toolchain's record feeds its
+The workspace's generators feed each other. A tool module's record feeds its
 module, the module feeds `dagger.toml`, `dagger.toml` feeds the Go SDK's code,
 and the SDK's code feeds the module's own bindings generator. The pins feed the
 Transformers derived from them, and everything feeds the READMEs' tables.
@@ -111,12 +111,12 @@ that hold them.
   finding them reads every YAML file. A generator is woken by any change to what
   its discoveries read to decide what they find, but not by one to the files a
   discovery reads only within what it finds: finding a pin transformer's
-  embedded files reads every toolchain's Go sources, but only a change to the
-  go.mod, Transformer API or function that makes a toolchain one, or to the
-  modules it is built from, wakes what builds them. A Go module's files stop
+  embedded files reads every library module's Go sources, but only a change to
+  the go.mod, Transformer API or function that makes a library module one, or to
+  the modules it is built from, wakes what builds them. A Go module's files stop
   where a Dagger module below it starts: a Dagger module is a Go module of its
-  own, which nothing built from the module above reads, as a toolchain's Dagger
-  module is none of what its pin transformer is built from.
+  own, which nothing built from the module above reads, as a library module's
+  Dagger module is none of what its pin transformer is built from.
 - **A declaration that misses a read passes a change it should have failed**, on
   a pull request and on main alike, since the plan never reaches the check. The
   nightly run, which runs every check, shows it within a day.

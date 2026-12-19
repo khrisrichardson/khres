@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package cli reads and writes the record of how dagger-generate wrote a
-// toolchain module, its toolchain.yaml, and says which command-line framework
+// tool module, its tool.yaml, and says which command-line framework
 // a CLI reads its commands with. dagger-generate writes a module from its
 // record, which keeps what dagger-generate resolved, so that whether it still
 // holds at the version env.yaml pins can be checked again.
@@ -15,15 +15,15 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// File is the name of the record in a toolchain module's directory.
-const File = "toolchain.yaml"
+// File is the name of the record in a tool module's directory.
+const File = "tool.yaml"
 
 // Header heads a record.
-const Header = "# How dagger-generate toolchain wrote this module, " +
-	"for dagger-generate/toolchains\n" +
+const Header = "# How dagger-generate tool wrote this module, " +
+	"for dagger-generate/tools\n" +
 	"# to write it again whenever its templates change.\n"
 
-// Ways a toolchain module installs its CLI.
+// Ways a tool module installs its CLI.
 const (
 	InstallWolfi   = "wolfi"
 	InstallRelease = "release"
@@ -31,7 +31,7 @@ const (
 	InstallNpm     = "npm"
 )
 
-// Record is how a toolchain module was written: dagger-generate toolchain's
+// Record is how a tool module was written: dagger-generate tool's
 // arguments, and what it resolved from them that only the network can say
 // again. It nests as the domain does: the CLI, the framework it reads its
 // commands with, and how the module installs it, each of the last two one form
@@ -93,7 +93,7 @@ type Install struct {
 	Release *struct{}      `yaml:"release,omitempty"`
 	Source  *SourceInstall `yaml:"source,omitempty"`
 	Npm     *NpmInstall    `yaml:"npm,omitempty"`
-	// Named is whether dagger-generate toolchain was asked for the form by
+	// Named is whether dagger-generate tool was asked for the form by
 	// name, rather than choosing the first that qualifies, so that the form
 	// is never chosen again.
 	Named bool `yaml:"named,omitempty"`

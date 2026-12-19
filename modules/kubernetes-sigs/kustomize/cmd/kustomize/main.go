@@ -2,7 +2,7 @@
 // in env.yaml, with one method per subcommand.
 //
 // It installs kustomize from Wolfi's kustomize package, at the version pinned in
-// env.yaml, on the pinned Wolfi image, like every other toolchain here. The KRM
+// env.yaml, on the pinned Wolfi image, like every other tool module here. The KRM
 // functions of this repository are built and packaged by its KrmFunction.
 package main
 

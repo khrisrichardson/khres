@@ -27,7 +27,7 @@ var valuesFiles = declaration.Files{
 // A setter names one source, which is resolved once and written into every
 // value that names it, so every value that names a setter holds what it last
 // resolved. Two values for one setter mean a pin was written by something else
-// since, such as a toolchain generated at a package's newest version, and
+// since, such as a tool module generated at a package's newest version, and
 // resolving the setter again brings it back in step. It reads the pins that
 // follow their sources: every hand-written YAML file but those .krmignore leaves
 // alone, such as examples that keep stale pins on purpose. A generated file's

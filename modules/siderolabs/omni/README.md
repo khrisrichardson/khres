@@ -17,7 +17,7 @@ Besides its modules:
 [`dagger-generate`](../../dagger/dagger) wrote the `omnictl` module:
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/siderolabs/omni \
+dagger call dagger-generate tool --repo=github.com/siderolabs/omni \
 	--pkg=cmd/omnictl -y
 ```
 

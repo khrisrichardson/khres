@@ -31,13 +31,13 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   out as Talos's release notes are. Breaking changes are listed whole, each with
   the first paragraph of its body, the commit's own summary. The other sections
   group their commits by the area of the workspace most of their paths lie in:
-  toolchains and services, libraries, pin transformers, checks, generators, CI
+  tool modules and services, libraries, pin transformers, checks, generators, CI
   and releases, docs, and the rest of the workspace. A module's area is the last
   word of its directory's name, where the repository keeps a project's checks
   and generators. Tests, generated files and `go.mod`/`go.sum` count only when
   nothing else changed. Every group is collapsed under its area and count, so
   the notes open as an outline of where the release changed things, and each
-  entry names the toolchain it changes, as `<org>/<project>`, then the commit's
+  entry names the project it changes, as `<org>/<project>`, then the commit's
   description and hash, which GitHub links. The contributors close the notes,
   authors and co-authors by name, and a mention in a commit's prose is put in a
   code span, so the notes credit and notify nobody they do not mean to.
@@ -79,7 +79,7 @@ images are built from, so a week whose only change is the upgrade is released.
   chosen. A fix can then sit unreleased until someone remembers, which a user
   waiting on it cannot see.
 - **One flat list per section.** Its best case is notes that need no rule to
-  read. Most releases hold dozens of changes across several dozen toolchains,
+  read. Most releases hold dozens of changes across several dozen tool modules,
   and a flat list gives a reader no way to skip to the part they use.
 - **Notes written by hand.** Their best case is prose shaped for the release.
   Each pull request's summary is already prose, and written when the change was
@@ -97,8 +97,8 @@ images are built from, so a week whose only change is the upgrade is released.
 - **The notes are as good as the commit headers.** A header that says little
   gives an entry that says little; the commit check does not judge prose.
 - **A commit that spans areas is listed under one,** the one most of its files
-  lie in: a commit that adds a whole toolchain, its pin transformer among it, is
-  listed with the toolchains.
+  lie in: a commit that adds a whole project, its pin transformer among it, is
+  listed with the tool modules.
 - **Every upgrade is released,** even a week that moved only a tool's patch
   version, since the commit cannot tell a fix that matters from one that does
   not.
@@ -106,7 +106,7 @@ images are built from, so a week whose only change is the upgrade is released.
 ## Evidence
 
 - `release plan` over the 113 commits that `v0.1.0` released gives 83 features,
-  15 fixes and 1 performance change in 8 areas, the largest 40 toolchain
+  15 fixes and 1 performance change in 8 areas, the largest 40 tool module
   features, collapsed, and leaves out the documentation and chores.
 - `gh attestation download` reads the provenance of each of the six images
   main's `e6e5878` published, by the name and digest `publish.yaml` returns.

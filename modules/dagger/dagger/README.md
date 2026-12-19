@@ -2,17 +2,16 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                                                           |
-| :---------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                           |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, the frameworks their toolchain records name, no empty directories, and that no two generators claim the same part of a file |
+| Module            | Path                           | What it is                                                                                                                                                                                               |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                               |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, the frameworks their tool modules' records name, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
 `dagger-generate` writes Dagger modules for this repository, and the
-`dagger.toml` that records them. Its `toolchain` function turns a CLI into a
-toolchain module. By default, the module installs a Go CLI the first way that
-qualifies:
+`dagger.toml` that records them. Its `tool` function turns a CLI into a tool
+module. By default, the module installs a Go CLI the first way that qualifies:
 
 1. **Wolfi**: the Wolfi package of the latest release, named after the CLI or
    after it and its major version, such as `tool-3`, built with a Go no older
@@ -49,19 +48,19 @@ What the module gets:
   that already has a README keeps it.
 
 ```bash
-dagger call dagger-generate toolchain --repo=github.com/example/tool \
+dagger call dagger-generate tool --repo=github.com/example/tool \
 	--pkg=cmd/tool -y
 ```
 
-`toolchain` writes two files: the module's `toolchain.yaml`, what it was asked
-for and what it found, and its `env.yaml`, the versions it resolved. For
-`--branch`, it also adds the project's `git/git` Transformer, which moves the
-pin along the branch rather than to the newest tag. The rest follows from them,
-each from the generator that owns it: `dagger-generate/toolchains` writes the
-module from its record, with the `dagger-module.toml`, `go.mod` and README a new
-module starts from; `dagger-generate/config` records it in `dagger.toml`;
-`go-sdk/generate` writes its SDK code; and its own generator writes its
-bindings, or for an npm CLI, its lockfile.
+`tool` writes two files: the module's `tool.yaml`, what it was asked for and
+what it found, and its `env.yaml`, the versions it resolved. For `--branch`, it
+also adds the project's `git/git` Transformer, which moves the pin along the
+branch rather than to the newest tag. The rest follows from them, each from the
+generator that owns it: `dagger-generate/tools` writes the module from its
+record, with the `dagger-module.toml`, `go.mod` and README a new module starts
+from; `dagger-generate/config` records it in `dagger.toml`; `go-sdk/generate`
+writes its SDK code; and its own generator writes its bindings, or for an npm
+CLI, its lockfile.
 
 | Argument              | Meaning                                                                                                                                            |
 | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -130,26 +129,25 @@ digests fix them without proving who built them. Its stale check fails when a
 pin names another release.
 
 CI and the dev container set `DO_NOT_TRACK=1`, so the CLI sends Dagger no usage
-telemetry; set it in your own shell to do the same. The toolchains turn off
+telemetry; set it in your own shell to do the same. The tool modules turn off
 their own checks for a newer release where they make one: syft's and grype's
-through the `env` of their `toolchain.yaml`, and npm's through
+through the `env` of their `tool.yaml`, and npm's through
 `--no-update-notifier`.
 
 ## Writing a module from its record
 
-A module's `toolchain.yaml` records `toolchain`'s arguments, and what it
-resolved from them that only the network can say again, such as the Wolfi
-package's binary path. `dagger-generate/toolchains` writes every recorded module
-from it and the current templates, so a template change reaches every module,
-not only the next one. It writes what the templates own for good, the Go sources
-and `.gitignore`, the layout of `toolchain.yaml` itself, rewritten from the same
-record, and a `.gitattributes` that marks each of those files
-`linguist-generated`, so a reviewer can tell them from the module's hand-written
-files. A new module also gets what it starts from, where it is missing: a
-`dagger-module.toml`, which the SDK fills in, a tidied `go.mod` and `go.sum`,
-which dependency updates move, and its project's README. It leaves `env.yaml` to
-the pin transformers. Its stale check fails on a module that drifted from its
-templates.
+A module's `tool.yaml` records `tool`'s arguments, and what it resolved from
+them that only the network can say again, such as the Wolfi package's binary
+path. `dagger-generate/tools` writes every recorded module from it and the
+current templates, so a template change reaches every module, not only the next
+one. It writes what the templates own for good, the Go sources and `.gitignore`,
+the layout of `tool.yaml` itself, rewritten from the same record, and a
+`.gitattributes` that marks each of those files `linguist-generated`, so a
+reviewer can tell them from the module's hand-written files. A new module also
+gets what it starts from, where it is missing: a `dagger-module.toml`, which the
+SDK fills in, a tidied `go.mod` and `go.sum`, which dependency updates move, and
+its project's README. It leaves `env.yaml` to the pin transformers. Its stale
+check fails on a module that drifted from its templates.
 
 A module reads what its `env.yaml` pins from Go, not from the file when it runs.
 `dagger-generate/pins` writes a `pins.gen.go` beside each Go module's
@@ -165,10 +163,10 @@ than its own import the pins package.
 
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
-without `toolchain` writing it again. `dagger-validate/frameworks` reads the
-CLI's imports again at the version `env.yaml` pins, as `toolchain` did, and
-fails on a record that names another framework. The record model and that rule
-live in [`pkg/cli`](pkg/cli), which both modules import.
+without `tool` writing it again. `dagger-validate/frameworks` reads the CLI's
+imports again at the version `env.yaml` pins, as `tool` did, and fails on a
+record that names another framework. The record model and that rule live in
+[`pkg/cli`](pkg/cli), which both modules import.
 
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form
@@ -181,19 +179,19 @@ code to embed, with `files`, in which `{tag}`, `{commit}` and `{commit:8}` stand
 for the pinned tag and the commit it names. A build from source writes them
 first, and they stay in the record while the CLI installs from a release.
 
-The form `toolchain` chooses can go stale too. `dagger-generate/installs` reads
-the network, so the weekly upgrade's reconcile runs it. It chooses the form
-again at the release `env.yaml` pins, for each module whose record doesn't mark
-the form `named`. `toolchain` marks it so when it is asked for a form by
-`--install`. Installs holds a prebuilt form to one more test: a Wolfi package or
-release asset whose binary reaches a vulnerability that a tagged release fixes
-doesn't qualify, as `vuln-validate`'s `fixes` finds them. The module then builds
-from source, with `floors` raising each module those fixes name, and `env.yaml`
-says why above its pin. Once the prebuilt form qualifies again it comes first,
-so the module goes back to it, and the floors and the reason go with the source
-pin. Installs owns the record's `install` field and which pins `env.yaml` holds,
-as `pins.PinLines` grants: it may add or drop a pin, but the pin transformers
-own the value of every pin it keeps:
+The form `tool` chooses can go stale too. `dagger-generate/installs` reads the
+network, so the weekly upgrade's reconcile runs it. It chooses the form again at
+the release `env.yaml` pins, for each module whose record doesn't mark the form
+`named`. `tool` marks it so when it is asked for a form by `--install`. Installs
+holds a prebuilt form to one more test: a Wolfi package or release asset whose
+binary reaches a vulnerability that a tagged release fixes doesn't qualify, as
+`vuln-validate`'s `fixes` finds them. The module then builds from source, with
+`floors` raising each module those fixes name, and `env.yaml` says why above its
+pin. Once the prebuilt form qualifies again it comes first, so the module goes
+back to it, and the floors and the reason go with the source pin. Installs owns
+the record's `install` field and which pins `env.yaml` holds, as `pins.PinLines`
+grants: it may add or drop a pin, but the pin transformers own the value of
+every pin it keeps:
 
 ```yaml
 cli:
@@ -217,7 +215,7 @@ install:
 | Package                                                                        | What it does                                                                                                                                                                                                                                                                                                              | Plain Go |
 | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
 | [`pkg/certificate`](pkg/certificate)                                           | Makes the TLS certificates a run serves with, as Dagger values: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                                        | no       |
-| [`pkg/cli`](pkg/cli)                                                           | Reads and writes the record of how dagger-generate wrote a toolchain module, its toolchain.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                      | yes      |
+| [`pkg/cli`](pkg/cli)                                                           | Reads and writes the record of how dagger-generate wrote a tool module, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                | yes      |
 | [`pkg/collection`](pkg/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                      | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                                           | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                                | yes      |
 | [`pkg/dagger/skip`](pkg/dagger/skip)                                           | Reads the functions a workspace's configuration skips: the check.skip, generate.skip and up.skip patterns of each module's entry in dagger.toml                                                                                                                                                                           | no       |
@@ -240,11 +238,11 @@ install:
 
 <details><summary>pkg/cli</summary>
 
-Package cli reads and writes the record of how dagger-generate wrote a toolchain
-module, its toolchain.yaml, and says which command-line framework a CLI reads
-its commands with. dagger-generate writes a module from its record, which keeps
-what dagger-generate resolved, so that whether it still holds at the version
-env.yaml pins can be checked again.
+Package cli reads and writes the record of how dagger-generate wrote a tool
+module, its tool.yaml, and says which command-line framework a CLI reads its
+commands with. dagger-generate writes a module from its record, which keeps what
+dagger-generate resolved, so that whether it still holds at the version env.yaml
+pins can be checked again.
 
 </details>
 
@@ -479,19 +477,19 @@ reads the workspace, though every file matches.
 
 <!-- BEGIN running -->
 
-| Command                                                                                        | What it does                                                                   |
-| :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
-| [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
-| [`dagger check dagger-validate/changes`](cmd/validate/changes.go#L51)                          | fails when a tool module's changes hold more or less than its tool wrote       |
-| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
-| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
-| [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                              | fails when a skip in dagger.toml names no function of its module               |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L83)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
-| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)          | pins every Dagger CLI and engine the workspace names to one release            |
-| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78)      | chooses again how each toolchain module installs its CLI                       |
-| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)        | writes the go.mod and go.sum of each hand-written module that has none         |
-| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)              | writes each module's pins as Go, from its env.yaml                             |
-| [`dagger generate --generator=dagger-generate/toolchains -y`](cmd/generate/toolchains.go#L178) | writes each toolchain module from its toolchain.yaml and the current templates |
+| Command                                                                                   | What it does                                                                  |
+| :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| [`dagger call dagger-generate --help`](cmd/generate)                                      | lists the functions of `dagger-generate`                                      |
+| [`dagger call dagger-validate --help`](cmd/validate)                                      | lists the functions of `dagger-validate`                                      |
+| [`dagger check dagger-validate/changes`](cmd/validate/changes.go#L51)                     | fails when a tool module's changes hold more or less than its tool wrote      |
+| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)              | fails when the workspace has an empty directory                               |
+| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)               | fails when a tool module's record names a framework its CLI does not use      |
+| [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                         | fails when a skip in dagger.toml names no function of its module              |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L83)     | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
+| [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |
+| [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)   | writes the go.mod and go.sum of each hand-written module that has none        |
+| [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)         | writes each module's pins as Go, from its env.yaml                            |
+| [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L178)      | writes each tool module from its tool.yaml and the current templates          |
 
 <!-- END running -->
