@@ -13,7 +13,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // The generators the tests hold to what they declare, each by its name.
@@ -28,7 +27,7 @@ func goMods(parts ...declaration.Part) model.Files {
 	var f model.Files
 	for _, p := range parts {
 		f.Outputs = append(f.Outputs, declaration.Output{
-			Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: p,
+			Kind: declaration.Shared, Paths: []string{GoMods}, Part: p,
 		})
 	}
 
@@ -41,7 +40,7 @@ func goMods(parts ...declaration.Part) model.Files {
 var goModDeclarations = ownership.Declarations{
 	update:   goMods(GoRequires(), Tidy()),
 	port:     goMods(GoReplaces(), Tidy()),
-	replaces: goMods(workspace.Replaces()),
+	replaces: goMods(WorkspaceReplaces()),
 }
 
 // A change a generator makes to go.mod, and whether it may make it.
@@ -57,7 +56,7 @@ func TestPartsRegistered(t *testing.T) {
 	}
 
 	importPath := reflect.TypeFor[change]().PkgPath()
-	for _, name := range []string{"GoRequires", "GoReplaces", "Tidy"} {
+	for _, name := range []string{"GoRequires", "GoReplaces", "Tidy", "WorkspaceReplaces"} {
 		if _, ok := declaration.RegisteredPart(declaration.PartKey{
 			ImportPath: importPath, Name: name,
 		}); !ok {
@@ -115,7 +114,7 @@ func TestGoModuleParts(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			cs := tree.Diff{
-				From: tree.Files{"go.mod": before}, To: tree.Files{"go.mod": c.after},
+				From: tree.Files{goMod: before}, To: tree.Files{goMod: c.after},
 			}
 
 			err := goModDeclarations.Check(t.Context(), c.generator, cs)

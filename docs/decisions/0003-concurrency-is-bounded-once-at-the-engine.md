@@ -14,19 +14,19 @@ every check runs starves a check that runs alone.
 
 The engine is the one bound. It runs with `--oci-max-parallelism num-cpu`, so it
 runs at most as many containers at once as the machine has CPUs, and queues the
-rest, across every check of a run. `workspace.Each` and `workspace.EachChange`,
-the library a check or generator uses to run a step in each Go module, start
-every module's step at once and bound nothing themselves; test and lint instead
-run each Go module as a check of its own, under the same bound. They also report
-every module's failure, each prefixed with its module, sorted, not just the
-first.
+rest, across every check of a run. `module.Each` and `module.EachChange`, which
+Go's module package gives a check or generator to run a step in each Go module,
+start every module's step at once and bound nothing themselves; test and lint
+instead run each Go module as a check of its own, under the same bound. They
+also report every module's failure, each prefixed with its module, sorted, not
+just the first.
 
 ## Alternatives
 
-- **A bound in each check**, such as a semaphore in `workspace.Each`. Its best
-  case is a check that behaves the same on every engine. Under the engine's
-  bound it leaves CPUs idle: a check walking its modules a few at a time waits
-  on its own limit while the engine has capacity.
+- **A bound in each check**, such as a semaphore in `module.Each`. Its best case
+  is a check that behaves the same on every engine. Under the engine's bound it
+  leaves CPUs idle: a check walking its modules a few at a time waits on its own
+  limit while the engine has capacity.
 - **One module at a time.** Its best case is readable output and the least
   memory. A check's time is then the sum of its modules'.
 - **No bound at all.** Its best case is nothing to configure. The engine then
@@ -44,7 +44,7 @@ first.
 
 ## Evidence
 
-- The doc comment of `workspace.Each` names the engine's flag as the bound, so a
+- The doc comment of `module.Each` names the engine's flag as the bound, so a
   contributor writing a check finds the bound where they would add one.
 
 ## Revisit when

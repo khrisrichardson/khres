@@ -17,8 +17,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
@@ -117,14 +117,14 @@ func reachedPackages(
 	)
 
 	byModule := map[string]krmfunction.Function{}
-	mods := make([]workspace.GoModule, 0, len(transformers))
+	mods := make([]gomodule.GoModule, 0, len(transformers))
 
 	for _, f := range transformers {
 		byModule[f.Module] = f
-		mods = append(mods, workspace.GoModule{Path: f.Module, Module: f.Path})
+		mods = append(mods, gomodule.GoModule{Path: f.Module, Module: f.Path})
 	}
 
-	err := workspace.Each(ctx, mods, func(ctx context.Context, m workspace.GoModule) error {
+	err := gomodule.Each(ctx, mods, func(ctx context.Context, m gomodule.GoModule) error {
 		f := byModule[m.Path]
 
 		out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(f.Module).Ctr().

@@ -84,9 +84,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Ports fails when Talos has changed a file a port copies since the release it was compared with.\n\nA Go file that ports Talos code names, in its mark, the Talos release it was\ncompared with and the Talos files it ports. When the pins name another\nrelease, each file is compared at the two, and any that differs fails the\ncheck with Talos's own change to it: compare the port with it, bring the\nport up to date, then name the pinned release in the mark. A release that\nchanged none of them passes.")
-            .withSourceMap(sourceMap("ports.go", 40, 1))
+            .withSourceMap(sourceMap("ports.go", 41, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 40, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 41, 50))
         )
         .withFunction(
           function("Releases", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

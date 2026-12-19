@@ -13,9 +13,9 @@ import (
 	"time"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
@@ -63,7 +63,7 @@ func authored(
 
 // gofumptFormat formats every hand-written Go file with gofumpt, the stricter gofmt.
 func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, declaration.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Directory {
 		args := append([]string{flagWrite}, files...)
 
 		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Directory()
@@ -115,7 +115,7 @@ func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 // .dagger. gofumpt is not among them: golangci-lint gives it no module path,
 // so it reads every import of a dagger/<name> module as the standard library.
 func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, declaration.GoSources, func(files []string) *dagger.Directory {
+	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Directory {
 		return golangcilint.New(golangcilint.GolangciLintOpts{Source: source}).
 			Fmt().WithExec(files).Directory()
 	})
@@ -173,7 +173,7 @@ func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset,
 // goLibraries returns the directories of source's library modules, the Go
 // modules another requires, as the directive package finds them.
 func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error) {
-	files, err := workspace.Authored(ctx, source, declaration.GoMods)
+	files, err := workspace.Authored(ctx, source, module.GoMods)
 	if err != nil {
 		return nil, err
 	}
@@ -203,7 +203,7 @@ func crds(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, err
 	}
 
 	hits, err := authored.Search(ctx, `^//go:generate controller-gen `, dagger.DirectorySearchOpts{
-		Globs: []string{declaration.GoSources},
+		Globs: []string{module.GoSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find controller-gen directives: %w", err)

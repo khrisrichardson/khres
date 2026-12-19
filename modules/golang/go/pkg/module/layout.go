@@ -1,16 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package module
 
 import (
 	"context"
 	"path"
 	"slices"
-	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // A GoLayout is where a workspace's Go code lies: the directories of its Go
@@ -30,7 +29,7 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 		pattern string
 		dirs    *[]string
 	}{
-		{declaration.GoMods, &l.Modules}, {declaration.GoSources, &l.Packages},
+		{GoMods, &l.Modules}, {GoSources, &l.Packages},
 	} {
 		files, err := source.Glob(ctx, d.pattern)
 		if err != nil {
@@ -38,7 +37,7 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 		}
 
 		for _, f := range files {
-			if d.pattern == declaration.GoMods && vendored(f) {
+			if d.pattern == GoMods && vendored(f) {
 				continue
 			}
 
@@ -50,7 +49,7 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 	}
 
 	var err error
-	if l.DaggerModules, err = daggerModuleDirsIn(ctx, source); err != nil {
+	if l.DaggerModules, err = workspace.DaggerModuleDirsIn(ctx, source); err != nil {
 		return GoLayout{}, err
 	}
 
@@ -69,28 +68,28 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 
 	for _, dir := range dirs {
 		nested := slices.DeleteFunc(slices.Clone(layout.DaggerModules), func(m string) bool {
-			return m == dir || !under(m, dir)
+			return m == dir || !workspace.Within(m, dir)
 		})
 
 		inside := func(p string) bool {
-			below := func(n string) bool { return under(p, n) }
+			below := func(n string) bool { return workspace.Within(p, n) }
 
-			return under(p, dir) && !slices.ContainsFunc(nested, below)
+			return workspace.Within(p, dir) && !slices.ContainsFunc(nested, below)
 		}
 		if len(nested) == 0 {
-			for _, p := range []string{declaration.GoSources, declaration.GoMods, declaration.GoSums} {
-				out = append(out, Below(dir, p))
+			for _, p := range []string{GoSources, GoMods, GoSums} {
+				out = append(out, workspace.Below(dir, p))
 			}
 		} else {
 			for _, mod := range layout.Modules {
 				if inside(mod) {
-					out = append(out, Below(mod, "go.mod"), Below(mod, "go.sum"))
+					out = append(out, workspace.Below(mod, "go.mod"), workspace.Below(mod, "go.sum"))
 				}
 			}
 
 			for _, pkg := range layout.Packages {
 				if inside(pkg) {
-					out = append(out, Below(pkg, "*.go"))
+					out = append(out, workspace.Below(pkg, "*.go"))
 				}
 			}
 		}
@@ -105,19 +104,4 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 	slices.Sort(out)
 
 	return slices.Compact(out)
-}
-
-// under reports whether p, a path or pattern from the workspace's root, lies
-// below dir, or is dir.
-func under(p, dir string) bool {
-	return dir == "." || p == dir || strings.HasPrefix(p, dir+"/")
-}
-
-// Below returns pattern, a pattern from the workspace's root, rooted at dir.
-func Below(dir, pattern string) string {
-	if dir == "." {
-		return pattern
-	}
-
-	return path.Join(dir, pattern)
 }

@@ -1,13 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package module
 
 import (
 	"slices"
 	"testing"
-
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
 // Directories of the layout TestGoPackagesBelow lays out.
@@ -33,7 +31,7 @@ func TestGoPackagesBelow(t *testing.T) {
 	}
 
 	got = GoPackagesBelow([]string{"."}, nil, GoLayout{})
-	if !slices.Equal(got, []string{declaration.GoSources, declaration.GoMods, declaration.GoSums}) {
+	if !slices.Equal(got, []string{GoSources, GoMods, GoSums}) {
 		t.Errorf("GoPackagesBelow(.) = %v", got)
 	}
 

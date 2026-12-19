@@ -29,29 +29,19 @@ type Files model.Files
 var AllFiles = model.AllFiles
 
 const (
-	// GoSources are the workspace's Go files.
-	GoSources = model.GoSources
-	// GoMods are the workspace's go.mod files.
-	GoMods = model.GoMods
-	// GoSums are the workspace's go.sum files.
-	GoSums = model.GoSums
 	// Config is the workspace's Dagger configuration.
 	Config = model.Config
+	// DeclarationSources are the files the declarations of the workspace's
+	// modules are read from.
+	DeclarationSources = model.DeclarationSources
 )
-
-// ShellBlockLanguages are the languages a fenced block of Markdown names when
-// it holds a shell script.
-var ShellBlockLanguages = model.ShellBlockLanguages
-
-// GoModFiles are each Go module's go.mod and go.sum.
-var GoModFiles = model.GoModFiles
 
 // ModuleConfig is the modules' configuration: the workspace's and each
 // module's own.
 var ModuleConfig = model.ModuleConfig
 
 // ModuleFiles are what reading the workspace's modules reads: their
-// configuration and their code.
+// configuration and the source of their declarations.
 var ModuleFiles = model.ModuleFiles
 
 // Source returns the files of ws that f reads or writes, but .git and what

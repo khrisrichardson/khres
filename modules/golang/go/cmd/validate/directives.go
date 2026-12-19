@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/go-validate/internal/dagger"
 	gotool "dagger/go-validate/internal/dagger/clients/golang"
@@ -23,7 +24,7 @@ import (
 // list reads a module's graph from, and .gitattributes, which says which are
 // generated.
 var directivesFiles = declaration.Files{
-	Inputs: []string{declaration.GoMods, declaration.GoSums, declaration.Attributes},
+	Inputs: []string{module.GoMods, module.GoSums, declaration.Attributes},
 }
 
 // graphFormat is what go list -m prints of each module of a graph but the main
@@ -41,7 +42,7 @@ const graphFormat = "{{if not .Main}}{{.Path}} {{.GoVersion}}{{end}}"
 func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 	src := directivesFiles.Source(ws)
 
-	files, err := workspace.Authored(ctx, src, declaration.GoMods)
+	files, err := workspace.Authored(ctx, src, module.GoMods)
 	if err != nil {
 		return err
 	}

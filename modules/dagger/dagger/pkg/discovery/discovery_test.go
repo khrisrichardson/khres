@@ -28,10 +28,10 @@ func TestWithDiscovered(t *testing.T) {
 		marked:  {"a/env.yaml"},
 		modules: {"k/**"},
 	}
-	reads := []string{model.GoSources, marked, modules}
+	reads := []string{goSources, marked, modules}
 	f := WithDiscovered(model.Files{Inputs: reads}, found)
 	want := slices.Concat(
-		[]string{model.GoSources, model.GoMods, "a/env.yaml", "k/**"}, model.YAMLFiles,
+		[]string{goSources, goMods, "a/env.yaml", "k/**"}, model.YAMLFiles,
 	)
 	slices.Sort(want)
 	want = slices.Compact(want)
@@ -45,7 +45,7 @@ func TestWithDiscovered(t *testing.T) {
 		t.Errorf("Inputs = %q", g.Inputs)
 	}
 
-	if want := []string{model.GoSources, marked, modules}; !slices.Equal(reads, want) {
+	if want := []string{goSources, marked, modules}; !slices.Equal(reads, want) {
 		t.Error("WithDiscovered changed what it was given")
 	}
 }

@@ -1,22 +1,29 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package module states the workspace's Go modules as collections, each
-// module an item a check runs for on its own, and registers them with the
-// engine's discovery: Packages, each module as loading its packages reads it,
-// and Tests, as its tests read it. It registers too the stand-ins for the
-// files Go's own rules name, Embeds, the files the Go packages embed, and
-// Files, every file of the Go modules, and states PackageFiles, what loading
-// the workspace's Go packages reads. It holds too the parts of a go.mod and
-// go.sum a generator may own, GoRequires, GoReplaces and Tidy, and registers
-// their constructors with the workspace package, so a declaration may name
-// them; and GoSDK, what the generator of Dagger's Go SDK declares, which it
+// Package module holds Go's concepts of a workspace: its Go files, go.mod and
+// go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules,
+// each go.mod outside a vendor directory as go work use -r finds them, with
+// GoModules and GoModulesIn, and Each and EachChange to run a step in each at
+// once; and GoLayout, where its Go code lies.
+//
+// It states the workspace's Go modules as collections, each module an item a
+// check runs for on its own, and registers them with the engine's discovery:
+// Packages, each module as loading its packages reads it, and Tests, as its
+// tests read it. It registers too the stand-ins for the files Go's own rules
+// name, Embeds, the files the Go packages embed, and Files, every file of the
+// Go modules, and states PackageFiles, what loading the workspace's Go
+// packages reads. It holds too the parts of a go.mod and go.sum a generator
+// may own, GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of
+// the workspace's own modules by their directories, and registers their
+// constructors with the declaration package, so a declaration may name them;
+// and GoSDK, what the generator of Dagger's Go SDK declares, which it
 // registers with the declarations package, since the SDK has no source in the
 // workspace to declare it.
 //
 // It rests on the engine's declaration, declarations, discovery, tree and
 // workspace packages. Its finders read a tree.Tree; declaration and workspace
-// bring in the Dagger SDK.
+// bring in the Dagger SDK, and GoModules and EachChange take Dagger's types.
 package module
 
 import (
@@ -46,23 +53,35 @@ const Tests = "go:module-tests"
 // each directory with a go.mod.
 const Files = "go:modules"
 
+const (
+	// GoSources are the workspace's Go files.
+	GoSources = "**/*.go"
+	// GoMods are the workspace's go.mod files.
+	GoMods = "**/go.mod"
+	// GoSums are the workspace's go.sum files.
+	GoSums = "**/go.sum"
+)
+
+// GoModFiles are each Go module's go.mod and go.sum.
+var GoModFiles = []string{GoMods, GoSums}
+
 // PackageFiles are what loading the workspace's Go packages reads: their Go
 // files and modules, and the files they embed.
-var PackageFiles = []string{declaration.GoSources, declaration.GoMods, declaration.GoSums, Embeds}
+var PackageFiles = []string{GoSources, GoMods, GoSums, Embeds}
 
 // from are the patterns of the files finding either collection's items reads.
-var from = []string{declaration.GoMods, declaration.GoSources, declaration.Config}
+var from = []string{GoMods, GoSources, declaration.Config}
 
 //nolint:gochecknoinits // an owner registers its discoveries in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Embeds,
-		From:     []string{declaration.GoSources},
+		From:     []string{GoSources},
 		Find:     Embedded,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{declaration.GoMods},
+		From:     []string{GoMods},
 		Find:     files,
 	})
 	discovery.Register(&discovery.Discovery{
@@ -82,7 +101,7 @@ func init() {
 // files returns the patterns of every file of the Go modules of source:
 // everything below each directory with a go.mod.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
-	mods, err := source.Matching(ctx, []string{declaration.GoMods})
+	mods, err := source.Matching(ctx, []string{GoMods})
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +120,7 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 // go.sum and embedded files of its own directory and of the directories its
 // replaces reach.
 func packages(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	mods, err := workspace.GoModulesIn(ctx, source)
+	mods, err := GoModulesIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +130,7 @@ func packages(ctx context.Context, source tree.Tree) (map[string][]string, error
 		return nil, err
 	}
 
-	layout, err := workspace.GoLayoutOf(ctx, source)
+	layout, err := GoLayoutOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -125,14 +144,14 @@ func packages(ctx context.Context, source tree.Tree) (map[string][]string, error
 			return nil, err
 		}
 
-		if replaces[m.Path], err = workspace.LocalReplaces(file, contents); err != nil {
+		if replaces[m.Path], err = LocalReplaces(file, contents); err != nil {
 			return nil, err
 		}
 	}
 
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
-		out[m.Path] = workspace.GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
+		out[m.Path] = GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
 	}
 
 	return out, nil

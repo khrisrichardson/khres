@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
 
 func TestVerdict(t *testing.T) {
@@ -50,7 +50,7 @@ const moduleA = "m/a"
 func TestLibraryGroups(t *testing.T) {
 	const mb = "m/b"
 
-	libs := []workspace.GoModule{
+	libs := []gomodule.GoModule{
 		{Path: "a", Module: moduleA, Requires: []string{mb, "x/y"}},
 		{Path: "b", Module: mb},
 		{Path: "c", Module: "m/c", Requires: []string{mb}},
@@ -76,7 +76,7 @@ func TestLibraryGroups(t *testing.T) {
 
 // The go.work uses every library, at the newest Go version any declares.
 func TestGoWork(t *testing.T) {
-	got, err := goWork([]workspace.GoModule{
+	got, err := goWork([]gomodule.GoModule{
 		{Path: "a/pkg", Module: moduleA, GoVersion: "1.26"},
 		{Path: "b/pkg", Module: "m/b", GoVersion: "1.27.4"},
 		{Path: "c/pkg", Module: "m/c"},

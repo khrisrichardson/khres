@@ -22,6 +22,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
 	"dagger/dagger-generate/internal/dagger/clients/taplo"
@@ -195,7 +196,7 @@ func moduleNames(
 // clientFiles returns the Go files of src that mention a client, each once.
 func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	hits, err := src.Search(ctx, clientSearch, dagger.DirectorySearchOpts{
-		Globs: []string{declaration.GoSources},
+		Globs: []string{gomodule.GoSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find client imports: %w", err)

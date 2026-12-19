@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
@@ -31,7 +30,7 @@ const embedDirective = "//go:embed"
 // given as itself and as everything below it.
 func Embedded(ctx context.Context, source tree.Tree) ([]string, error) {
 	matches, err := source.Search(
-		ctx, regexp.QuoteMeta(embedDirective), []string{declaration.GoSources},
+		ctx, regexp.QuoteMeta(embedDirective), []string{GoSources},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)

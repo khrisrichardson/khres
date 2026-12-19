@@ -30,7 +30,9 @@ dagger call shfmt --source=. --args=-d,scripts/example.sh check
 Package script registers the workspace's shell scripts with the engine's
 discovery: Patterns, a stand-in for every file shfmt -f may take for a script,
 by a shell's extension or a shebang, and Files, the hand-written ones as a
-collection, each script an item a check runs for on its own.
+collection, each script an item a check runs for on its own. It states too
+ShellBlockLanguages, the languages a fenced block of Markdown names when it
+holds a shell script.
 
 It rests on the engine's discovery, tree and workspace packages, and reads a
 tree.Tree, with no Dagger in it.

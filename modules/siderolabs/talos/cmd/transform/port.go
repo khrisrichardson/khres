@@ -38,8 +38,8 @@ import (
 var portFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles, khrespins.Patterns, []string{declaration.Attributes}),
 	Outputs: []declaration.Output{
-		{Kind: declaration.Shared, Paths: []string{declaration.GoMods}, Part: gomodule.GoReplaces()},
-		{Kind: declaration.Shared, Paths: declaration.GoModFiles, Part: gomodule.Tidy()},
+		{Kind: declaration.Shared, Paths: []string{gomodule.GoMods}, Part: gomodule.GoReplaces()},
+		{Kind: declaration.Shared, Paths: gomodule.GoModFiles, Part: gomodule.Tidy()},
 	},
 }
 

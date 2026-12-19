@@ -46,7 +46,7 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	mods, err := workspace.GoModules(ctx, src)
+	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
 	}
@@ -61,7 +61,7 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	return workspace.Each(ctx, ruled, func(ctx context.Context, t workspace.GoModule) error {
+	return gomodule.Each(ctx, ruled, func(ctx context.Context, t gomodule.GoModule) error {
 		_, err := importvet.New(importvet.ImportvetOpts{
 			Source: src,
 			Path:   t.Path,
@@ -73,16 +73,16 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 
 // governed returns the modules holding a rule file, and fails on a rule file
 // that lies in no module.
-func governed(configs []string, mods []workspace.GoModule) ([]workspace.GoModule, error) {
+func governed(configs []string, mods []gomodule.GoModule) ([]gomodule.GoModule, error) {
 	var (
-		ruled []workspace.GoModule
+		ruled []gomodule.GoModule
 		errs  []error
 	)
 
 	for _, c := range configs {
 		dir := pathpkg.Dir(c)
 
-		var owner *workspace.GoModule
+		var owner *gomodule.GoModule
 
 		for i := range mods {
 			m := &mods[i]
@@ -98,7 +98,7 @@ func governed(configs []string, mods []workspace.GoModule) ([]workspace.GoModule
 			continue
 		}
 
-		if !slices.ContainsFunc(ruled, func(m workspace.GoModule) bool { return m.Path == owner.Path }) {
+		if !slices.ContainsFunc(ruled, func(m gomodule.GoModule) bool { return m.Path == owner.Path }) {
 			ruled = append(ruled, *owner)
 		}
 	}

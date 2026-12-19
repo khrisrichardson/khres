@@ -69,7 +69,7 @@ func (*DaggerGenerate) Modules(
 		return nil, err
 	}
 
-	mods, err := workspace.GoModContents(ctx, src)
+	mods, err := gomodule.GoModContents(ctx, src)
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func modulePaths(mods map[string]string) (map[string]string, error) {
 func goImports(
 	ctx context.Context, authored *dagger.Directory, dir string, names map[string]string,
 ) ([]string, error) {
-	files, err := authored.Glob(ctx, path.Join(dir, declaration.GoSources))
+	files, err := authored.Glob(ctx, path.Join(dir, gomodule.GoSources))
 	if err != nil {
 		return nil, fmt.Errorf("find the Go files of %s: %w", dir, err)
 	}

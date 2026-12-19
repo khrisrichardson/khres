@@ -1,21 +1,18 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package module
 
 import (
 	"maps"
 	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 )
 
-// goMod returns a go.mod of module path that requires each of requires.
-func goMod(path string, requires ...string) string {
+// goModRequiring returns a go.mod of module path that requires each of requires.
+func goModRequiring(path string, requires ...string) string {
 	var b strings.Builder
 	b.WriteString("module " + path + "\n\ngo 1.27\n")
 
@@ -39,12 +36,12 @@ const ws = "github.com/khrisrichardson/khres/"
 // and none of what it requires from elsewhere.
 func TestReplacesFor(t *testing.T) {
 	mods := map[string]string{
-		"modules/a/a/cmd/a":   goMod("dagger/a", ws+"modules/a/a/pkg", "dagger.io/dagger"),
-		"modules/a/a/pkg":     goMod(ws+"modules/a/a/pkg", ws+"modules/b/b/pkg"),
-		"modules/b/b/pkg":     goMod(ws+"modules/b/b/pkg", ws+"modules/a/a/pkg"),
-		"modules/c/c/pkg":     goMod(ws + "modules/c/c/pkg"),
-		".dagger/modules/a":   goMod("dagger/a", ws+"modules/c/c/pkg"),
-		"modules/a/a/cmd/new": goMod("dagger/new"),
+		"modules/a/a/cmd/a":   goModRequiring("dagger/a", ws+"modules/a/a/pkg", "dagger.io/dagger"),
+		"modules/a/a/pkg":     goModRequiring(ws+"modules/a/a/pkg", ws+"modules/b/b/pkg"),
+		"modules/b/b/pkg":     goModRequiring(ws+"modules/b/b/pkg", ws+"modules/a/a/pkg"),
+		"modules/c/c/pkg":     goModRequiring(ws + "modules/c/c/pkg"),
+		".dagger/modules/a":   goModRequiring("dagger/a", ws+"modules/c/c/pkg"),
+		"modules/a/a/cmd/new": goModRequiring("dagger/new"),
 	}
 
 	cases := map[string]map[string]string{
@@ -72,7 +69,7 @@ func TestReplacesFor(t *testing.T) {
 		t.Error("ReplacesFor found replaces for a directory with no go.mod")
 	}
 
-	mods["modules/d/d/pkg"] = goMod(ws + "modules/c/c/pkg")
+	mods["modules/d/d/pkg"] = goModRequiring(ws + "modules/c/c/pkg")
 	if _, err := ReplacesFor(".dagger/modules/a", mods); err == nil {
 		t.Error("ReplacesFor chose between two modules of one path")
 	}
@@ -115,7 +112,7 @@ func TestWithReplaces(t *testing.T) {
 	}
 
 	pkg := ws + "modules/a/a/pkg"
-	single := goMod("dagger/a") + "\nreplace " + pkg + " => ../../pkg\n"
+	single := goModRequiring("dagger/a") + "\nreplace " + pkg + " => ../../pkg\n"
 
 	one := WithReplaces(single, map[string]string{pkg: "../../pkg"})
 	if !strings.HasSuffix(one, workspaceReplacesComment+"replace "+pkg+" => ../../pkg\n") ||
@@ -136,7 +133,7 @@ func TestWithReplaces(t *testing.T) {
 // A module's replace of itself by its own directory, which Go ignores, is a
 // workspace replace, so WithReplaces leaves it out.
 func TestWithReplacesSelf(t *testing.T) {
-	before := goMod(ws+"modules/a/a") + "\n" + workspaceReplacesComment + "replace (\n" +
+	before := goModRequiring(ws+"modules/a/a") + "\n" + workspaceReplacesComment + "replace (\n" +
 		"\t" + ws + "modules/a/a => .\n" +
 		"\t" + ws + "modules/b/b/pkg => ../../b/b/pkg\n)\n"
 
@@ -155,16 +152,5 @@ func TestLocalReplaces(t *testing.T) {
 
 	if !slices.Equal(got, []string{"lib"}) {
 		t.Errorf("LocalReplaces = %v, want [lib]", got)
-	}
-}
-
-// Replaces, the kind the engine holds, is registered by this package's
-// import path, as a declaration calls it.
-func TestReplacesRegistered(t *testing.T) {
-	key := declaration.PartKey{
-		ImportPath: reflect.TypeFor[GoModule]().PkgPath(), Name: "Replaces",
-	}
-	if _, ok := declaration.RegisteredPart(key); !ok {
-		t.Errorf("%s is not registered", key)
 	}
 }

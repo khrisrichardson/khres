@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
 
 // A library lists each package once, in order, but not its tests, nor
@@ -107,7 +107,7 @@ func TestFirstSentence(t *testing.T) {
 // A package's module is the innermost whose directory holds it, the root's
 // when no other does.
 func TestModuleOf(t *testing.T) {
-	mods := []workspace.GoModule{{Path: "."}, {Path: "a"}, {Path: "a/b/pkg"}, {Path: "ab"}}
+	mods := []module.GoModule{{Path: "."}, {Path: "a"}, {Path: "a/b/pkg"}, {Path: "ab"}}
 	for dir, want := range map[string]string{
 		"a/b/pkg/x": "a/b/pkg", "a/b/c": "a", "ab/x": "ab", "c": ".", "a": "a",
 	} {

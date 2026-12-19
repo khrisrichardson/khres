@@ -16,6 +16,9 @@ import (
 // codeqlActions is a check another workflow may cover.
 const codeqlActions = "codeql-action-validate/actions"
 
+// goSources are the Go files a check of Go reads.
+const goSources = "**/*.go"
+
 // networkChecks keeps the checks whose Files say Network, sorted, and leaves
 // out one that only reads files or the Git history.
 func TestNetworkChecks(t *testing.T) {
@@ -23,7 +26,7 @@ func TestNetworkChecks(t *testing.T) {
 		"vuln-validate/packages": {Inputs: model.YAMLFiles, Network: true},
 		"cosign-validate/sigs":   {Network: true},
 		"git-validate/history":   {History: true},
-		goTest:                   {Inputs: []string{model.GoSources}},
+		goTest:                   {Inputs: []string{goSources}},
 	})
 
 	want := []string{"cosign-validate/sigs", "vuln-validate/packages"}
@@ -38,7 +41,7 @@ func TestUncovered(t *testing.T) {
 	checks := ownership.Declarations{
 		codeqlActions:                {Inputs: []string{".github/**"}},
 		"betterleaks-validate/leaks": {Network: true},
-		goTest:                       {Inputs: []string{model.GoSources}},
+		goTest:                       {Inputs: []string{goSources}},
 	}
 
 	covered := []string{codeqlActions, "betterleaks-validate/leaks"}

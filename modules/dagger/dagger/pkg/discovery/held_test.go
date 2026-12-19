@@ -19,7 +19,7 @@ func TestHolding(t *testing.T) {
 		t.Errorf("%s is not held by part", marked)
 	}
 
-	for _, r := range []string{modules, model.GoSources} {
+	for _, r := range []string{modules, goSources} {
 		if holding(r) {
 			t.Errorf("%s is held by part", r)
 		}

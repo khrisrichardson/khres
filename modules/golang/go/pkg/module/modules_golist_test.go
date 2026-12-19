@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package workspace
+package module
 
 import (
 	"io/fs"
@@ -22,7 +22,7 @@ import (
 // a module nested in another, one in a vendor directory, which Go skips, and
 // those in testdata, _, . and node_modules directories, which it keeps.
 var goTree = map[string]string{
-	"go.mod":                    "module example.com/root\n\ngo 1.21\n",
+	goMod:                       "module example.com/root\n\ngo 1.21\n",
 	"root.go":                   "package root\n",
 	"library/library.go":        "package library\n",
 	"library/testdata/bad.go":   "package bad\n",

@@ -28,7 +28,10 @@ The code is three layers, and each depends only on the layers below it.
   - **It finds modules by discovery and registration.** It reads `dagger.toml`
     and the repository's `go.mod` files, never a path layout (#110). A module
     registers what the engine needs from it, such as the kinds of file it owns,
-    so the engine holds no list of them (#109).
+    so the engine holds no list of them (#109). A language's concepts are its
+    toolchain's, even where the engine uses one: Go's files, its modules and
+    where its code lies are Go's module package's, and a depguard rule keeps Go
+    module discovery out of the engine (#417).
   - **Its model has no framework in it.** What a change affects, who owns which
     path, and the fixed point of generators are plain Go in packages that import
     no Dagger SDK. Thin adapters translate between them and Dagger. A depguard
@@ -80,6 +83,8 @@ one, so an import upward fails lint.
   issue that removes it.
 - `.golangci.yml`, depguard's `model` rule: the deny of the Dagger SDK and the
   generated clients, and each package left out, an adapter.
+- `.golangci.yml`, depguard's `go-modules` rule: the deny of Go's go.mod parser,
+  and the one file left out, the reader of declarations.
 - `modules/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
   engine's import closure.
 - [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer

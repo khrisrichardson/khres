@@ -13,6 +13,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	gotool "dagger/transform/internal/dagger/clients/golang"
 )
@@ -22,9 +23,9 @@ import (
 var daggerImports = []string{"dagger.io", "dagger"}
 
 // goModules returns the workspace's Go modules, read once.
-func (t *tables) goModules(ctx context.Context) ([]workspace.GoModule, error) {
-	return t.goMods.get(func() ([]workspace.GoModule, error) {
-		return workspace.GoModules(ctx, t.source)
+func (t *tables) goModules(ctx context.Context) ([]module.GoModule, error) {
+	return t.goMods.get(func() ([]module.GoModule, error) {
+		return module.GoModules(ctx, t.source)
 	})
 }
 
@@ -32,7 +33,7 @@ func (t *tables) goModules(ctx context.Context) ([]workspace.GoModule, error) {
 // test variants, by import path, whether it depends on Dagger's code, directly
 // or not, as go list -deps -test reports what it loads. A module's answer is
 // read once, however many tables ask.
-func (t *tables) reachesDagger(ctx context.Context, m workspace.GoModule) (map[string]bool, error) {
+func (t *tables) reachesDagger(ctx context.Context, m module.GoModule) (map[string]bool, error) {
 	return t.daggerReach.get(m.Path, func() (map[string]bool, error) {
 		out, err := gotool.New(gotool.GolangOpts{Source: t.source}).WithWorkDir(m.Path).Ctr().
 			WithExec([]string{"go", "list", "-deps", "-test", "-json", "./..."}).
@@ -78,8 +79,8 @@ func (t *tables) plainGo(ctx context.Context, dir string) (bool, error) {
 
 // moduleOf returns the module of mods that holds dir: the innermost whose
 // directory is dir or holds it.
-func moduleOf(mods []workspace.GoModule, dir string) (workspace.GoModule, bool) {
-	var found workspace.GoModule
+func moduleOf(mods []module.GoModule, dir string) (module.GoModule, bool) {
+	var found module.GoModule
 
 	depth := -1
 
