@@ -11,6 +11,11 @@ workspace targets a newer Dagger, so a module built without dagger/go builds
 every dependency from nothing, and the dozens of modules here share most of
 them: the Dagger client, OpenTelemetry, genqlient.
 
+Before it builds a module, the SDK generates the module's code from its scope:
+the files the module reads and the clients it binds. As released, it reads the
+scope through each client's module source, whose ID differs every run, so every
+reconcile generates every scope again, whether or not a change reached it.
+
 dagger/go does not suit this workspace. Its cold check was slower here, it
 follows `replace` directives inside dependency modules, which the go command
 ignores, and it builds with the patch of Go its image pins, older than the patch
@@ -19,11 +24,14 @@ these modules' `go.mod` files name (dagger/go#114).
 ## Decision
 
 The Go SDK comes from `khrisrichardson/go-sdk`, pinned in `dagger.toml` by
-commit: v1.14.0 with one change, which mounts the cache volumes around the build
-of every module built without dagger/go, whatever its target
-(dagger/go-sdk#122). Modules keep `daggerGo = false`. The change is the one
-proposed upstream, in dagger/go-sdk#123, so the fork is dropped, not maintained,
-once a release carries it.
+commit: v1.14.0 with two changes. The first mounts the cache volumes around the
+build of every module built without dagger/go, whatever its target
+(dagger/go-sdk#122), as proposed upstream in dagger/go-sdk#123. The second
+generates each scope from its files, read once, and from what generation reads
+of each client (its schema file, ref, pin and kind), not from the client's
+module source, so a scope whose inputs are unchanged is a cache hit
+(dagger/go-sdk#130). Modules keep `daggerGo = false`. The fork is dropped, not
+maintained, once a release carries both.
 
 ## Alternatives
 
@@ -39,10 +47,10 @@ once a release carries it.
 
 - **The SDK moves by hand.** The weekly upgrade moves `dagger.lock`, but a
   source pinned by commit names no newer release, so a new go-sdk release
-  reaches here only when the fork's one change is replayed onto it, on a branch
-  of its own, and the pin names the new commit, or when the fork is dropped.
+  reaches here only when the fork's changes are replayed onto it, on a branch of
+  its own, and the pin names the new commit, or when the fork is dropped.
 - **A fork to trust.** The pin names a commit of a fork, not a release of the
-  SDK; its one change is reviewed here, and the rest is the release.
+  SDK; its two changes are reviewed here, and the rest is the release.
 
 ## Evidence
 
@@ -51,12 +59,16 @@ once a release carries it.
   twelve generators that each spent about 68s building and under a second
   running. With them, the same reconcile, rebuilding every module, took 180s,
   and that batch's builds took about 2s each.
+- After a comment-only change to one module, a reconcile took 166s with the
+  second change, against 214s without it: 67 of 69 scope generations were cache
+  hits, against none, and generation's summed time fell to 79s.
 - dagger/go-sdk#122's reproduction rebuilds a module in 1.3s after an edit with
   the volumes, against 10.4s without.
 
 ## Revisit when
 
-- A go-sdk release mounts the volumes for a module built without dagger/go: pin
-  `github.com/dagger/go-sdk` again and drop the fork.
+- A go-sdk release mounts the volumes for a module built without dagger/go and
+  generates a scope from what it reads: pin `github.com/dagger/go-sdk` again and
+  drop the fork.
 - dagger/go builds these modules, and a cold check with it is no slower: turn
   `daggerGo` back on, and the fork has nothing left to do.

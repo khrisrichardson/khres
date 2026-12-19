@@ -29,12 +29,26 @@ import (
 func Reconcile(
 	ctx context.Context, ws *core.Workspace, start *core.Changeset, opts Options,
 ) (*core.Changeset, error) {
-	s := &live{ws: ws, log: opts.Log}
+	view := unchanged(ws)
+
+	s := &live{ws: view, log: opts.Log}
 	if err := settle[*core.Changeset](ctx, s, start, opts); err != nil {
 		return nil, err
 	}
 
-	return s.ws.Changes(core.WorkspaceChangesOpts{From: ws}), nil
+	return s.ws.Changes(core.WorkspaceChangesOpts{From: view}), nil
+}
+
+// unchanged returns ws with an empty change applied. The engine digests a
+// directory read from the checkout itself otherwise than the same files read
+// from a workspace with changes, so a reconcile that read the checkout before
+// its first change and the changed workspace after would give a generator the
+// same files under two digests, and the generator's cached result from the
+// one would not serve the other. Read through this view, unchanged files keep
+// one digest from the first run to the last, and from one reconcile to the
+// next.
+func unchanged(ws *core.Workspace) *core.Workspace {
+	return ws.WithChanges(core.NewChangeset())
 }
 
 // live is the workspace a reconcile changes, through Dagger.
