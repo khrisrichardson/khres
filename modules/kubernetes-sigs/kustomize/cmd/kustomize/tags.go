@@ -262,14 +262,12 @@ func tagRelease(
 			return nil
 		}
 
-		runtime := f.runtimeOr(nil)
-
-		ctr, err := f.Container(ctx, runtime)
+		ctr, err := f.Container(ctx, nil)
 		if err != nil {
 			return err
 		}
 
-		ref, err := f.push(ctx, runtime, ctr, addresses[i], registryUsername, registryPassword)
+		ref, err := push(ctx, ctr, addresses[i], registryUsername, registryPassword)
 		if err != nil {
 			return err
 		}

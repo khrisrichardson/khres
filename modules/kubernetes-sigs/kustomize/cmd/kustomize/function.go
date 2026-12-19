@@ -4,21 +4,14 @@
 package main
 
 import (
-	"archive/tar"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
 	"dagger.io/dagger/core"
-
-	imgname "github.com/google/go-containerregistry/pkg/name"
-	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
 
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/cosign"
@@ -186,9 +179,10 @@ func image(
 // Reproducible fails unless the function builds reproducibly: its ordinary
 // build, as Binary gives it, and a build from scratch, sharing no cached
 // result, must give a byte-identical binary, and with the same runtime, an
-// image with the same digest. The ordinary build may come from Dagger's or
-// Go's cache, built at another time and in another run, so a match also shows
-// that the caches give what the source gives.
+// image with the same digest, in the canonical form Digest and Publish give it.
+// The ordinary build may come from Dagger's or Go's cache, built at another
+// time and in another run, so a match also shows that the caches give what the
+// source gives.
 func (f *KrmFunction) Reproducible(
 	ctx context.Context,
 	// The container the function runs in.
@@ -217,9 +211,8 @@ func (f *KrmFunction) Reproducible(
 			return fmt.Errorf("%s build: %w", build, err)
 		}
 
-		tarball := image(runtime, f.Paths.ExecPath, bin, labels).AsTarball(
-			dagger.ContainerAsTarballOpts{SourceDateEpoch: sourceDateEpoch})
-		if images[i], err = tarball.Digest(ctx); err != nil {
+		if images[i], err = canonicalDigest(ctx, image(runtime, f.Paths.ExecPath, bin,
+			labels)); err != nil {
 			return fmt.Errorf("%s build image: %w", build, err)
 		}
 	}
@@ -321,6 +314,7 @@ func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, e
 // container function image, which kustomize and kpt run with a ResourceList on its stdin.
 // runtime is the container the function runs in, with any tools it calls. The image
 // carries the OCI annotations labels reads from the repository, as its labels.
+// Digest and Publish give it in its canonical form, as canonical gives it.
 func (f *KrmFunction) Container(
 	ctx context.Context,
 	// The container to run the function in.
@@ -361,8 +355,8 @@ func staticRuntime() *dagger.Container {
 		WithEnvVariable("PATH", "/usr/local/bin:/usr/bin:/bin")
 }
 
-// Digest returns the digest Publish pushes the function's image under, read
-// from the image's OCI layout, so nothing is pushed. The build is
+// Digest returns the digest Publish pushes the function's image under, that of
+// its canonical form, as canonical gives it, so nothing is pushed. The build is
 // reproducible, so every build of the same source has this digest, and a
 // consumer can pin it before the image is published.
 func (f *KrmFunction) Digest(
@@ -378,23 +372,7 @@ func (f *KrmFunction) Digest(
 		return "", err
 	}
 
-	tarball := ctr.AsTarball(dagger.ContainerAsTarballOpts{SourceDateEpoch: sourceDateEpoch})
-
-	layout, err := ociIndex(ctx, tarball)
-	if err != nil {
-		return "", fmt.Errorf("read the image's OCI index: %w", err)
-	}
-
-	index, err := ggcrv1.ParseIndexManifest(bytes.NewReader(layout))
-	if err != nil {
-		return "", fmt.Errorf("parse the image's OCI index: %w", err)
-	}
-
-	if len(index.Manifests) != 1 {
-		return "", fmt.Errorf("the image's OCI index has %d manifests, want 1", len(index.Manifests))
-	}
-
-	return index.Manifests[0].Digest.String(), nil
+	return canonicalDigest(ctx, ctr)
 }
 
 // SBOM returns an SPDX software bill of materials of the function's container
@@ -511,7 +489,7 @@ func (f *KrmFunction) Publish(
 		return "", err
 	}
 
-	ref, err := f.push(ctx, runtime, ctr, address, registryUsername, registryPassword)
+	ref, err := push(ctx, ctr, address, registryUsername, registryPassword)
 	if err != nil {
 		return "", err
 	}
@@ -570,41 +548,6 @@ func (f *KrmFunction) Publish(
 	return ref, nil
 }
 
-// push pushes ctr, the function's image, to address, and returns its reference
-// by digest, unless address's tag is a release tag that already names it, as
-// written finds; a release tag that names another image fails.
-func (f *KrmFunction) push(
-	ctx context.Context, runtime, ctr *dagger.Container, address, registryUsername string,
-	registryPassword *dagger.Secret,
-) (string, error) {
-	want, err := f.Digest(ctx, runtime)
-	if err != nil {
-		return "", err
-	}
-
-	ref, err := written(ctx, address, want, registryUsername, registryPassword)
-	if err != nil || ref != "" {
-		return ref, err
-	}
-
-	if registryPassword != nil {
-		ctr = ctr.WithRegistryAuth(address, registryUsername, registryPassword)
-	}
-
-	published, err := ctr.Publish(ctx, address,
-		dagger.ContainerPublishOpts{SourceDateEpoch: sourceDateEpoch})
-	if err != nil {
-		return "", err
-	}
-	// Sign the digest, not the tag, which can move.
-	digest, err := imgname.NewDigest(published)
-	if err != nil {
-		return "", fmt.Errorf("published %q is not an image by digest: %w", published, err)
-	}
-
-	return digest.Context().Digest(digest.DigestStr()).String(), nil
-}
-
 // Exec runs the function through kustomize fn run, for functions that speak the
 // KRM function protocol (a ResourceList on stdin and stdout) rather than walk
 // the source themselves, and returns what changed, for review before it is
@@ -647,50 +590,5 @@ func (m *Kustomize) WithSSHPrivateKey(
 	return &Kustomize{
 		Ctr: m.Ctr.WithMountedSecret("/root/.ssh/id_rsa", key,
 			dagger.ContainerWithMountedSecretOpts{Mode: 0o600}),
-	}
-}
-
-// ociIndex returns the index.json of tarball, an OCI image layout as a tar
-// archive, read with archive/tar.
-func ociIndex(ctx context.Context, tarball *dagger.File) (index []byte, err error) {
-	dir, err := os.MkdirTemp("", "image")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
-
-	const tarName = "image.tar"
-
-	if _, err = tarball.Export(ctx, filepath.Join(dir, tarName)); err != nil {
-		return nil, err
-	}
-
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { err = errors.Join(err, root.Close()) }()
-
-	f, err := root.Open(tarName)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { err = errors.Join(err, f.Close()) }()
-
-	r := tar.NewReader(f)
-	for {
-		h, nextErr := r.Next()
-		if errors.Is(nextErr, io.EOF) {
-			return nil, errors.New("no index.json")
-		}
-
-		if nextErr != nil {
-			return nil, nextErr
-		}
-
-		if h.Name == "index.json" {
-			return io.ReadAll(r)
-		}
 	}
 }
