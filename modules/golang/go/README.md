@@ -32,6 +32,7 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                       | yes      |
 | [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                   | yes      |
 | [`pkg/module`](pkg/module)               | States the workspace's Go modules as collections, each module an item a check runs for on its own, and registers them with the engine's discovery: Packages, each module as loading its packages reads it, and Tests, as its tests read it                                                                                    | no       |
+| [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                     | yes      |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline | no       |
 
 <details><summary>pkg/cbom</summary>
@@ -106,6 +107,22 @@ the SDK has no source in the workspace to declare it.
 It rests on the engine's declared, discovery, tree and workspace packages. Its
 finders read a tree.Tree; declared and workspace still bring in the Dagger SDK,
 until their registries move to the engine's model (#158).
+
+</details>
+
+<details><summary>pkg/registration</summary>
+
+Package registration finds the Go packages of a tree that register with a
+registry: those whose init function calls one of the registry's functions, as a
+database/sql driver registers itself. A program has what a package registers
+only when it imports the package, so a program that reads a registry imports
+each registrant, and Registrants finds them, so that list is found rather than
+written by hand. Readers finds the packages that read a registry, by the
+functions they read it through, and Importers the packages that import one,
+directly or not, so the programs that need every registrant are found too.
+
+It reads Go's source, with go/parser, and Go's modules, with modfile: it rests
+on tree for the files, and on nothing else of the workspace.
 
 </details>
 

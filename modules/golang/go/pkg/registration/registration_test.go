@@ -1,0 +1,196 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package registration
+
+import (
+	"go/ast"
+	"maps"
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+const (
+	registry = "example.com/engine/registry"
+	register = "Register"
+)
+
+// source is a workspace of two modules: the registry's, and one whose
+// packages register with it, or only look as if they do.
+var source = tree.Files{
+	"engine/go.mod": "module example.com/engine\n",
+	"engine/registry/registry.go": `package registry
+
+func Register(string) {}
+
+func init() { Register("its own") }
+`,
+	"tools/go.mod": "module example.com/tools\n",
+	"tools/named/named.go": `package named
+
+import r "example.com/engine/registry"
+
+func init() { r.Register("named") }
+`,
+	"tools/plain/plain.go": `package plain
+
+import "example.com/engine/registry"
+
+func init() {
+	if true {
+		registry.Register("plain")
+	}
+}
+`,
+	"tools/outside/outside.go": `package outside
+
+import "example.com/engine/registry"
+
+// Setup registers, but outside an init.
+func Setup() { registry.Register("outside") }
+`,
+	"tools/other/other.go": `package other
+
+import "example.com/elsewhere/registry"
+
+func init() { registry.Register("another registry's") }
+`,
+	"tools/tested/tested.go": "package tested\n",
+	"tools/tested/tested_test.go": `package tested
+
+import "example.com/engine/registry"
+
+func init() { registry.Register("a test's") }
+`,
+	"tools.go": "package tools\n",
+}
+
+func TestRegistrants(t *testing.T) {
+	got, err := Registrants(t.Context(), source, Function{Package: registry, Name: register})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Package{
+		{ImportPath: "example.com/tools/named", Dir: "tools/named"},
+		{ImportPath: "example.com/tools/plain", Dir: "tools/plain"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Registrants = %+v, want %+v", got, want)
+	}
+}
+
+func TestRegistrantsOfAnyFunction(t *testing.T) {
+	files := tree.Files{
+		"go.mod": "module example.com/one\n",
+		"a/a.go": "package a\n\nimport \"example.com/engine/registry\"\n\n" +
+			"func init() { registry.RegisterPart(nil) }\n",
+	}
+
+	got, err := Registrants(t.Context(), files,
+		Function{Package: registry, Name: register},
+		Function{Package: registry, Name: "RegisterPart"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []Package{{ImportPath: "example.com/one/a", Dir: "a"}}; !slices.Equal(got, want) {
+		t.Errorf("Registrants = %+v, want %+v", got, want)
+	}
+}
+
+func TestRegistrantsRefusesNoFunction(t *testing.T) {
+	if _, err := Registrants(t.Context(), source); err == nil {
+		t.Error("Registrants of no function succeeded")
+	}
+}
+
+func TestRegistrantsNeedsAModule(t *testing.T) {
+	files := tree.Files{
+		"a/a.go": "package a\n\nimport \"example.com/engine/registry\"\n\n" +
+			"func init() { registry.Register(\"a\") }\n",
+	}
+
+	_, err := Registrants(t.Context(), files, Function{Package: registry, Name: register})
+	if err == nil {
+		t.Error("Registrants of a package in no module succeeded")
+	}
+}
+
+func TestLocalName(t *testing.T) {
+	const name = "registry"
+
+	for _, importPath := range []string{"example.com/" + name, "example.com/" + name + "/v2", name} {
+		if got := localName(&ast.ImportSpec{}, importPath); got != name {
+			t.Errorf("localName(%q) = %q, want %q", importPath, got, name)
+		}
+	}
+}
+
+func TestFunctionOf(t *testing.T) {
+	got, err := FunctionOf(Registrants)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := Function{Package: reflect.TypeFor[Function]().PkgPath(), Name: "Registrants"}
+	if got != want {
+		t.Errorf("FunctionOf = %+v, want %+v", got, want)
+	}
+
+	if _, err := FunctionOf(want); err == nil {
+		t.Error("FunctionOf of a value that is no function succeeded")
+	}
+
+	if _, err := FunctionOf(func() {}); err == nil {
+		t.Error("FunctionOf of a function literal succeeded")
+	}
+}
+
+func TestImporters(t *testing.T) {
+	files := tree.Files{
+		"engine/go.mod":           "module example.com/engine\n",
+		"engine/reader/reader.go": "package reader\n",
+		"engine/plan/plan.go": "package plan\n\n" +
+			"import (\n\t\"fmt\"\n\n\tr \"example.com/engine/reader\"\n)\n",
+		"tools/go.mod":      "module example.com/tools\n",
+		"tools/app/main.go": "package main\n\nimport \"example.com/engine/plan\"\n",
+		"tools/lib/lib.go": "package lib\n\n" +
+			"// Reader is named, not imported.\nconst Reader = \"example.com/engine/reader\"\n",
+		"tools/tested/tested_test.go": "package tested\n\nimport _ \"example.com/engine/reader\"\n",
+		"root.go":                     "package root\n",
+	}
+
+	got, err := Importers(t.Context(), files, "example.com/engine/reader")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]bool{"engine/plan": true, "tools/app": true}
+	if !maps.Equal(got, want) {
+		t.Errorf("Importers = %v, want %v", got, want)
+	}
+
+	if _, err := Importers(t.Context(), files, "example.com/elsewhere"); err == nil {
+		t.Error("Importers of a package outside the workspace succeeded")
+	}
+}
+
+func TestReaders(t *testing.T) {
+	got, err := Readers(t.Context(), source, Function{Package: registry, Name: register})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Package{
+		{ImportPath: "example.com/tools/named", Dir: "tools/named"},
+		{ImportPath: "example.com/tools/outside", Dir: "tools/outside"},
+		{ImportPath: "example.com/tools/plain", Dir: "tools/plain"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Readers = %+v, want %+v", got, want)
+	}
+}

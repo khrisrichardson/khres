@@ -125,15 +125,39 @@ linters:
         # inverted. Direct imports only: the engine imports nothing that could
         # reach a library module.
         # pending: https://github.com/khrisrichardson/khres/issues/108, which empties the list
+        # The engine's own Dagger modules, dagger-generate and dagger-validate,
+        # are held to the same line: each allow after the engine's packages
+        # names the files that still use it.
+        # pending: https://github.com/khrisrichardson/khres/issues/451, which empties the rest
         engine:
           list-mode: lax
           files:
-          - "**/modules/dagger/dagger/pkg/**"
+          - "**/modules/dagger/dagger/**"
           deny:
           - pkg: github.com/khrisrichardson/khres/modules
             desc: "the engine depends on no toolchain; a toolchain registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          # cmd/generate: engine.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
+          # cmd/generate: install.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
+          - github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios
+          # cmd/generate: modules.go, toolchains.go
+          - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
+          # cmd/generate: framework.go; cmd/validate: frameworks.go
+          - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
+          # cmd/generate: install.go, installs.go
+          - github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1
+          # cmd/generate: install.go
+          - github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases
+          # cmd/generate: install.go
+          - github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore
+          # cmd/generate: npm.go
+          - github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry
+          # cmd/generate: engine.go
+          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
+          # cmd/generate: engine.go
+          - github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch
         # The concepts this repository owns depend downward only: the citation
         # grammar on nothing here, the forge model on the grammar, the checks
         # a repository adopts on the forge model, the grammar and the engine,

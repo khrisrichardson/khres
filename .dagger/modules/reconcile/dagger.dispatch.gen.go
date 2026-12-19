@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "reconcile", Receiver: "Reconcile", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "conflicts", Receiver: "Reconcile", FnName: "Conflicts", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "plan", Receiver: "Reconcile", FnName: "Plan", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "network": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "reach", Receiver: "Reconcile", FnName: "Reach", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "reconciled", Receiver: "Reconcile", FnName: "Reconciled", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "all": {Required: false, Default: "", Encoding: "json"}, "reverse": {Required: false, Default: "", Encoding: "json"}}},

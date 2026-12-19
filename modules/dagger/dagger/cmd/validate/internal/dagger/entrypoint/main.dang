@@ -47,13 +47,6 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
-          function("Conflicts", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Conflicts fails when two generators own the same of a file.\n\nEach generator declares the files it writes in a declaration.Files, read from\nits module's source, and, of a file it shares with others, the part it\nowns. One that writes a file whole leaves none of it to another, and two\nthat share a file own different parts of it, but for a normalizer's output\nor a Cleanup, which yield to every other. Conflicts holds the declarations to\nthat as the files stand, so the files generators settle on do not depend\non which of them ran last.")
-            .withSourceMap(sourceMap("conflicts.go", 36, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("conflicts.go", 36, 55))
-        )
-        .withFunction(
           function("EmptyDirectories", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("EmptyDirectories fails when the workspace has an empty directory.\n\nDagger's cache keys a directory by its whole tree, empty directories\nincluded, but git stores no empty directory. A checkout holding one is\ntherefore a different input from every clone of the same commit, so neither\nreuses the other's cache: a clone re-runs every check that reads the\nworkspace, though every file matches.")
             .withSourceMap(sourceMap("main.go", 34, 1))

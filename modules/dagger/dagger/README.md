@@ -423,7 +423,6 @@ reads the workspace, though every file matches.
 | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                           | lists the functions of `dagger-generate`                                       |
 | [`dagger call dagger-validate --help`](cmd/validate)                                           | lists the functions of `dagger-validate`                                       |
-| [`dagger check dagger-validate/conflicts`](cmd/validate/conflicts.go#L36)                      | fails when two generators own the same of a file                               |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)                   | fails when the workspace has an empty directory                                |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)                    | fails when a toolchain record names a framework its CLI does not use           |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)          | records the workspace's modules, and the clients each imports, in dagger.toml  |
