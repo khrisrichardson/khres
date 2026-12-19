@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Examples", typeDef.withObject("Changeset"))
             .withDescription("Examples pins each transformer's example package to its built digest.\n\nEach pin transformer's example names its image in the registry its images are\npublished to, and only the digest is written: the registry is the example's own. The\nbuild is reproducible, so the digest is known before the image is pushed, and\nthe example names exactly what its source publishes. Its stale check fails\nwhen the source has changed the image.")
-            .withSourceMap(sourceMap("examples.go", 52, 1))
+            .withSourceMap(sourceMap("examples.go", 53, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("examples.go", 54, 2))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("examples.go", 55, 2))
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))

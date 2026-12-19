@@ -40,7 +40,7 @@ const daggerPaths = `^(dagger\.io|dagger)/`
 var rulesFiles = declaration.Files{
 	Inputs: []string{pins.Transformers},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{"modules/**/" + config},
+		Kind: declaration.Exclusive, Paths: []string{"**/" + config},
 	}},
 }
 

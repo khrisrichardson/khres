@@ -23,7 +23,8 @@ import (
 	"dagger/kustomize-transform/internal/dagger/clients/kustomize"
 )
 
-// example is a pin transformer's example package, whose image is pinned by the
+// example is a pin transformer's example package, below its module's
+// directory wherever the workspace keeps it, whose image is pinned by the
 // digest its source builds.
 const example = "examples/package/transformer.yaml"
 
@@ -36,7 +37,7 @@ const functionAnnotation = "config.kubernetes.io/function"
 var examplesFiles = declaration.Files{
 	Inputs: []string{pins.Transformers},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{"modules/*/*/" + example},
+		Kind: declaration.Shared, Paths: []string{"**/" + example},
 		Part: declaration.Field("metadata", "annotations", functionAnnotation),
 	}},
 }
@@ -66,7 +67,7 @@ func (*KustomizeTransform) Examples(
 	}
 
 	source := src.Filter(dagger.DirectoryFilterOpts{Include: []string{
-		"modules/*/*/" + example,
+		"**/" + example,
 	}})
 	pinned := source
 
