@@ -19,7 +19,7 @@ import (
 // reads that bears on its pins: the .krmignore, and each YAML file it does not
 // ignore with a line that names a setter, of which a reader holds only those
 // lines.
-const Files = "khres:pins"
+const Files = "pins:files"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {

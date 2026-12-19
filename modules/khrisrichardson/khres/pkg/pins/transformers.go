@@ -20,7 +20,7 @@ import (
 // the workspace's pin transformers are built from: the Go packages of each
 // KRM function krmfunction.Find finds, and of the directories its go.mod
 // replaces, with what they embed.
-const Transformers = "khres:pin-transformers"
+const Transformers = "pins:transformers"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {
