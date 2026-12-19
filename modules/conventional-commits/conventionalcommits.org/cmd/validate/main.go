@@ -35,11 +35,35 @@ var commitsFiles = declaration.Files{Inputs: []string{conformFile}, History: tru
 // admits besides feat and fix.
 const conformFile = ".conform.yaml"
 
-// decisionRecords are the decision records, wherever the workspace keeps them:
-// each a Markdown file named by its number and title, such as
-// 0001-record-architecture-decisions.md, as adr-tools and MADR name them. A
-// numbered file with no Decision section never counts as changing one.
-const decisionRecords = "**/[0-9][0-9][0-9][0-9]-*.md"
+// markdownFiles are the files a decision record may be, wherever the workspace
+// keeps them and whatever it names them: a record is known by its sections,
+// as templates gives them, not by its path.
+const markdownFiles = "**/*.md"
+
+// A template is an established form of a decision record: the top-level
+// sections that mark a Markdown file as a record of it, and the one of them
+// that holds the decision.
+type template struct {
+	name     string
+	sections []string
+	decision string
+}
+
+// templates are the forms of decision record a file is read as, each by the
+// sections every record of it has. adr-tools writes Michael Nygard's form,
+// Status, Context, Decision and Consequences, and its Context and Decision
+// are what every record of that form keeps, whatever else it adds or leaves
+// out; MADR's template marks its Considered Options and Decision Outcome as
+// required, and the Decision Outcome holds the decision, with its optional
+// Consequences and Confirmation subsections.
+var templates = []template{
+	{name: "adr-tools", sections: []string{"Context", "Decision"}, decision: "Decision"},
+	{
+		name:     "MADR",
+		sections: []string{"Considered Options", "Decision Outcome"},
+		decision: "Decision Outcome",
+	},
+}
 
 // Commits fails when HEAD's message breaks the grammar releases read it by.
 //
@@ -57,7 +81,7 @@ const decisionRecords = "**/[0-9][0-9][0-9][0-9]-*.md"
 //
 // Its trailers are read with git interpret-trailers --parse, so they are the
 // ones git and every tool on it read, and held to release.CheckTrailers. A
-// commit that changes a decision record's Decision section carries a
+// commit that changes a decision record's decision section carries a
 // Decision-Reason and a Link to the issue that decided it, as
 // release.CheckDecisionReason holds. The change is HEAD's against its first
 // parent: of a merge, everything the merge brings in.
@@ -109,13 +133,13 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 }
 
 // checkMessage returns an error unless message, whose trailers git reads as
-// trailers, meets the grammar, and says why it changes the Decision section of
+// trailers, meets the grammar, and says why it changes the decision section of
 // each record in changed, if any.
 func checkMessage(message string, trailers []release.Trailer, changed []string) error {
 	errs := []error{release.Check(message), release.CheckTrailers(message, trailers)}
 	if len(changed) > 0 {
 		if err := release.CheckDecisionReason(trailers); err != nil {
-			errs = append(errs, fmt.Errorf("it changes the Decision section of %s: %w",
+			errs = append(errs, fmt.Errorf("it changes the decision section of %s: %w",
 				strings.Join(changed, ", "), err))
 		}
 	}
@@ -140,16 +164,17 @@ func readTrailers(ctx context.Context, message string) ([]release.Trailer, error
 	return release.ParseTrailers(parsed)
 }
 
-// changedDecisions returns the decision records whose Decision section commit
-// changes from its first parent's, sorted. A record commit adds holds a
-// decision made, not one changed, so it needs no reason: only the records
-// commit modifies are compared.
+// changedDecisions returns the decision records whose decision section commit
+// changes from its first parent's, sorted. Every Markdown file commit modifies
+// is read, and one that is a record, before or after, as decision reads it, is
+// compared. A record commit adds holds a decision made, not one changed, so it
+// needs no reason: only the files commit modifies are compared.
 func changedDecisions(ctx context.Context, commit *core.GitCommit) ([]string, error) {
-	changes := commit.Changes().Filter(core.ChangesetFilterOpts{Include: []string{decisionRecords}})
+	changes := commit.Changes().Filter(core.ChangesetFilterOpts{Include: []string{markdownFiles}})
 
 	paths, err := changes.ModifiedPaths(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list the decision records HEAD changes: %w", err)
+		return nil, fmt.Errorf("list the Markdown files HEAD changes: %w", err)
 	}
 
 	var changed []string
@@ -165,7 +190,7 @@ func changedDecisions(ctx context.Context, commit *core.GitCommit) ([]string, er
 			return nil, err
 		}
 
-		if decisionSection(before) != decisionSection(after) {
+		if decisionChanged(before, after) {
 			changed = append(changed, p)
 		}
 	}
@@ -175,26 +200,63 @@ func changedDecisions(ctx context.Context, commit *core.GitCommit) ([]string, er
 	return changed, nil
 }
 
-// decisionSection returns the Decision section of a decision record: the lines
-// from its "## Decision" heading to the next heading of the same level or the
-// end, or "" when it has none.
-func decisionSection(record string) string {
+// decisionChanged reports whether a change of a Markdown file from before to
+// after changes a decision: whether either is a decision record and their
+// decision sections differ.
+func decisionChanged(before, after string) bool {
+	was, wasRecord := decision(before)
+	is, isRecord := decision(after)
+
+	return (wasRecord || isRecord) && was != is
+}
+
+// decision returns the decision section of document, a Markdown file, and
+// whether it is a decision record: whether its top-level sections, those its
+// level-two headings open, include every section of one of templates. The
+// section is the lines from the heading of that template's decision to the
+// next level-two heading or the end, its subsections included. A heading is
+// matched as it is written, case aside, and a line in a fenced code block is
+// no heading.
+func decision(document string) (string, bool) {
+	sections := map[string][]string{}
+
 	var (
-		section []string
-		in      bool
+		current string
+		fence   string
 	)
 
-	for line := range strings.SplitSeq(record, "\n") {
-		if strings.HasPrefix(line, "## ") {
-			in = strings.TrimSpace(line) == "## Decision"
+	for line := range strings.SplitSeq(document, "\n") {
+		trimmed := strings.TrimSpace(line)
+
+		switch {
+		case fence != "":
+			if strings.HasPrefix(trimmed, fence) {
+				fence = ""
+			}
+		case strings.HasPrefix(trimmed, "```"), strings.HasPrefix(trimmed, "~~~"):
+			fence = trimmed[:3]
+		case strings.HasPrefix(line, "## "):
+			current = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(line, "## ")))
+		case strings.HasPrefix(line, "# "):
+			current = ""
 		}
 
-		if in {
-			section = append(section, line)
+		if current != "" {
+			sections[current] = append(sections[current], line)
 		}
 	}
 
-	return strings.Join(section, "\n")
+	for _, t := range templates {
+		if !slices.ContainsFunc(t.sections, func(name string) bool {
+			_, ok := sections[strings.ToLower(name)]
+
+			return !ok
+		}) {
+			return strings.Join(sections[strings.ToLower(t.decision)], "\n"), true
+		}
+	}
+
+	return "", false
 }
 
 // conformAgrees returns an error when src has a .conform.yaml whose types are

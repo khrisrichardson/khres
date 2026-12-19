@@ -24,10 +24,14 @@ closing keyword such as `Closes` naming an issue as an `issue:` reference,
 `Decision-Reason`, or `Link` naming an issue of this repository, such as
 `issue:#276`. A line shaped like one of those trailers outside the last
 paragraph, where git does not read it, fails. A commit that changes a decision
-record's Decision section carries a `Decision-Reason:` and at least one
-`Link: issue:` trailer. conform keeps the style rules; `.conform.yaml` lists the
-release package's types, since conform needs them to apply its rules to the
-description, and the check holds the two lists equal.
+record's decision carries a `Decision-Reason:` and at least one `Link: issue:`
+trailer. A record is any Markdown file, whatever its name or place, whose
+sections are those of an established template: adr-tools' Context and Decision,
+of Michael Nygard's form, whose decision is its Decision section; or MADR's
+Considered Options and Decision Outcome, whose decision is its Decision Outcome
+section. conform keeps the style rules; `.conform.yaml` lists the release
+package's types, since conform needs them to apply its rules to the description,
+and the check holds the two lists equal.
 
 A pull request lands as one squashed commit, which keeps the title and message
 of its commit when it holds one, and the pull request's own title when it holds
@@ -70,12 +74,12 @@ repository: its caller gives it the commits.
 
 <!-- BEGIN running -->
 
-| Command                                                                             | What it does                                                        |
-| :---------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)               | lists the functions of `conventionalcommits-org-validate`           |
-| [`dagger call release --help`](cmd/release)                                         | lists the functions of `release`                                    |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L77) | fails when HEAD's message breaks the grammar releases read it by    |
-| `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                              | What it does                                                        |
+| :----------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)                | lists the functions of `conventionalcommits-org-validate`           |
+| [`dagger call release --help`](cmd/release)                                          | lists the functions of `release`                                    |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L101) | fails when HEAD's message breaks the grammar releases read it by    |
+| `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`         | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                      | Pinned by               | Verified by                                    | Value       |
 | :--------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
