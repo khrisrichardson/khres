@@ -11,10 +11,32 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 
 	"dagger/transform/internal/dagger"
 )
+
+// modulesDir is the directory holding the repository's projects, one per
+// upstream repository: modules/<owner>/<repo>. It is this repository's own
+// layout, which only its own modules read; the library modules find what they
+// need from dagger.toml and what each module declares.
+const modulesDir = "modules"
+
+// projectOf returns the name of the project that p is, or is in, such as o/r
+// for modules/o/r/cmd/tool, and false for a path in no project.
+func projectOf(p string) (string, bool) {
+	parts := strings.Split(path.Clean(p), "/")
+	if len(parts) < 3 || parts[0] != modulesDir {
+		return "", false
+	}
+
+	return parts[1] + "/" + parts[2], true
+}
+
+// projectDir returns the directory of the project named name, such as
+// modules/o/r for o/r.
+func projectDir(name string) string {
+	return path.Join(modulesDir, name)
+}
 
 // The sections of a project's README that transform/docs fills.
 const (
@@ -26,7 +48,7 @@ const (
 // layoutFiles is what Layout reads: the modules dagger.toml records, which
 // say which projects run, and what each project holds.
 var layoutFiles = declaration.Files{
-	Inputs: []string{declaration.Config, layout.Modules + "/**"},
+	Inputs: []string{declaration.Config, modulesDir + "/**"},
 }
 
 // Layout fails when a project's README is missing or lacks a section's markers.
@@ -46,7 +68,7 @@ func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 
 	var findings []string
 
-	contents, err := source.Glob(ctx, layout.Dir("*/*/*"))
+	contents, err := source.Glob(ctx, projectDir("*/*/*"))
 	if err != nil {
 		return err
 	}
@@ -73,8 +95,8 @@ func projectsOf(paths []string) []string {
 	var out []string
 
 	for _, p := range paths {
-		if name, ok := layout.Project(p); ok {
-			out = append(out, layout.Dir(name))
+		if name, ok := projectOf(p); ok {
+			out = append(out, projectDir(name))
 		}
 	}
 

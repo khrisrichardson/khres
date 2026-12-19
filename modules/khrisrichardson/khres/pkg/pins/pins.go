@@ -3,18 +3,17 @@
 
 // Package pins reads a workspace's pins: the values of YAML files that a
 // `# kpt-set` setter writes, as kpt's setters package reads one, in the files
-// kpt's .krmignore does not leave out, and finds the pin transformers that
-// resolve them. It owns what the engine knows of them, and registers it
-// from its init: the parts of a file a generator may own of its pins, with
-// declaration.RegisterPart, and the stand-ins Files, for the files that hold
-// pins, and Transformers, for what the pin transformers are built from, with
-// discovery.Register.
+// kpt's .krmignore does not leave out, and finds the KRM functions, among
+// which are those that resolve them. It owns what the engine knows of them,
+// and registers it from its init: the parts of a file a generator may own of
+// its pins, with declaration.RegisterPart, and the stand-ins Files, for the
+// files that hold pins, and Transformers, for what the KRM functions are built
+// from, with discovery.Register.
 //
 // It rests on the engine's discovery, tree and workspace packages, on Go's
-// module package, for the files a pin transformer's Go packages embed, on
-// kpt's setters and krmignore packages, and on kustomize's krm/function
-// package, which finds the pin transformers. It reads a tree.Tree, with no
-// Dagger in it.
+// module package, for the files a KRM function's Go packages embed, on kpt's
+// setters and krmignore packages, and on kustomize's krm/function package,
+// which finds the KRM functions. It reads a tree.Tree, with no Dagger in it.
 package pins
 
 import (

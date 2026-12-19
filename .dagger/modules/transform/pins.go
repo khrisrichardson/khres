@@ -18,6 +18,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
+
+	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
 // component is one line of the versions list: what the workspace builds on,
@@ -216,6 +218,17 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 		return nil, err
 	}
 
+	claims := make([][]string, len(transformers))
+	for i := range transformers {
+		claims[i] = transformers[i].claims
+	}
+
+	return owners(claimable(pins), transformers, claims)
+}
+
+// claimable returns the setters of pins that a pin transformer may claim,
+// sorted, once each: every one but those derived from a file of the workspace.
+func claimable(pins []khrespins.Pin) []string {
 	var setters []string
 
 	for i := range pins {
@@ -225,29 +238,67 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 	}
 
 	slices.Sort(setters)
-	setters = slices.Compact(setters)
-	claims := make([][]string, len(transformers))
-	errs := make([]error, len(transformers))
+
+	return slices.Compact(setters)
+}
+
+// pinSet returns those of functions that move pins, in their order: each
+// whose Claims over setters is not empty. A function that does not answer
+// --claims, such as the kustomize formatter, claims none, so it is left out.
+func pinSet(
+	ctx context.Context, functions []*kustomize.KustomizeKrmFunction, setters []string,
+) ([]*kustomize.KustomizeKrmFunction, error) {
+	claims, err := claimsOf(ctx, functions, setters)
+	if err != nil {
+		return nil, err
+	}
+
+	moving := movesPins(claims)
+	out := make([]*kustomize.KustomizeKrmFunction, len(moving))
+
+	for k, i := range moving {
+		out[k] = functions[i]
+	}
+
+	return out, nil
+}
+
+// claimsOf returns what each of functions claims of setters, as its Claims
+// says, asking them all at once.
+func claimsOf(
+	ctx context.Context, functions []*kustomize.KustomizeKrmFunction, setters []string,
+) ([][]string, error) {
+	claims := make([][]string, len(functions))
+	errs := make([]error, len(functions))
 
 	var wg sync.WaitGroup
 
-	for i := range transformers {
-		f := &transformers[i]
-
+	for i, f := range functions {
 		wg.Go(func() {
-			if claims[i], errs[i] = f.fn.Claims(ctx, setters); errs[i] != nil {
-				errs[i] = fmt.Errorf("ask %s which setters it pins: %w", f.name, errs[i])
+			if claims[i], errs[i] = f.Claims(ctx, setters); errs[i] != nil {
+				name, _ := f.Name(ctx)
+				errs[i] = fmt.Errorf("ask %s which setters it pins: %w", name, errs[i])
 			}
 		})
 	}
 
 	wg.Wait()
 
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
+	return claims, errors.Join(errs...)
+}
+
+// movesPins returns the indexes, in order, of the functions that move pins,
+// given what each claims: those that claim any setter.
+func movesPins(claims [][]string) []int {
+	var out []int
+
+	for i, c := range claims {
+		if len(c) > 0 {
+			out = append(out, i)
+		}
 	}
 
-	return owners(setters, transformers, claims)
+	return out
 }
 
 // owners returns the transformer that claims each of setters, by setter, given

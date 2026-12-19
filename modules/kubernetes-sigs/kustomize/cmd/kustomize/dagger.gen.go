@@ -1154,41 +1154,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Kustomize).Functions(&parent, ctx, source)
-		case "KrmFunction":
-			var parent Kustomize
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var repo *core.Directory
-			if inputArgs["repo"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["repo"]), &repo)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg repo", err))
-				}
-			}
-			var name string
-			if inputArgs["name"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
-				}
-			}
-			var root string
-			if inputArgs["root"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["root"]), &root)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg root", err))
-				}
-			}
-			var deps []string
-			if inputArgs["deps"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["deps"]), &deps)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg deps", err))
-				}
-			}
-			return (*Kustomize).KrmFunction(&parent, repo, name, root, deps), nil
 		case "Kustomizations":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

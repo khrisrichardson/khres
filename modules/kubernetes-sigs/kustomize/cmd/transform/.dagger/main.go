@@ -8,13 +8,13 @@ package main
 import (
 	"context"
 	"fmt"
+	"path"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/kustomize-transform/internal/dagger"
@@ -79,19 +79,54 @@ func (*KustomizeTransform) Changes(
 func changes(ctx context.Context, repo, source *dagger.Directory) (*dagger.Changeset, error) {
 	owned := source.Filter(dagger.DirectoryFilterOpts{Include: manifests})
 
+	f, err := ownFunction(ctx, repo)
+	if err != nil {
+		return nil, err
+	}
+
+	formatted := f.Exec(kustomize.New().Ctr(), owned)
+
+	return source.WithChanges(formatted).Changes(source).Sync(ctx)
+}
+
+// ownFunction returns the KRM function this module runs, among those the
+// kustomize module finds in repo: the one whose main package holds this Dagger
+// module.
+func ownFunction(
+	ctx context.Context, repo *dagger.Directory,
+) (*kustomize.KustomizeKrmFunction, error) {
 	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	project, ok := layout.Project(dir)
-	if !ok {
-		return nil, fmt.Errorf("%s is in no project", dir)
+	functions, err := kustomize.New().Functions(ctx, repo)
+	if err != nil {
+		return nil, fmt.Errorf("find the KRM functions: %w", err)
 	}
 
-	formatted := kustomize.New().
-		KrmFunction(repo, "khres.dev/"+project, layout.Dir(project)).
-		Exec(kustomize.New().Ctr(), owned)
+	mains := make([]string, len(functions))
 
-	return source.WithChanges(formatted).Changes(source).Sync(ctx)
+	for i := range functions {
+		if mains[i], err = functions[i].Main(ctx); err != nil {
+			return nil, err
+		}
+	}
+
+	i, err := holding(mains, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	return &functions[i], nil
+}
+
+// holding returns the index of the main package among mains that holds the
+// Dagger module in dir: its parent.
+func holding(mains []string, dir string) (int, error) {
+	if i := slices.Index(mains, path.Dir(dir)); i >= 0 {
+		return i, nil
+	}
+
+	return 0, fmt.Errorf("no KRM function's main package holds the Dagger module in %s", dir)
 }

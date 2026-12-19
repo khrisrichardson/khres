@@ -25,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -88,10 +89,11 @@ var pinsFiles = declaration.Files{
 
 // Pins brings every pinned version in the workspace up to date.
 //
-// It runs every pin transformer the workspace has, as the kustomize module finds
-// them, each on the output of the one before and after those its module depends
-// on, so Git tags come first. A transformer with no setter to update changes
-// nothing. A pin moved to an image or GitHub release asset that its signature
+// It runs every pin transformer the workspace has: each KRM function the
+// kustomize module finds that pins a setter of the workspace, as its Claims
+// say. Each runs on the output of the one before, and after those its module
+// depends on, so Git tags come first. A transformer with no setter to update
+// changes nothing. A pin moved to an image or GitHub release asset that its signature
 // rule rejects, such as a release published unsigned, stays where it was; the
 // next run tries again. A pin moves only to a release published at least
 // releaseAge before the day it runs: see releasedBefore. For each source whose
@@ -108,14 +110,29 @@ func (t *Transform) Pins(
 
 	functions, err := kustomize.New().Functions(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find the pin transformers: %w", err)
+		return nil, fmt.Errorf("find the KRM functions: %w", err)
+	}
+
+	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: source})
+	if err != nil {
+		return nil, err
+	}
+
+	fns := make([]*kustomize.KustomizeKrmFunction, len(functions))
+	for i := range functions {
+		fns[i] = &functions[i]
+	}
+
+	transformers, err := pinSet(ctx, fns, claimable(pins))
+	if err != nil {
+		return nil, err
 	}
 
 	src := source
 
 	var results []engineResult
 
-	for _, f := range functions {
+	for _, f := range transformers {
 		name, err := f.Name(ctx)
 		if err != nil {
 			return nil, err

@@ -3,7 +3,7 @@
 # The Transformer API, which consumers import for its CRDs. It, and
 # everything it imports, may depend on this workspace's own code only
 # through the KRM libraries, the packages the KRM functions import outside
-# every pin transformer's module, and never on Dagger. importvet applies
+# every KRM function's module, and never on Dagger. importvet applies
 # the last rule that matches.
 rules:
 - action: deny

@@ -14,8 +14,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
-
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
@@ -28,72 +26,132 @@ var pinsDoc = regexp.MustCompile(`Transformer API, which pins ([^.]+)\.`)
 // pin it writes, such as "Each pin is verified by the commit it names, ...".
 var verifiesDoc = regexp.MustCompile(`Each pin is verified by ([^.]+)\.`)
 
-// pinTransformer is a pin transformer as the docs show it.
+// pinTransformer is a KRM function as the docs show it, and for a pin
+// transformer, what it pins and how each pin is verified.
 type pinTransformer struct {
 	// name is its project's name, such as git/git, as the docs show it.
 	name string
 	// module is its Go module's path, by which the kustomize module names it.
 	module string
-	// root is its project's directory, such as modules/git/git.
+	// root is its Go module's directory, such as modules/git/git.
 	root string
 	// main is the directory of its KRM function's main package.
 	main string
-	// api is its Transformer API package's directory.
+	// api is its Transformer API package's directory, empty for a function
+	// that serves none.
 	api string
 	// after are the names, as the docs show them, of the pin transformers it
-	// runs after.
+	// runs after; for a function that is no pin transformer, the module paths
+	// of the functions it runs after.
 	after []string
 	// pins is what it pins, such as Git tags, as its API package says.
 	pins string
 	// verifies is what verifies each pin it writes, as its API package says.
 	verifies string
+	// claims are the setters of the workspace it pins.
+	claims []string
 	// fn is the function itself.
 	fn *kustomize.KustomizeKrmFunction
 }
 
-// pinTransformers returns the pin transformers the kustomize module finds, in
-// the order transform/pins runs them, read once.
+// krmFunctions returns every KRM function the kustomize module finds, in the
+// order they run, with what the docs show of each but what it pins, read
+// once.
+func (t *tables) krmFunctions(ctx context.Context) ([]pinTransformer, error) {
+	return t.functions.get(func() ([]pinTransformer, error) { return t.readKrmFunctions(ctx) })
+}
+
+// readKrmFunctions reads what krmFunctions returns.
+func (t *tables) readKrmFunctions(ctx context.Context) ([]pinTransformer, error) {
+	found, err := kustomize.New().Functions(ctx, t.source)
+	if err != nil {
+		return nil, fmt.Errorf("find the KRM functions: %w", err)
+	}
+
+	out := make([]pinTransformer, len(found))
+
+	for i := range found {
+		if out[i], err = docFunction(ctx, &found[i]); err != nil {
+			return nil, err
+		}
+	}
+
+	return out, nil
+}
+
+// docFunction returns what the docs show of fn but what it pins.
+func docFunction(ctx context.Context, fn *kustomize.KustomizeKrmFunction) (pinTransformer, error) {
+	f := pinTransformer{fn: fn}
+
+	var err error
+	if f.module, err = fn.Name(ctx); err != nil {
+		return f, err
+	}
+
+	if f.root, err = fn.Root(ctx); err != nil {
+		return f, err
+	}
+
+	if f.main, err = fn.Main(ctx); err != nil {
+		return f, err
+	}
+
+	var ok bool
+	if f.name, ok = projectOf(f.root); !ok {
+		return f, fmt.Errorf("%s is in no project", f.root)
+	}
+
+	if f.api, err = fn.API(ctx); err != nil {
+		return f, err
+	}
+
+	f.after, err = fn.After(ctx)
+
+	return f, err
+}
+
+// pinTransformers returns the pin transformers: the KRM functions the
+// kustomize module finds that pin a setter of the workspace, as their Claims
+// say, in the order transform/pins runs them, read once.
 func (t *tables) pinTransformers(ctx context.Context) ([]pinTransformer, error) {
 	return t.transformers.get(func() ([]pinTransformer, error) { return t.readPinTransformers(ctx) })
 }
 
 // readPinTransformers reads what pinTransformers returns.
 func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, error) {
-	found, err := kustomize.New().Functions(ctx, t.source)
+	functions, err := t.krmFunctions(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("find the pin transformers: %w", err)
+		return nil, err
 	}
 
-	out := make([]pinTransformer, len(found))
+	pins, err := t.workspacePins(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	fns := make([]*kustomize.KustomizeKrmFunction, len(functions))
+	for i := range functions {
+		fns[i] = functions[i].fn
+	}
+
+	claims, err := claimsOf(ctx, fns, claimable(pins))
+	if err != nil {
+		return nil, err
+	}
+
+	moving := movesPins(claims)
+	out := make([]pinTransformer, len(moving))
 	names := map[string]string{}
 
-	for i := range found {
-		f := &out[i]
+	for k, i := range moving {
+		f := &out[k]
 
-		f.fn = &found[i]
-		if f.module, err = found[i].Name(ctx); err != nil {
-			return nil, err
-		}
+		*f = functions[i]
+		f.claims = claims[i]
 
-		if f.root, err = found[i].Root(ctx); err != nil {
-			return nil, err
-		}
-
-		if f.main, err = found[i].Main(ctx); err != nil {
-			return nil, err
-		}
-
-		var ok bool
-		if f.name, ok = layout.Project(f.root); !ok {
-			return nil, fmt.Errorf("%s is in no project", f.root)
-		}
-
-		if f.api, err = found[i].API(ctx); err != nil {
-			return nil, err
-		}
-
-		if f.after, err = found[i].After(ctx); err != nil {
-			return nil, err
+		if f.api == "" {
+			return nil, fmt.Errorf("%s pins setters but serves no Transformer API "+
+				"to configure it", f.module)
 		}
 
 		if f.pins, f.verifies, err = t.apiDoc(ctx, f.api); err != nil {
@@ -103,11 +161,17 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 		names[f.module] = f.name
 	}
 	// The kustomize module names each function it runs after by its module's
-	// path; the docs show its project's name.
+	// path; the docs show its project's name, of those that pin.
 	for i := range out {
-		for j, module := range out[i].after {
-			out[i].after[j] = names[module]
+		var after []string
+
+		for _, module := range out[i].after {
+			if name, ok := names[module]; ok {
+				after = append(after, name)
+			}
 		}
+
+		out[i].after = after
 	}
 
 	return out, nil

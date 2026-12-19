@@ -28,16 +28,18 @@ const failOnExit = 2
 // GrypeValidate checks the workspace's published images with grype.
 type GrypeValidate struct{}
 
-// imagesFiles is what Images reads: the pin transformers' sources, which their
+// imagesFiles is what Images reads: the KRM functions' sources, which their
 // SBOMs are built from, and grype's database, which changes with no change here.
 var imagesFiles = declaration.Files{Inputs: []string{pins.Transformers}, Network: true}
 
 // Images fails when a published KRM function image has a vulnerability with a fix.
 //
-// grype reads each image's SPDX SBOM, the one a signed publish attaches, and
-// reports only vulnerabilities that have a fixed version: an unfixed one is no
-// update away from gone. Any severity fails, since a fix exists. grype's
-// database is cached between runs and refreshed when it is out of date.
+// It scans every KRM function the workspace ships, a formatter as much as a
+// pin transformer. grype reads each image's SPDX SBOM, the one a signed
+// publish attaches, and reports only vulnerabilities that have a fixed
+// version: an unfixed one is no update away from gone. Any severity fails,
+// since a fix exists. grype's database is cached between runs and refreshed
+// when it is out of date.
 // +check
 func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, imagesFiles)

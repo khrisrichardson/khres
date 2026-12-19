@@ -11,11 +11,10 @@
 <!-- END modules -->
 
 Beyond its subcommands, `kustomize` finds and builds the workspace's
-kustomizations (`kustomizations`, `build-kustomization`) and finds its pin
-transformers (`functions`, `function`), and `krm-function` names any KRM
-function of this repository. Each function it returns builds, runs over a
-directory, or packages as a container image, with an SBOM, a CBOM and an
-optional signature.
+kustomizations (`kustomizations`, `build-kustomization`) and finds every KRM
+function of the workspace (`functions`, `function`). Each function it returns
+builds, runs over a directory, or packages as a container image, with an SBOM, a
+CBOM and an optional signature.
 
 ```bash
 dagger call kustomize version stdout
@@ -24,31 +23,37 @@ dagger generate --generator=kustomize-transform/format -y
 
 ## Pin transformers
 
-The pin transformers are found, not listed. In
-[`cmd/kustomize/functions.go`](cmd/kustomize/functions.go), a project is a pin
-transformer when it has a Transformer API in `api/v1alpha1/` and a KRM function
-in `cmd/transform/main.go`, and its name is `<org>/<project>`. Adding one is
-adding a project of that shape; no module or generator changes. Each one's tests
+The KRM functions are found, not listed. In
+[`pkg/krm/function`](pkg/krm/function), a KRM function is a main package, not a
+Dagger module, that imports kyaml's function framework, directly or through the
+workspace's own packages, wherever it lies, and its name is its Go module's
+path. One that embeds a CustomResourceDefinition in a package of its own module
+serves that config API, its Transformer API. A pin transformer is a KRM function
+that pins a setter of the workspace, as it answers `--claims`; the formatter in
+[`cmd/transform`](cmd/transform) answers none, so it pins nothing. Adding one is
+adding a function; no module or generator changes. Each pin transformer's tests
 hold it to the contract every pin transformer shares, through
 [`transformtest`](pkg/transform/transformtest): its Transformer API with `API`,
 and its KRM function against a source the test serves with `Kind`.
 
 ```bash
 dagger call kustomize functions --source=. name # in the order they run
-dagger call kustomize function --name=git/git changes --source=path/to/package
-dagger call kustomize function --name=git/git publish --address=ttl.sh/khres-git-git:1h
+git=github.com/khrisrichardson/khres/modules/git/git
+dagger call kustomize function --name=$git changes --source=path/to/package
+dagger call kustomize function --name=$git publish \
+	--address=ttl.sh/khres-git-git:1h
 dagger call kustomize publish-all --registry=ttl.sh --tag=1h
 dagger generate --generator=kustomize-transform/examples -y
 ```
 
 `changes` also takes `--ssh-private-key`, `--docker-config`, `--npm-token` and
 `--github-token`, for the transformers that read private remotes, registries,
-packages or GitHub. `dagger call kustomize function --name=git/git --help` lists
-the other methods of a function, which build, run, scan and describe its image;
-each that builds the image takes an optional `--runtime` in place of the one the
-function declares. Each image is named `khres-<org>-<project>`, such as
+packages or GitHub. `dagger call kustomize function --name=<module path> --help`
+lists the other methods of a function, which build, run, scan and describe its
+image; each that builds the image takes an optional `--runtime` in place of the
+one the function declares. Each image is named `khres-<org>-<project>`, such as
 `khres-git-git` or `khres-google-go-containerregistry`. `publish-all` pushes
-every transformer as `<registry>/khres-<org>-<project>:<tag>`. A release tag,
+every KRM function as `<registry>/khres-<org>-<project>:<tag>`. A release tag,
 such as `v0.2.0`, is written once and last: every image is first published,
 signed and attested under its `--version`, and the release tag is written only
 when all of them have been, so a failed release leaves no release tag behind.
@@ -115,7 +120,7 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | [`pkg/krm`](pkg/krm)                                         | Runs a transformer as a KRM function or over a package directory, and loads, indexes and selects the resources it reads                                                                                                                                                                               | yes      |
 | [`pkg/krm/document`](pkg/krm/document)                       | Owns the parts of a KRM document that a generator may claim: a field of the documents of one apiVersion and kind, wherever the workspace keeps them                                                                                                                                                   | no       |
 | [`pkg/krm/fetch`](pkg/krm/fetch)                             | Collects concurrently what KRM functions read                                                                                                                                                                                                                                                         | yes      |
-| [`pkg/krm/function`](pkg/krm/function)                       | Finds the KRM functions of a source that serve a config API, from what Go and their CustomResourceDefinitions declare, each by its Go module's path, and names what finding them reads, so a check or generator that runs them declares the reads it rests on rather than repeating them              | no       |
+| [`pkg/krm/function`](pkg/krm/function)                       | Finds the KRM functions of a source, and the config API each serves, from what Go and their CustomResourceDefinitions declare, each by its Go module's path, and names what finding them reads, so a check or generator that runs them declares the reads it rests on rather than repeating them      | no       |
 | [`pkg/kustomization`](pkg/kustomization)                     | Reads what a kustomization names of other files and directories, as kustomize reads it, so whatever follows a kustomization's references, a check or a transformer, finds the same ones                                                                                                               | yes      |
 | [`pkg/transform`](pkg/transform)                             | Resolves the version a transformer pins and writes it through setters and field paths, finding setters only on an allowlist of hosts                                                                                                                                                                  | yes      |
 | [`pkg/transform/transformtest`](pkg/transform/transformtest) | Checks that a pin transformer holds to the contract every pin transformer shares, as httptest serves what an HTTP test needs: a transformer's own tests call API with its Transformer API and Kind with a source it serves, so the contract is written once and each transformer is held to all of it | yes      |
@@ -300,9 +305,8 @@ engine found on disk as it started is a "rehydrated persisted snapshot".
 
 ## Signed images and provenance
 
-`kustomize function --name=<org>/<project>` returns a pin transformer, and
-`kustomize krm-function` any KRM function of this repository. Each one returned
-has these methods:
+`kustomize function --name=<module path>` returns a KRM function of the
+workspace. Each one returned has these methods:
 
 - `container` builds its KRM container function image.
 - `sbom` returns an SPDX bill of materials of that image, from
@@ -377,9 +381,9 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
-| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L87)                                    | fails when a kustomization does not build, or nothing builds it        |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L40)                             | fails when a KRM function image does not build reproducibly            |
-| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L53) | pins each transformer's example package to its built digest            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L88)                                    | fails when a kustomization does not build, or nothing builds it        |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L41)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
 | `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |

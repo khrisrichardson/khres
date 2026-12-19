@@ -52,7 +52,6 @@ var functions = []functionSpec{
 	{Name: "fn", Receiver: "Kustomize", FnName: "Fn", Args: map[string]argumentSpec{}},
 	{Name: "function", Receiver: "Kustomize", FnName: "Function", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "name": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "functions", Receiver: "Kustomize", FnName: "Functions", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "krmFunction", Receiver: "Kustomize", FnName: "KrmFunction", Args: map[string]argumentSpec{"repo": {Required: false, Default: "", Encoding: "string"}, "name": {Required: true, Default: "", Encoding: "string"}, "root": {Required: true, Default: "", Encoding: "string"}, "deps": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "kustomizations", Receiver: "Kustomize", FnName: "Kustomizations", Args: map[string]argumentSpec{"src": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "localize", Receiver: "Kustomize", FnName: "Localize", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Kustomize", FnName: "Pinned", Args: map[string]argumentSpec{}},

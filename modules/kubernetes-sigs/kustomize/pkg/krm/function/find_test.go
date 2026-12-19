@@ -19,10 +19,12 @@ func crd(group string) string {
 		"spec:\n  group: " + group + "\n"
 }
 
-// source is a tree with two functions, one reaching the framework through a
-// library and the other reaching another's config API too, a Dagger module
-// that a function would be, and a program whose config API only its test
-// imports.
+// source is a tree with two functions that serve a config API, each kept
+// where no convention puts it, one reaching the framework through a library
+// and the other reaching another's config API too; a Dagger module that a
+// function would be; a function whose config API only its test imports, so it
+// serves none, as a formatter does; and a program that only names the
+// framework's import path.
 var source = tree.Files{
 	"lib/go.mod":        "module example.com/lib\n",
 	"lib/run/run.go":    "package run\n\nimport _ \"" + function.Framework + "\"\n",
@@ -44,8 +46,12 @@ var source = tree.Files{
 		"\t_ \"example.com/b/v2/api/v3\"\n\t_ \"" + function.Framework + "\"\n)\n",
 
 	"c/go.mod":       "module example.com/c\n",
-	"c/main.go":      "package main\n\nimport _ \"" + function.Framework + "\"\n",
+	"c/main.go":      "package main\n\nimport fw \"" + function.Framework + "\" // formats\n",
 	"c/main_test.go": "package main\n\nimport _ \"example.com/a/config\"\n",
+
+	"m/go.mod":         "module example.com/m\n",
+	"m/names/names.go": "package names\n\nconst Framework = \"" + function.Framework + "\"\n",
+	"m/cmd/main.go":    "package main\n\nimport _ \"example.com/m/names\"\n",
 }
 
 func TestFind(t *testing.T) {
@@ -62,6 +68,7 @@ func TestFind(t *testing.T) {
 			Path: "example.com/b/v2", Module: "b", Main: "b/fn", API: "b/api/v3",
 			Group: "b.example.com",
 		},
+		{Path: "example.com/c", Module: "c", Main: "c"},
 	}, found)
 }
 

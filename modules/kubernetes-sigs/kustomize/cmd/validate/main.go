@@ -26,12 +26,13 @@ import (
 // KustomizeValidate checks the workspace's kustomizations and KRM functions.
 type KustomizeValidate struct{}
 
-// reproducibleFiles is what Reproducible reads: the pin transformers' sources.
+// reproducibleFiles is what Reproducible reads: every KRM function's sources.
 var reproducibleFiles = declaration.Files{Inputs: []string{pins.Transformers}}
 
 // Reproducible fails when a KRM function image does not build reproducibly.
 //
-// Each function is built twice: as it is ordinarily built, which may come from
+// Every KRM function the workspace has, a formatter as much as a pin
+// transformer, is built twice: as it is ordinarily built, which may come from
 // Dagger's or Go's build cache, and from scratch, sharing no cached result with
 // either. The two binaries must be byte for byte the same, and the two images,
 // with the same runtime, must have the same digest. So anyone with the source
@@ -68,7 +69,7 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 }
 
 // buildFiles is what Build reads: what the workspace's kustomizations build
-// from, and the pin transformers' sources, from which a kustomization's
+// from, and the KRM functions' sources, from which a kustomization's
 // functions run.
 var buildFiles = declaration.Files{
 	Inputs: []string{pins.Transformers, kustomization.References},

@@ -48,10 +48,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("GrypeValidate", description: "GrypeValidate checks the workspace's published images with grype.", sourceMap: sourceMap("main.go", 29, 6))
         .withFunction(
           function("Images", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Images fails when a published KRM function image has a vulnerability with a fix.\n\ngrype reads each image's SPDX SBOM, the one a signed publish attaches, and\nreports only vulnerabilities that have a fixed version: an unfixed one is no\nupdate away from gone. Any severity fails, since a fix exists. grype's\ndatabase is cached between runs and refreshed when it is out of date.")
-            .withSourceMap(sourceMap("main.go", 42, 1))
+            .withDescription("Images fails when a published KRM function image has a vulnerability with a fix.\n\nIt scans every KRM function the workspace ships, a formatter as much as a\npin transformer. grype reads each image's SPDX SBOM, the one a signed\npublish attaches, and reports only vulnerabilities that have a fixed\nversion: an unfixed one is no update away from gone. Any severity fails,\nsince a fix exists. grype's database is cached between runs and refreshed\nwhen it is out of date.")
+            .withSourceMap(sourceMap("main.go", 44, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 42, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 44, 51))
         )
         .withConstructor(function("", typeDef.withObject("GrypeValidate")))
     ]

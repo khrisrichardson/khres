@@ -19,7 +19,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/registration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
@@ -150,7 +149,7 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 		}
 
 		for _, dir := range modules {
-			if _, ok := layout.Project(dir); ok {
+			if _, ok := projectOf(dir); ok {
 				refused = append(refused, dir)
 
 				continue

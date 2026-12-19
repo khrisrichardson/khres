@@ -24,15 +24,16 @@ import (
 	"dagger/kustomize/internal/dagger"
 )
 
-// Functions returns the pin transformers in source, in the order they run.
-// source holds at least the files krmfunction.Inputs names, and the Go
-// modules of each function they find and of what its go.mod replaces.
+// Functions returns every KRM function of the workspace, in the order they
+// run: a main package, not a Dagger module, that imports the framework, as
+// krmfunction.Find finds it, named by its Go module's path. source holds at
+// least the files krmfunction.Inputs names, and the Go modules of each
+// function they find and of what its go.mod replaces.
 //
-// A pin transformer is a KRM function that serves a config API, as
-// krmfunction.Find finds it, named by its Go module's path. It is built with
-// the modules its go.mod replaces, and runs on the static runtime. Each runs
-// after the functions its module depends on, so their pins are current when
-// it reads them, then by name.
+// A function is built with the modules its go.mod replaces, and runs on the
+// static runtime. Each runs after the functions its module depends on, so
+// their pins are current when it reads them, then by name. One that serves a
+// config API names it in API; whether it moves pins is what Claims says.
 func (m *Kustomize) Functions(
 	ctx context.Context, source *dagger.Directory,
 ) ([]*KrmFunction, error) {
@@ -68,8 +69,8 @@ func (m *Kustomize) Functions(
 	return ordered(byRoot, deps)
 }
 
-// Function returns the pin transformer named name, its Go module's path, such
-// as example.com/tools/git.
+// Function returns the KRM function named name, its Go module's path, such as
+// example.com/tools/git.
 func (m *Kustomize) Function(
 	ctx context.Context, ws *dagger.Workspace, name string,
 ) (*KrmFunction, error) {
@@ -84,7 +85,7 @@ func (m *Kustomize) Function(
 		}
 	}
 
-	return nil, fmt.Errorf("no pin transformer %q", name)
+	return nil, fmt.Errorf("no KRM function %q", name)
 }
 
 // load returns the KRM function fn, and the directories of the modules its
@@ -170,7 +171,7 @@ func ordered(byRoot map[string]*KrmFunction, deps map[string][]string) ([]*KrmFu
 		}
 
 		if next == "" {
-			return nil, errors.New("the pin transformers' modules depend on each other in a cycle")
+			return nil, errors.New("the KRM functions' modules depend on each other in a cycle")
 		}
 
 		done[next] = true
@@ -282,7 +283,7 @@ func (f *KrmFunction) ImageName(
 	return prefix + strings.ReplaceAll(name, "/", "-")
 }
 
-// PublishAll pushes every pin transformer's image to registry, as
+// PublishAll pushes every KRM function's image to registry, as
 // registry/<name>:tag, where <name> is the one ImageName gives it from within
 // and prefix, and returns their references by digest.
 // Given a cosign key or an OIDC identity token, it also signs each image and

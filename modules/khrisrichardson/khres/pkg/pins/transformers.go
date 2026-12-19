@@ -16,9 +16,12 @@ import (
 )
 
 // Transformers stands, among the patterns a declaration.Files reads, for what
-// the workspace's pin transformers are built from: the Go packages of each
-// KRM function krmfunction.Find finds, and of the directories its go.mod
-// replaces, with what they embed.
+// the workspace's KRM functions are built from: the Go packages of each one
+// krmfunction.Find finds, and of the directories its go.mod replaces, with
+// what they embed. "Transformer" is kustomize's term for a function in a
+// transformers list. Which functions move pins only running them says, as
+// their Claims do, and a static read cannot run them, so it stands for every
+// KRM function's sources: a deliberate superset of the pin transformers'.
 const Transformers = "pins:transformers"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
@@ -30,8 +33,8 @@ func init() {
 	})
 }
 
-// transformerFiles returns the patterns of what the pin transformers of
-// source are built from: the Go packages of each KRM function's module, and
+// transformerFiles returns the patterns of what the KRM functions of source
+// are built from: the Go packages of each KRM function's module, and
 // of each directory its go.mod replaces, with what they embed. Go reads only
 // the replaces of the module it builds, so those of the directories it
 // replaces add nothing.
