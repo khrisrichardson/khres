@@ -468,11 +468,6 @@ linters:
       - layout
     # Library files that still name the layout or the repository, each until
     # the issue that frees it closes; the list only shrinks.
-    # pending: https://github.com/khrisrichardson/khres/issues/149, which finds
-    # KRM functions by their imports and moves the layout out of the library
-    - path: modules/(kubernetes-sigs/kustomize/(cmd/kustomize/functions|cmd/transform/\.dagger/main)|khrisrichardson/khres/pkg/(layout/layout|pins/transformers))\.go
-      linters:
-      - layout
     # pending: https://github.com/khrisrichardson/khres/issues/148, which moves
     # consumer data and names out of the library
     - path: modules/(siderolabs/talos/cmd/validate/boot|dagger/dagger/cmd/generate/main)\.go

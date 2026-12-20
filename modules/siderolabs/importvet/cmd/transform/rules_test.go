@@ -35,7 +35,7 @@ const (
 	deny  = "deny"
 )
 
-// The pin transformers git/git and apk-tools, which builds on git/git.
+// The KRM functions git/git and apk-tools, which builds on git/git.
 var sample = []krmfunction.Function{
 	{Path: own + git, Module: git, Main: git + "/cmd/transform", API: git + "/api/v1alpha1"},
 	{Path: own + apk, Module: apk, Main: apk + "/cmd/transform", API: apk + "/api/v1alpha1"},
@@ -79,8 +79,8 @@ func TestRulesFiles(t *testing.T) {
 }
 
 // A KRM function allows the workspace only through the packages the KRM
-// functions reach; a Transformer API only through those outside every pin
-// transformer's module, the libraries; and both deny Dagger.
+// functions reach; a Transformer API only through those outside every KRM
+// function's module, the libraries; and both deny Dagger.
 func TestRulesContents(t *testing.T) {
 	files, err := rules(sample, reached)
 	if err != nil {
@@ -162,7 +162,7 @@ func TestRulesDenyDaggerToAReachedPackage(t *testing.T) {
 	}
 }
 
-// What a KRM function does not reach is denied to it, and a pin transformer's
+// What a KRM function does not reach is denied to it, and a KRM function's
 // own packages to a Transformer API, which reaches the workspace only through
 // the libraries.
 func TestRulesDenyWhatIsNotReached(t *testing.T) {
@@ -177,12 +177,46 @@ func TestRulesDenyWhatIsNotReached(t *testing.T) {
 
 	internal := own + git + "/internal/transform"
 	if got := denied(t, files, apk+"/api/v1alpha1", []string{internal}); len(got) != 1 {
-		t.Errorf("a Transformer API may import %s, a pin transformer's own", internal)
+		t.Errorf("a Transformer API may import %s, a KRM function's own", internal)
 	}
 }
 
-// Without a pin transformer, there is no rule file to write.
-func TestRulesWithoutPinTransformers(t *testing.T) {
+// A KRM function that serves no config API gets its own rule file, and no
+// Transformer API's.
+func TestRulesOfAFunctionWithoutAnAPI(t *testing.T) {
+	const format = "modules/kubernetes-sigs/kustomize/cmd/transform"
+
+	files, err := rules(append(slices.Clone(sample),
+		krmfunction.Function{Path: own + format, Module: format, Main: format}), reached)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, ok := files[format+"/"+config]; !ok {
+		t.Errorf("no rule file for the KRM function in %s", format)
+	}
+
+	if _, ok := files[config]; ok || len(files) != 5 {
+		t.Errorf("rules() files = %q, want the sample's four and %s's",
+			slices.Sorted(maps.Keys(files)), format)
+	}
+}
+
+// listed lists a function's Transformer API only when it serves one.
+func TestListed(t *testing.T) {
+	if got := listed(&sample[0]); !slices.Equal(got,
+		[]string{"./cmd/transform", "./api/v1alpha1/..."}) {
+		t.Errorf("listed(git) = %q", got)
+	}
+
+	format := krmfunction.Function{Module: "f", Main: "f"}
+	if got := listed(&format); !slices.Equal(got, []string{"./."}) {
+		t.Errorf("listed(format) = %q", got)
+	}
+}
+
+// Without a KRM function, there is no rule file to write.
+func TestRulesWithoutFunctions(t *testing.T) {
 	files, err := rules(nil, nil)
 	if err != nil || len(files) > 0 {
 		t.Errorf("rules(nil, nil) = %q, %v; want no files", files, err)

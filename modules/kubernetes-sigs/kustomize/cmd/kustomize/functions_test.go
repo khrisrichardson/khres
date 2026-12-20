@@ -58,3 +58,16 @@ func TestOrdered(t *testing.T) {
 		t.Error("a cycle was not reported")
 	}
 }
+
+// A function's binary is named for its main package's directory, the
+// module's own when the main package is its root.
+func TestTransformerPaths(t *testing.T) {
+	for main, want := range map[string]string{
+		"cmd/transform": "/go/src/example.com/tools/git/cmd/transform/transform",
+		".":             "/go/src/example.com/tools/git/git",
+	} {
+		if got := transformerPaths("example.com/tools/git", main).ExecPath; got != want {
+			t.Errorf("transformerPaths(%q).ExecPath = %q, want %q", main, got, want)
+		}
+	}
+}

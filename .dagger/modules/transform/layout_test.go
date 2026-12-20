@@ -49,3 +49,24 @@ func TestMissingSections(t *testing.T) {
 		t.Errorf("missingSections() = %q, want %q", got, want)
 	}
 }
+
+func TestProject(t *testing.T) {
+	const project = "o/r"
+	for p, want := range map[string]string{
+		modulesDir + "/" + project + "/cmd/tool": project,
+		modulesDir + "/" + project:               project,
+		modulesDir + "/" + project + "/":         project,
+		modulesDir + "/o":                        "",
+		".dagger/modules/mod":                    "",
+		"apps/web":                               "",
+	} {
+		got, ok := projectOf(p)
+		if got != want || ok != (want != "") {
+			t.Errorf("projectOf(%q) = %q, %v, want %q", p, got, ok, want)
+		}
+	}
+
+	if got := projectDir(project); got != "modules/o/r" {
+		t.Errorf("projectDir = %q", got)
+	}
+}

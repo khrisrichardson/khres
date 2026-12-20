@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -32,8 +33,8 @@ const (
 	sourceDateEpoch = 1
 )
 
-// KrmFunction is a transformer KRM function built from a Go module in a
-// repository. (Not "Function": that name is taken by the Dagger core API.)
+// KrmFunction is a KRM function built from a Go module in a repository, as
+// Functions finds it. (Not "Function": that name is taken by the Dagger core API.)
 type KrmFunction struct {
 	// Name is the path of the function's Go module, its identity, such as
 	// example.com/tools/git.
@@ -62,43 +63,17 @@ type KrmFunction struct {
 	Main string
 
 	// The repository path of the package of the function's config API, which
-	// embeds its CustomResourceDefinition, such as tools/git/api/v1, for one
-	// Functions found.
+	// embeds its CustomResourceDefinition, such as tools/git/api/v1; empty
+	// for a function that serves none.
 	API string
 
 	// The group of the function's config API: a resource whose apiVersion is
-	// of it configures the function, for one Functions found.
+	// of it configures the function; empty when API is.
 	Group string
 
 	// The names of the functions it runs after, those whose modules its own
-	// replaces, for one Functions found.
+	// replaces.
 	After []string
-}
-
-// KrmFunction returns the transformer KRM function with module path name, such
-// as example.com/tools/git, built from the Go module at root in repo, whose
-// main package is the module's cmd/transform.
-func (*Kustomize) KrmFunction(
-	// The repository holding the function's module and its dependencies.
-	repo *dagger.Directory,
-	// The function's module path.
-	name string,
-	// The function module's directory in repo.
-	root string,
-	// Directories in repo of the modules the function's module replaces.
-	// +optional
-	deps []string,
-) *KrmFunction {
-	const main = "cmd/transform"
-
-	return &KrmFunction{
-		Name:    name,
-		Repo:    repo,
-		Paths:   transformerPaths(name, main),
-		Modules: append([]string{root}, deps...),
-		Root:    root,
-		Main:    path.Join(root, main),
-	}
 }
 
 // Binary builds the function. Each module is mounted where it lies relative to
@@ -291,18 +266,44 @@ func (f *KrmFunction) runIn(
 
 // Claims returns those of setters the function pins: each that names a source
 // it reads, in whatever form, as a kpt-set comment writes it between ${ and }.
+// A function that does not answer --claims, such as one that formats files and
+// pins nothing, claims none, and a line on standard error, in the trace, says
+// so.
 func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, error) {
 	bin, err := f.Binary()
 	if err != nil {
 		return nil, err
 	}
 
-	out, err := f.runtimeOr(nil).
+	ctr, err := f.runtimeOr(nil).
 		WithFile(f.Paths.ExecPath, bin).
 		WithExec([]string{f.Paths.ExecPath, "--claims"}, dagger.ContainerWithExecOpts{
-			Stdin: strings.Join(setters, "\n") + "\n",
+			Stdin:  strings.Join(setters, "\n") + "\n",
+			Expect: core.ReturnTypeAny,
 		}).
-		Stdout(ctx)
+		Sync(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	code, err := ctr.ExitCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if code != 0 {
+		stderr, stderrErr := ctr.Stderr(ctx)
+		if stderrErr != nil {
+			return nil, stderrErr
+		}
+
+		fmt.Fprintf(os.Stderr, "debug: %s claims no setter: --claims exited %d: %s\n",
+			f.Name, code, strings.TrimSpace(stderr))
+
+		return nil, nil
+	}
+
+	out, err := ctr.Stdout(ctx)
 	if err != nil {
 		return nil, err
 	}

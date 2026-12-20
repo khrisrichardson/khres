@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 )
 
 // dependenciesName is the name of the graph of the projects' dependencies.
@@ -54,13 +53,13 @@ func projectEdges(config string) ([]projectEdge, error) {
 	var edges []projectEdge
 
 	for scope, cs := range clients {
-		from, ok := layout.Project(scope)
+		from, ok := projectOf(scope)
 		if !ok {
 			continue
 		}
 
 		for _, c := range cs {
-			to, ok := layout.Project(c)
+			to, ok := projectOf(c)
 
 			e := projectEdge{from, to}
 			if ok && from != to && !slices.Contains(edges, e) {

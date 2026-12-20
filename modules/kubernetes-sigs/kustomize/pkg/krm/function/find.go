@@ -41,9 +41,10 @@ var Inputs = []string{
 	gomodule.GoSources, gomodule.GoMods, "**/" + daggerModule, definitions,
 }
 
-// A Function is a KRM function that serves a config API: a program that
-// builds on Framework, and imports a package of its own Go module that embeds
-// a CustomResourceDefinition, the resources it reads its configuration from.
+// A Function is a KRM function: a program that builds on Framework. One that
+// imports a package of its own Go module that embeds a
+// CustomResourceDefinition serves that config API, the resources it reads its
+// configuration from.
 type Function struct {
 	// Path is the path of the function's Go module, as its go.mod declares
 	// it: the function's identity.
@@ -53,21 +54,22 @@ type Function struct {
 	// Main is the directory of the function's main package.
 	Main string
 	// API is the directory of the package that embeds its config API's
-	// CustomResourceDefinition.
+	// CustomResourceDefinition, empty for a function that serves none.
 	API string
 	// Group is the group of the CustomResourceDefinition: a resource whose
-	// apiVersion is of it configures the function.
+	// apiVersion is of it configures the function. Empty when API is.
 	Group string
 }
 
-// Find returns the KRM functions of source that serve a config API, by their
-// Go module's path. A KRM function is a main package, not a Dagger module's,
-// that imports Framework, directly or through packages of source, and it
-// serves the config API of the package of its own Go module it so reaches
-// that embeds a CustomResourceDefinition. Neither where a function lies nor
-// what it or its API is named takes part. A Dagger module is a main package
-// too, and may import a config API to read the resources it describes, but
-// Dagger runs it, not kustomize. A Go module holds at most one function.
+// Find returns every KRM function of source, by its Go module's path. A KRM
+// function is a main package, not a Dagger module's, that imports Framework,
+// directly or through packages of source, and it serves the config API, if
+// any, of the package of its own Go module it so reaches that embeds a
+// CustomResourceDefinition. Neither where a function lies nor what it or its
+// API is named takes part, and only an import makes a package an importer, not
+// a mention of the path elsewhere. A Dagger module is a main package too, and
+// may import a config API to read the resources it describes, but Dagger runs
+// it, not kustomize. A Go module holds at most one function.
 func Find(ctx context.Context, source tree.Tree) ([]Function, error) {
 	modules, err := modulesOf(ctx, source)
 	if err != nil {
@@ -122,12 +124,12 @@ func Find(ctx context.Context, source tree.Tree) ([]Function, error) {
 
 // functionIn returns the KRM function whose main package is in dir, given
 // whether dir holds a main package and the config APIs its package reaches,
-// and whether there is one.
+// and whether there is one. dir is known to reach Framework.
 func functionIn(
 	ctx context.Context, source tree.Tree, modules goModules, dir string, main bool,
 	reached []configAPI,
 ) (Function, bool, error) {
-	if !main || len(reached) == 0 {
+	if !main {
 		return Function{}, false, nil
 	}
 
@@ -145,17 +147,19 @@ func functionIn(
 	})
 
 	switch {
-	case len(own) == 0 || mod.path == "":
+	case mod.path == "":
 		return Function{}, false, nil
 	case len(own) > 1:
 		return Function{}, false, fmt.Errorf("%s serves more than one config API of its module: %s",
 			dir, strings.Join(dirsOf(own), ", "))
 	}
 
-	return Function{
-		Path: mod.path, Module: mod.dir, Main: dir, API: own[0].dir,
-		Group: own[0].group,
-	}, true, nil
+	f := Function{Path: mod.path, Module: mod.dir, Main: dir}
+	if len(own) == 1 {
+		f.API, f.Group = own[0].dir, own[0].group
+	}
+
+	return f, true, nil
 }
 
 // goModule is a Go module of the source: its directory and its path.
@@ -234,7 +238,8 @@ func depth(dir string) int {
 
 // importers returns the directories of the packages of source that import the
 // package imported, directly or through other packages of source. A test file's imports
-// make no package an importer.
+// make no package an importer, and neither does a mention of an import path
+// outside an import, such as a constant that names it.
 func importers(
 	ctx context.Context, source tree.Tree, modules goModules, imported string,
 ) (map[string]bool, error) {
@@ -247,7 +252,7 @@ func importers(
 			quoted[i] = regexp.QuoteMeta(p)
 		}
 
-		dirs, err := packageDirs(ctx, source, `"(`+strings.Join(quoted, "|")+`)"`)
+		dirs, err := packageDirs(ctx, source, importLine(quoted))
 		if err != nil {
 			return nil, err
 		}
@@ -268,6 +273,14 @@ func importers(
 	}
 
 	return found, nil
+}
+
+// importLine returns the pattern of a Go import line of any of quoted, import
+// paths each quoted as a regular expression: in an import block or a single
+// import, named or not, with no more than a comment after it.
+func importLine(quoted []string) string {
+	return `^\s*(import\s+)?([A-Za-z_.][A-Za-z0-9_]*\s+)?"(` + strings.Join(quoted, "|") +
+		`)"\s*(//.*)?$`
 }
 
 // packageDirs returns the directories of the Go source files of source, test

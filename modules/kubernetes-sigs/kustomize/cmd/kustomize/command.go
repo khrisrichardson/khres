@@ -56,14 +56,14 @@ type FnPaths struct {
 
 // transformerPaths returns the paths of the transformer KRM function of the
 // module whose path is module, such as example.com/tools/git, with its main
-// package in the module's directory main, such as cmd/transform. Its source
-// lies at /go/src/<module>, by GOPATH's convention, and its binary is named
-// for its main package's directory.
+// package in the module's directory main, such as cmd/transform, or "." for
+// the module's root. Its source lies at /go/src/<module>, by GOPATH's
+// convention, and its binary is named for its main package's directory.
 func transformerPaths(module, main string) FnPaths {
 	root := "/go/src/" + module
 
 	return FnPaths{
-		ExecPath:     pathpkg.Join(root, main, pathpkg.Base(main)),
+		ExecPath:     pathpkg.Join(root, main, pathpkg.Base(pathpkg.Join(module, main))),
 		BuildContext: main,
 		SourceRoot:   root,
 	}

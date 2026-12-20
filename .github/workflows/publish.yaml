@@ -1,8 +1,8 @@
-# Every pin transformer's KRM function image, as the kustomize module finds
-# them, pushed to ghcr.io, signed keyless, with its SBOM, CBOM and VEX
-# attested, and with SLSA build provenance GitHub signs. release.yaml calls it
-# for each release, on the commit of main it releases, whose checks passed, and
-# tags each image with the release's version.
+# Every KRM function's image, as the kustomize module finds them, the
+# formatter as much as each pin transformer, pushed to ghcr.io, signed keyless,
+# with its SBOM, CBOM and VEX attested, and with SLSA build provenance GitHub
+# signs. release.yaml calls it for each release, on the commit of main it
+# releases, whose checks passed, and tags each image with the release's version.
 #
 # It is a reusable workflow so that both signatures name it, not its caller: the
 # Fulcio certificate of a reusable workflow's job carries the workflow's own

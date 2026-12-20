@@ -19,7 +19,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/layout"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
@@ -144,6 +143,8 @@ type tables struct {
 	entries onceBy[string, []entry]
 	// modules are the names of each project's modules, by its directory.
 	modules once[map[string][]string]
+	// functions are the KRM functions, in the order they run.
+	functions once[[]pinTransformer]
 	// transformers are the pin transformers, in the order transform/pins runs them.
 	transformers once[[]pinTransformer]
 	// dirs are the workspace's modules' directories, by module name.
@@ -166,10 +167,10 @@ type tables struct {
 	daggerReach onceBy[string, map[string]bool]
 }
 
-// functionIn returns the pin transformer whose module is the project in dir,
-// as the kustomize module finds it, and whether there is one.
+// functionIn returns the KRM function whose module is the project in dir, as
+// the kustomize module finds it, and whether there is one.
 func (t *tables) functionIn(ctx context.Context, dir string) (pinTransformer, bool, error) {
-	transformers, err := t.pinTransformers(ctx)
+	transformers, err := t.krmFunctions(ctx)
 	if err != nil {
 		return pinTransformer{}, false, err
 	}
@@ -609,8 +610,8 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 	byProject := map[string][]string{}
 
 	for name, dir := range dirs {
-		if project, ok := layout.Project(dir); ok {
-			byProject[layout.Dir(project)] = append(byProject[layout.Dir(project)], name)
+		if project, ok := projectOf(dir); ok {
+			byProject[projectDir(project)] = append(byProject[projectDir(project)], name)
 		}
 	}
 
@@ -627,17 +628,17 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 // function, which the kustomize module finds, as it does to build and run them,
 // and the Go packages of its library and its plain commands, each linked.
 func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) {
-	dirs, err := t.source.Glob(ctx, layout.Dir("*/*/"))
+	dirs, err := t.source.Glob(ctx, projectDir("*/*/"))
 	if err != nil {
 		return "", err
 	}
 
-	goFiles, err := t.source.Glob(ctx, layout.Dir("*/*/"+libraryGlob))
+	goFiles, err := t.source.Glob(ctx, projectDir("*/*/"+libraryGlob))
 	if err != nil {
 		return "", err
 	}
 
-	mains, err := t.source.Glob(ctx, layout.Dir("*/*/"+commandGlob))
+	mains, err := t.source.Glob(ctx, projectDir("*/*/"+commandGlob))
 	if err != nil {
 		return "", err
 	}
@@ -669,7 +670,7 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 			return "", err
 		}
 
-		name, _ := layout.Project(project)
+		name, _ := projectOf(project)
 
 		function, hasFunction, err := t.functionIn(ctx, project)
 		if err != nil {

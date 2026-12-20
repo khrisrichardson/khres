@@ -23,8 +23,8 @@ import (
 	"dagger/kustomize-transform/internal/dagger/clients/kustomize"
 )
 
-// example is a pin transformer's example package, below its module's
-// directory wherever the workspace keeps it, whose image is pinned by the
+// example is a KRM function's example package, below its module's directory
+// wherever the workspace keeps it, whose image is pinned by the
 // digest its source builds.
 const example = "examples/package/transformer.yaml"
 
@@ -32,7 +32,7 @@ const example = "examples/package/transformer.yaml"
 // function: as a container, from its image.
 const functionAnnotation = "config.kubernetes.io/function"
 
-// examplesFiles is what Examples reads, the pin transformers' sources, their
+// examplesFiles is what Examples reads, the KRM functions' sources, their
 // examples among them, and writes: the function annotation of each example.
 var examplesFiles = declaration.Files{
 	Inputs: []string{pins.Transformers},
@@ -42,13 +42,15 @@ var examplesFiles = declaration.Files{
 	}},
 }
 
-// Examples pins each transformer's example package to its built digest.
+// Examples pins each KRM function's example package to its built digest.
 //
-// Each pin transformer's example names its image in the registry its images are
-// published to, and only the digest is written: the registry is the example's own. The
-// build is reproducible, so the digest is known before the image is pushed, and
-// the example names exactly what its source publishes. Its stale check fails
-// when the source has changed the image.
+// An example configures its function through its config API, so a function
+// that serves none has none. Each example names its function's image in the
+// registry its images are published to, and only the digest is written: the
+// registry is the example's own. The build is reproducible, so the digest is
+// known before the image is pushed, and the example names exactly what its
+// source publishes. Its stale check fails when the source has changed the
+// image.
 // +generate
 func (*KustomizeTransform) Examples(
 	ctx context.Context,
@@ -73,6 +75,15 @@ func (*KustomizeTransform) Examples(
 
 	for i := range found {
 		f := &found[i]
+
+		api, err := f.API(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		if api == "" {
+			continue
+		}
 
 		modules, err := f.Modules(ctx)
 		if err != nil {
