@@ -44,8 +44,8 @@ dagger call betterleaks --source=. git \
 | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call betterleaks --help`](cmd/betterleaks)                                      | lists the functions of `betterleaks`                                |
 | [`dagger call betterleaks-validate --help`](cmd/validate)                                | lists the functions of `betterleaks-validate`                       |
-| [`dagger check betterleaks-validate/commits`](cmd/validate/main.go#L67)                  | fails when betterleaks finds a secret in a commit HEAD adds         |
-| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L40)                  | fails when betterleaks finds a secret in a file of the workspace    |
+| [`dagger check betterleaks-validate/commits`](cmd/validate/main.go#L93)                  | fails when betterleaks finds a secret in a commit HEAD adds         |
+| [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L59)                  | fails when betterleaks finds a secret in a file of the workspace    |
 | [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks             |
 | `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
