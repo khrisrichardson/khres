@@ -1,0 +1,5 @@
+name = "go-generate"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

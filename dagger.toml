@@ -692,3 +692,11 @@ clients = [
   "./modules/conventional-commits/conventionalcommits.org/cmd/release",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
+
+[modules.go-generate]
+source = "modules/golang/go/cmd/generate"
+
+[sdks.go.scopes."modules/golang/go/cmd/generate"]
+is-module = true
+name = "go-generate"
+clients = ["./modules/golang/go/cmd/golang"]
