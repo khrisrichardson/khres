@@ -73,6 +73,46 @@ modules/sigstore/cosign/cmd/cosign/commands.gen.go linguist-generated=true merge
 # cosign/wolfi-lock
 modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=generated
 
+# dagger-generate/lock
+modules/anchore/grype/cmd/grype/sources.lock.yaml linguist-generated=true merge=generated
+modules/anchore/syft/cmd/syft/sources.lock.yaml linguist-generated=true merge=generated
+modules/betterleaks/betterleaks/cmd/betterleaks/sources.lock.yaml linguist-generated=true merge=generated
+modules/bufbuild/buf/cmd/buf/sources.lock.yaml linguist-generated=true merge=generated
+modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/sources.lock.yaml linguist-generated=true merge=generated
+modules/coderabbitai/coderabbit/cmd/coderabbit/sources.lock.yaml linguist-generated=true merge=generated
+modules/conventional-commits/conventionalcommits.org/cmd/validate/sources.lock.yaml linguist-generated=true merge=generated
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/sources.lock.yaml linguist-generated=true merge=generated
+modules/dexidp/dex/cmd/dex/sources.lock.yaml linguist-generated=true merge=generated
+modules/github/codeql-action/cmd/codeql/sources.lock.yaml linguist-generated=true merge=generated
+modules/golang/go/cmd/golang/sources.lock.yaml linguist-generated=true merge=generated
+modules/golang/tools/cmd/deadcode/sources.lock.yaml linguist-generated=true merge=generated
+modules/golang/vuln/cmd/govulncheck/sources.lock.yaml linguist-generated=true merge=generated
+modules/golangci/golangci-lint/cmd/golangci-lint/sources.lock.yaml linguist-generated=true merge=generated
+modules/koalaman/shellcheck/cmd/shellcheck/sources.lock.yaml linguist-generated=true merge=generated
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/sources.lock.yaml linguist-generated=true merge=generated
+modules/kubernetes-sigs/kustomize/cmd/kustomize/sources.lock.yaml linguist-generated=true merge=generated
+modules/mvdan/gofumpt/cmd/gofumpt/sources.lock.yaml linguist-generated=true merge=generated
+modules/mvdan/sh/cmd/shfmt/sources.lock.yaml linguist-generated=true merge=generated
+modules/npm/cli/cmd/npm/sources.lock.yaml linguist-generated=true merge=generated
+modules/prettier/prettier/cmd/prettier/sources.lock.yaml linguist-generated=true merge=generated
+modules/project-zot/zot/cmd/zot/sources.lock.yaml linguist-generated=true merge=generated
+modules/rhysd/actionlint/cmd/actionlint/sources.lock.yaml linguist-generated=true merge=generated
+modules/rust-lang/cargo/cmd/cargo/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/conform/cmd/conform/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/discovery-service/cmd/discovery-service/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/image-factory/cmd/image-factory/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/importvet/cmd/importvet/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omni/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omnictl/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/talemu/cmd/talemu/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talos/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talosctl/sources.lock.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/sources.lock.yaml linguist-generated=true merge=generated
+modules/sigstore/cosign/cmd/cosign/sources.lock.yaml linguist-generated=true merge=generated
+modules/tamasfe/taplo/cmd/taplo/sources.lock.yaml linguist-generated=true merge=generated
+modules/wolfi-dev/os/cmd/wolfi/sources.lock.yaml linguist-generated=true merge=generated
+modules/yoheimuta/protolint/cmd/protolint/sources.lock.yaml linguist-generated=true merge=generated
+
 # dagger-generate/pins
 modules/anchore/grype/cmd/grype/pins.gen.go linguist-generated=true merge=generated
 modules/anchore/grype/cmd/grype/lock.gen.go linguist-generated=true merge=generated

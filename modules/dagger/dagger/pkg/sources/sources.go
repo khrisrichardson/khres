@@ -9,6 +9,10 @@
 //
 // A generated tool module's own CLI is not among them: its tool.yaml names
 // that source by how it installs the CLI, as Record.Source returns it.
+//
+// It also reads and writes the lock beside them, sources.lock.yaml: the
+// version of every source the module runs with, its own CLI included, and
+// the digest that fixes what each version is.
 package sources
 
 import (
@@ -108,6 +112,11 @@ func Marshal(header string, s *Sources) (string, error) {
 		return "", err
 	}
 
+	return encode(header, s)
+}
+
+// encode returns v as YAML in the workspace's style, after header.
+func encode(header string, v any) (string, error) {
 	b := strings.Builder{}
 	b.WriteString(header)
 
@@ -115,7 +124,7 @@ func Marshal(header string, s *Sources) (string, error) {
 	enc.SetIndent(2)
 	enc.CompactSeqIndent()
 
-	if err := enc.Encode(s); err != nil {
+	if err := enc.Encode(v); err != nil {
 		return "", err
 	}
 
