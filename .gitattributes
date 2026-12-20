@@ -263,9 +263,6 @@ modules/siderolabs/talemu/cmd/talemu/commands.gen.go linguist-generated=true mer
 # talos-transform/kubernetes
 **/kubernetes-images.yaml linguist-generated=true merge=generated
 
-# talos-transform/render
-**/rendered/** linguist-generated=true merge=generated
-
 # talosctl/bindings
 modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true merge=generated
 
