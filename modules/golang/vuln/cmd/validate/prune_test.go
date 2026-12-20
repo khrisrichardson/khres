@@ -70,7 +70,7 @@ func TestPrune(t *testing.T) {
 
 	binaries := make([]finding, 0, 3)
 	binaries = append(binaries,
-		finding{binary: "cosign", id: "GO-2026-0001"},
+		finding{binary: "cosign", id: reachedVulnerability},
 		finding{binary: "syft", id: "GO-2026-0003", fixed: true})
 	crates := make([]lockFinding, 0, 3)
 	crates = append(crates, lockFinding{kind: crateKind, owner: taplo, id: "GHSA-0001"})
