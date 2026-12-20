@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                              |
-| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                              |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file |
+| Module            | Path                           | What it is                                                                                                                                                                                        |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                        |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, that tool modules hold only generated Go, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
@@ -592,6 +592,7 @@ reads the workspace, though every file matches.
 | [`dagger call dagger-validate --help`](cmd/validate)                                      | lists the functions of `dagger-validate`                                      |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L38)              | fails when the workspace has an empty directory                               |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L34)                         | fails when a skip in dagger.toml names no function of its module              |
+| [`dagger check dagger-validate/tool-modules-generated`](cmd/validate/generated.go#L42)    | fails when a tool module holds Go that was not generated                      |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)     | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |

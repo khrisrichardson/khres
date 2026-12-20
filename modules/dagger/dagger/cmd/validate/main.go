@@ -1,6 +1,6 @@
 // Package main is a Dagger module that checks the workspace's Dagger modules:
-// their names, no empty directories, and that no two generators claim the
-// same part of a file.
+// their names, that tool modules hold only generated Go, no empty directories,
+// and that no two generators claim the same part of a file.
 package main
 
 // Copyright 2026 Khris Richardson

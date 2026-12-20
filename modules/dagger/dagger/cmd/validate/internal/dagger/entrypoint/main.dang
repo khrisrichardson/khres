@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../..", workspace.directory("../..",
-        include: ["pkg/dagger/module/*.go", "pkg/dagger/module/*.h", "pkg/dagger/module/*.s", "pkg/dagger/module/*.syso", "pkg/dagger/name/*.go", "pkg/dagger/name/*.h", "pkg/dagger/name/*.s", "pkg/dagger/name/*.syso", "pkg/dagger/skip/*.go", "pkg/dagger/skip/*.h", "pkg/dagger/skip/*.s", "pkg/dagger/skip/*.syso", "pkg/dagger/toml/*.go", "pkg/dagger/toml/*.h", "pkg/dagger/toml/*.s", "pkg/dagger/toml/*.syso", "pkg/declaration/*.go", "pkg/declaration/*.h", "pkg/declaration/*.s", "pkg/declaration/*.syso", "pkg/declaration/model/*.go", "pkg/declaration/model/*.h", "pkg/declaration/model/*.s", "pkg/declaration/model/*.syso", "pkg/go.mod", "pkg/outcome/*.go", "pkg/outcome/*.h", "pkg/outcome/*.s", "pkg/outcome/*.syso", "pkg/tree/*.go", "pkg/tree/*.h", "pkg/tree/*.s", "pkg/tree/*.syso"],
+        include: ["pkg/cli/*.go", "pkg/cli/*.h", "pkg/cli/*.s", "pkg/cli/*.syso", "pkg/dagger/module/*.go", "pkg/dagger/module/*.h", "pkg/dagger/module/*.s", "pkg/dagger/module/*.syso", "pkg/dagger/name/*.go", "pkg/dagger/name/*.h", "pkg/dagger/name/*.s", "pkg/dagger/name/*.syso", "pkg/dagger/skip/*.go", "pkg/dagger/skip/*.h", "pkg/dagger/skip/*.s", "pkg/dagger/skip/*.syso", "pkg/dagger/toml/*.go", "pkg/dagger/toml/*.h", "pkg/dagger/toml/*.s", "pkg/dagger/toml/*.syso", "pkg/declaration/*.go", "pkg/declaration/*.h", "pkg/declaration/*.s", "pkg/declaration/*.syso", "pkg/declaration/model/*.go", "pkg/declaration/model/*.h", "pkg/declaration/model/*.s", "pkg/declaration/model/*.syso", "pkg/go.mod", "pkg/outcome/*.go", "pkg/outcome/*.h", "pkg/outcome/*.s", "pkg/outcome/*.syso", "pkg/sources/*.go", "pkg/sources/*.h", "pkg/sources/*.s", "pkg/sources/*.syso", "pkg/tree/*.go", "pkg/tree/*.h", "pkg/tree/*.s", "pkg/tree/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, no empty directories, and that no two generators claim the\nsame part of a file."
+    "Package main is a Dagger module that checks the workspace's Dagger modules:\ntheir names, that tool modules hold only generated Go, no empty directories,\nand that no two generators claim the same part of a file."
   }
 
   pub types: [TypeDef!]! {
@@ -59,6 +59,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("skips.go", 34, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("skips.go", 34, 51))
+        )
+        .withFunction(
+          function("ToolModulesGenerated", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("ToolModulesGenerated fails when a tool module holds Go that was not generated.\n\nA tool module is what dagger-generate writes from its record, tool.yaml: the\nCLI's commands and flags, its install, its bindings. A method written by\nhand beside them could not be written again with the rest, and its callers\nwould call a surface no record describes. So every Go file of a tool module\noutside its internal directory must carry Go's generated header, read with\ngo/ast.IsGenerated. What a caller needs beyond the generated surface lives\nwith the caller, or in a library or module of its own.")
+            .withSourceMap(sourceMap("generated.go", 42, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("generated.go", 42, 66))
         )
         .withConstructor(function("", typeDef.withObject("DaggerValidate")))
     ]

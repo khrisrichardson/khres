@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>104 checks</summary>
+<details><summary>105 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -197,6 +197,7 @@ taplo, needs no module beyond its tool's own.
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L38)                                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L34)                                                                  | a skip in dagger.toml names no function of its module                           |
+| [`dagger-validate/tool-modules-generated`](dagger/dagger/cmd/validate/generated.go#L42)                                             | a tool module holds Go that was not generated                                   |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L42)                                                                 | a file holds a conflict marker Git left                                         |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L62)                                                                      | the workspace holds an executable binary                                        |
 | [`go-validate/changes`](golang/go/cmd/validate/changes.go#L34)                                                                      | go fmt's changes hold more or less than it wrote                                |
