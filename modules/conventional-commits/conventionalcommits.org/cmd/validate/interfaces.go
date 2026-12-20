@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -14,12 +13,15 @@ import (
 	sdk "dagger.io/dagger"
 	"dagger.io/dagger/core"
 	"github.com/Khan/genqlient/graphql"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/compatibility"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -53,33 +55,86 @@ var daggerInterfacesFiles = declaration.Files{
 // changed argument or return type; an optional argument made required, or a
 // new required argument; or a changed default. A default that setters moved
 // is a pin and passes: one whose change is what the moves of the pins in its
-// module's directory since that release make of it. With no release yet,
-// there is nothing to break.
+// module's directory since that release make of it.
+//
+// Its receipt names the release it compared against and the modules it
+// compared. The newest release is the newest tag matching refs/tags/v*, as the
+// release module finds it. A repository with no tag at all has not released,
+// so nothing can break: the check passes, and its receipt notes that nothing
+// was compared. One whose tags match none, such as per-module tags
+// (path/v1.2.3) or tags without the v, cannot run, naming the pattern, since
+// passing would claim its interfaces were compared when none were.
 // +check
 func (*ConventionalcommitsOrgValidate) DaggerInterfaces(
 	ctx context.Context, ws *dagger.Workspace,
 ) error {
-	previous, err := planner.New().Plan(daggerInterfacesFiles.Workspace(ws)).Previous(ctx)
-	if err != nil || previous == "" {
-		return err
+	// The check resolves what it reads through its own declaration, and
+	// interfaces judges what it was given.
+	scoped := daggerInterfacesFiles.Workspace(ws)
+
+	run, err := interfaces(ctx, scoped, daggerInterfacesFiles.Git(ws).Head(),
+		daggerInterfacesFiles.Source(ws))
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	head := daggerInterfacesFiles.Git(ws).Head()
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// daggerInterfaces is the name DaggerInterfaces' receipt gives the check that
+// judged, which runs no tool but this module's own code.
+const daggerInterfaces = "conventionalcommits-org-validate dagger-interfaces"
+
+// releasePattern is the pattern the release module finds the newest release
+// by.
+const releasePattern = "refs/tags/v*"
+
+// interfaces returns DaggerInterfaces' receipt for the workspace ws, whose
+// HEAD is head and whose sources are src, and why it could not run, if it
+// could not.
+func interfaces(
+	ctx context.Context, ws *dagger.Workspace, head *dagger.GitRef, src *dagger.Directory,
+) (*sarif.Run, error) {
+	version, err := module.Version(ctx)
+	run := outcome.NewRun(daggerInterfaces, version)
+
+	if err != nil {
+		return run, err
+	}
+
+	previous, err := planner.New().Plan(ws).Previous(ctx)
+	if err != nil {
+		return run, err
+	}
+
 	repo := head.AsRepository()
+
+	if previous == "" {
+		tags, tagsErr := repo.Tags(ctx)
+		if tagsErr != nil {
+			return run, fmt.Errorf("list tags: %w", tagsErr)
+		}
+
+		return run, unreleased(run, tags)
+	}
 
 	message, err := headMessage(ctx, head)
 	if err != nil {
-		return err
+		return run, err
 	}
 
 	parents, err := head.TargetCommit().ParentSHAs(ctx)
 	if err != nil {
-		return fmt.Errorf("read HEAD's parents: %w", err)
+		return run, fmt.Errorf("read HEAD's parents: %w", err)
 	}
 
 	base, err := readAt(ctx, repo.Tag(previous).AsWorkspace(), repo.Tag(previous).Tree())
 	if err != nil {
-		return fmt.Errorf("%s: %w", previous, err)
+		return run, fmt.Errorf("%s: %w", previous, err)
 	}
 
 	var before []compatibility.Break
@@ -89,18 +144,50 @@ func (*ConventionalcommitsOrgValidate) DaggerInterfaces(
 
 		at, parentErr := readAt(ctx, parent.AsWorkspace(), parent.Tree())
 		if parentErr != nil {
-			return fmt.Errorf("HEAD's parent: %w", parentErr)
+			return run, fmt.Errorf("HEAD's parent: %w", parentErr)
 		}
 
 		before = base.breaks(&at)
 	}
 
-	now, err := readAt(ctx, daggerInterfacesFiles.Workspace(ws), daggerInterfacesFiles.Source(ws))
+	now, err := readAt(ctx, ws, src)
 	if err != nil {
-		return err
+		return run, err
 	}
 
-	return judge(previous, message, before, base.breaks(&now))
+	for _, m := range now.modules {
+		run.AddDistinctArtifact(m.Dir)
+	}
+
+	judge(run, previous, message, before, base.breaks(&now))
+
+	return run, nil
+}
+
+// unreleased fills run for a repository whose tags, all of them, hold no
+// release: with no tag at all it has not released, so it passes with a note
+// that nothing was compared; with tags, none matching releasePattern, it
+// returns why it cannot run.
+func unreleased(run *sarif.Run, tags []string) error {
+	if len(tags) > 0 {
+		shown := tags[:min(len(tags), 3)]
+
+		return fmt.Errorf("no tag matches %s, by which the newest release is found: "+
+			"this repository has %d tags (%s), so no interface was compared",
+			releasePattern, len(tags), strings.Join(shown, ", "))
+	}
+
+	// It reads no file: what it examined is the repository's tags, the input it
+	// declares, as the outcome package's rule for such a check says.
+	run.AddDistinctArtifact("refs/tags")
+	run.Results = []*sarif.Result{}
+	run.Invocations[0].WithExecutionSuccessful(true).AddToolExecutionNotification(
+		sarif.NewNotification().WithLevel("note").
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID("no-release")).
+			WithMessage(sarif.NewTextMessage("no tag at all, so no release: " +
+				"nothing was compared, and nothing can break")))
+
+	return nil
 }
 
 // state is what a commit gives the check: its modules' interfaces and its pins.
@@ -126,13 +213,15 @@ func (s *state) breaks(then *state) []compatibility.Break {
 	return compatibility.Compare(s.modules, then.modules, setterMoved(s.pins, then.pins))
 }
 
-// judge returns an error naming each break of a Dagger interface since
-// previous, the newest release, that now, the breaks from HEAD, shows and
-// before, those from its first parent, does not, unless message, HEAD's, is
-// marked breaking.
-func judge(previous, message string, before, now []compatibility.Break) error {
+// judge fills run with each break of a Dagger interface since previous, the
+// newest release, that now, the breaks from HEAD, shows and before, those
+// from its first parent, does not, unless message, HEAD's, is marked breaking.
+func judge(run *sarif.Run, previous, message string, before, now []compatibility.Break) {
+	run.Results = []*sarif.Result{}
+	run.Invocations[0].WithExecutionSuccessful(true)
+
 	if change, ok := release.Parse(release.Commit{Message: message}); ok && change.Breaking {
-		return nil
+		return
 	}
 
 	judged := make(map[compatibility.Break]bool, len(before))
@@ -140,21 +229,14 @@ func judge(previous, message string, before, now []compatibility.Break) error {
 		judged[b] = true
 	}
 
-	var errs []error
-
 	for _, b := range now {
 		if !judged[b] {
-			errs = append(errs, errors.New(b.String()))
+			run.Results = append(run.Results, sarif.NewRuleResult("unmarked-break").
+				WithMessage(sarif.NewTextMessage(fmt.Sprintf("%s since %s, but HEAD's "+
+					"message is not marked breaking: mark it, with ! or a BREAKING CHANGE "+
+					"footer, so the release notes list the break", b, previous))))
 		}
 	}
-
-	if len(errs) == 0 {
-		return nil
-	}
-
-	return errors.Join(append([]error{fmt.Errorf("HEAD breaks %d parts of a Dagger interface "+
-		"since %s, but its message is not marked breaking: mark it, with ! or a BREAKING "+
-		"CHANGE footer, so the release notes list the break", len(errs), previous)}, errs...)...)
 }
 
 // setterMoved returns whether setters moved a default of a module, given the
