@@ -148,3 +148,26 @@ func TestLogOptionsCommit(t *testing.T) {
 		t.Errorf("the commits scanned hold the parent's value:\n%s", got)
 	}
 }
+
+// results reads the results of betterleaks's SARIF report, none when it
+// has none, and refuses what is not one report of one run.
+func TestResults(t *testing.T) {
+	const finding = `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"betterleaks"}},` +
+		`"results":[{"ruleId":"github-pat","message":{"text":"a token"}}]}]}`
+
+	got, err := results(finding)
+	if err != nil || len(got) != 1 {
+		t.Errorf("results = %v, %v; want one result", got, err)
+	}
+
+	none, err := results(`{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"betterleaks"}}}]}`)
+	if err != nil || none == nil || len(none) != 0 {
+		t.Errorf("results = %v, %v; want an empty list", none, err)
+	}
+
+	for _, report := range []string{"", "FTL unable to load config", `{"version":"2.1.0","runs":[]}`} {
+		if _, err := results(report); err == nil {
+			t.Errorf("results(%q) read it as a report", report)
+		}
+	}
+}
