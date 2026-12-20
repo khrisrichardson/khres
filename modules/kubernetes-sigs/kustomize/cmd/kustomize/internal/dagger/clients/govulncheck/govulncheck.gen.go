@@ -19,7 +19,6 @@ type Govulncheck struct { // govulncheck (../../main.go:50:6)
 
 	check    *Void
 	id       *ID
-	json     *string
 	pinned   *string
 	restates *bool
 	run      *string
@@ -138,21 +137,6 @@ func (r *Govulncheck) UnmarshalJSON(bs []byte) error {
 	}
 	*r = Govulncheck{query: selectNode(Connect().QueryBuilder(), id, "Govulncheck")}
 	return nil
-}
-
-// JSON runs govulncheck with the configured arguments and returns its report as a
-// stream of JSON messages. Unlike Run, it does not fail on a finding, which the
-// report itself carries, so a caller can read every finding.
-func (r *Govulncheck) JSON(ctx context.Context) (string, error) { // govulncheck (../../json.go:20:1)
-	if r.json != nil {
-		return *r.json, nil
-	}
-	q := r.query.Select("json")
-
-	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
 }
 
 // Openvex returns an OpenVEX document of binary, a Go executable, as product

@@ -22,7 +22,6 @@ type Directory = core.Directory
 type File = core.File
 type Generator = core.Generator
 type ID = core.ID
-type JSON = core.JSON
 type Node = core.Node
 type NodeClient = core.NodeClient
 type Secret = core.Secret
