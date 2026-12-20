@@ -149,7 +149,10 @@ source = "modules/golangci/golangci-lint/cmd/validate"
 [sdks.go.scopes."modules/golangci/golangci-lint/cmd/validate"]
 is-module = true
 name = "golangci-lint-validate"
-clients = ["./modules/golangci/golangci-lint/cmd/golangci-lint"]
+clients = [
+  "./modules/golang/go/cmd/golang",
+  "./modules/golangci/golangci-lint/cmd/golangci-lint",
+]
 
 [modules.tools-validate]
 source = "modules/golang/tools/cmd/validate"
