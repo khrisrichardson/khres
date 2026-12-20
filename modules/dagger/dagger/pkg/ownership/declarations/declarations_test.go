@@ -32,7 +32,7 @@ module = "python-sdk"
 source = "cmd/x"
 
 [modules.remote]
-source = "github.com/a/b"
+source = "github.com/a/b/cmd/r@abc"
 `
 
 // The directory of config's workspace module, x, and generators of x and of
@@ -43,6 +43,8 @@ const (
 	xA           = "x/a"
 	goSDKGen     = "go-sdk/generate"
 	pythonSDKGen = "python-sdk/generate"
+	remoteRef    = "github.com/a/b/cmd/r@abc"
+	remoteGen    = "remote/gen"
 )
 
 // goSDK stands in for what the package that owns Go registers for the Go
@@ -71,30 +73,35 @@ var registered = map[string]SDK{"go": goRegistered}
 // A workspace module's generator is read from its source, and an SDK's is what
 // is registered for the SDK.
 func TestPlace(t *testing.T) {
-	inSource, builtin, err := place([]string{xPins, goSDKGen}, config, registered)
+	p, err := place([]string{xPins, goSDKGen, remoteGen}, config, registered)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := map[string]string{xPins: xDir}; !maps.Equal(inSource, want) {
-		t.Errorf("in source = %v, want %v", inSource, want)
+	if want := map[string]string{xPins: xDir}; !maps.Equal(p.inSource, want) {
+		t.Errorf("in source = %v, want %v", p.inSource, want)
+	}
+
+	if want := map[string]string{remoteGen: remoteRef}; !maps.Equal(p.pinned, want) {
+		t.Errorf("pinned = %v, want %v", p.pinned, want)
 	}
 
 	want := ownership.Declarations{goSDKGen: goSDK}
-	if !reflect.DeepEqual(builtin, want) {
-		t.Errorf("builtin = %v, want %v", builtin, want)
+	if !reflect.DeepEqual(p.builtin, want) {
+		t.Errorf("builtin = %v, want %v", p.builtin, want)
 	}
 }
 
-// A generator of a module from elsewhere declares nothing, so place refuses it.
+// A generator of a module dagger.toml does not record, or of an SDK's module
+// other than the SDK's own, declares nothing, so place refuses it.
 func TestPlaceRefuses(t *testing.T) {
-	for _, name := range []string{"remote/gen", "go-sdk/other"} {
-		if _, _, err := place([]string{name}, config, registered); err == nil {
+	for _, name := range []string{"unknown/gen", "go-sdk/other"} {
+		if _, err := place([]string{name}, config, registered); err == nil {
 			t.Errorf("place took %s", name)
 		}
 	}
 
-	if _, _, err := place(nil, "[modules", registered); err == nil {
+	if _, err := place(nil, "[modules", registered); err == nil {
 		t.Error("place parsed a malformed dagger.toml")
 	}
 }
@@ -102,7 +109,7 @@ func TestPlaceRefuses(t *testing.T) {
 // The generator of an SDK no package registers a declaration for is refused,
 // with the SDK named.
 func TestPlaceRefusesUnregisteredSDK(t *testing.T) {
-	_, _, err := place([]string{pythonSDKGen}, config, registered)
+	_, err := place([]string{pythonSDKGen}, config, registered)
 	if err == nil || !strings.Contains(err.Error(), "the python SDK") {
 		t.Errorf("place = %v, want an error naming the python SDK", err)
 	}

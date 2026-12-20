@@ -40,6 +40,31 @@ func Modules(contents string) (map[string]string, error) {
 	return dirs, nil
 }
 
+// Elsewhere returns the modules from elsewhere, by name, with each one's
+// source as dagger.toml records it, such as
+// github.com/owner/repo/path@commit: those Modules leaves out.
+func Elsewhere(contents string) (map[string]string, error) {
+	var config struct {
+		Modules map[string]struct {
+			Source string `toml:"source"`
+		} `toml:"modules"`
+	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return nil, fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	sources := map[string]string{}
+
+	for name, m := range config.Modules {
+		if m.Source != "" && !local(m.Source) {
+			sources[name] = m.Source
+		}
+	}
+
+	return sources, nil
+}
+
 // local reports whether a module source names a directory of the workspace,
 // not a module elsewhere: a path whose first element holds no dot, as a host
 // does, or starts with one, as ./ and .dagger do.

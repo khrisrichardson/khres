@@ -41,6 +41,27 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 	}
 }
 
+// Elsewhere reads each module from elsewhere with its source as recorded, and
+// leaves out the workspace's own.
+func TestElsewhere(t *testing.T) {
+	got, err := Elsewhere(`
+[modules.tool]
+source = "modules/o/r/cmd/tool"
+
+[modules.go-sdk]
+source = "github.com/dagger/go-sdk@v1.0.0"
+`)
+
+	want := map[string]string{"go-sdk": "github.com/dagger/go-sdk@v1.0.0"}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("Elsewhere = %v, %v, want %v", got, err, want)
+	}
+
+	if _, err := Elsewhere("[modules"); err == nil {
+		t.Error("Elsewhere parsed a malformed dagger.toml")
+	}
+}
+
 func TestTargetVersion(t *testing.T) {
 	got, err := TargetVersion(`
 [modules.go-sdk]

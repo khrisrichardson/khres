@@ -11,7 +11,7 @@
 // constructors a module's declaration calls, so a process that reads the
 // declarations through it has them.
 //
-// It rests on declaration, declarations, ownership and tree/directory.
+// It rests on declaration, declarations, ownership, tree and tree/directory.
 package directory
 
 import (
@@ -27,6 +27,7 @@ import (
 	_ "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 )
 
@@ -66,7 +67,7 @@ func Generators(
 		return nil, err
 	}
 
-	return declarations.Generators(ctx, directory.Tree{Directory: source}, names)
+	return declarations.Generators(ctx, directory.Tree{Directory: source}, Fetch, names)
 }
 
 // Checks returns what each check Dagger finds in artifacts declares it reads,
@@ -86,7 +87,22 @@ func Checks(
 		return nil, err
 	}
 
-	return declarations.Checks(ctx, directory.Tree{Directory: source}, checks, generators)
+	return declarations.Checks(ctx, directory.Tree{Directory: source}, Fetch, checks, generators)
+}
+
+// Fetch returns the source of the module from elsewhere at ref as Dagger
+// fetches it, a declarations.Fetch: the context directory of its module
+// source, the whole repository at the pinned commit, and the module's
+// directory in it.
+func Fetch(ctx context.Context, ref string) (tree.Tree, string, error) {
+	src := core.NewModuleSource(ref)
+
+	dir, err := src.SourceRootSubpath(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+
+	return directory.Tree{Directory: src.ContextDirectory()}, dir, nil
 }
 
 // listed returns the names of the functions of artifacts with directive, such

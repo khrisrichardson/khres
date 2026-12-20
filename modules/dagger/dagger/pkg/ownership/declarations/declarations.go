@@ -42,9 +42,12 @@ const staleCheck = "stale"
 // Generators returns what each of names, the generators Dagger finds, each as
 // <module>/<function>, declares, by its name: each module's from its source,
 // and each SDK's, as RegisterBuiltin registers it. dagger.toml in source
-// records where each module is, and which is each SDK's.
+// records where each module is, and which is each SDK's. A module from
+// elsewhere declares in its own source, which fetch returns, what its
+// generators read; one that declares an output is refused, since where its
+// outputs fall in the workspace is not yet placed.
 func Generators(
-	ctx context.Context, source tree.Tree, names []string,
+	ctx context.Context, source tree.Tree, fetch Fetch, names []string,
 ) (ownership.Declarations, error) {
 	if err := RefusedBuiltins(); err != nil {
 		return nil, err
@@ -55,17 +58,31 @@ func Generators(
 		return nil, err
 	}
 
-	inSource, builtin, err := place(names, config, builtins)
+	p, err := place(names, config, builtins)
 	if err != nil {
 		return nil, err
 	}
 
-	out, err := functions(ctx, source, inSource)
+	out, err := functions(ctx, source, p.inSource)
 	if err != nil {
 		return nil, err
 	}
 
-	return complete(out, builtin, names)
+	fetched, err := fetchedFunctions(ctx, fetch, p.pinned)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(fetched)) {
+		if len(fetched[name].Outputs) > 0 {
+			return nil, fmt.Errorf("%s is the generator of a module from elsewhere "+
+				"that declares outputs, which are not yet placed in the workspace", name)
+		}
+	}
+
+	maps.Copy(out, fetched)
+
+	return complete(out, p.builtin, names)
 }
 
 // Checks returns what each of checks, the checks Dagger finds, each as
@@ -74,9 +91,11 @@ func Generators(
 // nothing: what it is built from is all that it reads. The check Dagger adds
 // for each of generators, its name the generator's and stale, is not among
 // them: a reconcile asks the same of every generator at once. dagger.toml in
-// source records where each module is.
+// source records where each module is. A module from elsewhere declares its
+// checks in its own source, which fetch returns; their patterns name files of
+// source, as a local module's do.
 func Checks(
-	ctx context.Context, source tree.Tree, checks, generators []string,
+	ctx context.Context, source tree.Tree, fetch Fetch, checks, generators []string,
 ) (ownership.Declarations, error) {
 	names := slices.DeleteFunc(slices.Clone(checks), func(name string) bool {
 		generator, ok := strings.CutSuffix(name, "/"+staleCheck)
@@ -94,16 +113,25 @@ func Checks(
 		return nil, err
 	}
 
-	inSource := map[string]string{}
+	elsewhere, err := daggertoml.Elsewhere(config)
+	if err != nil {
+		return nil, err
+	}
+
+	inSource, pinned := map[string]string{}, map[string]string{}
 
 	for _, name := range names {
 		module, _, _ := strings.Cut(name, "/")
-		if dirs[module] == "" {
-			return nil, fmt.Errorf("%s is the check of a module from elsewhere, "+
-				"which declares nothing it reads", name)
-		}
 
-		inSource[name] = dirs[module]
+		switch {
+		case dirs[module] != "":
+			inSource[name] = dirs[module]
+		case elsewhere[module] != "":
+			pinned[name] = elsewhere[module]
+		default:
+			return nil, fmt.Errorf("%s is the check of a module dagger.toml does not "+
+				"record, which declares nothing it reads", name)
+		}
 	}
 
 	out, err := functions(ctx, source, inSource)
@@ -111,10 +139,60 @@ func Checks(
 		return nil, err
 	}
 
-	for name := range inSource {
+	fetched, err := fetchedFunctions(ctx, fetch, pinned)
+	if err != nil {
+		return nil, err
+	}
+
+	maps.Copy(out, fetched)
+
+	for _, name := range names {
 		if _, ok := out[name]; !ok {
 			out[name] = model.Files{}
 		}
+	}
+
+	return out, nil
+}
+
+// Fetch returns the source of the module from elsewhere at ref, as dagger.toml
+// records it, as the tree it is fetched in, and the directory of that tree
+// that holds the module.
+type Fetch func(ctx context.Context, ref string) (tree.Tree, string, error)
+
+// fetchedFunctions returns what each of pinned, functions of modules from
+// elsewhere by their name, each with its module's ref, declares, from the
+// module's source as fetch returns it.
+func fetchedFunctions(
+	ctx context.Context, fetch Fetch, pinned map[string]string,
+) (ownership.Declarations, error) {
+	byRef := map[string]map[string]string{}
+	for name, ref := range pinned {
+		if byRef[ref] == nil {
+			byRef[ref] = map[string]string{}
+		}
+
+		byRef[ref][name] = ""
+	}
+
+	out := ownership.Declarations{}
+
+	for _, ref := range slices.Sorted(maps.Keys(byRef)) {
+		own, dir, err := fetch(ctx, ref)
+		if err != nil {
+			return nil, fmt.Errorf("fetch %s: %w", ref, err)
+		}
+
+		for name := range byRef[ref] {
+			byRef[ref][name] = dir
+		}
+
+		found, err := functions(ctx, own, byRef[ref])
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", ref, err)
+		}
+
+		maps.Copy(out, found)
 	}
 
 	return out, nil
@@ -130,21 +208,36 @@ func readConfig(ctx context.Context, source tree.Tree) (string, error) {
 	return config, nil
 }
 
-// place returns, of the generators names, those a module of the workspace
-// holds, each with its module's directory, and those of an SDK, with what
-// registered declares for the SDK's generator, as the dagger.toml text config
-// records them. Any other is one nothing declares for.
-func place(
-	names []string, config string, registered map[string]SDK,
-) (map[string]string, ownership.Declarations, error) {
+// placed is where place finds each of the generators it is given.
+type placed struct {
+	// inSource holds those a module of the workspace holds, each with its
+	// module's directory.
+	inSource map[string]string
+	// builtin holds those of an SDK, with what is registered for the SDK's
+	// generator.
+	builtin ownership.Declarations
+	// pinned holds those of a module from elsewhere, each with its module's
+	// ref.
+	pinned map[string]string
+}
+
+// place returns where each of the generators names is, as the dagger.toml
+// text config records it, with what registered declares for an SDK's
+// generator. Any other is one nothing declares for.
+func place(names []string, config string, registered map[string]SDK) (placed, error) {
 	dirs, err := daggertoml.Modules(config)
 	if err != nil {
-		return nil, nil, err
+		return placed{}, err
 	}
 
 	sdks, err := daggertoml.SDKModules(config)
 	if err != nil {
-		return nil, nil, err
+		return placed{}, err
+	}
+
+	elsewhere, err := daggertoml.Elsewhere(config)
+	if err != nil {
+		return placed{}, err
 	}
 
 	sdkOf := make(map[string]string, len(sdks))
@@ -152,7 +245,9 @@ func place(
 		sdkOf[module] = sdk
 	}
 
-	inSource, builtin := map[string]string{}, ownership.Declarations{}
+	p := placed{
+		inSource: map[string]string{}, builtin: ownership.Declarations{}, pinned: map[string]string{},
+	}
 
 	for _, name := range names {
 		module, fn, _ := strings.Cut(name, "/")
@@ -160,23 +255,25 @@ func place(
 
 		switch {
 		case dirs[module] != "":
-			inSource[name] = dirs[module]
+			p.inSource[name] = dirs[module]
 		case isSDK && fn == sdkGenerator:
 			r, ok := registered[sdk]
 			if !ok {
-				return nil, nil, fmt.Errorf("%s is the generator of the %s SDK, whose "+
+				return placed{}, fmt.Errorf("%s is the generator of the %s SDK, whose "+
 					"declaration no package this module imports registers; import the "+
 					"package that owns the %s SDK's language", name, sdk, sdk)
 			}
 
-			builtin[name] = r.Generator
+			p.builtin[name] = r.Generator
+		case !isSDK && elsewhere[module] != "":
+			p.pinned[name] = elsewhere[module]
 		default:
-			return nil, nil, fmt.Errorf("%s is the generator of a module from elsewhere, "+
-				"which declares nothing it reads or writes", name)
+			return placed{}, fmt.Errorf("%s is a generator of a module that "+
+				"declares nothing it reads or writes", name)
 		}
 	}
 
-	return inSource, builtin, nil
+	return p, nil
 }
 
 // complete returns found with builtin added, failing unless every generator
