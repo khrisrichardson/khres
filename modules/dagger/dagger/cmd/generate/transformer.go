@@ -13,9 +13,9 @@ import (
 
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -37,7 +37,7 @@ func withBranchTransformer(
 		return nil, err
 	}
 
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}

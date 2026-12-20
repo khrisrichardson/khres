@@ -183,6 +183,7 @@ linters:
           - "!**/modules/dagger/dagger/pkg/dagger/skip/**"
           - "!**/modules/dagger/dagger/pkg/declaration/*.go"
           - "!**/modules/dagger/dagger/pkg/discovery/directory/**"
+          - "!**/modules/dagger/dagger/pkg/git/attributes/directory/**"
           - "!**/modules/dagger/dagger/pkg/ownership/declarations/directory/**"
           - "!**/modules/dagger/dagger/pkg/ownership/hold/**"
           - "!**/modules/dagger/dagger/pkg/reconcile/workspace/**"

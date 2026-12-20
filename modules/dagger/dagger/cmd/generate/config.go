@@ -11,6 +11,7 @@ import (
 	"go/token"
 	"maps"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -20,8 +21,8 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -224,7 +225,7 @@ func importedClients(
 ) error {
 	// The SDK's generated code imports what dagger.toml records; the authored code
 	// says what it should record.
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
@@ -282,8 +283,10 @@ func importedClients(
 // one, or "" when it is in none.
 func owner(modules map[string]string, file string) string {
 	best := ""
+
 	for dir := range modules {
-		if workspace.Within(file, dir) && len(dir) > len(best) {
+		rel, err := filepath.Rel(dir, file)
+		if err == nil && filepath.IsLocal(rel) && len(dir) > len(best) {
 			best = dir
 		}
 	}

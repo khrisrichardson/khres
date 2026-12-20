@@ -28,7 +28,8 @@ import (
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
@@ -222,12 +223,13 @@ const (
 // so each governs the pins it names with no list to keep. A workspace that
 // holds none has no rules.
 func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
-	authored, err := workspace.WithoutGenerated(ctx, dir)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
 
-	matches, err := workspace.Search(ctx, authored, `^kind: `+Kind+`$`, declaration.YAMLFiles...)
+	matches, err := treedirectory.Tree{Directory: authored}.
+		Search(ctx, `^kind: `+Kind+`$`, declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}

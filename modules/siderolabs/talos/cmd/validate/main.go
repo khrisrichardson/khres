@@ -22,7 +22,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -562,7 +562,7 @@ func render(
 func clusterTemplates(
 	ctx context.Context, src *dagger.Directory,
 ) (iter.Seq2[string, *template.Template], error) {
-	paths, err := workspace.AuthoredYAML(ctx, src)
+	paths, err := attributesdirectory.AuthoredYAML(ctx, src)
 	if err != nil {
 		return nil, err
 	}

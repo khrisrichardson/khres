@@ -13,8 +13,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
@@ -44,7 +44,7 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}

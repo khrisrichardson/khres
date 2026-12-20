@@ -12,7 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/omni-validate/internal/dagger"
@@ -41,7 +41,7 @@ func (*OmniValidate) Templates(ctx context.Context, ws *dagger.Workspace) error 
 		return err
 	}
 
-	paths, err := workspace.AuthoredYAML(ctx, src)
+	paths, err := attributesdirectory.AuthoredYAML(ctx, src)
 	if err != nil {
 		return err
 	}

@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
@@ -42,7 +42,7 @@ const graphFormat = "{{if not .Main}}{{.Path}} {{.GoVersion}}{{end}}"
 func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 	src := directivesFiles.Source(ws)
 
-	files, err := workspace.Authored(ctx, src, module.GoMods)
+	files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 	if err != nil {
 		return err
 	}

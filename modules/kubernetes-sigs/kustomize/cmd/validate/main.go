@@ -9,11 +9,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
@@ -126,7 +126,11 @@ func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error
 // neither.
 func byBuilder(roots []string, fleets []fleet.Fleet) (build, orphans []string) {
 	for _, dir := range roots {
-		i := slices.IndexFunc(fleets, func(f fleet.Fleet) bool { return workspace.Within(dir, f.Root) })
+		i := slices.IndexFunc(fleets, func(f fleet.Fleet) bool {
+			rel, err := filepath.Rel(f.Root, dir)
+
+			return err == nil && filepath.IsLocal(rel)
+		})
 		switch {
 		case i < 0:
 			build = append(build, dir)

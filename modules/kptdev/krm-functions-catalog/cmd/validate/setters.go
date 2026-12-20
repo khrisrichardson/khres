@@ -10,8 +10,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -78,7 +78,7 @@ func authoredPins(
 		return nil, err
 	}
 
-	src, err = workspace.WithoutGenerated(ctx, src)
+	src, err = attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"golang.org/x/mod/modfile"
@@ -31,7 +31,7 @@ var replacesFiles = declaration.Files{Inputs: []string{module.GoMods, declaratio
 func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 	src := replacesFiles.Source(ws)
 
-	files, err := workspace.Authored(ctx, src, module.GoMods)
+	files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 	if err != nil {
 		return err
 	}

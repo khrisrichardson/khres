@@ -10,8 +10,8 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
 	"dagger/markdownlint-cli2-validate/internal/dagger/clients/markdownlint"
@@ -35,7 +35,7 @@ var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
 	src := lintFiles.Source(ws)
 
-	files, err := workspace.Authored(ctx, src, "**/*.md")
+	files, err := attributesdirectory.Authored(ctx, src, "**/*.md")
 	if err != nil {
 		return err
 	}

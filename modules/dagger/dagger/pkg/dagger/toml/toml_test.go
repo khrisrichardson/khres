@@ -15,6 +15,9 @@ const (
 	toolModule = "tool"
 )
 
+// modDir is the directory of the tests' workspace module, named mod.
+const modDir = ".dagger/modules/mod"
+
 func TestModules(t *testing.T) {
 	got, err := Modules(`
 [modules.tool]
@@ -30,7 +33,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 
 	want := map[string]string{
 		toolModule: toolDir,
-		"mod":      ".dagger/modules/mod",
+		"mod":      modDir,
 	}
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("Modules = %v, %v, want %v", got, err, want)
@@ -136,7 +139,7 @@ name = "tool"
 func TestLocal(t *testing.T) {
 	for source, want := range map[string]bool{
 		toolDir:                    true,
-		".dagger/modules/mod":      true,
+		modDir:                     true,
 		"./m":                      true,
 		"../m":                     true,
 		"github.com/dagger/go-sdk": false,

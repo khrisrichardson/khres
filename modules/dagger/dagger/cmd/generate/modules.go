@@ -18,8 +18,8 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -79,7 +79,7 @@ func (*DaggerGenerate) Modules(
 		return nil, err
 	}
 
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}

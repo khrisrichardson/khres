@@ -227,6 +227,8 @@ install:
 | [`pkg/declaration/model`](pkg/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                                                            | yes      |
 | [`pkg/discovery`](pkg/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                                                                                  | yes      |
 | [`pkg/discovery/directory`](pkg/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                                                                   | no       |
+| [`pkg/git/attributes`](pkg/git/attributes)                                     | Reads which files a workspace's .gitattributes marks linguist-generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                                                                                 | yes      |
+| [`pkg/git/attributes/directory`](pkg/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes marks linguist-generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                                                                           | no       |
 | [`pkg/outcome`](pkg/outcome)                                                   | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                                                                          | yes      |
 | [`pkg/ownership`](pkg/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                                                                                 | yes      |
 | [`pkg/ownership/declarations`](pkg/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                                                                               | yes      |
@@ -239,7 +241,7 @@ install:
 | [`pkg/tree`](pkg/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                                                                                      | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                                                                                    | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                                                                              | yes      |
-| [`pkg/workspace`](pkg/workspace)                                               | Reads this workspace for the engine: which files are its sources, which of those a generator writes, and which directories are its Dagger modules                                                                                                                                                                                                                                  | no       |
+| [`pkg/workspace`](pkg/workspace)                                               | Reads this workspace for the engine: which files are its sources, and which of those a pin transformer is built from                                                                                                                                                                                                                                                               | no       |
 
 <details><summary>pkg/cli</summary>
 
@@ -377,6 +379,28 @@ place of its stand-in, each Discovery reading Dagger's Directory through
 tree/directory.
 
 It rests on discovery, tree, tree/directory and workspace.
+
+</details>
+
+<details><summary>pkg/git/attributes</summary>
+
+Package attributes reads which files a workspace's .gitattributes marks
+linguist-generated: the ones a generator writes, whose stale check, not a
+formatter or linter, decides whether they are right. The same list tells GitHub
+to collapse them in reviews, so there is one list.
+
+It rests on tree and the declaration model; its directory package reads a Dagger
+Directory the same way.
+
+</details>
+
+<details><summary>pkg/git/attributes/directory</summary>
+
+Package directory reads which files of a Dagger Directory its .gitattributes
+marks linguist-generated, as the attributes package reads a tree.Tree, so a
+Dagger function can filter them out of the Directory it passes on.
+
+It rests on attributes and the declaration model.
 
 </details>
 
@@ -551,8 +575,7 @@ It rests on tree.
 <details><summary>pkg/workspace</summary>
 
 Package workspace reads this workspace for the engine: which files are its
-sources, which of those a generator writes, and which directories are its Dagger
-modules.
+sources, and which of those a pin transformer is built from.
 
 It is a Go package, not a Dagger module, so a function can pass it a callback.
 Its types are the core API's, which every module's unified client bindings
@@ -581,7 +604,7 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)              | fails when the workspace has an empty directory                               |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)               | fails when a tool module's record names a framework its CLI does not use      |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                         | fails when a skip in dagger.toml names no function of its module              |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L81)     | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)     | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |
 | [`dagger generate --generator=dagger-generate/lock -y`](cmd/generate/lock.go#L58)         | writes each module's sources.lock.yaml from its env.yaml                      |

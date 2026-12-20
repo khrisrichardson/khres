@@ -17,8 +17,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -83,7 +83,7 @@ func shellWidths(ctx context.Context, src *core.Directory) (*sarif.Run, error) {
 		return run, err
 	}
 
-	files, err := workspace.Authored(ctx, src, "**/*.md")
+	files, err := attributesdirectory.Authored(ctx, src, "**/*.md")
 	if err != nil {
 		return run, err
 	}

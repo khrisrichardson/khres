@@ -10,11 +10,11 @@ import (
 	"errors"
 	"fmt"
 	pathpkg "path"
+	"path/filepath"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/importvet-validate/internal/dagger"
@@ -87,7 +87,8 @@ func governed(configs []string, mods []gomodule.GoModule) ([]gomodule.GoModule, 
 		for i := range mods {
 			m := &mods[i]
 			// The innermost module is the one whose packages the file governs.
-			if workspace.Within(dir, m.Path) && (owner == nil || len(m.Path) > len(owner.Path)) {
+			rel, err := filepath.Rel(m.Path, dir)
+			if err == nil && filepath.IsLocal(rel) && (owner == nil || len(m.Path) > len(owner.Path)) {
 				owner = m
 			}
 		}

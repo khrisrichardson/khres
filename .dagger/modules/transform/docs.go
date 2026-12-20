@@ -16,8 +16,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -85,7 +85,7 @@ func (*Transform) Docs(
 	var files []string
 
 	for _, pattern := range tabled {
-		found, err := workspace.Authored(ctx, source, pattern)
+		found, err := attributesdirectory.Authored(ctx, source, pattern)
 		if err != nil {
 			return nil, err
 		}
@@ -408,7 +408,10 @@ func (t *tables) in(ctx context.Context, dir, directive string) ([]entry, error)
 
 	for _, e := range all {
 		module, _, _ := strings.Cut(e.name, "/")
-		if src, ok := dirs[module]; ok && workspace.Within(src, dir) {
+		src, ok := dirs[module]
+
+		rel, err := filepath.Rel(dir, src)
+		if ok && err == nil && filepath.IsLocal(rel) {
 			out = append(out, e)
 		}
 	}
@@ -961,7 +964,8 @@ func (t *tables) pinsTable(ctx context.Context, dir string) (string, error) {
 	var rows []string
 
 	for i := range pins {
-		if path.Base(pins[i].File) != envFile || !workspace.Within(pins[i].File, dir) {
+		rel, err := filepath.Rel(dir, pins[i].File)
+		if path.Base(pins[i].File) != envFile || err != nil || !filepath.IsLocal(rel) {
 			continue
 		}
 

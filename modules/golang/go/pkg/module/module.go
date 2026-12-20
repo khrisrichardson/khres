@@ -22,8 +22,8 @@
 // workspace to declare it.
 //
 // It rests on the engine's declaration, declarations, discovery, tree and
-// workspace packages. Its finders read a tree.Tree; declaration and workspace
-// bring in the Dagger SDK, and GoModules and EachChange take Dagger's types.
+// dagger/toml packages. Its finders read a tree.Tree; declaration brings in
+// the Dagger SDK, and GoModules and EachChange take Dagger's types.
 package module
 
 import (
@@ -34,7 +34,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Packages are the workspace's Go modules, each keyed by its directory. An
@@ -167,7 +166,7 @@ func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	}
 
 	for key, patterns := range out {
-		patterns = append(patterns, workspace.Below(key, "**"))
+		patterns = append(patterns, path.Join(key, "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
 	}

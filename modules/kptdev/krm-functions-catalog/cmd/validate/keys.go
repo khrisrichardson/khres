@@ -10,7 +10,8 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
@@ -34,13 +35,13 @@ var keysFiles = declaration.Files{
 // more than the setter, such as an engine image's, are names someone else chose.
 // +check
 func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := workspace.WithoutGenerated(ctx, keysFiles.Source(ws))
+	src, err := attributesdirectory.WithoutGenerated(ctx, keysFiles.Source(ws))
 	if err != nil {
 		return err
 	}
 
-	matches, err := workspace.Search(ctx, src, setters.Default.Search(),
-		"**/*.yaml", "**/*.yml", "**/*.md")
+	matches, err := treedirectory.Tree{Directory: src}.Search(ctx, setters.Default.Search(),
+		[]string{"**/*.yaml", "**/*.yml", "**/*.md"})
 	if err != nil {
 		return err
 	}

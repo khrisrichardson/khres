@@ -46,8 +46,8 @@ Every input a run uses is fixed by the commit, by content.
 - **No empty directories.** A checkout holds none.
 - **Generated inputs only from their generator.** `.gitattributes` marks every
   generated file, and the formatters and linters read the workspace without
-  them, through `workspace.WithoutGenerated`, so a generated file differs only
-  when its generator's output does.
+  them, through `git/attributes`, so a generated file differs only when its
+  generator's output does.
 
 ## Alternatives
 

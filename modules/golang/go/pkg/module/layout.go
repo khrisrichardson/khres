@@ -6,10 +6,11 @@ package module
 import (
 	"context"
 	"path"
+	"path/filepath"
 	"slices"
 
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // A GoLayout is where a workspace's Go code lies: the directories of its Go
@@ -49,7 +50,7 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 	}
 
 	var err error
-	if l.DaggerModules, err = workspace.DaggerModuleDirsIn(ctx, source); err != nil {
+	if l.DaggerModules, err = daggertoml.ModuleDirs(ctx, source); err != nil {
 		return GoLayout{}, err
 	}
 
@@ -68,28 +69,28 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 
 	for _, dir := range dirs {
 		nested := slices.DeleteFunc(slices.Clone(layout.DaggerModules), func(m string) bool {
-			return m == dir || !workspace.Within(m, dir)
+			return m == dir || !within(m, dir)
 		})
 
 		inside := func(p string) bool {
-			below := func(n string) bool { return workspace.Within(p, n) }
+			below := func(n string) bool { return within(p, n) }
 
-			return workspace.Within(p, dir) && !slices.ContainsFunc(nested, below)
+			return within(p, dir) && !slices.ContainsFunc(nested, below)
 		}
 		if len(nested) == 0 {
 			for _, p := range []string{GoSources, GoMods, GoSums} {
-				out = append(out, workspace.Below(dir, p))
+				out = append(out, path.Join(dir, p))
 			}
 		} else {
 			for _, mod := range layout.Modules {
 				if inside(mod) {
-					out = append(out, workspace.Below(mod, "go.mod"), workspace.Below(mod, "go.sum"))
+					out = append(out, path.Join(mod, "go.mod"), path.Join(mod, "go.sum"))
 				}
 			}
 
 			for _, pkg := range layout.Packages {
 				if inside(pkg) {
-					out = append(out, workspace.Below(pkg, "*.go"))
+					out = append(out, path.Join(pkg, "*.go"))
 				}
 			}
 		}
@@ -104,4 +105,11 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 	slices.Sort(out)
 
 	return slices.Compact(out)
+}
+
+// within reports whether file is dir or below it, as paths of the workspace.
+func within(file, dir string) bool {
+	rel, err := filepath.Rel(dir, file)
+
+	return err == nil && filepath.IsLocal(rel)
 }

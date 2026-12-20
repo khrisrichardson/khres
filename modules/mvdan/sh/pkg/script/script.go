@@ -18,8 +18,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Patterns stands, among the patterns a Files reads, for the workspace's shell
@@ -89,7 +89,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 		return nil, err
 	}
 
-	files, err := workspace.AuthoredIn(ctx, source, found...)
+	files, err := attributes.AuthoredIn(ctx, source, found...)
 	if err != nil {
 		return nil, err
 	}
