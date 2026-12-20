@@ -43,7 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "actionlintValidate", Receiver: "ActionlintValidate", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "workflows", Receiver: "ActionlintValidate", FnName: "Workflows", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "workflows", Receiver: "ActionlintValidate", FnName: "Workflows", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

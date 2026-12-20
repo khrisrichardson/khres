@@ -48,10 +48,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows with\nactionlint.", sourceMap: sourceMap("main.go", 25, 6))
         .withFunction(
           function("Workflows", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Workflows fails when actionlint finds a problem in a workflow, or there is none.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
+            .withDescription("Workflows fails when actionlint finds a problem in a workflow, or there is none.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone.\n\nIts source holds only the workflows and the local actions, so a change to any\nother file of the workspace leaves the check as it was.")
+            .withSourceMap(sourceMap("main.go", 45, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 39, 59))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), defaultPath: "/", ignore: ["**", "!.github/actions/**", "!.github/workflows/*.yaml", "!.github/workflows/*.yml"], sourceMap: sourceMap("main.go", 49, 2))
         )
         .withConstructor(function("", typeDef.withObject("ActionlintValidate")))
     ]

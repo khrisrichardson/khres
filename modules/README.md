@@ -188,7 +188,7 @@ taplo, needs no module beyond its tool's own.
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L39)                                                        | actionlint finds a problem in a workflow, or there is none                      |
+| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L45)                                                        | actionlint finds a problem in a workflow, or there is none                      |
 | [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L93)                                                  | betterleaks finds a secret in a commit HEAD adds                                |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L59)                                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`conform-validate/commits`](siderolabs/conform/cmd/validate/main.go#L54)                                                           | the commit at HEAD breaks the workspace's .conform.yaml                         |
