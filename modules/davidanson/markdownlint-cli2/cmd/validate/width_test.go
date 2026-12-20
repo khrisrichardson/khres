@@ -103,3 +103,22 @@ func TestWideShellLinesLanguage(t *testing.T) {
 		}
 	}
 }
+
+// TestWideResult checks that a wide line's result names its file and line,
+// its width and the width it is past.
+func TestWideResult(t *testing.T) {
+	t.Parallel()
+
+	r := wideResult("README.md", wideLine{line: 12, width: 95}, 80)
+
+	if got := *r.Message.Text; got != "a shell line 95 characters wide, past 80: "+
+		"break it with a backslash" {
+		t.Errorf("message = %q", got)
+	}
+
+	l := r.Locations[0].PhysicalLocation
+	if *l.ArtifactLocation.URI != "README.md" || *l.Region.StartLine != 12 {
+		t.Errorf("location = %s:%d, want README.md:12", *l.ArtifactLocation.URI,
+			*l.Region.StartLine)
+	}
+}

@@ -179,6 +179,7 @@ linters:
           - "**/modules/dagger/dagger/pkg/**"
           - "!**/modules/dagger/dagger/pkg/certificate/**"
           - "!**/modules/dagger/dagger/pkg/collection/**"
+          - "!**/modules/dagger/dagger/pkg/dagger/module/**"
           - "!**/modules/dagger/dagger/pkg/dagger/skip/**"
           - "!**/modules/dagger/dagger/pkg/declaration/*.go"
           - "!**/modules/dagger/dagger/pkg/discovery/directory/**"

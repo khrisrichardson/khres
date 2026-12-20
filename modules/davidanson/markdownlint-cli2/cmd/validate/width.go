@@ -5,14 +5,19 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 
+	"dagger.io/dagger/core"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
@@ -38,44 +43,100 @@ var shellWidthFiles = declaration.Files{
 //
 // shfmt, which formats those blocks, keeps a script's lines as written and
 // never wraps one, so a long command runs off the page a reader sees it on.
-// The width is Prettier's printWidth, so code and prose share one. As
-// markdownlint's line-length rule allows, a line with no space past the width,
-// such as one long URL, passes, since no line break can shorten it; any other
-// breaks with a backslash.
+// The width is Prettier's printWidth, so code and prose share one, and
+// Prettier's default without its configuration. As markdownlint's line-length
+// rule allows, a line with no space past the width, such as one long URL,
+// passes, since no line break can shorten it; any other breaks with a
+// backslash. A workspace with no hand-written Markdown gives it nothing to
+// examine, which is no pass.
 // +check
 func (*MarkdownlintCli2Validate) ShellWidth(ctx context.Context, ws *dagger.Workspace) error {
-	src := shellWidthFiles.Source(ws)
-
-	config, err := src.File(prettierConfig).Contents(ctx)
+	run, err := shellWidths(ctx, shellWidthFiles.Source(ws))
 	if err != nil {
-		return fmt.Errorf("read %s: %w", prettierConfig, err)
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	width, err := printWidth(config)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// shellWidth is the name ShellWidth's receipt gives the check that judged,
+// which runs no tool but this module's own code.
+const shellWidth = "markdownlint-cli2-validate shell-width"
+
+// shellWidths returns ShellWidth's receipt for src: the hand-written Markdown
+// it examined, and each shell line past the width as a result. It returns why
+// it could not run, if it could not.
+func shellWidths(ctx context.Context, src *core.Directory) (*sarif.Run, error) {
+	version, err := module.Version(ctx)
+	run := outcome.NewRun(shellWidth, version)
+
 	if err != nil {
-		return err
+		return run, err
+	}
+
+	width, err := widthOf(ctx, src)
+	if err != nil {
+		return run, err
 	}
 
 	files, err := workspace.Authored(ctx, src, "**/*.md")
 	if err != nil {
-		return err
+		return run, err
 	}
 
-	var errs []error
+	run.Results = []*sarif.Result{}
 
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", file, err)
+			return run, fmt.Errorf("read %s: %w", file, err)
 		}
 
+		run.AddDistinctArtifact(file)
+
 		for _, w := range wideShellLines(contents, width) {
-			errs = append(errs, fmt.Errorf("%s:%d: a shell line %d characters wide, past %d: "+
-				"break it with a backslash", file, w.line, w.width, width))
+			run.Results = append(run.Results, wideResult(file, w, width))
 		}
 	}
 
-	return errors.Join(errs...)
+	run.Invocations[0].WithExecutionSuccessful(true)
+
+	return run, nil
+}
+
+// wideResult returns the result of w, a shell line of file wider than width.
+func wideResult(file string, w wideLine, width int) *sarif.Result {
+	return sarif.NewRuleResult("shell-width").
+		WithMessage(sarif.NewTextMessage(fmt.Sprintf("a shell line %d characters wide, "+
+			"past %d: break it with a backslash", w.width, width))).
+		WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+			sarif.NewPhysicalLocation().
+				WithArtifactLocation(sarif.NewSimpleArtifactLocation(file)).
+				WithRegion(sarif.NewRegion().WithStartLine(w.line)))})
+}
+
+// widthOf returns the printWidth src's Prettier configuration sets, or
+// Prettier's default when src has none, as Prettier formats without one.
+func widthOf(ctx context.Context, src *core.Directory) (int, error) {
+	found, err := src.Exists(ctx, prettierConfig)
+	if err != nil {
+		return 0, err
+	}
+
+	if !found {
+		return defaultPrintWidth, nil
+	}
+
+	config, err := src.File(prettierConfig).Contents(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("read %s: %w", prettierConfig, err)
+	}
+
+	return printWidth(config)
 }
 
 // printWidth returns the printWidth config, Prettier's YAML configuration,
