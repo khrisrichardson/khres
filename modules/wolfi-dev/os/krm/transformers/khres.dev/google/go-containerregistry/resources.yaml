@@ -3,9 +3,6 @@ kind: Transformer
 metadata:
   name: cgr.dev/chainguard/wolfi-base
   annotations:
-    config.kubernetes.io/function: |
-      exec:
-        path: /go/src/khres.dev/google/go-containerregistry/cmd/transform/transform
     config.kubernetes.io/local-config: "true"
 spec:
   # Chainguard publishes wolfi-base only as latest, so the pin follows that tag's

@@ -16,6 +16,7 @@ require (
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
+	sigs.k8s.io/kustomize/kyaml v0.21.3
 )
 
 require (
@@ -93,7 +94,7 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	k8s.io/kube-openapi v0.0.0-20261124193638-7c5f465a2be7 // indirect
-	sigs.k8s.io/kustomize/kyaml v0.21.3 // indirect
+	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
 // The workspace's own modules, which are not published: each builds from its

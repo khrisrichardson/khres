@@ -3,9 +3,6 @@ kind: Transformer
 metadata:
   name: https://github.com/siderolabs/talos.git?next
   annotations:
-    config.kubernetes.io/function: |
-      exec:
-        path: /go/src/khres.dev/git/git/cmd/transform/transform
     config.kubernetes.io/local-config: "true"
 spec:
   # A second policy for the repository, so its name carries a qualifier and the

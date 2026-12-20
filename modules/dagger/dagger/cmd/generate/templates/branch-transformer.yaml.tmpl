@@ -3,9 +3,6 @@ kind: Transformer
 metadata:
   name: {{sourceSetter .Repo}}
   annotations:
-    config.kubernetes.io/function: |
-      exec:
-        path: /go/src/khres.dev/git/git/cmd/transform/transform
     config.kubernetes.io/local-config: "true"
 spec:
   # {{.Name}} is built from the head of {{.Branch}}, which has changes no release

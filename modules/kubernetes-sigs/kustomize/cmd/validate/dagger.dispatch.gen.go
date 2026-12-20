@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "kustomizeValidate", Receiver: "KustomizeValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "build", Receiver: "KustomizeValidate", FnName: "Build", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "reproducible", Receiver: "KustomizeValidate", FnName: "Reproducible", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "transformers", Receiver: "KustomizeValidate", FnName: "Transformers", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {
