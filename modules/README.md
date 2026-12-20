@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>106 checks</summary>
+<details><summary>105 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -214,7 +214,6 @@ taplo, needs no module beyond its tool's own.
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L37)                                  | a kpt-set setter writes two values                                              |
 | [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L88)                                                    | a kustomization does not build, or nothing builds it                            |
 | [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L41)                                             | a KRM function image does not build reproducibly                                |
-| [`kustomize-validate/transformers`](kubernetes-sigs/kustomize/cmd/validate/transformers.go#L42)                                     | a Transformer the pin transformers read declares a KRM function                 |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L35)                                          | markdownlint reports a problem in the Markdown, or there is none                |
 | [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L53)                                  | a shell block in hand-written Markdown has a line past Prettier's width         |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L38)                                                               | an Omni cluster template breaks Omni's rules                                    |
