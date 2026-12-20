@@ -25,6 +25,9 @@
 **/go.mod merge=generated
 
 # BEGIN generated
+# actionlint/version
+modules/rhysd/actionlint/cmd/actionlint/version.json linguist-generated=true merge=generated
+
 # actionlint/wolfi-lock
 modules/rhysd/actionlint/cmd/actionlint/apk.lock.json linguist-generated=true merge=generated
 
@@ -188,12 +191,18 @@ modules/tamasfe/taplo/cmd/taplo/sources.yaml linguist-generated=true merge=gener
 modules/wolfi-dev/os/cmd/wolfi/sources.yaml linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/sources.yaml linguist-generated=true merge=generated
 
+# deadcode/version
+modules/golang/tools/cmd/deadcode/version.json linguist-generated=true merge=generated
+
 # go-sdk/generate
 **/dagger-module.toml linguist-generated=true merge=generated
 **/dagger.gen.go linguist-generated=true merge=generated
 **/dagger.dispatch.gen.go linguist-generated=true merge=generated
 **/.dagger-generated.json linguist-generated=true merge=generated
 **/internal/dagger/** linguist-generated=true merge=generated
+
+# gofumpt/version
+modules/mvdan/gofumpt/cmd/gofumpt/version.json linguist-generated=true merge=generated
 
 # gofumpt/wolfi-lock
 modules/mvdan/gofumpt/cmd/gofumpt/apk.lock.json linguist-generated=true merge=generated
@@ -209,6 +218,9 @@ modules/golangci/golangci-lint/cmd/golangci-lint/commands.gen.go linguist-genera
 
 # golangci-lint/wolfi-lock
 modules/golangci/golangci-lint/cmd/golangci-lint/apk.lock.json linguist-generated=true merge=generated
+
+# govulncheck/version
+modules/golang/vuln/cmd/govulncheck/version.json linguist-generated=true merge=generated
 
 # govulncheck/wolfi-lock
 modules/golang/vuln/cmd/govulncheck/apk.lock.json linguist-generated=true merge=generated
@@ -235,6 +247,9 @@ modules/davidanson/markdownlint-cli2/cmd/markdownlint/package-lock.json linguist
 # markdownlint/overrides
 modules/davidanson/markdownlint-cli2/cmd/markdownlint/overrides.json linguist-generated=true merge=generated
 
+# markdownlint/version
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/version.json linguist-generated=true merge=generated
+
 # npm/wolfi-lock
 modules/npm/cli/cmd/npm/apk.lock.json linguist-generated=true merge=generated
 
@@ -247,6 +262,15 @@ modules/prettier/prettier/cmd/prettier/package-lock.json linguist-generated=true
 
 # prettier/overrides
 modules/prettier/prettier/cmd/prettier/overrides.json linguist-generated=true merge=generated
+
+# prettier/version
+modules/prettier/prettier/cmd/prettier/version.json linguist-generated=true merge=generated
+
+# protolint/version
+modules/yoheimuta/protolint/cmd/protolint/version.json linguist-generated=true merge=generated
+
+# shfmt/version
+modules/mvdan/sh/cmd/shfmt/version.json linguist-generated=true merge=generated
 
 # shfmt/wolfi-lock
 modules/mvdan/sh/cmd/shfmt/apk.lock.json linguist-generated=true merge=generated

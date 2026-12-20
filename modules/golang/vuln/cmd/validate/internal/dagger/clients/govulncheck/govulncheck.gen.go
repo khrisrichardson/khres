@@ -10,7 +10,7 @@ import (
 )
 
 // Govulncheck runs govulncheck against a source directory.
-type Govulncheck struct { // govulncheck (../../main.go:45:6)
+type Govulncheck struct { // govulncheck (../../main.go:49:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -44,7 +44,7 @@ func (r *Govulncheck) WithGraphQLQuery(q *querybuilder.Selection) *Govulncheck {
 
 // Binary returns govulncheck itself, for another module to install in its own
 // container.
-func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:89:1)
+func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:93:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -53,7 +53,7 @@ func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:89:1)
 // Changes runs govulncheck with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:235:1)
+func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:341:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,14 +61,15 @@ func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:235:1
 
 // Check runs govulncheck on the source and fails unless it ran clean. Its
 // receipt, a SARIF run, names the release of govulncheck env.yaml pins, the
-// files of the source it examined, its exit status and the lines it printed
-// as results, on the error when it fails and in the trace either way.
+// files of the source it examined and its exit status, on the error when it
+// fails and in the trace either way. govulncheck reports in text, which no parser
+// reads, so findings carry what it printed and no count of them.
 //
-// govulncheck exits 3 when it found something, so a line it prints then is a finding,
+// govulncheck exits 3 when it found something, which is findings,
 // as https://github.com/golang/vuln/blob/master/internal/scan/errors.go documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:122:1)
+func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:127:1)
 	if r.check != nil {
 		return nil
 	}
@@ -78,7 +79,7 @@ func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../m
 }
 
 // The container with govulncheck as its entrypoint.
-func (r *Govulncheck) Ctr() *Container { // govulncheck (../../main.go:47:2)
+func (r *Govulncheck) Ctr() *Container { // govulncheck (../../main.go:51:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -174,7 +175,7 @@ func (r *Govulncheck) Openvex(binary *File, product string, author string) *File
 
 // Pinned returns the version of govulncheck pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulncheck (../../main.go:95:1)
+func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulncheck (../../main.go:99:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -208,7 +209,7 @@ func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *Fi
 
 // Run runs govulncheck with the configured arguments and returns its output; it
 // fails when govulncheck exits non-zero.
-func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck (../../main.go:107:1)
+func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck (../../main.go:111:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -221,15 +222,31 @@ func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck 
 }
 
 // Terminal opens an interactive shell where govulncheck would run.
-func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:244:1)
+func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:350:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// Version writes version.json: the first of --version, -version and version
+// whose output names the release of govulncheck env.yaml pins, which Check runs
+// first, so a govulncheck that cannot start could not run before it examines
+// anything. When none names it, it writes none, and Check notes that the
+// version went unprobed.
+//
+// Its stale check fails when a pin moved and the release no longer prints its
+// version the same way.
+func (r *Govulncheck) Version(ws *Workspace) *Generator { // govulncheck (../../main.go:251:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("version")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
+}
+
 // WithCtr returns a Govulncheck running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Govulncheck) WithCtr(ctr *Container) *Govulncheck { // govulncheck (../../main.go:101:1)
+func (r *Govulncheck) WithCtr(ctr *Container) *Govulncheck { // govulncheck (../../main.go:105:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -268,24 +285,24 @@ type GovulncheckOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // govulncheck (../../main.go:64:2)
+	Source *Directory // govulncheck (../../main.go:68:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // govulncheck (../../main.go:68:2)
+	Path string // govulncheck (../../main.go:72:2)
 	//
 	// Arguments to govulncheck.
 	//
 	//
 	// Default: ["./..."]
-	Args []string // govulncheck (../../main.go:72:2)
+	Args []string // govulncheck (../../main.go:76:2)
 }
 
 // New installs govulncheck at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Govulncheck(opts ...GovulncheckOpts) *Govulncheck { // govulncheck (../../main.go:61:1)
+func (r *Query) Govulncheck(opts ...GovulncheckOpts) *Govulncheck { // govulncheck (../../main.go:65:1)
 	q := r.query.Select("govulncheck")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

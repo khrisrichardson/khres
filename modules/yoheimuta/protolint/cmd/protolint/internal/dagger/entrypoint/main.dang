@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
+        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,51 +45,58 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Protolint", description: "Protolint runs protolint against a source directory.", sourceMap: sourceMap("main.go", 55, 6))
+      typeDef.withObject("Protolint", description: "Protolint runs protolint against a source directory.", sourceMap: sourceMap("main.go", 57, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns protolint itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 112, 1))
+            .withSourceMap(sourceMap("main.go", 114, 1))
         )
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs protolint with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 263, 1))
+            .withSourceMap(sourceMap("main.go", 367, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs protolint on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of protolint env.yaml pins, the\nfiles of the source it examined, its exit status and the lines it printed\nas results, on the error when it fails and in the trace either way.\n\nprotolint exits 1 when it found something, so a line it prints then is a finding,\nas https://github.com/yoheimuta/protolint#exit-codes documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
-            .withSourceMap(sourceMap("main.go", 150, 1))
+            .withDescription("Check runs protolint on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of protolint env.yaml pins, the\nfiles of the source it examined and its exit status, on the error when it\nfails and in the trace either way. protolint reports in text, which no parser\nreads, so findings carry what it printed and no count of them.\n\nprotolint exits 1 when it found something, which is findings,\nas https://github.com/yoheimuta/protolint#exit-codes documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
+            .withSourceMap(sourceMap("main.go", 153, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of protolint pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 118, 1))
+            .withSourceMap(sourceMap("main.go", 120, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs protolint with the configured arguments and returns its output; it\nfails when protolint exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withSourceMap(sourceMap("main.go", 137, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where protolint would run.")
-            .withSourceMap(sourceMap("main.go", 272, 1))
+            .withSourceMap(sourceMap("main.go", 376, 1))
+        )
+        .withFunction(
+          function("Version", typeDef.withObject("Changeset"))
+            .withDescription("Version writes version.json: the first of --version, -version and version\nwhose output names the release of protolint env.yaml pins, which Check runs\nfirst, so a protolint that cannot start could not run before it examines\nanything. When none names it, it writes none, and Check notes that the\nversion went unprobed.\n\nIts stale check fails when a pin moved and the release no longer prints its\nversion the same way.")
+            .withSourceMap(sourceMap("main.go", 277, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 278, 23))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Protolint"))
             .withDescription("WithCtr returns a Protolint running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 129, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 129, 29))
+            .withSourceMap(sourceMap("main.go", 131, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 131, 29))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with protolint as its entrypoint.", sourceMap: sourceMap("main.go", 57, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with protolint as its entrypoint.", sourceMap: sourceMap("main.go", 59, 2))
         .withConstructor(
           function("", typeDef.withObject("Protolint"))
             .withDescription("New builds protolint at the tag pinned in env.yaml and, when\nsource is given, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 71, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 74, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 78, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to protolint.", defaultValue: ("[\"lint\",\".\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 82, 2))
+            .withSourceMap(sourceMap("main.go", 73, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 76, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 80, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to protolint.", defaultValue: ("[\"lint\",\".\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 84, 2))
         )
     ]
   }

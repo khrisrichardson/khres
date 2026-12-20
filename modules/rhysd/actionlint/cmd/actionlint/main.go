@@ -15,6 +15,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	pathpkg "path"
@@ -25,6 +26,9 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+
+	"dagger.io/dagger/core"
 
 	"dagger/actionlint/internal/dagger"
 	"dagger/actionlint/internal/dagger/clients/wolfi"
@@ -108,10 +112,11 @@ func (m *Actionlint) Run(ctx context.Context) (string, error) {
 
 // Check runs actionlint on the source and fails unless it ran clean. Its
 // receipt, a SARIF run, names the release of actionlint env.yaml pins, the
-// files of the source it examined, its exit status and the lines it printed
-// as results, on the error when it fails and in the trace either way.
+// files of the source it examined and its exit status, on the error when it
+// fails and in the trace either way. actionlint reports in text, which no parser
+// reads, so findings carry what it printed and no count of them.
 //
-// actionlint exits 1 when it found something, so a line it prints then is a finding,
+// actionlint exits 1 when it found something, which is findings,
 // as https://github.com/rhysd/actionlint/blob/main/docs/usage.md#exit-status documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
@@ -135,6 +140,10 @@ func (m *Actionlint) examine(ctx context.Context) (*sarif.Run, error) {
 	run := outcome.NewRun("actionlint", version)
 
 	if err != nil {
+		return run, err
+	}
+
+	if err = m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
@@ -181,16 +190,9 @@ func (m *Actionlint) examine(ctx context.Context) (*sarif.Run, error) {
 
 	switch {
 	case code == 0:
+		run.Results = []*sarif.Result{}
 	case slices.Contains(findingsExitCodes, code):
-		run.Results = results(stdout)
-		if len(run.Results) == 0 {
-			run.Results = results(stderr)
-		}
-
-		if len(run.Results) == 0 {
-			// A findings status is a finding even when nothing says what.
-			run.Results = results(fmt.Sprintf("actionlint exited %d and printed nothing", code))
-		}
+		outcome.Unparsed(run, strings.TrimSpace(stdout+"\n"+stderr))
 	default:
 		// The receipt records the status, so the reason is what actionlint said.
 		if stderr = strings.TrimSpace(stderr); stderr == "" {
@@ -210,19 +212,123 @@ func (m *Actionlint) examine(ctx context.Context) (*sarif.Run, error) {
 // https://github.com/rhysd/actionlint/blob/main/docs/usage.md#exit-status.
 var findingsExitCodes = []int{1}
 
-// results returns each line of out that holds anything as a result whose
-// message is the line: actionlint reports in text, so a line is the finest unit
-// the receipt can name.
-func results(out string) []*sarif.Result {
-	var found []*sarif.Result
+// versionFile is what Version writes: the arguments actionlint prints its version
+// with, as JSON, which Check reads.
+const versionFile = "version.json"
 
-	for line := range strings.Lines(out) {
-		if line = strings.TrimSpace(line); line != "" {
-			found = append(found, sarif.NewResult().WithMessage(sarif.NewTextMessage(line)))
+// versionFiles is what Version writes, versionFile, which it derives from the
+// pinned actionlint rather than from the workspace.
+var versionFiles = declaration.Files{
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, InModule: true, Paths: []string{versionFile},
+	}},
+}
+
+// versionCandidates are the arguments a CLI prints its version with, as Go's
+// flag package, POSIX long options and subcommands spell them, in the order
+// Version tries them.
+var versionCandidates = [][]string{{"--version"}, {"-version"}, {"version"}}
+
+// versionCommand is versionFile's contents: the arguments of versionCandidates
+// whose output names the pinned release, or none when none does.
+type versionCommand struct {
+	Args []string `json:"args"`
+}
+
+// Version writes version.json: the first of --version, -version and version
+// whose output names the release of actionlint env.yaml pins, which Check runs
+// first, so a actionlint that cannot start could not run before it examines
+// anything. When none names it, it writes none, and Check notes that the
+// version went unprobed.
+//
+// Its stale check fails when a pin moved and the release no longer prints its
+// version the same way.
+// +generate
+func (m *Actionlint) Version(
+	ctx context.Context, ws *dagger.Workspace,
+) (cs *dagger.Changeset, err error) {
+	defer hold.Changes(ctx, versionFiles, &cs, &err)
+
+	version, err := m.Pinned()
+	if err != nil {
+		return nil, err
+	}
+
+	var found versionCommand
+
+	for _, args := range versionCandidates {
+		printed, err := m.printed(ctx, args)
+		if err != nil {
+			return nil, err
+		}
+
+		if strings.Contains(printed, outcome.Release(version)) {
+			found.Args = args
+
+			break
 		}
 	}
 
-	return found
+	contents, err := json.Marshal(found)
+	if err != nil {
+		return nil, err
+	}
+
+	file := core.NewDirectory().WithNewFile(versionFile, string(contents)+"\n").File(versionFile)
+
+	return versionFiles.WithDaggerModuleFile(ctx, ws, versionFile, file)
+}
+
+// probe runs the arguments version.json names, and fails unless what they
+// print names version's release; when it names none, it notes on run that the
+// version went unprobed.
+func (m *Actionlint) probe(ctx context.Context, run *sarif.Run, version string) error {
+	contents, err := core.NewCurrentModule().Source().File(versionFile).Contents(ctx)
+	if err != nil {
+		return fmt.Errorf("read %s, which the Version generator writes: %w", versionFile, err)
+	}
+
+	var command versionCommand
+	if err = json.Unmarshal([]byte(contents), &command); err != nil {
+		return fmt.Errorf("read %s: %w", versionFile, err)
+	}
+
+	if len(command.Args) == 0 {
+		outcome.Unprobed(run)
+
+		return nil
+	}
+
+	printed, err := m.printed(ctx, command.Args)
+	if err != nil {
+		return err
+	}
+
+	if !strings.Contains(printed, outcome.Release(version)) {
+		return fmt.Errorf("actionlint %s printed no release %s: %s",
+			strings.Join(command.Args, " "), outcome.Release(version), strings.TrimSpace(printed))
+	}
+
+	return nil
+}
+
+// printed returns what actionlint prints, on stdout and stderr, when run with
+// args, whatever its status.
+func (m *Actionlint) printed(ctx context.Context, args []string) (string, error) {
+	ran := m.Ctr.WithExec(args,
+		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return stdout + stderr, nil
 }
 
 // Changes runs actionlint with the configured arguments and returns what it

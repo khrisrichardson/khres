@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>98 checks</summary>
+<details><summary>106 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -235,10 +235,11 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>53 generators</summary>
+<details><summary>61 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L247)                              | writes version.json: the first of --version, -version and version                                                                    |
 | `actionlint/wolfi-lock`                                                                           | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `betterleaks/wolfi-lock`                                                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `buf/wolfi-lock`                                                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
@@ -255,21 +256,28 @@ taplo, needs no module beyond its tool's own.
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L55)                            | writes the go.mod and go.sum of each hand-written module that has none                                                               |
 | [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L62)                                  | writes each module's pins as Go, from its env.yaml                                                                                   |
 | [`dagger-generate/sources`](dagger/dagger/cmd/generate/sources.go#L57)                            | writes each module's sources.yaml from its env.yaml                                                                                  |
-| [`dagger-generate/tools`](dagger/dagger/cmd/generate/tools.go#L189)                               | writes each tool module from its tool.yaml and the current templates                                                                 |
+| [`dagger-generate/tools`](dagger/dagger/cmd/generate/tools.go#L190)                               | writes each tool module from its tool.yaml and the current templates                                                                 |
+| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L273)                                      | writes version.json: the first of --version, -version and version                                                                    |
+| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L241)                                       | writes version.json: the first of --version, -version and version                                                                    |
 | `gofumpt/wolfi-lock`                                                                              | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `golang/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `golangci-lint/wolfi-lock`                                                                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
+| [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L251)                                 | writes version.json: the first of --version, -version and version                                                                    |
 | `govulncheck/wolfi-lock`                                                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `grype/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | writes the import rules of the KRM functions and their library                                                                       |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest                                                                         |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                               |
 | `kustomize/wolfi-lock`                                                                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
-| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L126)                 | writes the lockfile for the npm packages env.yaml pins                                                                               |
-| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L174)            | writes overrides.json, the fix of each vulnerable package version                                                                    |
+| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L127)                 | writes the lockfile for the npm packages env.yaml pins                                                                               |
+| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L175)            | writes overrides.json, the fix of each vulnerable package version                                                                    |
+| [`markdownlint/version`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L327)              | writes version.json: the first of --version, -version and version                                                                    |
 | `npm/wolfi-lock`                                                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
-| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L126)                                    | writes the lockfile for the npm packages env.yaml pins                                                                               |
-| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L174)                               | writes overrides.json, the fix of each vulnerable package version                                                                    |
+| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L127)                                    | writes the lockfile for the npm packages env.yaml pins                                                                               |
+| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L175)                               | writes overrides.json, the fix of each vulnerable package version                                                                    |
+| [`prettier/version`](prettier/prettier/cmd/prettier/main.go#L327)                                 | writes version.json: the first of --version, -version and version                                                                    |
+| [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L277)                             | writes version.json: the first of --version, -version and version                                                                    |
+| [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L247)                                                | writes version.json: the first of --version, -version and version                                                                    |
 | `shfmt/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `syft/wolfi-lock`                                                                                 | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L89)                  | caps each Kubernetes Transformer, and the images following it, at what Talos supports                                                |

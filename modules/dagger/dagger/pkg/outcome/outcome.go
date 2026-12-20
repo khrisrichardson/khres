@@ -11,6 +11,13 @@
 // could not run, since a pass from it would say nothing. Both findings and
 // could not run block; only the run tells them apart.
 //
+// Results follow SARIF's own distinction (§3.14.23): an empty list says the
+// tool found nothing, and none at all, null, says what it found could not be
+// determined. So a clean run's results are an empty list, and a run without
+// them could not run, unless Unparsed says its tool reported findings in
+// output no parser reads: that run is findings whose count is unknown, never
+// a count of lines, which is not one of findings.
+//
 // The receipt is SARIF's own run object, with one invocation: its tool's
 // driver names the tool and its version, its invocation says whether it
 // executed successfully, with what exit code and, when it did not, why, as a
@@ -32,6 +39,7 @@ package outcome
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -61,9 +69,12 @@ func (o Outcome) String() string {
 }
 
 // NewRun returns the receipt of one run of the tool named name at version,
-// with one invocation, which has not yet executed successfully.
+// with one invocation, which has not yet executed successfully, and results
+// not yet determined: null, until the check sets them, an empty list when its
+// tool found nothing.
 func NewRun(name, version string) *sarif.Run {
 	run := sarif.NewRun()
+	run.Results = nil
 	run.Tool = sarif.NewTool()
 	run.Tool.Driver = sarif.NewToolComponent().WithName(name).WithVersion(version)
 	run.Invocations = []*sarif.Invocation{sarif.NewInvocation().WithExecutionSuccessful(false)}
@@ -87,6 +98,79 @@ func Failed(run *sarif.Run, err error) {
 	run.Results = nil
 }
 
+// unprobedID names the tool execution notification Unprobed leaves.
+const unprobedID = "version-unprobed"
+
+// Unprobed notes on run that its tool's version went unprobed: no command
+// the check knows prints the release it names, so nothing showed the tool can
+// start before it ran. The run is judged as it is otherwise; the note says
+// that a status the tool shares with a failure to start, as Dagger reports
+// one, could be either.
+func Unprobed(run *sarif.Run) {
+	invocation := only(run)
+	if invocation == nil {
+		return
+	}
+
+	invocation.AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID(unprobedID)).
+		WithMessage(sarif.NewTextMessage("version unprobed: no version command prints the release")))
+}
+
+// wolfiRevision matches the revision a Wolfi package's version ends in, -r
+// and a number, which the program inside does not print.
+var wolfiRevision = regexp.MustCompile(`-r\d+$`)
+
+// Release returns the release a pinned version names as its program prints
+// it: without a leading v, which tags carry and programs often drop, or a
+// Wolfi package's revision.
+func Release(version string) string {
+	return strings.TrimPrefix(wolfiRevision.ReplaceAllString(version, ""), "v")
+}
+
+// unparsedID names the tool execution notification Unparsed leaves.
+const unparsedID = "output-unparsed"
+
+// Unparsed records that run's tool reported findings in output, which no
+// parser reads, as a tool execution notification holding the output, and
+// leaves its results null, since their count is unknown. The run is findings.
+func Unparsed(run *sarif.Run, output string) {
+	invocation := only(run)
+	if invocation == nil {
+		return
+	}
+
+	output = strings.TrimSpace(output)
+	lines := len(strings.Split(output, "\n"))
+
+	if output == "" {
+		lines = 0
+	}
+
+	invocation.AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID(unparsedID)).
+		WithMessage(sarif.NewTextMessage(fmt.Sprintf("output unparsed: %d lines\n%s", lines, output))))
+
+	run.Results = nil
+}
+
+// unparsedOutput returns the message of invocation's notification from Unparsed,
+// and whether it has one.
+func unparsedOutput(invocation *sarif.Invocation) (string, bool) {
+	for _, n := range invocation.ToolExecutionNotifications {
+		if n != nil && n.Descriptor != nil && text(n.Descriptor.ID) == unparsedID {
+			message := ""
+			if n.Message != nil {
+				message = text(n.Message.Text)
+			}
+
+			return message, true
+		}
+	}
+
+	return "", false
+}
+
 // Of returns how run ended.
 func Of(run *sarif.Run) Outcome {
 	outcome, _ := judge(run)
@@ -104,6 +188,11 @@ func Err(run *sarif.Run) error {
 	case Clean:
 		return nil
 	case Findings:
+		if output, ok := unparsedOutput(only(run)); ok && run.Results == nil {
+			return carrying(run, fmt.Sprintf("%s: %s: results unknown, %s", name(run), outcome,
+				output))
+		}
+
 		return carrying(run, fmt.Sprintf("%s: %s: %d results%s", name(run), outcome,
 			len(run.Results), listed(run.Results)))
 	case CouldNotRun:
@@ -130,11 +219,22 @@ func judge(run *sarif.Run) (outcome Outcome, reason string) {
 		return CouldNotRun, "the tool did not execute successfully" + why(invocation)
 	case len(run.Results) > 0:
 		return Findings, ""
+	case run.Results == nil && hasUnparsed(invocation):
+		return Findings, ""
 	case len(run.Artifacts) == 0:
 		return CouldNotRun, "it examined nothing"
+	case run.Results == nil:
+		return CouldNotRun, "it did not determine its results"
 	default:
 		return Clean, ""
 	}
+}
+
+// hasUnparsed returns whether invocation has a notification from Unparsed.
+func hasUnparsed(invocation *sarif.Invocation) bool {
+	_, ok := unparsedOutput(invocation)
+
+	return ok
 }
 
 // only returns run's one invocation, or nil when it has none or several.
