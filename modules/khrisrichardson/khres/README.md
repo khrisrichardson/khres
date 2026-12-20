@@ -13,7 +13,6 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 | [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                                                                                | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                      | yes      |
 | [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                   | yes      |
-| [`pkg/invocation`](pkg/invocation)             | Holds a check's receipt: what tool ran, what it examined, whether it executed successfully, and what it found, modeled on SARIF 2.1.0's invocation object and its run's results, with SARIF's own field names                                   | yes      |
 | [`pkg/pins`](pkg/pins)                         | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them | no       |
 | [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                | yes      |
 
@@ -86,27 +85,6 @@ A reference that leaves the repository out means the issue's own repository. The
 line travels with the issue's text, so it reads the same on every forge,
 whatever links the forge keeps or enforces. Order reports, across the issues it
 is given, which are ready, which wait and on what, and every cycle.
-
-</details>
-
-<details><summary>pkg/invocation</summary>
-
-Package invocation holds a check's receipt: what tool ran, what it examined,
-whether it executed successfully, and what it found, modeled on SARIF 2.1.0's
-invocation object and its run's results, with SARIF's own field names.
-
-A check ends in one of three outcomes, and the receipt alone decides which:
-clean, a successful execution that examined at least one input and found
-nothing; findings, a successful execution with results; and could not run,
-anything else. A run that examined nothing, or whose tool names no version,
-could not run, since a pass from it would say nothing. Both findings and could
-not run block; only the receipt tells them apart.
-
-The receipt flattens a SARIF run that has one invocation: the run's tool,
-artifacts and results sit beside the invocation's executionSuccessful. SARIF has
-no count of what a tool examined, since a run's artifacts may list only some of
-them, so the count goes in the invocation's property bag, SARIF's extension
-point (§3.8). Every field maps to SARIF.
 
 </details>
 

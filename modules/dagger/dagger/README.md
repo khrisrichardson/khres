@@ -224,6 +224,7 @@ install:
 | [`pkg/declaration/model`](pkg/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                   | yes      |
 | [`pkg/discovery`](pkg/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/discovery/directory`](pkg/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory          | no       |
+| [`pkg/outcome`](pkg/outcome)                                                   | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                 | yes      |
 | [`pkg/ownership`](pkg/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                        | yes      |
 | [`pkg/ownership/declarations`](pkg/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                      | yes      |
 | [`pkg/ownership/declarations/directory`](pkg/ownership/declarations/directory) | Adapts the declarations package to Dagger, so the engine's reading of what each generator and check declares reads Dagger's trees without importing Dagger itself: each function lists what Dagger finds in the workspace's artifacts, reads a Dagger Directory through tree/directory, and asks the declarations package | no       |
@@ -344,6 +345,38 @@ place of its stand-in, each Discovery reading Dagger's Directory through
 tree/directory.
 
 It rests on discovery, tree, tree/directory and workspace.
+
+</details>
+
+<details><summary>pkg/outcome</summary>
+
+Package outcome judges how a check ended from its receipt, a SARIF 2.1.0 run,
+and carries the receipt to whoever reads the check's result.
+
+A check ends in one of three outcomes, and the run alone decides which: clean, a
+successful execution that examined at least one input and found nothing;
+findings, a successful execution with results; and could not run, anything else.
+A run that examined nothing, or whose tool names no version, could not run,
+since a pass from it would say nothing. Both findings and could not run block;
+only the run tells them apart.
+
+The receipt is SARIF's own run object, with one invocation: its tool's driver
+names the tool and its version, its invocation says whether it executed
+successfully, with what exit code and, when it did not, why, as a tool execution
+notification; its artifacts are the inputs it examined; and its results are what
+it found. A tool that cannot say what it read lists the inputs its check
+declared.
+
+A check returns Err, whose error carries the run for both blocking outcomes, and
+calls Record, which leaves its small form in the trace for a clean one too. Two
+rules hold for every check that keeps a receipt:
+
+- A guard's error path is never a pass. A check that cannot read what it judges,
+  as when its tool fails to start or its output does not parse, ends could not
+  run, never clean.
+- The judge does not come from the judged change. What decides a check, its
+  permissions, allow lists and switches, is read from the protected base, never
+  from the tree it judges, which could grant itself.
 
 </details>
 
