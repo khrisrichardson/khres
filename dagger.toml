@@ -276,6 +276,10 @@ clients = ["./modules/npm/cli/cmd/npm"]
 
 [modules.talos-validate]
 source = "modules/siderolabs/talos/cmd/validate"
+# This workspace holds no Omni cluster template or Talos fleet, so these checks
+# examine nothing here. They stay library code, proven by their Go tests, and a
+# workspace with clusters runs them. boot reads the suite only as its harness.
+check.skip = ["boot", "clusters", "fleets", "next", "patches"]
 
 [sdks.go.scopes."modules/siderolabs/talos/cmd/validate"]
 is-module = true
@@ -290,6 +294,9 @@ clients = [
 
 [modules.omni-validate]
 source = "modules/siderolabs/omni/cmd/validate"
+# This workspace holds no Omni cluster template, so templates examines nothing
+# here; a workspace with clusters runs it.
+check.skip = ["templates"]
 
 [sdks.go.scopes."modules/siderolabs/omni/cmd/validate"]
 is-module = true
@@ -377,6 +384,9 @@ clients = [
 
 [modules.talos-transform]
 source = "modules/siderolabs/talos/cmd/transform"
+# This workspace holds no kustomization, so render reads nothing here; a
+# workspace with clusters runs it.
+generate.skip = ["render"]
 
 [sdks.go.scopes."modules/siderolabs/talos/cmd/transform"]
 is-module = true
@@ -424,6 +434,10 @@ name = "cosign-validate"
 
 [modules.kustomize-validate]
 source = "modules/kubernetes-sigs/kustomize/cmd/validate"
+# This workspace holds no kustomization, so build examines nothing here: its
+# subject is the kustomizations, and the pin transformers it reads are only what
+# runs their KRM functions. A workspace with kustomizations runs it.
+check.skip = ["build"]
 
 [sdks.go.scopes."modules/kubernetes-sigs/kustomize/cmd/validate"]
 is-module = true
