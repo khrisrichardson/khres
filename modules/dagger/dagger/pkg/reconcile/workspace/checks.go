@@ -68,9 +68,23 @@ func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool, covered []string,
 ) ([]Planned, error) {
 	l := &live{ws: ws}
-	now := l.source()
 
-	checks, err := directory.Checks(ctx, now, ws.Artifacts())
+	checks, err := l.checks(ctx, covered)
+	if err != nil {
+		return nil, err
+	}
+
+	if all {
+		return whole(slices.Sorted(maps.Keys(checks))), nil
+	}
+
+	return l.planned(ctx, change, checks)
+}
+
+// checks returns what each check of the workspace declares it reads, by its
+// name, but those covered names, as uncovered says.
+func (l *live) checks(ctx context.Context, covered []string) (ownership.Declarations, error) {
+	checks, err := directory.Checks(ctx, l.source(), l.ws.Artifacts())
 	if err != nil {
 		return nil, err
 	}
@@ -80,10 +94,16 @@ func Checks(
 		return nil, err
 	}
 
+	return checks, nil
+}
+
+// planned returns those of checks, what each check declares it reads, by its
+// name, that change reaches, sorted, as Checks says.
+func (l *live) planned(
+	ctx context.Context, change *core.Changeset, checks ownership.Declarations,
+) ([]Planned, error) {
+	now := l.source()
 	names := slices.Sorted(maps.Keys(checks))
-	if all {
-		return whole(names), nil
-	}
 
 	code, err := directory.Code(ctx, now, names)
 	if err != nil {

@@ -271,19 +271,29 @@ func (*Reconcile) Plan(
 // reaches before it runs anything: the generators the change wakes, the
 // modules whose SDK code it generates again, and the directory the change
 // reaches the most of those through. What the woken generators write may wake
-// more.
+// more. It also lists the paths of the change that no check narrower than the
+// whole tree reads, since a check that reads every file makes every path look
+// guarded; it reports them and fails nothing, since whether one is acceptable
+// is the workspace's choice.
 func (*Reconcile) Reach(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base.
 	base string,
 ) (string, error) {
-	r, err := workspace.Reach(ctx, ws, workspace.Since(ws, base))
+	change := workspace.Since(ws, base)
+
+	r, err := workspace.Reach(ctx, ws, change)
 	if err != nil {
 		return "", err
 	}
 
-	return r.String(), nil
+	u, err := workspace.Unguarded(ctx, ws, change, covered)
+	if err != nil {
+		return "", err
+	}
+
+	return r.String() + "\n" + u.String(), nil
 }
 
 // maxWakes bounds the commits Wakes replays: a history with more fails rather

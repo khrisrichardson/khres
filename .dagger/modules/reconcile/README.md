@@ -40,6 +40,9 @@ push to main, from main's last commit that passed:
 base=$(git merge-base origin/main HEAD)
 # the checks the change reaches, by module
 dagger call reconcile plan --base="$base"
+# what it wakes, and the paths it touches that no check narrower than the
+# whole tree reads
+dagger call reconcile reach --base="$base"
 # fails when a generated file is out of date
 dagger call reconcile reconciled --base="$base"
 # every generator, ties broken the other way

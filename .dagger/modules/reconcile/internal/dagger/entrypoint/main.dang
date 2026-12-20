@@ -70,10 +70,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Reach", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Reach returns, in Markdown, what a reconcile of what changed since base\nreaches before it runs anything: the generators the change wakes, the\nmodules whose SDK code it generates again, and the directory the change\nreaches the most of those through. What the woken generators write may wake\nmore.")
-            .withSourceMap(sourceMap("main.go", 275, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 277, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 279, 2))
+            .withDescription("Reach returns, in Markdown, what a reconcile of what changed since base\nreaches before it runs anything: the generators the change wakes, the\nmodules whose SDK code it generates again, and the directory the change\nreaches the most of those through. What the woken generators write may wake\nmore. It also lists the paths of the change that no check narrower than the\nwhole tree reads, since a check that reads every file makes every path look\nguarded; it reports them and fails nothing, since whether one is acceptable\nis the workspace's choice.")
+            .withSourceMap(sourceMap("main.go", 278, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 280, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 282, 2))
         )
         .withFunction(
           function("Reconciled", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -94,11 +94,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Wakes returns, in Markdown, what the commits of HEAD's history after since,\nup to until when given, woke, each commit's change against its first parent, as the workspace\ndeclares its generators and checks now: for each generator and check, how\nmany of the commits woke it, and the paths that woke it most often. It\nanswers what wakes too often, and through what, from the history alone. With\ndurations, the seconds each check job took, as a JSON object such as\n.github/checks-durations.sh prints, it adds the minutes of CI each\nmodule's check jobs took over those commits, the jobs of its shards\ntogether.")
-            .withSourceMap(sourceMap("main.go", 302, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 304, 2))
-            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("main.go", 306, 2))
-            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("main.go", 309, 2))
-            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each check job took, by job name, as JSON.", sourceMap: sourceMap("main.go", 312, 2))
+            .withSourceMap(sourceMap("main.go", 312, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 314, 2))
+            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("main.go", 316, 2))
+            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("main.go", 319, 2))
+            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each check job took, by job name, as JSON.", sourceMap: sourceMap("main.go", 322, 2))
         )
         .withFunction(
           function("Workspace", typeDef.withObject("Changeset"))
