@@ -86,8 +86,9 @@ func TestRenderNpm(t *testing.T) {
 				"+generate", ") *Widget {", "return m.container().",
 				`setter = "https://www.npmjs.com/package/@example/widget"`,
 				"ran := m.container().WithExec(m.Args,",
+				"func (m *Widget) Version(", "m.probe(ctx, run, version)",
 			},
-			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", `"fmt"`},
+			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", `"slices"`},
 		},
 		goModTmpl: {lacks: []string{wolfiModule}},
 		envTmpl: {has: []string{

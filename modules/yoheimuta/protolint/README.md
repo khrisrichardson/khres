@@ -12,9 +12,10 @@
 
 <!-- BEGIN running -->
 
-| Command                                         | What it does                       |
-| :---------------------------------------------- | :--------------------------------- |
-| [`dagger call protolint --help`](cmd/protolint) | lists the functions of `protolint` |
+| Command                                                                          | What it does                                                      |
+| :------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| [`dagger call protolint --help`](cmd/protolint)                                  | lists the functions of `protolint`                                |
+| [`dagger generate --generator=protolint/version -y`](cmd/protolint/main.go#L277) | writes version.json: the first of --version, -version and version |
 
 | Pin                                          | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

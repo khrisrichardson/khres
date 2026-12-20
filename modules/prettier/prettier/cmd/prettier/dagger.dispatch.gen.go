@@ -50,6 +50,7 @@ var functions = []functionSpec{
 	{Name: "pinned", Receiver: "Prettier", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Prettier", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Prettier", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "version", Receiver: "Prettier", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

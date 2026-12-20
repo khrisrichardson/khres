@@ -33,6 +33,10 @@ const fewArtifacts = 8
 // Receipt is the small form of a run, for where size is capped, as a span's
 // attribute is: the tool and how the run ended, its exit code when known, the
 // counts examined and found, and the paths examined only when they are few.
+// Results is absent when the count is unknown, as when the run's results are
+// null: not zero, which says it found nothing. Notes are the IDs of the
+// notifications the run carries, such as a version that went unprobed, which
+// a clean run says nowhere else.
 type Receipt struct {
 	Tool                string   `json:"tool"`
 	Version             string   `json:"version,omitempty"`
@@ -40,8 +44,9 @@ type Receipt struct {
 	ExecutionSuccessful bool     `json:"executionSuccessful"`
 	ExitCode            *int     `json:"exitCode,omitempty"`
 	Examined            int      `json:"examined"`
-	Results             int      `json:"results"`
+	Results             *int     `json:"results,omitempty"`
 	Artifacts           []string `json:"artifacts,omitempty"`
+	Notes               []string `json:"notes,omitempty"`
 }
 
 // Small returns run's small form.
@@ -60,9 +65,20 @@ func Small(run *sarif.Run) Receipt {
 		r.ExecutionSuccessful = invocation.ExecutionSuccessful != nil &&
 			*invocation.ExecutionSuccessful
 		r.ExitCode = invocation.ExitCode
+
+		for _, n := range invocation.ToolExecutionNotifications {
+			if n != nil && n.Descriptor != nil {
+				r.Notes = append(r.Notes, text(n.Descriptor.ID))
+			}
+		}
 	}
 
-	r.Examined, r.Results = len(run.Artifacts), len(run.Results)
+	r.Examined = len(run.Artifacts)
+
+	if run.Results != nil {
+		results := len(run.Results)
+		r.Results = &results
+	}
 
 	if len(run.Artifacts) <= fewArtifacts {
 		for _, a := range run.Artifacts {
@@ -121,8 +137,27 @@ func carrying(run *sarif.Run, message string) *Error {
 	}
 
 	extensions := map[string]any{}
+
 	if err == nil {
-		extensions[Value] = pruned(value)
+		carried := pruned(value)
+
+		// Results keep SARIF's distinction, an empty list from null, which
+		// pruning would erase.
+		fields, isMap := carried.(map[string]any)
+		decoded, wasMap := value.(map[string]any)
+
+		if isMap && wasMap && run != nil {
+			var found any = []any{}
+			if run.Results == nil {
+				found = nil
+			} else if listed, ok := pruned(decoded["results"]).([]any); ok {
+				found = listed
+			}
+
+			fields["results"] = found
+		}
+
+		extensions[Value] = carried
 	}
 
 	return &Error{

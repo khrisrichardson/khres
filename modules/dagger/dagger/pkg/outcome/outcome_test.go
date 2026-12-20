@@ -6,6 +6,7 @@ package outcome
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,6 +17,7 @@ import (
 func clean() *sarif.Run {
 	run := NewRun("golangci-lint", "2.15.0")
 	run.Invocations[0].WithExecutionSuccessful(true).WithExitCode(0)
+	run.Results = []*sarif.Result{}
 	run.AddDistinctArtifact("pkg/a.go")
 	run.AddDistinctArtifact("pkg/b.go")
 
@@ -128,6 +130,49 @@ func TestOutcome(t *testing.T) {
 			},
 			want: CouldNotRun,
 		},
+		"results undetermined": {
+			change: func(r *sarif.Run) *sarif.Run {
+				r.Results = nil
+
+				return r
+			},
+			want: CouldNotRun,
+		},
+		"a new run, executed": {
+			change: func(*sarif.Run) *sarif.Run {
+				r := NewRun("golangci-lint", "2.15.0")
+				r.Invocations[0].WithExecutionSuccessful(true)
+				r.AddDistinctArtifact("pkg/a.go")
+
+				return r
+			},
+			want: CouldNotRun,
+		},
+		"unparsed findings": {
+			change: func(r *sarif.Run) *sarif.Run {
+				Unparsed(r, "pkg/a.go:12: a finding\n  12 | the line\n     ^~~")
+
+				return r
+			},
+			want: Findings,
+		},
+		"unparsed findings with nothing printed": {
+			change: func(r *sarif.Run) *sarif.Run {
+				Unparsed(r, "")
+
+				return r
+			},
+			want: Findings,
+		},
+		"unparsed findings that failed": {
+			change: func(r *sarif.Run) *sarif.Run {
+				Unparsed(r, "pkg/a.go:12: a finding")
+				Failed(r, errors.New("exec failed"))
+
+				return r
+			},
+			want: CouldNotRun,
+		},
 		"no receipt": {
 			change: func(*sarif.Run) *sarif.Run { return nil },
 			want:   CouldNotRun,
@@ -188,6 +233,25 @@ func TestErrSaysWhy(t *testing.T) {
 			run:  func() *sarif.Run { return &sarif.Run{} },
 			want: "unnamed tool: could not run: the tool is unnamed",
 		},
+		"unparsed": {
+			run: func() *sarif.Run {
+				r := clean()
+				Unparsed(r, "pkg/a.go:12: a finding\n  12 | the line")
+
+				return r
+			},
+			want: "golangci-lint 2.15.0: findings: results unknown, output unparsed: 2 lines\n" +
+				"pkg/a.go:12: a finding\n  12 | the line",
+		},
+		"undetermined": {
+			run: func() *sarif.Run {
+				r := clean()
+				r.Results = nil
+
+				return r
+			},
+			want: "golangci-lint 2.15.0: could not run: it did not determine its results",
+		},
 	} {
 		if err := Err(test.run()); err == nil || err.Error() != test.want {
 			t.Errorf("%s: Err() = %v, want %q", name, err, test.want)
@@ -233,5 +297,38 @@ func TestSARIFRun(t *testing.T) {
 		"main.go:7: G101: Potential hardcoded credentials"
 	if err := Err(&run); err == nil || err.Error() != want {
 		t.Errorf("Err() = %v, want %q", err, want)
+	}
+}
+
+func TestRelease(t *testing.T) {
+	for pinned, want := range map[string]string{
+		"1.7.12-r14": "1.7.12",
+		"v0.12.0":    "0.12.0",
+		"3.10.2":     "3.10.2",
+		"v2.0.0-rc1": "2.0.0-rc1",
+		"1.2-r0":     "1.2",
+	} {
+		if got := Release(pinned); got != want {
+			t.Errorf("Release(%q) = %q, want %q", pinned, got, want)
+		}
+	}
+}
+
+// An unprobed version is noted, and changes no outcome.
+func TestUnprobed(t *testing.T) {
+	run := clean()
+	Unprobed(run)
+
+	if Of(run) != Clean || !strings.Contains(Small(run).Outcome, "clean") {
+		t.Errorf("an unprobed clean run is %s", Of(run))
+	}
+
+	if notes := Small(run).Notes; !slices.Equal(notes, []string{unprobedID}) {
+		t.Errorf("Small().Notes = %v, want [%s]", notes, unprobedID)
+	}
+
+	notes := run.Invocations[0].ToolExecutionNotifications
+	if len(notes) != 1 || text(notes[0].Descriptor.ID) != unprobedID {
+		t.Errorf("notifications = %+v, want one %s", notes, unprobedID)
 	}
 }

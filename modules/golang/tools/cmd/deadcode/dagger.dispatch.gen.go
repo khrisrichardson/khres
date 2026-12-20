@@ -49,6 +49,7 @@ var functions = []functionSpec{
 	{Name: "pinned", Receiver: "Deadcode", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Deadcode", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Deadcode", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "version", Receiver: "Deadcode", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withCtr", Receiver: "Deadcode", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 }
 

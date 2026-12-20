@@ -49,6 +49,7 @@ var functions = []functionSpec{
 	{Name: "pinned", Receiver: "Protolint", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Protolint", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Protolint", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "version", Receiver: "Protolint", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withCtr", Receiver: "Protolint", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 }
 

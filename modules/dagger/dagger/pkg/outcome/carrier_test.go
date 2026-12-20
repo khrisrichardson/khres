@@ -40,8 +40,29 @@ func TestErrCarriesTheRun(t *testing.T) {
 			t.Fatal(merr)
 		}
 
-		if strings.Contains(string(encoded), "null") || strings.Contains(string(encoded), "[]") {
-			t.Errorf("%s: the value keeps unset fields: %s", want, encoded)
+		var fields map[string]any
+		if uerr := json.Unmarshal(encoded, &fields); uerr != nil {
+			t.Fatal(uerr)
+		}
+
+		results, kept := fields["results"]
+		delete(fields, "results")
+
+		if !kept {
+			t.Errorf("%s: the value drops its results, which say whether they were determined", want)
+		}
+
+		if (results == nil) != (run.Results == nil) {
+			t.Errorf("%s: the value's results are %v, the run's %v", want, results, run.Results)
+		}
+
+		rest, merr := json.Marshal(fields)
+		if merr != nil {
+			t.Fatal(merr)
+		}
+
+		if strings.Contains(string(rest), "null") || strings.Contains(string(rest), "[]") {
+			t.Errorf("%s: the value keeps unset fields: %s", want, rest)
 		}
 
 		var got sarif.Run
@@ -67,7 +88,7 @@ func TestSmall(t *testing.T) {
 	r := Small(run)
 	if r.Tool != "golangci-lint" || r.Version != "2.15.0" || r.Outcome != Clean.String() ||
 		!r.ExecutionSuccessful || r.ExitCode == nil || *r.ExitCode != 0 ||
-		r.Examined != 2 || r.Results != 0 || len(r.Artifacts) != 2 {
+		r.Examined != 2 || r.Results == nil || *r.Results != 0 || len(r.Artifacts) != 2 {
 		t.Errorf("Small() = %+v", r)
 	}
 
@@ -78,9 +99,22 @@ func TestSmall(t *testing.T) {
 	if r := Small(run); r.Artifacts != nil || r.Examined != len(run.Artifacts) {
 		t.Errorf("Small() of %d artifacts = %+v, want the count alone", len(run.Artifacts), r)
 	}
+}
 
+// Small of no run at all could not run.
+func TestSmallNil(t *testing.T) {
 	if r := Small(nil); r.Outcome != CouldNotRun.String() || r.ExecutionSuccessful {
 		t.Errorf("Small(nil) = %+v, want could not run", r)
+	}
+}
+
+// Small gives unparsed findings no count, since none was determined.
+func TestSmallUnparsed(t *testing.T) {
+	run := clean()
+	Unparsed(run, "a finding")
+
+	if r := Small(run); r.Outcome != Findings.String() || r.Results != nil {
+		t.Errorf("Small() of unparsed findings = %+v, want findings with no count", r)
 	}
 }
 

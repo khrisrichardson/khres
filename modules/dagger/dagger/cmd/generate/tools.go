@@ -137,7 +137,8 @@ func fromRecord(r *record.Record, project string) (*tool, error) {
 // templates own, beside each record; the record's layout, as it marshals the
 // record again, whose install form Installs owns; those a new module starts
 // from, which others own once written; and the bindings generator's output in
-// a flag CLI, which has none, so it removes it.
+// a flag CLI, which has none, and the version generator's in any other, which
+// has no Check to probe for, so it removes them.
 var toolsFiles = declaration.Files{
 	Inputs: gomodule.PackageFiles,
 	Outputs: []declaration.Output{
@@ -153,7 +154,7 @@ var toolsFiles = declaration.Files{
 		},
 		{
 			Kind: declaration.Shared, Beside: "**/" + record.File,
-			Paths: []string{bindingsFile}, Part: declaration.Cleanup(),
+			Paths: []string{bindingsFile, versionFile}, Part: declaration.Cleanup(),
 		},
 		{
 			Kind: declaration.Shared, Beside: "**/" + record.File,
@@ -226,6 +227,9 @@ func (*DaggerGenerate) Tools(
 		if t.Framework == frameworkFlag {
 			// A flag CLI has no subcommands, so none of what binds them.
 			out = out.WithoutFiles(subcommandFiles(t.Dir))
+		} else {
+			// Only a flag CLI has a Check, which runs its version first.
+			out = out.WithoutFile(path.Join(t.Dir, versionFile))
 		}
 
 		if out, err = withStart(ctx, out, t); err != nil {
@@ -283,6 +287,10 @@ var subcommandTemplates = map[string]string{
 // bindingsFile is what a module's bindings generator writes: one method per
 // subcommand.
 const bindingsFile = "commands.gen.go"
+
+// versionFile is what a flag CLI module's version generator writes: the
+// arguments its CLI prints its version with.
+const versionFile = "version.json"
 
 // subcommandFiles are the files in dir that bind a CLI's subcommands: those the
 // templates write for a framework that has them, and the bindings generator's

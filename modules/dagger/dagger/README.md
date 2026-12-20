@@ -380,6 +380,13 @@ A run that examined nothing, or whose tool names no version, could not run,
 since a pass from it would say nothing. Both findings and could not run block;
 only the run tells them apart.
 
+Results follow SARIF's own distinction (§3.14.23): an empty list says the tool
+found nothing, and none at all, null, says what it found could not be
+determined. So a clean run's results are an empty list, and a run without them
+could not run, unless Unparsed says its tool reported findings in output no
+parser reads: that run is findings whose count is unknown, never a count of
+lines, which is not one of findings.
+
 The receipt is SARIF's own run object, with one invocation: its tool's driver
 names the tool and its version, its invocation says whether it executed
 successfully, with what exit code and, when it did not, why, as a tool execution
@@ -558,6 +565,6 @@ reads the workspace, though every file matches.
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)   | writes the go.mod and go.sum of each hand-written module that has none        |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)         | writes each module's pins as Go, from its env.yaml                            |
 | [`dagger generate --generator=dagger-generate/sources -y`](cmd/generate/sources.go#L57)   | writes each module's sources.yaml from its env.yaml                           |
-| [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L189)      | writes each tool module from its tool.yaml and the current templates          |
+| [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L190)      | writes each tool module from its tool.yaml and the current templates          |
 
 <!-- END running -->

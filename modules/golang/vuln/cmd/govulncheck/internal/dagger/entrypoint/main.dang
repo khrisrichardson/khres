@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Govulncheck", description: "Govulncheck runs govulncheck against a source directory.", sourceMap: sourceMap("main.go", 45, 6))
+      typeDef.withObject("Govulncheck", description: "Govulncheck runs govulncheck against a source directory.", sourceMap: sourceMap("main.go", 49, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns govulncheck itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 89, 1))
+            .withSourceMap(sourceMap("main.go", 93, 1))
         )
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs govulncheck with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 235, 1))
+            .withSourceMap(sourceMap("main.go", 341, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs govulncheck on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of govulncheck env.yaml pins, the\nfiles of the source it examined, its exit status and the lines it printed\nas results, on the error when it fails and in the trace either way.\n\ngovulncheck exits 3 when it found something, so a line it prints then is a finding,\nas https://github.com/golang/vuln/blob/master/internal/scan/errors.go documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
+            .withDescription("Check runs govulncheck on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of govulncheck env.yaml pins, the\nfiles of the source it examined and its exit status, on the error when it\nfails and in the trace either way. govulncheck reports in text, which no parser\nreads, so findings carry what it printed and no count of them.\n\ngovulncheck exits 3 when it found something, which is findings,\nas https://github.com/golang/vuln/blob/master/internal/scan/errors.go documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
+            .withSourceMap(sourceMap("main.go", 127, 1))
         )
         .withFunction(
           function("JSON", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -77,7 +77,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of govulncheck pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withSourceMap(sourceMap("main.go", 99, 1))
         )
         .withFunction(
           function("Restates", typeDef.withKind(TypeDefKind.BOOLEAN_KIND))
@@ -89,18 +89,25 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs govulncheck with the configured arguments and returns its output; it\nfails when govulncheck exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 107, 1))
+            .withSourceMap(sourceMap("main.go", 111, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where govulncheck would run.")
-            .withSourceMap(sourceMap("main.go", 244, 1))
+            .withSourceMap(sourceMap("main.go", 350, 1))
+        )
+        .withFunction(
+          function("Version", typeDef.withObject("Changeset"))
+            .withDescription("Version writes version.json: the first of --version, -version and version\nwhose output names the release of govulncheck env.yaml pins, which Check runs\nfirst, so a govulncheck that cannot start could not run before it examines\nanything. When none names it, it writes none, and Check notes that the\nversion went unprobed.\n\nIts stale check fails when a pin moved and the release no longer prints its\nversion the same way.")
+            .withSourceMap(sourceMap("main.go", 251, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 252, 23))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Govulncheck"))
             .withDescription("WithCtr returns a Govulncheck running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 101, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 101, 31))
+            .withSourceMap(sourceMap("main.go", 105, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 105, 31))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -109,14 +116,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 52))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with govulncheck as its entrypoint.", sourceMap: sourceMap("main.go", 47, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with govulncheck as its entrypoint.", sourceMap: sourceMap("main.go", 51, 2))
         .withConstructor(
           function("", typeDef.withObject("Govulncheck"))
             .withDescription("New installs govulncheck at the version pinned in env.yaml and, when\nsource is given, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 61, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 64, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 68, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to govulncheck.", defaultValue: ("[\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 72, 2))
+            .withSourceMap(sourceMap("main.go", 65, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 68, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 72, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to govulncheck.", defaultValue: ("[\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 76, 2))
         )
     ]
   }
