@@ -44,11 +44,11 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 
 <!-- BEGIN running -->
 
-| Command                                                                     | What it does                                        |
-| :-------------------------------------------------------------------------- | :-------------------------------------------------- |
-| [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                 |
-| [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`        |
-| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L75) | fails when ShellCheck finds a problem in the script |
+| Command                                                                     | What it does                                                           |
+| :-------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                                    |
+| [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`                           |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L85) | fails when ShellCheck finds a problem in the script or cannot check it |
 
 | Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
 | :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

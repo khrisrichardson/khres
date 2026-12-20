@@ -121,6 +121,8 @@ linters:
             reason: "upstream: Sidero Labs' own name for the tool"
           - term: krmignore
             reason: "upstream: kpt's .krmignore file"
+          - term: outcome
+            reason: "domain: how a check ended, as docs/glossary.md defines it"
           - term: shellcheck
             reason: "upstream: ShellCheck's own name for its CLI"
           - term: workspace
@@ -206,7 +208,7 @@ linters:
           - pkg: golang.org/x/mod/modfile
             desc: "the engine discovers no Go module; Go's module package registers what the engine needs"
         # The concepts this repository owns depend downward only: the citation
-        # grammar and the check receipt on nothing here, the forge model on the
+        # grammar on nothing here, the forge model on the
         # grammar, the checks a repository adopts on the forge model, the
         # grammar and the engine, and the pins on the engine, Go's module
         # package and the upstream code they read.
@@ -216,12 +218,6 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres
             desc: "the citation grammar depends on nothing in this repository"
-        invocation:
-          files:
-          - "**/modules/khrisrichardson/khres/pkg/invocation/**"
-          deny:
-          - pkg: github.com/khrisrichardson/khres
-            desc: "the check receipt depends on nothing in this repository"
         forge:
           list-mode: lax
           files:

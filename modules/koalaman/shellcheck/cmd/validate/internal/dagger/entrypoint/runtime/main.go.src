@@ -8,9 +8,16 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/shellcheck-validate/internal/dagger"
@@ -69,25 +76,123 @@ type Script struct {
 	Source *dagger.Directory
 }
 
-// Lint fails when ShellCheck finds a problem in the script.
+// Lint fails when ShellCheck finds a problem in the script or cannot check it.
 //
 // The script is checked only when shfmt takes it for one, by its extension or
-// by a shebang on its first line that names a shell.
+// by a shebang on its first line that names a shell; one it does not take
+// examined nothing, so it could not run. Its receipt names ShellCheck's
+// release and what it found, on the error when the check fails and in the
+// trace either way.
 // +check
 func (s *Script) Lint(ctx context.Context) error {
+	run, err := s.examine(ctx)
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// examine runs ShellCheck on the script and returns its receipt, and why it
+// could not, if it could not.
+func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
+	version, err := shellcheck.New().Pinned(ctx)
+	run := outcome.NewRun("shellcheck", version)
+
+	if err != nil {
+		return run, err
+	}
+
 	files, err := shfmt.New().Files(ctx, s.Source)
 	if err != nil {
-		return err
+		return run, err
 	}
 
+	for _, f := range files {
+		run.AddDistinctArtifact(f)
+	}
+
+	invocation := run.Invocations[0]
 	if len(files) == 0 {
-		return nil
+		invocation.WithExecutionSuccessful(true)
+
+		return run, nil
 	}
 
-	_, err = shellcheck.New(shellcheck.ShellcheckOpts{Source: s.Source}).
-		WithExec(files).
-		Ctr().
-		Sync(ctx)
+	ran := shellcheck.New(shellcheck.ShellcheckOpts{Source: s.Source}).Ctr().WithExec(
+		append([]string{"--format=json1"}, files...),
+		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny},
+	)
 
-	return declaration.Explain(err)
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	invocation.WithExitCode(code)
+
+	if code != 0 && code != findingsExitCode {
+		stderr, _ := ran.Stderr(ctx)
+
+		return run, fmt.Errorf("shellcheck exited %d: %s", code, stderr)
+	}
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	if run.Results, err = results(stdout); err != nil {
+		return run, err
+	}
+
+	if (code == findingsExitCode) != (len(run.Results) > 0) {
+		return run, fmt.Errorf("shellcheck exited %d with %d comments", code, len(run.Results))
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return run, nil
+}
+
+// findingsExitCode is the status ShellCheck exits with when it found
+// problems; 0 is none, and any other status says it could not check every
+// file, as its manual's RETURN VALUES says.
+const findingsExitCode = 1
+
+// results reads ShellCheck's json1 output, stdout, as results: each comment's
+// code, message and place. Output that does not parse is an error, never no
+// results.
+func results(stdout string) ([]*sarif.Result, error) {
+	var out struct {
+		Comments *[]struct {
+			File    string `json:"file"`
+			Line    int    `json:"line"`
+			Code    int    `json:"code"`
+			Message string `json:"message"`
+		} `json:"comments"`
+	}
+
+	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
+		return nil, fmt.Errorf("read shellcheck's json1 output: %w", err)
+	}
+
+	if out.Comments == nil {
+		return nil, fmt.Errorf("shellcheck's json1 output has no comments: %q", stdout)
+	}
+
+	found := make([]*sarif.Result, 0, len(*out.Comments))
+	for _, c := range *out.Comments {
+		found = append(found, sarif.NewRuleResult("SC"+strconv.Itoa(c.Code)).
+			WithMessage(sarif.NewTextMessage(c.Message)).
+			AddLocation(sarif.NewLocationWithPhysicalLocation(sarif.NewPhysicalLocation().
+				WithArtifactLocation(sarif.NewSimpleArtifactLocation(c.File)).
+				WithRegion(sarif.NewRegion().WithStartLine(c.Line)))))
+	}
+
+	return found, nil
 }
