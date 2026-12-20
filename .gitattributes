@@ -148,6 +148,46 @@ modules/wolfi-dev/os/cmd/wolfi/lock.gen.go linguist-generated=true merge=generat
 modules/yoheimuta/protolint/cmd/protolint/pins.gen.go linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/lock.gen.go linguist-generated=true merge=generated
 
+# dagger-generate/sources
+modules/anchore/grype/cmd/grype/sources.yaml linguist-generated=true merge=generated
+modules/anchore/syft/cmd/syft/sources.yaml linguist-generated=true merge=generated
+modules/betterleaks/betterleaks/cmd/betterleaks/sources.yaml linguist-generated=true merge=generated
+modules/bufbuild/buf/cmd/buf/sources.yaml linguist-generated=true merge=generated
+modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/sources.yaml linguist-generated=true merge=generated
+modules/coderabbitai/coderabbit/cmd/coderabbit/sources.yaml linguist-generated=true merge=generated
+modules/conventional-commits/conventionalcommits.org/cmd/validate/sources.yaml linguist-generated=true merge=generated
+modules/davidanson/markdownlint-cli2/cmd/markdownlint/sources.yaml linguist-generated=true merge=generated
+modules/dexidp/dex/cmd/dex/sources.yaml linguist-generated=true merge=generated
+modules/github/codeql-action/cmd/codeql/sources.yaml linguist-generated=true merge=generated
+modules/golang/go/cmd/golang/sources.yaml linguist-generated=true merge=generated
+modules/golang/tools/cmd/deadcode/sources.yaml linguist-generated=true merge=generated
+modules/golang/vuln/cmd/govulncheck/sources.yaml linguist-generated=true merge=generated
+modules/golangci/golangci-lint/cmd/golangci-lint/sources.yaml linguist-generated=true merge=generated
+modules/koalaman/shellcheck/cmd/shellcheck/sources.yaml linguist-generated=true merge=generated
+modules/kubernetes-sigs/controller-tools/cmd/controller-gen/sources.yaml linguist-generated=true merge=generated
+modules/kubernetes-sigs/kustomize/cmd/kustomize/sources.yaml linguist-generated=true merge=generated
+modules/mvdan/gofumpt/cmd/gofumpt/sources.yaml linguist-generated=true merge=generated
+modules/mvdan/sh/cmd/shfmt/sources.yaml linguist-generated=true merge=generated
+modules/npm/cli/cmd/npm/sources.yaml linguist-generated=true merge=generated
+modules/prettier/prettier/cmd/prettier/sources.yaml linguist-generated=true merge=generated
+modules/project-zot/zot/cmd/zot/sources.yaml linguist-generated=true merge=generated
+modules/rhysd/actionlint/cmd/actionlint/sources.yaml linguist-generated=true merge=generated
+modules/rust-lang/cargo/cmd/cargo/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/conform/cmd/conform/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/discovery-service/cmd/discovery-service/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/image-factory/cmd/image-factory/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/importvet/cmd/importvet/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omni/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/omni/cmd/omnictl/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/talemu/cmd/talemu/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talos/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/talosctl/sources.yaml linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/sources.yaml linguist-generated=true merge=generated
+modules/sigstore/cosign/cmd/cosign/sources.yaml linguist-generated=true merge=generated
+modules/tamasfe/taplo/cmd/taplo/sources.yaml linguist-generated=true merge=generated
+modules/wolfi-dev/os/cmd/wolfi/sources.yaml linguist-generated=true merge=generated
+modules/yoheimuta/protolint/cmd/protolint/sources.yaml linguist-generated=true merge=generated
+
 # go-sdk/generate
 **/dagger-module.toml linguist-generated=true merge=generated
 **/dagger.gen.go linguist-generated=true merge=generated

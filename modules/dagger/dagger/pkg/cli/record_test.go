@@ -64,10 +64,13 @@ func TestMarshalStyle(t *testing.T) {
 // widgetPackage is the npm package the tests record.
 const widgetPackage = "@example/widget"
 
+// widgetRepo is the repository of the CLI the tests record.
+const widgetRepo = "github.com/example/widget"
+
 // An npm install records its package alone, and is the install form it names.
 func TestNpmRecord(t *testing.T) {
 	r := &Record{
-		CLI:       CLI{Repo: "github.com/example/widget", Pkg: ".", Name: "widget"},
+		CLI:       CLI{Repo: widgetRepo, Pkg: ".", Name: "widget"},
 		Framework: Framework{Flag: &FlagCLI{}},
 		Install:   Install{Npm: &NpmInstall{Package: widgetPackage}},
 	}
@@ -103,6 +106,42 @@ func TestNpmSetter(t *testing.T) {
 	} {
 		if got := NpmSetter(name); got != want {
 			t.Errorf("NpmSetter(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
+// A record names its CLI's source by how it installs the CLI.
+func TestRecordSource(t *testing.T) {
+	const repository = "pkg:github/example/widget"
+
+	cli := CLI{Repo: widgetRepo, Pkg: "."}
+	for _, c := range []struct {
+		install Install
+		want    string
+	}{
+		{Install{Wolfi: &WolfiInstall{Apk: "widget"}}, "pkg:apk/wolfi/widget"},
+		{Install{Npm: &NpmInstall{Package: widgetPackage}}, "pkg:npm/%40example/widget"},
+		{Install{Release: &struct{}{}}, repository},
+		{Install{Source: &SourceInstall{Module: ".", Main: "."}}, repository},
+	} {
+		r := &Record{CLI: cli, Install: c.install}
+
+		got, err := r.Source()
+		if err != nil || got != c.want {
+			t.Errorf("Source() of %+v = %q, %v; want %q", c.install, got, err, c.want)
+		}
+	}
+}
+
+// A record that sets no install form, or installs from a host purl has no
+// type for, names no source.
+func TestRecordSourceRefuses(t *testing.T) {
+	for _, r := range []*Record{
+		{CLI: CLI{Repo: widgetRepo}},
+		{CLI: CLI{Repo: "gitlab.com/example/widget"}, Install: Install{Release: &struct{}{}}},
+	} {
+		if got, err := r.Source(); err == nil {
+			t.Errorf("Source() of %+v = %q; want an error", r, got)
 		}
 	}
 }

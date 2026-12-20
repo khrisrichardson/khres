@@ -231,6 +231,7 @@ install:
 | [`pkg/reconcile`](pkg/reconcile)                                               | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything                                          | yes      |
 | [`pkg/reconcile/workspace`](pkg/reconcile/workspace)                           | Runs a reconcile on a Dagger workspace: it implements the planner's State over the workspace, its generators and their changesets, and plans the checks a change reaches, what it reaches of a reconcile, and what the changes of the Git history woke                                                                    | no       |
 | [`pkg/secret`](pkg/secret)                                                     | Names the Dagger secrets a run sets by what they hold, so values whose content differs never share a secret, and one value set twice in a run is one secret                                                                                                                                                               | no       |
+| [`pkg/sources`](pkg/sources)                                                   | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                  | yes      |
 | [`pkg/tree`](pkg/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                             | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                           | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                     | yes      |
@@ -417,6 +418,19 @@ generator's declaration does not allow fails it at once.
 
 </details>
 
+<details><summary>pkg/sources</summary>
+
+Package sources reads and writes a module's sources.yaml: the sources of what
+the module runs with, each named by its Package URL (purl, ECMA-427) and no
+version, and the upgrade policy it follows for a source where that is not the
+source's default. A version is what a lock holds, and a policy's constraint is
+what its Transformer holds, so neither is here.
+
+A generated tool module's own CLI is not among them: its tool.yaml names that
+source by how it installs the CLI, as Record.Source returns it.
+
+</details>
+
 <details><summary>pkg/tree</summary>
 
 Package tree defines what the engine's model reads of a file tree and of a
@@ -490,6 +504,7 @@ reads the workspace, though every file matches.
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)   | writes the go.mod and go.sum of each hand-written module that has none        |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)         | writes each module's pins as Go, from its env.yaml                            |
+| [`dagger generate --generator=dagger-generate/sources -y`](cmd/generate/sources.go#L57)   | writes each module's sources.yaml from its env.yaml                           |
 | [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L178)      | writes each tool module from its tool.yaml and the current templates          |
 
 <!-- END running -->

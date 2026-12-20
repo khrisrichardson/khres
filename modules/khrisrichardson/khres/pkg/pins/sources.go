@@ -1,0 +1,115 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package pins
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/sources"
+)
+
+// assetSuffix extends a release asset's setter to the setter of the asset's
+// name, as the cli/cli transformer writes it: the same source.
+const assetSuffix = "?asset"
+
+// Source is where a setter's value comes from: the source, by its purl
+// without a version, and the policy the setter follows there, empty for the
+// source's default.
+type Source struct {
+	Purl   string
+	Policy string
+}
+
+// SourceOf returns the source setter names. A setter that extends another to
+// pin part of the same value, as a commit's ?ref/hash/string or an asset's
+// ?asset does, names the same source. A qualifier that is a bare word, as in
+// https://github.com/siderolabs/talos.git?next, names a policy: the second
+// Transformer for that source, named by the setter. It fails for a setter that
+// names no source, as a file of the workspace's does.
+func SourceOf(setter string) (Source, error) {
+	if !NamesSource(setter) {
+		return Source{}, fmt.Errorf("${%s} names no source", setter)
+	}
+
+	bare := strings.TrimSuffix(strings.TrimSuffix(setter, commitSuffix), assetSuffix)
+
+	if !scheme.MatchString(bare) {
+		return Source{Purl: sources.Image(imageRepository(bare))}, nil
+	}
+
+	u, err := url.Parse(bare)
+	if err != nil {
+		return Source{}, fmt.Errorf("${%s}: %w", setter, err)
+	}
+
+	var policy string
+	if u.RawQuery != "" && !strings.ContainsAny(u.RawQuery, "=&/") {
+		policy, u.RawQuery = u.RawQuery, ""
+	}
+
+	purl, err := sourceOfURL(u)
+	if err != nil {
+		return Source{}, fmt.Errorf("${%s}: %w", setter, err)
+	}
+
+	return Source{Purl: purl, Policy: policy}, nil
+}
+
+// imageRepository returns the repository of the image ref names, which has no
+// scheme and names its registry's host first: ref without a tag or digest,
+// which are versions of it, as docker.io/alpine for docker.io/alpine:3.
+func imageRepository(ref string) string {
+	ref, _, _ = strings.Cut(ref, "@")
+
+	slash := strings.LastIndex(ref, "/")
+	if colon := strings.LastIndex(ref, ":"); colon > slash {
+		ref = ref[:colon]
+	}
+
+	return ref
+}
+
+// sourceOfURL returns the purl of the source at u, by the host that serves it:
+// a Wolfi package, a GitHub repository's tags or releases, an npm package, a
+// crate, or, from any other host, the file u downloads.
+func sourceOfURL(u *url.URL) (string, error) {
+	segments := strings.Split(strings.Trim(u.Path, "/"), "/")
+
+	switch u.Host {
+	case "packages.wolfi.dev":
+		name := u.Query().Get("name")
+		if u.Path != "/os" || name == "" {
+			return "", errors.New("want https://packages.wolfi.dev/os?name=<package>")
+		}
+
+		return sources.Wolfi(name), nil
+	case "github.com":
+		repository := len(segments) == 2 && strings.HasSuffix(segments[1], ".git")
+		release := len(segments) > 3 && segments[2] == "releases"
+
+		if !repository && !release {
+			return "", errors.New("want a repository's .git or a release's download")
+		}
+
+		return sources.GitHub(segments[0], strings.TrimSuffix(segments[1], ".git")), nil
+	case "www.npmjs.com":
+		name, ok := strings.CutPrefix(u.Path, "/package/")
+		if !ok || name == "" {
+			return "", errors.New("want https://www.npmjs.com/package/<name>")
+		}
+
+		return sources.Npm(name), nil
+	case "crates.io":
+		if len(segments) != 2 || segments[0] != "crates" {
+			return "", errors.New("want https://crates.io/crates/<name>")
+		}
+
+		return sources.Cargo(segments[1]), nil
+	default:
+		return sources.Download(u.String()), nil
+	}
+}
