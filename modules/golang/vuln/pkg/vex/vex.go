@@ -6,7 +6,9 @@
 // OpenVEX project's own Go library. It registers them with the engine's
 // discovery, as a stand-in a declaration reads, and the part of them a
 // generator may claim, their statements, so the engine knows nothing of
-// OpenVEX.
+// OpenVEX. It reads too what govulncheck writes with -format openvex:
+// WithProduct names what ships the binary in it, and Restates tells whether
+// an attested document already states the same.
 package vex
 
 import (

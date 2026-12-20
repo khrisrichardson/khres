@@ -508,7 +508,7 @@ func (f *KrmFunction) Publish(
 		return "", err
 	}
 
-	vex, err := f.VEX(ref)
+	vex, err := f.VEX(ctx, ref)
 	if err != nil {
 		return "", err
 	}

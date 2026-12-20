@@ -11,6 +11,10 @@ import (
 	"github.com/google/go-containerregistry/pkg/name"
 	packageurl "github.com/package-url/packageurl-go"
 
+	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
+
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/cosign"
 	"dagger/kustomize/internal/dagger/clients/govulncheck"
@@ -23,6 +27,7 @@ import (
 // author is the image's repository: whoever publishes there makes the
 // statements, and signs them.
 func (f *KrmFunction) VEX(
+	ctx context.Context,
 	// The image the binary ships in, by digest.
 	ref string,
 ) (*dagger.File, error) {
@@ -41,7 +46,41 @@ func (f *KrmFunction) VEX(
 		return nil, fmt.Errorf("%q is not an image by digest: %w", ref, err)
 	}
 
-	return govulncheck.New().Openvex(bin, purl, digest.Context().Name()), nil
+	return binaryVEX(ctx, bin, purl, digest.Context().Name())
+}
+
+// binaryVEX returns an OpenVEX document of binary, a Go executable, as product
+// ships it: govulncheck's statement of whether each known vulnerability of a
+// module the binary includes is reachable in it. A vulnerability whose code the
+// binary includes but never calls is not_affected,
+// vulnerable_code_not_in_execute_path, which a scanner that reads only an
+// SBOM's versions cannot tell. govulncheck reads the binary itself and names
+// its product as unknown, so each statement names product instead, and the
+// document names author as the one who makes the statements.
+func binaryVEX(
+	ctx context.Context, binary *dagger.File, product, author string,
+) (*dagger.File, error) {
+	const (
+		bin = "/binary"
+		// mode is how govulncheck scans a compiled executable.
+		mode = "binary"
+	)
+
+	out, err := govulncheck.New().Ctr().
+		WithMountedFile(bin, binary).
+		WithExec([]string{"-mode", mode, "-format", "openvex", bin},
+			dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Stdout(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("govulncheck: %w", err)
+	}
+
+	doc, err := vex.WithProduct([]byte(out), product, author)
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewDirectory().WithNewFile("vex.json", string(doc)).File("vex.json"), nil
 }
 
 // ociPURL returns the package URL of the image at ref, repository@digest, as
@@ -60,13 +99,13 @@ func ociPURL(ref string) (string, error) {
 	return purl.ToString(), nil
 }
 
-// reattestVEX attests vex, ref's OpenVEX as it is now, to ref, an image signed
-// before, unless ref's newest attested VEX already states what vex does. An
+// reattestVEX attests document, ref's OpenVEX as it is now, to ref, an image signed
+// before, unless ref's newest attested VEX already states what document does. An
 // image whose code is unchanged keeps its signature and its other
 // attestations, but what its VEX states can change: a vulnerability becomes
 // known, or a fix ships. Only then does it carry a new VEX.
 func reattestVEX(
-	ctx context.Context, ref string, vex *dagger.File,
+	ctx context.Context, ref string, document *dagger.File,
 	signingKey, signingPassword, identityToken *dagger.Secret,
 	registryUsername string, registryPassword *dagger.Secret,
 ) error {
@@ -81,13 +120,18 @@ func reattestVEX(
 		return err
 	}
 
-	restated, err := govulncheck.New().Restates(ctx, attested, vex)
+	fresh, err := document.Contents(ctx)
+	if err != nil {
+		return err
+	}
+
+	restated, err := vex.Restates(attested, []byte(fresh))
 	if err != nil || restated {
 		return err
 	}
 
 	return cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
-		Openvex:          vex,
+		Openvex:          document,
 		SigningKey:       signingKey,
 		SigningPassword:  signingPassword,
 		IdentityToken:    identityToken,

@@ -1040,7 +1040,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ref", err))
 				}
 			}
-			return (*KrmFunction).VEX(&parent, ref)
+			return (*KrmFunction).VEX(&parent, ctx, ref)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
