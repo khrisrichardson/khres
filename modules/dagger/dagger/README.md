@@ -489,6 +489,10 @@ what its Transformer holds, so neither is here.
 A generated tool module's own CLI is not among them: its tool.yaml names that
 source by how it installs the CLI, as Record.Source returns it.
 
+It also reads and writes the lock beside them, sources.lock.yaml: the version of
+every source the module runs with, its own CLI included, and the digest that
+fixes what each version is.
+
 </details>
 
 <details><summary>pkg/tree</summary>
@@ -562,6 +566,7 @@ reads the workspace, though every file matches.
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L83)     | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |
+| [`dagger generate --generator=dagger-generate/lock -y`](cmd/generate/lock.go#L58)         | writes each module's sources.lock.yaml from its env.yaml                      |
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)   | writes the go.mod and go.sum of each hand-written module that has none        |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)         | writes each module's pins as Go, from its env.yaml                            |
 | [`dagger generate --generator=dagger-generate/sources -y`](cmd/generate/sources.go#L57)   | writes each module's sources.yaml from its env.yaml                           |

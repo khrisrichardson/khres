@@ -46,6 +46,7 @@ var functions = []functionSpec{
 	{Name: "config", Receiver: "DaggerGenerate", FnName: "Config", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "engine", Receiver: "DaggerGenerate", FnName: "Engine", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "installs", Receiver: "DaggerGenerate", FnName: "Installs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "lock", Receiver: "DaggerGenerate", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "DaggerGenerate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "DaggerGenerate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "sources", Receiver: "DaggerGenerate", FnName: "Sources", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

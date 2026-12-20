@@ -176,7 +176,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>106 checks</summary>
+<details><summary>107 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -235,7 +235,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>61 generators</summary>
+<details><summary>62 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -253,6 +253,7 @@ taplo, needs no module beyond its tool's own.
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L83)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L92)                              | pins every Dagger CLI and engine the workspace names to one release                                                                  |
 | [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each tool module installs its CLI                                                                                  |
+| [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L58)                                  | writes each module's sources.lock.yaml from its env.yaml                                                                             |
 | [`dagger-generate/modules`](dagger/dagger/cmd/generate/modules.go#L55)                            | writes the go.mod and go.sum of each hand-written module that has none                                                               |
 | [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L62)                                  | writes each module's pins as Go, from its env.yaml                                                                                   |
 | [`dagger-generate/sources`](dagger/dagger/cmd/generate/sources.go#L57)                            | writes each module's sources.yaml from its env.yaml                                                                                  |
