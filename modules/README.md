@@ -188,7 +188,7 @@ taplo, needs no module beyond its tool's own.
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L38)                                                        | actionlint finds a problem in a GitHub Actions workflow                         |
+| [`actionlint-validate/workflows`](rhysd/actionlint/cmd/validate/main.go#L39)                                                        | actionlint finds a problem in a workflow, or there is none                      |
 | [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L93)                                                  | betterleaks finds a secret in a commit HEAD adds                                |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L59)                                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`codeql-action-validate/actions`](github/codeql-action/cmd/validate/main.go#L58)                                                   | CodeQL finds a flaw in a workflow or a local action                             |
@@ -217,7 +217,7 @@ taplo, needs no module beyond its tool's own.
 | [`kustomize-validate/build`](kubernetes-sigs/kustomize/cmd/validate/main.go#L88)                                                    | a kustomization does not build, or nothing builds it                            |
 | [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L41)                                             | a KRM function image does not build reproducibly                                |
 | [`kustomize-validate/transformers`](kubernetes-sigs/kustomize/cmd/validate/transformers.go#L42)                                     | a Transformer the pin transformers read declares a KRM function                 |
-| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L34)                                          | markdownlint reports a problem in a Markdown file                               |
+| [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L35)                                          | markdownlint reports a problem in the Markdown, or there is none                |
 | [`markdownlint-cli2-validate/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L46)                                  | a shell block in hand-written Markdown has a line past Prettier's width         |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L38)                                                               | an Omni cluster template breaks Omni's rules                                    |
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L85)                                                  | ShellCheck finds a problem in the script or cannot check it                     |

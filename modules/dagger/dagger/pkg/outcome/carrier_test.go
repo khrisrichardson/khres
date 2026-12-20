@@ -4,6 +4,7 @@
 package outcome
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -148,5 +149,22 @@ func TestRecord(t *testing.T) {
 
 	if got.Outcome != Clean.String() || got.Examined != 2 {
 		t.Errorf("the span's receipt is %+v, want a clean run of 2 inputs", got)
+	}
+}
+
+// TestNothing checks that a run with nothing to examine could not run, saying
+// it examined nothing, and carries its receipt.
+func TestNothing(t *testing.T) {
+	t.Parallel()
+
+	err := Nothing(context.Background(), "markdownlint-cli2", "0.18.1")
+
+	if _, ok := errors.AsType[*Error](err); !ok {
+		t.Fatalf("Nothing = %v, want an *Error carrying the run", err)
+	}
+
+	want := "markdownlint-cli2 0.18.1: could not run: it examined nothing"
+	if err.Error() != want {
+		t.Errorf("Nothing = %q, want %q", err.Error(), want)
 	}
 }

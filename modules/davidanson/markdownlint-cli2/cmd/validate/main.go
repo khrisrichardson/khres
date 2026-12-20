@@ -10,6 +10,7 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -24,7 +25,7 @@ type MarkdownlintCli2Validate struct{}
 // besides the Markdown, markdownlint's configuration and .gitattributes.
 var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 
-// Lint fails when markdownlint reports a problem in a Markdown file.
+// Lint fails when markdownlint reports a problem in the Markdown, or there is none.
 //
 // Its rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier
 // already decides, so the two never disagree: Prettier owns the layout, and
@@ -46,9 +47,18 @@ func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace)
 		args = append(args, ":"+f)
 	}
 
+	lint := markdownlint.New(markdownlint.MarkdownlintOpts{Source: src, Args: args})
+
 	if len(args) == 0 {
-		return nil
+		// Markdown is what it judges, and a workspace with none gives it
+		// nothing to examine, which is no pass.
+		version, err := lint.Pinned(ctx)
+		if err != nil {
+			return err
+		}
+
+		return outcome.Nothing(ctx, "markdownlint-cli2", version)
 	}
 
-	return markdownlint.New(markdownlint.MarkdownlintOpts{Source: src, Args: args}).Check(ctx)
+	return lint.Check(ctx)
 }
