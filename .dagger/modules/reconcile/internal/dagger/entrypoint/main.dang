@@ -54,6 +54,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("conflicts.go", 32, 50))
         )
         .withFunction(
+          function("Paths", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Paths fails when a generator or a check names a path that is not there.\n\nEach generator and check declares what it reads in a declaration.Files. A\nliteral path among it, a file or a directory, not a glob or a stand-in,\nthat is not in the workspace reads nothing, so a move or a rename that\nleaves one behind fails the change that makes it, naming the function and\nthe path, rather than leaving a reader that examines nothing until it runs.\nA function dagger.toml skips is not held to it, since Dagger does not list\nit.")
+            .withSourceMap(sourceMap("paths.go", 32, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("paths.go", 32, 46))
+        )
+        .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Plan returns, as JSON, the checks that what changed since base reaches, by\nmodule: an array of objects, each a module, the names of its checks, in the\nmodule's order, and its collections: for each check of a collection's items\nthat the change reaches only some items of, the check, the dimension that\nselects items, and their keys, to run as dagger check <check>\n--<dimension>=<key>.... A change reaches a check as it wakes a generator: through what the check\ndeclares it reads, or the files it is built from.\nWith no base, it returns every check. With network, it returns instead the\nchecks whose verdict follows the network, as their Files declare, for a run\non a schedule to find what changed with no change here.")
             .withSourceMap(sourceMap("main.go", 200, 1))

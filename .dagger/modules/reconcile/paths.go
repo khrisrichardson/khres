@@ -1,0 +1,49 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"maps"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+
+	"dagger/reconcile/internal/dagger"
+)
+
+// pathsFiles is what Paths reads: every file, since a declaration may name
+// any, and the modules, whose generators and checks Dagger finds.
+var pathsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModules: true}
+
+// Paths fails when a generator or a check names a path that is not there.
+//
+// Each generator and check declares what it reads in a declaration.Files. A
+// literal path among it, a file or a directory, not a glob or a stand-in,
+// that is not in the workspace reads nothing, so a move or a rename that
+// leaves one behind fails the change that makes it, naming the function and
+// the path, rather than leaving a reader that examines nothing until it runs.
+// A function dagger.toml skips is not held to it, since Dagger does not list
+// it.
+// +check
+func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
+	source := pathsFiles.Source(ws)
+	artifacts := pathsFiles.Artifacts(ws)
+
+	declared, err := directory.Generators(ctx, source, artifacts)
+	if err != nil {
+		return err
+	}
+
+	checks, err := directory.Checks(ctx, source, artifacts)
+	if err != nil {
+		return err
+	}
+
+	maps.Copy(declared, checks)
+
+	return discovery.Unmatched(ctx, treedirectory.Tree{Directory: source}, declared)
+}
