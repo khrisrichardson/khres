@@ -9,7 +9,9 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -86,7 +88,71 @@ type FlagCLI struct {
 	GoRuntime bool `yaml:"goRuntime,omitempty"`
 	// SilentWhenClean is whether it prints nothing when it has no findings.
 	SilentWhenClean bool `yaml:"silentWhenClean,omitempty"`
+	// ExitCodes are the statuses it exits with, by outcome, as its own
+	// documentation gives them.
+	ExitCodes ExitCodes `yaml:"exitCodes,omitempty"`
 }
+
+// ExitCodes are a flag CLI's exit statuses, by the outcome each means. A
+// status no outcome lists, other than 0, means it could not run: exit
+// semantics cannot be discovered, so a status is never guessed to be a
+// finding.
+type ExitCodes struct {
+	// Findings are the statuses it exits with when it ran and found
+	// something, such as 1.
+	Findings []int `yaml:"findings,omitempty"`
+	// Documentation is the URL of the CLI's own documentation of its
+	// statuses, so a reader can verify each one.
+	Documentation string `yaml:"documentation,omitempty"`
+}
+
+// Valid fails unless f's statuses can be told apart and checked: each
+// findings status is a status a process can exit with other than 0, which
+// means clean, listed once, and only for a CLI that does not exit 0 whatever
+// it finds; and statuses cite the CLI's documentation of them by an https URL,
+// and only statuses do.
+func (f *FlagCLI) Valid() error {
+	if f.SilentWhenClean && len(f.ExitCodes.Findings) > 0 {
+		return errors.New("a CLI silent when clean exits 0 with findings, so it lists no findings status")
+	}
+
+	if err := f.ExitCodes.cited(); err != nil {
+		return err
+	}
+
+	seen := map[int]bool{}
+	for _, code := range f.ExitCodes.Findings {
+		if code < 1 || code > maxExitCode || seen[code] {
+			return fmt.Errorf("findings status %d: want each once, from 1 to %d", code, maxExitCode)
+		}
+
+		seen[code] = true
+	}
+
+	return nil
+}
+
+// cited fails unless e cites an https URL exactly when it lists statuses.
+func (e *ExitCodes) cited() error {
+	switch {
+	case len(e.Findings) == 0 && e.Documentation != "":
+		return errors.New("exit codes cite documentation but list no status")
+	case len(e.Findings) == 0:
+		return nil
+	case e.Documentation == "":
+		return errors.New("exit codes list statuses but cite no documentation of them")
+	}
+
+	u, err := url.Parse(e.Documentation)
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return fmt.Errorf("exit codes cite %q: want an https URL", e.Documentation)
+	}
+
+	return nil
+}
+
+// maxExitCode is the greatest status a process can exit with on POSIX.
+const maxExitCode = 255
 
 // Install is how the module gets the CLI: exactly one of its forms is set,
 // and Named says whether it was asked for by name.

@@ -9,6 +9,10 @@ framework:
     args:
     - lint
     - .
+    exitCodes:
+      findings:
+      - 1
+      documentation: https://github.com/yoheimuta/protolint#exit-codes
 install:
   source:
     module: .

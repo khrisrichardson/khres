@@ -4,7 +4,11 @@ cli:
   repo: github.com/rhysd/actionlint
   pkg: cmd/actionlint
 framework:
-  flag: {}
+  flag:
+    exitCodes:
+      findings:
+      - 1
+      documentation: https://github.com/rhysd/actionlint/blob/main/docs/usage.md#exit-status
 install:
   wolfi:
     apk: actionlint

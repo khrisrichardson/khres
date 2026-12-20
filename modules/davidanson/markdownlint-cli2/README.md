@@ -40,8 +40,8 @@ dagger call markdownlint --source=. --args=:README.md run
 | [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                          | lists the functions of `markdownlint-cli2-validate`                                |
 | [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L34)               | fails when markdownlint reports a problem in a Markdown file                       |
 | [`dagger check markdownlint-cli2-validate/shell-width`](cmd/validate/width.go#L46)       | fails when a shell block in hand-written Markdown has a line past Prettier's width |
-| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L119)      | writes the lockfile for the npm packages env.yaml pins                             |
-| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L167) | writes overrides.json, the fix of each vulnerable package version                  |
+| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L126)      | writes the lockfile for the npm packages env.yaml pins                             |
+| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L174) | writes overrides.json, the fix of each vulnerable package version                  |
 
 | Pin                                                              | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |

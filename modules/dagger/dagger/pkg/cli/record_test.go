@@ -145,3 +145,53 @@ func TestRecordSourceRefuses(t *testing.T) {
 		}
 	}
 }
+
+// A record's findings statuses must be told apart from clean and from each
+// other, and a CLI silent when clean has none.
+func TestFlagValid(t *testing.T) {
+	const doc = "https://example.com/widget#exit-codes"
+
+	cited := func(codes ...int) ExitCodes { return ExitCodes{Findings: codes, Documentation: doc} }
+	for name, tc := range map[string]struct {
+		flag FlagCLI
+		ok   bool
+	}{
+		"none":           {FlagCLI{}, true},
+		"one":            {FlagCLI{ExitCodes: cited(1)}, true},
+		"two":            {FlagCLI{ExitCodes: cited(1, 3)}, true},
+		"uncited":        {FlagCLI{ExitCodes: ExitCodes{Findings: []int{1}}}, false},
+		"cited by http":  {FlagCLI{ExitCodes: ExitCodes{[]int{1}, "http://example.com"}}, false},
+		"cited by path":  {FlagCLI{ExitCodes: ExitCodes{[]int{1}, "docs/usage.md"}}, false},
+		"citation alone": {FlagCLI{ExitCodes: ExitCodes{Documentation: doc}}, false},
+		"zero":           {FlagCLI{ExitCodes: cited(0)}, false},
+		"negative":       {FlagCLI{ExitCodes: cited(-1)}, false},
+		"too great":      {FlagCLI{ExitCodes: cited(256)}, false},
+		"twice":          {FlagCLI{ExitCodes: cited(1, 1)}, false},
+		"silent":         {FlagCLI{SilentWhenClean: true}, true},
+		"silent and 1":   {FlagCLI{SilentWhenClean: true, ExitCodes: cited(1)}, false},
+	} {
+		if err := tc.flag.Valid(); (err == nil) != tc.ok {
+			t.Errorf("%s: Valid() = %v, want ok %v", name, err, tc.ok)
+		}
+	}
+}
+
+// A record's findings statuses round-trip under exitCodes.findings.
+func TestExitCodesRoundTrip(t *testing.T) {
+	const contents = "cli:\n  repo: github.com/rhysd/actionlint\n  pkg: cmd/actionlint\n" +
+		"framework:\n  flag:\n    exitCodes:\n      findings:\n      - 1\n" +
+		"      documentation: https://example.com/widget#exit-codes\ninstall:\n  release: {}\n"
+
+	r, err := Parse(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := r.Framework.Flag.ExitCodes.Findings; len(got) != 1 || got[0] != 1 {
+		t.Errorf("findings = %v, want [1]", got)
+	}
+
+	if got, err := Marshal(r); err != nil || got != contents {
+		t.Errorf("Marshal = %q, %v; want %q", got, err, contents)
+	}
+}

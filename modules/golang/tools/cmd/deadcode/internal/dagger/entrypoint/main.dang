@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod"],
+        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,51 +45,51 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Deadcode", description: "Deadcode runs deadcode against a source directory.", sourceMap: sourceMap("main.go", 49, 6))
+      typeDef.withObject("Deadcode", description: "Deadcode runs deadcode against a source directory.", sourceMap: sourceMap("main.go", 53, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns deadcode itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 102, 1))
+            .withSourceMap(sourceMap("main.go", 112, 1))
         )
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs deadcode with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 149, 1))
+            .withSourceMap(sourceMap("main.go", 248, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs deadcode and fails when it prints anything, since deadcode exits\nzero even when it has findings.")
-            .withSourceMap(sourceMap("main.go", 133, 1))
+            .withDescription("Check runs deadcode on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of deadcode env.yaml pins, the\nfiles of the source it examined, its exit status and the lines it printed\nas results, on the error when it fails and in the trace either way.\n\ndeadcode exits 0 even when it has findings, so a line it prints is a finding.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
+            .withSourceMap(sourceMap("main.go", 149, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of deadcode pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 108, 1))
+            .withSourceMap(sourceMap("main.go", 118, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs deadcode with the configured arguments and returns its output; it\nfails when deadcode exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 125, 1))
+            .withSourceMap(sourceMap("main.go", 135, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where deadcode would run.")
-            .withSourceMap(sourceMap("main.go", 158, 1))
+            .withSourceMap(sourceMap("main.go", 257, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Deadcode"))
             .withDescription("WithCtr returns a Deadcode running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 119, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 119, 28))
+            .withSourceMap(sourceMap("main.go", 129, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 129, 28))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with deadcode as its entrypoint.", sourceMap: sourceMap("main.go", 51, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with deadcode as its entrypoint.", sourceMap: sourceMap("main.go", 55, 2))
         .withConstructor(
           function("", typeDef.withObject("Deadcode"))
             .withDescription("New builds deadcode at the tag pinned in env.yaml and, when\nsource is given, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 62, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 66, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to deadcode.", defaultValue: ("[\"-test\",\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 70, 2))
+            .withSourceMap(sourceMap("main.go", 69, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 72, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 76, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to deadcode.", defaultValue: ("[\"-test\",\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 80, 2))
         )
     ]
   }

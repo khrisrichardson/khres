@@ -247,6 +247,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentWhenClean", err))
 				}
 			}
+			var findingsExitCodes []int
+			if inputArgs["findingsExitCodes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["findingsExitCodes"]), &findingsExitCodes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg findingsExitCodes", err))
+				}
+			}
+			var findingsExitCodesDocumentation string
+			if inputArgs["findingsExitCodesDocumentation"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["findingsExitCodesDocumentation"]), &findingsExitCodesDocumentation)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg findingsExitCodesDocumentation", err))
+				}
+			}
 			var args []string
 			if inputArgs["args"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
@@ -296,7 +310,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg transformerFile", err))
 				}
 			}
-			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, args, goRuntime, packages, install, npmPackage, environment, transformerFile)
+			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, findingsExitCodes, findingsExitCodesDocumentation, args, goRuntime, packages, install, npmPackage, environment, transformerFile)
 		case "Tools":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)

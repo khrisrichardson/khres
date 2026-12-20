@@ -14,22 +14,22 @@ type ShfmtOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // shfmt (../../main.go:52:2)
+	Source *Directory // shfmt (../../main.go:63:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // shfmt (../../main.go:56:2)
+	Path string // shfmt (../../main.go:67:2)
 	//
 	// Arguments to shfmt.
 	//
-	Args []string // shfmt (../../main.go:59:2)
+	Args []string // shfmt (../../main.go:70:2)
 }
 
 // New installs shfmt at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:49:1)
+func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:60:1)
 	q := r.query.Select("shfmt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -62,7 +62,7 @@ func New(opts ...ShfmtOpts) *Shfmt {
 }
 
 // Shfmt runs shfmt against a source directory.
-type Shfmt struct { // shfmt (../../main.go:39:6)
+type Shfmt struct { // shfmt (../../main.go:44:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -94,7 +94,7 @@ func (r *Shfmt) WithGraphQLQuery(q *querybuilder.Selection) *Shfmt {
 
 // Binary returns shfmt itself, for another module to install in its own
 // container.
-func (r *Shfmt) Binary() *File { // shfmt (../../main.go:74:1)
+func (r *Shfmt) Binary() *File { // shfmt (../../main.go:85:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -103,15 +103,22 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:74:1)
 // Changes runs shfmt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:116:1)
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:231:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Check runs shfmt and fails when it prints anything, since shfmt exits
-// zero even when it has findings.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:100:1)
+// Check runs shfmt on the source and fails unless it ran clean. Its
+// receipt, a SARIF run, names the release of shfmt env.yaml pins, the
+// files of the source it examined, its exit status and the lines it printed
+// as results, on the error when it fails and in the trace either way.
+//
+// shfmt exits 1 when it found something, so a line it prints then is a finding,
+// as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
+// Any other status but 0 means it could not run, as does a source with no
+// files, which examined nothing.
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:118:1)
 	if r.check != nil {
 		return nil
 	}
@@ -121,7 +128,7 @@ func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:100:1
 }
 
 // The container with shfmt as its entrypoint.
-func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:41:2)
+func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:46:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -199,7 +206,7 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:80:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -213,7 +220,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:92:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:103:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -226,7 +233,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:125:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:240:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -234,7 +241,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:125:1)
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:86:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:97:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

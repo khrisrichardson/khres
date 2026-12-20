@@ -35,6 +35,9 @@ func recordOf(t *tool, pkg, name string, named bool) *record.Record {
 	case frameworkFlag:
 		r.Framework.Flag = &record.FlagCLI{
 			Args: t.Args, GoRuntime: t.GoRuntime, SilentWhenClean: t.SilentWhenClean,
+			ExitCodes: record.ExitCodes{
+				Findings: t.FindingsExitCodes, Documentation: t.FindingsExitCodesDocumentation,
+			},
 		}
 	case frameworkKingpin:
 		r.Framework.Kingpin = &record.Subcommands{Depth: t.Depth}
@@ -90,7 +93,15 @@ func fromRecord(r *record.Record, project string) (*tool, error) {
 	switch {
 	case r.Framework.Flag != nil:
 		f := r.Framework.Flag
+
+		err = f.Valid()
+		if err != nil {
+			return nil, err
+		}
+
 		t.Args, t.GoRuntime, t.SilentWhenClean = f.Args, f.GoRuntime, f.SilentWhenClean
+		t.FindingsExitCodes = f.ExitCodes.Findings
+		t.FindingsExitCodesDocumentation = f.ExitCodes.Documentation
 	case r.Framework.Cobra != nil:
 		t.Depth = r.Framework.Cobra.Depth
 	default:

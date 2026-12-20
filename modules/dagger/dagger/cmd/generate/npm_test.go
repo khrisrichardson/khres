@@ -85,8 +85,9 @@ func TestRenderNpm(t *testing.T) {
 				"func (*Widget) Lock(ctx context.Context, ws *dagger.Workspace)",
 				"+generate", ") *Widget {", "return m.container().",
 				`setter = "https://www.npmjs.com/package/@example/widget"`,
+				"ran := m.container().WithExec(m.Args,",
 			},
-			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", "errors"},
+			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", `"fmt"`},
 		},
 		goModTmpl: {lacks: []string{wolfiModule}},
 		envTmpl: {has: []string{
