@@ -11,6 +11,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 const (
@@ -18,6 +19,12 @@ const (
 	app  = "deploy/app"
 	node = "fleet/node"
 )
+
+// unmatched is a targeted patch of app's kustomization file.
+var unmatched = patchAt{
+	file:  app + "/kustomization.yaml",
+	patch: kustomization.Patch{Field: kustomization.PatchesField, Index: 1, Line: 7},
+}
 
 // Build is clean when every kustomization builds and none is orphaned, and
 // findings for a rejected build or an orphan; it examines every one.
@@ -27,16 +34,18 @@ func TestJudgeBuilds(t *testing.T) {
 		built     []string
 		orphans   []string
 		rejected  map[string]string
+		unchanged []patchAt
 		want      outcome.Outcome
 		rules     []string
 		artifacts int
 	}{
-		{"all build", []string{app}, nil, nil, outcome.Clean, nil, 1},
+		{"all build", []string{app}, nil, nil, nil, outcome.Clean, nil, 1},
 		{
 			"rejected",
 			[]string{app},
 			nil,
 			map[string]string{app: "bad"},
+			nil,
 			outcome.Findings,
 			[]string{"build-fails"},
 			1,
@@ -45,15 +54,27 @@ func TestJudgeBuilds(t *testing.T) {
 			"orphan",
 			[]string{app},
 			[]string{node},
-			nil, outcome.Findings,
+			nil,
+			nil,
+			outcome.Findings,
 			[]string{"unbuilt-kustomization"},
 			2,
 		},
-		{"nothing", nil, nil, nil, outcome.CouldNotRun, nil, 0},
+		{
+			"a patch changes nothing",
+			[]string{app},
+			nil,
+			nil,
+			[]patchAt{unmatched},
+			outcome.Findings,
+			[]string{"patch-changes-nothing"},
+			1,
+		},
+		{"nothing", nil, nil, nil, nil, outcome.CouldNotRun, nil, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun(build, "xxh3:0000000000000000")
-			judgeBuilds(run, c.built, c.orphans, c.rejected)
+			judgeBuilds(run, c.built, c.orphans, c.rejected, c.unchanged)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
@@ -89,5 +110,38 @@ func TestRejection(t *testing.T) {
 
 	if _, ok := rejection(nil); ok {
 		t.Error("rejection(nil) = true, want false")
+	}
+}
+
+// An unchanged patch's result is at its line in its kustomization file.
+func TestJudgeBuildsLocatesThePatch(t *testing.T) {
+	run := outcome.NewRun(build, "xxh3:0000000000000000")
+	judgeBuilds(run, []string{app}, nil, nil, []patchAt{unmatched})
+
+	location := run.Results[0].Locations[0].PhysicalLocation
+	if *location.ArtifactLocation.URI != unmatched.file || *location.Region.StartLine != 7 {
+		t.Errorf("location = %s:%d, want %s:7", *location.ArtifactLocation.URI,
+			*location.Region.StartLine, unmatched.file)
+	}
+}
+
+// A patch is unchanged only when no build it was compared in changed without
+// it, and patches come back in the order builds first reached them.
+func TestPatchChangesUnchanged(t *testing.T) {
+	other := patchAt{file: unmatched.file, patch: kustomization.Patch{
+		Field: kustomization.PatchesJSON6902Field, Index: 0, Line: 12,
+	}}
+	changing := patchAt{file: node + "/kustomization.yaml", patch: kustomization.Patch{
+		Field: kustomization.PatchesField, Index: 0, Line: 3,
+	}}
+
+	c := patchChanges{
+		order:   []patchAt{other, changing, unmatched},
+		changed: map[patchAt]bool{other: false, changing: true, unmatched: false},
+	}
+
+	got := c.unchanged()
+	if len(got) != 2 || got[0] != other || got[1] != unmatched {
+		t.Errorf("unchanged = %+v, want other then unmatched", got)
 	}
 }
