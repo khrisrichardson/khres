@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                             | Path                           | What it is                                                                                                              |
-| :--------------------------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| `conventionalcommits-org-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the repository's commits with the grammar releases read them by                             |
-| `release`                          | [`cmd/release`](cmd/release)   | A Dagger module that plans the workspace's next release from its history: whether one is due, its version and its notes |
+| Module                             | Path                           | What it is                                                                                                                                                 |
+| :--------------------------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conventionalcommits-org-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the repository's commits with the grammar releases read them by, and that a release announces each break of a Dagger interface |
+| `release`                          | [`cmd/release`](cmd/release)   | A Dagger module that plans the workspace's next release from its history: whether one is due, its version and its notes                                    |
 
 <!-- END modules -->
 
@@ -74,12 +74,13 @@ repository: its caller gives it the commits.
 
 <!-- BEGIN running -->
 
-| Command                                                                              | What it does                                                        |
-| :----------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)                | lists the functions of `conventionalcommits-org-validate`           |
-| [`dagger call release --help`](cmd/release)                                          | lists the functions of `release`                                    |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L101) | fails when HEAD's message breaks the grammar releases read it by    |
-| `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`         | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                             | What it does                                                        |
+| :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call conventionalcommits-org-validate --help`](cmd/validate)                               | lists the functions of `conventionalcommits-org-validate`           |
+| [`dagger call release --help`](cmd/release)                                                         | lists the functions of `release`                                    |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L103)                | fails when HEAD's message breaks the grammar releases read it by    |
+| [`dagger check conventionalcommits-org-validate/dagger-interfaces`](cmd/validate/interfaces.go#L59) | fails when HEAD breaks a Dagger interface unmarked                  |
+| `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                      | Pinned by               | Verified by                                    | Value       |
 | :--------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
