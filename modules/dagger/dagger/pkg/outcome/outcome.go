@@ -25,6 +25,14 @@
 // its results are what it found. A tool that cannot say what it read lists
 // the inputs its check declared.
 //
+// A first-party check, one that runs no tool but its own module's code, names
+// itself as the driver, its module and function, and gives as its version the
+// digest of its module's source as Dagger loaded it, which changes whenever
+// the code that judges does. Its version is never waived, and never a build's
+// "(devel)", which names nothing. Dagger tells a module pinned by a Git commit
+// from a local load only by reading the whole checkout, so the digest serves
+// both.
+//
 // A check returns Err, whose error carries the run for both blocking
 // outcomes, and calls Record, which leaves its small form in the trace for a
 // clean one too. Two rules hold for every check that keeps a receipt:

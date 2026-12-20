@@ -219,6 +219,7 @@ install:
 | [`pkg/cli`](pkg/cli)                                                           | Reads and writes the record of how dagger-generate wrote a tool module, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                                                         | yes      |
 | [`pkg/collection`](pkg/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                                                                               | no       |
 | [`pkg/dagger/compatibility`](pkg/dagger/compatibility)                         | Compares the interfaces of a workspace's Dagger modules, as Dagger's type definitions give them, and reports each change a caller of the older interface could break on: a removed or renamed module, object, function, field, argument or enum value; a changed argument, field or return type; an optional argument made required, or a new required argument; a changed default | yes      |
+| [`pkg/dagger/module`](pkg/dagger/module)                                       | Reads the identity of the Dagger module a function runs in, for a first-party check's receipt, which names the check's own code as the version of what judged, as the outcome package's convention says                                                                                                                                                                            | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                                           | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/dagger/skip`](pkg/dagger/skip)                                           | Reads the functions a workspace's configuration skips: the check.skip, generate.skip and up.skip patterns of each module's entry in dagger.toml                                                                                                                                                                                                                                    | no       |
 | [`pkg/dagger/toml`](pkg/dagger/toml)                                           | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                                                                                       | yes      |
@@ -278,6 +279,16 @@ moved.
 
 It rests on the standard library alone: its caller reads the interfaces, as
 Dagger's type definitions give them.
+
+</details>
+
+<details><summary>pkg/dagger/module</summary>
+
+Package module reads the identity of the Dagger module a function runs in, for a
+first-party check's receipt, which names the check's own code as the version of
+what judged, as the outcome package's convention says.
+
+It rests on Dagger's CurrentModule.
 
 </details>
 
@@ -394,6 +405,13 @@ successfully, with what exit code and, when it did not, why, as a tool execution
 notification; its artifacts are the inputs it examined; and its results are what
 it found. A tool that cannot say what it read lists the inputs its check
 declared.
+
+A first-party check, one that runs no tool but its own module's code, names
+itself as the driver, its module and function, and gives as its version the
+digest of its module's source as Dagger loaded it, which changes whenever the
+code that judges does. Its version is never waived, and never a build's
+"(devel)", which names nothing. Dagger tells a module pinned by a Git commit
+from a local load only by reading the whole checkout, so the digest serves both.
 
 A check returns Err, whose error carries the run for both blocking outcomes, and
 calls Record, which leaves its small form in the trace for a clean one too. Two
