@@ -25,13 +25,13 @@ type UnguardedReport struct {
 // whole tree reaches, as Checks finds what reaches each: neither among what
 // it reads nor among the files it is built from. A check that reads every file
 // reaches every path, so it would make every path look guarded, and it is not
-// counted. Neither is a check covered names, as uncovered says.
+// counted.
 func Unguarded(
-	ctx context.Context, ws *core.Workspace, change *core.Changeset, covered []string,
+	ctx context.Context, ws *core.Workspace, change *core.Changeset,
 ) (UnguardedReport, error) {
 	l := &live{ws: ws}
 
-	checks, err := l.checks(ctx, covered)
+	checks, err := l.checks(ctx)
 	if err != nil {
 		return UnguardedReport{}, err
 	}

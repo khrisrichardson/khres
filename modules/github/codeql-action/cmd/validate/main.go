@@ -54,7 +54,10 @@ const (
 // queries the codeql workflow runs, the security-extended suite, with the
 // bundle the pin follows, the newest codeql-bundle release, which the
 // codeql-action the workflow pins adopts the same week.
-// +check
+//
+// It is not a check: the codeql workflow runs the same queries in CI on each
+// pull request, so a check would run them twice. Call it to see before a push
+// what that scan will report.
 func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, actionsFiles)
 	if err != nil {
