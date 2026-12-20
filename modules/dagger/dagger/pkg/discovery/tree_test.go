@@ -5,6 +5,7 @@ package discovery
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"path"
 	"slices"
@@ -201,5 +202,36 @@ func TestResolve(t *testing.T) {
 	unknown := model.Files{Inputs: []string{standIn}}
 	if _, _, err := Resolve(t.Context(), unknown, source); err == nil {
 		t.Error("Resolve read a stand-in no Discovery is registered for")
+	}
+}
+
+// Resolve refuses a Files whose Discoveries find nothing, naming each that
+// found nothing and none that found something, and the Discover the plan reads
+// them with does not.
+func TestResolveRefusesWhatExaminesNothing(t *testing.T) {
+	withMarked(t)
+	withModules(t)
+
+	reads := model.Files{Inputs: []string{modules, marked}}
+
+	for _, c := range []struct {
+		name  string
+		files tree.Files
+		want  []string
+	}{
+		{name: "neither", files: tree.Files{}, want: []string{marked, modules}},
+		{name: "no module", files: tree.Files{elsewhere: markedLine}, want: []string{modules}},
+		{name: "no mark", files: tree.Files{"m/go.mod": "module m\n"}, want: []string{marked}},
+	} {
+		_, _, err := Resolve(t.Context(), reads, func(model.Files) tree.Tree { return c.files })
+
+		var refused *ExaminedNothingError
+		if !errors.As(err, &refused) || !slices.Equal(refused.StandIns, c.want) {
+			t.Errorf("%s: Resolve = %v; want a refusal naming %q", c.name, err, c.want)
+		}
+
+		if _, err := Discover(t.Context(), c.files, reads.Inputs); err != nil {
+			t.Errorf("%s: Discover = %v; want what it finds, nothing included", c.name, err)
+		}
 	}
 }
