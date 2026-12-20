@@ -15,6 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Changeset = core.Changeset
 type Directory = core.Directory
 type File = core.File
 type HTTPOpts = core.HTTPOpts

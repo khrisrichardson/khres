@@ -8,13 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path"
+	"maps"
 	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -23,10 +24,11 @@ import (
 // npmLock is the lock an npm tool's module writes beside its env.yaml.
 const npmLock = "package-lock.json"
 
-// npmFiles is what Npm reads: the accepted vulnerabilities, the npm tools'
-// locks, and osv.dev, which changes with no change here.
+// npmFiles is what Npm reads: the OpenVEX documents that accept
+// vulnerabilities, the npm tools' locks, and osv.dev, which changes with no
+// change here.
 var npmFiles = declaration.Files{
-	Inputs:  []string{acceptedFile, "**/" + npmLock},
+	Inputs:  []string{vex.Documents, "**/" + npmLock},
 	Network: true,
 }
 
@@ -35,17 +37,19 @@ const npmRegistry = "https://registry.npmjs.org/"
 
 // Npm fails when an npm tool locks a package version that a later version fixes.
 //
-// A known vulnerability in such a package fails unless accepted.yaml accepts it
-// for that tool, by the directory of its package-lock.json.
+// A known vulnerability in such a package fails unless an OpenVEX statement of
+// the workspace accepts it for that tool: that a package the tool's
+// package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
+// with why.
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm asks
 // osv.dev, in one query, which vulnerabilities affect each version locked from
 // the npm registry. One no version fixes yet does not fail. One a later version
 // fixes clears when the tool's module's overrides generator, which the weekly
 // upgrade runs, overrides the version with its fix, and its lock follows. A
-// nightly run that fails here starts that upgrade early. An accepted list fails
-// once it names an ID the tool's lock no longer has, so it never outlives its
-// findings.
+// nightly run that fails here starts that upgrade early. An accepted
+// vulnerability fails once the tool's lock no longer has it, so the statements
+// never outlive their findings.
 // +check
 // +cache="24h"
 func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
@@ -69,7 +73,7 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // npmFindings returns the vulnerabilities a later version fixes in what each
-// npm tool in src locks, by the directory of its lock.
+// npm tool in src locks, by each package its lock installs at its root.
 func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, error) {
 	locks, err := src.Glob(ctx, "**/"+npmLock)
 	if err != nil {
@@ -100,11 +104,26 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 			return nil, fmt.Errorf("%s: %w", lock, parseErr)
 		}
 
-		owner := path.Dir(lock)
-		owners = append(owners, owner)
-		locked[owner] = packages
+		roots, rootErr := npmRoots([]byte(contents))
+		if rootErr != nil {
+			return nil, fmt.Errorf("%s: %w", lock, rootErr)
+		}
+
+		// Every package the lock locks is attributed to each root package,
+		// not to the roots whose dependencies reach it, so a lock of several
+		// roots names each in a finding. That is exact enough while no
+		// statement accepts an npm vulnerability; one that does should be
+		// attributed by the dependency closure of each root.
+		for _, owner := range roots {
+			owners = append(owners, owner)
+			locked[owner] = append(locked[owner], packages...)
+		}
+
 		all = append(all, packages...)
 	}
+
+	slices.Sort(owners)
+	owners = slices.Compact(owners)
 
 	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
@@ -112,6 +131,26 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 	}
 
 	return lockFindings(npmKind, owners, locked, fixed), nil
+}
+
+// npmRoots returns the packages lock, a package-lock.json, installs at its
+// root, the tool and what it names beside it, sorted.
+func npmRoots(lock []byte) ([]string, error) {
+	var file struct {
+		Packages map[string]struct {
+			Dependencies map[string]string `json:"dependencies"`
+		} `json:"packages"`
+	}
+	if err := json.Unmarshal(lock, &file); err != nil {
+		return nil, err
+	}
+
+	roots := slices.Sorted(maps.Keys(file.Packages[""].Dependencies))
+	if len(roots) == 0 {
+		return nil, errors.New("installs no package at its root")
+	}
+
+	return roots, nil
 }
 
 // npmPackages returns the packages lock, a package-lock.json of lockfile

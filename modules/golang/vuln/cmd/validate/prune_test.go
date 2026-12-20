@@ -4,40 +4,70 @@
 package main
 
 import (
-	"strings"
+	"slices"
 	"testing"
+
+	openvex "github.com/openvex/go-vex/pkg/vex"
 )
 
-const pruneInput = `# The list's own comment.
-accepted:
-- binary: cosign
-  id: GO-2026-0001
-  reason: |-
-    Reached, and no tagged release fixes it.
-- binary: grype
-  id: GO-2026-0002
-  reason: |-
-    No binary reaches it any more.
-- binary: syft
-  id: GO-2026-0003
-  reason: |-
-    A tagged release fixes it now.
-- crate: taplo-cli
-  ids:
-  - GHSA-0001
-  - RUSTSEC-0002
-  reason: |-
-    One ID is gone.
-- crate: other
-  ids:
-  - RUSTSEC-0003
-  reason: |-
-    Every ID is gone.
-`
+// statement returns a not_affected statement of id for each of products.
+func statement(id string, products ...string) openvex.Statement {
+	s := openvex.Statement{
+		Vulnerability:   openvex.Vulnerability{Name: openvex.VulnerabilityID(id)},
+		Status:          openvex.StatusNotAffected,
+		ImpactStatement: why,
+	}
+	for _, p := range products {
+		s.Products = append(s.Products, openvex.Product{ID: p})
+	}
 
-// TestPrune checks that prune drops each entry and ID that no longer holds,
-// keeps the rest as written, and leaves a list it drops nothing from as it was.
+	return s
+}
+
+// document returns an OpenVEX document of statements.
+func document(statements ...openvex.Statement) *openvex.Document {
+	return &openvex.Document{
+		Context:    openvex.Context,
+		Version:    1,
+		Statements: statements,
+	}
+}
+
+// statementIDs returns each vulnerability and product doc's statements name,
+// in order.
+func statementIDs(doc *openvex.Document) []string {
+	var out []string
+
+	for i := range doc.Statements {
+		s := &doc.Statements[i]
+		for _, p := range s.Products {
+			out = append(out, string(s.Vulnerability.Name)+" "+p.ID)
+		}
+	}
+
+	return out
+}
+
+// TestPrune checks that prune drops each product and statement that no longer
+// holds, keeps the rest, a statement of another status included, and reports
+// no change when nothing is dropped.
 func TestPrune(t *testing.T) {
+	cosign, grype, syft := binaryProduct("cosign"), binaryProduct("grype"), binaryProduct("syft")
+	crate, other := crateKind.product(taplo), crateKind.product("other")
+
+	affected := statement("GO-2026-0009", cosign)
+	affected.Status = openvex.StatusAffected
+
+	all := func() *openvex.Document {
+		return document(
+			statement("GO-2026-0001", cosign, grype),
+			statement("GO-2026-0003", syft),
+			statement("GHSA-0001", crate),
+			statement("RUSTSEC-0002", crate, other),
+			affected,
+		)
+	}
+
 	binaries := make([]finding, 0, 3)
 	binaries = append(binaries,
 		finding{binary: "cosign", id: "GO-2026-0001"},
@@ -45,38 +75,33 @@ func TestPrune(t *testing.T) {
 	crates := make([]lockFinding, 0, 3)
 	crates = append(crates, lockFinding{kind: crateKind, owner: taplo, id: "GHSA-0001"})
 
-	got, err := prune(pruneInput, binaries, crates)
-	if err != nil {
-		t.Fatal(err)
+	doc := all()
+
+	changed, err := prune(doc, binaries, crates)
+	if err != nil || !changed {
+		t.Fatalf("prune = %v, %v; want a change", changed, err)
 	}
 
-	want := `# The list's own comment.
-accepted:
-- binary: cosign
-  id: GO-2026-0001
-  reason: |-
-    Reached, and no tagged release fixes it.
-- crate: taplo-cli
-  ids:
-  - GHSA-0001
-  reason: |-
-    One ID is gone.
-`
-	if got != want {
-		t.Errorf("prune =\n%s\nwant\n%s", got, want)
+	want := []string{
+		"GO-2026-0001 " + cosign, "GHSA-0001 " + crate, "GO-2026-0009 " + cosign,
 	}
-
-	crates = append(crates, lockFinding{kind: crateKind, owner: taplo, id: "RUSTSEC-0002"},
-		lockFinding{kind: crateKind, owner: "other", id: "RUSTSEC-0003"})
-	binaries = append(binaries, finding{binary: "grype", id: "GO-2026-0002"})
+	if got := statementIDs(doc); !slices.Equal(got, want) {
+		t.Errorf("prune left %v, want %v", got, want)
+	}
 
 	binaries[1].fixed = false
-	if same, sameErr := prune(pruneInput, binaries, crates); sameErr != nil || same != pruneInput {
-		t.Errorf("prune keeping all = %q, %v", same, sameErr)
+	binaries = append(binaries, finding{binary: "grype", id: "GO-2026-0001"})
+	crates = append(crates,
+		lockFinding{kind: crateKind, owner: taplo, id: "RUSTSEC-0002"},
+		lockFinding{kind: crateKind, owner: "other", id: "RUSTSEC-0002"})
+
+	doc = all()
+	if changed, err = prune(doc, binaries, crates); err != nil || changed {
+		t.Errorf("prune keeping all = %v, %v; want no change", changed, err)
 	}
 
-	if empty, emptyErr := prune(pruneInput, nil, nil); emptyErr != nil ||
-		!strings.HasSuffix(empty, "accepted: []\n") {
-		t.Errorf("prune dropping all = %q, %v", empty, emptyErr)
+	doc = document(statement("GO-1", "pkg:pypi/x"))
+	if _, err = prune(doc, nil, nil); err == nil {
+		t.Error("prune of a pkg:pypi product = nil, want an error")
 	}
 }

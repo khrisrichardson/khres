@@ -50,8 +50,9 @@ var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 // Docs writes the READMEs' reference tables from the code and the accepted list.
 //
 // The checks and generators come from the modules, the accepted
-// vulnerabilities from vuln-validate, which owns their list, and the
-// projects from the layout: each one's modules, and its KRM function, by name.
+// vulnerabilities from vuln-validate, which reads the OpenVEX documents, and
+// the projects from the layout: each one's modules, and its KRM function, by
+// name.
 // A project's README holds a modules table: each module, with what the
 // summary of its package doc says it is; a running table: the commands that
 // run the project, and the pins it installs from, with where each comes from,
