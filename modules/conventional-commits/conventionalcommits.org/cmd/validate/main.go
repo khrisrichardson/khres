@@ -1,5 +1,6 @@
 // Package main is a Dagger module that checks the repository's commits with
-// the grammar releases read them by.
+// the grammar releases read them by, and that a release announces each break
+// of a Dagger interface.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -23,7 +24,8 @@ import (
 )
 
 // ConventionalcommitsOrgValidate checks the repository's commits with the
-// grammar releases read them by.
+// grammar releases read them by, and that a release announces each break of a
+// Dagger interface.
 type ConventionalcommitsOrgValidate struct{}
 
 // commitsFiles is what Commits reads: the history it reads HEAD's message and

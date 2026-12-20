@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "conventionalcommitsOrgValidate", Receiver: "ConventionalcommitsOrgValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "ConventionalcommitsOrgValidate", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "daggerInterfaces", Receiver: "ConventionalcommitsOrgValidate", FnName: "DaggerInterfaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "wolfiLock", Receiver: "ConventionalcommitsOrgValidate", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
