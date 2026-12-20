@@ -189,7 +189,6 @@ linters:
           - "!**/modules/dagger/dagger/pkg/reconcile/workspace/**"
           - "!**/modules/dagger/dagger/pkg/secret/**"
           - "!**/modules/dagger/dagger/pkg/tree/directory/**"
-          - "!**/modules/dagger/dagger/pkg/workspace/**"
           deny:
           - pkg: dagger.io/dagger
             desc: "the engine's model imports no Dagger SDK; an adapter beside it does"
@@ -274,20 +273,6 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
             desc: "a module reads its own pins from pins.gen.go, which dagger-generate/pins writes"
-        # A tool module declares what it reads and writes with pkg/declaration,
-        # so it builds without the engine's reading of the workspace, whose
-        # every change would otherwise rebuild it. kustomize's KRM functions
-        # still find the projects of the workspace through it.
-        declaration-only:
-          files:
-          - "**/modules/*/*/cmd/**"
-          - "!**/modules/*/*/cmd/generate/**"
-          - "!**/modules/*/*/cmd/transform/**"
-          - "!**/modules/*/*/cmd/validate/**"
-          - "!**/modules/kubernetes-sigs/kustomize/cmd/kustomize/**"
-          deny:
-          - pkg: github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace
-            desc: "a tool module declares what it reads and writes with pkg/declaration, not the engine's workspace package"
         # Packages replaced by others, where the package, not its module, is
         # what was replaced; gomodguard_v2 refuses the modules replaced whole.
         deprecated:

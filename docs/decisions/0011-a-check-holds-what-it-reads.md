@@ -108,10 +108,10 @@ against pull request 5's 831 s of lint and 567 s of tests:
 - **An edit to a module most others replace runs most items.** Pull request 11
   changed kustomize's module and two leaf modules, and lint ran 67 items in 680
   s.
-- **An edit to `modules/dagger/dagger/pkg/workspace` runs each collection
-  whole.** On pull request 13, lint took 1,043 s and the tests 531 s. Whole lint
-  runs took 741 s to 1,043 s across these pull requests, on the same kind of
-  runner.
+- **An edit to an engine package nearly every module builds runs each collection
+  whole.** Pull request 13 changed one, and lint took 1,043 s and the tests 531
+  s. Whole lint runs took 741 s to 1,043 s across these pull requests, on the
+  same kind of runner.
 - **`dagger check -l` lists every item the plan named**, given the same item
   filters: 1, 67 and 2 keys for pull requests 10, 11 and 12. Given a key that no
   item has, `dagger check -l` lists nothing and exits 0, but `dagger check`

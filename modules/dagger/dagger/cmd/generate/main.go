@@ -28,7 +28,6 @@ import (
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -336,7 +335,7 @@ func (m *DaggerGenerate) Tool(
 		return nil, err
 	}
 
-	base := workspace.Sources(ws)
+	base := declaration.Sources(ws)
 
 	err = unclaimed(ctx, base, t)
 	if err != nil {

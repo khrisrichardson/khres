@@ -18,6 +18,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
@@ -25,7 +26,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Reconcile returns the change that brings what the generators of ws write up
@@ -67,7 +67,7 @@ type live struct {
 }
 
 func (l *live) source() *core.Directory {
-	return workspace.Sources(l.ws)
+	return declaration.Sources(l.ws)
 }
 
 func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, error) {

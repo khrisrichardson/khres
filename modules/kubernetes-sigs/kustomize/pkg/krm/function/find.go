@@ -41,6 +41,14 @@ var Inputs = []string{
 	gomodule.GoSources, gomodule.GoMods, "**/" + daggerModule, definitions,
 }
 
+// BuildExcludes are the patterns of the files a KRM function's build leaves
+// out of its source, as Dagger's Exclude option takes them: any .dagger
+// directory, which holds a Dagger module's code and never affects a function,
+// and any node_modules directory, which holds npm installs, which belong in
+// containers. Leaving both out keeps an edit to either from invalidating the
+// build.
+var BuildExcludes = []string{"**/.dagger", "**/node_modules"}
+
 // A Function is a KRM function: a program that builds on Framework. One that
 // imports a package of its own Go module that embeds a
 // CustomResourceDefinition serves that config API, the resources it reads its

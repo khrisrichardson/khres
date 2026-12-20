@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/mod/modfile"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 
@@ -37,7 +37,7 @@ import (
 func (m *Kustomize) Functions(
 	ctx context.Context, source *dagger.Directory,
 ) ([]*KrmFunction, error) {
-	repo := workspace.Repository(source)
+	repo := source.Filter(dagger.DirectoryFilterOpts{Exclude: krmfunction.BuildExcludes})
 
 	found, err := krmfunction.Find(ctx, directory.Tree{Directory: repo})
 	if err != nil {
@@ -74,7 +74,7 @@ func (m *Kustomize) Functions(
 func (m *Kustomize) Function(
 	ctx context.Context, ws *dagger.Workspace, name string,
 ) (*KrmFunction, error) {
-	functions, err := m.Functions(ctx, workspace.Sources(ws))
+	functions, err := m.Functions(ctx, declaration.Sources(ws))
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +331,7 @@ func (m *Kustomize) PublishAll(
 	// +optional
 	version string,
 ) ([]string, error) {
-	functions, err := m.Functions(ctx, workspace.Sources(ws))
+	functions, err := m.Functions(ctx, declaration.Sources(ws))
 	if err != nil {
 		return nil, err
 	}
