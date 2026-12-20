@@ -79,6 +79,14 @@ func withMarked(t *testing.T) {
 // below each directory with a go.mod.
 const modules = "test:modules"
 
+// The Go module the tests that register modules find: its go.mod, and the
+// pattern of its files.
+const (
+	goModFile      = "m/go.mod"
+	moduleContents = "module m\n"
+	moduleFiles    = "m/**"
+)
+
 // withModules registers the Discovery of modules until t ends.
 func withModules(t *testing.T) {
 	t.Helper()
@@ -119,7 +127,7 @@ var markedHeld = map[string]string{inModule: markedLine, elsewhere: markedLine}
 // workspaceFiles is the workspace the tests find in: a Go module, and two
 // marked YAML files, one in it.
 var workspaceFiles = tree.Files{
-	"m/go.mod":  "module m\n",
+	goModFile:   moduleContents,
 	"m/main.go": "package main\n",
 	inModule:    "name: env\n" + markedLine,
 	elsewhere:   markedLine,
@@ -138,7 +146,7 @@ func TestDiscover(t *testing.T) {
 	}
 
 	want := map[string][]string{
-		modules: {"m/**"},
+		modules: {moduleFiles},
 		marked:  {inModule, elsewhere},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
@@ -186,7 +194,7 @@ func TestResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := slices.Sorted(slices.Values([]string{goMods, model.Attributes, "m/**"}))
+	want := slices.Sorted(slices.Values([]string{goMods, model.Attributes, moduleFiles}))
 	if !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}
@@ -221,7 +229,7 @@ func TestResolveRefusesWhatExaminesNothing(t *testing.T) {
 	}{
 		{name: "neither", files: tree.Files{}, want: []string{marked, modules}},
 		{name: "no module", files: tree.Files{elsewhere: markedLine}, want: []string{modules}},
-		{name: "no mark", files: tree.Files{"m/go.mod": "module m\n"}, want: []string{marked}},
+		{name: "no mark", files: tree.Files{goModFile: moduleContents}, want: []string{marked}},
 	} {
 		_, _, err := Resolve(t.Context(), reads, func(model.Files) tree.Tree { return c.files })
 
@@ -233,5 +241,67 @@ func TestResolveRefusesWhatExaminesNothing(t *testing.T) {
 		if _, err := Discover(t.Context(), c.files, reads.Inputs); err != nil {
 			t.Errorf("%s: Discover = %v; want what it finds, nothing included", c.name, err)
 		}
+	}
+}
+
+// Resolve does not refuse a Files for an Optional Discovery that finds
+// nothing, and still refuses it for one that is not.
+func TestResolveOptional(t *testing.T) {
+	withModules(t)
+	withOptional(t)
+
+	files := tree.Files{goModFile: moduleContents}
+	source := func(model.Files) tree.Tree { return files }
+
+	whole, _, err := Resolve(t.Context(), model.Files{Inputs: []string{modules, optional}}, source)
+	if err != nil {
+		t.Fatalf("Resolve = %v; want nothing refused for an optional Discovery", err)
+	}
+
+	// What finding one reads stays read, so a change that adds one wakes it.
+	if want := []string{goSources, goMods, moduleFiles}; !slices.Equal(whole.Inputs, want) {
+		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
+	}
+
+	_, _, err = Resolve(t.Context(), model.Files{Inputs: []string{modules, optional}},
+		func(model.Files) tree.Tree { return tree.Files{} })
+
+	var refused *ExaminedNothingError
+	if !errors.As(err, &refused) || !slices.Equal(refused.StandIns, []string{modules}) {
+		t.Errorf("Resolve = %v; want a refusal naming %q alone", err, modules)
+	}
+}
+
+// optional is the stand-in of an Optional Discovery that finds every embed.go.
+const optional = "test:optional"
+
+// withOptional registers the Discovery optional stands for, until t ends.
+func withOptional(t *testing.T) {
+	t.Helper()
+
+	find := func(ctx context.Context, source tree.Tree) ([]string, error) {
+		return source.Matching(ctx, []string{"**/embed.go"})
+	}
+
+	if err := add(registry, &Discovery{
+		StandsIn: optional, From: []string{goSources}, Find: find, Optional: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { delete(registry, optional) })
+}
+
+// A collection cannot be optional: its items are what its checks examine.
+func TestRegisterRefusesOptionalCollection(t *testing.T) {
+	items := func(context.Context, tree.Tree) (map[string][]string, error) {
+		return map[string][]string{}, nil
+	}
+
+	err := add(map[string]Discovery{}, &Discovery{
+		StandsIn: "test:items", From: []string{goMods}, Items: items, Optional: true,
+	})
+	if err == nil {
+		t.Error("add registered an optional collection")
 	}
 }
