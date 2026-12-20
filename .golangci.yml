@@ -253,6 +253,7 @@ linters:
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
+          - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
         # A module reads its own pins from the pins.gen.go that
         # dagger-generate/pins writes from its env.yaml, so a module imports the
@@ -466,7 +467,7 @@ linters:
     # the issue that frees it closes; the list only shrinks.
     # pending: https://github.com/khrisrichardson/khres/issues/148, which moves
     # consumer data and names out of the library
-    - path: modules/(siderolabs/talos/cmd/validate/boot|dagger/dagger/cmd/generate/main)\.go
+    - path: modules/siderolabs/talos/cmd/validate/boot\.go
       linters:
       - layout
     # A test, or a test-support package named by Go's <package>test

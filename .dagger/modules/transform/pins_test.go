@@ -4,9 +4,11 @@
 package main
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
@@ -41,5 +43,27 @@ func TestClaimable(t *testing.T) {
 	}
 	if got := claimable(pins); !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("claimable = %q", got)
+	}
+}
+
+// A git Transformer whose ref is a branch is found by its apiVersion and kind
+// in any YAML file, and neither another API's Transformer nor a document of
+// another kind at the path a git Transformer once had is.
+func TestReadBranchPins(t *testing.T) {
+	const branchRef = "spec:\n  gitRepository:\n    ref:\n      type: branch\n      name: main\n"
+
+	source := tree.Files{
+		"anywhere/branches.yml": "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\n" +
+			"metadata:\n  name: https://github.com/o/found.git\n" + branchRef,
+		"modules/o/r/krm/transformers/khres.dev/git/git/resources.yaml": "apiVersion: v1\n" +
+			"kind: ConfigMap\nmetadata:\n  name: https://github.com/o/config.git\n" + branchRef,
+		"other.yaml": "apiVersion: cli.cli.khres.dev/v1alpha1\nkind: Transformer\n" +
+			"metadata:\n  name: https://github.com/o/other.git\n" + branchRef,
+	}
+
+	got, err := readBranchPins(t.Context(), source)
+	if want := map[string]bool{"https://github.com/o/found.git": true}; err != nil ||
+		!maps.Equal(got, want) {
+		t.Errorf("readBranchPins = %v, %v; want %v", got, err, want)
 	}
 }

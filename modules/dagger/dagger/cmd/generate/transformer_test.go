@@ -1,0 +1,110 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+)
+
+// The project the branch Transformer tests write to, and a git Transformer of
+// another repository, as a project that already pins one would declare it.
+const (
+	branchProject = "modules/example/widget"
+	otherGit      = "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\n" +
+		"metadata:\n  name: https://github.com/example/other.git\n"
+)
+
+// branchTransformer returns widget's branch Transformer, as Tool renders it.
+func branchTransformer(t *testing.T) string {
+	t.Helper()
+
+	tc := renderable(t, frameworkCobra, false, installSource)
+	tc.Ref, tc.Branch = mainBranch, mainBranch
+
+	contents, err := render("branch-transformer.yaml.tmpl", tc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return contents
+}
+
+// The branch Transformer goes in the project's one file of Transformers of
+// its apiVersion and kind, wherever the project keeps it, and only where the
+// project has none, in the file its caller supplies; a file at a familiar path
+// that holds another kind is no file of Transformers.
+func TestBranchTransformerFile(t *testing.T) {
+	contents := branchTransformer(t)
+	configMap := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: other\n"
+	// The git API's document of another kind, and another API's Transformer.
+	otherKind := "apiVersion: git.git.khres.dev/v1alpha1\nkind: Other\nmetadata:\n  name: k\n"
+	otherAPI := "apiVersion: cli.cli.khres.dev/v1alpha1\nkind: Transformer\n" +
+		"metadata:\n  name: a\n"
+
+	for _, c := range []struct {
+		name, file, target, existing string
+		source                       tree.Files
+	}{
+		{
+			name: "found in a nonstandard directory", file: "unused.yaml",
+			source: tree.Files{
+				branchProject + "/pins/branches.yml": otherGit,
+				"modules/example/other/pins.yaml":    configMap,
+			},
+			target: branchProject + "/pins/branches.yml", existing: otherGit,
+		},
+		{
+			name: "another kind at the old path", file: "transformers.yaml",
+			source: tree.Files{
+				branchProject + "/krm/transformers/khres.dev/git/git/resources.yaml": configMap +
+					"---\n" + otherKind + "---\n" + otherAPI,
+			},
+			target: branchProject + "/transformers.yaml",
+		},
+		{
+			name: "none, written where the caller says", file: "krm/git.yaml",
+			source: tree.Files{"modules/example/other/transformers.yaml": otherGit},
+			target: branchProject + "/krm/git.yaml",
+		},
+	} {
+		target, existing, err := branchTransformerFile(
+			t.Context(), c.source, branchProject, contents, c.file)
+		if err != nil || target != c.target || existing != c.existing {
+			t.Errorf("%s: got %q, %q, %v; want %q, %q", c.name, target, existing, err,
+				c.target, c.existing)
+		}
+	}
+}
+
+// What cannot say where the branch Transformer goes fails rather than
+// guessing.
+func TestBranchTransformerFileRefuses(t *testing.T) {
+	contents := branchTransformer(t)
+
+	for _, c := range []struct {
+		name, file string
+		source     tree.Files
+	}{
+		{name: "none, and no file supplied", source: tree.Files{}},
+		{name: "a file outside the project", file: "../elsewhere.yaml", source: tree.Files{}},
+		{name: "a file not YAML", file: "transformers.txt", source: tree.Files{}},
+		{
+			name: "two files of the kind in the project", file: "unused.yaml",
+			source: tree.Files{
+				branchProject + "/a.yaml": otherGit, branchProject + "/b/c.yaml": otherGit,
+			},
+		},
+		{
+			name: "already declared elsewhere", file: "transformers.yaml",
+			source: tree.Files{"modules/example/other/branches.yaml": contents},
+		},
+	} {
+		if target, _, err := branchTransformerFile(
+			t.Context(), c.source, branchProject, contents, c.file); err == nil {
+			t.Errorf("%s: got %q; want an error", c.name, target)
+		}
+	}
+}

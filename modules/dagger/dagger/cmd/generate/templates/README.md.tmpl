@@ -18,8 +18,7 @@ that a vulnerability osv.dev knows affects, to the version that fixes it, which
 the lock then installs instead
 {{- else if .Branch}} by building it from its repository's `{{.Branch}}` branch, at the
 commit pinned in [`cmd/{{base .Dir}}/env.yaml`](cmd/{{base .Dir}}/env.yaml), which
-[a Transformer](krm/transformers/khres.dev/git/git/resources.yaml) moves to the
-branch's head.
+the Transformer named `{{sourceSetter .Repo}}` moves to the branch's head.
 {{- else}} by building it from the pinned tag of its repository
 {{- end}}
 {{- if not .Branch}}, at the version pinned in

@@ -1,10 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package document owns the parts of a KRM document that a generator may
-// claim: a field of the documents of one apiVersion and kind, wherever the
-// workspace keeps them. It registers them with the engine's part registry, so
-// the engine knows nothing of apiVersion or kind.
+// Package document finds the KRM documents of one apiVersion and kind,
+// wherever the workspace keeps them, and owns the parts of one that a
+// generator may claim: a field of the documents of that apiVersion and kind.
+// It registers them with the engine's part registry, so the engine knows
+// nothing of apiVersion or kind.
 package document
 
 import (
