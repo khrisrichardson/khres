@@ -18,7 +18,8 @@ import (
 
 // Embeds stands, among the patterns a Files reads, for the files the
 // workspace's Go packages embed, which their //go:embed directives name:
-// Embedded finds them.
+// Embedded finds them. It is optional: most Go packages embed nothing, and
+// what they embed only accompanies the Go files a reader examines.
 const Embeds = "go:embed"
 
 // embedDirective begins a line that embeds files in a Go package.

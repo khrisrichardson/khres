@@ -66,6 +66,12 @@ type Discovery struct {
 	// then names every file an item may read: what each item reads lies
 	// within it.
 	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
+	// Optional is true for a Discovery whose files only accompany what a
+	// reader examines and are never what it examines, as the files Go packages
+	// embed, which most embed none of: finding none is not examining nothing,
+	// so Resolve does not refuse a reader for it. A collection is never
+	// optional, since its items are what each of its checks examines.
+	Optional bool
 }
 
 // standInPattern is the form of a stand-in, scheme:name, which no pattern of
@@ -110,6 +116,11 @@ func add(r map[string]Discovery, d *Discovery) error {
 
 	if (d.Find == nil && d.Items == nil) || len(d.From) == 0 {
 		return fmt.Errorf("discovery: %s reads nothing or finds nothing", d.StandsIn)
+	}
+
+	if d.Items != nil && d.Optional {
+		return fmt.Errorf("discovery: collection %s is optional, but its items are what is examined",
+			d.StandsIn)
 	}
 
 	added := *d
@@ -295,10 +306,10 @@ func Refound(f model.Files, before, after map[string][]string) bool {
 // WithDiscovered puts it, and with no stand-in of one with Holds; and held,
 // what a reader holds of each file a Discovery with Holds finds, by its path.
 //
-// It refuses f when a Discovery it reads finds nothing, naming each such
-// stand-in: what reads it would examine nothing, and pass. A workspace with
-// nothing for a function to examine leaves the function out of what it runs,
-// rather than running it to pass.
+// It refuses f when a Discovery it reads finds nothing, unless the Discovery
+// is Optional, naming each such stand-in: what reads it would examine nothing,
+// and pass. A workspace with nothing for a function to examine leaves the
+// function out of what it runs, rather than running it to pass.
 func Resolve(
 	ctx context.Context, f model.Files, source func(model.Files) tree.Tree,
 ) (whole model.Files, held map[string]string, err error) {
@@ -323,7 +334,7 @@ func Resolve(
 			return model.Files{}, nil, err
 		}
 
-		if len(patterns) == 0 {
+		if len(patterns) == 0 && !d.Optional {
 			empty = append(empty, d.StandsIn)
 
 			continue

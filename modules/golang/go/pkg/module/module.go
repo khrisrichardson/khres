@@ -78,6 +78,7 @@ func init() {
 		StandsIn: Embeds,
 		From:     []string{GoSources},
 		Find:     Embedded,
+		Optional: true,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
