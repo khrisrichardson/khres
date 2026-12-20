@@ -126,6 +126,12 @@ func declared(
 		}
 
 		files, _ := reflect.TypeAssert[model.Files](val)
+		if braced := files.Braced(); len(braced) > 0 {
+			return nil, fmt.Errorf("%s reads %s, but Dagger's include patterns do not expand "+
+				"braces, so each matches nothing: list each path instead",
+				name, strings.Join(braced, ", "))
+		}
+
 		out[name] = files.InDir(dir)
 	}
 

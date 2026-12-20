@@ -113,6 +113,13 @@ func (f Files) Read() []string {
 	return read
 }
 
+// Braced returns the patterns f reads, as Read lists them, that hold a brace,
+// in order. Dagger's include patterns do not expand braces, so such a pattern
+// matches no file, and what reads it is given none.
+func (f Files) Braced() []string {
+	return slices.DeleteFunc(f.Read(), func(p string) bool { return !strings.ContainsAny(p, "{}") })
+}
+
 // InDir returns f with the paths of its outputs in its module joined to dir,
 // the directory of the module that declares f.
 func (f Files) InDir(dir string) Files {

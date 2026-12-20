@@ -61,3 +61,20 @@ func TestLineCommentRegions(t *testing.T) {
 		t.Error("LineCommentRegions masked with no comment prefix")
 	}
 }
+
+// TestBraced checks that Braced returns each pattern Read lists that holds a
+// brace, an output's among them, and nothing for a Files with none.
+func TestBraced(t *testing.T) {
+	f := Files{
+		Inputs:  []string{"{.a,.b}.toml", "c/**"},
+		Outputs: []Output{{Kind: Exclusive, Paths: []string{"d/{e,f}.json"}}},
+	}
+
+	if got, want := f.Braced(), []string{"{.a,.b}.toml", "d/{e,f}.json"}; !slices.Equal(got, want) {
+		t.Errorf("Braced = %q, want %q", got, want)
+	}
+
+	if got := (Files{Inputs: AllFiles}).Braced(); len(got) != 0 {
+		t.Errorf("Braced = %q, want none", got)
+	}
+}
