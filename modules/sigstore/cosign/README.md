@@ -12,10 +12,8 @@
 
 [`dagger-generate`](../../dagger/dagger) wrote the `cosign` module.
 
-Its `sign-image` signs an image by digest, with a key or keyless with an OIDC
-identity token, and attaches an SPDX SBOM, a CycloneDX bill of materials, such
-as a CBOM, and an OpenVEX document as signed attestations. It also makes and
-checks keys with nothing but `dagger` on the host:
+It runs cosign with nothing but `dagger` on the host, so it makes and checks
+keys and signatures through its container:
 
 ```bash
 dagger call cosign ctr \
@@ -132,10 +130,27 @@ release is declared here, never read from its signature.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                                                                                                                           | Plain Go |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/policy`](pkg/policy)     | Reads who may sign each image, GitHub release asset and CodeRabbit release archive the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
-| [`pkg/sigstore`](pkg/sigstore) | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                                      | yes      |
+| Package                              | What it does                                                                                                                                                                                                                                           | Plain Go |
+| :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/attestation`](pkg/attestation) | Reads what cosign verify-attestation prints: a DSSE envelope to a line, each holding an in-toto statement whose predicate is the attested document                                                                                                     | yes      |
+| [`pkg/identity`](pkg/identity)       | Reads the identity Sigstore's Fulcio certifies for an OIDC token, which a keyless signature is verified by                                                                                                                                             | yes      |
+| [`pkg/policy`](pkg/policy)           | Reads who may sign each image, GitHub release asset and CodeRabbit release archive the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
+| [`pkg/sigstore`](pkg/sigstore)       | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                                      | yes      |
+
+<details><summary>pkg/attestation</summary>
+
+Package attestation reads what cosign verify-attestation prints: a DSSE envelope
+to a line, each holding an in-toto statement whose predicate is the attested
+document. It is plain Go.
+
+</details>
+
+<details><summary>pkg/identity</summary>
+
+Package identity reads the identity Sigstore's Fulcio certifies for an OIDC
+token, which a keyless signature is verified by. It is plain Go.
+
+</details>
 
 <details><summary>pkg/policy</summary>
 
