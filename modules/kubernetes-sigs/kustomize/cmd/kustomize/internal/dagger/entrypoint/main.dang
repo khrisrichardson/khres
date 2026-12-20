@@ -209,7 +209,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the command would run.")
-            .withSourceMap(sourceMap("command.go", 202, 1))
+            .withSourceMap(sourceMap("command.go", 181, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("KustomizeCommand"))
