@@ -140,6 +140,12 @@ type tool struct {
 	Depth     int    // how many verbs deep Generator walks
 
 	SilentWhenClean bool // a "flag" CLI prints nothing when it has no findings
+	// FindingsExitCodes are the statuses a "flag" CLI exits with when it found
+	// something, such as [1]; any other but 0 means it could not run.
+	FindingsExitCodes []int
+	// FindingsExitCodesDocumentation is the URL of the CLI's documentation of
+	// FindingsExitCodes.
+	FindingsExitCodesDocumentation string
 
 	Install string // "wolfi", "release", "source" or "npm"
 
@@ -240,6 +246,15 @@ func (m *DaggerGenerate) Tool(
 	// formatter listing files: Check fails when the CLI prints anything.
 	// +optional
 	silentWhenClean bool,
+	// The statuses a flag CLI exits with when it ran and found something, as
+	// its own documentation gives them, such as [1]. Check takes any other
+	// status but 0 to mean the CLI could not run.
+	// +optional
+	findingsExitCodes []int,
+	// The https URL of the CLI's own documentation of findings-exit-codes,
+	// required with them, so a reader can verify each.
+	// +optional
+	findingsExitCodesDocumentation string,
 	// A flag CLI's default arguments, such as ["./..."], when it is called with
 	// none.
 	// +optional
@@ -297,6 +312,20 @@ func (m *DaggerGenerate) Tool(
 
 	t.About, t.Branch = about, branch
 	t.Depth, t.SilentWhenClean, t.Args = depth, silentWhenClean, args
+	t.FindingsExitCodes = findingsExitCodes
+	t.FindingsExitCodesDocumentation = findingsExitCodesDocumentation
+
+	flag := record.FlagCLI{
+		SilentWhenClean: silentWhenClean,
+		ExitCodes: record.ExitCodes{
+			Findings: findingsExitCodes, Documentation: findingsExitCodesDocumentation,
+		},
+	}
+
+	err = flag.Valid()
+	if err != nil {
+		return nil, err
+	}
 
 	err = withRuntime(t, goRuntime, packages, environment)
 	if err != nil {

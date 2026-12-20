@@ -15,11 +15,14 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	pathpkg "path"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/gofumpt/internal/dagger"
 	"dagger/gofumpt/internal/dagger/clients/wolfi"
@@ -39,6 +42,12 @@ const (
 type Gofumpt struct {
 	// The container with gofumpt as its entrypoint.
 	Ctr *dagger.Container
+
+	// +private
+	Source *dagger.Directory
+
+	// +private
+	Path string
 
 	// +private
 	Args []string
@@ -66,7 +75,7 @@ func New(
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
 
-	return &Gofumpt{Ctr: ctr, Args: args}, nil
+	return &Gofumpt{Ctr: ctr, Source: source, Path: path, Args: args}, nil
 }
 
 // Binary returns gofumpt itself, for another module to install in its own
@@ -84,7 +93,7 @@ func (*Gofumpt) Pinned() (string, error) {
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as
 // one with an environment variable set.
 func (m *Gofumpt) WithCtr(ctr *dagger.Container) *Gofumpt {
-	return &Gofumpt{Ctr: ctr, Args: m.Args}
+	return &Gofumpt{Ctr: ctr, Source: m.Source, Path: m.Path, Args: m.Args}
 }
 
 // Run runs gofumpt with the configured arguments and returns its output; it
@@ -95,19 +104,108 @@ func (m *Gofumpt) Run(ctx context.Context) (string, error) {
 		Stdout(ctx)
 }
 
-// Check runs gofumpt and fails when it prints anything, since gofumpt exits
-// zero even when it has findings.
+// Check runs gofumpt on the source and fails unless it ran clean. Its
+// receipt, a SARIF run, names the release of gofumpt env.yaml pins, the
+// files of the source it examined, its exit status and the lines it printed
+// as results, on the error when it fails and in the trace either way.
+//
+// gofumpt exits 0 even when it has findings, so a line it prints is a finding.
+// Any other status but 0 means it could not run, as does a source with no
+// files, which examined nothing.
 func (m *Gofumpt) Check(ctx context.Context) error {
-	out, err := m.Run(ctx)
+	run, err := m.examine(ctx)
 	if err != nil {
-		return declaration.Explain(err)
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	if strings.TrimSpace(out) != "" {
-		return fmt.Errorf("gofumpt found issues:\n%s", out)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// examine runs gofumpt on the source and returns its receipt, and why it could
+// not, if it could not.
+func (m *Gofumpt) examine(ctx context.Context) (*sarif.Run, error) {
+	version, err := m.Pinned()
+	run := outcome.NewRun("gofumpt", version)
+
+	if err != nil {
+		return run, err
 	}
 
-	return nil
+	if m.Source != nil {
+		entries, err := m.Source.Directory(m.Path).Glob(ctx, "**/*")
+		if err != nil {
+			return run, err
+		}
+
+		for _, entry := range entries {
+			// A directory's entry ends in a slash; only files are examined.
+			if !strings.HasSuffix(entry, "/") {
+				run.AddDistinctArtifact(pathpkg.Join(m.Path, entry))
+			}
+		}
+	}
+
+	invocation := run.Invocations[0]
+	if len(run.Artifacts) == 0 {
+		invocation.WithExecutionSuccessful(true)
+
+		return run, nil
+	}
+
+	ran := m.Ctr.WithExec(m.Args,
+		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
+
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	invocation.WithExitCode(code)
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	switch {
+	case code == 0:
+		run.Results = results(stdout)
+	default:
+		// The receipt records the status, so the reason is what gofumpt said.
+		if stderr = strings.TrimSpace(stderr); stderr == "" {
+			stderr = "gofumpt printed nothing on stderr"
+		}
+
+		return run, errors.New(stderr)
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return run, nil
+}
+
+// results returns each line of out that holds anything as a result whose
+// message is the line: gofumpt reports in text, so a line is the finest unit
+// the receipt can name.
+func results(out string) []*sarif.Result {
+	var found []*sarif.Result
+
+	for line := range strings.Lines(out) {
+		if line = strings.TrimSpace(line); line != "" {
+			found = append(found, sarif.NewResult().WithMessage(sarif.NewTextMessage(line)))
+		}
+	}
+
+	return found
 }
 
 // Changes runs gofumpt with the configured arguments and returns what it

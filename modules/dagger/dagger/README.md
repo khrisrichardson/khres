@@ -538,6 +538,6 @@ reads the workspace, though every file matches.
 | [`dagger generate --generator=dagger-generate/modules -y`](cmd/generate/modules.go#L55)   | writes the go.mod and go.sum of each hand-written module that has none        |
 | [`dagger generate --generator=dagger-generate/pins -y`](cmd/generate/pins.go#L62)         | writes each module's pins as Go, from its env.yaml                            |
 | [`dagger generate --generator=dagger-generate/sources -y`](cmd/generate/sources.go#L57)   | writes each module's sources.yaml from its env.yaml                           |
-| [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L178)      | writes each tool module from its tool.yaml and the current templates          |
+| [`dagger generate --generator=dagger-generate/tools -y`](cmd/generate/tools.go#L189)      | writes each tool module from its tool.yaml and the current templates          |
 
 <!-- END running -->

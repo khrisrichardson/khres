@@ -6,7 +6,11 @@ cli:
   name: markdownlint
   about: the Markdown linter
 framework:
-  flag: {}
+  flag:
+    exitCodes:
+      findings:
+      - 1
+      documentation: https://github.com/DavidAnson/markdownlint-cli2#exit-codes
 install:
   npm:
     package: markdownlint-cli2

@@ -8,6 +8,10 @@ framework:
     args:
     - ./...
     goRuntime: true
+    exitCodes:
+      findings:
+      - 3
+      documentation: https://github.com/golang/vuln/blob/master/internal/scan/errors.go
 install:
   wolfi:
     apk: govulncheck

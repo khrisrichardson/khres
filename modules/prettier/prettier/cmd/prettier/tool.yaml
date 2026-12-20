@@ -6,7 +6,11 @@ cli:
   name: prettier
   about: the code formatter
 framework:
-  flag: {}
+  flag:
+    exitCodes:
+      findings:
+      - 1
+      documentation: https://prettier.io/docs/cli#exit-codes
 install:
   npm:
     package: prettier

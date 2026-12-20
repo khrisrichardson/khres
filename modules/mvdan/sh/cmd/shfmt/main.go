@@ -15,11 +15,16 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	pathpkg "path"
+	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/shfmt/internal/dagger"
 	"dagger/shfmt/internal/dagger/clients/wolfi"
@@ -39,6 +44,12 @@ const (
 type Shfmt struct {
 	// The container with shfmt as its entrypoint.
 	Ctr *dagger.Container
+
+	// +private
+	Source *dagger.Directory
+
+	// +private
+	Path string
 
 	// +private
 	Args []string
@@ -66,7 +77,7 @@ func New(
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
 
-	return &Shfmt{Ctr: ctr, Args: args}, nil
+	return &Shfmt{Ctr: ctr, Source: source, Path: path, Args: args}, nil
 }
 
 // Binary returns shfmt itself, for another module to install in its own
@@ -84,7 +95,7 @@ func (*Shfmt) Pinned() (string, error) {
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
 func (m *Shfmt) WithCtr(ctr *dagger.Container) *Shfmt {
-	return &Shfmt{Ctr: ctr, Args: m.Args}
+	return &Shfmt{Ctr: ctr, Source: m.Source, Path: m.Path, Args: m.Args}
 }
 
 // Run runs shfmt with the configured arguments and returns its output; it
@@ -95,19 +106,123 @@ func (m *Shfmt) Run(ctx context.Context) (string, error) {
 		Stdout(ctx)
 }
 
-// Check runs shfmt and fails when it prints anything, since shfmt exits
-// zero even when it has findings.
+// Check runs shfmt on the source and fails unless it ran clean. Its
+// receipt, a SARIF run, names the release of shfmt env.yaml pins, the
+// files of the source it examined, its exit status and the lines it printed
+// as results, on the error when it fails and in the trace either way.
+//
+// shfmt exits 1 when it found something, so a line it prints then is a finding,
+// as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
+// Any other status but 0 means it could not run, as does a source with no
+// files, which examined nothing.
 func (m *Shfmt) Check(ctx context.Context) error {
-	out, err := m.Run(ctx)
+	run, err := m.examine(ctx)
 	if err != nil {
-		return declaration.Explain(err)
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	if strings.TrimSpace(out) != "" {
-		return fmt.Errorf("shfmt found issues:\n%s", out)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// examine runs shfmt on the source and returns its receipt, and why it could
+// not, if it could not.
+func (m *Shfmt) examine(ctx context.Context) (*sarif.Run, error) {
+	version, err := m.Pinned()
+	run := outcome.NewRun("shfmt", version)
+
+	if err != nil {
+		return run, err
 	}
 
-	return nil
+	if m.Source != nil {
+		entries, err := m.Source.Directory(m.Path).Glob(ctx, "**/*")
+		if err != nil {
+			return run, err
+		}
+
+		for _, entry := range entries {
+			// A directory's entry ends in a slash; only files are examined.
+			if !strings.HasSuffix(entry, "/") {
+				run.AddDistinctArtifact(pathpkg.Join(m.Path, entry))
+			}
+		}
+	}
+
+	invocation := run.Invocations[0]
+	if len(run.Artifacts) == 0 {
+		invocation.WithExecutionSuccessful(true)
+
+		return run, nil
+	}
+
+	ran := m.Ctr.WithExec(m.Args,
+		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
+
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	invocation.WithExitCode(code)
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	switch {
+	case code == 0:
+	case slices.Contains(findingsExitCodes, code):
+		run.Results = results(stdout)
+		if len(run.Results) == 0 {
+			run.Results = results(stderr)
+		}
+
+		if len(run.Results) == 0 {
+			// A findings status is a finding even when nothing says what.
+			run.Results = results(fmt.Sprintf("shfmt exited %d and printed nothing", code))
+		}
+	default:
+		// The receipt records the status, so the reason is what shfmt said.
+		if stderr = strings.TrimSpace(stderr); stderr == "" {
+			stderr = "shfmt printed nothing on stderr"
+		}
+
+		return run, errors.New(stderr)
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return run, nil
+}
+
+// findingsExitCodes are the statuses shfmt exits with when it ran and found
+// something, as tool.yaml records them from its documentation,
+// https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd.
+var findingsExitCodes = []int{1}
+
+// results returns each line of out that holds anything as a result whose
+// message is the line: shfmt reports in text, so a line is the finest unit
+// the receipt can name.
+func results(out string) []*sarif.Result {
+	var found []*sarif.Result
+
+	for line := range strings.Lines(out) {
+		if line = strings.TrimSpace(line); line != "" {
+			found = append(found, sarif.NewResult().WithMessage(sarif.NewTextMessage(line)))
+		}
+	}
+
+	return found
 }
 
 // Changes runs shfmt with the configured arguments and returns what it

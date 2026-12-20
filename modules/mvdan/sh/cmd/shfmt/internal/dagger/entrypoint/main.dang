@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Shfmt", description: "Shfmt runs shfmt against a source directory.", sourceMap: sourceMap("main.go", 39, 6))
+      typeDef.withObject("Shfmt", description: "Shfmt runs shfmt against a source directory.", sourceMap: sourceMap("main.go", 44, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns shfmt itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
+            .withSourceMap(sourceMap("main.go", 85, 1))
         )
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs shfmt with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 116, 1))
+            .withSourceMap(sourceMap("main.go", 231, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs shfmt and fails when it prints anything, since shfmt exits\nzero even when it has findings.")
-            .withSourceMap(sourceMap("main.go", 100, 1))
+            .withDescription("Check runs shfmt on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of shfmt env.yaml pins, the\nfiles of the source it examined, its exit status and the lines it printed\nas results, on the error when it fails and in the trace either way.\n\nshfmt exits 1 when it found something, so a line it prints then is a finding,\nas https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
+            .withSourceMap(sourceMap("main.go", 118, 1))
         )
         .withFunction(
           function("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
@@ -70,23 +70,23 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of shfmt pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 80, 1))
+            .withSourceMap(sourceMap("main.go", 91, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs shfmt with the configured arguments and returns its output; it\nfails when shfmt exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withSourceMap(sourceMap("main.go", 103, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where shfmt would run.")
-            .withSourceMap(sourceMap("main.go", 125, 1))
+            .withSourceMap(sourceMap("main.go", 240, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Shfmt"))
             .withDescription("WithCtr returns a Shfmt running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 86, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 86, 25))
+            .withSourceMap(sourceMap("main.go", 97, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 97, 25))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -95,14 +95,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 46))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with shfmt as its entrypoint.", sourceMap: sourceMap("main.go", 41, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with shfmt as its entrypoint.", sourceMap: sourceMap("main.go", 46, 2))
         .withConstructor(
           function("", typeDef.withObject("Shfmt"))
             .withDescription("New installs shfmt at the version pinned in env.yaml and, when\nsource is given, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 49, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 52, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to shfmt.", sourceMap: sourceMap("main.go", 59, 2))
+            .withSourceMap(sourceMap("main.go", 60, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 63, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 67, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to shfmt.", sourceMap: sourceMap("main.go", 70, 2))
         )
     ]
   }

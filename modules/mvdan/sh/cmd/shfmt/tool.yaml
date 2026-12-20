@@ -6,7 +6,10 @@ cli:
   name: shfmt
 framework:
   flag:
-    silentWhenClean: true
+    exitCodes:
+      findings:
+      - 1
+      documentation: https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd
 install:
   wolfi:
     apk: shfmt
