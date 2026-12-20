@@ -68,6 +68,8 @@ var emptyDirectoriesFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 var badFiles = declaration.Files{Inputs: strings.Fields("a b")}
 
+var bracedFiles = declaration.Files{Inputs: []string{"{.a,.b}.toml", "c/**"}}
+
 var unregisteredFiles = declaration.Files{
 	Outputs: []declaration.Output{{Kind: declaration.Shared, Part: parts.Unregistered()}},
 }
@@ -205,6 +207,14 @@ func TestDeclaredRefuses(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "example.com/x/pkg/parts.Unregistered, "+
 		"a Part constructor no package this process imports registers") {
 		t.Errorf("declared = %v, want the Part constructor no package registers", err)
+	}
+
+	_, err = declared(declaringRead, declaringList, declaringMods, map[string]string{
+		"x/braced": xDir,
+	})
+	if err == nil || !strings.Contains(err.Error(), "x/braced reads {.a,.b}.toml, "+
+		"but Dagger's include patterns do not expand braces") {
+		t.Errorf("declared = %v, want the braced pattern refused", err)
 	}
 
 	_, err = declared(declaringRead, func(string) ([]string, error) {
