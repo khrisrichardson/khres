@@ -254,6 +254,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*ConformCommand).Terminal(&parent), nil
+		case "WithDirectory":
+			var parent ConformCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			return (*ConformCommand).WithDirectory(&parent, flag, dir), nil
 		case "WithExec":
 			var parent ConformCommand
 			err = json.Unmarshal(parentJSON, &parent)
@@ -268,6 +289,69 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*ConformCommand).WithExec(&parent, args), nil
+		case "WithFile":
+			var parent ConformCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*ConformCommand).WithFile(&parent, ctx, flag, file)
+		case "WithSecretFile":
+			var parent ConformCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*ConformCommand).WithSecretFile(&parent, flag, secret), nil
+		case "WithSecretVariable":
+			var parent ConformCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*ConformCommand).WithSecretVariable(&parent, name, secret), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -57,7 +57,11 @@ var functions = []functionSpec{
 	{Name: "stdout", Receiver: "CbomkitTheiaCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "CbomkitTheiaCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "CbomkitTheiaCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "withDirectory", Receiver: "CbomkitTheiaCommand", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "CbomkitTheiaCommand", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "withFile", Receiver: "CbomkitTheiaCommand", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "CbomkitTheiaCommand", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "CbomkitTheiaCommand", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

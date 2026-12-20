@@ -10,6 +10,8 @@ import (
 	"context"
 	"slices"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
+
 	"dagger/betterleaks/internal/dagger"
 )
 
@@ -34,6 +36,80 @@ func (c *BetterleaksCommand) WithExec(args []string) *BetterleaksCommand {
 		M:    c.M,
 		Verb: c.Verb,
 		Args: append(slices.Clone(c.Args), args...),
+	}
+}
+
+// WithFile passes file to the subcommand after flag, such as "--file", or as a
+// positional argument when flag is "": it mounts file at a path of its own
+// under /arguments, which keeps its name, and passes that path.
+func (c *BetterleaksCommand) WithFile(
+	ctx context.Context,
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The file to pass.
+	file *dagger.File,
+) (*BetterleaksCommand, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	at := argument.Path(argument.Root, c.Args, name)
+
+	return c.passed(c.M.Ctr.WithMountedFile(at, file), flag, at), nil
+}
+
+// WithDirectory passes dir to the subcommand after flag, or as a positional
+// argument when flag is "": it mounts dir at a path of its own under
+// /arguments and passes that path.
+func (c *BetterleaksCommand) WithDirectory(
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The directory to pass.
+	dir *dagger.Directory,
+) *BetterleaksCommand {
+	at := argument.Path(argument.Root, c.Args, "")
+
+	return c.passed(c.M.Ctr.WithMountedDirectory(at, dir), flag, at)
+}
+
+// WithSecretFile passes secret to the subcommand as a file: it mounts secret at
+// a path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (c *BetterleaksCommand) WithSecretFile(
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The secret to pass.
+	secret *dagger.Secret,
+) *BetterleaksCommand {
+	at := argument.Path(argument.SecretRoot, c.Args, "")
+
+	return c.passed(c.M.Ctr.WithMountedSecret(at, secret), flag, at)
+}
+
+// WithSecretVariable passes secret to the subcommand in the environment
+// variable name, such as a token betterleaks reads from it, and never as an argument.
+func (c *BetterleaksCommand) WithSecretVariable(
+	// The environment variable.
+	name string,
+	// The secret it holds.
+	secret *dagger.Secret,
+) *BetterleaksCommand {
+	return &BetterleaksCommand{
+		M:    c.M.WithCtr(c.M.Ctr.WithSecretVariable(name, secret)),
+		Verb: c.Verb,
+		Args: slices.Clone(c.Args),
+	}
+}
+
+// passed returns the subcommand running in ctr, with value passed after flag.
+func (c *BetterleaksCommand) passed(
+	ctr *dagger.Container, flag, value string,
+) *BetterleaksCommand {
+	return &BetterleaksCommand{
+		M:    c.M.WithCtr(ctr),
+		Verb: c.Verb,
+		Args: argument.Appended(c.Args, flag, value),
 	}
 }
 

@@ -73,7 +73,11 @@ var functions = []functionSpec{
 	{Name: "stdout", Receiver: "GrypeCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "GrypeCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "GrypeCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "withDirectory", Receiver: "GrypeCommand", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "GrypeCommand", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "withFile", Receiver: "GrypeCommand", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "GrypeCommand", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "GrypeCommand", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

@@ -21,10 +21,11 @@ const sdkVersion = "v1.0.0"
 
 // The templates the tests render by name.
 const (
-	envTmpl    = "env.yaml.tmpl"
-	goModTmpl  = "go.mod.tmpl"
-	readmeTmpl = "README.md.tmpl"
-	flagTmpl   = "flag.go.tmpl"
+	envTmpl     = "env.yaml.tmpl"
+	goModTmpl   = "go.mod.tmpl"
+	readmeTmpl  = "README.md.tmpl"
+	flagTmpl    = "flag.go.tmpl"
+	commandTmpl = "command.go.tmpl"
 )
 
 // Fixture values the tests share: example CLIs, not real ones.
@@ -184,6 +185,41 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// Every template that runs a CLI takes a file, a directory and a secret as
+// Dagger's own types, and passes them mounted: a command of a CLI with
+// subcommands, and a flag CLI; one installed from npm, which builds its
+// container only when it runs, takes no secret.
+func TestRenderArguments(t *testing.T) {
+	for _, tc := range []struct {
+		install, framework, name string
+		secrets                  bool
+	}{
+		{installWolfi, frameworkCobra, commandTmpl, true},
+		{installSource, frameworkKingpin, commandTmpl, true},
+		{installWolfi, frameworkFlag, flagTmpl, true},
+		{installRelease, frameworkFlag, flagTmpl, true},
+		{installNpm, frameworkFlag, flagTmpl, false},
+	} {
+		src, err := render(tc.name, renderable(t, tc.framework, false, tc.install))
+		if err != nil {
+			t.Fatalf("%s/%s: %v", tc.install, tc.framework, err)
+		}
+
+		want := map[string]bool{
+			"file *dagger.File,": true, "dir *dagger.Directory,": true,
+			"argument.Root": true, "argument.Appended(": true,
+			"secret *dagger.Secret,": tc.secrets, "argument.SecretRoot": tc.secrets,
+			".WithSecretVariable(name, secret)": tc.secrets,
+		}
+		for text, ok := range want {
+			if strings.Contains(src, text) != ok {
+				t.Errorf("%s/%s/%s: contains %q = %t; want %t",
+					tc.install, tc.framework, tc.name, text, !ok, ok)
+			}
+		}
+	}
+}
+
 // checkRendered fails t unless template name renders tc as Go that parses, with
 // every field resolved, and, for the module's main file, its environment set.
 func checkRendered(t *testing.T, label, name string, tc *tool) {
@@ -324,7 +360,7 @@ func templateNames(framework string) []string {
 		return append(names, flagTmpl)
 	}
 
-	return append(names, "main.go.tmpl", "command.go.tmpl", "bindings.go.tmpl")
+	return append(names, "main.go.tmpl", commandTmpl, "bindings.go.tmpl")
 }
 
 // Every key env.yaml.tmpl writes mirrors its setter, as krm-functions-catalog-validate/keys

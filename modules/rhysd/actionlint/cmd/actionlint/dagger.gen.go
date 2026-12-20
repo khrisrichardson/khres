@@ -46,24 +46,27 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Actionlint) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr    *dagger.Container
-		Source *dagger.Directory
-		Path   string
-		Args   []string
+		Ctr       *dagger.Container
+		Source    *dagger.Directory
+		Path      string
+		Args      []string
+		Arguments *dagger.Directory
 	}
 	concrete.Ctr = r.Ctr
 	concrete.Source = r.Source
 	concrete.Path = r.Path
 	concrete.Args = r.Args
+	concrete.Arguments = r.Arguments
 	return json.Marshal(&concrete)
 }
 
 func (r *Actionlint) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr    *dagger.Container
-		Source *dagger.Directory
-		Path   string
-		Args   []string
+		Ctr       *dagger.Container
+		Source    *dagger.Directory
+		Path      string
+		Args      []string
+		Arguments *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -73,6 +76,7 @@ func (r *Actionlint) UnmarshalJSON(bs []byte) error {
 	r.Source = concrete.Source
 	r.Path = concrete.Path
 	r.Args = concrete.Args
+	r.Arguments = concrete.Arguments
 	return nil
 }
 
@@ -162,6 +166,90 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Actionlint).WithCtr(&parent, ctr), nil
+		case "WithDirectory":
+			var parent Actionlint
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			return (*Actionlint).WithDirectory(&parent, flag, dir), nil
+		case "WithFile":
+			var parent Actionlint
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*Actionlint).WithFile(&parent, ctx, flag, file)
+		case "WithSecretFile":
+			var parent Actionlint
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*Actionlint).WithSecretFile(&parent, flag, secret), nil
+		case "WithSecretVariable":
+			var parent Actionlint
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*Actionlint).WithSecretVariable(&parent, name, secret), nil
 		case "WolfiLock":
 			var parent Actionlint
 			err = json.Unmarshal(parentJSON, &parent)

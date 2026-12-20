@@ -25,6 +25,7 @@ type ID = core.ID
 type JSON = core.JSON
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Secret = core.Secret
 type Terminal = core.Terminal
 type Void = core.Void
 type Workspace = core.Workspace

@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -92,41 +92,69 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 51, 1))
             .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for talemu to work in.", sourceMap: sourceMap("main.go", 54, 2))
         ),
-      typeDef.withObject("TalemuCommand", description: "TalemuCommand is one talemu subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 18, 6))
+      typeDef.withObject("TalemuCommand", description: "TalemuCommand is one talemu subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 20, 6))
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs the subcommand and returns what it changed in the source\nmounted at /mnt: the files it wrote, added or removed, and no other, so\napplying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("command.go", 63, 1))
+            .withSourceMap(sourceMap("command.go", 139, 1))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the container with the subcommand queued to run.")
-            .withSourceMap(sourceMap("command.go", 41, 1))
+            .withSourceMap(sourceMap("command.go", 117, 1))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the subcommand and returns its output; it fails when the command does.")
-            .withSourceMap(sourceMap("command.go", 51, 1))
+            .withSourceMap(sourceMap("command.go", 127, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 56, 1))
+            .withSourceMap(sourceMap("command.go", 132, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 68, 1))
+            .withSourceMap(sourceMap("command.go", 144, 1))
+        )
+        .withFunction(
+          function("WithDirectory", typeDef.withObject("TalemuCommand"))
+            .withDescription("WithDirectory passes dir to the subcommand after flag, or as a positional\nargument when flag is \"\": it mounts dir at a path of its own under\n/arguments and passes that path.")
+            .withSourceMap(sourceMap("command.go", 65, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("command.go", 67, 2))
+            .withArg("dir", typeDef.withObject("Directory"), description: "The directory to pass.", sourceMap: sourceMap("command.go", 69, 2))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("TalemuCommand"))
             .withDescription("WithExec appends arguments to the subcommand.")
-            .withSourceMap(sourceMap("command.go", 32, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 32, 34))
+            .withSourceMap(sourceMap("command.go", 34, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 34, 34))
         )
-        .withField("M", typeDef.withObject("Talemu"), sourceMap: sourceMap("command.go", 19, 2))
-        .withField("Verb", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The subcommand's first verb, or \"\" for talemu itself.", sourceMap: sourceMap("command.go", 21, 2))
-        .withField("Args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 22, 2))
+        .withFunction(
+          function("WithFile", typeDef.withObject("TalemuCommand"))
+            .withDescription("WithFile passes file to the subcommand after flag, such as \"--file\", or as a\npositional argument when flag is \"\": it mounts file at a path of its own\nunder /arguments, which keeps its name, and passes that path.")
+            .withSourceMap(sourceMap("command.go", 45, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("command.go", 48, 2))
+            .withArg("file", typeDef.withObject("File"), description: "The file to pass.", sourceMap: sourceMap("command.go", 50, 2))
+        )
+        .withFunction(
+          function("WithSecretFile", typeDef.withObject("TalemuCommand"))
+            .withDescription("WithSecretFile passes secret to the subcommand as a file: it mounts secret at\na path of its own under /run/secrets and passes that path after flag, or as a\npositional argument when flag is \"\". The secret itself is never an argument.")
+            .withSourceMap(sourceMap("command.go", 79, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("command.go", 81, 2))
+            .withArg("secret", typeDef.withObject("Secret"), description: "The secret to pass.", sourceMap: sourceMap("command.go", 83, 2))
+        )
+        .withFunction(
+          function("WithSecretVariable", typeDef.withObject("TalemuCommand"))
+            .withDescription("WithSecretVariable passes secret to the subcommand in the environment\nvariable name, such as a token talemu reads from it, and never as an argument.")
+            .withSourceMap(sourceMap("command.go", 92, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The environment variable.", sourceMap: sourceMap("command.go", 94, 2))
+            .withArg("secret", typeDef.withObject("Secret"), description: "The secret it holds.", sourceMap: sourceMap("command.go", 96, 2))
+        )
+        .withField("M", typeDef.withObject("Talemu"), sourceMap: sourceMap("command.go", 21, 2))
+        .withField("Verb", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The subcommand's first verb, or \"\" for talemu itself.", sourceMap: sourceMap("command.go", 23, 2))
+        .withField("Args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 24, 2))
     ]
   }
 
