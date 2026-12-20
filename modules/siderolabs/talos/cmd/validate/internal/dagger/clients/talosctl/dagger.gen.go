@@ -23,6 +23,7 @@ type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Secret = core.Secret
 type Service = core.Service
 type Terminal = core.Terminal
 type Workspace = core.Workspace

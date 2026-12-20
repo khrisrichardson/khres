@@ -52,6 +52,10 @@ var functions = []functionSpec{
 	{Name: "terminal", Receiver: "Shfmt", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "version", Receiver: "Shfmt", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withCtr", Receiver: "Shfmt", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withDirectory", Receiver: "Shfmt", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withFile", Receiver: "Shfmt", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "Shfmt", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "Shfmt", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "wolfiLock", Receiver: "Shfmt", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 

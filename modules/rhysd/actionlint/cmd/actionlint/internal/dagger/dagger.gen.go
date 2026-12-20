@@ -25,6 +25,7 @@ type Node = core.Node
 
 const ReturnTypeAny = core.ReturnTypeAny
 
+type Secret = core.Secret
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

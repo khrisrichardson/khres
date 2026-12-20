@@ -14,22 +14,22 @@ type ShfmtOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // shfmt (../../main.go:67:2)
+	Source *Directory // shfmt (../../main.go:72:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // shfmt (../../main.go:71:2)
+	Path string // shfmt (../../main.go:76:2)
 	//
 	// Arguments to shfmt.
 	//
-	Args []string // shfmt (../../main.go:74:2)
+	Args []string // shfmt (../../main.go:79:2)
 }
 
 // New installs shfmt at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:64:1)
+func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:69:1)
 	q := r.query.Select("shfmt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -62,7 +62,7 @@ func New(opts ...ShfmtOpts) *Shfmt {
 }
 
 // Shfmt runs shfmt against a source directory.
-type Shfmt struct { // shfmt (../../main.go:48:6)
+type Shfmt struct { // shfmt (../../main.go:49:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -94,7 +94,7 @@ func (r *Shfmt) WithGraphQLQuery(q *querybuilder.Selection) *Shfmt {
 
 // Binary returns shfmt itself, for another module to install in its own
 // container.
-func (r *Shfmt) Binary() *File { // shfmt (../../main.go:89:1)
+func (r *Shfmt) Binary() *File { // shfmt (../../main.go:94:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -103,7 +103,7 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:89:1)
 // Changes runs shfmt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:337:1)
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:459:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -119,7 +119,7 @@ func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:337:1)
 // as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:123:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:228:1)
 	if r.check != nil {
 		return nil
 	}
@@ -129,7 +129,7 @@ func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:123:1
 }
 
 // The container with shfmt as its entrypoint.
-func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:50:2)
+func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:51:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -207,7 +207,7 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:95:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:100:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -221,7 +221,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:107:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:212:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -234,7 +234,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:346:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:468:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -248,7 +248,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:346:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:247:1)
+func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:369:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -258,10 +258,69 @@ func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:247:
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:101:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:106:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
+
+	return &Shfmt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithDirectory passes dir to shfmt after flag, or as a positional argument
+// when flag is "": it mounts dir at a path of its own under /arguments and
+// passes that path.
+func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (../../main.go:170:1)
+	assertNotNil("dir", dir)
+	q := r.query.Select("withDirectory")
+	q = q.Arg("flag", flag)
+	q = q.Arg("dir", dir)
+
+	return &Shfmt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithFile passes file to shfmt after flag, such as "-f", or as a positional
+// argument when flag is "": it mounts file at a path of its own under
+// /arguments, which keeps its name, and passes that path.
+func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.go:150:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &Shfmt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretFile passes secret to shfmt as a file: it mounts secret at a
+// path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (../../main.go:122:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("secret", secret)
+
+	return &Shfmt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretVariable passes secret to shfmt in the environment variable
+// name, such as a token it reads from it, and never as an argument.
+func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfmt (../../main.go:138:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretVariable")
+	q = q.Arg("name", name)
+	q = q.Arg("secret", secret)
 
 	return &Shfmt{
 		query:     q,

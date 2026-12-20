@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Govulncheck", description: "Govulncheck runs govulncheck against a source directory.", sourceMap: sourceMap("main.go", 49, 6))
+      typeDef.withObject("Govulncheck", description: "Govulncheck runs govulncheck against a source directory.", sourceMap: sourceMap("main.go", 50, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns govulncheck itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 93, 1))
+            .withSourceMap(sourceMap("main.go", 98, 1))
         )
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs govulncheck with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 341, 1))
+            .withSourceMap(sourceMap("main.go", 463, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Check runs govulncheck on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of govulncheck env.yaml pins, the\nfiles of the source it examined and its exit status, on the error when it\nfails and in the trace either way. govulncheck reports in text, which no parser\nreads, so findings carry what it printed and no count of them.\n\ngovulncheck exits 3 when it found something, which is findings,\nas https://github.com/golang/vuln/blob/master/internal/scan/errors.go documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
-            .withSourceMap(sourceMap("main.go", 127, 1))
+            .withSourceMap(sourceMap("main.go", 232, 1))
         )
         .withFunction(
           function("JSON", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -77,7 +77,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of govulncheck pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 99, 1))
+            .withSourceMap(sourceMap("main.go", 104, 1))
         )
         .withFunction(
           function("Restates", typeDef.withKind(TypeDefKind.BOOLEAN_KIND))
@@ -89,25 +89,53 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs govulncheck with the configured arguments and returns its output; it\nfails when govulncheck exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 111, 1))
+            .withSourceMap(sourceMap("main.go", 216, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where govulncheck would run.")
-            .withSourceMap(sourceMap("main.go", 350, 1))
+            .withSourceMap(sourceMap("main.go", 472, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("Changeset"))
             .withDescription("Version writes version.json: the first of --version, -version and version\nwhose output names the release of govulncheck env.yaml pins, which Check runs\nfirst, so a govulncheck that cannot start could not run before it examines\nanything. When none names it, it writes none, and Check notes that the\nversion went unprobed.\n\nIts stale check fails when a pin moved and the release no longer prints its\nversion the same way.")
-            .withSourceMap(sourceMap("main.go", 251, 1))
+            .withSourceMap(sourceMap("main.go", 373, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 252, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 374, 23))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Govulncheck"))
             .withDescription("WithCtr returns a Govulncheck running in ctr with the same arguments, such as\none with an environment variable set.")
-            .withSourceMap(sourceMap("main.go", 105, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 105, 31))
+            .withSourceMap(sourceMap("main.go", 110, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 110, 31))
+        )
+        .withFunction(
+          function("WithDirectory", typeDef.withObject("Govulncheck"))
+            .withDescription("WithDirectory passes dir to govulncheck after flag, or as a positional argument\nwhen flag is \"\": it mounts dir at a path of its own under /arguments and\npasses that path.")
+            .withSourceMap(sourceMap("main.go", 174, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("main.go", 176, 2))
+            .withArg("dir", typeDef.withObject("Directory"), description: "The directory to pass.", sourceMap: sourceMap("main.go", 178, 2))
+        )
+        .withFunction(
+          function("WithFile", typeDef.withObject("Govulncheck"))
+            .withDescription("WithFile passes file to govulncheck after flag, such as \"-f\", or as a positional\nargument when flag is \"\": it mounts file at a path of its own under\n/arguments, which keeps its name, and passes that path.")
+            .withSourceMap(sourceMap("main.go", 154, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("main.go", 157, 2))
+            .withArg("file", typeDef.withObject("File"), description: "The file to pass.", sourceMap: sourceMap("main.go", 159, 2))
+        )
+        .withFunction(
+          function("WithSecretFile", typeDef.withObject("Govulncheck"))
+            .withDescription("WithSecretFile passes secret to govulncheck as a file: it mounts secret at a\npath of its own under /run/secrets and passes that path after flag, or as a\npositional argument when flag is \"\". The secret itself is never an argument.")
+            .withSourceMap(sourceMap("main.go", 126, 1))
+            .withArg("flag", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The flag the path follows, or \"\" to pass it as a positional argument.", sourceMap: sourceMap("main.go", 128, 2))
+            .withArg("secret", typeDef.withObject("Secret"), description: "The secret to pass.", sourceMap: sourceMap("main.go", 130, 2))
+        )
+        .withFunction(
+          function("WithSecretVariable", typeDef.withObject("Govulncheck"))
+            .withDescription("WithSecretVariable passes secret to govulncheck in the environment variable\nname, such as a token it reads from it, and never as an argument.")
+            .withSourceMap(sourceMap("main.go", 142, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The environment variable.", sourceMap: sourceMap("main.go", 144, 2))
+            .withArg("secret", typeDef.withObject("Secret"), description: "The secret it holds.", sourceMap: sourceMap("main.go", 146, 2))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -116,14 +144,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 52))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with govulncheck as its entrypoint.", sourceMap: sourceMap("main.go", 51, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with govulncheck as its entrypoint.", sourceMap: sourceMap("main.go", 52, 2))
         .withConstructor(
           function("", typeDef.withObject("Govulncheck"))
             .withDescription("New installs govulncheck at the version pinned in env.yaml and, when\nsource is given, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 65, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 68, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 72, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to govulncheck.", defaultValue: ("[\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 76, 2))
+            .withSourceMap(sourceMap("main.go", 70, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 73, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 77, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to govulncheck.", defaultValue: ("[\"./...\"]" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 81, 2))
         )
     ]
   }

@@ -27,9 +27,9 @@ type ConformValidate struct{}
 // HEAD's commits to.
 var commitsFiles = declaration.Files{Inputs: []string{".conform.yaml"}, History: true}
 
-// messageFile is where Commits writes the message conform checks, inside .git
-// so the work tree is left as it was. Git writes a commit's message there too.
-const messageFile = ".git/COMMIT_EDITMSG"
+// messageFile is the name of the file Commits passes conform the message in,
+// the one Git writes a commit's message to.
+const messageFile = "COMMIT_EDITMSG"
 
 // mergeSuffix is what GitHub appends to a pull request's header when it squashes
 // the pull request into one commit: a space and the request's number, such as
@@ -71,11 +71,13 @@ func (*ConformValidate) Commits(ctx context.Context, ws *dagger.Workspace) error
 		return err
 	}
 
-	src = src.WithDirectory(".git", git.Directory()).
-		WithNewFile(messageFile, withoutMergeSuffix(message))
+	src = src.WithDirectory(".git", git.Directory())
+	file := core.NewDirectory().
+		WithNewFile(messageFile, withoutMergeSuffix(message)).
+		File(messageFile)
 
 	_, err = conform.New(conform.ConformOpts{Source: src}).Enforce().
-		WithExec([]string{"--commit-msg-file", messageFile}).
+		WithFile("--commit-msg-file", file).
 		Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("HEAD breaks .conform.yaml: %w", declaration.Explain(err))

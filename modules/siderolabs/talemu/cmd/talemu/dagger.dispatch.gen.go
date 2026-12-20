@@ -56,7 +56,11 @@ var functions = []functionSpec{
 	{Name: "stdout", Receiver: "TalemuCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "TalemuCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "TalemuCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "withDirectory", Receiver: "TalemuCommand", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "TalemuCommand", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "withFile", Receiver: "TalemuCommand", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "TalemuCommand", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "TalemuCommand", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

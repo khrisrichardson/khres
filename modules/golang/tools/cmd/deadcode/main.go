@@ -25,6 +25,7 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
@@ -65,6 +66,10 @@ type Deadcode struct {
 
 	// +private
 	Args []string
+
+	// The files and directories passed to deadcode, mounted at /arguments.
+	// +private
+	Arguments *dagger.Directory
 }
 
 // New builds deadcode at the tag pinned in env.yaml and, when
@@ -130,13 +135,113 @@ func (*Deadcode) Pinned() (string, error) {
 // WithCtr returns a Deadcode running in ctr with the same arguments, such as
 // one with an environment variable set.
 func (m *Deadcode) WithCtr(ctr *dagger.Container) *Deadcode {
-	return &Deadcode{Ctr: ctr, Source: m.Source, Path: m.Path, Args: m.Args}
+	with := *m
+	with.Ctr = ctr
+
+	return &with
+}
+
+// container returns the container deadcode runs in, with the files and
+// directories passed to it mounted.
+func (m *Deadcode) container() *dagger.Container {
+	return withArguments(m.Ctr, m.Arguments)
+}
+
+// WithSecretFile passes secret to deadcode as a file: it mounts secret at a
+// path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (m *Deadcode) WithSecretFile(
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The secret to pass.
+	secret *dagger.Secret,
+) *Deadcode {
+	at := argument.Path(argument.SecretRoot, m.Args, "")
+
+	with := m.WithCtr(m.Ctr.WithMountedSecret(at, secret))
+	with.Args = argument.Appended(m.Args, flag, at)
+
+	return with
+}
+
+// WithSecretVariable passes secret to deadcode in the environment variable
+// name, such as a token it reads from it, and never as an argument.
+func (m *Deadcode) WithSecretVariable(
+	// The environment variable.
+	name string,
+	// The secret it holds.
+	secret *dagger.Secret,
+) *Deadcode {
+	return m.WithCtr(m.Ctr.WithSecretVariable(name, secret))
+}
+
+// WithFile passes file to deadcode after flag, such as "-f", or as a positional
+// argument when flag is "": it mounts file at a path of its own under
+// /arguments, which keeps its name, and passes that path.
+func (m *Deadcode) WithFile(
+	ctx context.Context,
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The file to pass.
+	file *dagger.File,
+) (*Deadcode, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	entry := argument.Path("", m.Args, name)
+
+	return m.passed(m.arguments().WithFile(entry, file), flag, entry), nil
+}
+
+// WithDirectory passes dir to deadcode after flag, or as a positional argument
+// when flag is "": it mounts dir at a path of its own under /arguments and
+// passes that path.
+func (m *Deadcode) WithDirectory(
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The directory to pass.
+	dir *dagger.Directory,
+) *Deadcode {
+	entry := argument.Path("", m.Args, "")
+
+	return m.passed(m.arguments().WithDirectory(entry, dir), flag, entry)
+}
+
+// arguments returns the files and directories passed to deadcode so far.
+func (m *Deadcode) arguments() *dagger.Directory {
+	if m.Arguments == nil {
+		return core.NewDirectory()
+	}
+
+	return m.Arguments
+}
+
+// passed returns m with arguments, the files and directories passed to
+// deadcode, and entry, the one passed last, after flag.
+func (m *Deadcode) passed(arguments *dagger.Directory, flag, entry string) *Deadcode {
+	with := *m
+	with.Arguments = arguments
+	with.Args = argument.Appended(m.Args, flag, pathpkg.Join(argument.Root, entry))
+
+	return &with
+}
+
+// withArguments returns ctr with arguments, the files and directories passed to
+// deadcode, mounted at /arguments, if any were passed.
+func withArguments(ctr *dagger.Container, arguments *dagger.Directory) *dagger.Container {
+	if arguments == nil {
+		return ctr
+	}
+
+	return ctr.WithMountedDirectory(argument.Root, arguments)
 }
 
 // Run runs deadcode with the configured arguments and returns its output; it
 // fails when deadcode exits non-zero.
 func (m *Deadcode) Run(ctx context.Context) (string, error) {
-	return m.Ctr.
+	return m.container().
 		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 		Stdout(ctx)
 }
@@ -178,16 +283,15 @@ func (m *Deadcode) examine(ctx context.Context) (*sarif.Run, error) {
 	}
 
 	if m.Source != nil {
-		entries, err := m.Source.Directory(m.Path).Glob(ctx, "**/*")
-		if err != nil {
+		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
+	}
 
-		for _, entry := range entries {
-			// A directory's entry ends in a slash; only files are examined.
-			if !strings.HasSuffix(entry, "/") {
-				run.AddDistinctArtifact(pathpkg.Join(m.Path, entry))
-			}
+	// The files passed to deadcode are examined too, by the paths it reads.
+	if m.Arguments != nil {
+		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+			return run, err
 		}
 	}
 
@@ -198,7 +302,7 @@ func (m *Deadcode) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, nil
 	}
 
-	ran := m.Ctr.WithExec(m.Args,
+	ran := m.container().WithExec(m.Args,
 		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)
@@ -236,6 +340,24 @@ func (m *Deadcode) examine(ctx context.Context) (*sarif.Run, error) {
 	invocation.WithExecutionSuccessful(true)
 
 	return run, nil
+}
+
+// examined adds to run, as artifacts, the files of dir, at their paths in it
+// joined to under.
+func examined(ctx context.Context, run *sarif.Run, dir *dagger.Directory, under string) error {
+	entries, err := dir.Glob(ctx, "**/*")
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		// A directory's entry ends in a slash; only files are examined.
+		if !strings.HasSuffix(entry, "/") {
+			run.AddDistinctArtifact(pathpkg.Join(under, entry))
+		}
+	}
+
+	return nil
 }
 
 // versionFile is what Version writes: the arguments deadcode prints its version
@@ -341,7 +463,7 @@ func (m *Deadcode) probe(ctx context.Context, run *sarif.Run, version string) er
 // printed returns what deadcode prints, on stdout and stderr, when run with
 // args, whatever its status.
 func (m *Deadcode) printed(ctx context.Context, args []string) (string, error) {
-	ran := m.Ctr.WithExec(args,
+	ran := m.container().WithExec(args,
 		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
 
 	stdout, err := ran.Stdout(ctx)
@@ -361,7 +483,7 @@ func (m *Deadcode) printed(ctx context.Context, args []string) (string, error) {
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
 func (m *Deadcode) Changes() *dagger.Changeset {
-	ctr := m.Ctr
+	ctr := m.container()
 
 	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 		Directory(mount).
@@ -370,5 +492,5 @@ func (m *Deadcode) Changes() *dagger.Changeset {
 
 // Terminal opens an interactive shell where deadcode would run.
 func (m *Deadcode) Terminal() *dagger.Container {
-	return m.Ctr.WithShell([]string{"/bin/sh"})
+	return m.container().WithShell([]string{"/bin/sh"})
 }

@@ -814,7 +814,7 @@ func (r *CosignBundle) AsNode() Node {
 
 // CosignCommand is one cosign subcommand and its arguments, run when its
 // container is used.
-type CosignCommand struct { // cosign (../../command.go:18:6)
+type CosignCommand struct { // cosign (../../command.go:20:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -843,7 +843,7 @@ func (r *CosignCommand) WithGraphQLQuery(q *querybuilder.Selection) *CosignComma
 	}
 }
 
-func (r *CosignCommand) Args(ctx context.Context) ([]string, error) { // cosign (../../command.go:22:2)
+func (r *CosignCommand) Args(ctx context.Context) ([]string, error) { // cosign (../../command.go:24:2)
 	q := r.query.Select("args")
 
 	var response []string
@@ -855,14 +855,14 @@ func (r *CosignCommand) Args(ctx context.Context) ([]string, error) { // cosign 
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *CosignCommand) Changes() *Changeset { // cosign (../../command.go:63:1)
+func (r *CosignCommand) Changes() *Changeset { // cosign (../../command.go:139:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Container returns the container with the subcommand queued to run.
-func (r *CosignCommand) Container() *Container { // cosign (../../command.go:41:1)
+func (r *CosignCommand) Container() *Container { // cosign (../../command.go:117:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -923,7 +923,7 @@ func (r *CosignCommand) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignCommand) M() *Cosign { // cosign (../../command.go:19:2)
+func (r *CosignCommand) M() *Cosign { // cosign (../../command.go:21:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -933,7 +933,7 @@ func (r *CosignCommand) M() *Cosign { // cosign (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign (../../command.go:51:1)
+func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign (../../command.go:127:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -946,21 +946,21 @@ func (r *CosignCommand) Stdout(ctx context.Context) (string, error) { // cosign 
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *CosignCommand) Sync() *Container { // cosign (../../command.go:56:1)
+func (r *CosignCommand) Sync() *Container { // cosign (../../command.go:132:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *CosignCommand) Terminal() *Container { // cosign (../../command.go:68:1)
+func (r *CosignCommand) Terminal() *Container { // cosign (../../command.go:144:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // The subcommand's first verb, or "" for cosign itself.
-func (r *CosignCommand) Verb(ctx context.Context) (string, error) { // cosign (../../command.go:21:2)
+func (r *CosignCommand) Verb(ctx context.Context) (string, error) { // cosign (../../command.go:23:2)
 	if r.verb != nil {
 		return *r.verb, nil
 	}
@@ -972,10 +972,69 @@ func (r *CosignCommand) Verb(ctx context.Context) (string, error) { // cosign (.
 	return response, q.Execute(ctx)
 }
 
+// WithDirectory passes dir to the subcommand after flag, or as a positional
+// argument when flag is "": it mounts dir at a path of its own under
+// /arguments and passes that path.
+func (r *CosignCommand) WithDirectory(flag string, dir *Directory) *CosignCommand { // cosign (../../command.go:65:1)
+	assertNotNil("dir", dir)
+	q := r.query.Select("withDirectory")
+	q = q.Arg("flag", flag)
+	q = q.Arg("dir", dir)
+
+	return &CosignCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithExec appends arguments to the subcommand.
-func (r *CosignCommand) WithExec(args []string) *CosignCommand { // cosign (../../command.go:32:1)
+func (r *CosignCommand) WithExec(args []string) *CosignCommand { // cosign (../../command.go:34:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
+
+	return &CosignCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithFile passes file to the subcommand after flag, such as "--file", or as a
+// positional argument when flag is "": it mounts file at a path of its own
+// under /arguments, which keeps its name, and passes that path.
+func (r *CosignCommand) WithFile(flag string, file *File) *CosignCommand { // cosign (../../command.go:45:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &CosignCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretFile passes secret to the subcommand as a file: it mounts secret at
+// a path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (r *CosignCommand) WithSecretFile(flag string, secret *Secret) *CosignCommand { // cosign (../../command.go:79:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("secret", secret)
+
+	return &CosignCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretVariable passes secret to the subcommand in the environment
+// variable name, such as a token cosign reads from it, and never as an argument.
+func (r *CosignCommand) WithSecretVariable(name string, secret *Secret) *CosignCommand { // cosign (../../command.go:92:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretVariable")
+	q = q.Arg("name", name)
+	q = q.Arg("secret", secret)
 
 	return &CosignCommand{
 		query:     q,

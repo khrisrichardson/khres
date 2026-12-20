@@ -231,7 +231,7 @@ func (r *Grype) AsNode() Node {
 
 // GrypeCommand is one grype subcommand and its arguments, run when its
 // container is used.
-type GrypeCommand struct { // grype (../../command.go:18:6)
+type GrypeCommand struct { // grype (../../command.go:20:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -260,7 +260,7 @@ func (r *GrypeCommand) WithGraphQLQuery(q *querybuilder.Selection) *GrypeCommand
 	}
 }
 
-func (r *GrypeCommand) Args(ctx context.Context) ([]string, error) { // grype (../../command.go:22:2)
+func (r *GrypeCommand) Args(ctx context.Context) ([]string, error) { // grype (../../command.go:24:2)
 	q := r.query.Select("args")
 
 	var response []string
@@ -272,14 +272,14 @@ func (r *GrypeCommand) Args(ctx context.Context) ([]string, error) { // grype (.
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *GrypeCommand) Changes() *Changeset { // grype (../../command.go:63:1)
+func (r *GrypeCommand) Changes() *Changeset { // grype (../../command.go:139:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Container returns the container with the subcommand queued to run.
-func (r *GrypeCommand) Container() *Container { // grype (../../command.go:41:1)
+func (r *GrypeCommand) Container() *Container { // grype (../../command.go:117:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -340,7 +340,7 @@ func (r *GrypeCommand) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *GrypeCommand) M() *Grype { // grype (../../command.go:19:2)
+func (r *GrypeCommand) M() *Grype { // grype (../../command.go:21:2)
 	q := r.query.Select("m")
 
 	return &Grype{
@@ -350,7 +350,7 @@ func (r *GrypeCommand) M() *Grype { // grype (../../command.go:19:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (../../command.go:51:1)
+func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (../../command.go:127:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -363,21 +363,21 @@ func (r *GrypeCommand) Stdout(ctx context.Context) (string, error) { // grype (.
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *GrypeCommand) Sync() *Container { // grype (../../command.go:56:1)
+func (r *GrypeCommand) Sync() *Container { // grype (../../command.go:132:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *GrypeCommand) Terminal() *Container { // grype (../../command.go:68:1)
+func (r *GrypeCommand) Terminal() *Container { // grype (../../command.go:144:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // The subcommand's first verb, or "" for grype itself.
-func (r *GrypeCommand) Verb(ctx context.Context) (string, error) { // grype (../../command.go:21:2)
+func (r *GrypeCommand) Verb(ctx context.Context) (string, error) { // grype (../../command.go:23:2)
 	if r.verb != nil {
 		return *r.verb, nil
 	}
@@ -389,10 +389,69 @@ func (r *GrypeCommand) Verb(ctx context.Context) (string, error) { // grype (../
 	return response, q.Execute(ctx)
 }
 
+// WithDirectory passes dir to the subcommand after flag, or as a positional
+// argument when flag is "": it mounts dir at a path of its own under
+// /arguments and passes that path.
+func (r *GrypeCommand) WithDirectory(flag string, dir *Directory) *GrypeCommand { // grype (../../command.go:65:1)
+	assertNotNil("dir", dir)
+	q := r.query.Select("withDirectory")
+	q = q.Arg("flag", flag)
+	q = q.Arg("dir", dir)
+
+	return &GrypeCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithExec appends arguments to the subcommand.
-func (r *GrypeCommand) WithExec(args []string) *GrypeCommand { // grype (../../command.go:32:1)
+func (r *GrypeCommand) WithExec(args []string) *GrypeCommand { // grype (../../command.go:34:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
+
+	return &GrypeCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithFile passes file to the subcommand after flag, such as "--file", or as a
+// positional argument when flag is "": it mounts file at a path of its own
+// under /arguments, which keeps its name, and passes that path.
+func (r *GrypeCommand) WithFile(flag string, file *File) *GrypeCommand { // grype (../../command.go:45:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &GrypeCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretFile passes secret to the subcommand as a file: it mounts secret at
+// a path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (r *GrypeCommand) WithSecretFile(flag string, secret *Secret) *GrypeCommand { // grype (../../command.go:79:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("secret", secret)
+
+	return &GrypeCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretVariable passes secret to the subcommand in the environment
+// variable name, such as a token grype reads from it, and never as an argument.
+func (r *GrypeCommand) WithSecretVariable(name string, secret *Secret) *GrypeCommand { // grype (../../command.go:92:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretVariable")
+	q = q.Arg("name", name)
+	q = q.Arg("secret", secret)
 
 	return &GrypeCommand{
 		query:     q,

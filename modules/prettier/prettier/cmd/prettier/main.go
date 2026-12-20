@@ -28,6 +28,7 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
@@ -57,6 +58,10 @@ type Prettier struct {
 
 	// +private
 	Args []string
+
+	// The files and directories passed to prettier, mounted at /arguments.
+	// +private
+	Arguments *dagger.Directory
 }
 
 // New returns a Prettier that runs prettier with args, with source, when given,
@@ -89,7 +94,7 @@ func (m *Prettier) container() *dagger.Container {
 		ctr = ctr.WithMountedDirectory(mount, m.Source).WithWorkdir(pathpkg.Join(mount, m.Path))
 	}
 
-	return ctr
+	return withArguments(ctr, m.Arguments)
 }
 
 // Pinned returns the version of prettier pinned in env.yaml, for a
@@ -182,6 +187,69 @@ func (*Prettier) Overrides(
 	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
 }
 
+// WithFile passes file to prettier after flag, such as "-f", or as a positional
+// argument when flag is "": it mounts file at a path of its own under
+// /arguments, which keeps its name, and passes that path.
+func (m *Prettier) WithFile(
+	ctx context.Context,
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The file to pass.
+	file *dagger.File,
+) (*Prettier, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	entry := argument.Path("", m.Args, name)
+
+	return m.passed(m.arguments().WithFile(entry, file), flag, entry), nil
+}
+
+// WithDirectory passes dir to prettier after flag, or as a positional argument
+// when flag is "": it mounts dir at a path of its own under /arguments and
+// passes that path.
+func (m *Prettier) WithDirectory(
+	// The flag the path follows, or "" to pass it as a positional argument.
+	flag string,
+	// The directory to pass.
+	dir *dagger.Directory,
+) *Prettier {
+	entry := argument.Path("", m.Args, "")
+
+	return m.passed(m.arguments().WithDirectory(entry, dir), flag, entry)
+}
+
+// arguments returns the files and directories passed to prettier so far.
+func (m *Prettier) arguments() *dagger.Directory {
+	if m.Arguments == nil {
+		return core.NewDirectory()
+	}
+
+	return m.Arguments
+}
+
+// passed returns m with arguments, the files and directories passed to
+// prettier, and entry, the one passed last, after flag.
+func (m *Prettier) passed(arguments *dagger.Directory, flag, entry string) *Prettier {
+	with := *m
+	with.Arguments = arguments
+	with.Args = argument.Appended(m.Args, flag, pathpkg.Join(argument.Root, entry))
+
+	return &with
+}
+
+// withArguments returns ctr with arguments, the files and directories passed to
+// prettier, mounted at /arguments, if any were passed.
+func withArguments(ctr *dagger.Container, arguments *dagger.Directory) *dagger.Container {
+	if arguments == nil {
+		return ctr
+	}
+
+	return ctr.WithMountedDirectory(argument.Root, arguments)
+}
+
 // Run runs prettier with the configured arguments and returns its output; it
 // fails when prettier exits non-zero.
 func (m *Prettier) Run(ctx context.Context) (string, error) {
@@ -228,16 +296,15 @@ func (m *Prettier) examine(ctx context.Context) (*sarif.Run, error) {
 	}
 
 	if m.Source != nil {
-		entries, err := m.Source.Directory(m.Path).Glob(ctx, "**/*")
-		if err != nil {
+		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
+	}
 
-		for _, entry := range entries {
-			// A directory's entry ends in a slash; only files are examined.
-			if !strings.HasSuffix(entry, "/") {
-				run.AddDistinctArtifact(pathpkg.Join(m.Path, entry))
-			}
+	// The files passed to prettier are examined too, by the paths it reads.
+	if m.Arguments != nil {
+		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+			return run, err
 		}
 	}
 
@@ -285,6 +352,24 @@ func (m *Prettier) examine(ctx context.Context) (*sarif.Run, error) {
 	invocation.WithExecutionSuccessful(true)
 
 	return run, nil
+}
+
+// examined adds to run, as artifacts, the files of dir, at their paths in it
+// joined to under.
+func examined(ctx context.Context, run *sarif.Run, dir *dagger.Directory, under string) error {
+	entries, err := dir.Glob(ctx, "**/*")
+	if err != nil {
+		return err
+	}
+
+	for _, entry := range entries {
+		// A directory's entry ends in a slash; only files are examined.
+		if !strings.HasSuffix(entry, "/") {
+			run.AddDistinctArtifact(pathpkg.Join(under, entry))
+		}
+	}
+
+	return nil
 }
 
 // findingsExitCodes are the statuses prettier exits with when it ran and found

@@ -51,6 +51,8 @@ var functions = []functionSpec{
 	{Name: "run", Receiver: "Prettier", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Prettier", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "version", Receiver: "Prettier", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withDirectory", Receiver: "Prettier", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withFile", Receiver: "Prettier", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

@@ -51,7 +51,7 @@ func TestRecordRoundTrip(t *testing.T) {
 			}
 
 			for _, name := range []string{
-				"main.go.tmpl", flagTmpl, "command.go.tmpl", "bindings.go.tmpl",
+				"main.go.tmpl", flagTmpl, commandTmpl, "bindings.go.tmpl",
 			} {
 				want, werr := render(name, first)
 

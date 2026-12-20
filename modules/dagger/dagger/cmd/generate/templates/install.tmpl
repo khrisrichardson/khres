@@ -59,10 +59,6 @@ main.go.tmpl and flag.go.tmpl:
 {{- if eq .Install "source"}}builds{{else}}installs{{end -}}
 {{- end -}}
 
-{{- define "ctr" -}}
-{{- if eq .Install "npm"}}m.container(){{else}}m.Ctr{{end -}}
-{{- end -}}
-
 {{- define "version" -}}
 {{- if or (eq .Install "wolfi") (eq .Install "npm")}}version{{else if eq .Install "release"}}release{{else}}{{template "ref" .}}{{end -}}
 {{- end -}}

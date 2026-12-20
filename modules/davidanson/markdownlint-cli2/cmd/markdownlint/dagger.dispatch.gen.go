@@ -51,6 +51,8 @@ var functions = []functionSpec{
 	{Name: "run", Receiver: "Markdownlint", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Markdownlint", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "version", Receiver: "Markdownlint", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withDirectory", Receiver: "Markdownlint", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withFile", Receiver: "Markdownlint", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

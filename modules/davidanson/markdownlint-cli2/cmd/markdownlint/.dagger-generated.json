@@ -1,9 +1,9 @@
 {
   "version": 1,
   "files": {
-    "dagger.dispatch.gen.go": "b4c238251ab34f97f00f645b1663e32e40b8ba69e2a4446216df960adc272457",
-    "dagger.gen.go": "3a75bef83cd3c53be7966160bcb1cfc27f6299adbb6c24f6190626c6069f8113",
+    "dagger.dispatch.gen.go": "34b7e563195a5f278c4265486299333f5fb1910f3580c2276f3838a719ada8df",
+    "dagger.gen.go": "c174e80dad1d93fcf2c75c0e65d628b911fe9ae9f9bb0faa1691413bd5d8f95d",
     "internal/dagger/dagger.gen.go": "0179896944e0af9e34e6367ce17721ee43e17af77e03370fe8f6b754358851de",
-    "internal/dagger/entrypoint/main.dang": "d905726df5e0914b9e8fb9ec9e14dad8c5cb7fab28545f33c9287dbd577b4d6a"
+    "internal/dagger/entrypoint/main.dang": "130d694e2ea59f5bd396d0d8a9ab9f776f0290c59b0b0282fc55576b25c5bef3"
   }
 }
