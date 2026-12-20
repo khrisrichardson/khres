@@ -166,7 +166,8 @@ jobs:
         fi
     # What the reconcile job will run, told before it runs, in the run's
     # summary: the generators the change wakes, and the modules whose SDK code
-    # it generates again, with the directory that reaches the most. It only
+    # it generates again, with the directory that reaches the most, and the
+    # paths it touches that no check narrower than the whole tree reads. It only
     # reports, so it fails nothing.
     - name: reach
       if: needs.base.outputs.base != ''
