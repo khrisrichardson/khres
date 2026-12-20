@@ -289,7 +289,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg environment", err))
 				}
 			}
-			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, args, goRuntime, packages, install, npmPackage, environment)
+			var transformerFile string
+			if inputArgs["transformerFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["transformerFile"]), &transformerFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg transformerFile", err))
+				}
+			}
+			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, args, goRuntime, packages, install, npmPackage, environment, transformerFile)
 		case "Tools":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)

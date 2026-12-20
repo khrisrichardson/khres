@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // The pins and purls the Sources tests read and write, beside installs_test.go's
@@ -71,13 +73,20 @@ func TestSourcesOfRefuses(t *testing.T) {
 	}
 }
 
-func TestTransformerNames(t *testing.T) {
-	const resources = "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\n" +
-		"metadata:\n  name: " + nextSetter + "\n---\n" +
-		"apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: other\n"
+// An explicit Transformer is found by its kind in any YAML file the pin
+// transformers read, and a document of another kind is not, whatever its path.
+func TestDefinedTransformers(t *testing.T) {
+	source := tree.Files{
+		"modules/a/pins/policies.yml": "apiVersion: git.git.khres.dev/v1alpha1\n" +
+			"kind: Transformer\nmetadata:\n  name: " + nextSetter + "\n",
+		"modules/b/krm/transformers/khres.dev/git/git/resources.yaml": "apiVersion: v1\n" +
+			"kind: ConfigMap\nmetadata:\n  name: other\n---\n" +
+			"apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n" +
+			"  name: " + nextSetter + "\n",
+	}
 
-	names, err := transformerNames(resources)
-	if err != nil || !slices.Equal(names, []string{nextSetter}) {
-		t.Errorf("transformerNames = %v, %v; want [%s]", names, err, nextSetter)
+	defined, err := definedTransformers(t.Context(), source)
+	if err != nil || !maps.Equal(defined, map[string]bool{nextSetter: true}) {
+		t.Errorf("definedTransformers = %v, %v; want {%s}", defined, err, nextSetter)
 	}
 }

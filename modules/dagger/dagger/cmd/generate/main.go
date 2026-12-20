@@ -179,8 +179,10 @@ type pin struct {
 // GitHub release asset, signed keyless by the project's CI at that tag; or a
 // build from the pinned tag of its repository. A CLI that needs changes no
 // release has yet is built from the head of a branch, whose project gets the
-// Transformer that moves the pin along it. A CLI published as an npm package
-// is installed by npm, from a lockfile the module's own Lock generator writes.
+// Transformer that moves the pin along it, beside the project's other
+// Transformers of its kind or, where it has none, in transformer-file. A CLI
+// published as an npm package is installed by npm, from a lockfile the
+// module's own Lock generator writes.
 // Its pins are ones the pin transformers keep current. A CLI whose own
 // packages import cobra or kingpin also gets a bindings generator that writes
 // one method per subcommand; a flag CLI gets Run, Check and Changes instead.
@@ -267,6 +269,12 @@ func (m *DaggerGenerate) Tool(
 	// turns off its check for a newer release.
 	// +optional
 	environment []string,
+	// For a branch: the YAML file, relative to project, that the Transformer
+	// moving the pin along the branch is written to when no hand-written YAML
+	// file of the project holds a Transformer of its apiVersion and kind, such
+	// as "transformers.yaml". Where one does, the Transformer is added to it.
+	// +optional
+	transformerFile string,
 ) (*dagger.Changeset, error) {
 	install, err := refInstall(tag, branch, install)
 	if err != nil {
@@ -321,7 +329,7 @@ func (m *DaggerGenerate) Tool(
 		return nil, err
 	}
 
-	if out, err = withBranchTransformer(ctx, out, t); err != nil {
+	if out, err = withBranchTransformer(ctx, out, t, transformerFile); err != nil {
 		return nil, err
 	}
 
@@ -428,50 +436,6 @@ func withReadme(
 	}
 
 	return src.WithNewFile(readme, contents), nil
-}
-
-// branchTransformer is where a project declares the Transformer that moves its
-// Git pins, relative to the project's directory.
-const branchTransformer = "krm/transformers/khres.dev/git/git/resources.yaml"
-
-// withBranchTransformer returns src with the Transformer that moves t's pin
-// along its branch, for a module built from a branch: unbound, its setter would
-// be moved to the repository's newest release tag. A project that declares Git
-// Transformers already gets it as another document of that file.
-func withBranchTransformer(
-	ctx context.Context, src *dagger.Directory, t *tool,
-) (*dagger.Directory, error) {
-	if t.Branch == "" {
-		return src, nil
-	}
-
-	file := path.Join(t.Project, branchTransformer)
-
-	contents, err := render("branch-transformer.yaml.tmpl", t)
-	if err != nil {
-		return nil, err
-	}
-
-	exists, err := src.Exists(ctx, file)
-	if err != nil {
-		return nil, err
-	}
-
-	if !exists {
-		return src.WithNewFile(file, contents), nil
-	}
-
-	existing, err := src.File(file).Contents(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	added, err := withDocument(existing, sourceSetter(t.Repo), contents)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", file, err)
-	}
-
-	return src.WithNewFile(file, added), nil
 }
 
 // withDocument returns existing, a YAML stream, with document, the resource

@@ -12,11 +12,13 @@ import (
 	"strings"
 	"sync"
 
-	"sigs.k8s.io/kustomize/kyaml/kio"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	gitapi "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
 	"dagger/transform/internal/dagger/clients/kustomize"
@@ -49,45 +51,34 @@ func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
 	})
 }
 
-// gitTransformers is where a project declares the git pin transformer's
-// Transformers, each named for the setter whose pin it moves.
-const gitTransformers = "**/krm/transformers/khres.dev/git/git/resources.yaml"
-
 // branchPins returns the setters whose pin follows a branch rather than the
 // newest tag: those of each git Transformer whose ref is a branch. Read once.
 func (t *tables) branchPins(ctx context.Context) (map[string]bool, error) {
-	return t.branches.get(func() (map[string]bool, error) { return t.readBranchPins(ctx) })
+	return t.branches.get(func() (map[string]bool, error) {
+		return readBranchPins(ctx, directory.Tree{Directory: t.source})
+	})
 }
 
-// readBranchPins reads what branchPins returns.
-func (t *tables) readBranchPins(ctx context.Context) (map[string]bool, error) {
-	files, err := t.source.Glob(ctx, gitTransformers)
+// readBranchPins reads what branchPins returns of source: each git Transformer
+// is found by its apiVersion and kind, in any YAML file the pin transformers
+// read.
+func readBranchPins(ctx context.Context, source tree.Tree) (map[string]bool, error) {
+	found, err := document.Resources(ctx, source, gitapi.Group+"/"+gitapi.Version,
+		gitapi.KindTransformer)
 	if err != nil {
-		return nil, fmt.Errorf("find the git Transformers, %s: %w", gitTransformers, err)
+		return nil, fmt.Errorf("find the git Transformers: %w", err)
 	}
 
 	branches := map[string]bool{}
 
-	for _, file := range files {
-		contents, err := t.source.File(file).Contents(ctx)
+	for _, r := range found {
+		ref, err := r.Node.Pipe(yaml.Lookup("spec", "gitRepository", "ref", "type"))
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
+			return nil, fmt.Errorf("%s: %w", r.File, err)
 		}
 
-		nodes, err := (&kio.ByteReader{Reader: strings.NewReader(contents)}).Read()
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-
-		for _, n := range nodes {
-			ref, err := n.Pipe(yaml.Lookup("spec", "gitRepository", "ref", "type"))
-			if err != nil {
-				return nil, fmt.Errorf("%s: %w", file, err)
-			}
-
-			if n.GetKind() == "Transformer" && ref != nil && yaml.GetValue(ref) == "branch" {
-				branches[n.GetName()] = true
-			}
+		if ref != nil && yaml.GetValue(ref) == "branch" {
+			branches[r.Node.GetName()] = true
 		}
 	}
 

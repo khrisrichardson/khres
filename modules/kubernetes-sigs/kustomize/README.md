@@ -118,7 +118,7 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | Package                                                      | What it does                                                                                                                                                                                                                                                                                          | Plain Go |
 | :----------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/krm`](pkg/krm)                                         | Runs a transformer as a KRM function or over a package directory, and loads, indexes and selects the resources it reads                                                                                                                                                                               | yes      |
-| [`pkg/krm/document`](pkg/krm/document)                       | Owns the parts of a KRM document that a generator may claim: a field of the documents of one apiVersion and kind, wherever the workspace keeps them                                                                                                                                                   | no       |
+| [`pkg/krm/document`](pkg/krm/document)                       | Finds the KRM documents of one apiVersion and kind, wherever the workspace keeps them, and owns the parts of one that a generator may claim: a field of the documents of that apiVersion and kind                                                                                                     | no       |
 | [`pkg/krm/fetch`](pkg/krm/fetch)                             | Collects concurrently what KRM functions read                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/krm/function`](pkg/krm/function)                       | Finds the KRM functions of a source, and the config API each serves, from what Go and their CustomResourceDefinitions declare, each by its Go module's path, and names what finding them reads, so a check or generator that runs them declares the reads it rests on rather than repeating them      | no       |
 | [`pkg/kustomization`](pkg/kustomization)                     | Reads what a kustomization names of other files and directories, as kustomize reads it, so whatever follows a kustomization's references, a check or a transformer, finds the same ones                                                                                                               | yes      |
@@ -129,10 +129,10 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 
 <details><summary>pkg/krm/document</summary>
 
-Package document owns the parts of a KRM document that a generator may claim: a
-field of the documents of one apiVersion and kind, wherever the workspace keeps
-them. It registers them with the engine's part registry, so the engine knows
-nothing of apiVersion or kind.
+Package document finds the KRM documents of one apiVersion and kind, wherever
+the workspace keeps them, and owns the parts of one that a generator may claim:
+a field of the documents of that apiVersion and kind. It registers them with the
+engine's part registry, so the engine knows nothing of apiVersion or kind.
 
 </details>
 
