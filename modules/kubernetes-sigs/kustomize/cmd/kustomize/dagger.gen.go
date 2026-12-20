@@ -236,6 +236,30 @@ func (r *ResultSummary) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Builds) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Binaries []string
+		Images   []string
+	}
+	concrete.Binaries = r.Binaries
+	concrete.Images = r.Images
+	return json.Marshal(&concrete)
+}
+
+func (r *Builds) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Binaries []string
+		Images   []string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Binaries = concrete.Binaries
+	r.Images = concrete.Images
+	return nil
+}
+
 func (r Outcome) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Changes *dagger.Changeset
@@ -341,6 +365,9 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "Builds", "builds":
+			parentName = "Builds"
+			fnName = ""
 		case "Cfg", "cfg":
 			parentName = "Cfg"
 			fnName = ""
@@ -374,6 +401,16 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		}
 	}
 	switch parentName {
+	case "Builds":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Builds{}, nil
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "Cfg":
 		if fnName == "New" {
 			fnName = ""
@@ -705,6 +742,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*KrmFunction).Binary(&parent)
+		case "Builds":
+			var parent KrmFunction
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var runtime *core.Container
+			if inputArgs["runtime"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["runtime"]), &runtime)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg runtime", err))
+				}
+			}
+			return (*KrmFunction).Builds(&parent, ctx, runtime)
 		case "CBOM":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
@@ -971,20 +1022,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*KrmFunction).Publish(&parent, ctx, runtime, address, signingKey, signingPassword, identityToken, registryUsername, registryPassword, version)
-		case "Reproducible":
-			var parent KrmFunction
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var runtime *core.Container
-			if inputArgs["runtime"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["runtime"]), &runtime)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg runtime", err))
-				}
-			}
-			return nil, (*KrmFunction).Reproducible(&parent, ctx, runtime)
 		case "Run":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
