@@ -211,14 +211,203 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Bundle).Create(&parent), nil
+			var artifact string
+			if inputArgs["artifact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["artifact"]), &artifact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg artifact", err))
+				}
+			}
+			var attestation string
+			if inputArgs["attestation"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["attestation"]), &attestation)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg attestation", err))
+				}
+			}
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificate *core.File
+			if inputArgs["certificate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificate"]), &certificate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificate", err))
+				}
+			}
+			var ignoreTlog bool
+			if inputArgs["ignoreTlog"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreTlog"]), &ignoreTlog)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreTlog", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var out *core.File
+			if inputArgs["out"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["out"]), &out)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg out", err))
+				}
+			}
+			var rekorUrl string
+			if inputArgs["rekorUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorUrl"]), &rekorUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorUrl", err))
+				}
+			}
+			var rfc3161Timestamp string
+			if inputArgs["rfc3161Timestamp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rfc3161Timestamp"]), &rfc3161Timestamp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rfc3161Timestamp", err))
+				}
+			}
+			var signature *core.File
+			if inputArgs["signature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signature"]), &signature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signature", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			return (*Bundle).Create(&parent, ctx, artifact, attestation, bundle, certificate, ignoreTlog, key, out, rekorUrl, rfc3161Timestamp, signature, sk, slot)
 		case "CreateFromContainer":
 			var parent Bundle
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Bundle).CreateFromContainer(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var ignoreTlog bool
+			if inputArgs["ignoreTlog"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreTlog"]), &ignoreTlog)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreTlog", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var rekorUrl string
+			if inputArgs["rekorUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorUrl"]), &rekorUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorUrl", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			return (*Bundle).CreateFromContainer(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, ignoreTlog, k8Skeychain, key, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorUrl, sk, slot)
 		case "Inspect":
 			var parent Bundle
 			err = json.Unmarshal(parentJSON, &parent)
@@ -232,7 +421,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Bundle).Upgrade(&parent), nil
+			var out *core.File
+			if inputArgs["out"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["out"]), &out)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg out", err))
+				}
+			}
+			var rekorUrl string
+			if inputArgs["rekorUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorUrl"]), &rekorUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorUrl", err))
+				}
+			}
+			return (*Bundle).Upgrade(&parent, ctx, out, rekorUrl)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -247,14 +450,420 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Attest(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificate *core.File
+			if inputArgs["certificate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificate"]), &certificate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificate", err))
+				}
+			}
+			var certificateChain *core.File
+			if inputArgs["certificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateChain"]), &certificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateChain", err))
+				}
+			}
+			var fulcioAuthFlow string
+			if inputArgs["fulcioAuthFlow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcioAuthFlow"]), &fulcioAuthFlow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
+				}
+			}
+			var identityToken string
+			if inputArgs["identityToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var noUpload bool
+			if inputArgs["noUpload"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noUpload"]), &noUpload)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noUpload", err))
+				}
+			}
+			var oidcClientId string
+			if inputArgs["oidcClientId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientId"]), &oidcClientId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientId", err))
+				}
+			}
+			var oidcClientSecretFile string
+			if inputArgs["oidcClientSecretFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientSecretFile"]), &oidcClientSecretFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientSecretFile", err))
+				}
+			}
+			var oidcDisableAmbientProviders bool
+			if inputArgs["oidcDisableAmbientProviders"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcDisableAmbientProviders"]), &oidcDisableAmbientProviders)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcDisableAmbientProviders", err))
+				}
+			}
+			var oidcProvider string
+			if inputArgs["oidcProvider"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcProvider"]), &oidcProvider)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcProvider", err))
+				}
+			}
+			var oidcRedirectUrl string
+			if inputArgs["oidcRedirectUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcRedirectUrl"]), &oidcRedirectUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcRedirectUrl", err))
+				}
+			}
+			var predicate string
+			if inputArgs["predicate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["predicate"]), &predicate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg predicate", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var signingConfig string
+			if inputArgs["signingConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingConfig"]), &signingConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingConfig", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var statement string
+			if inputArgs["statement"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["statement"]), &statement)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg statement", err))
+				}
+			}
+			var timestampClientCacert string
+			if inputArgs["timestampClientCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCacert"]), &timestampClientCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCacert", err))
+				}
+			}
+			var timestampClientCert string
+			if inputArgs["timestampClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCert"]), &timestampClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
+				}
+			}
+			var timestampClientKey string
+			if inputArgs["timestampClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientKey", err))
+				}
+			}
+			var timestampServerName string
+			if inputArgs["timestampServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampServerName"]), &timestampServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampServerName", err))
+				}
+			}
+			var trustedRoot string
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			var yes bool
+			if inputArgs["yes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["yes"]), &yes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
+				}
+			}
+			return (*Cosign).Attest(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, noUpload, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, predicate, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, signingConfig, sk, slot, statement, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, typeFlag, yes)
 		case "AttestBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).AttestBlob(&parent), nil
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificate *core.File
+			if inputArgs["certificate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificate"]), &certificate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificate", err))
+				}
+			}
+			var certificateChain *core.File
+			if inputArgs["certificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateChain"]), &certificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateChain", err))
+				}
+			}
+			var fulcioAuthFlow string
+			if inputArgs["fulcioAuthFlow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcioAuthFlow"]), &fulcioAuthFlow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
+				}
+			}
+			var hash string
+			if inputArgs["hash"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hash"]), &hash)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hash", err))
+				}
+			}
+			var identityToken string
+			if inputArgs["identityToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var oidcClientId string
+			if inputArgs["oidcClientId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientId"]), &oidcClientId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientId", err))
+				}
+			}
+			var oidcClientSecretFile string
+			if inputArgs["oidcClientSecretFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientSecretFile"]), &oidcClientSecretFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientSecretFile", err))
+				}
+			}
+			var oidcDisableAmbientProviders bool
+			if inputArgs["oidcDisableAmbientProviders"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcDisableAmbientProviders"]), &oidcDisableAmbientProviders)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcDisableAmbientProviders", err))
+				}
+			}
+			var oidcProvider string
+			if inputArgs["oidcProvider"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcProvider"]), &oidcProvider)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcProvider", err))
+				}
+			}
+			var oidcRedirectUrl string
+			if inputArgs["oidcRedirectUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcRedirectUrl"]), &oidcRedirectUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcRedirectUrl", err))
+				}
+			}
+			var predicate string
+			if inputArgs["predicate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["predicate"]), &predicate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg predicate", err))
+				}
+			}
+			var signingConfig string
+			if inputArgs["signingConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingConfig"]), &signingConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingConfig", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var statement string
+			if inputArgs["statement"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["statement"]), &statement)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg statement", err))
+				}
+			}
+			var timestampClientCacert string
+			if inputArgs["timestampClientCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCacert"]), &timestampClientCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCacert", err))
+				}
+			}
+			var timestampClientCert string
+			if inputArgs["timestampClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCert"]), &timestampClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
+				}
+			}
+			var timestampClientKey string
+			if inputArgs["timestampClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientKey", err))
+				}
+			}
+			var timestampServerName string
+			if inputArgs["timestampServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampServerName"]), &timestampServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampServerName", err))
+				}
+			}
+			var trustedRoot string
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			var yes bool
+			if inputArgs["yes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["yes"]), &yes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
+				}
+			}
+			return (*Cosign).AttestBlob(&parent, ctx, bundle, certificate, certificateChain, fulcioAuthFlow, hash, identityToken, key, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, predicate, signingConfig, sk, slot, statement, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, typeFlag, yes)
 		case "Binary":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -289,7 +898,91 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Clean(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			return (*Cosign).Clean(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, force, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, typeFlag)
 		case "Download":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -303,42 +996,217 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Env(&parent), nil
+			var showDescriptions bool
+			if inputArgs["showDescriptions"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["showDescriptions"]), &showDescriptions)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg showDescriptions", err))
+				}
+			}
+			var showSensitiveValues bool
+			if inputArgs["showSensitiveValues"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["showSensitiveValues"]), &showSensitiveValues)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg showSensitiveValues", err))
+				}
+			}
+			return (*Cosign).Env(&parent, showDescriptions, showSensitiveValues), nil
 		case "GenerateKeyPair":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).GenerateKeyPair(&parent), nil
+			var kms string
+			if inputArgs["kms"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kms"]), &kms)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kms", err))
+				}
+			}
+			var outputKeyPrefix string
+			if inputArgs["outputKeyPrefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputKeyPrefix"]), &outputKeyPrefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputKeyPrefix", err))
+				}
+			}
+			return (*Cosign).GenerateKeyPair(&parent, kms, outputKeyPrefix), nil
 		case "ImportKeyPair":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).ImportKeyPair(&parent), nil
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var outputKeyPrefix string
+			if inputArgs["outputKeyPrefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputKeyPrefix"]), &outputKeyPrefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputKeyPrefix", err))
+				}
+			}
+			var yes bool
+			if inputArgs["yes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["yes"]), &yes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
+				}
+			}
+			return (*Cosign).ImportKeyPair(&parent, ctx, key, outputKeyPrefix, yes)
 		case "Initialize":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Initialize(&parent), nil
+			var mirror string
+			if inputArgs["mirror"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["mirror"]), &mirror)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg mirror", err))
+				}
+			}
+			var root *core.Directory
+			if inputArgs["root"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["root"]), &root)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg root", err))
+				}
+			}
+			var rootChecksum string
+			if inputArgs["rootChecksum"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rootChecksum"]), &rootChecksum)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rootChecksum", err))
+				}
+			}
+			var staging bool
+			if inputArgs["staging"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["staging"]), &staging)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg staging", err))
+				}
+			}
+			return (*Cosign).Initialize(&parent, mirror, root, rootChecksum, staging), nil
 		case "Load":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Load(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Cosign).Load(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
 		case "Login":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Login(&parent), nil
+			var password string
+			if inputArgs["password"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["password"]), &password)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg password", err))
+				}
+			}
+			var passwordStdin bool
+			if inputArgs["passwordStdin"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["passwordStdin"]), &passwordStdin)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg passwordStdin", err))
+				}
+			}
+			var username string
+			if inputArgs["username"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["username"]), &username)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg username", err))
+				}
+			}
+			return (*Cosign).Login(&parent, password, passwordStdin, username), nil
 		case "Pinned":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -352,28 +1220,518 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).PublicKey(&parent), nil
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var outfile *core.File
+			if inputArgs["outfile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outfile"]), &outfile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outfile", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			return (*Cosign).PublicKey(&parent, ctx, key, outfile, sk, slot)
 		case "Save":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Save(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Cosign).Save(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
 		case "Sign":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Sign(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var annotations []string
+			if inputArgs["annotations"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotations"]), &annotations)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotations", err))
+				}
+			}
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificate *core.File
+			if inputArgs["certificate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificate"]), &certificate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificate", err))
+				}
+			}
+			var certificateChain *core.File
+			if inputArgs["certificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateChain"]), &certificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateChain", err))
+				}
+			}
+			var fulcioAuthFlow string
+			if inputArgs["fulcioAuthFlow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcioAuthFlow"]), &fulcioAuthFlow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
+				}
+			}
+			var identityToken string
+			if inputArgs["identityToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var oidcClientId string
+			if inputArgs["oidcClientId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientId"]), &oidcClientId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientId", err))
+				}
+			}
+			var oidcClientSecretFile string
+			if inputArgs["oidcClientSecretFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientSecretFile"]), &oidcClientSecretFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientSecretFile", err))
+				}
+			}
+			var oidcDisableAmbientProviders bool
+			if inputArgs["oidcDisableAmbientProviders"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcDisableAmbientProviders"]), &oidcDisableAmbientProviders)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcDisableAmbientProviders", err))
+				}
+			}
+			var oidcProvider string
+			if inputArgs["oidcProvider"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcProvider"]), &oidcProvider)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcProvider", err))
+				}
+			}
+			var oidcRedirectUrl string
+			if inputArgs["oidcRedirectUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcRedirectUrl"]), &oidcRedirectUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcRedirectUrl", err))
+				}
+			}
+			var recursive bool
+			if inputArgs["recursive"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["recursive"]), &recursive)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg recursive", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryReferrersMode string
+			if inputArgs["registryReferrersMode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryReferrersMode"]), &registryReferrersMode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryReferrersMode", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var signingConfig string
+			if inputArgs["signingConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingConfig"]), &signingConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingConfig", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampClientCacert *core.File
+			if inputArgs["timestampClientCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCacert"]), &timestampClientCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCacert", err))
+				}
+			}
+			var timestampClientCert *core.File
+			if inputArgs["timestampClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCert"]), &timestampClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
+				}
+			}
+			var timestampClientKey *core.File
+			if inputArgs["timestampClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientKey", err))
+				}
+			}
+			var timestampServerName string
+			if inputArgs["timestampServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampServerName"]), &timestampServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampServerName", err))
+				}
+			}
+			var trustedRoot string
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var upload bool
+			if inputArgs["upload"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["upload"]), &upload)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg upload", err))
+				}
+			}
+			var yes bool
+			if inputArgs["yes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["yes"]), &yes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
+				}
+			}
+			return (*Cosign).Sign(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, annotations, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, recursive, registryCacert, registryClientCert, registryClientKey, registryPassword, registryReferrersMode, registryServerName, registryToken, registryUsername, signingConfig, sk, slot, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, upload, yes)
 		case "SignBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).SignBlob(&parent), nil
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificate *core.File
+			if inputArgs["certificate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificate"]), &certificate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificate", err))
+				}
+			}
+			var certificateChain *core.File
+			if inputArgs["certificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateChain"]), &certificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateChain", err))
+				}
+			}
+			var fulcioAuthFlow string
+			if inputArgs["fulcioAuthFlow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcioAuthFlow"]), &fulcioAuthFlow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
+				}
+			}
+			var identityToken string
+			if inputArgs["identityToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var oidcClientId string
+			if inputArgs["oidcClientId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientId"]), &oidcClientId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientId", err))
+				}
+			}
+			var oidcClientSecretFile string
+			if inputArgs["oidcClientSecretFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcClientSecretFile"]), &oidcClientSecretFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcClientSecretFile", err))
+				}
+			}
+			var oidcDisableAmbientProviders bool
+			if inputArgs["oidcDisableAmbientProviders"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcDisableAmbientProviders"]), &oidcDisableAmbientProviders)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcDisableAmbientProviders", err))
+				}
+			}
+			var oidcProvider string
+			if inputArgs["oidcProvider"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcProvider"]), &oidcProvider)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcProvider", err))
+				}
+			}
+			var oidcRedirectUrl string
+			if inputArgs["oidcRedirectUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcRedirectUrl"]), &oidcRedirectUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcRedirectUrl", err))
+				}
+			}
+			var signingAlgorithm string
+			if inputArgs["signingAlgorithm"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingAlgorithm"]), &signingAlgorithm)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingAlgorithm", err))
+				}
+			}
+			var signingConfig string
+			if inputArgs["signingConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["signingConfig"]), &signingConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingConfig", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampClientCacert *core.File
+			if inputArgs["timestampClientCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCacert"]), &timestampClientCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCacert", err))
+				}
+			}
+			var timestampClientCert *core.File
+			if inputArgs["timestampClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientCert"]), &timestampClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
+				}
+			}
+			var timestampClientKey *core.File
+			if inputArgs["timestampClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientKey", err))
+				}
+			}
+			var timestampServerName string
+			if inputArgs["timestampServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampServerName"]), &timestampServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampServerName", err))
+				}
+			}
+			var trustedRoot string
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var yes bool
+			if inputArgs["yes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["yes"]), &yes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
+				}
+			}
+			return (*Cosign).SignBlob(&parent, ctx, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, key, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, signingAlgorithm, signingConfig, sk, slot, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, yes)
 		case "SigningConfig":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -394,7 +1752,84 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Tree(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryReferrersMode string
+			if inputArgs["registryReferrersMode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryReferrersMode"]), &registryReferrersMode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryReferrersMode", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Cosign).Tree(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryReferrersMode, registryServerName, registryToken, registryUsername)
 		case "TrustedRoot":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -408,35 +1843,791 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Verify(&parent), nil
+			var allowCertificateChain bool
+			if inputArgs["allowCertificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowCertificateChain"]), &allowCertificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowCertificateChain", err))
+				}
+			}
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var annotations []string
+			if inputArgs["annotations"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotations"]), &annotations)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotations", err))
+				}
+			}
+			var certificateGithubWorkflowName string
+			if inputArgs["certificateGithubWorkflowName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowName"]), &certificateGithubWorkflowName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowName", err))
+				}
+			}
+			var certificateGithubWorkflowRef string
+			if inputArgs["certificateGithubWorkflowRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRef"]), &certificateGithubWorkflowRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRef", err))
+				}
+			}
+			var certificateGithubWorkflowRepository string
+			if inputArgs["certificateGithubWorkflowRepository"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRepository"]), &certificateGithubWorkflowRepository)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRepository", err))
+				}
+			}
+			var certificateGithubWorkflowSha string
+			if inputArgs["certificateGithubWorkflowSha"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowSha"]), &certificateGithubWorkflowSha)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowSha", err))
+				}
+			}
+			var certificateGithubWorkflowTrigger string
+			if inputArgs["certificateGithubWorkflowTrigger"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowTrigger"]), &certificateGithubWorkflowTrigger)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowTrigger", err))
+				}
+			}
+			var certificateIdentity string
+			if inputArgs["certificateIdentity"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentity"]), &certificateIdentity)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentity", err))
+				}
+			}
+			var certificateIdentityRegexp string
+			if inputArgs["certificateIdentityRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentityRegexp"]), &certificateIdentityRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentityRegexp", err))
+				}
+			}
+			var certificateOidcIssuer string
+			if inputArgs["certificateOidcIssuer"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuer"]), &certificateOidcIssuer)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuer", err))
+				}
+			}
+			var certificateOidcIssuerRegexp string
+			if inputArgs["certificateOidcIssuerRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuerRegexp"]), &certificateOidcIssuerRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuerRegexp", err))
+				}
+			}
+			var checkClaims bool
+			if inputArgs["checkClaims"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checkClaims"]), &checkClaims)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checkClaims", err))
+				}
+			}
+			var insecureIgnoreSct bool
+			if inputArgs["insecureIgnoreSct"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["insecureIgnoreSct"]), &insecureIgnoreSct)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecureIgnoreSct", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var localImage bool
+			if inputArgs["localImage"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["localImage"]), &localImage)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg localImage", err))
+				}
+			}
+			var maxWorkers int
+			if inputArgs["maxWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxWorkers"]), &maxWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
+				}
+			}
+			var output string
+			if inputArgs["output"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var rekorThreshold int
+			if inputArgs["rekorThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorThreshold"]), &rekorThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorThreshold", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampThreshold int
+			if inputArgs["timestampThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampThreshold"]), &timestampThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampThreshold", err))
+				}
+			}
+			var trustedRoot *core.File
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			return (*Cosign).Verify(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, annotations, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, output, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
 		case "VerifyAttestation":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).VerifyAttestation(&parent), nil
+			var allowCertificateChain bool
+			if inputArgs["allowCertificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowCertificateChain"]), &allowCertificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowCertificateChain", err))
+				}
+			}
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var certificateGithubWorkflowName string
+			if inputArgs["certificateGithubWorkflowName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowName"]), &certificateGithubWorkflowName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowName", err))
+				}
+			}
+			var certificateGithubWorkflowRef string
+			if inputArgs["certificateGithubWorkflowRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRef"]), &certificateGithubWorkflowRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRef", err))
+				}
+			}
+			var certificateGithubWorkflowRepository string
+			if inputArgs["certificateGithubWorkflowRepository"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRepository"]), &certificateGithubWorkflowRepository)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRepository", err))
+				}
+			}
+			var certificateGithubWorkflowSha string
+			if inputArgs["certificateGithubWorkflowSha"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowSha"]), &certificateGithubWorkflowSha)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowSha", err))
+				}
+			}
+			var certificateGithubWorkflowTrigger string
+			if inputArgs["certificateGithubWorkflowTrigger"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowTrigger"]), &certificateGithubWorkflowTrigger)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowTrigger", err))
+				}
+			}
+			var certificateIdentity string
+			if inputArgs["certificateIdentity"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentity"]), &certificateIdentity)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentity", err))
+				}
+			}
+			var certificateIdentityRegexp string
+			if inputArgs["certificateIdentityRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentityRegexp"]), &certificateIdentityRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentityRegexp", err))
+				}
+			}
+			var certificateOidcIssuer string
+			if inputArgs["certificateOidcIssuer"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuer"]), &certificateOidcIssuer)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuer", err))
+				}
+			}
+			var certificateOidcIssuerRegexp string
+			if inputArgs["certificateOidcIssuerRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuerRegexp"]), &certificateOidcIssuerRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuerRegexp", err))
+				}
+			}
+			var checkClaims bool
+			if inputArgs["checkClaims"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checkClaims"]), &checkClaims)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checkClaims", err))
+				}
+			}
+			var insecureIgnoreSct bool
+			if inputArgs["insecureIgnoreSct"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["insecureIgnoreSct"]), &insecureIgnoreSct)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecureIgnoreSct", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var localImage bool
+			if inputArgs["localImage"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["localImage"]), &localImage)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg localImage", err))
+				}
+			}
+			var maxWorkers int
+			if inputArgs["maxWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxWorkers"]), &maxWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
+				}
+			}
+			var output string
+			if inputArgs["output"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+				}
+			}
+			var policy []*core.File
+			if inputArgs["policy"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["policy"]), &policy)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg policy", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			var rekorThreshold int
+			if inputArgs["rekorThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorThreshold"]), &rekorThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorThreshold", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampThreshold int
+			if inputArgs["timestampThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampThreshold"]), &timestampThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampThreshold", err))
+				}
+			}
+			var trustedRoot *core.File
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			return (*Cosign).VerifyAttestation(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, output, policy, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
 		case "VerifyBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).VerifyBlob(&parent), nil
+			var allowCertificateChain bool
+			if inputArgs["allowCertificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowCertificateChain"]), &allowCertificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowCertificateChain", err))
+				}
+			}
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificateGithubWorkflowName string
+			if inputArgs["certificateGithubWorkflowName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowName"]), &certificateGithubWorkflowName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowName", err))
+				}
+			}
+			var certificateGithubWorkflowRef string
+			if inputArgs["certificateGithubWorkflowRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRef"]), &certificateGithubWorkflowRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRef", err))
+				}
+			}
+			var certificateGithubWorkflowRepository string
+			if inputArgs["certificateGithubWorkflowRepository"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRepository"]), &certificateGithubWorkflowRepository)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRepository", err))
+				}
+			}
+			var certificateGithubWorkflowSha string
+			if inputArgs["certificateGithubWorkflowSha"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowSha"]), &certificateGithubWorkflowSha)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowSha", err))
+				}
+			}
+			var certificateGithubWorkflowTrigger string
+			if inputArgs["certificateGithubWorkflowTrigger"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowTrigger"]), &certificateGithubWorkflowTrigger)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowTrigger", err))
+				}
+			}
+			var certificateIdentity string
+			if inputArgs["certificateIdentity"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentity"]), &certificateIdentity)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentity", err))
+				}
+			}
+			var certificateIdentityRegexp string
+			if inputArgs["certificateIdentityRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentityRegexp"]), &certificateIdentityRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentityRegexp", err))
+				}
+			}
+			var certificateOidcIssuer string
+			if inputArgs["certificateOidcIssuer"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuer"]), &certificateOidcIssuer)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuer", err))
+				}
+			}
+			var certificateOidcIssuerRegexp string
+			if inputArgs["certificateOidcIssuerRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuerRegexp"]), &certificateOidcIssuerRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuerRegexp", err))
+				}
+			}
+			var insecureIgnoreSct bool
+			if inputArgs["insecureIgnoreSct"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["insecureIgnoreSct"]), &insecureIgnoreSct)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecureIgnoreSct", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var maxWorkers int
+			if inputArgs["maxWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxWorkers"]), &maxWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
+				}
+			}
+			var rekorThreshold int
+			if inputArgs["rekorThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorThreshold"]), &rekorThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorThreshold", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampThreshold int
+			if inputArgs["timestampThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampThreshold"]), &timestampThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampThreshold", err))
+				}
+			}
+			var trustedRoot *core.File
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			return (*Cosign).VerifyBlob(&parent, ctx, allowCertificateChain, bundle, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, insecureIgnoreSct, key, maxWorkers, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
 		case "VerifyBlobAttestation":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).VerifyBlobAttestation(&parent), nil
+			var allowCertificateChain bool
+			if inputArgs["allowCertificateChain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowCertificateChain"]), &allowCertificateChain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowCertificateChain", err))
+				}
+			}
+			var bundle *core.File
+			if inputArgs["bundle"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bundle"]), &bundle)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bundle", err))
+				}
+			}
+			var certificateGithubWorkflowName string
+			if inputArgs["certificateGithubWorkflowName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowName"]), &certificateGithubWorkflowName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowName", err))
+				}
+			}
+			var certificateGithubWorkflowRef string
+			if inputArgs["certificateGithubWorkflowRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRef"]), &certificateGithubWorkflowRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRef", err))
+				}
+			}
+			var certificateGithubWorkflowRepository string
+			if inputArgs["certificateGithubWorkflowRepository"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowRepository"]), &certificateGithubWorkflowRepository)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowRepository", err))
+				}
+			}
+			var certificateGithubWorkflowSha string
+			if inputArgs["certificateGithubWorkflowSha"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowSha"]), &certificateGithubWorkflowSha)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowSha", err))
+				}
+			}
+			var certificateGithubWorkflowTrigger string
+			if inputArgs["certificateGithubWorkflowTrigger"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateGithubWorkflowTrigger"]), &certificateGithubWorkflowTrigger)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateGithubWorkflowTrigger", err))
+				}
+			}
+			var certificateIdentity string
+			if inputArgs["certificateIdentity"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentity"]), &certificateIdentity)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentity", err))
+				}
+			}
+			var certificateIdentityRegexp string
+			if inputArgs["certificateIdentityRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateIdentityRegexp"]), &certificateIdentityRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateIdentityRegexp", err))
+				}
+			}
+			var certificateOidcIssuer string
+			if inputArgs["certificateOidcIssuer"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuer"]), &certificateOidcIssuer)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuer", err))
+				}
+			}
+			var certificateOidcIssuerRegexp string
+			if inputArgs["certificateOidcIssuerRegexp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificateOidcIssuerRegexp"]), &certificateOidcIssuerRegexp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificateOidcIssuerRegexp", err))
+				}
+			}
+			var checkClaims bool
+			if inputArgs["checkClaims"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checkClaims"]), &checkClaims)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checkClaims", err))
+				}
+			}
+			var digest string
+			if inputArgs["digest"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["digest"]), &digest)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg digest", err))
+				}
+			}
+			var digestAlg string
+			if inputArgs["digestAlg"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["digestAlg"]), &digestAlg)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg digestAlg", err))
+				}
+			}
+			var insecureIgnoreSct bool
+			if inputArgs["insecureIgnoreSct"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["insecureIgnoreSct"]), &insecureIgnoreSct)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecureIgnoreSct", err))
+				}
+			}
+			var key *core.File
+			if inputArgs["key"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
+				}
+			}
+			var maxWorkers int
+			if inputArgs["maxWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxWorkers"]), &maxWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
+				}
+			}
+			var rekorThreshold int
+			if inputArgs["rekorThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorThreshold"]), &rekorThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorThreshold", err))
+				}
+			}
+			var sk bool
+			if inputArgs["sk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sk"]), &sk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sk", err))
+				}
+			}
+			var slot string
+			if inputArgs["slot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["slot"]), &slot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
+				}
+			}
+			var timestampThreshold int
+			if inputArgs["timestampThreshold"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timestampThreshold"]), &timestampThreshold)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampThreshold", err))
+				}
+			}
+			var trustedRoot *core.File
+			if inputArgs["trustedRoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustedRoot"]), &trustedRoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			return (*Cosign).VerifyBlobAttestation(&parent, ctx, allowCertificateChain, bundle, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, digest, digestAlg, insecureIgnoreSct, key, maxWorkers, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
 		case "Version":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Version(&parent), nil
+			var jsonFlag bool
+			if inputArgs["jsonFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonFlag"]), &jsonFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonFlag", err))
+				}
+			}
+			return (*Cosign).Version(&parent, jsonFlag), nil
 		case "WithCtr":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -652,21 +2843,252 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Download).Attestation(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var platform string
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			var predicateType string
+			if inputArgs["predicateType"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["predicateType"]), &predicateType)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg predicateType", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Download).Attestation(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, predicateType, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
 		case "Sbom":
 			var parent Download
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Download).Sbom(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var platform string
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Download).Sbom(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
 		case "Signature":
 			var parent Download
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Download).Signature(&parent), nil
+			var allowHttpRegistry bool
+			if inputArgs["allowHttpRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowHttpRegistry"]), &allowHttpRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowHttpRegistry", err))
+				}
+			}
+			var allowInsecureRegistry bool
+			if inputArgs["allowInsecureRegistry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowInsecureRegistry"]), &allowInsecureRegistry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowInsecureRegistry", err))
+				}
+			}
+			var k8Skeychain bool
+			if inputArgs["k8SKeychain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SKeychain"]), &k8Skeychain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
+				}
+			}
+			var registryCacert *core.File
+			if inputArgs["registryCacert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCacert"]), &registryCacert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCacert", err))
+				}
+			}
+			var registryClientCert *core.File
+			if inputArgs["registryClientCert"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientCert"]), &registryClientCert)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
+				}
+			}
+			var registryClientKey *core.File
+			if inputArgs["registryClientKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
+				}
+			}
+			var registryPassword string
+			if inputArgs["registryPassword"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
+				}
+			}
+			var registryServerName string
+			if inputArgs["registryServerName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
+				}
+			}
+			var registryToken string
+			if inputArgs["registryToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
+				}
+			}
+			var registryUsername string
+			if inputArgs["registryUsername"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
+				}
+			}
+			return (*Download).Signature(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -683,7 +3105,105 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*SigningConfig).Create(&parent), nil
+			var baseConfig string
+			if inputArgs["baseConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["baseConfig"]), &baseConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseConfig", err))
+				}
+			}
+			var fulcio []string
+			if inputArgs["fulcio"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcio"]), &fulcio)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcio", err))
+				}
+			}
+			var noDefaultFulcio bool
+			if inputArgs["noDefaultFulcio"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultFulcio"]), &noDefaultFulcio)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultFulcio", err))
+				}
+			}
+			var noDefaultOidc bool
+			if inputArgs["noDefaultOidc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultOidc"]), &noDefaultOidc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultOidc", err))
+				}
+			}
+			var noDefaultRekor bool
+			if inputArgs["noDefaultRekor"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultRekor"]), &noDefaultRekor)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultRekor", err))
+				}
+			}
+			var noDefaultTsa bool
+			if inputArgs["noDefaultTsa"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultTsa"]), &noDefaultTsa)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultTsa", err))
+				}
+			}
+			var oidcProvider []string
+			if inputArgs["oidcProvider"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oidcProvider"]), &oidcProvider)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcProvider", err))
+				}
+			}
+			var out string
+			if inputArgs["out"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["out"]), &out)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg out", err))
+				}
+			}
+			var rekor []string
+			if inputArgs["rekor"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekor"]), &rekor)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekor", err))
+				}
+			}
+			var rekorConfig string
+			if inputArgs["rekorConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekorConfig"]), &rekorConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekorConfig", err))
+				}
+			}
+			var tsa []string
+			if inputArgs["tsa"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["tsa"]), &tsa)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tsa", err))
+				}
+			}
+			var tsaConfig string
+			if inputArgs["tsaConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["tsaConfig"]), &tsaConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tsaConfig", err))
+				}
+			}
+			var withDefaultRekorV2 bool
+			if inputArgs["withDefaultRekorV2"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withDefaultRekorV2"]), &withDefaultRekorV2)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withDefaultRekorV2", err))
+				}
+			}
+			var withDefaultServices bool
+			if inputArgs["withDefaultServices"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withDefaultServices"]), &withDefaultServices)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withDefaultServices", err))
+				}
+			}
+			return (*SigningConfig).Create(&parent, baseConfig, fulcio, noDefaultFulcio, noDefaultOidc, noDefaultRekor, noDefaultTsa, oidcProvider, out, rekor, rekorConfig, tsa, tsaConfig, withDefaultRekorV2, withDefaultServices), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -700,7 +3220,77 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*TrustedRoot).Create(&parent), nil
+			var ctfe []string
+			if inputArgs["ctfe"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ctfe"]), &ctfe)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ctfe", err))
+				}
+			}
+			var fulcio []string
+			if inputArgs["fulcio"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fulcio"]), &fulcio)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcio", err))
+				}
+			}
+			var noDefaultCtfe bool
+			if inputArgs["noDefaultCtfe"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultCtfe"]), &noDefaultCtfe)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultCtfe", err))
+				}
+			}
+			var noDefaultFulcio bool
+			if inputArgs["noDefaultFulcio"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultFulcio"]), &noDefaultFulcio)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultFulcio", err))
+				}
+			}
+			var noDefaultRekor bool
+			if inputArgs["noDefaultRekor"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultRekor"]), &noDefaultRekor)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultRekor", err))
+				}
+			}
+			var noDefaultTsa bool
+			if inputArgs["noDefaultTsa"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noDefaultTsa"]), &noDefaultTsa)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noDefaultTsa", err))
+				}
+			}
+			var out string
+			if inputArgs["out"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["out"]), &out)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg out", err))
+				}
+			}
+			var rekor []string
+			if inputArgs["rekor"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rekor"]), &rekor)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rekor", err))
+				}
+			}
+			var tsa []string
+			if inputArgs["tsa"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["tsa"]), &tsa)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tsa", err))
+				}
+			}
+			var withDefaultServices bool
+			if inputArgs["withDefaultServices"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withDefaultServices"]), &withDefaultServices)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withDefaultServices", err))
+				}
+			}
+			return (*TrustedRoot).Create(&parent, ctfe, fulcio, noDefaultCtfe, noDefaultFulcio, noDefaultRekor, noDefaultTsa, out, rekor, tsa, withDefaultServices), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

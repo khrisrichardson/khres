@@ -145,7 +145,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*CbomkitTheia).Image(&parent), nil
+			var dockerHost string
+			if inputArgs["dockerHost"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dockerHost"]), &dockerHost)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerHost", err))
+				}
+			}
+			return (*CbomkitTheia).Image(&parent, dockerHost), nil
 		case "Pinned":
 			var parent CbomkitTheia
 			err = json.Unmarshal(parentJSON, &parent)

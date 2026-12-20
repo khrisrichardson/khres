@@ -189,7 +189,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Config).Path(&parent), nil
+			var jsonFlag string
+			if inputArgs["jsonFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonFlag"]), &jsonFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonFlag", err))
+				}
+			}
+			return (*Config).Path(&parent, jsonFlag), nil
 		case "Verify":
 			var parent Config
 			err = json.Unmarshal(parentJSON, &parent)
@@ -239,35 +246,210 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Custom(&parent), nil
+			var destination string
+			if inputArgs["destination"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["destination"]), &destination)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg destination", err))
+				}
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var version string
+			if inputArgs["version"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["version"]), &version)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
+				}
+			}
+			return (*GolangciLint).Custom(&parent, destination, name, version), nil
 		case "Fmt":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Fmt(&parent), nil
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var noConfig string
+			if inputArgs["noConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noConfig"]), &noConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noConfig", err))
+				}
+			}
+			var enable []string
+			if inputArgs["enable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enable"]), &enable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enable", err))
+				}
+			}
+			var diff string
+			if inputArgs["diff"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diff"]), &diff)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diff", err))
+				}
+			}
+			var diffColored string
+			if inputArgs["diffColored"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diffColored"]), &diffColored)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diffColored", err))
+				}
+			}
+			var stdin string
+			if inputArgs["stdin"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["stdin"]), &stdin)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg stdin", err))
+				}
+			}
+			return (*GolangciLint).Fmt(&parent, config, noConfig, enable, diff, diffColored, stdin), nil
 		case "Formatters":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Formatters(&parent), nil
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var noConfig string
+			if inputArgs["noConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noConfig"]), &noConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noConfig", err))
+				}
+			}
+			var enable []string
+			if inputArgs["enable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enable"]), &enable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enable", err))
+				}
+			}
+			var jsonFlag string
+			if inputArgs["jsonFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonFlag"]), &jsonFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonFlag", err))
+				}
+			}
+			return (*GolangciLint).Formatters(&parent, config, noConfig, enable, jsonFlag), nil
 		case "Linters":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Linters(&parent), nil
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var noConfig string
+			if inputArgs["noConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noConfig"]), &noConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noConfig", err))
+				}
+			}
+			var defaultFlag string
+			if inputArgs["defaultFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["defaultFlag"]), &defaultFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg defaultFlag", err))
+				}
+			}
+			var disable []string
+			if inputArgs["disable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disable"]), &disable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disable", err))
+				}
+			}
+			var enable []string
+			if inputArgs["enable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enable"]), &enable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enable", err))
+				}
+			}
+			var enableOnly []string
+			if inputArgs["enableOnly"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableOnly"]), &enableOnly)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableOnly", err))
+				}
+			}
+			var fastOnly string
+			if inputArgs["fastOnly"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fastOnly"]), &fastOnly)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fastOnly", err))
+				}
+			}
+			var jsonFlag string
+			if inputArgs["jsonFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonFlag"]), &jsonFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonFlag", err))
+				}
+			}
+			return (*GolangciLint).Linters(&parent, config, noConfig, defaultFlag, disable, enable, enableOnly, fastOnly, jsonFlag), nil
 		case "Migrate":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Migrate(&parent), nil
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var noConfig string
+			if inputArgs["noConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noConfig"]), &noConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noConfig", err))
+				}
+			}
+			var format string
+			if inputArgs["format"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["format"]), &format)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg format", err))
+				}
+			}
+			var skipValidation string
+			if inputArgs["skipValidation"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["skipValidation"]), &skipValidation)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg skipValidation", err))
+				}
+			}
+			return (*GolangciLint).Migrate(&parent, config, noConfig, format, skipValidation), nil
 		case "Pinned":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
@@ -281,7 +463,322 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Run(&parent), nil
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var noConfig string
+			if inputArgs["noConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noConfig"]), &noConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noConfig", err))
+				}
+			}
+			var defaultFlag string
+			if inputArgs["defaultFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["defaultFlag"]), &defaultFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg defaultFlag", err))
+				}
+			}
+			var disable []string
+			if inputArgs["disable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disable"]), &disable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disable", err))
+				}
+			}
+			var enable []string
+			if inputArgs["enable"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enable"]), &enable)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enable", err))
+				}
+			}
+			var enableOnly []string
+			if inputArgs["enableOnly"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableOnly"]), &enableOnly)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableOnly", err))
+				}
+			}
+			var fastOnly string
+			if inputArgs["fastOnly"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fastOnly"]), &fastOnly)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fastOnly", err))
+				}
+			}
+			var concurrency int
+			if inputArgs["concurrency"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["concurrency"]), &concurrency)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg concurrency", err))
+				}
+			}
+			var modulesDownloadMode string
+			if inputArgs["modulesDownloadMode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["modulesDownloadMode"]), &modulesDownloadMode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg modulesDownloadMode", err))
+				}
+			}
+			var issuesExitCode int
+			if inputArgs["issuesExitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["issuesExitCode"]), &issuesExitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg issuesExitCode", err))
+				}
+			}
+			var buildTags []string
+			if inputArgs["buildTags"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["buildTags"]), &buildTags)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg buildTags", err))
+				}
+			}
+			var timeout string
+			if inputArgs["timeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timeout"]), &timeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timeout", err))
+				}
+			}
+			var tests string
+			if inputArgs["tests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["tests"]), &tests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tests", err))
+				}
+			}
+			var allowParallelRunners string
+			if inputArgs["allowParallelRunners"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowParallelRunners"]), &allowParallelRunners)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowParallelRunners", err))
+				}
+			}
+			var allowSerialRunners string
+			if inputArgs["allowSerialRunners"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSerialRunners"]), &allowSerialRunners)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSerialRunners", err))
+				}
+			}
+			var pathPrefix string
+			if inputArgs["pathPrefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["pathPrefix"]), &pathPrefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg pathPrefix", err))
+				}
+			}
+			var pathMode string
+			if inputArgs["pathMode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["pathMode"]), &pathMode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg pathMode", err))
+				}
+			}
+			var showStats string
+			if inputArgs["showStats"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["showStats"]), &showStats)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg showStats", err))
+				}
+			}
+			var outputTextPath string
+			if inputArgs["outputTextPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTextPath"]), &outputTextPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTextPath", err))
+				}
+			}
+			var outputTextPrintLinterName string
+			if inputArgs["outputTextPrintLinterName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTextPrintLinterName"]), &outputTextPrintLinterName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTextPrintLinterName", err))
+				}
+			}
+			var outputTextPrintIssuedLines string
+			if inputArgs["outputTextPrintIssuedLines"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTextPrintIssuedLines"]), &outputTextPrintIssuedLines)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTextPrintIssuedLines", err))
+				}
+			}
+			var outputTextColors string
+			if inputArgs["outputTextColors"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTextColors"]), &outputTextColors)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTextColors", err))
+				}
+			}
+			var outputJsonPath string
+			if inputArgs["outputJsonPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputJsonPath"]), &outputJsonPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputJsonPath", err))
+				}
+			}
+			var outputTabPath string
+			if inputArgs["outputTabPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTabPath"]), &outputTabPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTabPath", err))
+				}
+			}
+			var outputTabPrintLinterName string
+			if inputArgs["outputTabPrintLinterName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTabPrintLinterName"]), &outputTabPrintLinterName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTabPrintLinterName", err))
+				}
+			}
+			var outputTabColors string
+			if inputArgs["outputTabColors"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTabColors"]), &outputTabColors)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTabColors", err))
+				}
+			}
+			var outputHtmlPath string
+			if inputArgs["outputHtmlPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputHtmlPath"]), &outputHtmlPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputHtmlPath", err))
+				}
+			}
+			var outputCheckstylePath string
+			if inputArgs["outputCheckstylePath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputCheckstylePath"]), &outputCheckstylePath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputCheckstylePath", err))
+				}
+			}
+			var outputCodeClimatePath string
+			if inputArgs["outputCodeClimatePath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputCodeClimatePath"]), &outputCodeClimatePath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputCodeClimatePath", err))
+				}
+			}
+			var outputJunitXmlPath string
+			if inputArgs["outputJunitXmlPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputJunitXmlPath"]), &outputJunitXmlPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputJunitXmlPath", err))
+				}
+			}
+			var outputJunitXmlExtended string
+			if inputArgs["outputJunitXmlExtended"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputJunitXmlExtended"]), &outputJunitXmlExtended)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputJunitXmlExtended", err))
+				}
+			}
+			var outputTeamcityPath string
+			if inputArgs["outputTeamcityPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTeamcityPath"]), &outputTeamcityPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTeamcityPath", err))
+				}
+			}
+			var outputSarifPath string
+			if inputArgs["outputSarifPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputSarifPath"]), &outputSarifPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputSarifPath", err))
+				}
+			}
+			var maxIssuesPerLinter int
+			if inputArgs["maxIssuesPerLinter"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxIssuesPerLinter"]), &maxIssuesPerLinter)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxIssuesPerLinter", err))
+				}
+			}
+			var maxSameIssues int
+			if inputArgs["maxSameIssues"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxSameIssues"]), &maxSameIssues)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxSameIssues", err))
+				}
+			}
+			var uniqByLine string
+			if inputArgs["uniqByLine"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["uniqByLine"]), &uniqByLine)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg uniqByLine", err))
+				}
+			}
+			var new string
+			if inputArgs["new"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["new"]), &new)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg new", err))
+				}
+			}
+			var newFromRev string
+			if inputArgs["newFromRev"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["newFromRev"]), &newFromRev)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg newFromRev", err))
+				}
+			}
+			var newFromPatch string
+			if inputArgs["newFromPatch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["newFromPatch"]), &newFromPatch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg newFromPatch", err))
+				}
+			}
+			var newFromMergeBase string
+			if inputArgs["newFromMergeBase"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["newFromMergeBase"]), &newFromMergeBase)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg newFromMergeBase", err))
+				}
+			}
+			var wholeFiles string
+			if inputArgs["wholeFiles"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["wholeFiles"]), &wholeFiles)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wholeFiles", err))
+				}
+			}
+			var fix string
+			if inputArgs["fix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fix"]), &fix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fix", err))
+				}
+			}
+			var cpuProfilePath string
+			if inputArgs["cpuProfilePath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cpuProfilePath"]), &cpuProfilePath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cpuProfilePath", err))
+				}
+			}
+			var memProfilePath string
+			if inputArgs["memProfilePath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["memProfilePath"]), &memProfilePath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg memProfilePath", err))
+				}
+			}
+			var tracePath string
+			if inputArgs["tracePath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["tracePath"]), &tracePath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tracePath", err))
+				}
+			}
+			return (*GolangciLint).Run(&parent, config, noConfig, defaultFlag, disable, enable, enableOnly, fastOnly, concurrency, modulesDownloadMode, issuesExitCode, buildTags, timeout, tests, allowParallelRunners, allowSerialRunners, pathPrefix, pathMode, showStats, outputTextPath, outputTextPrintLinterName, outputTextPrintIssuedLines, outputTextColors, outputJsonPath, outputTabPath, outputTabPrintLinterName, outputTabColors, outputHtmlPath, outputCheckstylePath, outputCodeClimatePath, outputJunitXmlPath, outputJunitXmlExtended, outputTeamcityPath, outputSarifPath, maxIssuesPerLinter, maxSameIssues, uniqByLine, new, newFromRev, newFromPatch, newFromMergeBase, wholeFiles, fix, cpuProfilePath, memProfilePath, tracePath), nil
 		case "Terminal":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)
@@ -295,7 +792,28 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GolangciLint).Version(&parent), nil
+			var debug string
+			if inputArgs["debug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["debug"]), &debug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg debug", err))
+				}
+			}
+			var jsonFlag string
+			if inputArgs["jsonFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonFlag"]), &jsonFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonFlag", err))
+				}
+			}
+			var short string
+			if inputArgs["short"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["short"]), &short)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg short", err))
+				}
+			}
+			return (*GolangciLint).Version(&parent, debug, jsonFlag, short), nil
 		case "WithCtr":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)

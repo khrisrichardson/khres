@@ -46,7 +46,7 @@ func (m *{{.Type}}) Bindings(
 
 {{- if eq .Framework "cobra"}}
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "{{.Name}}"})
 {{- else}}
 	file := kingpingenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}")
 {{- end}}

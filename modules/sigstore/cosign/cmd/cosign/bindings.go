@@ -42,7 +42,7 @@ func (m *Cosign) Bindings(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Cosign",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth})
+		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "cosign"})
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

@@ -59,7 +59,7 @@ func (r *Betterleaks) Bindings(ws *Workspace) *Generator { // betterleaks (../..
 }
 
 // Config returns the "betterleaks config" subcommands.
-func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../commands.gen.go:13:1)
+func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../commands.gen.go:17:1)
 	q := r.query.Select("config")
 
 	return &BetterleaksConfig{
@@ -75,43 +75,285 @@ func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:46:2)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// BetterleaksDirOpts contains options for Betterleaks.Dir
+type BetterleaksDirOpts struct {
+	//
+	// --follow-symlinks: scan files that are symlinks to other files
+	//
+	FollowSymlinks bool // betterleaks (../../commands.gen.go:46:2)
+}
+
 // Dir prepares the "betterleaks dir" command.
 // scan directories or files for secrets
-func (r *Betterleaks) Dir() *BetterleaksCommand { // betterleaks (../../commands.gen.go:39:1)
+func (r *Betterleaks) Dir(opts ...BetterleaksDirOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:43:1)
 	q := r.query.Select("dir")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `followSymlinks` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FollowSymlinks) {
+			q = q.Arg("followSymlinks", opts[i].FollowSymlinks)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// BetterleaksGitOpts contains options for Betterleaks.Git
+type BetterleaksGitOpts struct {
+	//
+	// --git-workers: number of parallel git log workers (0 = single process; custom --log-opts uses one worker)
+	//
+	GitWorkers int // betterleaks (../../commands.gen.go:61:2)
+	//
+	// --log-opts: git log options
+	//
+	LogOpts string // betterleaks (../../commands.gen.go:64:2)
+	//
+	// --platform: the target platform used to generate links (github, gitlab)
+	//
+	Platform string // betterleaks (../../commands.gen.go:67:2)
+	//
+	// --pre-commit: scan using git diff
+	//
+	PreCommit bool // betterleaks (../../commands.gen.go:70:2)
+	//
+	// --staged: scan staged commits (good for pre-commit)
+	//
+	Staged bool // betterleaks (../../commands.gen.go:73:2)
+	//
+	// --trust-local-git-config: trust the repository's local Git configuration and hooks, which can execute programs; use only for trusted repositories
+	//
+	TrustLocalGitConfig bool // betterleaks (../../commands.gen.go:76:2)
 }
 
 // Git prepares the "betterleaks git" command.
 // scan git repositories for secrets
-func (r *Betterleaks) Git() *BetterleaksCommand { // betterleaks (../../commands.gen.go:45:1)
+func (r *Betterleaks) Git(opts ...BetterleaksGitOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:58:1)
 	q := r.query.Select("git")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `gitWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
+			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		}
+		// `logOpts` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
+			q = q.Arg("logOpts", opts[i].LogOpts)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `preCommit` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PreCommit) {
+			q = q.Arg("preCommit", opts[i].PreCommit)
+		}
+		// `staged` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Staged) {
+			q = q.Arg("staged", opts[i].Staged)
+		}
+		// `trustLocalGitConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustLocalGitConfig) {
+			q = q.Arg("trustLocalGitConfig", opts[i].TrustLocalGitConfig)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// BetterleaksGitHubOpts contains options for Betterleaks.GitHub
+type BetterleaksGitHubOpts struct {
+	//
+	// --actions-workflow: only scan runs from these workflow files (e.g. ci.yml)
+	//
+	ActionsWorkflow []string // betterleaks (../../commands.gen.go:106:2)
+	//
+	// --exclude: resource types to skip: repos, forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:109:2)
+	//
+	// --exclude-repo: glob patterns to exclude repos
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:112:2)
+	//
+	// --git-workers: parallel git workers per repo (0 = single process)
+	//
+	GitWorkers int // betterleaks (../../commands.gen.go:115:2)
+	//
+	// --include: resource types to scan: repos (default), forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	//
+	Include []string // betterleaks (../../commands.gen.go:118:2)
+	//
+	// --log-opts: git log options passed to each repo scan
+	//
+	LogOpts string // betterleaks (../../commands.gen.go:121:2)
+	//
+	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	//
+	Since string // betterleaks (../../commands.gen.go:124:2)
+	//
+	// --token: GitHub personal access token (or set GITHUB_TOKEN)
+	//
+	Token string // betterleaks (../../commands.gen.go:127:2)
+	//
+	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	//
+	Until string // betterleaks (../../commands.gen.go:130:2)
 }
 
 // Github prepares the "betterleaks github" command.
 // scan GitHub repositories and resources for secrets
-func (r *Betterleaks) GitHub() *BetterleaksCommand { // betterleaks (../../commands.gen.go:51:1)
+func (r *Betterleaks) GitHub(opts ...BetterleaksGitHubOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:103:1)
 	q := r.query.Select("github")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `actionsWorkflow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ActionsWorkflow) {
+			q = q.Arg("actionsWorkflow", opts[i].ActionsWorkflow)
+		}
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `excludeRepo` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
+			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
+		}
+		// `gitWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
+			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
+		}
+		// `logOpts` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
+			q = q.Arg("logOpts", opts[i].LogOpts)
+		}
+		// `since` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Since) {
+			q = q.Arg("since", opts[i].Since)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+		// `until` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Until) {
+			q = q.Arg("until", opts[i].Until)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// BetterleaksGitLabOpts contains options for Betterleaks.GitLab
+type BetterleaksGitLabOpts struct {
+	//
+	// --all-groups: enumerate every group visible to the token (instance-wide)
+	//
+	AllGroups bool // betterleaks (../../commands.gen.go:169:2)
+	//
+	// --base-url: site base URL for self-hosted instances (e.g. https://gitlab.example.com/)
+	//
+	BaseURL string // betterleaks (../../commands.gen.go:172:2)
+	//
+	// --exclude: resource types to skip: repos, forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:175:2)
+	//
+	// --exclude-repo: glob patterns to exclude projects by full path (e.g. 'group/test-*')
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:178:2)
+	//
+	// --git-workers: parallel git workers per project (0 = single process)
+	//
+	GitWorkers int // betterleaks (../../commands.gen.go:181:2)
+	//
+	// --include: resource types to scan: repos (default), forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
+	//
+	Include []string // betterleaks (../../commands.gen.go:184:2)
+	//
+	// --include-subgroups: when scanning a group, recurse into subgroups
+	//
+	//
+	// Default: true
+	IncludeSubgroups bool // betterleaks (../../commands.gen.go:188:2)
+	//
+	// --log-opts: git log options passed to each project scan
+	//
+	LogOpts string // betterleaks (../../commands.gen.go:191:2)
+	//
+	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	//
+	Since string // betterleaks (../../commands.gen.go:194:2)
+	//
+	// --token: GitLab personal access token (or set GITLAB_TOKEN)
+	//
+	Token string // betterleaks (../../commands.gen.go:197:2)
+	//
+	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	//
+	Until string // betterleaks (../../commands.gen.go:200:2)
 }
 
 // Gitlab prepares the "betterleaks gitlab" command.
 // scan GitLab projects and resources for secrets
-func (r *Betterleaks) GitLab() *BetterleaksCommand { // betterleaks (../../commands.gen.go:57:1)
+func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:166:1)
 	q := r.query.Select("gitlab")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allGroups` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllGroups) {
+			q = q.Arg("allGroups", opts[i].AllGroups)
+		}
+		// `baseUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BaseURL) {
+			q = q.Arg("baseUrl", opts[i].BaseURL)
+		}
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `excludeRepo` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
+			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
+		}
+		// `gitWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
+			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
+		}
+		// `includeSubgroups` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IncludeSubgroups) {
+			q = q.Arg("includeSubgroups", opts[i].IncludeSubgroups)
+		}
+		// `logOpts` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
+			q = q.Arg("logOpts", opts[i].LogOpts)
+		}
+		// `since` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Since) {
+			q = q.Arg("since", opts[i].Since)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+		// `until` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Until) {
+			q = q.Arg("until", opts[i].Until)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -119,10 +361,72 @@ func (r *Betterleaks) GitLab() *BetterleaksCommand { // betterleaks (../../comma
 	}
 }
 
+// BetterleaksHuggingfaceOpts contains options for Betterleaks.Huggingface
+type BetterleaksHuggingfaceOpts struct {
+	//
+	// --exclude: resource types to skip: repos, discussions, prs, buckets
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:245:2)
+	//
+	// --exclude-repo: glob patterns to exclude repos by owner/name
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:248:2)
+	//
+	// --git-workers: parallel git workers per repo (0 = single process)
+	//
+	GitWorkers int // betterleaks (../../commands.gen.go:251:2)
+	//
+	// --include: resource types to scan: repos (default), discussions, prs, buckets
+	//
+	Include []string // betterleaks (../../commands.gen.go:254:2)
+	//
+	// --log-opts: git log options passed to each repo scan
+	//
+	LogOpts string // betterleaks (../../commands.gen.go:257:2)
+	//
+	// --max-bucket-object-size: bucket objects larger than this many bytes are skipped (0 = 250 MiB default)
+	//
+	MaxBucketObjectSize int // betterleaks (../../commands.gen.go:260:2)
+	//
+	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
+	//
+	Token string // betterleaks (../../commands.gen.go:263:2)
+}
+
 // Huggingface prepares the "betterleaks huggingface" command.
 // scan Hugging Face repositories and community resources for secrets
-func (r *Betterleaks) Huggingface() *BetterleaksCommand { // betterleaks (../../commands.gen.go:63:1)
+func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:242:1)
 	q := r.query.Select("huggingface")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `excludeRepo` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
+			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
+		}
+		// `gitWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
+			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
+		}
+		// `logOpts` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
+			q = q.Arg("logOpts", opts[i].LogOpts)
+		}
+		// `maxBucketObjectSize` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxBucketObjectSize) {
+			q = q.Arg("maxBucketObjectSize", opts[i].MaxBucketObjectSize)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -199,10 +503,72 @@ func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterlea
 	return response, q.Execute(ctx)
 }
 
+// BetterleaksS3Opts contains options for Betterleaks.S3
+type BetterleaksS3Opts struct {
+	//
+	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID)
+	//
+	AccessKey string // betterleaks (../../commands.gen.go:296:2)
+	//
+	// --anonymous: do not sign requests; ignore AWS_* env vars and --access-key/--secret-key
+	//
+	Anonymous bool // betterleaks (../../commands.gen.go:299:2)
+	//
+	// --max-object-size: objects larger than this many bytes are skipped (0 = 250 MiB default)
+	//
+	MaxObjectSize int // betterleaks (../../commands.gen.go:302:2)
+	//
+	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS)
+	//
+	Region string // betterleaks (../../commands.gen.go:305:2)
+	//
+	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
+	//
+	SecretKey string // betterleaks (../../commands.gen.go:308:2)
+	//
+	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
+	//
+	SessionToken string // betterleaks (../../commands.gen.go:311:2)
+	//
+	// --workers: concurrent object fetches (0 = 16 default)
+	//
+	Workers int // betterleaks (../../commands.gen.go:314:2)
+}
+
 // S3 prepares the "betterleaks s3" command.
 // scan an S3 (or S3-compatible) bucket for secrets
-func (r *Betterleaks) S3() *BetterleaksCommand { // betterleaks (../../commands.gen.go:69:1)
+func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:293:1)
 	q := r.query.Select("s3")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `accessKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AccessKey) {
+			q = q.Arg("accessKey", opts[i].AccessKey)
+		}
+		// `anonymous` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Anonymous) {
+			q = q.Arg("anonymous", opts[i].Anonymous)
+		}
+		// `maxObjectSize` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxObjectSize) {
+			q = q.Arg("maxObjectSize", opts[i].MaxObjectSize)
+		}
+		// `region` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Region) {
+			q = q.Arg("region", opts[i].Region)
+		}
+		// `secretKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SecretKey) {
+			q = q.Arg("secretKey", opts[i].SecretKey)
+		}
+		// `sessionToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SessionToken) {
+			q = q.Arg("sessionToken", opts[i].SessionToken)
+		}
+		// `workers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Workers) {
+			q = q.Arg("workers", opts[i].Workers)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -210,10 +576,24 @@ func (r *Betterleaks) S3() *BetterleaksCommand { // betterleaks (../../commands.
 	}
 }
 
+// BetterleaksStdinOpts contains options for Betterleaks.Stdin
+type BetterleaksStdinOpts struct {
+	//
+	// --set-attr: set source attribute for stdin content, key=value (repeatable)
+	//
+	SetAttr []string // betterleaks (../../commands.gen.go:347:2)
+}
+
 // Stdin prepares the "betterleaks stdin" command.
 // detect secrets from stdin
-func (r *Betterleaks) Stdin() *BetterleaksCommand { // betterleaks (../../commands.gen.go:75:1)
+func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:344:1)
 	q := r.query.Select("stdin")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `setAttr` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SetAttr) {
+			q = q.Arg("setAttr", opts[i].SetAttr)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -228,10 +608,56 @@ func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:112:
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// BetterleaksValidateOpts contains options for Betterleaks.Validate
+type BetterleaksValidateOpts struct {
+	//
+	// --capture: validation capture as name=value; use rule-id:name=value for a component (repeatable)
+	//
+	Capture []string // betterleaks (../../commands.gen.go:362:2)
+	//
+	// --component: credential component as rule-id=secret (repeatable)
+	//
+	Component []string // betterleaks (../../commands.gen.go:365:2)
+	//
+	// --list: list rules that support direct validation
+	//
+	List bool // betterleaks (../../commands.gen.go:368:2)
+	//
+	// --rule-id: rule whose validation expression should validate the secret
+	//
+	RuleID string // betterleaks (../../commands.gen.go:371:2)
+	//
+	// --simple: print only the validation status
+	//
+	Simple bool // betterleaks (../../commands.gen.go:374:2)
+}
+
 // Validate prepares the "betterleaks validate" command.
 // validate a known secret without running detection
-func (r *Betterleaks) Validate() *BetterleaksCommand { // betterleaks (../../commands.gen.go:81:1)
+func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:359:1)
 	q := r.query.Select("validate")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `capture` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Capture) {
+			q = q.Arg("capture", opts[i].Capture)
+		}
+		// `component` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Component) {
+			q = q.Arg("component", opts[i].Component)
+		}
+		// `list` optional argument
+		if !querybuilder.IsZeroValue(opts[i].List) {
+			q = q.Arg("list", opts[i].List)
+		}
+		// `ruleId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RuleID) {
+			q = q.Arg("ruleId", opts[i].RuleID)
+		}
+		// `simple` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Simple) {
+			q = q.Arg("simple", opts[i].Simple)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -241,7 +667,7 @@ func (r *Betterleaks) Validate() *BetterleaksCommand { // betterleaks (../../com
 
 // Version prepares the "betterleaks version" command.
 // display betterleaks version
-func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:87:1)
+func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:398:1)
 	q := r.query.Select("version")
 
 	return &BetterleaksCommand{
@@ -533,7 +959,7 @@ func (r *BetterleaksCommand) AsNode() Node {
 }
 
 // Config groups the "betterleaks config" subcommands.
-type BetterleaksConfig struct { // betterleaks (../../commands.gen.go:8:6)
+type BetterleaksConfig struct { // betterleaks (../../commands.gen.go:12:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -554,7 +980,7 @@ func (r *BetterleaksConfig) WithGraphQLQuery(q *querybuilder.Selection) *Betterl
 
 // Check prepares the "betterleaks config check" command.
 // validate a betterleaks config
-func (r *BetterleaksConfig) Check() *BetterleaksCommand { // betterleaks (../../commands.gen.go:19:1)
+func (r *BetterleaksConfig) Check() *BetterleaksCommand { // betterleaks (../../commands.gen.go:23:1)
 	q := r.query.Select("check")
 
 	return &BetterleaksCommand{
@@ -618,7 +1044,7 @@ func (r *BetterleaksConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.gen.go:9:2)
+func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.gen.go:13:2)
 	q := r.query.Select("m")
 
 	return &Betterleaks{
@@ -629,7 +1055,7 @@ func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.ge
 
 // Path prepares the "betterleaks config path" command.
 // print the selected config source
-func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../commands.gen.go:25:1)
+func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../commands.gen.go:29:1)
 	q := r.query.Select("path")
 
 	return &BetterleaksCommand{
@@ -640,7 +1066,7 @@ func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../c
 
 // Show prepares the "betterleaks config show" command.
 // print the resolved betterleaks config
-func (r *BetterleaksConfig) Show() *BetterleaksCommand { // betterleaks (../../commands.gen.go:31:1)
+func (r *BetterleaksConfig) Show() *BetterleaksCommand { // betterleaks (../../commands.gen.go:35:1)
 	q := r.query.Select("show")
 
 	return &BetterleaksCommand{

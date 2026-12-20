@@ -131,10 +131,24 @@ func (r *CbomkitTheia) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// CbomkitTheiaImageOpts contains options for CbomkitTheia.Image
+type CbomkitTheiaImageOpts struct {
+	//
+	// --docker_host: docker host to use for interacting with images; only set if DOCKER_HOST environment variable is not set; Default: unix:///var/run/docker.sock; Priority: Flag > ENV > Config File > Default
+	//
+	DockerHost string // cbomkit-theia (../../commands.gen.go:18:2)
+}
+
 // Image prepares the "cbomkit-theia image" command.
 // Analyze cryptographic assets in a container image
-func (r *CbomkitTheia) Image() *CbomkitTheiaCommand { // cbomkit-theia (../../commands.gen.go:15:1)
+func (r *CbomkitTheia) Image(opts ...CbomkitTheiaImageOpts) *CbomkitTheiaCommand { // cbomkit-theia (../../commands.gen.go:15:1)
 	q := r.query.Select("image")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `dockerHost` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DockerHost) {
+			q = q.Arg("dockerHost", opts[i].DockerHost)
+		}
+	}
 
 	return &CbomkitTheiaCommand{
 		query:     q,

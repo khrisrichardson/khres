@@ -59,7 +59,7 @@ func (r *Grype) Bindings(ws *Workspace) *Generator { // grype (../../bindings.go
 }
 
 // Config returns the "grype config" subcommands.
-func (r *Grype) Config() *GrypeConfig { // grype (../../commands.gen.go:13:1)
+func (r *Grype) Config() *GrypeConfig { // grype (../../commands.gen.go:17:1)
 	q := r.query.Select("config")
 
 	return &GrypeConfig{
@@ -76,7 +76,7 @@ func (r *Grype) Ctr() *Container { // grype (../../main.go:34:2)
 }
 
 // Db returns the "grype db" subcommands.
-func (r *Grype) Db() *GrypeDb { // grype (../../commands.gen.go:29:1)
+func (r *Grype) Db() *GrypeDb { // grype (../../commands.gen.go:42:1)
 	q := r.query.Select("db")
 
 	return &GrypeDb{
@@ -85,10 +85,24 @@ func (r *Grype) Db() *GrypeDb { // grype (../../commands.gen.go:29:1)
 	}
 }
 
+// GrypeExplainOpts contains options for Grype.Explain
+type GrypeExplainOpts struct {
+	//
+	// --id: CVE IDs to explain
+	//
+	ID []string // grype (../../commands.gen.go:287:2)
+}
+
 // Explain prepares the "grype explain" command.
 // Ask grype to explain a set of findings
-func (r *Grype) Explain() *GrypeCommand { // grype (../../commands.gen.go:97:1)
+func (r *Grype) Explain(opts ...GrypeExplainOpts) *GrypeCommand { // grype (../../commands.gen.go:284:1)
 	q := r.query.Select("explain")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `id` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ID) {
+			q = q.Arg("id", opts[i].ID)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -172,10 +186,26 @@ func (r *Grype) Terminal() *Container { // grype (../../main.go:82:1)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// GrypeVersionOpts contains options for Grype.Version
+type GrypeVersionOpts struct {
+	//
+	// --output: the format to show the results (allowable: [text json])
+	//
+	//
+	// Default: "text"
+	Output string // grype (../../commands.gen.go:303:2)
+}
+
 // Version prepares the "grype version" command.
 // show version information
-func (r *Grype) Version() *GrypeCommand { // grype (../../commands.gen.go:103:1)
+func (r *Grype) Version(opts ...GrypeVersionOpts) *GrypeCommand { // grype (../../commands.gen.go:299:1)
 	q := r.query.Select("version")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -466,7 +496,7 @@ func (r *GrypeCommand) AsNode() Node {
 }
 
 // Config groups the "grype config" subcommands.
-type GrypeConfig struct { // grype (../../commands.gen.go:8:6)
+type GrypeConfig struct { // grype (../../commands.gen.go:12:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -540,10 +570,24 @@ func (r *GrypeConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// GrypeConfigLocationsOpts contains options for GrypeConfig.Locations
+type GrypeConfigLocationsOpts struct {
+	//
+	// --all: include every file extension supported
+	//
+	All bool // grype (../../commands.gen.go:26:2)
+}
+
 // Locations prepares the "grype config locations" command.
 // shows all locations and the order in which grype will look for a configuration file
-func (r *GrypeConfig) Locations() *GrypeCommand { // grype (../../commands.gen.go:19:1)
+func (r *GrypeConfig) Locations(opts ...GrypeConfigLocationsOpts) *GrypeCommand { // grype (../../commands.gen.go:23:1)
 	q := r.query.Select("locations")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `all` optional argument
+		if !querybuilder.IsZeroValue(opts[i].All) {
+			q = q.Arg("all", opts[i].All)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -551,7 +595,7 @@ func (r *GrypeConfig) Locations() *GrypeCommand { // grype (../../commands.gen.g
 	}
 }
 
-func (r *GrypeConfig) M() *Grype { // grype (../../commands.gen.go:9:2)
+func (r *GrypeConfig) M() *Grype { // grype (../../commands.gen.go:13:2)
 	q := r.query.Select("m")
 
 	return &Grype{
@@ -567,7 +611,7 @@ func (r *GrypeConfig) AsNode() Node {
 }
 
 // Db groups the "grype db" subcommands.
-type GrypeDb struct { // grype (../../commands.gen.go:24:6)
+type GrypeDb struct { // grype (../../commands.gen.go:37:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -586,10 +630,26 @@ func (r *GrypeDb) WithGraphQLQuery(q *querybuilder.Selection) *GrypeDb {
 	}
 }
 
+// GrypeDbCheckOpts contains options for GrypeDb.Check
+type GrypeDbCheckOpts struct {
+	//
+	// --output: format to display results (available=[text, json])
+	//
+	//
+	// Default: "text"
+	Output string // grype (../../commands.gen.go:52:2)
+}
+
 // Check prepares the "grype db check" command.
 // Check to see if there is a database update available
-func (r *GrypeDb) Check() *GrypeCommand { // grype (../../commands.gen.go:35:1)
+func (r *GrypeDb) Check(opts ...GrypeDbCheckOpts) *GrypeCommand { // grype (../../commands.gen.go:48:1)
 	q := r.query.Select("check")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -599,7 +659,7 @@ func (r *GrypeDb) Check() *GrypeCommand { // grype (../../commands.gen.go:35:1)
 
 // Delete prepares the "grype db delete" command.
 // Delete the vulnerability database
-func (r *GrypeDb) Delete() *GrypeCommand { // grype (../../commands.gen.go:41:1)
+func (r *GrypeDb) Delete() *GrypeCommand { // grype (../../commands.gen.go:64:1)
 	q := r.query.Select("delete")
 
 	return &GrypeCommand{
@@ -608,10 +668,42 @@ func (r *GrypeDb) Delete() *GrypeCommand { // grype (../../commands.gen.go:41:1)
 	}
 }
 
+// GrypeDbDiffOpts contains options for GrypeDb.Diff
+type GrypeDbDiffOpts struct {
+	//
+	// --output: format to display results (available=[text, json])
+	//
+	//
+	// Default: "text"
+	Output string // grype (../../commands.gen.go:74:2)
+	//
+	// --packages: only include the package diff (--packages=false excludes it)
+	//
+	Packages bool // grype (../../commands.gen.go:77:2)
+	//
+	// --vulns: only include the vulnerability diff (--vulns=false excludes it)
+	//
+	Vulns bool // grype (../../commands.gen.go:80:2)
+}
+
 // Diff prepares the "grype db diff" command.
 // Diff two databases, showing packages with changed vulnerability matches and changed vulnerability records
-func (r *GrypeDb) Diff() *GrypeCommand { // grype (../../commands.gen.go:47:1)
+func (r *GrypeDb) Diff(opts ...GrypeDbDiffOpts) *GrypeCommand { // grype (../../commands.gen.go:70:1)
 	q := r.query.Select("diff")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `packages` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Packages) {
+			q = q.Arg("packages", opts[i].Packages)
+		}
+		// `vulns` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Vulns) {
+			q = q.Arg("vulns", opts[i].Vulns)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -676,7 +768,7 @@ func (r *GrypeDb) UnmarshalJSON(bs []byte) error {
 
 // Import prepares the "grype db import" command.
 // Import a vulnerability database or archive from a local file or URL
-func (r *GrypeDb) Import() *GrypeCommand { // grype (../../commands.gen.go:53:1)
+func (r *GrypeDb) Import() *GrypeCommand { // grype (../../commands.gen.go:98:1)
 	q := r.query.Select("import")
 
 	return &GrypeCommand{
@@ -685,10 +777,26 @@ func (r *GrypeDb) Import() *GrypeCommand { // grype (../../commands.gen.go:53:1)
 	}
 }
 
+// GrypeDbListOpts contains options for GrypeDb.List
+type GrypeDbListOpts struct {
+	//
+	// --output: format to display results (available=[text, raw, json])
+	//
+	//
+	// Default: "text"
+	Output string // grype (../../commands.gen.go:108:2)
+}
+
 // List prepares the "grype db list" command.
 // List all DBs available according to the listing URL
-func (r *GrypeDb) List() *GrypeCommand { // grype (../../commands.gen.go:59:1)
+func (r *GrypeDb) List(opts ...GrypeDbListOpts) *GrypeCommand { // grype (../../commands.gen.go:104:1)
 	q := r.query.Select("list")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -696,7 +804,7 @@ func (r *GrypeDb) List() *GrypeCommand { // grype (../../commands.gen.go:59:1)
 	}
 }
 
-func (r *GrypeDb) M() *Grype { // grype (../../commands.gen.go:25:2)
+func (r *GrypeDb) M() *Grype { // grype (../../commands.gen.go:38:2)
 	q := r.query.Select("m")
 
 	return &Grype{
@@ -705,32 +813,204 @@ func (r *GrypeDb) M() *Grype { // grype (../../commands.gen.go:25:2)
 	}
 }
 
+// GrypeDbProvidersOpts contains options for GrypeDb.Providers
+type GrypeDbProvidersOpts struct {
+	//
+	// --output: format to display results (available=[table, json])
+	//
+	//
+	// Default: "table"
+	Output string // grype (../../commands.gen.go:124:2)
+}
+
 // Providers prepares the "grype db providers" command.
 // List vulnerability providers that are in the database
-func (r *GrypeDb) Providers() *GrypeCommand { // grype (../../commands.gen.go:65:1)
+func (r *GrypeDb) Providers(opts ...GrypeDbProvidersOpts) *GrypeCommand { // grype (../../commands.gen.go:120:1)
 	q := r.query.Select("providers")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// GrypeDbSearchOpts contains options for GrypeDb.Search
+type GrypeDbSearchOpts struct {
+	//
+	// --broad-cpe-matching: allow for specific package CPE attributes to match with '*' values on the vulnerability
+	//
+	BroadCpeMatching bool // grype (../../commands.gen.go:139:2)
+	//
+	// --distro: refine to results with the given operating system (format: 'name', 'name[-:@]version', 'name[-:@]maj.min', 'name[-:@]codename')
+	//
+	Distro []string // grype (../../commands.gen.go:142:2)
+	//
+	// --ecosystem: ecosystem of the package to search within
+	//
+	Ecosystem string // grype (../../commands.gen.go:145:2)
+	//
+	// --fixed-state: only show vulnerabilities with the given fix state (fixed, not-fixed, unknown, wont-fix)
+	//
+	FixedState []string // grype (../../commands.gen.go:148:2)
+	//
+	// --limit: limit the number of results returned, use 0 for no limit
+	//
+	//
+	// Default: 5000
+	Limit int // grype (../../commands.gen.go:152:2)
+	//
+	// --modified-after: only show vulnerabilities originally published or modified since the given date (format: YYYY-MM-DD)
+	//
+	ModifiedAfter string // grype (../../commands.gen.go:155:2)
+	//
+	// --output: format to display results (available=[table, json])
+	//
+	//
+	// Default: "table"
+	Output string // grype (../../commands.gen.go:159:2)
+	//
+	// --pkg: package name/CPE/PURL to search for
+	//
+	Pkg []string // grype (../../commands.gen.go:162:2)
+	//
+	// --provider: only show vulnerabilities from the given provider
+	//
+	Provider []string // grype (../../commands.gen.go:165:2)
+	//
+	// --published-after: only show vulnerabilities originally published after the given date (format: YYYY-MM-DD)
+	//
+	PublishedAfter string // grype (../../commands.gen.go:168:2)
+	//
+	// --vuln: only show results for the given vulnerability ID
+	//
+	Vuln []string // grype (../../commands.gen.go:171:2)
 }
 
 // Search prepares the "grype db search" command.
 // Search the DB for vulnerabilities or affected packages
-func (r *GrypeDb) Search() *GrypeCommand { // grype (../../commands.gen.go:71:1)
+func (r *GrypeDb) Search(opts ...GrypeDbSearchOpts) *GrypeCommand { // grype (../../commands.gen.go:136:1)
 	q := r.query.Select("search")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `broadCpeMatching` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BroadCpeMatching) {
+			q = q.Arg("broadCpeMatching", opts[i].BroadCpeMatching)
+		}
+		// `distro` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Distro) {
+			q = q.Arg("distro", opts[i].Distro)
+		}
+		// `ecosystem` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Ecosystem) {
+			q = q.Arg("ecosystem", opts[i].Ecosystem)
+		}
+		// `fixedState` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FixedState) {
+			q = q.Arg("fixedState", opts[i].FixedState)
+		}
+		// `limit` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Limit) {
+			q = q.Arg("limit", opts[i].Limit)
+		}
+		// `modifiedAfter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ModifiedAfter) {
+			q = q.Arg("modifiedAfter", opts[i].ModifiedAfter)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `pkg` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Pkg) {
+			q = q.Arg("pkg", opts[i].Pkg)
+		}
+		// `provider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Provider) {
+			q = q.Arg("provider", opts[i].Provider)
+		}
+		// `publishedAfter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PublishedAfter) {
+			q = q.Arg("publishedAfter", opts[i].PublishedAfter)
+		}
+		// `vuln` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Vuln) {
+			q = q.Arg("vuln", opts[i].Vuln)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// GrypeDbSearchVulnOpts contains options for GrypeDb.SearchVuln
+type GrypeDbSearchVulnOpts struct {
+	//
+	// --fixed-state: only show vulnerabilities with the given fix state (fixed, not-fixed, unknown, wont-fix)
+	//
+	FixedState []string // grype (../../commands.gen.go:216:2)
+	//
+	// --limit: limit the number of results returned, use 0 for no limit
+	//
+	//
+	// Default: 5000
+	Limit int // grype (../../commands.gen.go:220:2)
+	//
+	// --modified-after: only show vulnerabilities originally published or modified since the given date (format: YYYY-MM-DD)
+	//
+	ModifiedAfter string // grype (../../commands.gen.go:223:2)
+	//
+	// --output: format to display results (available=[table, json])
+	//
+	//
+	// Default: "table"
+	Output string // grype (../../commands.gen.go:227:2)
+	//
+	// --provider: only show vulnerabilities from the given provider
+	//
+	Provider []string // grype (../../commands.gen.go:230:2)
+	//
+	// --published-after: only show vulnerabilities originally published after the given date (format: YYYY-MM-DD)
+	//
+	PublishedAfter string // grype (../../commands.gen.go:233:2)
 }
 
 // SearchVuln prepares the "grype db search vuln" command.
 // Search for vulnerabilities within the DB (supports DB schema v6
-func (r *GrypeDb) SearchVuln() *GrypeCommand { // grype (../../commands.gen.go:77:1)
+func (r *GrypeDb) SearchVuln(opts ...GrypeDbSearchVulnOpts) *GrypeCommand { // grype (../../commands.gen.go:213:1)
 	q := r.query.Select("searchVuln")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `fixedState` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FixedState) {
+			q = q.Arg("fixedState", opts[i].FixedState)
+		}
+		// `limit` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Limit) {
+			q = q.Arg("limit", opts[i].Limit)
+		}
+		// `modifiedAfter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ModifiedAfter) {
+			q = q.Arg("modifiedAfter", opts[i].ModifiedAfter)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `provider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Provider) {
+			q = q.Arg("provider", opts[i].Provider)
+		}
+		// `publishedAfter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PublishedAfter) {
+			q = q.Arg("publishedAfter", opts[i].PublishedAfter)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -738,10 +1018,26 @@ func (r *GrypeDb) SearchVuln() *GrypeCommand { // grype (../../commands.gen.go:7
 	}
 }
 
+// GrypeDbStatusOpts contains options for GrypeDb.Status
+type GrypeDbStatusOpts struct {
+	//
+	// --output: format to display results (available=[text, json])
+	//
+	//
+	// Default: "text"
+	Output string // grype (../../commands.gen.go:264:2)
+}
+
 // Status prepares the "grype db status" command.
 // Display database status and metadata
-func (r *GrypeDb) Status() *GrypeCommand { // grype (../../commands.gen.go:83:1)
+func (r *GrypeDb) Status(opts ...GrypeDbStatusOpts) *GrypeCommand { // grype (../../commands.gen.go:260:1)
 	q := r.query.Select("status")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &GrypeCommand{
 		query:     q,
@@ -751,7 +1047,7 @@ func (r *GrypeDb) Status() *GrypeCommand { // grype (../../commands.gen.go:83:1)
 
 // Update prepares the "grype db update" command.
 // Download and install the latest vulnerability database
-func (r *GrypeDb) Update() *GrypeCommand { // grype (../../commands.gen.go:89:1)
+func (r *GrypeDb) Update() *GrypeCommand { // grype (../../commands.gen.go:276:1)
 	q := r.query.Select("update")
 
 	return &GrypeCommand{

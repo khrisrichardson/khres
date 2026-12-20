@@ -72,10 +72,130 @@ func (r *Syft) WithGraphQLQuery(q *querybuilder.Selection) *Syft {
 	}
 }
 
+// SyftAttestOpts contains options for Syft.Attest
+type SyftAttestOpts struct {
+	//
+	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
+	//
+	BasePath string // syft (../../commands.gen.go:86:2)
+	//
+	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
+	//
+	Enrich []string // syft (../../commands.gen.go:89:2)
+	//
+	// --exclude: exclude paths from being scanned using a glob expression
+	//
+	Exclude []string // syft (../../commands.gen.go:92:2)
+	//
+	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
+	//
+	From []string // syft (../../commands.gen.go:95:2)
+	//
+	// --key: the key to use for the attestation
+	//
+	Key string // syft (../../commands.gen.go:98:2)
+	//
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	//
+	Output []string // syft (../../commands.gen.go:101:2)
+	//
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	//
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:104:2)
+	//
+	// --parallelism: number of cataloger workers to run in parallel
+	//
+	Parallelism int // syft (../../commands.gen.go:107:2)
+	//
+	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
+	//
+	Platform string // syft (../../commands.gen.go:110:2)
+	//
+	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
+	//
+	//
+	// Default: "squashed"
+	Scope string // syft (../../commands.gen.go:114:2)
+	//
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	//
+	SelectCatalogers []string // syft (../../commands.gen.go:117:2)
+	//
+	// --source-name: set the name of the target being analyzed
+	//
+	SourceName string // syft (../../commands.gen.go:120:2)
+	//
+	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
+	//
+	SourceSupplier string // syft (../../commands.gen.go:123:2)
+	//
+	// --source-version: set the version of the target being analyzed
+	//
+	SourceVersion string // syft (../../commands.gen.go:126:2)
+}
+
 // Attest prepares the "syft attest" command.
 // Generate an SBOM as an attestation for the given [SOURCE] container image
-func (r *Syft) Attest() *SyftCommand { // syft (../../commands.gen.go:43:1)
+func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../commands.gen.go:83:1)
 	q := r.query.Select("attest")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `basePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BasePath) {
+			q = q.Arg("basePath", opts[i].BasePath)
+		}
+		// `enrich` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enrich) {
+			q = q.Arg("enrich", opts[i].Enrich)
+		}
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `from` optional argument
+		if !querybuilder.IsZeroValue(opts[i].From) {
+			q = q.Arg("from", opts[i].From)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `overrideDefaultCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {
+			q = q.Arg("overrideDefaultCatalogers", opts[i].OverrideDefaultCatalogers)
+		}
+		// `parallelism` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Parallelism) {
+			q = q.Arg("parallelism", opts[i].Parallelism)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `scope` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Scope) {
+			q = q.Arg("scope", opts[i].Scope)
+		}
+		// `selectCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SelectCatalogers) {
+			q = q.Arg("selectCatalogers", opts[i].SelectCatalogers)
+		}
+		// `sourceName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceName) {
+			q = q.Arg("sourceName", opts[i].SourceName)
+		}
+		// `sourceSupplier` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceSupplier) {
+			q = q.Arg("sourceSupplier", opts[i].SourceSupplier)
+		}
+		// `sourceVersion` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceVersion) {
+			q = q.Arg("sourceVersion", opts[i].SourceVersion)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -104,7 +224,7 @@ func (r *Syft) Bindings(ws *Workspace) *Generator { // syft (../../bindings.go:3
 }
 
 // Cataloger returns the "syft cataloger" subcommands.
-func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:13:1)
+func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:17:1)
 	q := r.query.Select("cataloger")
 
 	return &SyftCataloger{
@@ -114,7 +234,7 @@ func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:13:1)
 }
 
 // Config returns the "syft config" subcommands.
-func (r *Syft) Config() *SyftConfig { // syft (../../commands.gen.go:29:1)
+func (r *Syft) Config() *SyftConfig { // syft (../../commands.gen.go:60:1)
 	q := r.query.Select("config")
 
 	return &SyftConfig{
@@ -123,10 +243,42 @@ func (r *Syft) Config() *SyftConfig { // syft (../../commands.gen.go:29:1)
 	}
 }
 
+// SyftConvertOpts contains options for Syft.Convert
+type SyftConvertOpts struct {
+	//
+	// --file: file to write the default report output to
+	//
+	//
+	// Default: "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
+	File string // syft (../../commands.gen.go:181:2)
+	//
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	//
+	Output []string // syft (../../commands.gen.go:184:2)
+	//
+	// --template: specify the path to a Go template file
+	//
+	Template string // syft (../../commands.gen.go:187:2)
+}
+
 // Convert prepares the "syft convert" command.
 // Convert between SBOM formats
-func (r *Syft) Convert() *SyftCommand { // syft (../../commands.gen.go:49:1)
+func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../commands.gen.go:177:1)
 	q := r.query.Select("convert")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `file` optional argument
+		if !querybuilder.IsZeroValue(opts[i].File) {
+			q = q.Arg("file", opts[i].File)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `template` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Template) {
+			q = q.Arg("template", opts[i].Template)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -196,10 +348,40 @@ func (r *Syft) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// SyftLoginOpts contains options for Syft.Login
+type SyftLoginOpts struct {
+	//
+	// --password: Password
+	//
+	Password string // syft (../../commands.gen.go:208:2)
+	//
+	// --password-stdin: Take the password from stdin
+	//
+	PasswordStdin bool // syft (../../commands.gen.go:211:2)
+	//
+	// --username: Username
+	//
+	Username string // syft (../../commands.gen.go:214:2)
+}
+
 // Login prepares the "syft login" command.
 // Log in to a registry
-func (r *Syft) Login() *SyftCommand { // syft (../../commands.gen.go:55:1)
+func (r *Syft) Login(opts ...SyftLoginOpts) *SyftCommand { // syft (../../commands.gen.go:205:1)
 	q := r.query.Select("login")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `password` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Password) {
+			q = q.Arg("password", opts[i].Password)
+		}
+		// `passwordStdin` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PasswordStdin) {
+			q = q.Arg("passwordStdin", opts[i].PasswordStdin)
+		}
+		// `username` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Username) {
+			q = q.Arg("username", opts[i].Username)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -221,10 +403,140 @@ func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main
 	return response, q.Execute(ctx)
 }
 
+// SyftScanOpts contains options for Syft.Scan
+type SyftScanOpts struct {
+	//
+	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
+	//
+	BasePath string // syft (../../commands.gen.go:235:2)
+	//
+	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
+	//
+	Enrich []string // syft (../../commands.gen.go:238:2)
+	//
+	// --exclude: exclude paths from being scanned using a glob expression
+	//
+	Exclude []string // syft (../../commands.gen.go:241:2)
+	//
+	// --file: file to write the default report output to
+	//
+	//
+	// Default: "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
+	File string // syft (../../commands.gen.go:245:2)
+	//
+	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
+	//
+	From []string // syft (../../commands.gen.go:248:2)
+	//
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	//
+	Output []string // syft (../../commands.gen.go:251:2)
+	//
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	//
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:254:2)
+	//
+	// --parallelism: number of cataloger workers to run in parallel
+	//
+	Parallelism int // syft (../../commands.gen.go:257:2)
+	//
+	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
+	//
+	Platform string // syft (../../commands.gen.go:260:2)
+	//
+	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
+	//
+	//
+	// Default: "squashed"
+	Scope string // syft (../../commands.gen.go:264:2)
+	//
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	//
+	SelectCatalogers []string // syft (../../commands.gen.go:267:2)
+	//
+	// --source-name: set the name of the target being analyzed
+	//
+	SourceName string // syft (../../commands.gen.go:270:2)
+	//
+	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
+	//
+	SourceSupplier string // syft (../../commands.gen.go:273:2)
+	//
+	// --source-version: set the version of the target being analyzed
+	//
+	SourceVersion string // syft (../../commands.gen.go:276:2)
+	//
+	// --template: specify the path to a Go template file
+	//
+	Template string // syft (../../commands.gen.go:279:2)
+}
+
 // Scan prepares the "syft scan" command.
 // Generate an SBOM
-func (r *Syft) Scan() *SyftCommand { // syft (../../commands.gen.go:61:1)
+func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands.gen.go:232:1)
 	q := r.query.Select("scan")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `basePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BasePath) {
+			q = q.Arg("basePath", opts[i].BasePath)
+		}
+		// `enrich` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enrich) {
+			q = q.Arg("enrich", opts[i].Enrich)
+		}
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `file` optional argument
+		if !querybuilder.IsZeroValue(opts[i].File) {
+			q = q.Arg("file", opts[i].File)
+		}
+		// `from` optional argument
+		if !querybuilder.IsZeroValue(opts[i].From) {
+			q = q.Arg("from", opts[i].From)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `overrideDefaultCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {
+			q = q.Arg("overrideDefaultCatalogers", opts[i].OverrideDefaultCatalogers)
+		}
+		// `parallelism` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Parallelism) {
+			q = q.Arg("parallelism", opts[i].Parallelism)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `scope` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Scope) {
+			q = q.Arg("scope", opts[i].Scope)
+		}
+		// `selectCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SelectCatalogers) {
+			q = q.Arg("selectCatalogers", opts[i].SelectCatalogers)
+		}
+		// `sourceName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceName) {
+			q = q.Arg("sourceName", opts[i].SourceName)
+		}
+		// `sourceSupplier` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceSupplier) {
+			q = q.Arg("sourceSupplier", opts[i].SourceSupplier)
+		}
+		// `sourceVersion` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SourceVersion) {
+			q = q.Arg("sourceVersion", opts[i].SourceVersion)
+		}
+		// `template` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Template) {
+			q = q.Arg("template", opts[i].Template)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -239,10 +551,26 @@ func (r *Syft) Terminal() *Container { // syft (../../main.go:83:1)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// SyftVersionOpts contains options for Syft.Version
+type SyftVersionOpts struct {
+	//
+	// --output: the format to show the results (allowable: [text json])
+	//
+	//
+	// Default: "text"
+	Output string // syft (../../commands.gen.go:337:2)
+}
+
 // Version prepares the "syft version" command.
 // show version information
-func (r *Syft) Version() *SyftCommand { // syft (../../commands.gen.go:67:1)
+func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:333:1)
 	q := r.query.Select("version")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -297,7 +625,7 @@ func (r *Syft) AsNode() Node {
 }
 
 // Cataloger groups the "syft cataloger" subcommands.
-type SyftCataloger struct { // syft (../../commands.gen.go:8:6)
+type SyftCataloger struct { // syft (../../commands.gen.go:12:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -371,10 +699,48 @@ func (r *SyftCataloger) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// SyftCatalogerListOpts contains options for SyftCataloger.List
+type SyftCatalogerListOpts struct {
+	//
+	// --output: format to output the cataloger list (available: table, json)
+	//
+	Output string // syft (../../commands.gen.go:26:2)
+	//
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	//
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:29:2)
+	//
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	//
+	SelectCatalogers []string // syft (../../commands.gen.go:32:2)
+	//
+	// --show-hidden: show catalogers that have been de-selected
+	//
+	ShowHidden bool // syft (../../commands.gen.go:35:2)
+}
+
 // List prepares the "syft cataloger list" command.
 // List available catalogers
-func (r *SyftCataloger) List() *SyftCommand { // syft (../../commands.gen.go:19:1)
+func (r *SyftCataloger) List(opts ...SyftCatalogerListOpts) *SyftCommand { // syft (../../commands.gen.go:23:1)
 	q := r.query.Select("list")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `overrideDefaultCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {
+			q = q.Arg("overrideDefaultCatalogers", opts[i].OverrideDefaultCatalogers)
+		}
+		// `selectCatalogers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SelectCatalogers) {
+			q = q.Arg("selectCatalogers", opts[i].SelectCatalogers)
+		}
+		// `showHidden` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ShowHidden) {
+			q = q.Arg("showHidden", opts[i].ShowHidden)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -382,7 +748,7 @@ func (r *SyftCataloger) List() *SyftCommand { // syft (../../commands.gen.go:19:
 	}
 }
 
-func (r *SyftCataloger) M() *Syft { // syft (../../commands.gen.go:9:2)
+func (r *SyftCataloger) M() *Syft { // syft (../../commands.gen.go:13:2)
 	q := r.query.Select("m")
 
 	return &Syft{
@@ -634,7 +1000,7 @@ func (r *SyftCommand) AsNode() Node {
 }
 
 // Config groups the "syft config" subcommands.
-type SyftConfig struct { // syft (../../commands.gen.go:24:6)
+type SyftConfig struct { // syft (../../commands.gen.go:55:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -708,10 +1074,24 @@ func (r *SyftConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// SyftConfigLocationsOpts contains options for SyftConfig.Locations
+type SyftConfigLocationsOpts struct {
+	//
+	// --all: include every file extension supported
+	//
+	All bool // syft (../../commands.gen.go:69:2)
+}
+
 // Locations prepares the "syft config locations" command.
 // shows all locations and the order in which syft will look for a configuration file
-func (r *SyftConfig) Locations() *SyftCommand { // syft (../../commands.gen.go:35:1)
+func (r *SyftConfig) Locations(opts ...SyftConfigLocationsOpts) *SyftCommand { // syft (../../commands.gen.go:66:1)
 	q := r.query.Select("locations")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `all` optional argument
+		if !querybuilder.IsZeroValue(opts[i].All) {
+			q = q.Arg("all", opts[i].All)
+		}
+	}
 
 	return &SyftCommand{
 		query:     q,
@@ -719,7 +1099,7 @@ func (r *SyftConfig) Locations() *SyftCommand { // syft (../../commands.gen.go:3
 	}
 }
 
-func (r *SyftConfig) M() *Syft { // syft (../../commands.gen.go:25:2)
+func (r *SyftConfig) M() *Syft { // syft (../../commands.gen.go:56:2)
 	q := r.query.Select("m")
 
 	return &Syft{

@@ -46,7 +46,7 @@ var functions = []functionSpec{
 	{Name: "binary", Receiver: "Talemu", FnName: "Binary", Args: map[string]argumentSpec{}},
 	{Name: "bindings", Receiver: "Talemu", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Talemu", FnName: "Pinned", Args: map[string]argumentSpec{}},
-	{Name: "root", Receiver: "Talemu", FnName: "Root", Args: map[string]argumentSpec{}},
+	{Name: "root", Receiver: "Talemu", FnName: "Root", Args: map[string]argumentSpec{"disableNodeProxying": {Required: false, Default: "", Encoding: "json"}, "extensions": {Required: false, Default: "", Encoding: "json"}, "extraDisks": {Required: false, Default: "", Encoding: "json"}, "imageFactoryBaseUrl": {Required: false, Default: "\"https://factory.talos.dev\"", Encoding: "string"}, "kernelArgs": {Required: false, Default: "", Encoding: "string"}, "machines": {Required: false, Default: "1", Encoding: "json"}, "schematicCacheDir": {Required: false, Default: "\"/tmp/talemu-schematics\"", Encoding: "string"}, "schematicId": {Required: false, Default: "", Encoding: "string"}, "talosVersion": {Required: false, Default: "\"1.13.10\"", Encoding: "string"}, "version": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "terminal", Receiver: "Talemu", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Talemu", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Talemu", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},

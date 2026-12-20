@@ -51,7 +51,7 @@ func (r *GolangciLint) Bindings(ws *Workspace) *Generator { // golangci-lint (..
 }
 
 // Cache returns the "golangci-lint cache" subcommands.
-func (r *GolangciLint) Cache() *GolangciLintCache { // golangci-lint (../../commands.gen.go:13:1)
+func (r *GolangciLint) Cache() *GolangciLintCache { // golangci-lint (../../commands.gen.go:17:1)
 	q := r.query.Select("cache")
 
 	return &GolangciLintCache{
@@ -61,7 +61,7 @@ func (r *GolangciLint) Cache() *GolangciLintCache { // golangci-lint (../../comm
 }
 
 // Config returns the "golangci-lint config" subcommands.
-func (r *GolangciLint) Config() *GolangciLintConfig { // golangci-lint (../../commands.gen.go:35:1)
+func (r *GolangciLint) Config() *GolangciLintConfig { // golangci-lint (../../commands.gen.go:39:1)
 	q := r.query.Select("config")
 
 	return &GolangciLintConfig{
@@ -77,21 +77,105 @@ func (r *GolangciLint) Ctr() *Container { // golangci-lint (../../main.go:43:2)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// GolangciLintCustomOpts contains options for GolangciLint.Custom
+type GolangciLintCustomOpts struct {
+	//
+	// --destination: The directory path used to store the custom binary
+	//
+	Destination string // golangci-lint (../../commands.gen.go:71:2)
+	//
+	// --name: The name of the custom binary
+	//
+	Name string // golangci-lint (../../commands.gen.go:74:2)
+	//
+	// --version: The golangci-lint version used to build the custom binary
+	//
+	Version string // golangci-lint (../../commands.gen.go:77:2)
+}
+
 // Custom prepares the "golangci-lint custom" command.
 // Build a version of golangci-lint with custom linters.
-func (r *GolangciLint) Custom() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:55:1)
+func (r *GolangciLint) Custom(opts ...GolangciLintCustomOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:68:1)
 	q := r.query.Select("custom")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `destination` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Destination) {
+			q = q.Arg("destination", opts[i].Destination)
+		}
+		// `name` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Name) {
+			q = q.Arg("name", opts[i].Name)
+		}
+		// `version` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Version) {
+			q = q.Arg("version", opts[i].Version)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// GolangciLintFmtOpts contains options for GolangciLint.Fmt
+type GolangciLintFmtOpts struct {
+	//
+	// --config: Read config from file path PATH
+	//
+	Config string // golangci-lint (../../commands.gen.go:98:2)
+	//
+	// --no-config: Don't read config file
+	//
+	NoConfig string // golangci-lint (../../commands.gen.go:101:2)
+	//
+	// --enable: Enable specific formatter
+	//
+	Enable []string // golangci-lint (../../commands.gen.go:104:2)
+	//
+	// --diff: Display diffs instead of rewriting files
+	//
+	Diff string // golangci-lint (../../commands.gen.go:107:2)
+	//
+	// --diff-colored: Display diffs instead of rewriting files (with colors)
+	//
+	DiffColored string // golangci-lint (../../commands.gen.go:110:2)
+	//
+	// --stdin: Use standard input for piping source files
+	//
+	Stdin string // golangci-lint (../../commands.gen.go:113:2)
 }
 
 // Fmt prepares the "golangci-lint fmt" command.
 // Format Go source files.
-func (r *GolangciLint) Fmt() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:61:1)
+func (r *GolangciLint) Fmt(opts ...GolangciLintFmtOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:95:1)
 	q := r.query.Select("fmt")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `noConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoConfig) {
+			q = q.Arg("noConfig", opts[i].NoConfig)
+		}
+		// `enable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enable) {
+			q = q.Arg("enable", opts[i].Enable)
+		}
+		// `diff` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diff) {
+			q = q.Arg("diff", opts[i].Diff)
+		}
+		// `diffColored` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiffColored) {
+			q = q.Arg("diffColored", opts[i].DiffColored)
+		}
+		// `stdin` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Stdin) {
+			q = q.Arg("stdin", opts[i].Stdin)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -99,10 +183,48 @@ func (r *GolangciLint) Fmt() *GolangciLintCommand { // golangci-lint (../../comm
 	}
 }
 
+// GolangciLintFormattersOpts contains options for GolangciLint.Formatters
+type GolangciLintFormattersOpts struct {
+	//
+	// --config: Read config from file path PATH
+	//
+	Config string // golangci-lint (../../commands.gen.go:143:2)
+	//
+	// --no-config: Don't read config file
+	//
+	NoConfig string // golangci-lint (../../commands.gen.go:146:2)
+	//
+	// --enable: Enable specific formatter
+	//
+	Enable []string // golangci-lint (../../commands.gen.go:149:2)
+	//
+	// --json: Display as JSON
+	//
+	JSONFlag string // golangci-lint (../../commands.gen.go:152:2)
+}
+
 // Formatters prepares the "golangci-lint formatters" command.
 // List current formatters configuration.
-func (r *GolangciLint) Formatters() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:67:1)
+func (r *GolangciLint) Formatters(opts ...GolangciLintFormattersOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:140:1)
 	q := r.query.Select("formatters")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `noConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoConfig) {
+			q = q.Arg("noConfig", opts[i].NoConfig)
+		}
+		// `enable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enable) {
+			q = q.Arg("enable", opts[i].Enable)
+		}
+		// `jsonFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {
+			q = q.Arg("jsonFlag", opts[i].JSONFlag)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -165,10 +287,82 @@ func (r *GolangciLint) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// GolangciLintLintersOpts contains options for GolangciLint.Linters
+type GolangciLintLintersOpts struct {
+	//
+	// --config: Read config from file path PATH
+	//
+	Config string // golangci-lint (../../commands.gen.go:176:2)
+	//
+	// --no-config: Don't read config file
+	//
+	NoConfig string // golangci-lint (../../commands.gen.go:179:2)
+	//
+	// --default: Default set of linters to enable
+	//
+	//
+	// Default: "standard"
+	DefaultFlag string // golangci-lint (../../commands.gen.go:183:2)
+	//
+	// --disable: Disable specific linter
+	//
+	Disable []string // golangci-lint (../../commands.gen.go:186:2)
+	//
+	// --enable: Enable specific linter
+	//
+	Enable []string // golangci-lint (../../commands.gen.go:189:2)
+	//
+	// --enable-only: Override linters configuration section to only run the specific linter(s)
+	//
+	EnableOnly []string // golangci-lint (../../commands.gen.go:192:2)
+	//
+	// --fast-only: Filter enabled linters to run only fast linters
+	//
+	FastOnly string // golangci-lint (../../commands.gen.go:195:2)
+	//
+	// --json: Display as JSON
+	//
+	JSONFlag string // golangci-lint (../../commands.gen.go:198:2)
+}
+
 // Linters prepares the "golangci-lint linters" command.
 // List current linters configuration.
-func (r *GolangciLint) Linters() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:73:1)
+func (r *GolangciLint) Linters(opts ...GolangciLintLintersOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:173:1)
 	q := r.query.Select("linters")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `noConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoConfig) {
+			q = q.Arg("noConfig", opts[i].NoConfig)
+		}
+		// `defaultFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DefaultFlag) {
+			q = q.Arg("defaultFlag", opts[i].DefaultFlag)
+		}
+		// `disable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Disable) {
+			q = q.Arg("disable", opts[i].Disable)
+		}
+		// `enable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enable) {
+			q = q.Arg("enable", opts[i].Enable)
+		}
+		// `enableOnly` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableOnly) {
+			q = q.Arg("enableOnly", opts[i].EnableOnly)
+		}
+		// `fastOnly` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FastOnly) {
+			q = q.Arg("fastOnly", opts[i].FastOnly)
+		}
+		// `jsonFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {
+			q = q.Arg("jsonFlag", opts[i].JSONFlag)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -176,10 +370,48 @@ func (r *GolangciLint) Linters() *GolangciLintCommand { // golangci-lint (../../
 	}
 }
 
+// GolangciLintMigrateOpts contains options for GolangciLint.Migrate
+type GolangciLintMigrateOpts struct {
+	//
+	// --config: Read config from file path PATH
+	//
+	Config string // golangci-lint (../../commands.gen.go:234:2)
+	//
+	// --no-config: Don't read config file
+	//
+	NoConfig string // golangci-lint (../../commands.gen.go:237:2)
+	//
+	// --format: Output file format.
+	//
+	Format string // golangci-lint (../../commands.gen.go:240:2)
+	//
+	// --skip-validation: Skip validation of the configuration file against the JSON Schema for v1.
+	//
+	SkipValidation string // golangci-lint (../../commands.gen.go:243:2)
+}
+
 // Migrate prepares the "golangci-lint migrate" command.
 // Migrate configuration file from v1 to v2.
-func (r *GolangciLint) Migrate() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:79:1)
+func (r *GolangciLint) Migrate(opts ...GolangciLintMigrateOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:231:1)
 	q := r.query.Select("migrate")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `noConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoConfig) {
+			q = q.Arg("noConfig", opts[i].NoConfig)
+		}
+		// `format` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Format) {
+			q = q.Arg("format", opts[i].Format)
+		}
+		// `skipValidation` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SkipValidation) {
+			q = q.Arg("skipValidation", opts[i].SkipValidation)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -202,10 +434,400 @@ func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci
 	return response, q.Execute(ctx)
 }
 
+// GolangciLintRunOpts contains options for GolangciLint.Run
+type GolangciLintRunOpts struct {
+	//
+	// --config: Read config from file path PATH
+	//
+	Config string // golangci-lint (../../commands.gen.go:267:2)
+	//
+	// --no-config: Don't read config file
+	//
+	NoConfig string // golangci-lint (../../commands.gen.go:270:2)
+	//
+	// --default: Default set of linters to enable
+	//
+	//
+	// Default: "standard"
+	DefaultFlag string // golangci-lint (../../commands.gen.go:274:2)
+	//
+	// --disable: Disable specific linter
+	//
+	Disable []string // golangci-lint (../../commands.gen.go:277:2)
+	//
+	// --enable: Enable specific linter
+	//
+	Enable []string // golangci-lint (../../commands.gen.go:280:2)
+	//
+	// --enable-only: Override linters configuration section to only run the specific linter(s)
+	//
+	EnableOnly []string // golangci-lint (../../commands.gen.go:283:2)
+	//
+	// --fast-only: Filter enabled linters to run only fast linters
+	//
+	FastOnly string // golangci-lint (../../commands.gen.go:286:2)
+	//
+	// --concurrency: Number of CPUs to use (Default: Automatically set to match Linux container CPU quota and fall back to the number of logical CPUs in the machine)
+	//
+	Concurrency int // golangci-lint (../../commands.gen.go:289:2)
+	//
+	// --modules-download-mode: Modules download mode. If not empty, passed as -mod=<mode> to go tools
+	//
+	ModulesDownloadMode string // golangci-lint (../../commands.gen.go:292:2)
+	//
+	// --issues-exit-code: Exit code when issues were found
+	//
+	//
+	// Default: 1
+	IssuesExitCode int // golangci-lint (../../commands.gen.go:296:2)
+	//
+	// --build-tags: Build tags
+	//
+	BuildTags []string // golangci-lint (../../commands.gen.go:299:2)
+	//
+	// --timeout: Timeout for total work. Disabled by default
+	//
+	Timeout string // golangci-lint (../../commands.gen.go:302:2)
+	//
+	// --tests: Analyze tests (*_test.go)
+	//
+	//
+	// Default: "true"
+	Tests string // golangci-lint (../../commands.gen.go:306:2)
+	//
+	// --allow-parallel-runners: Allow multiple parallel golangci-lint instances running.
+	//
+	AllowParallelRunners string // golangci-lint (../../commands.gen.go:309:2)
+	//
+	// --allow-serial-runners: Allow multiple golangci-lint instances running, but serialize them around a lock.
+	//
+	AllowSerialRunners string // golangci-lint (../../commands.gen.go:312:2)
+	//
+	// --path-prefix: Path prefix to add to output
+	//
+	PathPrefix string // golangci-lint (../../commands.gen.go:315:2)
+	//
+	// --path-mode: Path mode to use (empty, or 'abs')
+	//
+	PathMode string // golangci-lint (../../commands.gen.go:318:2)
+	//
+	// --show-stats: Show statistics per linter
+	//
+	//
+	// Default: "true"
+	ShowStats string // golangci-lint (../../commands.gen.go:322:2)
+	//
+	// --output.text.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputTextPath string // golangci-lint (../../commands.gen.go:325:2)
+	//
+	// --output.text.print-linter-name: Print linter name in the end of issue text.
+	//
+	//
+	// Default: "true"
+	OutputTextPrintLinterName string // golangci-lint (../../commands.gen.go:329:2)
+	//
+	// --output.text.print-issued-lines: Print lines of code with issue.
+	//
+	//
+	// Default: "true"
+	OutputTextPrintIssuedLines string // golangci-lint (../../commands.gen.go:333:2)
+	//
+	// --output.text.colors: Use colors.
+	//
+	//
+	// Default: "true"
+	OutputTextColors string // golangci-lint (../../commands.gen.go:337:2)
+	//
+	// --output.json.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputJSONPath string // golangci-lint (../../commands.gen.go:340:2)
+	//
+	// --output.tab.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputTabPath string // golangci-lint (../../commands.gen.go:343:2)
+	//
+	// --output.tab.print-linter-name: Print linter name in the end of issue text.
+	//
+	//
+	// Default: "true"
+	OutputTabPrintLinterName string // golangci-lint (../../commands.gen.go:347:2)
+	//
+	// --output.tab.colors: Use colors.
+	//
+	//
+	// Default: "true"
+	OutputTabColors string // golangci-lint (../../commands.gen.go:351:2)
+	//
+	// --output.html.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputHTMLPath string // golangci-lint (../../commands.gen.go:354:2)
+	//
+	// --output.checkstyle.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputCheckstylePath string // golangci-lint (../../commands.gen.go:357:2)
+	//
+	// --output.code-climate.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputCodeClimatePath string // golangci-lint (../../commands.gen.go:360:2)
+	//
+	// --output.junit-xml.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputJunitXMLPath string // golangci-lint (../../commands.gen.go:363:2)
+	//
+	// --output.junit-xml.extended: Support extra JUnit XML fields.
+	//
+	OutputJunitXMLExtended string // golangci-lint (../../commands.gen.go:366:2)
+	//
+	// --output.teamcity.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputTeamcityPath string // golangci-lint (../../commands.gen.go:369:2)
+	//
+	// --output.sarif.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	//
+	OutputSarifPath string // golangci-lint (../../commands.gen.go:372:2)
+	//
+	// --max-issues-per-linter: Maximum issues count per one linter. Set to 0 to disable
+	//
+	//
+	// Default: 50
+	MaxIssuesPerLinter int // golangci-lint (../../commands.gen.go:376:2)
+	//
+	// --max-same-issues: Maximum count of issues with the same text. Set to 0 to disable
+	//
+	//
+	// Default: 3
+	MaxSameIssues int // golangci-lint (../../commands.gen.go:380:2)
+	//
+	// --uniq-by-line: Make issues output unique by line
+	//
+	//
+	// Default: "true"
+	UniqByLine string // golangci-lint (../../commands.gen.go:384:2)
+	//
+	// --new: Show only new issues: if there are unstaged changes or untracked files, only those changes are analyzed, else only changes in HEAD~ are analyzed.
+	//
+	New string // golangci-lint (../../commands.gen.go:387:2)
+	//
+	// --new-from-rev: Show only new issues created after git revision REV
+	//
+	NewFromRev string // golangci-lint (../../commands.gen.go:390:2)
+	//
+	// --new-from-patch: Show only new issues created in git patch with file path PATH
+	//
+	NewFromPatch string // golangci-lint (../../commands.gen.go:393:2)
+	//
+	// --new-from-merge-base: Show only new issues created after the best common ancestor (merge-base against HEAD)
+	//
+	NewFromMergeBase string // golangci-lint (../../commands.gen.go:396:2)
+	//
+	// --whole-files: Show issues in any part of update files (requires new-from-rev or new-from-patch)
+	//
+	WholeFiles string // golangci-lint (../../commands.gen.go:399:2)
+	//
+	// --fix: Apply the fixes detected by the linters and formatters (if it's supported by the linter)
+	//
+	Fix string // golangci-lint (../../commands.gen.go:402:2)
+	//
+	// --cpu-profile-path: Path to CPU profile output file
+	//
+	CPUProfilePath string // golangci-lint (../../commands.gen.go:405:2)
+	//
+	// --mem-profile-path: Path to memory profile output file
+	//
+	MemProfilePath string // golangci-lint (../../commands.gen.go:408:2)
+	//
+	// --trace-path: Path to trace output file
+	//
+	TracePath string // golangci-lint (../../commands.gen.go:411:2)
+}
+
 // Run prepares the "golangci-lint run" command.
 // Lint the code.
-func (r *GolangciLint) Run() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:85:1)
+func (r *GolangciLint) Run(opts ...GolangciLintRunOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:264:1)
 	q := r.query.Select("run")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `noConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoConfig) {
+			q = q.Arg("noConfig", opts[i].NoConfig)
+		}
+		// `defaultFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DefaultFlag) {
+			q = q.Arg("defaultFlag", opts[i].DefaultFlag)
+		}
+		// `disable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Disable) {
+			q = q.Arg("disable", opts[i].Disable)
+		}
+		// `enable` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Enable) {
+			q = q.Arg("enable", opts[i].Enable)
+		}
+		// `enableOnly` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableOnly) {
+			q = q.Arg("enableOnly", opts[i].EnableOnly)
+		}
+		// `fastOnly` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FastOnly) {
+			q = q.Arg("fastOnly", opts[i].FastOnly)
+		}
+		// `concurrency` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Concurrency) {
+			q = q.Arg("concurrency", opts[i].Concurrency)
+		}
+		// `modulesDownloadMode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ModulesDownloadMode) {
+			q = q.Arg("modulesDownloadMode", opts[i].ModulesDownloadMode)
+		}
+		// `issuesExitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IssuesExitCode) {
+			q = q.Arg("issuesExitCode", opts[i].IssuesExitCode)
+		}
+		// `buildTags` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BuildTags) {
+			q = q.Arg("buildTags", opts[i].BuildTags)
+		}
+		// `timeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Timeout) {
+			q = q.Arg("timeout", opts[i].Timeout)
+		}
+		// `tests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Tests) {
+			q = q.Arg("tests", opts[i].Tests)
+		}
+		// `allowParallelRunners` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowParallelRunners) {
+			q = q.Arg("allowParallelRunners", opts[i].AllowParallelRunners)
+		}
+		// `allowSerialRunners` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSerialRunners) {
+			q = q.Arg("allowSerialRunners", opts[i].AllowSerialRunners)
+		}
+		// `pathPrefix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PathPrefix) {
+			q = q.Arg("pathPrefix", opts[i].PathPrefix)
+		}
+		// `pathMode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PathMode) {
+			q = q.Arg("pathMode", opts[i].PathMode)
+		}
+		// `showStats` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ShowStats) {
+			q = q.Arg("showStats", opts[i].ShowStats)
+		}
+		// `outputTextPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTextPath) {
+			q = q.Arg("outputTextPath", opts[i].OutputTextPath)
+		}
+		// `outputTextPrintLinterName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTextPrintLinterName) {
+			q = q.Arg("outputTextPrintLinterName", opts[i].OutputTextPrintLinterName)
+		}
+		// `outputTextPrintIssuedLines` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTextPrintIssuedLines) {
+			q = q.Arg("outputTextPrintIssuedLines", opts[i].OutputTextPrintIssuedLines)
+		}
+		// `outputTextColors` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTextColors) {
+			q = q.Arg("outputTextColors", opts[i].OutputTextColors)
+		}
+		// `outputJsonPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputJSONPath) {
+			q = q.Arg("outputJsonPath", opts[i].OutputJSONPath)
+		}
+		// `outputTabPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTabPath) {
+			q = q.Arg("outputTabPath", opts[i].OutputTabPath)
+		}
+		// `outputTabPrintLinterName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTabPrintLinterName) {
+			q = q.Arg("outputTabPrintLinterName", opts[i].OutputTabPrintLinterName)
+		}
+		// `outputTabColors` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTabColors) {
+			q = q.Arg("outputTabColors", opts[i].OutputTabColors)
+		}
+		// `outputHtmlPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputHTMLPath) {
+			q = q.Arg("outputHtmlPath", opts[i].OutputHTMLPath)
+		}
+		// `outputCheckstylePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputCheckstylePath) {
+			q = q.Arg("outputCheckstylePath", opts[i].OutputCheckstylePath)
+		}
+		// `outputCodeClimatePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputCodeClimatePath) {
+			q = q.Arg("outputCodeClimatePath", opts[i].OutputCodeClimatePath)
+		}
+		// `outputJunitXmlPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputJunitXMLPath) {
+			q = q.Arg("outputJunitXmlPath", opts[i].OutputJunitXMLPath)
+		}
+		// `outputJunitXmlExtended` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputJunitXMLExtended) {
+			q = q.Arg("outputJunitXmlExtended", opts[i].OutputJunitXMLExtended)
+		}
+		// `outputTeamcityPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputTeamcityPath) {
+			q = q.Arg("outputTeamcityPath", opts[i].OutputTeamcityPath)
+		}
+		// `outputSarifPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputSarifPath) {
+			q = q.Arg("outputSarifPath", opts[i].OutputSarifPath)
+		}
+		// `maxIssuesPerLinter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxIssuesPerLinter) {
+			q = q.Arg("maxIssuesPerLinter", opts[i].MaxIssuesPerLinter)
+		}
+		// `maxSameIssues` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxSameIssues) {
+			q = q.Arg("maxSameIssues", opts[i].MaxSameIssues)
+		}
+		// `uniqByLine` optional argument
+		if !querybuilder.IsZeroValue(opts[i].UniqByLine) {
+			q = q.Arg("uniqByLine", opts[i].UniqByLine)
+		}
+		// `new` optional argument
+		if !querybuilder.IsZeroValue(opts[i].New) {
+			q = q.Arg("new", opts[i].New)
+		}
+		// `newFromRev` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NewFromRev) {
+			q = q.Arg("newFromRev", opts[i].NewFromRev)
+		}
+		// `newFromPatch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NewFromPatch) {
+			q = q.Arg("newFromPatch", opts[i].NewFromPatch)
+		}
+		// `newFromMergeBase` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NewFromMergeBase) {
+			q = q.Arg("newFromMergeBase", opts[i].NewFromMergeBase)
+		}
+		// `wholeFiles` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WholeFiles) {
+			q = q.Arg("wholeFiles", opts[i].WholeFiles)
+		}
+		// `fix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Fix) {
+			q = q.Arg("fix", opts[i].Fix)
+		}
+		// `cpuProfilePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CPUProfilePath) {
+			q = q.Arg("cpuProfilePath", opts[i].CPUProfilePath)
+		}
+		// `memProfilePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MemProfilePath) {
+			q = q.Arg("memProfilePath", opts[i].MemProfilePath)
+		}
+		// `tracePath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TracePath) {
+			q = q.Arg("tracePath", opts[i].TracePath)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -220,10 +842,40 @@ func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:1
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// GolangciLintVersionOpts contains options for GolangciLint.Version
+type GolangciLintVersionOpts struct {
+	//
+	// --debug: Add build information
+	//
+	Debug string // golangci-lint (../../commands.gen.go:558:2)
+	//
+	// --json: Display as JSON
+	//
+	JSONFlag string // golangci-lint (../../commands.gen.go:561:2)
+	//
+	// --short: Display only the version number
+	//
+	Short string // golangci-lint (../../commands.gen.go:564:2)
+}
+
 // Version prepares the "golangci-lint version" command.
 // Display the golangci-lint version.
-func (r *GolangciLint) Version() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:91:1)
+func (r *GolangciLint) Version(opts ...GolangciLintVersionOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:555:1)
 	q := r.query.Select("version")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `debug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Debug) {
+			q = q.Arg("debug", opts[i].Debug)
+		}
+		// `jsonFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {
+			q = q.Arg("jsonFlag", opts[i].JSONFlag)
+		}
+		// `short` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Short) {
+			q = q.Arg("short", opts[i].Short)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -278,7 +930,7 @@ func (r *GolangciLint) AsNode() Node {
 }
 
 // Cache groups the "golangci-lint cache" subcommands.
-type GolangciLintCache struct { // golangci-lint (../../commands.gen.go:8:6)
+type GolangciLintCache struct { // golangci-lint (../../commands.gen.go:12:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -299,7 +951,7 @@ func (r *GolangciLintCache) WithGraphQLQuery(q *querybuilder.Selection) *Golangc
 
 // Clean prepares the "golangci-lint cache clean" command.
 // Clean cache
-func (r *GolangciLintCache) Clean() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:19:1)
+func (r *GolangciLintCache) Clean() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:23:1)
 	q := r.query.Select("clean")
 
 	return &GolangciLintCommand{
@@ -363,7 +1015,7 @@ func (r *GolangciLintCache) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *GolangciLintCache) M() *GolangciLint { // golangci-lint (../../commands.gen.go:9:2)
+func (r *GolangciLintCache) M() *GolangciLint { // golangci-lint (../../commands.gen.go:13:2)
 	q := r.query.Select("m")
 
 	return &GolangciLint{
@@ -374,7 +1026,7 @@ func (r *GolangciLintCache) M() *GolangciLint { // golangci-lint (../../commands
 
 // Status prepares the "golangci-lint cache status" command.
 // Show cache status
-func (r *GolangciLintCache) Status() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:25:1)
+func (r *GolangciLintCache) Status() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:29:1)
 	q := r.query.Select("status")
 
 	return &GolangciLintCommand{
@@ -582,7 +1234,7 @@ func (r *GolangciLintCommand) AsNode() Node {
 }
 
 // Config groups the "golangci-lint config" subcommands.
-type GolangciLintConfig struct { // golangci-lint (../../commands.gen.go:30:6)
+type GolangciLintConfig struct { // golangci-lint (../../commands.gen.go:34:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -656,7 +1308,7 @@ func (r *GolangciLintConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *GolangciLintConfig) M() *GolangciLint { // golangci-lint (../../commands.gen.go:31:2)
+func (r *GolangciLintConfig) M() *GolangciLint { // golangci-lint (../../commands.gen.go:35:2)
 	q := r.query.Select("m")
 
 	return &GolangciLint{
@@ -665,10 +1317,24 @@ func (r *GolangciLintConfig) M() *GolangciLint { // golangci-lint (../../command
 	}
 }
 
+// GolangciLintConfigPathOpts contains options for GolangciLintConfig.Path
+type GolangciLintConfigPathOpts struct {
+	//
+	// --json: Display as JSON
+	//
+	JSONFlag string // golangci-lint (../../commands.gen.go:48:2)
+}
+
 // Path prepares the "golangci-lint config path" command.
 // Print used configuration path.
-func (r *GolangciLintConfig) Path() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:41:1)
+func (r *GolangciLintConfig) Path(opts ...GolangciLintConfigPathOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:45:1)
 	q := r.query.Select("path")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `jsonFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {
+			q = q.Arg("jsonFlag", opts[i].JSONFlag)
+		}
+	}
 
 	return &GolangciLintCommand{
 		query:     q,
@@ -678,7 +1344,7 @@ func (r *GolangciLintConfig) Path() *GolangciLintCommand { // golangci-lint (../
 
 // Verify prepares the "golangci-lint config verify" command.
 // Verify configuration against JSON schema.
-func (r *GolangciLintConfig) Verify() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:47:1)
+func (r *GolangciLintConfig) Verify() *GolangciLintCommand { // golangci-lint (../../commands.gen.go:60:1)
 	q := r.query.Select("verify")
 
 	return &GolangciLintCommand{

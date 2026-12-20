@@ -2,9 +2,80 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Top-Level Commands ---
 
 // Root prepares the "talemu" command itself, as talemu has no subcommands.
-func (m *Talemu) Root() *TalemuCommand {
-	return NewTalemuCommand(m, "")
+func (m *Talemu) Root(
+	// --disable-node-proxying: disable node-to-node proxying in apid: rejects the 'node' header, validates that a single-entry 'nodes' header targets this node, multi-node 'nodes' is still proxied
+	// +optional
+	disableNodeProxying bool,
+	// --extensions: list of extensions to report, for media not built by an image factory (mutually exclusive with --schematic-id)
+	// +optional
+	extensions []string,
+	// --extra-disks: the number of additional empty disks to give each machine, between 0 and 25
+	// +optional
+	extraDisks int,
+	// --image-factory-base-url: base URL of the image factory
+	// +optional
+	// +default="https://factory.talos.dev"
+	imageFactoryBaseUrl string,
+	// --kernel-args: specify the whole configuration using kernel args string, for media not built by an image factory (mutually exclusive with --schematic-id)
+	// +optional
+	kernelArgs string,
+	// --machines: the number of machines to emulate
+	// +optional
+	// +default=1
+	machines int,
+	// --schematic-cache-dir: the directory to use for caching schematics
+	// +optional
+	// +default="/tmp/talemu-schematics"
+	schematicCacheDir string,
+	// --schematic-id: schematic ID of the boot media the machines pretend to have booted from; it must exist in the image factory, which supplies the kernel args and extensions
+	// +optional
+	schematicId string,
+	// --talos-version: specify the Talos version to use
+	// +optional
+	// +default="1.13.10"
+	talosVersion string,
+	// --version: --version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version
+	// +optional
+	version string,
+) *TalemuCommand {
+	cmd := NewTalemuCommand(m, "")
+	if disableNodeProxying {
+		cmd = cmd.WithExec([]string{"--disable-node-proxying"})
+	}
+	for _, v := range extensions {
+		cmd = cmd.WithExec([]string{"--extensions=" + v})
+	}
+	if extraDisks != 0 {
+		cmd = cmd.WithExec([]string{"--extra-disks=" + strconv.Itoa(extraDisks)})
+	}
+	if imageFactoryBaseUrl != "https://factory.talos.dev" {
+		cmd = cmd.WithExec([]string{"--image-factory-base-url=" + imageFactoryBaseUrl})
+	}
+	if kernelArgs != "" {
+		cmd = cmd.WithExec([]string{"--kernel-args=" + kernelArgs})
+	}
+	if machines != 1 {
+		cmd = cmd.WithExec([]string{"--machines=" + strconv.Itoa(machines)})
+	}
+	if schematicCacheDir != "/tmp/talemu-schematics" {
+		cmd = cmd.WithExec([]string{"--schematic-cache-dir=" + schematicCacheDir})
+	}
+	if schematicId != "" {
+		cmd = cmd.WithExec([]string{"--schematic-id=" + schematicId})
+	}
+	if talosVersion != "1.13.10" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }

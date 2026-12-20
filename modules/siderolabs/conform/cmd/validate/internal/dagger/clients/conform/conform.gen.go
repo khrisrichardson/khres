@@ -65,9 +65,67 @@ func (r *Conform) Ctr() *Container { // conform (../../main.go:46:2)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// ConformEnforceOpts contains options for Conform.Enforce
+type ConformEnforceOpts struct {
+	//
+	// --base-branch: base branch to compare with
+	//
+	BaseBranch string // conform (../../commands.gen.go:11:2)
+	//
+	// --commit-msg-file: the path to the temporary commit message file
+	//
+	CommitMsgFile string // conform (../../commands.gen.go:14:2)
+	//
+	// --commit-ref: the ref to compare git policies against
+	//
+	CommitRef string // conform (../../commands.gen.go:17:2)
+	//
+	// --config: config file path
+	//
+	//
+	// Default: ".conform.yaml"
+	Config string // conform (../../commands.gen.go:21:2)
+	//
+	// --reporter: the reporter method to use
+	//
+	//
+	// Default: "none"
+	Reporter string // conform (../../commands.gen.go:25:2)
+	//
+	// --revision-range: <commit1>..<commit2>
+	//
+	RevisionRange string // conform (../../commands.gen.go:28:2)
+}
+
 // Enforce prepares the "conform enforce" command.
-func (r *Conform) Enforce() *ConformCommand { // conform (../../commands.gen.go:8:1)
+func (r *Conform) Enforce(opts ...ConformEnforceOpts) *ConformCommand { // conform (../../commands.gen.go:8:1)
 	q := r.query.Select("enforce")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `baseBranch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BaseBranch) {
+			q = q.Arg("baseBranch", opts[i].BaseBranch)
+		}
+		// `commitMsgFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CommitMsgFile) {
+			q = q.Arg("commitMsgFile", opts[i].CommitMsgFile)
+		}
+		// `commitRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CommitRef) {
+			q = q.Arg("commitRef", opts[i].CommitRef)
+		}
+		// `config` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Config) {
+			q = q.Arg("config", opts[i].Config)
+		}
+		// `reporter` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Reporter) {
+			q = q.Arg("reporter", opts[i].Reporter)
+		}
+		// `revisionRange` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RevisionRange) {
+			q = q.Arg("revisionRange", opts[i].RevisionRange)
+		}
+	}
 
 	return &ConformCommand{
 		query:     q,
@@ -145,7 +203,7 @@ func (r *Conform) Pinned(ctx context.Context) (string, error) { // conform (../.
 }
 
 // Serve prepares the "conform serve" command.
-func (r *Conform) Serve() *ConformCommand { // conform (../../commands.gen.go:13:1)
+func (r *Conform) Serve() *ConformCommand { // conform (../../commands.gen.go:54:1)
 	q := r.query.Select("serve")
 
 	return &ConformCommand{
@@ -163,7 +221,7 @@ func (r *Conform) Terminal() *Container { // conform (../../main.go:112:1)
 
 // Version prepares the "conform version" command.
 // Prints Kres version.
-func (r *Conform) Version() *ConformCommand { // conform (../../commands.gen.go:19:1)
+func (r *Conform) Version() *ConformCommand { // conform (../../commands.gen.go:60:1)
 	q := r.query.Select("version")
 
 	return &ConformCommand{

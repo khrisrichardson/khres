@@ -145,7 +145,77 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Talemu).Root(&parent), nil
+			var disableNodeProxying bool
+			if inputArgs["disableNodeProxying"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableNodeProxying"]), &disableNodeProxying)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableNodeProxying", err))
+				}
+			}
+			var extensions []string
+			if inputArgs["extensions"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["extensions"]), &extensions)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg extensions", err))
+				}
+			}
+			var extraDisks int
+			if inputArgs["extraDisks"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["extraDisks"]), &extraDisks)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg extraDisks", err))
+				}
+			}
+			var imageFactoryBaseUrl string
+			if inputArgs["imageFactoryBaseUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["imageFactoryBaseUrl"]), &imageFactoryBaseUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg imageFactoryBaseUrl", err))
+				}
+			}
+			var kernelArgs string
+			if inputArgs["kernelArgs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kernelArgs"]), &kernelArgs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kernelArgs", err))
+				}
+			}
+			var machines int
+			if inputArgs["machines"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["machines"]), &machines)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg machines", err))
+				}
+			}
+			var schematicCacheDir string
+			if inputArgs["schematicCacheDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["schematicCacheDir"]), &schematicCacheDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg schematicCacheDir", err))
+				}
+			}
+			var schematicId string
+			if inputArgs["schematicId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["schematicId"]), &schematicId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg schematicId", err))
+				}
+			}
+			var talosVersion string
+			if inputArgs["talosVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["talosVersion"]), &talosVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
+				}
+			}
+			var version string
+			if inputArgs["version"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["version"]), &version)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
+				}
+			}
+			return (*Talemu).Root(&parent, disableNodeProxying, extensions, extraDisks, imageFactoryBaseUrl, kernelArgs, machines, schematicCacheDir, schematicId, talosVersion, version), nil
 		case "Terminal":
 			var parent Talemu
 			err = json.Unmarshal(parentJSON, &parent)

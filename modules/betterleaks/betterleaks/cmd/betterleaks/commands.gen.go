@@ -2,6 +2,10 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Namespaces ---
 
 // Config groups the "betterleaks config" subcommands.
@@ -36,50 +40,357 @@ func (n *Config) Show() *BetterleaksCommand {
 
 // Dir prepares the "betterleaks dir" command.
 // scan directories or files for secrets
-func (m *Betterleaks) Dir() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "dir")
+func (m *Betterleaks) Dir(
+	// --follow-symlinks: scan files that are symlinks to other files
+	// +optional
+	followSymlinks bool,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "dir")
+	if followSymlinks {
+		cmd = cmd.WithExec([]string{"--follow-symlinks"})
+	}
+
+	return cmd
 }
 
 // Git prepares the "betterleaks git" command.
 // scan git repositories for secrets
-func (m *Betterleaks) Git() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "git")
+func (m *Betterleaks) Git(
+	// --git-workers: number of parallel git log workers (0 = single process; custom --log-opts uses one worker)
+	// +optional
+	gitWorkers int,
+	// --log-opts: git log options
+	// +optional
+	logOpts string,
+	// --platform: the target platform used to generate links (github, gitlab)
+	// +optional
+	platform string,
+	// --pre-commit: scan using git diff
+	// +optional
+	preCommit bool,
+	// --staged: scan staged commits (good for pre-commit)
+	// +optional
+	staged bool,
+	// --trust-local-git-config: trust the repository's local Git configuration and hooks, which can execute programs; use only for trusted repositories
+	// +optional
+	trustLocalGitConfig bool,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "git")
+	if gitWorkers != 0 {
+		cmd = cmd.WithExec([]string{"--git-workers=" + strconv.Itoa(gitWorkers)})
+	}
+	if logOpts != "" {
+		cmd = cmd.WithExec([]string{"--log-opts=" + logOpts})
+	}
+	if platform != "" {
+		cmd = cmd.WithExec([]string{"--platform=" + platform})
+	}
+	if preCommit {
+		cmd = cmd.WithExec([]string{"--pre-commit"})
+	}
+	if staged {
+		cmd = cmd.WithExec([]string{"--staged"})
+	}
+	if trustLocalGitConfig {
+		cmd = cmd.WithExec([]string{"--trust-local-git-config"})
+	}
+
+	return cmd
 }
 
 // Github prepares the "betterleaks github" command.
 // scan GitHub repositories and resources for secrets
-func (m *Betterleaks) Github() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "github")
+func (m *Betterleaks) Github(
+	// --actions-workflow: only scan runs from these workflow files (e.g. ci.yml)
+	// +optional
+	actionsWorkflow []string,
+	// --exclude: resource types to skip: repos, forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	// +optional
+	exclude []string,
+	// --exclude-repo: glob patterns to exclude repos
+	// +optional
+	excludeRepo []string,
+	// --git-workers: parallel git workers per repo (0 = single process)
+	// +optional
+	gitWorkers int,
+	// --include: resource types to scan: repos (default), forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	// +optional
+	include []string,
+	// --log-opts: git log options passed to each repo scan
+	// +optional
+	logOpts string,
+	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	// +optional
+	since string,
+	// --token: GitHub personal access token (or set GITHUB_TOKEN)
+	// +optional
+	token string,
+	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	// +optional
+	until string,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "github")
+	for _, v := range actionsWorkflow {
+		cmd = cmd.WithExec([]string{"--actions-workflow=" + v})
+	}
+	for _, v := range exclude {
+		cmd = cmd.WithExec([]string{"--exclude=" + v})
+	}
+	for _, v := range excludeRepo {
+		cmd = cmd.WithExec([]string{"--exclude-repo=" + v})
+	}
+	if gitWorkers != 0 {
+		cmd = cmd.WithExec([]string{"--git-workers=" + strconv.Itoa(gitWorkers)})
+	}
+	for _, v := range include {
+		cmd = cmd.WithExec([]string{"--include=" + v})
+	}
+	if logOpts != "" {
+		cmd = cmd.WithExec([]string{"--log-opts=" + logOpts})
+	}
+	if since != "" {
+		cmd = cmd.WithExec([]string{"--since=" + since})
+	}
+	if token != "" {
+		cmd = cmd.WithExec([]string{"--token=" + token})
+	}
+	if until != "" {
+		cmd = cmd.WithExec([]string{"--until=" + until})
+	}
+
+	return cmd
 }
 
 // Gitlab prepares the "betterleaks gitlab" command.
 // scan GitLab projects and resources for secrets
-func (m *Betterleaks) Gitlab() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "gitlab")
+func (m *Betterleaks) Gitlab(
+	// --all-groups: enumerate every group visible to the token (instance-wide)
+	// +optional
+	allGroups bool,
+	// --base-url: site base URL for self-hosted instances (e.g. https://gitlab.example.com/)
+	// +optional
+	baseUrl string,
+	// --exclude: resource types to skip: repos, forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
+	// +optional
+	exclude []string,
+	// --exclude-repo: glob patterns to exclude projects by full path (e.g. 'group/test-*')
+	// +optional
+	excludeRepo []string,
+	// --git-workers: parallel git workers per project (0 = single process)
+	// +optional
+	gitWorkers int,
+	// --include: resource types to scan: repos (default), forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
+	// +optional
+	include []string,
+	// --include-subgroups: when scanning a group, recurse into subgroups
+	// +optional
+	// +default=true
+	includeSubgroups bool,
+	// --log-opts: git log options passed to each project scan
+	// +optional
+	logOpts string,
+	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	// +optional
+	since string,
+	// --token: GitLab personal access token (or set GITLAB_TOKEN)
+	// +optional
+	token string,
+	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	// +optional
+	until string,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "gitlab")
+	if allGroups {
+		cmd = cmd.WithExec([]string{"--all-groups"})
+	}
+	if baseUrl != "" {
+		cmd = cmd.WithExec([]string{"--base-url=" + baseUrl})
+	}
+	for _, v := range exclude {
+		cmd = cmd.WithExec([]string{"--exclude=" + v})
+	}
+	for _, v := range excludeRepo {
+		cmd = cmd.WithExec([]string{"--exclude-repo=" + v})
+	}
+	if gitWorkers != 0 {
+		cmd = cmd.WithExec([]string{"--git-workers=" + strconv.Itoa(gitWorkers)})
+	}
+	for _, v := range include {
+		cmd = cmd.WithExec([]string{"--include=" + v})
+	}
+	if !includeSubgroups {
+		cmd = cmd.WithExec([]string{"--include-subgroups=false"})
+	}
+	if logOpts != "" {
+		cmd = cmd.WithExec([]string{"--log-opts=" + logOpts})
+	}
+	if since != "" {
+		cmd = cmd.WithExec([]string{"--since=" + since})
+	}
+	if token != "" {
+		cmd = cmd.WithExec([]string{"--token=" + token})
+	}
+	if until != "" {
+		cmd = cmd.WithExec([]string{"--until=" + until})
+	}
+
+	return cmd
 }
 
 // Huggingface prepares the "betterleaks huggingface" command.
 // scan Hugging Face repositories and community resources for secrets
-func (m *Betterleaks) Huggingface() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "huggingface")
+func (m *Betterleaks) Huggingface(
+	// --exclude: resource types to skip: repos, discussions, prs, buckets
+	// +optional
+	exclude []string,
+	// --exclude-repo: glob patterns to exclude repos by owner/name
+	// +optional
+	excludeRepo []string,
+	// --git-workers: parallel git workers per repo (0 = single process)
+	// +optional
+	gitWorkers int,
+	// --include: resource types to scan: repos (default), discussions, prs, buckets
+	// +optional
+	include []string,
+	// --log-opts: git log options passed to each repo scan
+	// +optional
+	logOpts string,
+	// --max-bucket-object-size: bucket objects larger than this many bytes are skipped (0 = 250 MiB default)
+	// +optional
+	maxBucketObjectSize int,
+	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
+	// +optional
+	token string,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "huggingface")
+	for _, v := range exclude {
+		cmd = cmd.WithExec([]string{"--exclude=" + v})
+	}
+	for _, v := range excludeRepo {
+		cmd = cmd.WithExec([]string{"--exclude-repo=" + v})
+	}
+	if gitWorkers != 0 {
+		cmd = cmd.WithExec([]string{"--git-workers=" + strconv.Itoa(gitWorkers)})
+	}
+	for _, v := range include {
+		cmd = cmd.WithExec([]string{"--include=" + v})
+	}
+	if logOpts != "" {
+		cmd = cmd.WithExec([]string{"--log-opts=" + logOpts})
+	}
+	if maxBucketObjectSize != 0 {
+		cmd = cmd.WithExec([]string{"--max-bucket-object-size=" + strconv.Itoa(maxBucketObjectSize)})
+	}
+	if token != "" {
+		cmd = cmd.WithExec([]string{"--token=" + token})
+	}
+
+	return cmd
 }
 
 // S3 prepares the "betterleaks s3" command.
 // scan an S3 (or S3-compatible) bucket for secrets
-func (m *Betterleaks) S3() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "s3")
+func (m *Betterleaks) S3(
+	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID)
+	// +optional
+	accessKey string,
+	// --anonymous: do not sign requests; ignore AWS_* env vars and --access-key/--secret-key
+	// +optional
+	anonymous bool,
+	// --max-object-size: objects larger than this many bytes are skipped (0 = 250 MiB default)
+	// +optional
+	maxObjectSize int,
+	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS)
+	// +optional
+	region string,
+	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
+	// +optional
+	secretKey string,
+	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
+	// +optional
+	sessionToken string,
+	// --workers: concurrent object fetches (0 = 16 default)
+	// +optional
+	workers int,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "s3")
+	if accessKey != "" {
+		cmd = cmd.WithExec([]string{"--access-key=" + accessKey})
+	}
+	if anonymous {
+		cmd = cmd.WithExec([]string{"--anonymous"})
+	}
+	if maxObjectSize != 0 {
+		cmd = cmd.WithExec([]string{"--max-object-size=" + strconv.Itoa(maxObjectSize)})
+	}
+	if region != "" {
+		cmd = cmd.WithExec([]string{"--region=" + region})
+	}
+	if secretKey != "" {
+		cmd = cmd.WithExec([]string{"--secret-key=" + secretKey})
+	}
+	if sessionToken != "" {
+		cmd = cmd.WithExec([]string{"--session-token=" + sessionToken})
+	}
+	if workers != 0 {
+		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
+	}
+
+	return cmd
 }
 
 // Stdin prepares the "betterleaks stdin" command.
 // detect secrets from stdin
-func (m *Betterleaks) Stdin() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "stdin")
+func (m *Betterleaks) Stdin(
+	// --set-attr: set source attribute for stdin content, key=value (repeatable)
+	// +optional
+	setAttr []string,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "stdin")
+	for _, v := range setAttr {
+		cmd = cmd.WithExec([]string{"--set-attr=" + v})
+	}
+
+	return cmd
 }
 
 // Validate prepares the "betterleaks validate" command.
 // validate a known secret without running detection
-func (m *Betterleaks) Validate() *BetterleaksCommand {
-	return NewBetterleaksCommand(m, "validate")
+func (m *Betterleaks) Validate(
+	// --capture: validation capture as name=value; use rule-id:name=value for a component (repeatable)
+	// +optional
+	capture []string,
+	// --component: credential component as rule-id=secret (repeatable)
+	// +optional
+	component []string,
+	// --list: list rules that support direct validation
+	// +optional
+	list bool,
+	// --rule-id: rule whose validation expression should validate the secret
+	// +optional
+	ruleId string,
+	// --simple: print only the validation status
+	// +optional
+	simple bool,
+) *BetterleaksCommand {
+	cmd := NewBetterleaksCommand(m, "validate")
+	for _, v := range capture {
+		cmd = cmd.WithExec([]string{"--capture=" + v})
+	}
+	for _, v := range component {
+		cmd = cmd.WithExec([]string{"--component=" + v})
+	}
+	if list {
+		cmd = cmd.WithExec([]string{"--list"})
+	}
+	if ruleId != "" {
+		cmd = cmd.WithExec([]string{"--rule-id=" + ruleId})
+	}
+	if simple {
+		cmd = cmd.WithExec([]string{"--simple"})
+	}
+
+	return cmd
 }
 
 // Version prepares the "betterleaks version" command.

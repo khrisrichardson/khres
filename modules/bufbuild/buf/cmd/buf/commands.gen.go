@@ -2,6 +2,12 @@
 
 package main
 
+import (
+	"context"
+
+	"dagger/buf/internal/dagger"
+)
+
 // --- Namespaces ---
 
 // Beta groups the "buf beta" subcommands.
@@ -16,50 +22,224 @@ func (m *Buf) Beta() *Beta {
 
 // BufPluginV1 prepares the "buf beta buf-plugin-v1" command.
 // Run buf as a check plugin.
-func (n *Beta) BufPluginV1() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1"})
+func (n *Beta) BufPluginV1(
+	// --format: Passed through to plugin.
+	// +optional
+	// +default="binary"
+	format string,
+	// --protocol: Passed through to plugin.
+	// +optional
+	protocol string,
+	// --spec: Passed through to plugin.
+	// +optional
+	spec string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1"})
+	if format != "binary" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if protocol != "" {
+		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	}
+	if spec != "" {
+		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	}
+
+	return cmd
 }
 
 // BufPluginV1Beta1 prepares the "buf beta buf-plugin-v1beta1" command.
 // Run buf as a check plugin.
-func (n *Beta) BufPluginV1Beta1() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1beta1"})
+func (n *Beta) BufPluginV1Beta1(
+	// --format: Passed through to plugin.
+	// +optional
+	// +default="binary"
+	format string,
+	// --protocol: Passed through to plugin.
+	// +optional
+	protocol string,
+	// --spec: Passed through to plugin.
+	// +optional
+	spec string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1beta1"})
+	if format != "binary" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if protocol != "" {
+		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	}
+	if spec != "" {
+		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	}
+
+	return cmd
 }
 
 // BufPluginV2 prepares the "buf beta buf-plugin-v2" command.
 // Run buf as a check plugin.
-func (n *Beta) BufPluginV2() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v2"})
+func (n *Beta) BufPluginV2(
+	// --format: Passed through to plugin.
+	// +optional
+	// +default="binary"
+	format string,
+	// --protocol: Passed through to plugin.
+	// +optional
+	protocol string,
+	// --spec: Passed through to plugin.
+	// +optional
+	spec string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v2"})
+	if format != "binary" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if protocol != "" {
+		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	}
+	if spec != "" {
+		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	}
+
+	return cmd
 }
 
 // Price prepares the "buf beta price" command.
 // Get the price for BSR paid plans for a given source or module
-func (n *Beta) Price() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"price"})
+func (n *Beta) Price(
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"price"})
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+
+	return cmd
 }
 
 // Registry prepares the "buf beta registry" command.
 // Manage assets on the Buf Schema Registry
-func (n *Beta) Registry() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"registry"})
+func (n *Beta) Registry(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // RegistryPlugin prepares the "buf beta registry plugin" command.
 // Manage plugins on the Buf Schema Registry
-func (n *Beta) RegistryPlugin() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"registry", "plugin"})
+func (n *Beta) RegistryPlugin(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry", "plugin"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // RegistryWebhook prepares the "buf beta registry webhook" command.
 // Manage webhooks for a repository on the Buf Schema Registry
-func (n *Beta) RegistryWebhook() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"registry", "webhook"})
+func (n *Beta) RegistryWebhook(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry", "webhook"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // StudioAgent prepares the "buf beta studio-agent" command.
 // Run an HTTP(S) server as the Studio agent
-func (n *Beta) StudioAgent() *BufCommand {
-	return NewBufCommand(n.M, "beta").WithExec([]string{"studio-agent"})
+func (n *Beta) StudioAgent(
+	// --bind: The address to be exposed to accept HTTP requests
+	// +optional
+	// +default="127.0.0.1"
+	bind string,
+	// --ca-cert: The CA cert to be used in the client and server TLS configuration
+	// +optional
+	caCert string,
+	// --client-cert: The cert to be used in the client TLS configuration
+	// +optional
+	clientCert string,
+	// --client-key: The key to be used in the client TLS configuration
+	// +optional
+	clientKey string,
+	// --disallowed-header: The header names that are disallowed by this agent. When the agent receives an enveloped request with these headers set, it will return an error rather than forward the request to the target server. Multiple headers are appended if specified multiple times
+	// +optional
+	disallowedHeader []string,
+	// --forward-header: The headers to be forwarded via the agent to the target server. Must be an equals sign separated key-value pair (like --forward-header=fromHeader1=toHeader1). Multiple header pairs are appended if specified multiple times
+	// +optional
+	forwardHeader []string,
+	// --origin: The allowed origin for CORS options
+	// +optional
+	// +default="https://buf.build"
+	origin string,
+	// --port: The port to be exposed to accept HTTP requests
+	// +optional
+	// +default="8080"
+	port string,
+	// --private-network: Use the agent with private network CORS
+	// +optional
+	privateNetwork string,
+	// --server-cert: The cert to be used in the server TLS configuration
+	// +optional
+	serverCert string,
+	// --server-key: The key to be used in the server TLS configuration
+	// +optional
+	serverKey string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"studio-agent"})
+	if bind != "127.0.0.1" {
+		cmd = cmd.WithExec([]string{"--bind=" + bind})
+	}
+	if caCert != "" {
+		cmd = cmd.WithExec([]string{"--ca-cert=" + caCert})
+	}
+	if clientCert != "" {
+		cmd = cmd.WithExec([]string{"--client-cert=" + clientCert})
+	}
+	if clientKey != "" {
+		cmd = cmd.WithExec([]string{"--client-key=" + clientKey})
+	}
+	for _, v := range disallowedHeader {
+		cmd = cmd.WithExec([]string{"--disallowed-header=" + v})
+	}
+	for _, v := range forwardHeader {
+		cmd = cmd.WithExec([]string{"--forward-header=" + v})
+	}
+	if origin != "https://buf.build" {
+		cmd = cmd.WithExec([]string{"--origin=" + origin})
+	}
+	if port != "8080" {
+		cmd = cmd.WithExec([]string{"--port=" + port})
+	}
+	if privateNetwork != "" {
+		cmd = cmd.WithExec([]string{"--private-network=" + privateNetwork})
+	}
+	if serverCert != "" {
+		cmd = cmd.WithExec([]string{"--server-cert=" + serverCert})
+	}
+	if serverKey != "" {
+		cmd = cmd.WithExec([]string{"--server-key=" + serverKey})
+	}
+
+	return cmd
 }
 
 // Config groups the "buf config" subcommands.
@@ -74,32 +254,170 @@ func (m *Buf) Config() *Config {
 
 // Init prepares the "buf config init" command.
 // Initialize buf configuration files for your local development
-func (n *Config) Init() *BufCommand {
-	return NewBufCommand(n.M, "config").WithExec([]string{"init"})
+func (n *Config) Init(
+	// --output: The directory to write the configuration files to
+	// +optional
+	// +default="."
+	output string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "config").WithExec([]string{"init"})
+	if output != "." {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // LsBreakingRules prepares the "buf config ls-breaking-rules" command.
 // List breaking rules
-func (n *Config) LsBreakingRules() *BufCommand {
-	return NewBufCommand(n.M, "config").WithExec([]string{"ls-breaking-rules"})
+func (n *Config) LsBreakingRules(
+	// --config: The buf.yaml file or data to use for configuration. --configured-only must be set
+	// +optional
+	config string,
+	// --configured-only: List rules that are configured instead of listing all available rules
+	// +optional
+	configuredOnly string,
+	// --format: The format to print rules as. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --include-deprecated: Also print deprecated rules. Has no effect if --configured-only is set.
+	// +optional
+	includeDeprecated string,
+	// --module-path: The path to the specific module to list configured rules for as specified in the buf.yaml. If the buf.yaml has more than one module defined, this must be set. --configured-only must be set
+	// +optional
+	modulePath string,
+	// --version: List all the rules for the given configuration version. By default, the version in the buf.yaml in the current directory is used, or the latest version otherwise (currently v2). Cannot be set if --configured-only is set. Must be one of [v1beta1,v1,v2]
+	// One of: v2, v1, v1beta1.
+	// +optional
+	version string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "config").WithExec([]string{"ls-breaking-rules"})
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if configuredOnly != "" {
+		cmd = cmd.WithExec([]string{"--configured-only=" + configuredOnly})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if includeDeprecated != "" {
+		cmd = cmd.WithExec([]string{"--include-deprecated=" + includeDeprecated})
+	}
+	if modulePath != "" {
+		cmd = cmd.WithExec([]string{"--module-path=" + modulePath})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // LsLintRules prepares the "buf config ls-lint-rules" command.
 // List lint rules
-func (n *Config) LsLintRules() *BufCommand {
-	return NewBufCommand(n.M, "config").WithExec([]string{"ls-lint-rules"})
+func (n *Config) LsLintRules(
+	// --config: The buf.yaml file or data to use for configuration. --configured-only must be set
+	// +optional
+	config string,
+	// --configured-only: List rules that are configured instead of listing all available rules
+	// +optional
+	configuredOnly string,
+	// --format: The format to print rules as. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --include-deprecated: Also print deprecated rules. Has no effect if --configured-only is set.
+	// +optional
+	includeDeprecated string,
+	// --module-path: The path to the specific module to list configured rules for as specified in the buf.yaml. If the buf.yaml has more than one module defined, this must be set. --configured-only must be set
+	// +optional
+	modulePath string,
+	// --version: List all the rules for the given configuration version. By default, the version in the buf.yaml in the current directory is used, or the latest version otherwise (currently v2). Cannot be set if --configured-only is set. Must be one of [v1beta1,v1,v2]
+	// One of: v2, v1, v1beta1.
+	// +optional
+	version string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "config").WithExec([]string{"ls-lint-rules"})
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if configuredOnly != "" {
+		cmd = cmd.WithExec([]string{"--configured-only=" + configuredOnly})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if includeDeprecated != "" {
+		cmd = cmd.WithExec([]string{"--include-deprecated=" + includeDeprecated})
+	}
+	if modulePath != "" {
+		cmd = cmd.WithExec([]string{"--module-path=" + modulePath})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // LsModules prepares the "buf config ls-modules" command.
 // List configured modules
-func (n *Config) LsModules() *BufCommand {
-	return NewBufCommand(n.M, "config").WithExec([]string{"ls-modules"})
+func (n *Config) LsModules(
+	// --config: The buf.yaml file or data to use for configuration.
+	// +optional
+	config string,
+	// --format: The format to print rules as. Must be one of [path,name,json]
+	// One of: path, name, json.
+	// +optional
+	// +default="path"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "config").WithExec([]string{"ls-modules"})
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if format != "path" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // Migrate prepares the "buf config migrate" command.
 // Migrate all buf.yaml, buf.work.yaml, buf.gen.yaml, and buf.lock files at the specified directories or paths to v2
-func (n *Config) Migrate() *BufCommand {
-	return NewBufCommand(n.M, "config").WithExec([]string{"migrate"})
+func (n *Config) Migrate(
+	// --buf-gen-yaml: The paths to the buf.gen.yaml generation templates to migrate
+	// +optional
+	bufGenYaml []string,
+	// --diff: Write a diff to stdout instead of migrating files on disk. Useful for performing a dry run.
+	// +optional
+	diff string,
+	// --module: The module directories to migrate. buf.yaml and buf.lock will be migrated
+	// +optional
+	module []string,
+	// --workspace: The workspace directories to migrate. buf.work.yaml, buf.yamls and buf.locks will be migrated
+	// +optional
+	workspace []string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "config").WithExec([]string{"migrate"})
+	for _, v := range bufGenYaml {
+		cmd = cmd.WithExec([]string{"--buf-gen-yaml=" + v})
+	}
+	if diff != "" {
+		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	}
+	for _, v := range module {
+		cmd = cmd.WithExec([]string{"--module=" + v})
+	}
+	for _, v := range workspace {
+		cmd = cmd.WithExec([]string{"--workspace=" + v})
+	}
+
+	return cmd
 }
 
 // Dep groups the "buf dep" subcommands.
@@ -114,8 +432,33 @@ func (m *Buf) Dep() *Dep {
 
 // Graph prepares the "buf dep graph" command.
 // Print the dependency graph
-func (n *Dep) Graph() *BufCommand {
-	return NewBufCommand(n.M, "dep").WithExec([]string{"graph"})
+func (n *Dep) Graph(
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --format: The format to print graph as. Must be one of [dot,json]
+	// One of: dot, json.
+	// +optional
+	// +default="dot"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "dep").WithExec([]string{"graph"})
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	if format != "dot" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // Prune prepares the "buf dep prune" command.
@@ -142,8 +485,29 @@ func (m *Buf) Lsp() *Lsp {
 
 // Serve prepares the "buf lsp serve" command.
 // Start the language server
-func (n *Lsp) Serve() *BufCommand {
-	return NewBufCommand(n.M, "lsp").WithExec([]string{"serve"})
+func (n *Lsp) Serve(
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --debug-address: address to serve debug endpoints on (e.g. localhost:6060); disabled if not specified
+	// +optional
+	debugAddress string,
+	// --pipe: path to a UNIX socket to listen on; uses stdio if not specified
+	// +optional
+	pipe string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "lsp").WithExec([]string{"serve"})
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if debugAddress != "" {
+		cmd = cmd.WithExec([]string{"--debug-address=" + debugAddress})
+	}
+	if pipe != "" {
+		cmd = cmd.WithExec([]string{"--pipe=" + pipe})
+	}
+
+	return cmd
 }
 
 // Plugin groups the "buf plugin" subcommands.
@@ -164,8 +528,54 @@ func (n *Plugin) Prune() *BufCommand {
 
 // Push prepares the "buf plugin push" command.
 // Push a check plugin to a registry
-func (n *Plugin) Push() *BufCommand {
-	return NewBufCommand(n.M, "plugin").WithExec([]string{"push"})
+func (n *Plugin) Push(
+	ctx context.Context,
+	// --binary: The path to the Wasm binary file to push.
+	// +optional
+	binary *dagger.File,
+	// --create: Create the plugin if it does not exist. Defaults to creating a private plugin on the BSR if --create-visibility is not set. Must be used with --create-type.
+	// +optional
+	create string,
+	// --create-type: The plugin's type setting, if created. Can only be set with --create. Must be one of [check]
+	// One of: check.
+	// +optional
+	createType string,
+	// --create-visibility: The module's visibility setting, if created. Can only be set with --create. Must be one of [public,private]
+	// One of: public, private.
+	// +optional
+	// +default="private"
+	createVisibility string,
+	// --label: Associate the label with the plugins pushed. Can be used multiple times.
+	// +optional
+	label []string,
+	// --source-control-url: The URL for viewing the source code of the pushed plugins (e.g. the specific commit in source control).
+	// +optional
+	sourceControlUrl string,
+) (*BufCommand, error) {
+	cmd := NewBufCommand(n.M, "plugin").WithExec([]string{"push"})
+	if binary != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--binary", binary); err != nil {
+			return nil, err
+		}
+	}
+	if create != "" {
+		cmd = cmd.WithExec([]string{"--create=" + create})
+	}
+	if createType != "" {
+		cmd = cmd.WithExec([]string{"--create-type=" + createType})
+	}
+	if createVisibility != "private" {
+		cmd = cmd.WithExec([]string{"--create-visibility=" + createVisibility})
+	}
+	for _, v := range label {
+		cmd = cmd.WithExec([]string{"--label=" + v})
+	}
+	if sourceControlUrl != "" {
+		cmd = cmd.WithExec([]string{"--source-control-url=" + sourceControlUrl})
+	}
+
+	return cmd, nil
 }
 
 // Update prepares the "buf plugin update" command.
@@ -192,8 +602,23 @@ func (n *Registry) Cc() *BufCommand {
 
 // Login prepares the "buf registry login" command.
 // Log in to the Buf Schema Registry
-func (n *Registry) Login() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"login"})
+func (n *Registry) Login(
+	// --prompt: Prompt for the token. The device must be a TTY. Exclusive with the flag --token-stdin.
+	// +optional
+	prompt string,
+	// --token-stdin: Read the token from stdin. This command prompts for a token by default. Exclusive with the flag --prompt.
+	// +optional
+	tokenStdin string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"login"})
+	if prompt != "" {
+		cmd = cmd.WithExec([]string{"--prompt=" + prompt})
+	}
+	if tokenStdin != "" {
+		cmd = cmd.WithExec([]string{"--token-stdin=" + tokenStdin})
+	}
+
+	return cmd
 }
 
 // Logout prepares the "buf registry logout" command.
@@ -204,26 +629,79 @@ func (n *Registry) Logout() *BufCommand {
 
 // Module prepares the "buf registry module" command.
 // Manage BSR modules
-func (n *Registry) Module() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module"})
+func (n *Registry) Module(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // ModuleCommit prepares the "buf registry module commit" command.
 // Manage a module's commits
-func (n *Registry) ModuleCommit() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "commit"})
+func (n *Registry) ModuleCommit(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "commit"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // ModuleCreate prepares the "buf registry module create" command.
 // Create a BSR module
-func (n *Registry) ModuleCreate() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "create"})
+func (n *Registry) ModuleCreate(
+	// --default-label-name: The default label name of the module
+	// +optional
+	// +default="main"
+	defaultLabelName string,
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --visibility: The module's visibility setting. Must be one of [public,private]
+	// One of: public, private.
+	// +optional
+	// +default="private"
+	visibility string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "create"})
+	if defaultLabelName != "main" {
+		cmd = cmd.WithExec([]string{"--default-label-name=" + defaultLabelName})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if visibility != "private" {
+		cmd = cmd.WithExec([]string{"--visibility=" + visibility})
+	}
+
+	return cmd
 }
 
 // ModuleDelete prepares the "buf registry module delete" command.
 // Delete a BSR module
-func (n *Registry) ModuleDelete() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "delete"})
+func (n *Registry) ModuleDelete(
+	// --force: Force deletion without confirming. Use with caution
+	// +optional
+	force string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "delete"})
+	if force != "" {
+		cmd = cmd.WithExec([]string{"--force=" + force})
+	}
+
+	return cmd
 }
 
 // ModuleDeprecate prepares the "buf registry module deprecate" command.
@@ -234,20 +712,49 @@ func (n *Registry) ModuleDeprecate() *BufCommand {
 
 // ModuleInfo prepares the "buf registry module info" command.
 // Get a BSR module
-func (n *Registry) ModuleInfo() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "info"})
+func (n *Registry) ModuleInfo(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "info"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // ModuleLabel prepares the "buf registry module label" command.
 // Manage a module's labels
-func (n *Registry) ModuleLabel() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "label"})
+func (n *Registry) ModuleLabel(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "label"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // ModuleSettings prepares the "buf registry module settings" command.
 // Manage a module's settings
-func (n *Registry) ModuleSettings() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"module", "settings"})
+func (n *Registry) ModuleSettings(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "settings"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // ModuleUndeprecate prepares the "buf registry module undeprecate" command.
@@ -258,140 +765,430 @@ func (n *Registry) ModuleUndeprecate() *BufCommand {
 
 // Organization prepares the "buf registry organization" command.
 // Manage organizations
-func (n *Registry) Organization() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"organization"})
+func (n *Registry) Organization(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // OrganizationCreate prepares the "buf registry organization create" command.
 // Create a new BSR organization
-func (n *Registry) OrganizationCreate() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"organization", "create"})
+func (n *Registry) OrganizationCreate(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization", "create"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // OrganizationDelete prepares the "buf registry organization delete" command.
 // Delete a BSR organization
-func (n *Registry) OrganizationDelete() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"organization", "delete"})
+func (n *Registry) OrganizationDelete(
+	// --force: Force deletion without confirming. Use with caution
+	// +optional
+	force string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization", "delete"})
+	if force != "" {
+		cmd = cmd.WithExec([]string{"--force=" + force})
+	}
+
+	return cmd
 }
 
 // OrganizationInfo prepares the "buf registry organization info" command.
 // Show information about a BSR organization
-func (n *Registry) OrganizationInfo() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"organization", "info"})
+func (n *Registry) OrganizationInfo(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization", "info"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // OrganizationUpdate prepares the "buf registry organization update" command.
 // Update a BSR organization
-func (n *Registry) OrganizationUpdate() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"organization", "update"})
+func (n *Registry) OrganizationUpdate(
+	// --description: The new description for the organization
+	// +optional
+	description string,
+	// --url: The new URL for the organization
+	// +optional
+	url string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization", "update"})
+	if description != "" {
+		cmd = cmd.WithExec([]string{"--description=" + description})
+	}
+	if url != "" {
+		cmd = cmd.WithExec([]string{"--url=" + url})
+	}
+
+	return cmd
 }
 
 // Plugin prepares the "buf registry plugin" command.
 // Manage BSR plugins
-func (n *Registry) Plugin() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin"})
+func (n *Registry) Plugin(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PluginCommit prepares the "buf registry plugin commit" command.
 // Manage a plugin's commits
-func (n *Registry) PluginCommit() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "commit"})
+func (n *Registry) PluginCommit(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "commit"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PluginCreate prepares the "buf registry plugin create" command.
 // Create a BSR plugin
-func (n *Registry) PluginCreate() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "create"})
+func (n *Registry) PluginCreate(
+	// --default-label-name: The default label name of the module
+	// +optional
+	// +default="main"
+	defaultLabelName string,
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --type: The type of the plugin. Must be one of [check]
+	// One of: check.
+	// +optional
+	typeFlag string,
+	// --visibility: The module's visibility setting. Must be one of [public,private]
+	// One of: public, private.
+	// +optional
+	// +default="private"
+	visibility string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "create"})
+	if defaultLabelName != "main" {
+		cmd = cmd.WithExec([]string{"--default-label-name=" + defaultLabelName})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if typeFlag != "" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+	if visibility != "private" {
+		cmd = cmd.WithExec([]string{"--visibility=" + visibility})
+	}
+
+	return cmd
 }
 
 // PluginDelete prepares the "buf registry plugin delete" command.
 // Delete a BSR plugin
-func (n *Registry) PluginDelete() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "delete"})
+func (n *Registry) PluginDelete(
+	// --force: Force deletion without confirming. Use with caution
+	// +optional
+	force string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "delete"})
+	if force != "" {
+		cmd = cmd.WithExec([]string{"--force=" + force})
+	}
+
+	return cmd
 }
 
 // PluginInfo prepares the "buf registry plugin info" command.
 // Get a BSR plugin
-func (n *Registry) PluginInfo() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "info"})
+func (n *Registry) PluginInfo(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "info"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // PluginLabel prepares the "buf registry plugin label" command.
 // Manage a plugin's labels
-func (n *Registry) PluginLabel() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "label"})
+func (n *Registry) PluginLabel(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "label"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PluginSettings prepares the "buf registry plugin settings" command.
 // Manage a plugin's settings
-func (n *Registry) PluginSettings() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "settings"})
+func (n *Registry) PluginSettings(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "settings"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // Policy prepares the "buf registry policy" command.
 // Manage BSR policies
-func (n *Registry) Policy() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy"})
+func (n *Registry) Policy(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PolicyCommit prepares the "buf registry policy commit" command.
 // Manage a policy's commits
-func (n *Registry) PolicyCommit() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "commit"})
+func (n *Registry) PolicyCommit(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "commit"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PolicyCreate prepares the "buf registry policy create" command.
 // Create a BSR policy
-func (n *Registry) PolicyCreate() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "create"})
+func (n *Registry) PolicyCreate(
+	// --default-label-name: The default label name of the module
+	// +optional
+	// +default="main"
+	defaultLabelName string,
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --visibility: The module's visibility setting. Must be one of [public,private]
+	// One of: public, private.
+	// +optional
+	// +default="private"
+	visibility string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "create"})
+	if defaultLabelName != "main" {
+		cmd = cmd.WithExec([]string{"--default-label-name=" + defaultLabelName})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if visibility != "private" {
+		cmd = cmd.WithExec([]string{"--visibility=" + visibility})
+	}
+
+	return cmd
 }
 
 // PolicyDelete prepares the "buf registry policy delete" command.
 // Delete a BSR policy
-func (n *Registry) PolicyDelete() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "delete"})
+func (n *Registry) PolicyDelete(
+	// --force: Force deletion without confirming. Use with caution
+	// +optional
+	force string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "delete"})
+	if force != "" {
+		cmd = cmd.WithExec([]string{"--force=" + force})
+	}
+
+	return cmd
 }
 
 // PolicyInfo prepares the "buf registry policy info" command.
 // Get a BSR policy
-func (n *Registry) PolicyInfo() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "info"})
+func (n *Registry) PolicyInfo(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "info"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // PolicyLabel prepares the "buf registry policy label" command.
 // Manage a policy's labels
-func (n *Registry) PolicyLabel() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "label"})
+func (n *Registry) PolicyLabel(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "label"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // PolicySettings prepares the "buf registry policy settings" command.
 // Manage a policy's settings
-func (n *Registry) PolicySettings() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"policy", "settings"})
+func (n *Registry) PolicySettings(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "settings"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // Sdk prepares the "buf registry sdk" command.
 // Manage Generated SDKs
-func (n *Registry) Sdk() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"sdk"})
+func (n *Registry) Sdk(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"sdk"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // SdkInfo prepares the "buf registry sdk info" command.
 // Get SDK information for the given module, plugin, and optionally version.
-func (n *Registry) SdkInfo() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"sdk", "info"})
+func (n *Registry) SdkInfo(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+	// --module: The module reference for the SDK.
+	// +optional
+	module string,
+	// --plugin: The plugin reference for the SDK.
+	// +optional
+	plugin string,
+	// --version: The version of the SDK.
+	// +optional
+	version string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"sdk", "info"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if module != "" {
+		cmd = cmd.WithExec([]string{"--module=" + module})
+	}
+	if plugin != "" {
+		cmd = cmd.WithExec([]string{"--plugin=" + plugin})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // SdkVersion prepares the "buf registry sdk version" command.
 // Resolve module and plugin reference to a specific Generated SDK version
-func (n *Registry) SdkVersion() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"sdk", "version"})
+func (n *Registry) SdkVersion(
+	// --module: The module reference to resolve
+	// +optional
+	module string,
+	// --plugin: The plugin reference to resolve
+	// +optional
+	plugin string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"sdk", "version"})
+	if module != "" {
+		cmd = cmd.WithExec([]string{"--module=" + module})
+	}
+	if plugin != "" {
+		cmd = cmd.WithExec([]string{"--plugin=" + plugin})
+	}
+
+	return cmd
 }
 
 // Whoami prepares the "buf registry whoami" command.
 // Check if you are logged in to the Buf Schema Registry
-func (n *Registry) Whoami() *BufCommand {
-	return NewBufCommand(n.M, "registry").WithExec([]string{"whoami"})
+func (n *Registry) Whoami(
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"whoami"})
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }
 
 // Source groups the "buf source" subcommands.
@@ -406,80 +1203,842 @@ func (m *Buf) Source() *Source {
 
 // Edit prepares the "buf source edit" command.
 // Edit Protobuf source files
-func (n *Source) Edit() *BufCommand {
-	return NewBufCommand(n.M, "source").WithExec([]string{"edit"})
+func (n *Source) Edit(
+	// --help-tree: Print the entire sub-command tree
+	// +optional
+	helpTree string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "source").WithExec([]string{"edit"})
+	if helpTree != "" {
+		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	}
+
+	return cmd
 }
 
 // EditDeprecate prepares the "buf source edit deprecate" command.
 // Deprecate Protobuf types
-func (n *Source) EditDeprecate() *BufCommand {
-	return NewBufCommand(n.M, "source").WithExec([]string{"edit", "deprecate"})
+func (n *Source) EditDeprecate(
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --diff: Display diffs instead of rewriting files
+	// One of: --prefix.
+	// +optional
+	diff string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// One of: --prefix.
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+	// --prefix: Required. The fully-qualified name prefix of types to deprecate. May be specified multiple times.
+	// +optional
+	prefix []string,
+) *BufCommand {
+	cmd := NewBufCommand(n.M, "source").WithExec([]string{"edit", "deprecate"})
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if diff != "" {
+		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+	for _, v := range prefix {
+		cmd = cmd.WithExec([]string{"--prefix=" + v})
+	}
+
+	return cmd
 }
 
 // --- Top-Level Commands ---
 
 // Breaking prepares the "buf breaking" command.
 // Verify no breaking changes have been made
-func (m *Buf) Breaking() *BufCommand {
-	return NewBufCommand(m, "breaking")
+func (m *Buf) Breaking(
+	// --against: Required, except if --against-registry is set. The source, module, or image to check against. Must be one of format [binpb,dir,git,json,mod,protofile,tar,txtpb,yaml,zip]
+	// +optional
+	against string,
+	// --against-config: The buf.yaml file or data to use to configure the against source, module, or image
+	// +optional
+	againstConfig string,
+	// --against-registry: Run breaking checks against the latest commit on the default branch in the registry. All modules in the input must have a name configured, otherwise this will fail.
+	// +optional
+	againstRegistry string,
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors or check violations printed to stdout. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-imports: Exclude imports from breaking change detection.
+	// +optional
+	excludeImports string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --limit-to-input-files: Only run breaking checks against the files in the input
+	// +optional
+	limitToInputFiles string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "breaking")
+	if against != "" {
+		cmd = cmd.WithExec([]string{"--against=" + against})
+	}
+	if againstConfig != "" {
+		cmd = cmd.WithExec([]string{"--against-config=" + againstConfig})
+	}
+	if againstRegistry != "" {
+		cmd = cmd.WithExec([]string{"--against-registry=" + againstRegistry})
+	}
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	if excludeImports != "" {
+		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	if limitToInputFiles != "" {
+		cmd = cmd.WithExec([]string{"--limit-to-input-files=" + limitToInputFiles})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+
+	return cmd
 }
 
 // Build prepares the "buf build" command.
 // Build Protobuf files into a Buf image
-func (m *Buf) Build() *BufCommand {
-	return NewBufCommand(m, "build")
+func (m *Buf) Build(
+	// --as-file-descriptor-set: Output as a google.protobuf.FileDescriptorSet instead of an image
+	// +optional
+	asFileDescriptorSet string,
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-imports: Exclude imports.
+	// +optional
+	excludeImports string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --exclude-source-info: Exclude source info
+	// +optional
+	excludeSourceInfo string,
+	// --exclude-source-retention-options: Exclude options whose retention is source
+	// +optional
+	excludeSourceRetentionOptions string,
+	// --output: The output location for the built image. Must be one of format [binpb,json,txtpb,yaml]
+	// +optional
+	// +default="/dev/null"
+	output string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+	// --type: The types (package, message, enum, extension, service, method) that should be included in this image. When specified, the resulting image will only include descriptors to describe the requested types. A type name may end with ".**" to recursively include the named element and everything nested beneath it, such as a package and all of its sub-packages
+	// +optional
+	typeFlag []string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "build")
+	if asFileDescriptorSet != "" {
+		cmd = cmd.WithExec([]string{"--as-file-descriptor-set=" + asFileDescriptorSet})
+	}
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	if excludeImports != "" {
+		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	if excludeSourceInfo != "" {
+		cmd = cmd.WithExec([]string{"--exclude-source-info=" + excludeSourceInfo})
+	}
+	if excludeSourceRetentionOptions != "" {
+		cmd = cmd.WithExec([]string{"--exclude-source-retention-options=" + excludeSourceRetentionOptions})
+	}
+	if output != "/dev/null" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+	for _, v := range typeFlag {
+		cmd = cmd.WithExec([]string{"--type=" + v})
+	}
+
+	return cmd
 }
 
 // Convert prepares the "buf convert" command.
 // Convert a message between binary, text, or JSON
-func (m *Buf) Convert() *BufCommand {
-	return NewBufCommand(m, "convert")
+func (m *Buf) Convert(
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --from: The location of the payload to be converted. Supported formats are [binpb,json,txtpb,yaml]
+	// +optional
+	// +default="-"
+	from string,
+	// --to: The output location of the conversion. Supported formats are [binpb,json,txtpb,yaml]
+	// +optional
+	// +default="-"
+	to string,
+	// --type: The full type name of the message within the input (e.g. acme.weather.v1.Units)
+	// +optional
+	typeFlag string,
+	// --validate: Validate the message specified with --from by applying protovalidate rules to it. See https://github.com/bufbuild/protovalidate for more details.
+	// +optional
+	validate string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "convert")
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	if from != "-" {
+		cmd = cmd.WithExec([]string{"--from=" + from})
+	}
+	if to != "-" {
+		cmd = cmd.WithExec([]string{"--to=" + to})
+	}
+	if typeFlag != "" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+	if validate != "" {
+		cmd = cmd.WithExec([]string{"--validate=" + validate})
+	}
+
+	return cmd
 }
 
 // Curl prepares the "buf curl" command.
 // Invoke an RPC endpoint, a la 'cURL'
-func (m *Buf) Curl() *BufCommand {
-	return NewBufCommand(m, "curl")
+func (m *Buf) Curl(
+	// --cacert: Path to a PEM-encoded X509 certificate pool file that contains the set of trusted
+	// +optional
+	cacert string,
+	// --cert: Path to a PEM-encoded X509 certificate file, for using client certificates with TLS. This
+	// +optional
+	cert string,
+	// --connect-timeout: The time limit, in seconds, for a connection to be established with the server. There is
+	// +optional
+	connectTimeout string,
+	// --data: Request data. This should be zero or more JSON documents, each indicating a request
+	// +optional
+	data string,
+	// --emit-defaults: Emit default values for JSON-encoded responses.
+	// +optional
+	emitDefaults string,
+	// --header: Request headers to include with the RPC invocation. This flag may be specified more
+	// +optional
+	header []string,
+	// --http2-prior-knowledge: This flag can be used to indicate that HTTP/2 should be used. Without this, HTTP 1.1
+	// +optional
+	http2PriorKnowledge string,
+	// --http3: This flag can be used to indicate that HTTP/3 should be used. Without this, HTTP 1.1
+	// +optional
+	http3 string,
+	// --insecure: If set, the TLS connection will be insecure and the server's certificate will NOT be
+	// +optional
+	insecure string,
+	// --keepalive-time: The duration, in seconds, between TCP keepalive transmissions
+	// +optional
+	// +default="60"
+	keepaliveTime string,
+	// --key: Path to a PEM-encoded X509 private key file, for using client certificates with TLS. This
+	// +optional
+	key string,
+	// --list-methods: When set, the command lists supported methods and then exits. If server reflection is used
+	// +optional
+	listMethods string,
+	// --list-services: When set, the command lists supported services and then exits. If server reflection is used
+	// +optional
+	listServices string,
+	// --netrc: If true, a file named .netrc in the user's home directory will be examined to find
+	// +optional
+	netrc string,
+	// --netrc-file: This is just like use --netrc or -n, except that the named file is used instead of
+	// +optional
+	netrcFile string,
+	// --no-keepalive: By default, connections are created using TCP keepalive. If this flag is present, they
+	// +optional
+	noKeepalive string,
+	// --output: Path to output file to create with response data. If absent, response is printed to stdout
+	// +optional
+	output string,
+	// --protocol: The RPC protocol to use. This can be one of "grpc", "grpcweb", or "connect"
+	// One of: connect, grpc, grpcweb.
+	// +optional
+	// +default="connect"
+	protocol string,
+	// --reflect: If true, use server reflection to determine the schema
+	// +optional
+	// +default="true"
+	reflect string,
+	// --reflect-header: Request headers to include with reflection requests. This flag may only be used
+	// +optional
+	reflectHeader []string,
+	// --reflect-protocol: The reflection protocol to use for downloading information from the server. This flag
+	// One of: grpc-v1, grpc-v1alpha.
+	// +optional
+	reflectProtocol string,
+	// --schema: The module to use for the RPC schema. This is necessary if the server does not support
+	// +optional
+	schema []string,
+	// --servername: The server name to use in TLS handshakes (for SNI) if the URL scheme is https. If not
+	// +optional
+	servername string,
+	// --unix-socket: The path to a unix socket that will be used instead of opening a TCP socket to the host
+	// +optional
+	unixSocket string,
+	// --user: The user credentials to send, via a basic authorization header. The value should be
+	// +optional
+	user string,
+	// --user-agent: The user agent string to send. This is ignored if a --header or -H flag is provided
+	// +optional
+	userAgent string,
+	// --verbose: Turn on verbose mode
+	// +optional
+	verbose string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "curl")
+	if cacert != "" {
+		cmd = cmd.WithExec([]string{"--cacert=" + cacert})
+	}
+	if cert != "" {
+		cmd = cmd.WithExec([]string{"--cert=" + cert})
+	}
+	if connectTimeout != "" {
+		cmd = cmd.WithExec([]string{"--connect-timeout=" + connectTimeout})
+	}
+	if data != "" {
+		cmd = cmd.WithExec([]string{"--data=" + data})
+	}
+	if emitDefaults != "" {
+		cmd = cmd.WithExec([]string{"--emit-defaults=" + emitDefaults})
+	}
+	for _, v := range header {
+		cmd = cmd.WithExec([]string{"--header=" + v})
+	}
+	if http2PriorKnowledge != "" {
+		cmd = cmd.WithExec([]string{"--http2-prior-knowledge=" + http2PriorKnowledge})
+	}
+	if http3 != "" {
+		cmd = cmd.WithExec([]string{"--http3=" + http3})
+	}
+	if insecure != "" {
+		cmd = cmd.WithExec([]string{"--insecure=" + insecure})
+	}
+	if keepaliveTime != "60" {
+		cmd = cmd.WithExec([]string{"--keepalive-time=" + keepaliveTime})
+	}
+	if key != "" {
+		cmd = cmd.WithExec([]string{"--key=" + key})
+	}
+	if listMethods != "" {
+		cmd = cmd.WithExec([]string{"--list-methods=" + listMethods})
+	}
+	if listServices != "" {
+		cmd = cmd.WithExec([]string{"--list-services=" + listServices})
+	}
+	if netrc != "" {
+		cmd = cmd.WithExec([]string{"--netrc=" + netrc})
+	}
+	if netrcFile != "" {
+		cmd = cmd.WithExec([]string{"--netrc-file=" + netrcFile})
+	}
+	if noKeepalive != "" {
+		cmd = cmd.WithExec([]string{"--no-keepalive=" + noKeepalive})
+	}
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if protocol != "connect" {
+		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	}
+	if reflect != "true" {
+		cmd = cmd.WithExec([]string{"--reflect=" + reflect})
+	}
+	for _, v := range reflectHeader {
+		cmd = cmd.WithExec([]string{"--reflect-header=" + v})
+	}
+	if reflectProtocol != "" {
+		cmd = cmd.WithExec([]string{"--reflect-protocol=" + reflectProtocol})
+	}
+	for _, v := range schema {
+		cmd = cmd.WithExec([]string{"--schema=" + v})
+	}
+	if servername != "" {
+		cmd = cmd.WithExec([]string{"--servername=" + servername})
+	}
+	if unixSocket != "" {
+		cmd = cmd.WithExec([]string{"--unix-socket=" + unixSocket})
+	}
+	if user != "" {
+		cmd = cmd.WithExec([]string{"--user=" + user})
+	}
+	if userAgent != "" {
+		cmd = cmd.WithExec([]string{"--user-agent=" + userAgent})
+	}
+	if verbose != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	}
+
+	return cmd
 }
 
 // Export prepares the "buf export" command.
 // Export proto files from one location to another
-func (m *Buf) Export() *BufCommand {
-	return NewBufCommand(m, "export")
+func (m *Buf) Export(
+	// --all: When set, include any available documentation and license files for the exported input. If the input has more than one module, then the documentation and license file names will be suffixed with the module name.
+	// One of: --output, -o.
+	// +optional
+	all string,
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// One of: --output, -o.
+	// +optional
+	disableSymlinks string,
+	// --exclude-imports: Exclude imports.
+	// One of: --output, -o.
+	// +optional
+	excludeImports string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --output: The output directory for exported files
+	// +optional
+	output *dagger.Directory,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "export")
+	if all != "" {
+		cmd = cmd.WithExec([]string{"--all=" + all})
+	}
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if excludeImports != "" {
+		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	if output != nil {
+		cmd = cmd.WithDirectory("--output", output)
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+
+	return cmd
 }
 
 // Format prepares the "buf format" command.
 // Format Protobuf files
-func (m *Buf) Format() *BufCommand {
-	return NewBufCommand(m, "format")
+func (m *Buf) Format(
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --diff: Display diffs instead of rewriting files
+	// +optional
+	diff string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --exit-code: Exit with a non-zero exit code if files were not already formatted
+	// +optional
+	exitCode string,
+	// --output: The output location for the formatted files. Must be one of format [dir,protofile]. If omitted, the result is written to stdout
+	// +optional
+	// +default="-"
+	output string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+	// --stdin-filepath: The path to pretend the stdin input comes from. Reads a single .proto file from stdin and writes the formatted result to stdout. Cannot be used with an input, or with the --write, --output, --path, --exclude-path, or --config flags
+	// +optional
+	stdinFilepath string,
+	// --write: Rewrite files in-place
+	// +optional
+	write string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "format")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if diff != "" {
+		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	if exitCode != "" {
+		cmd = cmd.WithExec([]string{"--exit-code=" + exitCode})
+	}
+	if output != "-" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+	if stdinFilepath != "" {
+		cmd = cmd.WithExec([]string{"--stdin-filepath=" + stdinFilepath})
+	}
+	if write != "" {
+		cmd = cmd.WithExec([]string{"--write=" + write})
+	}
+
+	return cmd
 }
 
 // Generate prepares the "buf generate" command.
 // Generate code with protoc plugins
-func (m *Buf) Generate() *BufCommand {
-	return NewBufCommand(m, "generate")
+func (m *Buf) Generate(
+	ctx context.Context,
+	// --clean: Prior to generation, delete the directories, jar files, or zip files that the plugins will write to. Allows cleaning of existing assets without having to call rm -rf
+	// +optional
+	clean bool,
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors, printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --exclude-type: The types (package, message, enum, extension, service, method) that should be excluded from this image. When specified, the resulting image will omit descriptors for the specified types and remove any references to them, such as fields typed to an excluded message or enum, or custom options tied to an excluded extension. A type name may end with ".**" to recursively exclude the named element and everything nested beneath it, such as a package and all of its sub-packages. The image is first filtered by the included types, then further reduced by the excluded. Flag usage overrides buf.gen.yaml
+	// +optional
+	excludeType []string,
+	// --include-imports: Also generate all imports except for Well-Known Types
+	// +optional
+	includeImports bool,
+	// --include-wkt: Also generate Well-Known Types. Cannot be set to true without setting --include-imports to true
+	// +optional
+	includeWkt bool,
+	// --output: The base directory to generate to. This is prepended to the out directories in the generation template
+	// +optional
+	output *dagger.Directory,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+	// --template: The generation template file or data to use. Must be in either YAML or JSON format
+	// +optional
+	template *dagger.File,
+	// --type: The types (package, message, enum, extension, service, method) that should be included in this image. When specified, the resulting image will only include descriptors to describe the requested types. A type name may end with ".**" to recursively include the named element and everything nested beneath it, such as a package and all of its sub-packages. Flag usage overrides buf.gen.yaml
+	// +optional
+	typeFlag []string,
+) (*BufCommand, error) {
+	cmd := NewBufCommand(m, "generate")
+	if clean {
+		cmd = cmd.WithExec([]string{"--clean"})
+	}
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	for _, v := range excludeType {
+		cmd = cmd.WithExec([]string{"--exclude-type=" + v})
+	}
+	if includeImports {
+		cmd = cmd.WithExec([]string{"--include-imports"})
+	}
+	if includeWkt {
+		cmd = cmd.WithExec([]string{"--include-wkt"})
+	}
+	if output != nil {
+		cmd = cmd.WithDirectory("--output", output)
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+	if template != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--template", template); err != nil {
+			return nil, err
+		}
+	}
+	for _, v := range typeFlag {
+		cmd = cmd.WithExec([]string{"--type=" + v})
+	}
+
+	return cmd, nil
 }
 
 // Lint prepares the "buf lint" command.
 // Run linting on Protobuf files
-func (m *Buf) Lint() *BufCommand {
-	return NewBufCommand(m, "lint")
+func (m *Buf) Lint(
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors or check violations printed to stdout. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality,config-ignore-yaml]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality, config-ignore-yaml.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "lint")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+
+	return cmd
 }
 
 // LsFiles prepares the "buf ls-files" command.
 // List Protobuf files
-func (m *Buf) LsFiles() *BufCommand {
-	return NewBufCommand(m, "ls-files")
+func (m *Buf) LsFiles(
+	// --config: The buf.yaml file or data to use for configuration
+	// +optional
+	config string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	excludePath []string,
+	// --format: The format to print the .proto files. Must be one of [text,json,import]
+	// One of: text, json, import.
+	// +optional
+	// +default="text"
+	format string,
+	// --include-importable: Include all .proto files that are importable by the input. --include-imports is redundant if this is set
+	// +optional
+	includeImportable string,
+	// --include-imports: Include imports
+	// +optional
+	includeImports string,
+	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
+	// +optional
+	path []string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "ls-files")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	for _, v := range excludePath {
+		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if includeImportable != "" {
+		cmd = cmd.WithExec([]string{"--include-importable=" + includeImportable})
+	}
+	if includeImports != "" {
+		cmd = cmd.WithExec([]string{"--include-imports=" + includeImports})
+	}
+	for _, v := range path {
+		cmd = cmd.WithExec([]string{"--path=" + v})
+	}
+
+	return cmd
 }
 
 // Push prepares the "buf push" command.
 // Push to a registry
-func (m *Buf) Push() *BufCommand {
-	return NewBufCommand(m, "push")
+func (m *Buf) Push(
+	// --create: Create the module if it does not exist. Defaults to creating a private module if --create-visibility is not set.
+	// +optional
+	create string,
+	// --create-default-label: The module's default label setting, if created. If this is not set, then the module will be created with the default label "main".
+	// +optional
+	createDefaultLabel string,
+	// --create-visibility: The module's visibility setting, if created. Can only be set with --create. Must be one of [public,private]
+	// +optional
+	// +default="private"
+	createVisibility string,
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
+	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
+	// +optional
+	// +default="text"
+	errorFormat string,
+	// --exclude-unnamed: Only push named modules to the BSR. Named modules must not have any unnamed dependencies.
+	// +optional
+	excludeUnnamed string,
+	// --git-metadata: Uses the Git source control state to set flag values. If this flag is set, we will use the following values for your flags:
+	// +optional
+	gitMetadata string,
+	// --label: Associate the label with the modules pushed. Can be used multiple times.
+	// +optional
+	label []string,
+	// --source-control-url: The URL for viewing the source code of the pushed modules (e.g. the specific commit in source control).
+	// +optional
+	sourceControlUrl string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "push")
+	if create != "" {
+		cmd = cmd.WithExec([]string{"--create=" + create})
+	}
+	if createDefaultLabel != "" {
+		cmd = cmd.WithExec([]string{"--create-default-label=" + createDefaultLabel})
+	}
+	if createVisibility != "private" {
+		cmd = cmd.WithExec([]string{"--create-visibility=" + createVisibility})
+	}
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if errorFormat != "text" {
+		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
+	}
+	if excludeUnnamed != "" {
+		cmd = cmd.WithExec([]string{"--exclude-unnamed=" + excludeUnnamed})
+	}
+	if gitMetadata != "" {
+		cmd = cmd.WithExec([]string{"--git-metadata=" + gitMetadata})
+	}
+	for _, v := range label {
+		cmd = cmd.WithExec([]string{"--label=" + v})
+	}
+	if sourceControlUrl != "" {
+		cmd = cmd.WithExec([]string{"--source-control-url=" + sourceControlUrl})
+	}
+
+	return cmd
 }
 
 // Stats prepares the "buf stats" command.
 // Get statistics for a given source or module
-func (m *Buf) Stats() *BufCommand {
-	return NewBufCommand(m, "stats")
+func (m *Buf) Stats(
+	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
+	// +optional
+	disableSymlinks string,
+	// --format: The output format to use. Must be one of [text,json]
+	// One of: text, json.
+	// +optional
+	// +default="text"
+	format string,
+) *BufCommand {
+	cmd := NewBufCommand(m, "stats")
+	if disableSymlinks != "" {
+		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	}
+	if format != "text" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+
+	return cmd
 }

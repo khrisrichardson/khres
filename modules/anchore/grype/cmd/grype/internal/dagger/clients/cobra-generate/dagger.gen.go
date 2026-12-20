@@ -19,6 +19,7 @@ type Container = core.Container
 type File = core.File
 type Generator = core.Generator
 type ID = core.ID
+type Module = core.Module
 type Node = core.Node
 type NodeClient = core.NodeClient
 

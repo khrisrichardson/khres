@@ -15,6 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Artifact = core.Artifact
 type Changeset = core.Changeset
 type Container = core.Container
 type Directory = core.Directory
@@ -23,6 +24,7 @@ type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Platform = core.Platform
 type Secret = core.Secret
 type Terminal = core.Terminal
 type Workspace = core.Workspace

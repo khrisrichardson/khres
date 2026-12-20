@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "186eb1b4f65f1fb0a27371e724e7c91dcd44fec8060b280fb57a82a56148ae88",
-    "talemu.gen.go": "6e4cfd60d3d79bee9bc6aa6dc38027c1dd940f90f5b73781be8bf341bc5e99a0"
+    "talemu.gen.go": "40f5be746493dd1dbf24ef43e6462a439f40e71c4874add28538221535df4e2e"
   }
 }

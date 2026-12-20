@@ -2,6 +2,13 @@
 
 package main
 
+import (
+	"context"
+	"strconv"
+
+	"dagger/cosign/internal/dagger"
+)
+
 // --- Namespaces ---
 
 // Bundle groups the "cosign bundle" subcommands.
@@ -16,14 +23,217 @@ func (m *Cosign) Bundle() *Bundle {
 
 // Create prepares the "cosign bundle create" command.
 // Create a Sigstore protobuf bundle
-func (n *Bundle) Create() *CosignCommand {
-	return NewCosignCommand(n.M, "bundle").WithExec([]string{"create"})
+func (n *Bundle) Create(
+	ctx context.Context,
+	// --artifact: path to artifact FILE
+	// +optional
+	artifact string,
+	// --attestation: path to attestation FILE
+	// +optional
+	attestation string,
+	// --bundle: path to old format bundle FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate: path to the signing certificate, likely from Fulcio.
+	// +optional
+	certificate *dagger.File,
+	// --ignore-tlog: ignore transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log.
+	// +optional
+	ignoreTlog bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --out: path to output bundle
+	// +optional
+	out *dagger.File,
+	// --rekor-url: address of rekor STL server
+	// +optional
+	// +default="https://rekor.sigstore.dev"
+	rekorUrl string,
+	// --rfc3161-timestamp: path to RFC3161 timestamp FILE
+	// +optional
+	rfc3161Timestamp string,
+	// --signature: path to base64-encoded signature over attestation in DSSE format
+	// +optional
+	signature *dagger.File,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	// +default="signature"
+	slot string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "bundle").WithExec([]string{"create"})
+	if artifact != "" {
+		cmd = cmd.WithExec([]string{"--artifact=" + artifact})
+	}
+	if attestation != "" {
+		cmd = cmd.WithExec([]string{"--attestation=" + attestation})
+	}
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificate != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate", certificate); err != nil {
+			return nil, err
+		}
+	}
+	if ignoreTlog {
+		cmd = cmd.WithExec([]string{"--ignore-tlog"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if out != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--out", out); err != nil {
+			return nil, err
+		}
+	}
+	if rekorUrl != "https://rekor.sigstore.dev" {
+		cmd = cmd.WithExec([]string{"--rekor-url=" + rekorUrl})
+	}
+	if rfc3161Timestamp != "" {
+		cmd = cmd.WithExec([]string{"--rfc3161-timestamp=" + rfc3161Timestamp})
+	}
+	if signature != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--signature", signature); err != nil {
+			return nil, err
+		}
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "signature" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+
+	return cmd, nil
 }
 
 // CreateFromContainer prepares the "cosign bundle create-from-container" command.
 // Create Sigstore protobuf bundles from legacy container attestations
-func (n *Bundle) CreateFromContainer() *CosignCommand {
-	return NewCosignCommand(n.M, "bundle").WithExec([]string{"create-from-container"})
+func (n *Bundle) CreateFromContainer(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --ignore-tlog: ignore transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log.
+	// +optional
+	ignoreTlog bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --rekor-url: address of rekor STL server
+	// +optional
+	// +default="https://rekor.sigstore.dev"
+	rekorUrl string,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	// +default="signature"
+	slot string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "bundle").WithExec([]string{"create-from-container"})
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if ignoreTlog {
+		cmd = cmd.WithExec([]string{"--ignore-tlog"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if rekorUrl != "https://rekor.sigstore.dev" {
+		cmd = cmd.WithExec([]string{"--rekor-url=" + rekorUrl})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "signature" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+
+	return cmd, nil
 }
 
 // Inspect prepares the "cosign bundle inspect" command.
@@ -34,8 +244,28 @@ func (n *Bundle) Inspect() *CosignCommand {
 
 // Upgrade prepares the "cosign bundle upgrade" command.
 // Upgrade a Sigstore protobuf bundle
-func (n *Bundle) Upgrade() *CosignCommand {
-	return NewCosignCommand(n.M, "bundle").WithExec([]string{"upgrade"})
+func (n *Bundle) Upgrade(
+	ctx context.Context,
+	// --out: path to the output upgraded bundle file
+	// +optional
+	out *dagger.File,
+	// --rekor-url: URL of the transparency log
+	// +optional
+	// +default="https://rekor.sigstore.dev"
+	rekorUrl string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "bundle").WithExec([]string{"upgrade"})
+	if out != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--out", out); err != nil {
+			return nil, err
+		}
+	}
+	if rekorUrl != "https://rekor.sigstore.dev" {
+		cmd = cmd.WithExec([]string{"--rekor-url=" + rekorUrl})
+	}
+
+	return cmd, nil
 }
 
 // Download groups the "cosign download" subcommands.
@@ -50,20 +280,257 @@ func (m *Cosign) Download() *Download {
 
 // Attestation prepares the "cosign download attestation" command.
 // Download in-toto attestations from the supplied container image
-func (n *Download) Attestation() *CosignCommand {
-	return NewCosignCommand(n.M, "download").WithExec([]string{"attestation"})
+func (n *Download) Attestation(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --platform: download attestation for a specific platform image
+	// +optional
+	platform string,
+	// --predicate-type: download attestation with matching predicateType
+	// +optional
+	predicateType string,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "download").WithExec([]string{"attestation"})
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if platform != "" {
+		cmd = cmd.WithExec([]string{"--platform=" + platform})
+	}
+	if predicateType != "" {
+		cmd = cmd.WithExec([]string{"--predicate-type=" + predicateType})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // Sbom prepares the "cosign download sbom" command.
 // DEPRECATED: Download SBOMs from the supplied container image
-func (n *Download) Sbom() *CosignCommand {
-	return NewCosignCommand(n.M, "download").WithExec([]string{"sbom"})
+func (n *Download) Sbom(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --platform: download SBOM for a specific platform image
+	// +optional
+	platform string,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "download").WithExec([]string{"sbom"})
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if platform != "" {
+		cmd = cmd.WithExec([]string{"--platform=" + platform})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // Signature prepares the "cosign download signature" command.
 // Download signatures from the supplied container image
-func (n *Download) Signature() *CosignCommand {
-	return NewCosignCommand(n.M, "download").WithExec([]string{"signature"})
+func (n *Download) Signature(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(n.M, "download").WithExec([]string{"signature"})
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // SigningConfig groups the "cosign signing-config" subcommands.
@@ -78,8 +545,95 @@ func (m *Cosign) SigningConfig() *SigningConfig {
 
 // Create prepares the "cosign signing-config create" command.
 // Create a Sigstore protobuf signing config
-func (n *SigningConfig) Create() *CosignCommand {
-	return NewCosignCommand(n.M, "signing-config").WithExec([]string{"create"})
+func (n *SigningConfig) Create(
+	// --base-config: path to base signing config file to use as starting point. Service flags will replace services from the base config.
+	// +optional
+	baseConfig string,
+	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	// +optional
+	fulcio []string,
+	// --no-default-fulcio: removes the default Fulcio URLs from the signing config.
+	// +optional
+	noDefaultFulcio bool,
+	// --no-default-oidc: removes the default OIDC provider URLs from the signing config.
+	// +optional
+	noDefaultOidc bool,
+	// --no-default-rekor: removes the default Rekor URLs from the signing config.
+	// +optional
+	noDefaultRekor bool,
+	// --no-default-tsa: removes the default TSA URLs from the signing config.
+	// +optional
+	noDefaultTsa bool,
+	// --oidc-provider: oidc provider specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	// +optional
+	oidcProvider []string,
+	// --out: path to output signing config
+	// +optional
+	out string,
+	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	// +optional
+	rekor []string,
+	// --rekor-config: rekor configuration. Required if --rekor is provided. One of: ANY, ALL, EXACT:<count>
+	// +optional
+	rekorConfig string,
+	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	// +optional
+	tsa []string,
+	// --tsa-config: timestamping authority configuration. Required if --tsa is provided. One of: ANY, ALL, EXACT:<count>
+	// +optional
+	tsaConfig string,
+	// --with-default-rekor-v2: use the Sigstore TUF root, with the Rekor v2 service, as default values to populate the signing config. Specifying the other service flags will override the default values.
+	// +optional
+	withDefaultRekorV2 bool,
+	// --with-default-services: use the Sigstore TUF root as default values to populate the signing config. Specifying the other service flags will override the default values.
+	// +optional
+	withDefaultServices bool,
+) *CosignCommand {
+	cmd := NewCosignCommand(n.M, "signing-config").WithExec([]string{"create"})
+	if baseConfig != "" {
+		cmd = cmd.WithExec([]string{"--base-config=" + baseConfig})
+	}
+	for _, v := range fulcio {
+		cmd = cmd.WithExec([]string{"--fulcio=" + v})
+	}
+	if noDefaultFulcio {
+		cmd = cmd.WithExec([]string{"--no-default-fulcio"})
+	}
+	if noDefaultOidc {
+		cmd = cmd.WithExec([]string{"--no-default-oidc"})
+	}
+	if noDefaultRekor {
+		cmd = cmd.WithExec([]string{"--no-default-rekor"})
+	}
+	if noDefaultTsa {
+		cmd = cmd.WithExec([]string{"--no-default-tsa"})
+	}
+	for _, v := range oidcProvider {
+		cmd = cmd.WithExec([]string{"--oidc-provider=" + v})
+	}
+	if out != "" {
+		cmd = cmd.WithExec([]string{"--out=" + out})
+	}
+	for _, v := range rekor {
+		cmd = cmd.WithExec([]string{"--rekor=" + v})
+	}
+	if rekorConfig != "" {
+		cmd = cmd.WithExec([]string{"--rekor-config=" + rekorConfig})
+	}
+	for _, v := range tsa {
+		cmd = cmd.WithExec([]string{"--tsa=" + v})
+	}
+	if tsaConfig != "" {
+		cmd = cmd.WithExec([]string{"--tsa-config=" + tsaConfig})
+	}
+	if withDefaultRekorV2 {
+		cmd = cmd.WithExec([]string{"--with-default-rekor-v2"})
+	}
+	if withDefaultServices {
+		cmd = cmd.WithExec([]string{"--with-default-services"})
+	}
+
+	return cmd
 }
 
 // TrustedRoot groups the "cosign trusted-root" subcommands.
@@ -94,122 +648,2186 @@ func (m *Cosign) TrustedRoot() *TrustedRoot {
 
 // Create prepares the "cosign trusted-root create" command.
 // Create a Sigstore protobuf trusted root
-func (n *TrustedRoot) Create() *CosignCommand {
-	return NewCosignCommand(n.M, "trusted-root").WithExec([]string{"create"})
+func (n *TrustedRoot) Create(
+	// --ctfe: ctfe service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
+	// +optional
+	ctfe []string,
+	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
+	// +optional
+	fulcio []string,
+	// --no-default-ctfe: removes the default CTFE URLs from the trusted root.
+	// +optional
+	noDefaultCtfe bool,
+	// --no-default-fulcio: removes the default Fulcio URLs from the trusted root.
+	// +optional
+	noDefaultFulcio bool,
+	// --no-default-rekor: removes the default Rekor URLs from the trusted root.
+	// +optional
+	noDefaultRekor bool,
+	// --no-default-tsa: removes the default TSA URLs from the trusted root.
+	// +optional
+	noDefaultTsa bool,
+	// --out: path to output trusted root
+	// +optional
+	out string,
+	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
+	// +optional
+	rekor []string,
+	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
+	// +optional
+	tsa []string,
+	// --with-default-services: use the Sigstore TUF root as default values to populate the trusted root. Specifying the other service flags will override the default values.
+	// +optional
+	withDefaultServices bool,
+) *CosignCommand {
+	cmd := NewCosignCommand(n.M, "trusted-root").WithExec([]string{"create"})
+	for _, v := range ctfe {
+		cmd = cmd.WithExec([]string{"--ctfe=" + v})
+	}
+	for _, v := range fulcio {
+		cmd = cmd.WithExec([]string{"--fulcio=" + v})
+	}
+	if noDefaultCtfe {
+		cmd = cmd.WithExec([]string{"--no-default-ctfe"})
+	}
+	if noDefaultFulcio {
+		cmd = cmd.WithExec([]string{"--no-default-fulcio"})
+	}
+	if noDefaultRekor {
+		cmd = cmd.WithExec([]string{"--no-default-rekor"})
+	}
+	if noDefaultTsa {
+		cmd = cmd.WithExec([]string{"--no-default-tsa"})
+	}
+	if out != "" {
+		cmd = cmd.WithExec([]string{"--out=" + out})
+	}
+	for _, v := range rekor {
+		cmd = cmd.WithExec([]string{"--rekor=" + v})
+	}
+	for _, v := range tsa {
+		cmd = cmd.WithExec([]string{"--tsa=" + v})
+	}
+	if withDefaultServices {
+		cmd = cmd.WithExec([]string{"--with-default-services"})
+	}
+
+	return cmd
 }
 
 // --- Top-Level Commands ---
 
 // Attest prepares the "cosign attest" command.
 // Attest the supplied container image
-func (m *Cosign) Attest() *CosignCommand {
-	return NewCosignCommand(m, "attest")
+func (m *Cosign) Attest(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --bundle: write everything required to verify the blob to a FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
+	// +optional
+	certificate *dagger.File,
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
+	// +optional
+	certificateChain *dagger.File,
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	// +optional
+	fulcioAuthFlow string,
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	// +optional
+	identityToken string,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --no-upload: do not upload the generated attestation, but send the attestation output to STDOUT
+	// +optional
+	noUpload bool,
+	// --oidc-client-id: OIDC client ID for application
+	// +optional
+	// +default="sigstore"
+	oidcClientId string,
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	// +optional
+	oidcClientSecretFile string,
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	// +optional
+	oidcDisableAmbientProviders bool,
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	// +optional
+	oidcProvider string,
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	// +optional
+	oidcRedirectUrl string,
+	// --predicate: path to the predicate file.
+	// +optional
+	predicate string,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --signing-config: path to a signing config file
+	// +optional
+	signingConfig string,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --statement: path to the statement file.
+	// +optional
+	statement string,
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCacert string,
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCert string,
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	// +optional
+	timestampClientKey string,
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	// +optional
+	timestampServerName string,
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	// +optional
+	trustedRoot string,
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	// +optional
+	// +default="custom"
+	typeFlag string,
+	// --yes: skip confirmation prompts for non-destructive operations
+	// +optional
+	yes bool,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "attest")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificate != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate", certificate); err != nil {
+			return nil, err
+		}
+	}
+	if certificateChain != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate-chain", certificateChain); err != nil {
+			return nil, err
+		}
+	}
+	if fulcioAuthFlow != "" {
+		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
+	}
+	if identityToken != "" {
+		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if noUpload {
+		cmd = cmd.WithExec([]string{"--no-upload"})
+	}
+	if oidcClientId != "sigstore" {
+		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
+	}
+	if oidcClientSecretFile != "" {
+		cmd = cmd.WithExec([]string{"--oidc-client-secret-file=" + oidcClientSecretFile})
+	}
+	if oidcDisableAmbientProviders {
+		cmd = cmd.WithExec([]string{"--oidc-disable-ambient-providers"})
+	}
+	if oidcProvider != "" {
+		cmd = cmd.WithExec([]string{"--oidc-provider=" + oidcProvider})
+	}
+	if oidcRedirectUrl != "" {
+		cmd = cmd.WithExec([]string{"--oidc-redirect-url=" + oidcRedirectUrl})
+	}
+	if predicate != "" {
+		cmd = cmd.WithExec([]string{"--predicate=" + predicate})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if signingConfig != "" {
+		cmd = cmd.WithExec([]string{"--signing-config=" + signingConfig})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if statement != "" {
+		cmd = cmd.WithExec([]string{"--statement=" + statement})
+	}
+	if timestampClientCacert != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-cacert=" + timestampClientCacert})
+	}
+	if timestampClientCert != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-cert=" + timestampClientCert})
+	}
+	if timestampClientKey != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-key=" + timestampClientKey})
+	}
+	if timestampServerName != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
+	}
+	if trustedRoot != "" {
+		cmd = cmd.WithExec([]string{"--trusted-root=" + trustedRoot})
+	}
+	if typeFlag != "custom" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+	if yes {
+		cmd = cmd.WithExec([]string{"--yes"})
+	}
+
+	return cmd, nil
 }
 
 // AttestBlob prepares the "cosign attest-blob" command.
 // Attest the supplied blob
-func (m *Cosign) AttestBlob() *CosignCommand {
-	return NewCosignCommand(m, "attest-blob")
+func (m *Cosign) AttestBlob(
+	ctx context.Context,
+	// --bundle: write everything required to verify the blob to a FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate: path to the X.509 certificate for signing attestation
+	// +optional
+	certificate *dagger.File,
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
+	// +optional
+	certificateChain *dagger.File,
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	// +optional
+	fulcioAuthFlow string,
+	// --hash: hash of blob in hexadecimal (base16). Used if you want to sign an artifact stored elsewhere and have the hash
+	// +optional
+	hash string,
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	// +optional
+	identityToken string,
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --oidc-client-id: OIDC client ID for application
+	// +optional
+	// +default="sigstore"
+	oidcClientId string,
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	// +optional
+	oidcClientSecretFile string,
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	// +optional
+	oidcDisableAmbientProviders bool,
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	// +optional
+	oidcProvider string,
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	// +optional
+	oidcRedirectUrl string,
+	// --predicate: path to the predicate file.
+	// +optional
+	predicate string,
+	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
+	// +optional
+	signingConfig string,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --statement: path to the statement file.
+	// +optional
+	statement string,
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCacert string,
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCert string,
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	// +optional
+	timestampClientKey string,
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	// +optional
+	timestampServerName string,
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	// +optional
+	trustedRoot string,
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	// +optional
+	// +default="custom"
+	typeFlag string,
+	// --yes: skip confirmation prompts for non-destructive operations
+	// +optional
+	yes bool,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "attest-blob")
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificate != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate", certificate); err != nil {
+			return nil, err
+		}
+	}
+	if certificateChain != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate-chain", certificateChain); err != nil {
+			return nil, err
+		}
+	}
+	if fulcioAuthFlow != "" {
+		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
+	}
+	if hash != "" {
+		cmd = cmd.WithExec([]string{"--hash=" + hash})
+	}
+	if identityToken != "" {
+		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if oidcClientId != "sigstore" {
+		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
+	}
+	if oidcClientSecretFile != "" {
+		cmd = cmd.WithExec([]string{"--oidc-client-secret-file=" + oidcClientSecretFile})
+	}
+	if oidcDisableAmbientProviders {
+		cmd = cmd.WithExec([]string{"--oidc-disable-ambient-providers"})
+	}
+	if oidcProvider != "" {
+		cmd = cmd.WithExec([]string{"--oidc-provider=" + oidcProvider})
+	}
+	if oidcRedirectUrl != "" {
+		cmd = cmd.WithExec([]string{"--oidc-redirect-url=" + oidcRedirectUrl})
+	}
+	if predicate != "" {
+		cmd = cmd.WithExec([]string{"--predicate=" + predicate})
+	}
+	if signingConfig != "" {
+		cmd = cmd.WithExec([]string{"--signing-config=" + signingConfig})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if statement != "" {
+		cmd = cmd.WithExec([]string{"--statement=" + statement})
+	}
+	if timestampClientCacert != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-cacert=" + timestampClientCacert})
+	}
+	if timestampClientCert != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-cert=" + timestampClientCert})
+	}
+	if timestampClientKey != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-client-key=" + timestampClientKey})
+	}
+	if timestampServerName != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
+	}
+	if trustedRoot != "" {
+		cmd = cmd.WithExec([]string{"--trusted-root=" + trustedRoot})
+	}
+	if typeFlag != "custom" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+	if yes {
+		cmd = cmd.WithExec([]string{"--yes"})
+	}
+
+	return cmd, nil
 }
 
 // Clean prepares the "cosign clean" command.
 // Remove all signatures from an image
-func (m *Cosign) Clean() *CosignCommand {
-	return NewCosignCommand(m, "clean")
+func (m *Cosign) Clean(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --force: do not prompt for confirmation
+	// +optional
+	force bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --type: a type of clean: <signature|attestation|referrer|sbom|all> (sbom is deprecated)
+	// +optional
+	// +default="all"
+	typeFlag string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "clean")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if typeFlag != "all" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+
+	return cmd, nil
 }
 
 // Env prepares the "cosign env" command.
 // Prints Cosign environment variables
-func (m *Cosign) Env() *CosignCommand {
-	return NewCosignCommand(m, "env")
+func (m *Cosign) Env(
+	// --show-descriptions: show descriptions for environment variables
+	// +optional
+	// +default=true
+	showDescriptions bool,
+	// --show-sensitive-values: show values of sensitive environment variables
+	// +optional
+	showSensitiveValues bool,
+) *CosignCommand {
+	cmd := NewCosignCommand(m, "env")
+	if !showDescriptions {
+		cmd = cmd.WithExec([]string{"--show-descriptions=false"})
+	}
+	if showSensitiveValues {
+		cmd = cmd.WithExec([]string{"--show-sensitive-values"})
+	}
+
+	return cmd
 }
 
 // GenerateKeyPair prepares the "cosign generate-key-pair" command.
 // Generates a key-pair
-func (m *Cosign) GenerateKeyPair() *CosignCommand {
-	return NewCosignCommand(m, "generate-key-pair")
+func (m *Cosign) GenerateKeyPair(
+	// --kms: create key pair in KMS service to use for signing
+	// +optional
+	kms string,
+	// --output-key-prefix: name used for generated .pub and .key files (defaults to `cosign`)
+	// +optional
+	// +default="cosign"
+	outputKeyPrefix string,
+) *CosignCommand {
+	cmd := NewCosignCommand(m, "generate-key-pair")
+	if kms != "" {
+		cmd = cmd.WithExec([]string{"--kms=" + kms})
+	}
+	if outputKeyPrefix != "cosign" {
+		cmd = cmd.WithExec([]string{"--output-key-prefix=" + outputKeyPrefix})
+	}
+
+	return cmd
 }
 
 // ImportKeyPair prepares the "cosign import-key-pair" command.
 // Imports a PEM-encoded RSA or EC private key
-func (m *Cosign) ImportKeyPair() *CosignCommand {
-	return NewCosignCommand(m, "import-key-pair")
+func (m *Cosign) ImportKeyPair(
+	ctx context.Context,
+	// --key: import key pair to use for signing
+	// +optional
+	key *dagger.File,
+	// --output-key-prefix: name used for outputted key pairs
+	// +optional
+	// +default="import-cosign"
+	outputKeyPrefix string,
+	// --yes: skip confirmation prompts for overwriting existing key
+	// +optional
+	yes bool,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "import-key-pair")
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if outputKeyPrefix != "import-cosign" {
+		cmd = cmd.WithExec([]string{"--output-key-prefix=" + outputKeyPrefix})
+	}
+	if yes {
+		cmd = cmd.WithExec([]string{"--yes"})
+	}
+
+	return cmd, nil
 }
 
 // Initialize prepares the "cosign initialize" command.
 // Initializes SigStore root to retrieve trusted certificate and key targets for verification
-func (m *Cosign) Initialize() *CosignCommand {
-	return NewCosignCommand(m, "initialize")
+func (m *Cosign) Initialize(
+	// --mirror: GCS bucket to a SigStore TUF repository, or HTTP(S) base URL, or file:/// for local filestore remote (air-gap)
+	// +optional
+	// +default="https://tuf-repo-cdn.sigstore.dev"
+	mirror string,
+	// --root: path to trusted initial root. defaults to embedded root
+	// +optional
+	root *dagger.Directory,
+	// --root-checksum: checksum of the initial root, required if root is downloaded via http(s). expects sha256 by default, can be changed to sha512 by providing sha512:<checksum>
+	// +optional
+	rootChecksum string,
+	// --staging: use the staging TUF repository
+	// +optional
+	staging bool,
+) *CosignCommand {
+	cmd := NewCosignCommand(m, "initialize")
+	if mirror != "https://tuf-repo-cdn.sigstore.dev" {
+		cmd = cmd.WithExec([]string{"--mirror=" + mirror})
+	}
+	if root != nil {
+		cmd = cmd.WithDirectory("--root", root)
+	}
+	if rootChecksum != "" {
+		cmd = cmd.WithExec([]string{"--root-checksum=" + rootChecksum})
+	}
+	if staging {
+		cmd = cmd.WithExec([]string{"--staging"})
+	}
+
+	return cmd
 }
 
 // Load prepares the "cosign load" command.
 // Load a signed image on disk to a remote registry
-func (m *Cosign) Load() *CosignCommand {
-	return NewCosignCommand(m, "load")
+func (m *Cosign) Load(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --dir: path to directory where the signed image is stored on disk
+	// +optional
+	dir *dagger.Directory,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "load")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if dir != nil {
+		cmd = cmd.WithDirectory("--dir", dir)
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // Login prepares the "cosign login" command.
 // Log in to a registry
-func (m *Cosign) Login() *CosignCommand {
-	return NewCosignCommand(m, "login")
+func (m *Cosign) Login(
+	// --password: Password
+	// +optional
+	password string,
+	// --password-stdin: Take the password from stdin
+	// +optional
+	passwordStdin bool,
+	// --username: Username
+	// +optional
+	username string,
+) *CosignCommand {
+	cmd := NewCosignCommand(m, "login")
+	if password != "" {
+		cmd = cmd.WithExec([]string{"--password=" + password})
+	}
+	if passwordStdin {
+		cmd = cmd.WithExec([]string{"--password-stdin"})
+	}
+	if username != "" {
+		cmd = cmd.WithExec([]string{"--username=" + username})
+	}
+
+	return cmd
 }
 
 // PublicKey prepares the "cosign public-key" command.
 // Gets a public key from the key-pair
-func (m *Cosign) PublicKey() *CosignCommand {
-	return NewCosignCommand(m, "public-key")
+func (m *Cosign) PublicKey(
+	ctx context.Context,
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --outfile: path to a payload file to use rather than generating one
+	// +optional
+	outfile *dagger.File,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "public-key")
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if outfile != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--outfile", outfile); err != nil {
+			return nil, err
+		}
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+
+	return cmd, nil
 }
 
 // Save prepares the "cosign save" command.
 // Save the container image and associated signatures to disk at the specified directory
-func (m *Cosign) Save() *CosignCommand {
-	return NewCosignCommand(m, "save")
+func (m *Cosign) Save(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --dir: path to dir where the signed image should be stored on disk
+	// +optional
+	dir *dagger.Directory,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "save")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if dir != nil {
+		cmd = cmd.WithDirectory("--dir", dir)
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // Sign prepares the "cosign sign" command.
 // Sign the supplied container image
-func (m *Cosign) Sign() *CosignCommand {
-	return NewCosignCommand(m, "sign")
+func (m *Cosign) Sign(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --annotations: extra key=value pairs to sign
+	// +optional
+	annotations []string,
+	// --bundle: write everything required to verify the image to FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
+	// +optional
+	certificate *dagger.File,
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
+	// +optional
+	certificateChain *dagger.File,
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	// +optional
+	fulcioAuthFlow string,
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	// +optional
+	identityToken string,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --oidc-client-id: OIDC client ID for application
+	// +optional
+	// +default="sigstore"
+	oidcClientId string,
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	// +optional
+	oidcClientSecretFile string,
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	// +optional
+	oidcDisableAmbientProviders bool,
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	// +optional
+	oidcProvider string,
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	// +optional
+	oidcRedirectUrl string,
+	// --recursive: if a multi-arch image is specified, additionally sign each discrete image
+	// +optional
+	recursive bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
+	// +optional
+	registryReferrersMode string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --signing-config: path to a signing config file
+	// +optional
+	signingConfig string,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCacert *dagger.File,
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCert *dagger.File,
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	// +optional
+	timestampClientKey *dagger.File,
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	// +optional
+	timestampServerName string,
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	// +optional
+	trustedRoot string,
+	// --upload: whether to upload the signature
+	// +optional
+	// +default=true
+	upload bool,
+	// --yes: skip confirmation prompts for non-destructive operations
+	// +optional
+	yes bool,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "sign")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	for _, v := range annotations {
+		cmd = cmd.WithExec([]string{"--annotations=" + v})
+	}
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificate != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate", certificate); err != nil {
+			return nil, err
+		}
+	}
+	if certificateChain != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate-chain", certificateChain); err != nil {
+			return nil, err
+		}
+	}
+	if fulcioAuthFlow != "" {
+		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
+	}
+	if identityToken != "" {
+		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if oidcClientId != "sigstore" {
+		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
+	}
+	if oidcClientSecretFile != "" {
+		cmd = cmd.WithExec([]string{"--oidc-client-secret-file=" + oidcClientSecretFile})
+	}
+	if oidcDisableAmbientProviders {
+		cmd = cmd.WithExec([]string{"--oidc-disable-ambient-providers"})
+	}
+	if oidcProvider != "" {
+		cmd = cmd.WithExec([]string{"--oidc-provider=" + oidcProvider})
+	}
+	if oidcRedirectUrl != "" {
+		cmd = cmd.WithExec([]string{"--oidc-redirect-url=" + oidcRedirectUrl})
+	}
+	if recursive {
+		cmd = cmd.WithExec([]string{"--recursive"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryReferrersMode != "" {
+		cmd = cmd.WithExec([]string{"--registry-referrers-mode=" + registryReferrersMode})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if signingConfig != "" {
+		cmd = cmd.WithExec([]string{"--signing-config=" + signingConfig})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampClientCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-cacert", timestampClientCacert); err != nil {
+			return nil, err
+		}
+	}
+	if timestampClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-cert", timestampClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if timestampClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-key", timestampClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if timestampServerName != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
+	}
+	if trustedRoot != "" {
+		cmd = cmd.WithExec([]string{"--trusted-root=" + trustedRoot})
+	}
+	if !upload {
+		cmd = cmd.WithExec([]string{"--upload=false"})
+	}
+	if yes {
+		cmd = cmd.WithExec([]string{"--yes"})
+	}
+
+	return cmd, nil
 }
 
 // SignBlob prepares the "cosign sign-blob" command.
 // Sign the supplied blob, outputting the base64-encoded signature to stdout
-func (m *Cosign) SignBlob() *CosignCommand {
-	return NewCosignCommand(m, "sign-blob")
+func (m *Cosign) SignBlob(
+	ctx context.Context,
+	// --bundle: write everything required to verify the blob to a FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate: path to the X.509 certificate for signing attestation
+	// +optional
+	certificate *dagger.File,
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
+	// +optional
+	certificateChain *dagger.File,
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	// +optional
+	fulcioAuthFlow string,
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	// +optional
+	identityToken string,
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --oidc-client-id: OIDC client ID for application
+	// +optional
+	// +default="sigstore"
+	oidcClientId string,
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	// +optional
+	oidcClientSecretFile string,
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	// +optional
+	oidcDisableAmbientProviders bool,
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	// +optional
+	oidcProvider string,
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	// +optional
+	oidcRedirectUrl string,
+	// --signing-algorithm: signing algorithm to use for signing/hashing (allowed ecdsa-sha2-256-nistp256, ecdsa-sha2-384-nistp384, ecdsa-sha2-512-nistp521, rsa-sign-pkcs1-2048-sha256, rsa-sign-pkcs1-3072-sha256, rsa-sign-pkcs1-4096-sha256)
+	// +optional
+	// +default="ecdsa-sha2-256-nistp256"
+	signingAlgorithm string,
+	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
+	// +optional
+	signingConfig string,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCacert *dagger.File,
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	// +optional
+	timestampClientCert *dagger.File,
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	// +optional
+	timestampClientKey *dagger.File,
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	// +optional
+	timestampServerName string,
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	// +optional
+	trustedRoot string,
+	// --yes: skip confirmation prompts for non-destructive operations
+	// +optional
+	yes bool,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "sign-blob")
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificate != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate", certificate); err != nil {
+			return nil, err
+		}
+	}
+	if certificateChain != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--certificate-chain", certificateChain); err != nil {
+			return nil, err
+		}
+	}
+	if fulcioAuthFlow != "" {
+		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
+	}
+	if identityToken != "" {
+		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if oidcClientId != "sigstore" {
+		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
+	}
+	if oidcClientSecretFile != "" {
+		cmd = cmd.WithExec([]string{"--oidc-client-secret-file=" + oidcClientSecretFile})
+	}
+	if oidcDisableAmbientProviders {
+		cmd = cmd.WithExec([]string{"--oidc-disable-ambient-providers"})
+	}
+	if oidcProvider != "" {
+		cmd = cmd.WithExec([]string{"--oidc-provider=" + oidcProvider})
+	}
+	if oidcRedirectUrl != "" {
+		cmd = cmd.WithExec([]string{"--oidc-redirect-url=" + oidcRedirectUrl})
+	}
+	if signingAlgorithm != "ecdsa-sha2-256-nistp256" {
+		cmd = cmd.WithExec([]string{"--signing-algorithm=" + signingAlgorithm})
+	}
+	if signingConfig != "" {
+		cmd = cmd.WithExec([]string{"--signing-config=" + signingConfig})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampClientCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-cacert", timestampClientCacert); err != nil {
+			return nil, err
+		}
+	}
+	if timestampClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-cert", timestampClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if timestampClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-key", timestampClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if timestampServerName != "" {
+		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
+	}
+	if trustedRoot != "" {
+		cmd = cmd.WithExec([]string{"--trusted-root=" + trustedRoot})
+	}
+	if yes {
+		cmd = cmd.WithExec([]string{"--yes"})
+	}
+
+	return cmd, nil
 }
 
 // Tree prepares the "cosign tree" command.
 // Display supply chain security related artifacts for an image such as signatures, SBOMs and attestations
-func (m *Cosign) Tree() *CosignCommand {
-	return NewCosignCommand(m, "tree")
+func (m *Cosign) Tree(
+	ctx context.Context,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
+	// +optional
+	registryReferrersMode string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "tree")
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryReferrersMode != "" {
+		cmd = cmd.WithExec([]string{"--registry-referrers-mode=" + registryReferrersMode})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+
+	return cmd, nil
 }
 
 // Verify prepares the "cosign verify" command.
 // Verify a signature on the supplied container image
-func (m *Cosign) Verify() *CosignCommand {
-	return NewCosignCommand(m, "verify")
+func (m *Cosign) Verify(
+	ctx context.Context,
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
+	// +optional
+	allowCertificateChain bool,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --annotations: extra key=value pairs to sign
+	// +optional
+	annotations []string,
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	// +optional
+	certificateGithubWorkflowName string,
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowRef string,
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	// +optional
+	certificateGithubWorkflowRepository string,
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowSha string,
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	// +optional
+	certificateGithubWorkflowTrigger string,
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentity string,
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentityRegexp string,
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuer string,
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuerRegexp string,
+	// --check-claims: whether to check the claims found
+	// +optional
+	// +default=true
+	checkClaims bool,
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	// +optional
+	insecureIgnoreSct bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
+	// +optional
+	localImage bool,
+	// --max-workers: the amount of maximum workers for parallel executions
+	// +optional
+	// +default=10
+	maxWorkers int,
+	// --output: output format for the signing image information (json|text)
+	// One of: json, text.
+	// +optional
+	// +default="json"
+	output string,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	// +optional
+	// +default=1
+	rekorThreshold int,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	// +optional
+	// +default=1
+	timestampThreshold int,
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	// +optional
+	trustedRoot *dagger.File,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "verify")
+	if allowCertificateChain {
+		cmd = cmd.WithExec([]string{"--allow-certificate-chain"})
+	}
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	for _, v := range annotations {
+		cmd = cmd.WithExec([]string{"--annotations=" + v})
+	}
+	if certificateGithubWorkflowName != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-name=" + certificateGithubWorkflowName})
+	}
+	if certificateGithubWorkflowRef != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-ref=" + certificateGithubWorkflowRef})
+	}
+	if certificateGithubWorkflowRepository != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-repository=" + certificateGithubWorkflowRepository})
+	}
+	if certificateGithubWorkflowSha != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-sha=" + certificateGithubWorkflowSha})
+	}
+	if certificateGithubWorkflowTrigger != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-trigger=" + certificateGithubWorkflowTrigger})
+	}
+	if certificateIdentity != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity=" + certificateIdentity})
+	}
+	if certificateIdentityRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity-regexp=" + certificateIdentityRegexp})
+	}
+	if certificateOidcIssuer != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer=" + certificateOidcIssuer})
+	}
+	if certificateOidcIssuerRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer-regexp=" + certificateOidcIssuerRegexp})
+	}
+	if !checkClaims {
+		cmd = cmd.WithExec([]string{"--check-claims=false"})
+	}
+	if insecureIgnoreSct {
+		cmd = cmd.WithExec([]string{"--insecure-ignore-sct"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if localImage {
+		cmd = cmd.WithExec([]string{"--local-image"})
+	}
+	if maxWorkers != 10 {
+		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
+	}
+	if output != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if rekorThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--rekor-threshold=" + strconv.Itoa(rekorThreshold)})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--timestamp-threshold=" + strconv.Itoa(timestampThreshold)})
+	}
+	if trustedRoot != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--trusted-root", trustedRoot); err != nil {
+			return nil, err
+		}
+	}
+
+	return cmd, nil
 }
 
 // VerifyAttestation prepares the "cosign verify-attestation" command.
 // Verify an attestation on the supplied container image
-func (m *Cosign) VerifyAttestation() *CosignCommand {
-	return NewCosignCommand(m, "verify-attestation")
+func (m *Cosign) VerifyAttestation(
+	ctx context.Context,
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
+	// +optional
+	allowCertificateChain bool,
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	// +optional
+	allowHttpRegistry bool,
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	// +optional
+	allowInsecureRegistry bool,
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	// +optional
+	certificateGithubWorkflowName string,
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowRef string,
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	// +optional
+	certificateGithubWorkflowRepository string,
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowSha string,
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	// +optional
+	certificateGithubWorkflowTrigger string,
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentity string,
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentityRegexp string,
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuer string,
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuerRegexp string,
+	// --check-claims: whether to check the claims found
+	// +optional
+	// +default=true
+	checkClaims bool,
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	// +optional
+	insecureIgnoreSct bool,
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	// +optional
+	k8SKeychain bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
+	// +optional
+	localImage bool,
+	// --max-workers: the amount of maximum workers for parallel executions
+	// +optional
+	// +default=10
+	maxWorkers int,
+	// --output: output format for the signing image information (json|text)
+	// One of: json, text.
+	// +optional
+	// +default="json"
+	output string,
+	// --policy: specify CUE or Rego files with policies to be used for validation
+	// +optional
+	policy []*dagger.File,
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryCacert *dagger.File,
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	// +optional
+	registryClientCert *dagger.File,
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	// +optional
+	registryClientKey *dagger.File,
+	// --registry-password: registry basic auth password
+	// +optional
+	registryPassword string,
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	// +optional
+	registryServerName string,
+	// --registry-token: registry bearer auth token
+	// +optional
+	registryToken string,
+	// --registry-username: registry basic auth username
+	// +optional
+	registryUsername string,
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	// +optional
+	// +default=1
+	rekorThreshold int,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	// +optional
+	// +default=1
+	timestampThreshold int,
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	// +optional
+	trustedRoot *dagger.File,
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	// +optional
+	// +default="custom"
+	typeFlag string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "verify-attestation")
+	if allowCertificateChain {
+		cmd = cmd.WithExec([]string{"--allow-certificate-chain"})
+	}
+	if allowHttpRegistry {
+		cmd = cmd.WithExec([]string{"--allow-http-registry"})
+	}
+	if allowInsecureRegistry {
+		cmd = cmd.WithExec([]string{"--allow-insecure-registry"})
+	}
+	if certificateGithubWorkflowName != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-name=" + certificateGithubWorkflowName})
+	}
+	if certificateGithubWorkflowRef != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-ref=" + certificateGithubWorkflowRef})
+	}
+	if certificateGithubWorkflowRepository != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-repository=" + certificateGithubWorkflowRepository})
+	}
+	if certificateGithubWorkflowSha != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-sha=" + certificateGithubWorkflowSha})
+	}
+	if certificateGithubWorkflowTrigger != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-trigger=" + certificateGithubWorkflowTrigger})
+	}
+	if certificateIdentity != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity=" + certificateIdentity})
+	}
+	if certificateIdentityRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity-regexp=" + certificateIdentityRegexp})
+	}
+	if certificateOidcIssuer != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer=" + certificateOidcIssuer})
+	}
+	if certificateOidcIssuerRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer-regexp=" + certificateOidcIssuerRegexp})
+	}
+	if !checkClaims {
+		cmd = cmd.WithExec([]string{"--check-claims=false"})
+	}
+	if insecureIgnoreSct {
+		cmd = cmd.WithExec([]string{"--insecure-ignore-sct"})
+	}
+	if k8SKeychain {
+		cmd = cmd.WithExec([]string{"--k8s-keychain"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if localImage {
+		cmd = cmd.WithExec([]string{"--local-image"})
+	}
+	if maxWorkers != 10 {
+		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
+	}
+	if output != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range policy {
+		if v != nil {
+			var err error
+			if cmd, err = cmd.WithFile(ctx, "--policy", v); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if registryCacert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-cacert", registryCacert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientCert != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-cert", registryClientCert); err != nil {
+			return nil, err
+		}
+	}
+	if registryClientKey != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
+			return nil, err
+		}
+	}
+	if registryPassword != "" {
+		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
+	}
+	if registryServerName != "" {
+		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
+	}
+	if registryToken != "" {
+		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
+	}
+	if registryUsername != "" {
+		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
+	}
+	if rekorThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--rekor-threshold=" + strconv.Itoa(rekorThreshold)})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--timestamp-threshold=" + strconv.Itoa(timestampThreshold)})
+	}
+	if trustedRoot != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--trusted-root", trustedRoot); err != nil {
+			return nil, err
+		}
+	}
+	if typeFlag != "custom" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+
+	return cmd, nil
 }
 
 // VerifyBlob prepares the "cosign verify-blob" command.
 // Verify a signature on the supplied blob
-func (m *Cosign) VerifyBlob() *CosignCommand {
-	return NewCosignCommand(m, "verify-blob")
+func (m *Cosign) VerifyBlob(
+	ctx context.Context,
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
+	// +optional
+	allowCertificateChain bool,
+	// --bundle: path to bundle FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	// +optional
+	certificateGithubWorkflowName string,
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowRef string,
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	// +optional
+	certificateGithubWorkflowRepository string,
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowSha string,
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	// +optional
+	certificateGithubWorkflowTrigger string,
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentity string,
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentityRegexp string,
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuer string,
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuerRegexp string,
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	// +optional
+	insecureIgnoreSct bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --max-workers: the amount of maximum workers for parallel executions
+	// +optional
+	// +default=10
+	maxWorkers int,
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	// +optional
+	// +default=1
+	rekorThreshold int,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	// +optional
+	// +default=1
+	timestampThreshold int,
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	// +optional
+	trustedRoot *dagger.File,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "verify-blob")
+	if allowCertificateChain {
+		cmd = cmd.WithExec([]string{"--allow-certificate-chain"})
+	}
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificateGithubWorkflowName != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-name=" + certificateGithubWorkflowName})
+	}
+	if certificateGithubWorkflowRef != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-ref=" + certificateGithubWorkflowRef})
+	}
+	if certificateGithubWorkflowRepository != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-repository=" + certificateGithubWorkflowRepository})
+	}
+	if certificateGithubWorkflowSha != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-sha=" + certificateGithubWorkflowSha})
+	}
+	if certificateGithubWorkflowTrigger != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-trigger=" + certificateGithubWorkflowTrigger})
+	}
+	if certificateIdentity != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity=" + certificateIdentity})
+	}
+	if certificateIdentityRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity-regexp=" + certificateIdentityRegexp})
+	}
+	if certificateOidcIssuer != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer=" + certificateOidcIssuer})
+	}
+	if certificateOidcIssuerRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer-regexp=" + certificateOidcIssuerRegexp})
+	}
+	if insecureIgnoreSct {
+		cmd = cmd.WithExec([]string{"--insecure-ignore-sct"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if maxWorkers != 10 {
+		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
+	}
+	if rekorThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--rekor-threshold=" + strconv.Itoa(rekorThreshold)})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--timestamp-threshold=" + strconv.Itoa(timestampThreshold)})
+	}
+	if trustedRoot != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--trusted-root", trustedRoot); err != nil {
+			return nil, err
+		}
+	}
+
+	return cmd, nil
 }
 
 // VerifyBlobAttestation prepares the "cosign verify-blob-attestation" command.
 // Verify an attestation on the supplied blob
-func (m *Cosign) VerifyBlobAttestation() *CosignCommand {
-	return NewCosignCommand(m, "verify-blob-attestation")
+func (m *Cosign) VerifyBlobAttestation(
+	ctx context.Context,
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
+	// +optional
+	allowCertificateChain bool,
+	// --bundle: path to bundle FILE
+	// +optional
+	bundle *dagger.File,
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	// +optional
+	certificateGithubWorkflowName string,
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowRef string,
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	// +optional
+	certificateGithubWorkflowRepository string,
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	// +optional
+	certificateGithubWorkflowSha string,
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	// +optional
+	certificateGithubWorkflowTrigger string,
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentity string,
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	// +optional
+	certificateIdentityRegexp string,
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuer string,
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	// +optional
+	certificateOidcIssuerRegexp string,
+	// --check-claims: if true, verifies the digest exists in the in-toto subject (using either the provided digest and digest algorithm or the provided blob's sha256 digest). If false, only the DSSE envelope is verified.
+	// +optional
+	// +default=true
+	checkClaims bool,
+	// --digest: Digest to use for verifying in-toto subject (instead of providing a blob)
+	// +optional
+	digest string,
+	// --digestAlg: Digest algorithm to use for verifying in-toto subject (instead of providing a blob)
+	// One of: sha256, sha384, sha512.
+	// +optional
+	digestAlg string,
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	// +optional
+	insecureIgnoreSct bool,
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	// +optional
+	key *dagger.File,
+	// --max-workers: the amount of maximum workers for parallel executions
+	// +optional
+	// +default=10
+	maxWorkers int,
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	// +optional
+	// +default=1
+	rekorThreshold int,
+	// --sk: whether to use a hardware security key
+	// +optional
+	sk bool,
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	// +optional
+	slot string,
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	// +optional
+	// +default=1
+	timestampThreshold int,
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	// +optional
+	trustedRoot *dagger.File,
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	// +optional
+	// +default="custom"
+	typeFlag string,
+) (*CosignCommand, error) {
+	cmd := NewCosignCommand(m, "verify-blob-attestation")
+	if allowCertificateChain {
+		cmd = cmd.WithExec([]string{"--allow-certificate-chain"})
+	}
+	if bundle != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--bundle", bundle); err != nil {
+			return nil, err
+		}
+	}
+	if certificateGithubWorkflowName != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-name=" + certificateGithubWorkflowName})
+	}
+	if certificateGithubWorkflowRef != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-ref=" + certificateGithubWorkflowRef})
+	}
+	if certificateGithubWorkflowRepository != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-repository=" + certificateGithubWorkflowRepository})
+	}
+	if certificateGithubWorkflowSha != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-sha=" + certificateGithubWorkflowSha})
+	}
+	if certificateGithubWorkflowTrigger != "" {
+		cmd = cmd.WithExec([]string{"--certificate-github-workflow-trigger=" + certificateGithubWorkflowTrigger})
+	}
+	if certificateIdentity != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity=" + certificateIdentity})
+	}
+	if certificateIdentityRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-identity-regexp=" + certificateIdentityRegexp})
+	}
+	if certificateOidcIssuer != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer=" + certificateOidcIssuer})
+	}
+	if certificateOidcIssuerRegexp != "" {
+		cmd = cmd.WithExec([]string{"--certificate-oidc-issuer-regexp=" + certificateOidcIssuerRegexp})
+	}
+	if !checkClaims {
+		cmd = cmd.WithExec([]string{"--check-claims=false"})
+	}
+	if digest != "" {
+		cmd = cmd.WithExec([]string{"--digest=" + digest})
+	}
+	if digestAlg != "" {
+		cmd = cmd.WithExec([]string{"--digestAlg=" + digestAlg})
+	}
+	if insecureIgnoreSct {
+		cmd = cmd.WithExec([]string{"--insecure-ignore-sct"})
+	}
+	if key != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
+			return nil, err
+		}
+	}
+	if maxWorkers != 10 {
+		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
+	}
+	if rekorThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--rekor-threshold=" + strconv.Itoa(rekorThreshold)})
+	}
+	if sk {
+		cmd = cmd.WithExec([]string{"--sk"})
+	}
+	if slot != "" {
+		cmd = cmd.WithExec([]string{"--slot=" + slot})
+	}
+	if timestampThreshold != 1 {
+		cmd = cmd.WithExec([]string{"--timestamp-threshold=" + strconv.Itoa(timestampThreshold)})
+	}
+	if trustedRoot != nil {
+		var err error
+		if cmd, err = cmd.WithFile(ctx, "--trusted-root", trustedRoot); err != nil {
+			return nil, err
+		}
+	}
+	if typeFlag != "custom" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+
+	return cmd, nil
 }
 
 // Version prepares the "cosign version" command.
 // Prints the version
-func (m *Cosign) Version() *CosignCommand {
-	return NewCosignCommand(m, "version")
+func (m *Cosign) Version(
+	// --json: print JSON instead of text
+	// +optional
+	jsonFlag bool,
+) *CosignCommand {
+	cmd := NewCosignCommand(m, "version")
+	if jsonFlag {
+		cmd = cmd.WithExec([]string{"--json"})
+	}
+
+	return cmd
 }

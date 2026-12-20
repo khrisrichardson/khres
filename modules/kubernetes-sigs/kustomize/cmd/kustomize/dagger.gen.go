@@ -424,28 +424,231 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cfg).Cat(&parent), nil
+			var annotate bool
+			if inputArgs["annotate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotate"]), &annotate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotate", err))
+				}
+			}
+			var dest string
+			if inputArgs["dest"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dest"]), &dest)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dest", err))
+				}
+			}
+			var excludeNonLocal bool
+			if inputArgs["excludeNonLocal"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeNonLocal"]), &excludeNonLocal)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeNonLocal", err))
+				}
+			}
+			var format bool
+			if inputArgs["format"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["format"]), &format)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg format", err))
+				}
+			}
+			var functionConfig string
+			if inputArgs["functionConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["functionConfig"]), &functionConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg functionConfig", err))
+				}
+			}
+			var includeLocal bool
+			if inputArgs["includeLocal"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeLocal"]), &includeLocal)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeLocal", err))
+				}
+			}
+			var recurseSubpackages bool
+			if inputArgs["recurseSubpackages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["recurseSubpackages"]), &recurseSubpackages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg recurseSubpackages", err))
+				}
+			}
+			var stripComments bool
+			if inputArgs["stripComments"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["stripComments"]), &stripComments)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg stripComments", err))
+				}
+			}
+			var style []string
+			if inputArgs["style"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["style"]), &style)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg style", err))
+				}
+			}
+			var wrapKind string
+			if inputArgs["wrapKind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["wrapKind"]), &wrapKind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wrapKind", err))
+				}
+			}
+			var wrapVersion string
+			if inputArgs["wrapVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["wrapVersion"]), &wrapVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wrapVersion", err))
+				}
+			}
+			return (*Cfg).Cat(&parent, annotate, dest, excludeNonLocal, format, functionConfig, includeLocal, recurseSubpackages, stripComments, style, wrapKind, wrapVersion), nil
 		case "Count":
 			var parent Cfg
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cfg).Count(&parent), nil
+			var kind bool
+			if inputArgs["kind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kind"]), &kind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kind", err))
+				}
+			}
+			var recurseSubpackages bool
+			if inputArgs["recurseSubpackages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["recurseSubpackages"]), &recurseSubpackages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg recurseSubpackages", err))
+				}
+			}
+			return (*Cfg).Count(&parent, kind, recurseSubpackages), nil
 		case "Grep":
 			var parent Cfg
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cfg).Grep(&parent), nil
+			var annotate bool
+			if inputArgs["annotate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotate"]), &annotate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotate", err))
+				}
+			}
+			var invertMatch bool
+			if inputArgs["invertMatch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["invertMatch"]), &invertMatch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg invertMatch", err))
+				}
+			}
+			var recurseSubpackages bool
+			if inputArgs["recurseSubpackages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["recurseSubpackages"]), &recurseSubpackages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg recurseSubpackages", err))
+				}
+			}
+			return (*Cfg).Grep(&parent, annotate, invertMatch, recurseSubpackages), nil
 		case "Tree":
 			var parent Cfg
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cfg).Tree(&parent), nil
+			var all bool
+			if inputArgs["all"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["all"]), &all)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg all", err))
+				}
+			}
+			var args bool
+			if inputArgs["args"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg args", err))
+				}
+			}
+			var command bool
+			if inputArgs["command"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["command"]), &command)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg command", err))
+				}
+			}
+			var env bool
+			if inputArgs["env"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+				}
+			}
+			var excludeNonLocal bool
+			if inputArgs["excludeNonLocal"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeNonLocal"]), &excludeNonLocal)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeNonLocal", err))
+				}
+			}
+			var field []string
+			if inputArgs["field"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["field"]), &field)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg field", err))
+				}
+			}
+			var graphStructure string
+			if inputArgs["graphStructure"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["graphStructure"]), &graphStructure)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg graphStructure", err))
+				}
+			}
+			var image bool
+			if inputArgs["image"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["image"]), &image)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg image", err))
+				}
+			}
+			var includeLocal bool
+			if inputArgs["includeLocal"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeLocal"]), &includeLocal)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeLocal", err))
+				}
+			}
+			var name bool
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var ports bool
+			if inputArgs["ports"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ports"]), &ports)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ports", err))
+				}
+			}
+			var replicas bool
+			if inputArgs["replicas"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["replicas"]), &replicas)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg replicas", err))
+				}
+			}
+			var resources bool
+			if inputArgs["resources"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["resources"]), &resources)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg resources", err))
+				}
+			}
+			return (*Cfg).Tree(&parent, all, args, command, env, excludeNonLocal, field, graphStructure, image, includeLocal, name, ports, replicas, resources), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -469,7 +672,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddAnnotation(&parent), nil
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			return (*Edit).AddAnnotation(&parent, force), nil
 		case "AddBase":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -497,7 +707,49 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddConfigmap(&parent), nil
+			var behavior string
+			if inputArgs["behavior"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["behavior"]), &behavior)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg behavior", err))
+				}
+			}
+			var disableNameSuffixHash bool
+			if inputArgs["disableNameSuffixHash"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableNameSuffixHash"]), &disableNameSuffixHash)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableNameSuffixHash", err))
+				}
+			}
+			var fromEnvFile string
+			if inputArgs["fromEnvFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromEnvFile"]), &fromEnvFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromEnvFile", err))
+				}
+			}
+			var fromFile []string
+			if inputArgs["fromFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromFile"]), &fromFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromFile", err))
+				}
+			}
+			var fromLiteral []string
+			if inputArgs["fromLiteral"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromLiteral"]), &fromLiteral)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromLiteral", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			return (*Edit).AddConfigmap(&parent, behavior, disableNameSuffixHash, fromEnvFile, fromFile, fromLiteral, namespace), nil
 		case "AddConfiguration":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -518,28 +770,161 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddLabel(&parent), nil
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			var includeTemplates bool
+			if inputArgs["includeTemplates"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeTemplates"]), &includeTemplates)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeTemplates", err))
+				}
+			}
+			var withoutSelector bool
+			if inputArgs["withoutSelector"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withoutSelector"]), &withoutSelector)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withoutSelector", err))
+				}
+			}
+			return (*Edit).AddLabel(&parent, force, includeTemplates, withoutSelector), nil
 		case "AddPatch":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddPatch(&parent), nil
+			var annotationSelector string
+			if inputArgs["annotationSelector"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotationSelector"]), &annotationSelector)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotationSelector", err))
+				}
+			}
+			var group string
+			if inputArgs["group"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["group"]), &group)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg group", err))
+				}
+			}
+			var kind string
+			if inputArgs["kind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kind"]), &kind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kind", err))
+				}
+			}
+			var labelSelector string
+			if inputArgs["labelSelector"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["labelSelector"]), &labelSelector)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg labelSelector", err))
+				}
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var patch string
+			if inputArgs["patch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["patch"]), &patch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg patch", err))
+				}
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			var version string
+			if inputArgs["version"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["version"]), &version)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
+				}
+			}
+			return (*Edit).AddPatch(&parent, annotationSelector, group, kind, labelSelector, name, namespace, patch, path, version), nil
 		case "AddResource":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddResource(&parent), nil
+			var noVerify bool
+			if inputArgs["noVerify"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noVerify"]), &noVerify)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noVerify", err))
+				}
+			}
+			return (*Edit).AddResource(&parent, noVerify), nil
 		case "AddSecret":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).AddSecret(&parent), nil
+			var disableNameSuffixHash bool
+			if inputArgs["disableNameSuffixHash"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableNameSuffixHash"]), &disableNameSuffixHash)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableNameSuffixHash", err))
+				}
+			}
+			var fromEnvFile string
+			if inputArgs["fromEnvFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromEnvFile"]), &fromEnvFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromEnvFile", err))
+				}
+			}
+			var fromFile []string
+			if inputArgs["fromFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromFile"]), &fromFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromFile", err))
+				}
+			}
+			var fromLiteral []string
+			if inputArgs["fromLiteral"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromLiteral"]), &fromLiteral)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromLiteral", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var typeFlag string
+			if inputArgs["typeFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["typeFlag"]), &typeFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
+				}
+			}
+			return (*Edit).AddSecret(&parent, disableNameSuffixHash, fromEnvFile, fromFile, fromLiteral, namespace, typeFlag), nil
 		case "AddTransformer":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -560,7 +945,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).Fix(&parent), nil
+			var vars bool
+			if inputArgs["vars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["vars"]), &vars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg vars", err))
+				}
+			}
+			return (*Edit).Fix(&parent, vars), nil
 		case "Remove":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -574,7 +966,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).RemoveAnnotation(&parent), nil
+			var ignoreNonExistence bool
+			if inputArgs["ignoreNonExistence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreNonExistence"]), &ignoreNonExistence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreNonExistence", err))
+				}
+			}
+			return (*Edit).RemoveAnnotation(&parent, ignoreNonExistence), nil
 		case "RemoveBuildmetadata":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -595,21 +994,98 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).RemoveConfigmap(&parent), nil
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			return (*Edit).RemoveConfigmap(&parent, namespace), nil
 		case "RemoveLabel":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).RemoveLabel(&parent), nil
+			var ignoreNonExistence bool
+			if inputArgs["ignoreNonExistence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreNonExistence"]), &ignoreNonExistence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreNonExistence", err))
+				}
+			}
+			return (*Edit).RemoveLabel(&parent, ignoreNonExistence), nil
 		case "RemovePatch":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).RemovePatch(&parent), nil
+			var annotationSelector string
+			if inputArgs["annotationSelector"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotationSelector"]), &annotationSelector)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotationSelector", err))
+				}
+			}
+			var group string
+			if inputArgs["group"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["group"]), &group)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg group", err))
+				}
+			}
+			var kind string
+			if inputArgs["kind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kind"]), &kind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kind", err))
+				}
+			}
+			var labelSelector string
+			if inputArgs["labelSelector"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["labelSelector"]), &labelSelector)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg labelSelector", err))
+				}
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var patch string
+			if inputArgs["patch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["patch"]), &patch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg patch", err))
+				}
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			var version string
+			if inputArgs["version"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["version"]), &version)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
+				}
+			}
+			return (*Edit).RemovePatch(&parent, annotationSelector, group, kind, labelSelector, name, namespace, patch, path, version), nil
 		case "RemoveResource":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -623,7 +1099,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).RemoveSecret(&parent), nil
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			return (*Edit).RemoveSecret(&parent, namespace), nil
 		case "RemoveTransformer":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -658,7 +1141,28 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).SetConfigmap(&parent), nil
+			var fromLiteral []string
+			if inputArgs["fromLiteral"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromLiteral"]), &fromLiteral)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromLiteral", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var newNamespace string
+			if inputArgs["newNamespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["newNamespace"]), &newNamespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg newNamespace", err))
+				}
+			}
+			return (*Edit).SetConfigmap(&parent, fromLiteral, namespace, newNamespace), nil
 		case "SetImage":
 			var parent Edit
 			err = json.Unmarshal(parentJSON, &parent)
@@ -707,7 +1211,28 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Edit).SetSecret(&parent), nil
+			var fromLiteral []string
+			if inputArgs["fromLiteral"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fromLiteral"]), &fromLiteral)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromLiteral", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var newNamespace string
+			if inputArgs["newNamespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["newNamespace"]), &newNamespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg newNamespace", err))
+				}
+			}
+			return (*Edit).SetSecret(&parent, fromLiteral, namespace, newNamespace), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -724,7 +1249,98 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Fn).Run(&parent), nil
+			var asCurrentUser bool
+			if inputArgs["asCurrentUser"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["asCurrentUser"]), &asCurrentUser)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg asCurrentUser", err))
+				}
+			}
+			var dryRun bool
+			if inputArgs["dryRun"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dryRun", err))
+				}
+			}
+			var enableExec bool
+			if inputArgs["enableExec"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableExec"]), &enableExec)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableExec", err))
+				}
+			}
+			var env []string
+			if inputArgs["env"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+				}
+			}
+			var execPath string
+			if inputArgs["execPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["execPath"]), &execPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg execPath", err))
+				}
+			}
+			var fnPath []string
+			if inputArgs["fnPath"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["fnPath"]), &fnPath)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fnPath", err))
+				}
+			}
+			var globalScope bool
+			if inputArgs["globalScope"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["globalScope"]), &globalScope)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg globalScope", err))
+				}
+			}
+			var image string
+			if inputArgs["image"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["image"]), &image)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg image", err))
+				}
+			}
+			var includeSubpackages bool
+			if inputArgs["includeSubpackages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeSubpackages"]), &includeSubpackages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeSubpackages", err))
+				}
+			}
+			var logSteps bool
+			if inputArgs["logSteps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logSteps"]), &logSteps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logSteps", err))
+				}
+			}
+			var mount []string
+			if inputArgs["mount"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["mount"]), &mount)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg mount", err))
+				}
+			}
+			var network bool
+			if inputArgs["network"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["network"]), &network)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg network", err))
+				}
+			}
+			var resultsDir string
+			if inputArgs["resultsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["resultsDir"]), &resultsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg resultsDir", err))
+				}
+			}
+			return (*Fn).Run(&parent, asCurrentUser, dryRun, enableExec, env, execPath, fnPath, globalScope, image, includeSubpackages, logSteps, mount, network, resultsDir), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -1106,7 +1722,105 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Kustomize).Build(&parent), nil
+			var asCurrentUser bool
+			if inputArgs["asCurrentUser"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["asCurrentUser"]), &asCurrentUser)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg asCurrentUser", err))
+				}
+			}
+			var enableAlphaPlugins bool
+			if inputArgs["enableAlphaPlugins"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableAlphaPlugins"]), &enableAlphaPlugins)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableAlphaPlugins", err))
+				}
+			}
+			var enableExec bool
+			if inputArgs["enableExec"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableExec"]), &enableExec)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableExec", err))
+				}
+			}
+			var enableHelm bool
+			if inputArgs["enableHelm"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["enableHelm"]), &enableHelm)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableHelm", err))
+				}
+			}
+			var env []string
+			if inputArgs["env"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+				}
+			}
+			var helmApiVersions []string
+			if inputArgs["helmApiVersions"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["helmApiVersions"]), &helmApiVersions)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg helmApiVersions", err))
+				}
+			}
+			var helmCommand string
+			if inputArgs["helmCommand"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["helmCommand"]), &helmCommand)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg helmCommand", err))
+				}
+			}
+			var helmDebug bool
+			if inputArgs["helmDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["helmDebug"]), &helmDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg helmDebug", err))
+				}
+			}
+			var helmKubeVersion string
+			if inputArgs["helmKubeVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["helmKubeVersion"]), &helmKubeVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg helmKubeVersion", err))
+				}
+			}
+			var loadRestrictor string
+			if inputArgs["loadRestrictor"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["loadRestrictor"]), &loadRestrictor)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg loadRestrictor", err))
+				}
+			}
+			var mount []string
+			if inputArgs["mount"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["mount"]), &mount)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg mount", err))
+				}
+			}
+			var network bool
+			if inputArgs["network"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["network"]), &network)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg network", err))
+				}
+			}
+			var networkName string
+			if inputArgs["networkName"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["networkName"]), &networkName)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg networkName", err))
+				}
+			}
+			var output string
+			if inputArgs["output"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+				}
+			}
+			return (*Kustomize).Build(&parent, asCurrentUser, enableAlphaPlugins, enableExec, enableHelm, env, helmApiVersions, helmCommand, helmDebug, helmKubeVersion, loadRestrictor, mount, network, networkName, output), nil
 		case "BuildKustomization":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1141,7 +1855,63 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Kustomize).Create(&parent), nil
+			var annotations string
+			if inputArgs["annotations"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["annotations"]), &annotations)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg annotations", err))
+				}
+			}
+			var autodetect bool
+			if inputArgs["autodetect"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["autodetect"]), &autodetect)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg autodetect", err))
+				}
+			}
+			var labels string
+			if inputArgs["labels"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["labels"]), &labels)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg labels", err))
+				}
+			}
+			var nameprefix string
+			if inputArgs["nameprefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nameprefix"]), &nameprefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nameprefix", err))
+				}
+			}
+			var namespace string
+			if inputArgs["namespace"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
+				}
+			}
+			var namesuffix string
+			if inputArgs["namesuffix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["namesuffix"]), &namesuffix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namesuffix", err))
+				}
+			}
+			var recursive bool
+			if inputArgs["recursive"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["recursive"]), &recursive)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg recursive", err))
+				}
+			}
+			var resources string
+			if inputArgs["resources"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["resources"]), &resources)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg resources", err))
+				}
+			}
+			return (*Kustomize).Create(&parent, annotations, autodetect, labels, nameprefix, namespace, namesuffix, recursive, resources), nil
 		case "Edit":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1211,7 +1981,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Kustomize).Localize(&parent), nil
+			var noVerify bool
+			if inputArgs["noVerify"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noVerify"]), &noVerify)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noVerify", err))
+				}
+			}
+			var scope string
+			if inputArgs["scope"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["scope"]), &scope)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg scope", err))
+				}
+			}
+			return (*Kustomize).Localize(&parent, noVerify, scope), nil
 		case "Pinned":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1323,7 +2107,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Kustomize).Version(&parent), nil
+			var output string
+			if inputArgs["output"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+				}
+			}
+			return (*Kustomize).Version(&parent, output), nil
 		case "WithCtr":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

@@ -67,6 +67,7 @@ type Entrypoint implements ModuleEntrypoint {
           function("Image", typeDef.withObject("CbomkitTheiaCommand"))
             .withDescription("Image prepares the \"cbomkit-theia image\" command.\nAnalyze cryptographic assets in a container image")
             .withSourceMap(sourceMap("commands.gen.go", 15, 1))
+            .withArg("dockerHost", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--docker_host: docker host to use for interacting with images; only set if DOCKER_HOST environment variable is not set; Default: unix:///var/run/docker.sock; Priority: Flag > ENV > Config File > Default", sourceMap: sourceMap("commands.gen.go", 18, 2))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))

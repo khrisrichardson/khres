@@ -38,10 +38,293 @@ func (r *Cosign) WithGraphQLQuery(q *querybuilder.Selection) *Cosign {
 	}
 }
 
+// CosignAttestOpts contains options for Cosign.Attest
+type CosignAttestOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:726:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:729:2)
+	//
+	// --bundle: write everything required to verify the blob to a FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:732:2)
+	//
+	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
+	//
+	Certificate *File // cosign (../../commands.gen.go:735:2)
+	//
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
+	//
+	CertificateChain *File // cosign (../../commands.gen.go:738:2)
+	//
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	//
+	FulcioAuthFlow string // cosign (../../commands.gen.go:741:2)
+	//
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	//
+	IdentityToken string // cosign (../../commands.gen.go:744:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:747:2)
+	//
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:750:2)
+	//
+	// --no-upload: do not upload the generated attestation, but send the attestation output to STDOUT
+	//
+	NoUpload bool // cosign (../../commands.gen.go:753:2)
+	//
+	// --oidc-client-id: OIDC client ID for application
+	//
+	//
+	// Default: "sigstore"
+	OidcClientID string // cosign (../../commands.gen.go:757:2)
+	//
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	//
+	OidcClientSecretFile string // cosign (../../commands.gen.go:760:2)
+	//
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	//
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:763:2)
+	//
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	//
+	OidcProvider string // cosign (../../commands.gen.go:766:2)
+	//
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	//
+	OidcRedirectURL string // cosign (../../commands.gen.go:769:2)
+	//
+	// --predicate: path to the predicate file.
+	//
+	Predicate string // cosign (../../commands.gen.go:772:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:775:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:778:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:781:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:784:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:787:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:790:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:793:2)
+	//
+	// --signing-config: path to a signing config file
+	//
+	SigningConfig string // cosign (../../commands.gen.go:796:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:799:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:803:2)
+	//
+	// --statement: path to the statement file.
+	//
+	Statement string // cosign (../../commands.gen.go:806:2)
+	//
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCacert string // cosign (../../commands.gen.go:809:2)
+	//
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCert string // cosign (../../commands.gen.go:812:2)
+	//
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	//
+	TimestampClientKey string // cosign (../../commands.gen.go:815:2)
+	//
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	//
+	TimestampServerName string // cosign (../../commands.gen.go:818:2)
+	//
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	//
+	TrustedRoot string // cosign (../../commands.gen.go:821:2)
+	//
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	//
+	//
+	// Default: "custom"
+	TypeFlag string // cosign (../../commands.gen.go:825:2)
+	//
+	// --yes: skip confirmation prompts for non-destructive operations
+	//
+	Yes bool // cosign (../../commands.gen.go:828:2)
+}
+
 // Attest prepares the "cosign attest" command.
 // Attest the supplied container image
-func (r *Cosign) Attest() *CosignCommand { // cosign (../../commands.gen.go:105:1)
+func (r *Cosign) Attest(opts ...CosignAttestOpts) *CosignCommand { // cosign (../../commands.gen.go:722:1)
 	q := r.query.Select("attest")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Certificate) {
+			q = q.Arg("certificate", opts[i].Certificate)
+		}
+		// `certificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateChain) {
+			q = q.Arg("certificateChain", opts[i].CertificateChain)
+		}
+		// `fulcioAuthFlow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FulcioAuthFlow) {
+			q = q.Arg("fulcioAuthFlow", opts[i].FulcioAuthFlow)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `noUpload` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoUpload) {
+			q = q.Arg("noUpload", opts[i].NoUpload)
+		}
+		// `oidcClientId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientID) {
+			q = q.Arg("oidcClientId", opts[i].OidcClientID)
+		}
+		// `oidcClientSecretFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientSecretFile) {
+			q = q.Arg("oidcClientSecretFile", opts[i].OidcClientSecretFile)
+		}
+		// `oidcDisableAmbientProviders` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcDisableAmbientProviders) {
+			q = q.Arg("oidcDisableAmbientProviders", opts[i].OidcDisableAmbientProviders)
+		}
+		// `oidcProvider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcProvider) {
+			q = q.Arg("oidcProvider", opts[i].OidcProvider)
+		}
+		// `oidcRedirectUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcRedirectURL) {
+			q = q.Arg("oidcRedirectUrl", opts[i].OidcRedirectURL)
+		}
+		// `predicate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Predicate) {
+			q = q.Arg("predicate", opts[i].Predicate)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `signingConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningConfig) {
+			q = q.Arg("signingConfig", opts[i].SigningConfig)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `statement` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Statement) {
+			q = q.Arg("statement", opts[i].Statement)
+		}
+		// `timestampClientCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCacert) {
+			q = q.Arg("timestampClientCacert", opts[i].TimestampClientCacert)
+		}
+		// `timestampClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCert) {
+			q = q.Arg("timestampClientCert", opts[i].TimestampClientCert)
+		}
+		// `timestampClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientKey) {
+			q = q.Arg("timestampClientKey", opts[i].TimestampClientKey)
+		}
+		// `timestampServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampServerName) {
+			q = q.Arg("timestampServerName", opts[i].TimestampServerName)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+		// `yes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Yes) {
+			q = q.Arg("yes", opts[i].Yes)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -49,10 +332,213 @@ func (r *Cosign) Attest() *CosignCommand { // cosign (../../commands.gen.go:105:
 	}
 }
 
+// CosignAttestBlobOpts contains options for Cosign.AttestBlob
+type CosignAttestBlobOpts struct {
+	//
+	// --bundle: write everything required to verify the blob to a FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:964:2)
+	//
+	// --certificate: path to the X.509 certificate for signing attestation
+	//
+	Certificate *File // cosign (../../commands.gen.go:967:2)
+	//
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
+	//
+	CertificateChain *File // cosign (../../commands.gen.go:970:2)
+	//
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	//
+	FulcioAuthFlow string // cosign (../../commands.gen.go:973:2)
+	//
+	// --hash: hash of blob in hexadecimal (base16). Used if you want to sign an artifact stored elsewhere and have the hash
+	//
+	Hash string // cosign (../../commands.gen.go:976:2)
+	//
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	//
+	IdentityToken string // cosign (../../commands.gen.go:979:2)
+	//
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:982:2)
+	//
+	// --oidc-client-id: OIDC client ID for application
+	//
+	//
+	// Default: "sigstore"
+	OidcClientID string // cosign (../../commands.gen.go:986:2)
+	//
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	//
+	OidcClientSecretFile string // cosign (../../commands.gen.go:989:2)
+	//
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	//
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:992:2)
+	//
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	//
+	OidcProvider string // cosign (../../commands.gen.go:995:2)
+	//
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	//
+	OidcRedirectURL string // cosign (../../commands.gen.go:998:2)
+	//
+	// --predicate: path to the predicate file.
+	//
+	Predicate string // cosign (../../commands.gen.go:1001:2)
+	//
+	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
+	//
+	SigningConfig string // cosign (../../commands.gen.go:1004:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:1007:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:1011:2)
+	//
+	// --statement: path to the statement file.
+	//
+	Statement string // cosign (../../commands.gen.go:1014:2)
+	//
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCacert string // cosign (../../commands.gen.go:1017:2)
+	//
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCert string // cosign (../../commands.gen.go:1020:2)
+	//
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	//
+	TimestampClientKey string // cosign (../../commands.gen.go:1023:2)
+	//
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	//
+	TimestampServerName string // cosign (../../commands.gen.go:1026:2)
+	//
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	//
+	TrustedRoot string // cosign (../../commands.gen.go:1029:2)
+	//
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	//
+	//
+	// Default: "custom"
+	TypeFlag string // cosign (../../commands.gen.go:1033:2)
+	//
+	// --yes: skip confirmation prompts for non-destructive operations
+	//
+	Yes bool // cosign (../../commands.gen.go:1036:2)
+}
+
 // AttestBlob prepares the "cosign attest-blob" command.
 // Attest the supplied blob
-func (r *Cosign) AttestBlob() *CosignCommand { // cosign (../../commands.gen.go:111:1)
+func (r *Cosign) AttestBlob(opts ...CosignAttestBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:960:1)
 	q := r.query.Select("attestBlob")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Certificate) {
+			q = q.Arg("certificate", opts[i].Certificate)
+		}
+		// `certificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateChain) {
+			q = q.Arg("certificateChain", opts[i].CertificateChain)
+		}
+		// `fulcioAuthFlow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FulcioAuthFlow) {
+			q = q.Arg("fulcioAuthFlow", opts[i].FulcioAuthFlow)
+		}
+		// `hash` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Hash) {
+			q = q.Arg("hash", opts[i].Hash)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `oidcClientId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientID) {
+			q = q.Arg("oidcClientId", opts[i].OidcClientID)
+		}
+		// `oidcClientSecretFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientSecretFile) {
+			q = q.Arg("oidcClientSecretFile", opts[i].OidcClientSecretFile)
+		}
+		// `oidcDisableAmbientProviders` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcDisableAmbientProviders) {
+			q = q.Arg("oidcDisableAmbientProviders", opts[i].OidcDisableAmbientProviders)
+		}
+		// `oidcProvider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcProvider) {
+			q = q.Arg("oidcProvider", opts[i].OidcProvider)
+		}
+		// `oidcRedirectUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcRedirectURL) {
+			q = q.Arg("oidcRedirectUrl", opts[i].OidcRedirectURL)
+		}
+		// `predicate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Predicate) {
+			q = q.Arg("predicate", opts[i].Predicate)
+		}
+		// `signingConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningConfig) {
+			q = q.Arg("signingConfig", opts[i].SigningConfig)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `statement` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Statement) {
+			q = q.Arg("statement", opts[i].Statement)
+		}
+		// `timestampClientCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCacert) {
+			q = q.Arg("timestampClientCacert", opts[i].TimestampClientCacert)
+		}
+		// `timestampClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCert) {
+			q = q.Arg("timestampClientCert", opts[i].TimestampClientCert)
+		}
+		// `timestampClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientKey) {
+			q = q.Arg("timestampClientKey", opts[i].TimestampClientKey)
+		}
+		// `timestampServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampServerName) {
+			q = q.Arg("timestampServerName", opts[i].TimestampServerName)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+		// `yes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Yes) {
+			q = q.Arg("yes", opts[i].Yes)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -81,7 +567,7 @@ func (r *Cosign) Bindings(ws *Workspace) *Generator { // cosign (../../bindings.
 }
 
 // Bundle returns the "cosign bundle" subcommands.
-func (r *Cosign) Bundle() *CosignBundle { // cosign (../../commands.gen.go:13:1)
+func (r *Cosign) Bundle() *CosignBundle { // cosign (../../commands.gen.go:20:1)
 	q := r.query.Select("bundle")
 
 	return &CosignBundle{
@@ -90,10 +576,114 @@ func (r *Cosign) Bundle() *CosignBundle { // cosign (../../commands.gen.go:13:1)
 	}
 }
 
+// CosignCleanOpts contains options for Cosign.Clean
+type CosignCleanOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1133:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1136:2)
+	//
+	// --force: do not prompt for confirmation
+	//
+	Force bool // cosign (../../commands.gen.go:1139:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:1142:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:1145:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:1148:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:1151:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:1154:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:1157:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:1160:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:1163:2)
+	//
+	// --type: a type of clean: <signature|attestation|referrer|sbom|all> (sbom is deprecated)
+	//
+	//
+	// Default: "all"
+	TypeFlag string // cosign (../../commands.gen.go:1167:2)
+}
+
 // Clean prepares the "cosign clean" command.
 // Remove all signatures from an image
-func (r *Cosign) Clean() *CosignCommand { // cosign (../../commands.gen.go:117:1)
+func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../../commands.gen.go:1129:1)
 	q := r.query.Select("clean")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `force` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Force) {
+			q = q.Arg("force", opts[i].Force)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -109,7 +699,7 @@ func (r *Cosign) Ctr() *Container { // cosign (../../main.go:35:2)
 }
 
 // Download returns the "cosign download" subcommands.
-func (r *Cosign) Download() *CosignDownload { // cosign (../../commands.gen.go:47:1)
+func (r *Cosign) Download() *CosignDownload { // cosign (../../commands.gen.go:277:1)
 	q := r.query.Select("download")
 
 	return &CosignDownload{
@@ -118,10 +708,34 @@ func (r *Cosign) Download() *CosignDownload { // cosign (../../commands.gen.go:4
 	}
 }
 
+// CosignEnvOpts contains options for Cosign.Env
+type CosignEnvOpts struct {
+	//
+	// --show-descriptions: show descriptions for environment variables
+	//
+	//
+	// Default: true
+	ShowDescriptions bool // cosign (../../commands.gen.go:1225:2)
+	//
+	// --show-sensitive-values: show values of sensitive environment variables
+	//
+	ShowSensitiveValues bool // cosign (../../commands.gen.go:1228:2)
+}
+
 // Env prepares the "cosign env" command.
 // Prints Cosign environment variables
-func (r *Cosign) Env() *CosignCommand { // cosign (../../commands.gen.go:123:1)
+func (r *Cosign) Env(opts ...CosignEnvOpts) *CosignCommand { // cosign (../../commands.gen.go:1221:1)
 	q := r.query.Select("env")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `showDescriptions` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ShowDescriptions) {
+			q = q.Arg("showDescriptions", opts[i].ShowDescriptions)
+		}
+		// `showSensitiveValues` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ShowSensitiveValues) {
+			q = q.Arg("showSensitiveValues", opts[i].ShowSensitiveValues)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -129,10 +743,34 @@ func (r *Cosign) Env() *CosignCommand { // cosign (../../commands.gen.go:123:1)
 	}
 }
 
+// CosignGenerateKeyPairOpts contains options for Cosign.GenerateKeyPair
+type CosignGenerateKeyPairOpts struct {
+	//
+	// --kms: create key pair in KMS service to use for signing
+	//
+	Kms string // cosign (../../commands.gen.go:1246:2)
+	//
+	// --output-key-prefix: name used for generated .pub and .key files (defaults to `cosign`)
+	//
+	//
+	// Default: "cosign"
+	OutputKeyPrefix string // cosign (../../commands.gen.go:1250:2)
+}
+
 // GenerateKeyPair prepares the "cosign generate-key-pair" command.
 // Generates a key-pair
-func (r *Cosign) GenerateKeyPair() *CosignCommand { // cosign (../../commands.gen.go:129:1)
+func (r *Cosign) GenerateKeyPair(opts ...CosignGenerateKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1243:1)
 	q := r.query.Select("generateKeyPair")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `kms` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Kms) {
+			q = q.Arg("kms", opts[i].Kms)
+		}
+		// `outputKeyPrefix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputKeyPrefix) {
+			q = q.Arg("outputKeyPrefix", opts[i].OutputKeyPrefix)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -195,32 +833,198 @@ func (r *Cosign) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// CosignImportKeyPairOpts contains options for Cosign.ImportKeyPair
+type CosignImportKeyPairOpts struct {
+	//
+	// --key: import key pair to use for signing
+	//
+	Key *File // cosign (../../commands.gen.go:1269:2)
+	//
+	// --output-key-prefix: name used for outputted key pairs
+	//
+	//
+	// Default: "import-cosign"
+	OutputKeyPrefix string // cosign (../../commands.gen.go:1273:2)
+	//
+	// --yes: skip confirmation prompts for overwriting existing key
+	//
+	Yes bool // cosign (../../commands.gen.go:1276:2)
+}
+
 // ImportKeyPair prepares the "cosign import-key-pair" command.
 // Imports a PEM-encoded RSA or EC private key
-func (r *Cosign) ImportKeyPair() *CosignCommand { // cosign (../../commands.gen.go:135:1)
+func (r *Cosign) ImportKeyPair(opts ...CosignImportKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1265:1)
 	q := r.query.Select("importKeyPair")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `outputKeyPrefix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputKeyPrefix) {
+			q = q.Arg("outputKeyPrefix", opts[i].OutputKeyPrefix)
+		}
+		// `yes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Yes) {
+			q = q.Arg("yes", opts[i].Yes)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignInitializeOpts contains options for Cosign.Initialize
+type CosignInitializeOpts struct {
+	//
+	// --mirror: GCS bucket to a SigStore TUF repository, or HTTP(S) base URL, or file:/// for local filestore remote (air-gap)
+	//
+	//
+	// Default: "https://tuf-repo-cdn.sigstore.dev"
+	Mirror string // cosign (../../commands.gen.go:1301:2)
+	//
+	// --root: path to trusted initial root. defaults to embedded root
+	//
+	Root *Directory // cosign (../../commands.gen.go:1304:2)
+	//
+	// --root-checksum: checksum of the initial root, required if root is downloaded via http(s). expects sha256 by default, can be changed to sha512 by providing sha512:<checksum>
+	//
+	RootChecksum string // cosign (../../commands.gen.go:1307:2)
+	//
+	// --staging: use the staging TUF repository
+	//
+	Staging bool // cosign (../../commands.gen.go:1310:2)
 }
 
 // Initialize prepares the "cosign initialize" command.
 // Initializes SigStore root to retrieve trusted certificate and key targets for verification
-func (r *Cosign) Initialize() *CosignCommand { // cosign (../../commands.gen.go:141:1)
+func (r *Cosign) Initialize(opts ...CosignInitializeOpts) *CosignCommand { // cosign (../../commands.gen.go:1297:1)
 	q := r.query.Select("initialize")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `mirror` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Mirror) {
+			q = q.Arg("mirror", opts[i].Mirror)
+		}
+		// `root` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Root) {
+			q = q.Arg("root", opts[i].Root)
+		}
+		// `rootChecksum` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RootChecksum) {
+			q = q.Arg("rootChecksum", opts[i].RootChecksum)
+		}
+		// `staging` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Staging) {
+			q = q.Arg("staging", opts[i].Staging)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignLoadOpts contains options for Cosign.Load
+type CosignLoadOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1335:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1338:2)
+	//
+	// --dir: path to directory where the signed image is stored on disk
+	//
+	Dir *Directory // cosign (../../commands.gen.go:1341:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:1344:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:1347:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:1350:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:1353:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:1356:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:1359:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:1362:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:1365:2)
 }
 
 // Load prepares the "cosign load" command.
 // Load a signed image on disk to a remote registry
-func (r *Cosign) Load() *CosignCommand { // cosign (../../commands.gen.go:147:1)
+func (r *Cosign) Load(opts ...CosignLoadOpts) *CosignCommand { // cosign (../../commands.gen.go:1331:1)
 	q := r.query.Select("load")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `dir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Dir) {
+			q = q.Arg("dir", opts[i].Dir)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -228,10 +1032,40 @@ func (r *Cosign) Load() *CosignCommand { // cosign (../../commands.gen.go:147:1)
 	}
 }
 
+// CosignLoginOpts contains options for Cosign.Login
+type CosignLoginOpts struct {
+	//
+	// --password: Password
+	//
+	Password string // cosign (../../commands.gen.go:1419:2)
+	//
+	// --password-stdin: Take the password from stdin
+	//
+	PasswordStdin bool // cosign (../../commands.gen.go:1422:2)
+	//
+	// --username: Username
+	//
+	Username string // cosign (../../commands.gen.go:1425:2)
+}
+
 // Login prepares the "cosign login" command.
 // Log in to a registry
-func (r *Cosign) Login() *CosignCommand { // cosign (../../commands.gen.go:153:1)
+func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../../commands.gen.go:1416:1)
 	q := r.query.Select("login")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `password` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Password) {
+			q = q.Arg("password", opts[i].Password)
+		}
+		// `passwordStdin` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PasswordStdin) {
+			q = q.Arg("passwordStdin", opts[i].PasswordStdin)
+		}
+		// `username` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Username) {
+			q = q.Arg("username", opts[i].Username)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -253,32 +1087,448 @@ func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../
 	return response, q.Execute(ctx)
 }
 
+// CosignPublicKeyOpts contains options for Cosign.PublicKey
+type CosignPublicKeyOpts struct {
+	//
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:1447:2)
+	//
+	// --outfile: path to a payload file to use rather than generating one
+	//
+	Outfile *File // cosign (../../commands.gen.go:1450:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:1453:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:1457:2)
+}
+
 // PublicKey prepares the "cosign public-key" command.
 // Gets a public key from the key-pair
-func (r *Cosign) PublicKey() *CosignCommand { // cosign (../../commands.gen.go:159:1)
+func (r *Cosign) PublicKey(opts ...CosignPublicKeyOpts) *CosignCommand { // cosign (../../commands.gen.go:1443:1)
 	q := r.query.Select("publicKey")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `outfile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Outfile) {
+			q = q.Arg("outfile", opts[i].Outfile)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignSaveOpts contains options for Cosign.Save
+type CosignSaveOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1488:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1491:2)
+	//
+	// --dir: path to dir where the signed image should be stored on disk
+	//
+	Dir *Directory // cosign (../../commands.gen.go:1494:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:1497:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:1500:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:1503:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:1506:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:1509:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:1512:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:1515:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:1518:2)
 }
 
 // Save prepares the "cosign save" command.
 // Save the container image and associated signatures to disk at the specified directory
-func (r *Cosign) Save() *CosignCommand { // cosign (../../commands.gen.go:165:1)
+func (r *Cosign) Save(opts ...CosignSaveOpts) *CosignCommand { // cosign (../../commands.gen.go:1484:1)
 	q := r.query.Select("save")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `dir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Dir) {
+			q = q.Arg("dir", opts[i].Dir)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignSignOpts contains options for Cosign.Sign
+type CosignSignOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1573:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1576:2)
+	//
+	// --annotations: extra key=value pairs to sign
+	//
+	Annotations []string // cosign (../../commands.gen.go:1579:2)
+	//
+	// --bundle: write everything required to verify the image to FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:1582:2)
+	//
+	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
+	//
+	Certificate *File // cosign (../../commands.gen.go:1585:2)
+	//
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
+	//
+	CertificateChain *File // cosign (../../commands.gen.go:1588:2)
+	//
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	//
+	FulcioAuthFlow string // cosign (../../commands.gen.go:1591:2)
+	//
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	//
+	IdentityToken string // cosign (../../commands.gen.go:1594:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:1597:2)
+	//
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:1600:2)
+	//
+	// --oidc-client-id: OIDC client ID for application
+	//
+	//
+	// Default: "sigstore"
+	OidcClientID string // cosign (../../commands.gen.go:1604:2)
+	//
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	//
+	OidcClientSecretFile string // cosign (../../commands.gen.go:1607:2)
+	//
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	//
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1610:2)
+	//
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	//
+	OidcProvider string // cosign (../../commands.gen.go:1613:2)
+	//
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	//
+	OidcRedirectURL string // cosign (../../commands.gen.go:1616:2)
+	//
+	// --recursive: if a multi-arch image is specified, additionally sign each discrete image
+	//
+	Recursive bool // cosign (../../commands.gen.go:1619:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:1622:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:1625:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:1628:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:1631:2)
+	//
+	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
+	//
+	RegistryReferrersMode string // cosign (../../commands.gen.go:1634:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:1637:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:1640:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:1643:2)
+	//
+	// --signing-config: path to a signing config file
+	//
+	SigningConfig string // cosign (../../commands.gen.go:1646:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:1649:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:1653:2)
+	//
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCacert *File // cosign (../../commands.gen.go:1656:2)
+	//
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCert *File // cosign (../../commands.gen.go:1659:2)
+	//
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	//
+	TimestampClientKey *File // cosign (../../commands.gen.go:1662:2)
+	//
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	//
+	TimestampServerName string // cosign (../../commands.gen.go:1665:2)
+	//
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	//
+	TrustedRoot string // cosign (../../commands.gen.go:1668:2)
+	//
+	// --upload: whether to upload the signature
+	//
+	//
+	// Default: true
+	Upload bool // cosign (../../commands.gen.go:1672:2)
+	//
+	// --yes: skip confirmation prompts for non-destructive operations
+	//
+	Yes bool // cosign (../../commands.gen.go:1675:2)
 }
 
 // Sign prepares the "cosign sign" command.
 // Sign the supplied container image
-func (r *Cosign) Sign() *CosignCommand { // cosign (../../commands.gen.go:171:1)
+func (r *Cosign) Sign(opts ...CosignSignOpts) *CosignCommand { // cosign (../../commands.gen.go:1569:1)
 	q := r.query.Select("sign")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `annotations` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Annotations) {
+			q = q.Arg("annotations", opts[i].Annotations)
+		}
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Certificate) {
+			q = q.Arg("certificate", opts[i].Certificate)
+		}
+		// `certificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateChain) {
+			q = q.Arg("certificateChain", opts[i].CertificateChain)
+		}
+		// `fulcioAuthFlow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FulcioAuthFlow) {
+			q = q.Arg("fulcioAuthFlow", opts[i].FulcioAuthFlow)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `oidcClientId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientID) {
+			q = q.Arg("oidcClientId", opts[i].OidcClientID)
+		}
+		// `oidcClientSecretFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientSecretFile) {
+			q = q.Arg("oidcClientSecretFile", opts[i].OidcClientSecretFile)
+		}
+		// `oidcDisableAmbientProviders` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcDisableAmbientProviders) {
+			q = q.Arg("oidcDisableAmbientProviders", opts[i].OidcDisableAmbientProviders)
+		}
+		// `oidcProvider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcProvider) {
+			q = q.Arg("oidcProvider", opts[i].OidcProvider)
+		}
+		// `oidcRedirectUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcRedirectURL) {
+			q = q.Arg("oidcRedirectUrl", opts[i].OidcRedirectURL)
+		}
+		// `recursive` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Recursive) {
+			q = q.Arg("recursive", opts[i].Recursive)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryReferrersMode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryReferrersMode) {
+			q = q.Arg("registryReferrersMode", opts[i].RegistryReferrersMode)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `signingConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningConfig) {
+			q = q.Arg("signingConfig", opts[i].SigningConfig)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampClientCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCacert) {
+			q = q.Arg("timestampClientCacert", opts[i].TimestampClientCacert)
+		}
+		// `timestampClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCert) {
+			q = q.Arg("timestampClientCert", opts[i].TimestampClientCert)
+		}
+		// `timestampClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientKey) {
+			q = q.Arg("timestampClientKey", opts[i].TimestampClientKey)
+		}
+		// `timestampServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampServerName) {
+			q = q.Arg("timestampServerName", opts[i].TimestampServerName)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `upload` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Upload) {
+			q = q.Arg("upload", opts[i].Upload)
+		}
+		// `yes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Yes) {
+			q = q.Arg("yes", opts[i].Yes)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -286,10 +1536,189 @@ func (r *Cosign) Sign() *CosignCommand { // cosign (../../commands.gen.go:171:1)
 	}
 }
 
+// CosignSignBlobOpts contains options for Cosign.SignBlob
+type CosignSignBlobOpts struct {
+	//
+	// --bundle: write everything required to verify the blob to a FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:1820:2)
+	//
+	// --certificate: path to the X.509 certificate for signing attestation
+	//
+	Certificate *File // cosign (../../commands.gen.go:1823:2)
+	//
+	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
+	//
+	CertificateChain *File // cosign (../../commands.gen.go:1826:2)
+	//
+	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
+	//
+	FulcioAuthFlow string // cosign (../../commands.gen.go:1829:2)
+	//
+	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
+	//
+	IdentityToken string // cosign (../../commands.gen.go:1832:2)
+	//
+	// --key: path to the private key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:1835:2)
+	//
+	// --oidc-client-id: OIDC client ID for application
+	//
+	//
+	// Default: "sigstore"
+	OidcClientID string // cosign (../../commands.gen.go:1839:2)
+	//
+	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
+	//
+	OidcClientSecretFile string // cosign (../../commands.gen.go:1842:2)
+	//
+	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
+	//
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1845:2)
+	//
+	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
+	//
+	OidcProvider string // cosign (../../commands.gen.go:1848:2)
+	//
+	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
+	//
+	OidcRedirectURL string // cosign (../../commands.gen.go:1851:2)
+	//
+	// --signing-algorithm: signing algorithm to use for signing/hashing (allowed ecdsa-sha2-256-nistp256, ecdsa-sha2-384-nistp384, ecdsa-sha2-512-nistp521, rsa-sign-pkcs1-2048-sha256, rsa-sign-pkcs1-3072-sha256, rsa-sign-pkcs1-4096-sha256)
+	//
+	//
+	// Default: "ecdsa-sha2-256-nistp256"
+	SigningAlgorithm string // cosign (../../commands.gen.go:1855:2)
+	//
+	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
+	//
+	SigningConfig string // cosign (../../commands.gen.go:1858:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:1861:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:1865:2)
+	//
+	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCacert *File // cosign (../../commands.gen.go:1868:2)
+	//
+	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
+	//
+	TimestampClientCert *File // cosign (../../commands.gen.go:1871:2)
+	//
+	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
+	//
+	TimestampClientKey *File // cosign (../../commands.gen.go:1874:2)
+	//
+	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
+	//
+	TimestampServerName string // cosign (../../commands.gen.go:1877:2)
+	//
+	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
+	//
+	TrustedRoot string // cosign (../../commands.gen.go:1880:2)
+	//
+	// --yes: skip confirmation prompts for non-destructive operations
+	//
+	Yes bool // cosign (../../commands.gen.go:1883:2)
+}
+
 // SignBlob prepares the "cosign sign-blob" command.
 // Sign the supplied blob, outputting the base64-encoded signature to stdout
-func (r *Cosign) SignBlob() *CosignCommand { // cosign (../../commands.gen.go:177:1)
+func (r *Cosign) SignBlob(opts ...CosignSignBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:1816:1)
 	q := r.query.Select("signBlob")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Certificate) {
+			q = q.Arg("certificate", opts[i].Certificate)
+		}
+		// `certificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateChain) {
+			q = q.Arg("certificateChain", opts[i].CertificateChain)
+		}
+		// `fulcioAuthFlow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FulcioAuthFlow) {
+			q = q.Arg("fulcioAuthFlow", opts[i].FulcioAuthFlow)
+		}
+		// `identityToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IdentityToken) {
+			q = q.Arg("identityToken", opts[i].IdentityToken)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `oidcClientId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientID) {
+			q = q.Arg("oidcClientId", opts[i].OidcClientID)
+		}
+		// `oidcClientSecretFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcClientSecretFile) {
+			q = q.Arg("oidcClientSecretFile", opts[i].OidcClientSecretFile)
+		}
+		// `oidcDisableAmbientProviders` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcDisableAmbientProviders) {
+			q = q.Arg("oidcDisableAmbientProviders", opts[i].OidcDisableAmbientProviders)
+		}
+		// `oidcProvider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcProvider) {
+			q = q.Arg("oidcProvider", opts[i].OidcProvider)
+		}
+		// `oidcRedirectUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcRedirectURL) {
+			q = q.Arg("oidcRedirectUrl", opts[i].OidcRedirectURL)
+		}
+		// `signingAlgorithm` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningAlgorithm) {
+			q = q.Arg("signingAlgorithm", opts[i].SigningAlgorithm)
+		}
+		// `signingConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SigningConfig) {
+			q = q.Arg("signingConfig", opts[i].SigningConfig)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampClientCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCacert) {
+			q = q.Arg("timestampClientCacert", opts[i].TimestampClientCacert)
+		}
+		// `timestampClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientCert) {
+			q = q.Arg("timestampClientCert", opts[i].TimestampClientCert)
+		}
+		// `timestampClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampClientKey) {
+			q = q.Arg("timestampClientKey", opts[i].TimestampClientKey)
+		}
+		// `timestampServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampServerName) {
+			q = q.Arg("timestampServerName", opts[i].TimestampServerName)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `yes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Yes) {
+			q = q.Arg("yes", opts[i].Yes)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -298,7 +1727,7 @@ func (r *Cosign) SignBlob() *CosignCommand { // cosign (../../commands.gen.go:17
 }
 
 // SigningConfig returns the "cosign signing-config" subcommands.
-func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../commands.gen.go:75:1)
+func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../commands.gen.go:542:1)
 	q := r.query.Select("signingConfig")
 
 	return &CosignSigningConfig{
@@ -314,10 +1743,104 @@ func (r *Cosign) Terminal() *Container { // cosign (../../main.go:81:1)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// CosignTreeOpts contains options for Cosign.Tree
+type CosignTreeOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1980:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1983:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:1986:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:1989:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:1992:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:1995:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:1998:2)
+	//
+	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
+	//
+	RegistryReferrersMode string // cosign (../../commands.gen.go:2001:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:2004:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:2007:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:2010:2)
+}
+
 // Tree prepares the "cosign tree" command.
 // Display supply chain security related artifacts for an image such as signatures, SBOMs and attestations
-func (r *Cosign) Tree() *CosignCommand { // cosign (../../commands.gen.go:183:1)
+func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../commands.gen.go:1976:1)
 	q := r.query.Select("tree")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryReferrersMode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryReferrersMode) {
+			q = q.Arg("registryReferrersMode", opts[i].RegistryReferrersMode)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -326,7 +1849,7 @@ func (r *Cosign) Tree() *CosignCommand { // cosign (../../commands.gen.go:183:1)
 }
 
 // TrustedRoot returns the "cosign trusted-root" subcommands.
-func (r *Cosign) TrustedRoot() *CosignTrustedRoot { // cosign (../../commands.gen.go:91:1)
+func (r *Cosign) TrustedRoot() *CosignTrustedRoot { // cosign (../../commands.gen.go:645:1)
 	q := r.query.Select("trustedRoot")
 
 	return &CosignTrustedRoot{
@@ -335,43 +1858,968 @@ func (r *Cosign) TrustedRoot() *CosignTrustedRoot { // cosign (../../commands.ge
 	}
 }
 
+// CosignVerifyOpts contains options for Cosign.Verify
+type CosignVerifyOpts struct {
+	//
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
+	//
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2065:2)
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:2068:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:2071:2)
+	//
+	// --annotations: extra key=value pairs to sign
+	//
+	Annotations []string // cosign (../../commands.gen.go:2074:2)
+	//
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	//
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2077:2)
+	//
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2080:2)
+	//
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	//
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2083:2)
+	//
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2086:2)
+	//
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	//
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2089:2)
+	//
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentity string // cosign (../../commands.gen.go:2092:2)
+	//
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2095:2)
+	//
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2098:2)
+	//
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2101:2)
+	//
+	// --check-claims: whether to check the claims found
+	//
+	//
+	// Default: true
+	CheckClaims bool // cosign (../../commands.gen.go:2105:2)
+	//
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	//
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2108:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:2111:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:2114:2)
+	//
+	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
+	//
+	LocalImage bool // cosign (../../commands.gen.go:2117:2)
+	//
+	// --max-workers: the amount of maximum workers for parallel executions
+	//
+	//
+	// Default: 10
+	MaxWorkers int // cosign (../../commands.gen.go:2121:2)
+	//
+	// --output: output format for the signing image information (json|text)
+	// One of: json, text.
+	//
+	//
+	// Default: "json"
+	Output string // cosign (../../commands.gen.go:2126:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:2129:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:2132:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:2135:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:2138:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:2141:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:2144:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:2147:2)
+	//
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	//
+	//
+	// Default: 1
+	RekorThreshold int // cosign (../../commands.gen.go:2151:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:2154:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:2158:2)
+	//
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	//
+	//
+	// Default: 1
+	TimestampThreshold int // cosign (../../commands.gen.go:2162:2)
+	//
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	//
+	TrustedRoot *File // cosign (../../commands.gen.go:2165:2)
+}
+
 // Verify prepares the "cosign verify" command.
 // Verify a signature on the supplied container image
-func (r *Cosign) Verify() *CosignCommand { // cosign (../../commands.gen.go:189:1)
+func (r *Cosign) Verify(opts ...CosignVerifyOpts) *CosignCommand { // cosign (../../commands.gen.go:2061:1)
 	q := r.query.Select("verify")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowCertificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowCertificateChain) {
+			q = q.Arg("allowCertificateChain", opts[i].AllowCertificateChain)
+		}
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `annotations` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Annotations) {
+			q = q.Arg("annotations", opts[i].Annotations)
+		}
+		// `certificateGitHubWorkflowName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowName) {
+			q = q.Arg("certificateGitHubWorkflowName", opts[i].CertificateGitHubWorkflowName)
+		}
+		// `certificateGitHubWorkflowRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRef) {
+			q = q.Arg("certificateGitHubWorkflowRef", opts[i].CertificateGitHubWorkflowRef)
+		}
+		// `certificateGitHubWorkflowRepository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRepository) {
+			q = q.Arg("certificateGitHubWorkflowRepository", opts[i].CertificateGitHubWorkflowRepository)
+		}
+		// `certificateGitHubWorkflowSha` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowSHA) {
+			q = q.Arg("certificateGitHubWorkflowSha", opts[i].CertificateGitHubWorkflowSHA)
+		}
+		// `certificateGitHubWorkflowTrigger` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowTrigger) {
+			q = q.Arg("certificateGitHubWorkflowTrigger", opts[i].CertificateGitHubWorkflowTrigger)
+		}
+		// `certificateIdentity` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentity) {
+			q = q.Arg("certificateIdentity", opts[i].CertificateIdentity)
+		}
+		// `certificateIdentityRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentityRegexp) {
+			q = q.Arg("certificateIdentityRegexp", opts[i].CertificateIdentityRegexp)
+		}
+		// `certificateOidcIssuer` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuer) {
+			q = q.Arg("certificateOidcIssuer", opts[i].CertificateOidcIssuer)
+		}
+		// `certificateOidcIssuerRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuerRegexp) {
+			q = q.Arg("certificateOidcIssuerRegexp", opts[i].CertificateOidcIssuerRegexp)
+		}
+		// `checkClaims` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CheckClaims) {
+			q = q.Arg("checkClaims", opts[i].CheckClaims)
+		}
+		// `insecureIgnoreSct` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InsecureIgnoreSct) {
+			q = q.Arg("insecureIgnoreSct", opts[i].InsecureIgnoreSct)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `localImage` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LocalImage) {
+			q = q.Arg("localImage", opts[i].LocalImage)
+		}
+		// `maxWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
+			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `rekorThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorThreshold) {
+			q = q.Arg("rekorThreshold", opts[i].RekorThreshold)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampThreshold) {
+			q = q.Arg("timestampThreshold", opts[i].TimestampThreshold)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignVerifyAttestationOpts contains options for Cosign.VerifyAttestation
+type CosignVerifyAttestationOpts struct {
+	//
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
+	//
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2289:2)
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:2292:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:2295:2)
+	//
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	//
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2298:2)
+	//
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2301:2)
+	//
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	//
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2304:2)
+	//
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2307:2)
+	//
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	//
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2310:2)
+	//
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentity string // cosign (../../commands.gen.go:2313:2)
+	//
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2316:2)
+	//
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2319:2)
+	//
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2322:2)
+	//
+	// --check-claims: whether to check the claims found
+	//
+	//
+	// Default: true
+	CheckClaims bool // cosign (../../commands.gen.go:2326:2)
+	//
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	//
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2329:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:2332:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:2335:2)
+	//
+	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
+	//
+	LocalImage bool // cosign (../../commands.gen.go:2338:2)
+	//
+	// --max-workers: the amount of maximum workers for parallel executions
+	//
+	//
+	// Default: 10
+	MaxWorkers int // cosign (../../commands.gen.go:2342:2)
+	//
+	// --output: output format for the signing image information (json|text)
+	// One of: json, text.
+	//
+	//
+	// Default: "json"
+	Output string // cosign (../../commands.gen.go:2347:2)
+	//
+	// --policy: specify CUE or Rego files with policies to be used for validation
+	//
+	Policy []*File // cosign (../../commands.gen.go:2350:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:2353:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:2356:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:2359:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:2362:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:2365:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:2368:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:2371:2)
+	//
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	//
+	//
+	// Default: 1
+	RekorThreshold int // cosign (../../commands.gen.go:2375:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:2378:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:2382:2)
+	//
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	//
+	//
+	// Default: 1
+	TimestampThreshold int // cosign (../../commands.gen.go:2386:2)
+	//
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	//
+	TrustedRoot *File // cosign (../../commands.gen.go:2389:2)
+	//
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	//
+	//
+	// Default: "custom"
+	TypeFlag string // cosign (../../commands.gen.go:2393:2)
 }
 
 // VerifyAttestation prepares the "cosign verify-attestation" command.
 // Verify an attestation on the supplied container image
-func (r *Cosign) VerifyAttestation() *CosignCommand { // cosign (../../commands.gen.go:195:1)
+func (r *Cosign) VerifyAttestation(opts ...CosignVerifyAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2285:1)
 	q := r.query.Select("verifyAttestation")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowCertificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowCertificateChain) {
+			q = q.Arg("allowCertificateChain", opts[i].AllowCertificateChain)
+		}
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `certificateGitHubWorkflowName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowName) {
+			q = q.Arg("certificateGitHubWorkflowName", opts[i].CertificateGitHubWorkflowName)
+		}
+		// `certificateGitHubWorkflowRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRef) {
+			q = q.Arg("certificateGitHubWorkflowRef", opts[i].CertificateGitHubWorkflowRef)
+		}
+		// `certificateGitHubWorkflowRepository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRepository) {
+			q = q.Arg("certificateGitHubWorkflowRepository", opts[i].CertificateGitHubWorkflowRepository)
+		}
+		// `certificateGitHubWorkflowSha` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowSHA) {
+			q = q.Arg("certificateGitHubWorkflowSha", opts[i].CertificateGitHubWorkflowSHA)
+		}
+		// `certificateGitHubWorkflowTrigger` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowTrigger) {
+			q = q.Arg("certificateGitHubWorkflowTrigger", opts[i].CertificateGitHubWorkflowTrigger)
+		}
+		// `certificateIdentity` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentity) {
+			q = q.Arg("certificateIdentity", opts[i].CertificateIdentity)
+		}
+		// `certificateIdentityRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentityRegexp) {
+			q = q.Arg("certificateIdentityRegexp", opts[i].CertificateIdentityRegexp)
+		}
+		// `certificateOidcIssuer` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuer) {
+			q = q.Arg("certificateOidcIssuer", opts[i].CertificateOidcIssuer)
+		}
+		// `certificateOidcIssuerRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuerRegexp) {
+			q = q.Arg("certificateOidcIssuerRegexp", opts[i].CertificateOidcIssuerRegexp)
+		}
+		// `checkClaims` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CheckClaims) {
+			q = q.Arg("checkClaims", opts[i].CheckClaims)
+		}
+		// `insecureIgnoreSct` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InsecureIgnoreSct) {
+			q = q.Arg("insecureIgnoreSct", opts[i].InsecureIgnoreSct)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `localImage` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LocalImage) {
+			q = q.Arg("localImage", opts[i].LocalImage)
+		}
+		// `maxWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
+			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+		// `policy` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Policy) {
+			q = q.Arg("policy", opts[i].Policy)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `rekorThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorThreshold) {
+			q = q.Arg("rekorThreshold", opts[i].RekorThreshold)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampThreshold) {
+			q = q.Arg("timestampThreshold", opts[i].TimestampThreshold)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignVerifyBlobOpts contains options for Cosign.VerifyBlob
+type CosignVerifyBlobOpts struct {
+	//
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
+	//
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2525:2)
+	//
+	// --bundle: path to bundle FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:2528:2)
+	//
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	//
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2531:2)
+	//
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2534:2)
+	//
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	//
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2537:2)
+	//
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2540:2)
+	//
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	//
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2543:2)
+	//
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentity string // cosign (../../commands.gen.go:2546:2)
+	//
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2549:2)
+	//
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2552:2)
+	//
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2555:2)
+	//
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	//
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2558:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:2561:2)
+	//
+	// --max-workers: the amount of maximum workers for parallel executions
+	//
+	//
+	// Default: 10
+	MaxWorkers int // cosign (../../commands.gen.go:2565:2)
+	//
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	//
+	//
+	// Default: 1
+	RekorThreshold int // cosign (../../commands.gen.go:2569:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:2572:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:2576:2)
+	//
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	//
+	//
+	// Default: 1
+	TimestampThreshold int // cosign (../../commands.gen.go:2580:2)
+	//
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	//
+	TrustedRoot *File // cosign (../../commands.gen.go:2583:2)
 }
 
 // VerifyBlob prepares the "cosign verify-blob" command.
 // Verify a signature on the supplied blob
-func (r *Cosign) VerifyBlob() *CosignCommand { // cosign (../../commands.gen.go:201:1)
+func (r *Cosign) VerifyBlob(opts ...CosignVerifyBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:2521:1)
 	q := r.query.Select("verifyBlob")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowCertificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowCertificateChain) {
+			q = q.Arg("allowCertificateChain", opts[i].AllowCertificateChain)
+		}
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificateGitHubWorkflowName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowName) {
+			q = q.Arg("certificateGitHubWorkflowName", opts[i].CertificateGitHubWorkflowName)
+		}
+		// `certificateGitHubWorkflowRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRef) {
+			q = q.Arg("certificateGitHubWorkflowRef", opts[i].CertificateGitHubWorkflowRef)
+		}
+		// `certificateGitHubWorkflowRepository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRepository) {
+			q = q.Arg("certificateGitHubWorkflowRepository", opts[i].CertificateGitHubWorkflowRepository)
+		}
+		// `certificateGitHubWorkflowSha` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowSHA) {
+			q = q.Arg("certificateGitHubWorkflowSha", opts[i].CertificateGitHubWorkflowSHA)
+		}
+		// `certificateGitHubWorkflowTrigger` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowTrigger) {
+			q = q.Arg("certificateGitHubWorkflowTrigger", opts[i].CertificateGitHubWorkflowTrigger)
+		}
+		// `certificateIdentity` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentity) {
+			q = q.Arg("certificateIdentity", opts[i].CertificateIdentity)
+		}
+		// `certificateIdentityRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentityRegexp) {
+			q = q.Arg("certificateIdentityRegexp", opts[i].CertificateIdentityRegexp)
+		}
+		// `certificateOidcIssuer` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuer) {
+			q = q.Arg("certificateOidcIssuer", opts[i].CertificateOidcIssuer)
+		}
+		// `certificateOidcIssuerRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuerRegexp) {
+			q = q.Arg("certificateOidcIssuerRegexp", opts[i].CertificateOidcIssuerRegexp)
+		}
+		// `insecureIgnoreSct` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InsecureIgnoreSct) {
+			q = q.Arg("insecureIgnoreSct", opts[i].InsecureIgnoreSct)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `maxWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
+			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
+		}
+		// `rekorThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorThreshold) {
+			q = q.Arg("rekorThreshold", opts[i].RekorThreshold)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampThreshold) {
+			q = q.Arg("timestampThreshold", opts[i].TimestampThreshold)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// CosignVerifyBlobAttestationOpts contains options for Cosign.VerifyBlobAttestation
+type CosignVerifyBlobAttestationOpts struct {
+	//
+	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
+	//
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2662:2)
+	//
+	// --bundle: path to bundle FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:2665:2)
+	//
+	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
+	//
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2668:2)
+	//
+	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2671:2)
+	//
+	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
+	//
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2674:2)
+	//
+	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
+	//
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2677:2)
+	//
+	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
+	//
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2680:2)
+	//
+	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentity string // cosign (../../commands.gen.go:2683:2)
+	//
+	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
+	//
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2686:2)
+	//
+	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2689:2)
+	//
+	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
+	//
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2692:2)
+	//
+	// --check-claims: if true, verifies the digest exists in the in-toto subject (using either the provided digest and digest algorithm or the provided blob's sha256 digest). If false, only the DSSE envelope is verified.
+	//
+	//
+	// Default: true
+	CheckClaims bool // cosign (../../commands.gen.go:2696:2)
+	//
+	// --digest: Digest to use for verifying in-toto subject (instead of providing a blob)
+	//
+	Digest string // cosign (../../commands.gen.go:2699:2)
+	//
+	// --digestAlg: Digest algorithm to use for verifying in-toto subject (instead of providing a blob)
+	// One of: sha256, sha384, sha512.
+	//
+	DigestAlg string // cosign (../../commands.gen.go:2703:2)
+	//
+	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
+	//
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2706:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:2709:2)
+	//
+	// --max-workers: the amount of maximum workers for parallel executions
+	//
+	//
+	// Default: 10
+	MaxWorkers int // cosign (../../commands.gen.go:2713:2)
+	//
+	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
+	//
+	//
+	// Default: 1
+	RekorThreshold int // cosign (../../commands.gen.go:2717:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:2720:2)
+	//
+	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	Slot string // cosign (../../commands.gen.go:2724:2)
+	//
+	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
+	//
+	//
+	// Default: 1
+	TimestampThreshold int // cosign (../../commands.gen.go:2728:2)
+	//
+	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
+	//
+	TrustedRoot *File // cosign (../../commands.gen.go:2731:2)
+	//
+	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
+	//
+	//
+	// Default: "custom"
+	TypeFlag string // cosign (../../commands.gen.go:2735:2)
 }
 
 // VerifyBlobAttestation prepares the "cosign verify-blob-attestation" command.
 // Verify an attestation on the supplied blob
-func (r *Cosign) VerifyBlobAttestation() *CosignCommand { // cosign (../../commands.gen.go:207:1)
+func (r *Cosign) VerifyBlobAttestation(opts ...CosignVerifyBlobAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2658:1)
 	q := r.query.Select("verifyBlobAttestation")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowCertificateChain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowCertificateChain) {
+			q = q.Arg("allowCertificateChain", opts[i].AllowCertificateChain)
+		}
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificateGitHubWorkflowName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowName) {
+			q = q.Arg("certificateGitHubWorkflowName", opts[i].CertificateGitHubWorkflowName)
+		}
+		// `certificateGitHubWorkflowRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRef) {
+			q = q.Arg("certificateGitHubWorkflowRef", opts[i].CertificateGitHubWorkflowRef)
+		}
+		// `certificateGitHubWorkflowRepository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowRepository) {
+			q = q.Arg("certificateGitHubWorkflowRepository", opts[i].CertificateGitHubWorkflowRepository)
+		}
+		// `certificateGitHubWorkflowSha` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowSHA) {
+			q = q.Arg("certificateGitHubWorkflowSha", opts[i].CertificateGitHubWorkflowSHA)
+		}
+		// `certificateGitHubWorkflowTrigger` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateGitHubWorkflowTrigger) {
+			q = q.Arg("certificateGitHubWorkflowTrigger", opts[i].CertificateGitHubWorkflowTrigger)
+		}
+		// `certificateIdentity` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentity) {
+			q = q.Arg("certificateIdentity", opts[i].CertificateIdentity)
+		}
+		// `certificateIdentityRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateIdentityRegexp) {
+			q = q.Arg("certificateIdentityRegexp", opts[i].CertificateIdentityRegexp)
+		}
+		// `certificateOidcIssuer` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuer) {
+			q = q.Arg("certificateOidcIssuer", opts[i].CertificateOidcIssuer)
+		}
+		// `certificateOidcIssuerRegexp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CertificateOidcIssuerRegexp) {
+			q = q.Arg("certificateOidcIssuerRegexp", opts[i].CertificateOidcIssuerRegexp)
+		}
+		// `checkClaims` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CheckClaims) {
+			q = q.Arg("checkClaims", opts[i].CheckClaims)
+		}
+		// `digest` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Digest) {
+			q = q.Arg("digest", opts[i].Digest)
+		}
+		// `digestAlg` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DigestAlg) {
+			q = q.Arg("digestAlg", opts[i].DigestAlg)
+		}
+		// `insecureIgnoreSct` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InsecureIgnoreSct) {
+			q = q.Arg("insecureIgnoreSct", opts[i].InsecureIgnoreSct)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `maxWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
+			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
+		}
+		// `rekorThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorThreshold) {
+			q = q.Arg("rekorThreshold", opts[i].RekorThreshold)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+		// `timestampThreshold` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TimestampThreshold) {
+			q = q.Arg("timestampThreshold", opts[i].TimestampThreshold)
+		}
+		// `trustedRoot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TrustedRoot) {
+			q = q.Arg("trustedRoot", opts[i].TrustedRoot)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -379,10 +2827,24 @@ func (r *Cosign) VerifyBlobAttestation() *CosignCommand { // cosign (../../comma
 	}
 }
 
+// CosignVersionOpts contains options for Cosign.Version
+type CosignVersionOpts struct {
+	//
+	// --json: print JSON instead of text
+	//
+	JSONFlag bool // cosign (../../commands.gen.go:2825:2)
+}
+
 // Version prepares the "cosign version" command.
 // Prints the version
-func (r *Cosign) Version() *CosignCommand { // cosign (../../commands.gen.go:213:1)
+func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (../../commands.gen.go:2822:1)
 	q := r.query.Select("version")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `jsonFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {
+			q = q.Arg("jsonFlag", opts[i].JSONFlag)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -437,7 +2899,7 @@ func (r *Cosign) AsNode() Node {
 }
 
 // Bundle groups the "cosign bundle" subcommands.
-type CosignBundle struct { // cosign (../../commands.gen.go:8:6)
+type CosignBundle struct { // cosign (../../commands.gen.go:15:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -456,10 +2918,117 @@ func (r *CosignBundle) WithGraphQLQuery(q *querybuilder.Selection) *CosignBundle
 	}
 }
 
+// CosignBundleCreateOpts contains options for CosignBundle.Create
+type CosignBundleCreateOpts struct {
+	//
+	// --artifact: path to artifact FILE
+	//
+	Artifact string // cosign (../../commands.gen.go:30:2)
+	//
+	// --attestation: path to attestation FILE
+	//
+	Attestation string // cosign (../../commands.gen.go:33:2)
+	//
+	// --bundle: path to old format bundle FILE
+	//
+	Bundle *File // cosign (../../commands.gen.go:36:2)
+	//
+	// --certificate: path to the signing certificate, likely from Fulcio.
+	//
+	Certificate *File // cosign (../../commands.gen.go:39:2)
+	//
+	// --ignore-tlog: ignore transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log.
+	//
+	IgnoreTlog bool // cosign (../../commands.gen.go:42:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:45:2)
+	//
+	// --out: path to output bundle
+	//
+	Out *File // cosign (../../commands.gen.go:48:2)
+	//
+	// --rekor-url: address of rekor STL server
+	//
+	//
+	// Default: "https://rekor.sigstore.dev"
+	RekorURL string // cosign (../../commands.gen.go:52:2)
+	//
+	// --rfc3161-timestamp: path to RFC3161 timestamp FILE
+	//
+	Rfc3161Timestamp string // cosign (../../commands.gen.go:55:2)
+	//
+	// --signature: path to base64-encoded signature over attestation in DSSE format
+	//
+	Signature *File // cosign (../../commands.gen.go:58:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:61:2)
+	//
+	// --slot: security key slot to use for generated key (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	//
+	// Default: "signature"
+	Slot string // cosign (../../commands.gen.go:66:2)
+}
+
 // Create prepares the "cosign bundle create" command.
 // Create a Sigstore protobuf bundle
-func (r *CosignBundle) Create() *CosignCommand { // cosign (../../commands.gen.go:19:1)
+func (r *CosignBundle) Create(opts ...CosignBundleCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:26:1)
 	q := r.query.Select("create")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `artifact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Artifact) {
+			q = q.Arg("artifact", opts[i].Artifact)
+		}
+		// `attestation` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Attestation) {
+			q = q.Arg("attestation", opts[i].Attestation)
+		}
+		// `bundle` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Bundle) {
+			q = q.Arg("bundle", opts[i].Bundle)
+		}
+		// `certificate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Certificate) {
+			q = q.Arg("certificate", opts[i].Certificate)
+		}
+		// `ignoreTlog` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreTlog) {
+			q = q.Arg("ignoreTlog", opts[i].IgnoreTlog)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `out` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Out) {
+			q = q.Arg("out", opts[i].Out)
+		}
+		// `rekorUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorURL) {
+			q = q.Arg("rekorUrl", opts[i].RekorURL)
+		}
+		// `rfc3161Timestamp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rfc3161Timestamp) {
+			q = q.Arg("rfc3161Timestamp", opts[i].Rfc3161Timestamp)
+		}
+		// `signature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Signature) {
+			q = q.Arg("signature", opts[i].Signature)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -467,10 +3036,141 @@ func (r *CosignBundle) Create() *CosignCommand { // cosign (../../commands.gen.g
 	}
 }
 
+// CosignBundleCreateFromContainerOpts contains options for CosignBundle.CreateFromContainer
+type CosignBundleCreateFromContainerOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:130:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:133:2)
+	//
+	// --ignore-tlog: ignore transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log.
+	//
+	IgnoreTlog bool // cosign (../../commands.gen.go:136:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:139:2)
+	//
+	// --key: path to the public key file, KMS URI or Kubernetes Secret
+	//
+	Key *File // cosign (../../commands.gen.go:142:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:145:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:148:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:151:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:154:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:157:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:160:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:163:2)
+	//
+	// --rekor-url: address of rekor STL server
+	//
+	//
+	// Default: "https://rekor.sigstore.dev"
+	RekorURL string // cosign (../../commands.gen.go:167:2)
+	//
+	// --sk: whether to use a hardware security key
+	//
+	Sk bool // cosign (../../commands.gen.go:170:2)
+	//
+	// --slot: security key slot to use for generated key (authentication|signature|card-authentication|key-management)
+	// One of: authentication, signature, card-authentication, key-management.
+	//
+	//
+	// Default: "signature"
+	Slot string // cosign (../../commands.gen.go:175:2)
+}
+
 // CreateFromContainer prepares the "cosign bundle create-from-container" command.
 // Create Sigstore protobuf bundles from legacy container attestations
-func (r *CosignBundle) CreateFromContainer() *CosignCommand { // cosign (../../commands.gen.go:25:1)
+func (r *CosignBundle) CreateFromContainer(opts ...CosignBundleCreateFromContainerOpts) *CosignCommand { // cosign (../../commands.gen.go:126:1)
 	q := r.query.Select("createFromContainer")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `ignoreTlog` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreTlog) {
+			q = q.Arg("ignoreTlog", opts[i].IgnoreTlog)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `key` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Key) {
+			q = q.Arg("key", opts[i].Key)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+		// `rekorUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorURL) {
+			q = q.Arg("rekorUrl", opts[i].RekorURL)
+		}
+		// `sk` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Sk) {
+			q = q.Arg("sk", opts[i].Sk)
+		}
+		// `slot` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Slot) {
+			q = q.Arg("slot", opts[i].Slot)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -535,7 +3235,7 @@ func (r *CosignBundle) UnmarshalJSON(bs []byte) error {
 
 // Inspect prepares the "cosign bundle inspect" command.
 // Inspect a Sigstore protobuf bundle
-func (r *CosignBundle) Inspect() *CosignCommand { // cosign (../../commands.gen.go:31:1)
+func (r *CosignBundle) Inspect() *CosignCommand { // cosign (../../commands.gen.go:241:1)
 	q := r.query.Select("inspect")
 
 	return &CosignCommand{
@@ -544,7 +3244,7 @@ func (r *CosignBundle) Inspect() *CosignCommand { // cosign (../../commands.gen.
 	}
 }
 
-func (r *CosignBundle) M() *Cosign { // cosign (../../commands.gen.go:9:2)
+func (r *CosignBundle) M() *Cosign { // cosign (../../commands.gen.go:16:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -553,10 +3253,34 @@ func (r *CosignBundle) M() *Cosign { // cosign (../../commands.gen.go:9:2)
 	}
 }
 
+// CosignBundleUpgradeOpts contains options for CosignBundle.Upgrade
+type CosignBundleUpgradeOpts struct {
+	//
+	// --out: path to the output upgraded bundle file
+	//
+	Out *File // cosign (../../commands.gen.go:251:2)
+	//
+	// --rekor-url: URL of the transparency log
+	//
+	//
+	// Default: "https://rekor.sigstore.dev"
+	RekorURL string // cosign (../../commands.gen.go:255:2)
+}
+
 // Upgrade prepares the "cosign bundle upgrade" command.
 // Upgrade a Sigstore protobuf bundle
-func (r *CosignBundle) Upgrade() *CosignCommand { // cosign (../../commands.gen.go:37:1)
+func (r *CosignBundle) Upgrade(opts ...CosignBundleUpgradeOpts) *CosignCommand { // cosign (../../commands.gen.go:247:1)
 	q := r.query.Select("upgrade")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `out` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Out) {
+			q = q.Arg("out", opts[i].Out)
+		}
+		// `rekorUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorURL) {
+			q = q.Arg("rekorUrl", opts[i].RekorURL)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -807,7 +3531,7 @@ func (r *CosignCommand) AsNode() Node {
 }
 
 // Download groups the "cosign download" subcommands.
-type CosignDownload struct { // cosign (../../commands.gen.go:42:6)
+type CosignDownload struct { // cosign (../../commands.gen.go:272:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -826,10 +3550,112 @@ func (r *CosignDownload) WithGraphQLQuery(q *querybuilder.Selection) *CosignDown
 	}
 }
 
+// CosignDownloadAttestationOpts contains options for CosignDownload.Attestation
+type CosignDownloadAttestationOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:287:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:290:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:293:2)
+	//
+	// --platform: download attestation for a specific platform image
+	//
+	Platform string // cosign (../../commands.gen.go:296:2)
+	//
+	// --predicate-type: download attestation with matching predicateType
+	//
+	PredicateType string // cosign (../../commands.gen.go:299:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:302:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:305:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:308:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:311:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:314:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:317:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:320:2)
+}
+
 // Attestation prepares the "cosign download attestation" command.
 // Download in-toto attestations from the supplied container image
-func (r *CosignDownload) Attestation() *CosignCommand { // cosign (../../commands.gen.go:53:1)
+func (r *CosignDownload) Attestation(opts ...CosignDownloadAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:283:1)
 	q := r.query.Select("attestation")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `predicateType` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PredicateType) {
+			q = q.Arg("predicateType", opts[i].PredicateType)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -892,7 +3718,7 @@ func (r *CosignDownload) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignDownload) M() *Cosign { // cosign (../../commands.gen.go:43:2)
+func (r *CosignDownload) M() *Cosign { // cosign (../../commands.gen.go:273:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -901,10 +3727,104 @@ func (r *CosignDownload) M() *Cosign { // cosign (../../commands.gen.go:43:2)
 	}
 }
 
+// CosignDownloadSbomOpts contains options for CosignDownload.Sbom
+type CosignDownloadSbomOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:378:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:381:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:384:2)
+	//
+	// --platform: download SBOM for a specific platform image
+	//
+	Platform string // cosign (../../commands.gen.go:387:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:390:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:393:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:396:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:399:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:402:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:405:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:408:2)
+}
+
 // Sbom prepares the "cosign download sbom" command.
 // DEPRECATED: Download SBOMs from the supplied container image
-func (r *CosignDownload) Sbom() *CosignCommand { // cosign (../../commands.gen.go:59:1)
+func (r *CosignDownload) Sbom(opts ...CosignDownloadSbomOpts) *CosignCommand { // cosign (../../commands.gen.go:374:1)
 	q := r.query.Select("sbom")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -912,10 +3832,96 @@ func (r *CosignDownload) Sbom() *CosignCommand { // cosign (../../commands.gen.g
 	}
 }
 
+// CosignDownloadSignatureOpts contains options for CosignDownload.Signature
+type CosignDownloadSignatureOpts struct {
+	//
+	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
+	//
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:463:2)
+	//
+	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
+	//
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:466:2)
+	//
+	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
+	//
+	K8sKeychain bool // cosign (../../commands.gen.go:469:2)
+	//
+	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryCacert *File // cosign (../../commands.gen.go:472:2)
+	//
+	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
+	//
+	RegistryClientCert *File // cosign (../../commands.gen.go:475:2)
+	//
+	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
+	//
+	RegistryClientKey *File // cosign (../../commands.gen.go:478:2)
+	//
+	// --registry-password: registry basic auth password
+	//
+	RegistryPassword string // cosign (../../commands.gen.go:481:2)
+	//
+	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
+	//
+	RegistryServerName string // cosign (../../commands.gen.go:484:2)
+	//
+	// --registry-token: registry bearer auth token
+	//
+	RegistryToken string // cosign (../../commands.gen.go:487:2)
+	//
+	// --registry-username: registry basic auth username
+	//
+	RegistryUsername string // cosign (../../commands.gen.go:490:2)
+}
+
 // Signature prepares the "cosign download signature" command.
 // Download signatures from the supplied container image
-func (r *CosignDownload) Signature() *CosignCommand { // cosign (../../commands.gen.go:65:1)
+func (r *CosignDownload) Signature(opts ...CosignDownloadSignatureOpts) *CosignCommand { // cosign (../../commands.gen.go:459:1)
 	q := r.query.Select("signature")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `allowHttpRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowHTTPRegistry) {
+			q = q.Arg("allowHttpRegistry", opts[i].AllowHTTPRegistry)
+		}
+		// `allowInsecureRegistry` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowInsecureRegistry) {
+			q = q.Arg("allowInsecureRegistry", opts[i].AllowInsecureRegistry)
+		}
+		// `k8sKeychain` optional argument
+		if !querybuilder.IsZeroValue(opts[i].K8sKeychain) {
+			q = q.Arg("k8sKeychain", opts[i].K8sKeychain)
+		}
+		// `registryCacert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
+			q = q.Arg("registryCacert", opts[i].RegistryCacert)
+		}
+		// `registryClientCert` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientCert) {
+			q = q.Arg("registryClientCert", opts[i].RegistryClientCert)
+		}
+		// `registryClientKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
+			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
+		}
+		// `registryPassword` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
+			q = q.Arg("registryPassword", opts[i].RegistryPassword)
+		}
+		// `registryServerName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
+			q = q.Arg("registryServerName", opts[i].RegistryServerName)
+		}
+		// `registryToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
+			q = q.Arg("registryToken", opts[i].RegistryToken)
+		}
+		// `registryUsername` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
+			q = q.Arg("registryUsername", opts[i].RegistryUsername)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -930,7 +3936,7 @@ func (r *CosignDownload) AsNode() Node {
 }
 
 // SigningConfig groups the "cosign signing-config" subcommands.
-type CosignSigningConfig struct { // cosign (../../commands.gen.go:70:6)
+type CosignSigningConfig struct { // cosign (../../commands.gen.go:537:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -949,10 +3955,128 @@ func (r *CosignSigningConfig) WithGraphQLQuery(q *querybuilder.Selection) *Cosig
 	}
 }
 
+// CosignSigningConfigCreateOpts contains options for CosignSigningConfig.Create
+type CosignSigningConfigCreateOpts struct {
+	//
+	// --base-config: path to base signing config file to use as starting point. Service flags will replace services from the base config.
+	//
+	BaseConfig string // cosign (../../commands.gen.go:551:2)
+	//
+	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	//
+	Fulcio []string // cosign (../../commands.gen.go:554:2)
+	//
+	// --no-default-fulcio: removes the default Fulcio URLs from the signing config.
+	//
+	NoDefaultFulcio bool // cosign (../../commands.gen.go:557:2)
+	//
+	// --no-default-oidc: removes the default OIDC provider URLs from the signing config.
+	//
+	NoDefaultOidc bool // cosign (../../commands.gen.go:560:2)
+	//
+	// --no-default-rekor: removes the default Rekor URLs from the signing config.
+	//
+	NoDefaultRekor bool // cosign (../../commands.gen.go:563:2)
+	//
+	// --no-default-tsa: removes the default TSA URLs from the signing config.
+	//
+	NoDefaultTsa bool // cosign (../../commands.gen.go:566:2)
+	//
+	// --oidc-provider: oidc provider specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	//
+	OidcProvider []string // cosign (../../commands.gen.go:569:2)
+	//
+	// --out: path to output signing config
+	//
+	Out string // cosign (../../commands.gen.go:572:2)
+	//
+	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	//
+	Rekor []string // cosign (../../commands.gen.go:575:2)
+	//
+	// --rekor-config: rekor configuration. Required if --rekor is provided. One of: ANY, ALL, EXACT:<count>
+	//
+	RekorConfig string // cosign (../../commands.gen.go:578:2)
+	//
+	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
+	//
+	Tsa []string // cosign (../../commands.gen.go:581:2)
+	//
+	// --tsa-config: timestamping authority configuration. Required if --tsa is provided. One of: ANY, ALL, EXACT:<count>
+	//
+	TsaConfig string // cosign (../../commands.gen.go:584:2)
+	//
+	// --with-default-rekor-v2: use the Sigstore TUF root, with the Rekor v2 service, as default values to populate the signing config. Specifying the other service flags will override the default values.
+	//
+	WithDefaultRekorV2 bool // cosign (../../commands.gen.go:587:2)
+	//
+	// --with-default-services: use the Sigstore TUF root as default values to populate the signing config. Specifying the other service flags will override the default values.
+	//
+	WithDefaultServices bool // cosign (../../commands.gen.go:590:2)
+}
+
 // Create prepares the "cosign signing-config create" command.
 // Create a Sigstore protobuf signing config
-func (r *CosignSigningConfig) Create() *CosignCommand { // cosign (../../commands.gen.go:81:1)
+func (r *CosignSigningConfig) Create(opts ...CosignSigningConfigCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:548:1)
 	q := r.query.Select("create")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `baseConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].BaseConfig) {
+			q = q.Arg("baseConfig", opts[i].BaseConfig)
+		}
+		// `fulcio` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Fulcio) {
+			q = q.Arg("fulcio", opts[i].Fulcio)
+		}
+		// `noDefaultFulcio` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultFulcio) {
+			q = q.Arg("noDefaultFulcio", opts[i].NoDefaultFulcio)
+		}
+		// `noDefaultOidc` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultOidc) {
+			q = q.Arg("noDefaultOidc", opts[i].NoDefaultOidc)
+		}
+		// `noDefaultRekor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultRekor) {
+			q = q.Arg("noDefaultRekor", opts[i].NoDefaultRekor)
+		}
+		// `noDefaultTsa` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultTsa) {
+			q = q.Arg("noDefaultTsa", opts[i].NoDefaultTsa)
+		}
+		// `oidcProvider` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OidcProvider) {
+			q = q.Arg("oidcProvider", opts[i].OidcProvider)
+		}
+		// `out` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Out) {
+			q = q.Arg("out", opts[i].Out)
+		}
+		// `rekor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rekor) {
+			q = q.Arg("rekor", opts[i].Rekor)
+		}
+		// `rekorConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RekorConfig) {
+			q = q.Arg("rekorConfig", opts[i].RekorConfig)
+		}
+		// `tsa` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Tsa) {
+			q = q.Arg("tsa", opts[i].Tsa)
+		}
+		// `tsaConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TsaConfig) {
+			q = q.Arg("tsaConfig", opts[i].TsaConfig)
+		}
+		// `withDefaultRekorV2` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WithDefaultRekorV2) {
+			q = q.Arg("withDefaultRekorV2", opts[i].WithDefaultRekorV2)
+		}
+		// `withDefaultServices` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WithDefaultServices) {
+			q = q.Arg("withDefaultServices", opts[i].WithDefaultServices)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -1015,7 +4139,7 @@ func (r *CosignSigningConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignSigningConfig) M() *Cosign { // cosign (../../commands.gen.go:71:2)
+func (r *CosignSigningConfig) M() *Cosign { // cosign (../../commands.gen.go:538:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -1031,7 +4155,7 @@ func (r *CosignSigningConfig) AsNode() Node {
 }
 
 // TrustedRoot groups the "cosign trusted-root" subcommands.
-type CosignTrustedRoot struct { // cosign (../../commands.gen.go:86:6)
+type CosignTrustedRoot struct { // cosign (../../commands.gen.go:640:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1050,10 +4174,96 @@ func (r *CosignTrustedRoot) WithGraphQLQuery(q *querybuilder.Selection) *CosignT
 	}
 }
 
+// CosignTrustedRootCreateOpts contains options for CosignTrustedRoot.Create
+type CosignTrustedRootCreateOpts struct {
+	//
+	// --ctfe: ctfe service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
+	//
+	Ctfe []string // cosign (../../commands.gen.go:654:2)
+	//
+	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
+	//
+	Fulcio []string // cosign (../../commands.gen.go:657:2)
+	//
+	// --no-default-ctfe: removes the default CTFE URLs from the trusted root.
+	//
+	NoDefaultCtfe bool // cosign (../../commands.gen.go:660:2)
+	//
+	// --no-default-fulcio: removes the default Fulcio URLs from the trusted root.
+	//
+	NoDefaultFulcio bool // cosign (../../commands.gen.go:663:2)
+	//
+	// --no-default-rekor: removes the default Rekor URLs from the trusted root.
+	//
+	NoDefaultRekor bool // cosign (../../commands.gen.go:666:2)
+	//
+	// --no-default-tsa: removes the default TSA URLs from the trusted root.
+	//
+	NoDefaultTsa bool // cosign (../../commands.gen.go:669:2)
+	//
+	// --out: path to output trusted root
+	//
+	Out string // cosign (../../commands.gen.go:672:2)
+	//
+	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
+	//
+	Rekor []string // cosign (../../commands.gen.go:675:2)
+	//
+	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
+	//
+	Tsa []string // cosign (../../commands.gen.go:678:2)
+	//
+	// --with-default-services: use the Sigstore TUF root as default values to populate the trusted root. Specifying the other service flags will override the default values.
+	//
+	WithDefaultServices bool // cosign (../../commands.gen.go:681:2)
+}
+
 // Create prepares the "cosign trusted-root create" command.
 // Create a Sigstore protobuf trusted root
-func (r *CosignTrustedRoot) Create() *CosignCommand { // cosign (../../commands.gen.go:97:1)
+func (r *CosignTrustedRoot) Create(opts ...CosignTrustedRootCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:651:1)
 	q := r.query.Select("create")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `ctfe` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Ctfe) {
+			q = q.Arg("ctfe", opts[i].Ctfe)
+		}
+		// `fulcio` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Fulcio) {
+			q = q.Arg("fulcio", opts[i].Fulcio)
+		}
+		// `noDefaultCtfe` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultCtfe) {
+			q = q.Arg("noDefaultCtfe", opts[i].NoDefaultCtfe)
+		}
+		// `noDefaultFulcio` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultFulcio) {
+			q = q.Arg("noDefaultFulcio", opts[i].NoDefaultFulcio)
+		}
+		// `noDefaultRekor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultRekor) {
+			q = q.Arg("noDefaultRekor", opts[i].NoDefaultRekor)
+		}
+		// `noDefaultTsa` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoDefaultTsa) {
+			q = q.Arg("noDefaultTsa", opts[i].NoDefaultTsa)
+		}
+		// `out` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Out) {
+			q = q.Arg("out", opts[i].Out)
+		}
+		// `rekor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rekor) {
+			q = q.Arg("rekor", opts[i].Rekor)
+		}
+		// `tsa` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Tsa) {
+			q = q.Arg("tsa", opts[i].Tsa)
+		}
+		// `withDefaultServices` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WithDefaultServices) {
+			q = q.Arg("withDefaultServices", opts[i].WithDefaultServices)
+		}
+	}
 
 	return &CosignCommand{
 		query:     q,
@@ -1116,7 +4326,7 @@ func (r *CosignTrustedRoot) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignTrustedRoot) M() *Cosign { // cosign (../../commands.gen.go:87:2)
+func (r *CosignTrustedRoot) M() *Cosign { // cosign (../../commands.gen.go:641:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
