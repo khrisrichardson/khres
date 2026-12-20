@@ -14,6 +14,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
@@ -27,26 +28,32 @@ const manifest = "dagger-module.toml"
 // its module's directory, with the SDK code generated into it, its manifests,
 // and what its manifest includes from elsewhere. A change to any wakes it as a
 // change to what it reads does. An SDK's generator, which is Dagger's, is
-// built from nothing here.
+// built from nothing here. A module from elsewhere is built from what its pin
+// in dagger.toml names, so it is built from dagger.toml: a change to the pin
+// is a change to it.
 func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]string, error) {
 	config, err := readConfig(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	inSource, _, err := place(names, config, builtins)
+	p, err := place(names, config, builtins)
 	if err != nil {
 		return nil, err
 	}
 
-	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(inSource)))
+	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(p.inSource)))
 	if err != nil {
 		return nil, err
 	}
 
-	out := make(map[string][]string, len(inSource))
-	for name, dir := range inSource {
+	out := make(map[string][]string, len(p.inSource)+len(p.pinned))
+	for name, dir := range p.inSource {
 		out[name] = byDir[dir]
+	}
+
+	for name := range p.pinned {
+		out[name] = []string{model.Config}
 	}
 
 	return out, nil

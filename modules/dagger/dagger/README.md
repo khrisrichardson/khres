@@ -468,7 +468,7 @@ It imports the declaration package, whose init registers the Part constructors a
 module's declaration calls, so a process that reads the declarations through it
 has them.
 
-It rests on declaration, declarations, ownership and tree/directory.
+It rests on declaration, declarations, ownership, tree and tree/directory.
 
 </details>
 

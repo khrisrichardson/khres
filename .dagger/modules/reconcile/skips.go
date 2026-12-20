@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	declarationsdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 
@@ -54,7 +55,7 @@ func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 
 	source := treedirectory.Tree{Directory: skipsFiles.Source(ws)}
 
-	declared, err := skippedDeclarations(ctx, source, skipped)
+	declared, err := skippedDeclarations(ctx, source, declarationsdirectory.Fetch, skipped)
 	if err != nil {
 		return err
 	}
@@ -75,10 +76,11 @@ func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 
 // skippedDeclarations returns what each check and generator of skipped, by
 // <module>/<function>, declares it reads, as its module's source in source
-// declares it. A path below a function, and a function skipped for up, are
-// not among them.
+// declares it, or, for a module from elsewhere, its source as fetch returns
+// it. A path below a function, and a function skipped for up, are not among
+// them.
 func skippedDeclarations(
-	ctx context.Context, source tree.Tree, skipped []skip.Function,
+	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
 ) (ownership.Declarations, error) {
 	names := map[string][]string{}
 
@@ -90,13 +92,13 @@ func skippedDeclarations(
 		names[f.Action] = append(names[f.Action], f.Module+"/"+f.Name)
 	}
 
-	declared, err := declarations.Checks(ctx, source, names[actionCheck], nil)
+	declared, err := declarations.Checks(ctx, source, fetch, names[actionCheck], nil)
 	if err != nil {
 		return nil, err
 	}
 
 	if len(names[actionGenerate]) > 0 {
-		generators, err := declarations.Generators(ctx, source, names[actionGenerate])
+		generators, err := declarations.Generators(ctx, source, fetch, names[actionGenerate])
 		if err != nil {
 			return nil, err
 		}
