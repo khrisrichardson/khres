@@ -106,6 +106,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Advisories(&parent, ctx, ws)
+		case "Arguments":
+			var parent Transform
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Transform).Arguments(&parent, ctx)
 		case "Attributes":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)
@@ -141,6 +148,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Caches(&parent, ctx, ws, plan)
+		case "Changes":
+			var parent Transform
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Transform).Changes(&parent, ctx)
 		case "Commits":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)

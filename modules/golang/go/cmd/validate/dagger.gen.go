@@ -147,6 +147,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &GoValidate{}, nil
+		case "Changes":
+			var parent GoValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*GoValidate).Changes(&parent, ctx)
 		case "Directives":
 			var parent GoValidate
 			err = json.Unmarshal(parentJSON, &parent)

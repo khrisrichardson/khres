@@ -44,8 +44,10 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "transform", Receiver: "Transform", FnName: "", Args: map[string]argumentSpec{"sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "advisories", Receiver: "Transform", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "arguments", Receiver: "Transform", FnName: "Arguments", Args: map[string]argumentSpec{}},
 	{Name: "attributes", Receiver: "Transform", FnName: "Attributes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "caches", Receiver: "Transform", FnName: "Caches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "changes", Receiver: "Transform", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "Transform", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "crds", Receiver: "Transform", FnName: "Crds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "docs", Receiver: "Transform", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
