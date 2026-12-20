@@ -4,9 +4,19 @@
 package main
 
 import (
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/google/go-containerregistry/pkg/authn"
 	imgname "github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/registry"
+	"github.com/google/go-containerregistry/pkg/v1/random"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
 )
 
 // TestReleaseTag checks that only a release version is a release tag.
@@ -65,5 +75,108 @@ func TestCandidateTag(t *testing.T) {
 		if _, err := imgname.NewTag("ghcr.io/o/khres-git-git:" + got); err != nil {
 			t.Errorf("candidateTag(v0.2.0, %q) = %q, not a tag: %v", c.version, got, err)
 		}
+	}
+}
+
+// basicChallenge serves reg to user and password only, and challenges any
+// other request for Basic credentials, as zot with htpasswd does.
+func basicChallenge(reg http.Handler, user, password string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u, p, ok := r.BasicAuth(); !ok || u != user || p != password {
+			w.Header().Set("WWW-Authenticate", `Basic realm="registry"`)
+			w.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
+		reg.ServeHTTP(w, r)
+	})
+}
+
+// bearerChallenge serves reg to holders of a token its /token realm gives
+// user and password, and challenges any other request for that token.
+func bearerChallenge(reg http.Handler, user, password string) http.Handler {
+	const token = "t0ken"
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/token" {
+			if u, p, ok := r.BasicAuth(); !ok || u != user || p != password {
+				w.WriteHeader(http.StatusUnauthorized)
+
+				return
+			}
+
+			if err := json.NewEncoder(w).Encode(map[string]string{"token": token}); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+			}
+
+			return
+		}
+
+		if r.Header.Get("Authorization") != "Bearer "+token {
+			w.Header().Set("WWW-Authenticate",
+				`Bearer realm="http://`+r.Host+`/token",service="registry"`)
+			w.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
+		reg.ServeHTTP(w, r)
+	})
+}
+
+// TestTagged checks that a tag's digest is read from a registry that
+// challenges for Basic credentials and one that challenges for a Bearer
+// token, that a tag naming nothing reads as "", and that wrong credentials
+// fail.
+func TestTagged(t *testing.T) {
+	const user, password = "u", "p"
+
+	for name, challenge := range map[string]func(http.Handler, string, string) http.Handler{
+		"basic": basicChallenge, "bearer": bearerChallenge,
+	} {
+		t.Run(name, func(t *testing.T) {
+			reg := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
+			srv := httptest.NewServer(challenge(reg, user, password))
+
+			defer srv.Close()
+
+			auth := &authn.Basic{Username: user, Password: password}
+			host := strings.TrimPrefix(srv.URL, "http://")
+
+			img, err := random.Image(64, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			tag, err := imgname.NewTag(host + "/o/f:v0.2.0")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			err = remote.Write(tag, img, remote.WithAuth(auth))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want, err := img.Digest()
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got, err := tagged(t.Context(), tag, auth); got != want.String() || err != nil {
+				t.Errorf("tagged(%s) = %q, %v, want %s", tag, got, err, want)
+			}
+
+			free := tag.Context().Tag("v0.3.0")
+			if got, err := tagged(t.Context(), free, auth); got != "" || err != nil {
+				t.Errorf("tagged(%s) = %q, %v, want none", free, got, err)
+			}
+
+			wrong := &authn.Basic{Username: user, Password: password + password}
+			if got, err := tagged(t.Context(), tag, wrong); err == nil {
+				t.Errorf("tagged(%s) with a wrong password = %q, want a failure", tag, got)
+			}
+		})
 	}
 }
