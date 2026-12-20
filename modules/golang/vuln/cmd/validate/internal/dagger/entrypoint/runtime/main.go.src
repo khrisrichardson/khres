@@ -12,6 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -75,15 +76,33 @@ type GoModule struct {
 
 // Vulnerabilities fails when the module's code reaches a known vulnerability.
 //
+// It fails too when govulncheck could not tell.
+//
 // govulncheck reports only the vulnerabilities the module's code actually
-// reaches.
+// reaches. Its receipt is govulncheck's own SARIF: what it found is each
+// vulnerability whose symbol the code calls, which govulncheck marks an error,
+// and what it examined is the module's packages, as go list names them. With
+// SARIF govulncheck exits 0 whatever it finds, so any other status, or a
+// report that does not read, is a run that could not run, never a pass.
 // +check
 // +cache="24h"
 func (m *GoModule) Vulnerabilities(ctx context.Context) error {
-	_, err := govulncheck.New(govulncheck.GovulncheckOpts{
-		Source: m.Source,
-		Path:   m.Path,
-	}).Run(ctx)
+	scanner := govulncheck.New(govulncheck.GovulncheckOpts{Source: m.Source, Path: m.Path})
 
-	return declaration.Explain(err)
+	version, err := scanner.Pinned(ctx)
+	run := outcome.NewRun("govulncheck", version)
+
+	if err == nil {
+		err = m.scan(ctx, scanner, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
 }

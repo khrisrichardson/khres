@@ -28,7 +28,7 @@ func New() *VulnValidate {
 }
 
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
-type VulnValidate struct { // vuln-validate (../../main.go:21:6)
+type VulnValidate struct { // vuln-validate (../../main.go:22:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -206,7 +206,7 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
-func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateModules { // vuln-validate (../../main.go:34:1)
+func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateModules { // vuln-validate (../../main.go:35:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -406,7 +406,7 @@ func (r *VulnValidateFix) AsNode() Node {
 
 // GoModule is one Go module, with the packages its code reaches. It is not
 // named Module, which is Dagger's own type.
-type VulnValidateGoModule struct { // vuln-validate (../../main.go:66:6)
+type VulnValidateGoModule struct { // vuln-validate (../../main.go:67:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -482,7 +482,7 @@ func (r *VulnValidateGoModule) UnmarshalJSON(bs []byte) error {
 }
 
 // Path is the module's directory, relative to the workspace.
-func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vuln-validate (../../main.go:68:2)
+func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vuln-validate (../../main.go:69:2)
 	if r.path != nil {
 		return *r.path, nil
 	}
@@ -496,7 +496,7 @@ func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vu
 
 // Source holds the module's Go packages and those of the modules it
 // replaces.
-func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:71:2)
+func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:72:2)
 	q := r.query.Select("source")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -504,9 +504,15 @@ func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../mai
 
 // Vulnerabilities fails when the module's code reaches a known vulnerability.
 //
+// It fails too when govulncheck could not tell.
+//
 // govulncheck reports only the vulnerabilities the module's code actually
-// reaches.
-func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../../main.go:80:1)
+// reaches. Its receipt is govulncheck's own SARIF: what it found is each
+// vulnerability whose symbol the code calls, which govulncheck marks an error,
+// and what it examined is the module's packages, as go list names them. With
+// SARIF govulncheck exits 0 whatever it finds, so any other status, or a
+// report that does not read, is a run that could not run, never a pass.
+func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../../main.go:87:1)
 	q := r.query.Select("vulnerabilities")
 
 	return new(Check).WithGraphQLQuery(q)
@@ -519,7 +525,7 @@ func (r *VulnValidateGoModule) AsNode() Node {
 }
 
 // Modules are the workspace's Go modules, keyed by directory.
-type VulnValidateModules struct { // vuln-validate (../../main.go:45:6)
+type VulnValidateModules struct { // vuln-validate (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -547,7 +553,7 @@ func (r *VulnValidateModules) WithGraphQLQuery(q *querybuilder.Selection) *VulnV
 }
 
 // Module returns the Go module at path.
-func (r *VulnValidateModules) Get(key string) *VulnValidateGoModule { // vuln-validate (../../main.go:55:1)
+func (r *VulnValidateModules) Get(key string) *VulnValidateGoModule { // vuln-validate (../../main.go:56:1)
 	q := r.query.Select("get")
 	q = q.Arg("key", key)
 

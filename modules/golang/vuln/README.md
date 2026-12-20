@@ -121,7 +121,7 @@ statements, so the engine knows nothing of OpenVEX.
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                        |
 | [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L57)                     | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L65)                         | fails when a pinned crate locks a dependency that a later version fixes       |
-| [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L80)          | fails when the module's code reaches a known vulnerability                    |
+| [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L87)          | fails when the module's code reaches a known vulnerability                    |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L55)                               | fails when an npm tool locks a package version that a later version fixes     |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L43)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L373)      | writes version.json: the first of --version, -version and version             |
