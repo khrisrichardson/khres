@@ -8,12 +8,12 @@
 
 <!-- END modules -->
 
-`shfmt -w` formats shell scripts. Its `files` finds the scripts as shfmt itself
-does, by extension or by a shebang that names a shell, so a script needs no
-`.sh` to be formatted:
+`shfmt -w` formats shell scripts. `shfmt -f` lists them as shfmt itself finds
+them, by extension or by a shebang that names a shell, so a script needs no
+`.sh` to be formatted; `pkg/script` reads that list:
 
 ```bash
-dagger call shfmt files --source=.
+dagger call shfmt --source=. --args=-f,. run
 dagger call shfmt --source=. --args=-d,scripts/example.sh check
 ```
 
@@ -32,7 +32,8 @@ discovery: Patterns, a stand-in for every file shfmt -f may take for a script,
 by a shell's extension or a shebang, and Files, the hand-written ones as a
 collection, each script an item a check runs for on its own. It states too
 ShellBlockLanguages, the languages a fenced block of Markdown names when it
-holds a shell script.
+holds a shell script, and reads shfmt's own list of scripts: Find, the arguments
+that print it, and Listed, the paths in it.
 
 It rests on the engine's discovery, tree and workspace packages, and reads a
 tree.Tree, with no Dagger in it.

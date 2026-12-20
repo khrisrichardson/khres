@@ -135,21 +135,6 @@ func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:51:2)
 	return new(Container).WithGraphQLQuery(q)
 }
 
-// Files returns the shell scripts in source, by path from its root, as shfmt
-// -f finds them: by an extension such as .sh or .bash, or by a shebang that
-// names a shell, so a script needs no extension to be found. Every module that
-// formats or lints shell takes its list from here.
-func (r *Shfmt) Files(ctx context.Context, source *Directory) ([]string, error) { // shfmt (../../files.go:18:1)
-	assertNotNil("source", source)
-	q := r.query.Select("files")
-	q = q.Arg("source", source)
-
-	var response []string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
-}
-
 // A unique identifier for this Shfmt.
 func (r *Shfmt) ID(ctx context.Context) (ID, error) {
 	if r.id != nil {
