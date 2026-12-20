@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>107 checks</summary>
+<details><summary>106 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -195,13 +195,12 @@ taplo, needs no module beyond its tool's own.
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L103)                | HEAD's message breaks the grammar releases read it by                           |
 | [`conventionalcommits-org-validate/dagger-interfaces`](conventional-commits/conventionalcommits.org/cmd/validate/interfaces.go#L59) | HEAD breaks a Dagger interface unmarked                                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                                            | a pin or a node's image is not signed by whom it must be                        |
-| [`dagger-validate/arguments`](dagger/dagger/cmd/validate/arguments.go#L72)                                                          | a tool module passes its CLI a file or secret wrongly                           |
-| [`dagger-validate/changes`](dagger/dagger/cmd/validate/changes.go#L51)                                                              | a tool module's changes hold more or less than its tool wrote                   |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L34)                                                       | the workspace has an empty directory                                            |
 | [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L39)                                                        | a tool module's record names a framework its CLI does not use                   |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L28)                                                                  | a skip in dagger.toml names no function of its module                           |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L37)                                                                 | a file holds a conflict marker Git left                                         |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L61)                                                                      | the workspace holds an executable binary                                        |
+| [`go-validate/changes`](golang/go/cmd/validate/changes.go#L34)                                                                      | go fmt's changes hold more or less than it wrote                                |
 | [`go-validate/directives`](golang/go/cmd/validate/directives.go#L42)                                                                | a Go module's go directive is not the one its kind calls for                    |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L94)                                                                    | a test fails in the Go module, or its tests could not run                       |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L31)                                                                    | a replace directive in any go.mod has no reason                                 |
@@ -369,7 +368,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>78 dependencies</summary>
+<details><summary>76 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -389,10 +388,8 @@ flowchart LR
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> wolfi_dev_os[wolfi-dev/os]
   coderabbitai_coderabbit[coderabbitai/coderabbit] --> wolfi_dev_os[wolfi-dev/os]
   conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
-  dagger_dagger[dagger/dagger] --> anchore_syft[anchore/syft]
   dagger_dagger[dagger/dagger] --> golang_go[golang/go]
   dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
-  dagger_dagger[dagger/dagger] --> mvdan_sh[mvdan/sh]
   dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]

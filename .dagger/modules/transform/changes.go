@@ -13,9 +13,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"dagger/dagger-validate/internal/dagger"
-	gotool "dagger/dagger-validate/internal/dagger/clients/golang"
-	"dagger/dagger-validate/internal/dagger/clients/shfmt"
+	"dagger/transform/internal/dagger"
+	"dagger/transform/internal/dagger/clients/shfmt"
 )
 
 // Planted files the Changes check runs its tools over.
@@ -25,15 +24,10 @@ const (
 	// formattedScript is a script shfmt leaves as it is: listing it, shfmt
 	// exits zero, since it lists only a file it would rewrite.
 	formattedScript = "formatted.sh"
-	// unformattedGo is a Go file go fmt rewrites.
-	unformattedGo = "main.go"
-	// gitFile is a file of the .git directory the Go toolchain's container
-	// leaves out of its source.
-	gitFile = ".git/HEAD"
 )
 
-// changed is what a Changeset adds, modifies and removes, by path.
-type changed struct {
+// changedPaths is what a Changeset adds, modifies and removes, by path.
+type changedPaths struct {
 	Added, Modified, Removed []string
 }
 
@@ -41,26 +35,20 @@ type changed struct {
 //
 // A tool module returns what its tool changed in the source as a Changeset,
 // which a caller applies over a working tree, so the Changeset must hold the
-// files the tool wrote and no other. It runs tools over planted sources: shfmt,
-// from the generated flag template, listing a file it would not rewrite,
-// which writes nothing, and rewriting a file, which writes it alone; and go fmt,
-// from the golang module, whose container leaves the source's .git directory
-// out, which must still be there once the changes are applied.
+// files the tool wrote and no other. It runs shfmt, from the generated flag
+// template, over planted sources: listing a file it would not rewrite, which
+// writes nothing, and rewriting a file, which writes it alone.
 //
 // +check
-func (*DaggerValidate) Changes(ctx context.Context) error {
+func (*Transform) Changes(ctx context.Context) error {
 	scripts := core.NewDirectory().
 		WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
 		WithNewFile(formattedScript, "echo b\n")
-	module := core.NewDirectory().
-		WithNewFile("go.mod", "module example.com/planted\n\ngo 1.24\n").
-		WithNewFile(unformattedGo, "package main\nfunc main(){}\n").
-		WithNewFile(gitFile, "ref: refs/heads/main\n")
 
 	cases := []struct {
 		name    string
 		changes *dagger.Changeset
-		want    changed
+		want    changedPaths
 	}{
 		{
 			name: "shfmt -l",
@@ -73,12 +61,7 @@ func (*DaggerValidate) Changes(ctx context.Context) error {
 			changes: shfmt.New(shfmt.ShfmtOpts{
 				Source: scripts, Args: []string{"-w", unformattedScript},
 			}).Changes(),
-			want: changed{Modified: []string{unformattedScript}},
-		},
-		{
-			name:    "go fmt",
-			changes: gotool.New(gotool.GolangOpts{Source: module}).Fmt().Changes(),
-			want:    changed{Modified: []string{unformattedGo}},
+			want: changedPaths{Modified: []string{unformattedScript}},
 		},
 	}
 
@@ -106,12 +89,6 @@ func (*DaggerValidate) Changes(ctx context.Context) error {
 		return err
 	}
 
-	if kept, err := module.WithChanges(cases[2].changes).Exists(ctx, gitFile); err != nil {
-		return err
-	} else if !kept {
-		return fmt.Errorf("go fmt's changes, applied, removed %s", gitFile)
-	}
-
 	if found := slices.DeleteFunc(wrong, func(s string) bool { return s == "" }); len(found) > 0 {
 		return fmt.Errorf("these tool modules' changes are not what their tool wrote:\n%s",
 			strings.Join(found, "\n"))
@@ -121,9 +98,9 @@ func (*DaggerValidate) Changes(ctx context.Context) error {
 }
 
 // changesOf returns the paths changes adds, modifies and removes.
-func changesOf(ctx context.Context, changes *dagger.Changeset) (changed, error) {
+func changesOf(ctx context.Context, changes *dagger.Changeset) (changedPaths, error) {
 	var (
-		c   changed
+		c   changedPaths
 		err error
 	)
 
@@ -142,7 +119,7 @@ func changesOf(ctx context.Context, changes *dagger.Changeset) (changed, error) 
 
 // equal reports whether c and o change the same paths, an empty list and none
 // alike.
-func (c changed) equal(o changed) bool {
+func (c changedPaths) equal(o changedPaths) bool {
 	return slices.Equal(c.Added, o.Added) && slices.Equal(c.Modified, o.Modified) &&
 		slices.Equal(c.Removed, o.Removed)
 }

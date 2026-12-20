@@ -122,6 +122,7 @@ githubToken = "env://GITHUB_TOKEN"
 is-module = true
 name = "transform"
 clients = [
+  "./modules/anchore/syft/cmd/syft",
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/validate",
   "./modules/golangci/golangci-lint/cmd/golangci-lint",
@@ -201,11 +202,7 @@ source = "modules/dagger/dagger/cmd/validate"
 [sdks.go.scopes."modules/dagger/dagger/cmd/validate"]
 is-module = true
 name = "dagger-validate"
-clients = [
-  "./modules/anchore/syft/cmd/syft",
-  "./modules/golang/go/cmd/golang",
-  "./modules/mvdan/sh/cmd/shfmt",
-]
+clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.talosctl]
 source = "modules/siderolabs/talos/cmd/talosctl"

@@ -250,8 +250,8 @@ func (*Transform) UpgradeNotes(
 	contents, err := gotool.New().Ctr().
 		WithMountedFile("/reconcile.log", log).
 		WithExec([]string{
-			"sh", "-c", `grep -F "$1" /reconcile.log || [ $? -eq 1 ]`,
-			"sh", "] | " + recordPrefix + "{",
+			shell, "-c", `grep -F "$1" /reconcile.log || [ $? -eq 1 ]`,
+			shell, "] | " + recordPrefix + "{",
 		}).
 		Stdout(ctx)
 	if err != nil {
@@ -389,6 +389,9 @@ func (*Transform) Update(
 
 // lockFile is the file Dagger records its own resolutions in.
 const lockFile = "dagger.lock"
+
+// shell is the shell a script runs in, by name, and the name it runs under.
+const shell = "sh"
 
 // updateFiles is what Update reads, every Go module and what Dagger resolves for
 // itself, and what it writes: the lock file, each module's direct

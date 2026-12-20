@@ -12,8 +12,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"dagger/dagger-validate/internal/dagger/clients/shfmt"
-	"dagger/dagger-validate/internal/dagger/clients/syft"
+	"dagger/transform/internal/dagger/clients/shfmt"
+	"dagger/transform/internal/dagger/clients/syft"
 )
 
 // argumentsPrinter is an entrypoint that prints what it was run with in place
@@ -29,7 +29,7 @@ for a; do
 	elif [ -f "$a" ]; then printf 'file %s\n' "$(cat "$a")"
 	elif [ -d "$a" ]; then printf 'directory %s\n' "$(ls "$a")"; fi
 done
-if [ -n "$TOKEN" ]; then echo 'TOKEN set'; fi`, "sh"}
+if [ -n "$TOKEN" ]; then echo 'TOKEN set'; fi`, shell}
 
 // passedArguments is what argumentsPrinter prints when it is passed a file
 // after -f, a directory as a positional argument, a secret as a file after
@@ -69,7 +69,7 @@ const formattedContents = "echo b\n"
 // path, which it prints formatted, so a real CLI reads what was mounted.
 //
 // +check
-func (*DaggerValidate) Arguments(ctx context.Context) error {
+func (*Transform) Arguments(ctx context.Context) error {
 	file := core.NewDirectory().WithNewFile(formattedScript, formattedContents).
 		File(formattedScript)
 	dir := core.NewDirectory().WithFile(formattedScript, file)

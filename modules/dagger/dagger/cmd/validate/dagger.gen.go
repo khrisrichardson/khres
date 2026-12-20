@@ -76,20 +76,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &DaggerValidate{}, nil
-		case "Arguments":
-			var parent DaggerValidate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return nil, (*DaggerValidate).Arguments(&parent, ctx)
-		case "Changes":
-			var parent DaggerValidate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return nil, (*DaggerValidate).Changes(&parent, ctx)
 		case "EmptyDirectories":
 			var parent DaggerValidate
 			err = json.Unmarshal(parentJSON, &parent)
