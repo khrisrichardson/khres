@@ -113,8 +113,8 @@ declares, which it registers with the declarations package, since the SDK has no
 source in the workspace to declare it.
 
 It rests on the engine's declaration, declarations, discovery, tree and
-workspace packages. Its finders read a tree.Tree; declaration and workspace
-bring in the Dagger SDK, and GoModules and EachChange take Dagger's types.
+dagger/toml packages. Its finders read a tree.Tree; declaration brings in the
+Dagger SDK, and GoModules and EachChange take Dagger's types.
 
 </details>
 

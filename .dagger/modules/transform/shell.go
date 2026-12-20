@@ -9,7 +9,7 @@ import (
 	"path"
 	"strconv"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/transform/internal/dagger"
@@ -28,7 +28,7 @@ const shellBlocksDir = ".shell-blocks"
 // file with the pinned shfmt, as it formats a script, so their comments align
 // as a script's do. A block that does not parse fails, naming its file.
 func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	files, err := workspace.Authored(ctx, source, "**/*.md")
+	files, err := attributesdirectory.Authored(ctx, source, "**/*.md")
 	if err != nil {
 		return nil, err
 	}

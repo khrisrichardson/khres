@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 
 	"dagger/transform/internal/dagger"
 )
@@ -35,7 +35,7 @@ type fuzzTarget struct {
 // comment. A target whose doc comment does not say what it checks fails, so
 // the table cannot list one without its property.
 func (t *tables) fuzzTable(ctx context.Context, dir string) (string, error) {
-	authored, err := workspace.WithoutGenerated(ctx, t.source)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, t.source)
 	if err != nil {
 		return "", err
 	}

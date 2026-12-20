@@ -16,8 +16,8 @@ import (
 	"github.com/siderolabs/image-factory/pkg/schematic"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -129,7 +129,7 @@ func (*TalosTransform) Schematic(
 // failing on a reference to an Image Factory image on a line whose template
 // does not derive its schematic ID. A comment may name either.
 func schematicSetters(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}

@@ -13,7 +13,7 @@ import (
 	"time"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
@@ -49,7 +49,7 @@ func authored(
 	ctx context.Context, source *dagger.Directory, glob string,
 	format func(files []string) *dagger.Changeset,
 ) (*dagger.Changeset, error) {
-	files, err := workspace.Authored(ctx, source, glob)
+	files, err := attributesdirectory.Authored(ctx, source, glob)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func taploFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 // shfmtFormat formats every hand-written shell script, as shfmt finds them: by
 // extension or by shebang.
 func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	authored, err := workspace.WithoutGenerated(ctx, source)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func goUpdate(ctx context.Context, source *dagger.Directory) (*dagger.Changeset,
 // goLibraries returns the directories of source's library modules, the Go
 // modules another requires, as the directive package finds them.
 func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error) {
-	files, err := workspace.Authored(ctx, source, module.GoMods)
+	files, err := attributesdirectory.Authored(ctx, source, module.GoMods)
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +197,7 @@ func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error
 func crds(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	// Generated code, such as the SDK's copies of a module's sources, holds no
 	// directive of its own.
-	authored, err := workspace.WithoutGenerated(ctx, source)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

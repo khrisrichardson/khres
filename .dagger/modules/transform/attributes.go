@@ -12,12 +12,12 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	gitattributes "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"dagger/transform/internal/dagger"
 )
@@ -31,7 +31,7 @@ const attributesRegion = "generated"
 const commentPrefix = "#"
 
 // generatedAttributes are the attributes of each file a generator writes whole:
-// GitHub collapses it in reviews, workspace.WithoutGenerated keeps it from
+// GitHub collapses it in reviews, the git/attributes package keeps it from
 // formatters and linters, and a rebase keeps its upstream copy, which
 // regenerating writes again.
 const generatedAttributes = "linguist-generated=true merge=generated"
@@ -151,7 +151,7 @@ func generatedRegion(
 
 		for _, o := range resolved {
 			for _, p := range o.Paths {
-				b.WriteString(workspace.AttributesPattern(p) + " " + generatedAttributes + "\n")
+				b.WriteString(gitattributes.Pattern(p) + " " + generatedAttributes + "\n")
 			}
 		}
 
@@ -177,7 +177,7 @@ func marksItself(o *declaration.Output) bool {
 func declaredByHand(
 	ctx context.Context, source tree.Tree, generators ownership.Declarations, attrs string,
 ) error {
-	patterns := workspace.Generated(attrs)
+	patterns := gitattributes.Generated(attrs)
 	if len(patterns) == 0 {
 		return nil
 	}

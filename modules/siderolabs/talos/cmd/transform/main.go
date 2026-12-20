@@ -12,13 +12,13 @@ import (
 	"errors"
 	"fmt"
 	pathpkg "path"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -190,7 +190,11 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 			}
 
 			for _, ref := range k.Dirs(pathpkg.Dir(file)) {
-				if !slices.ContainsFunc(dirs, func(d string) bool { return workspace.Within(ref, d) }) {
+				if !slices.ContainsFunc(dirs, func(d string) bool {
+					rel, err := filepath.Rel(d, ref)
+
+					return err == nil && filepath.IsLocal(rel)
+				}) {
 					dirs = append(dirs, ref)
 				}
 			}

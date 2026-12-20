@@ -11,7 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
@@ -112,7 +113,7 @@ func (t *tables) plainGoTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
-	daggerModules, err := workspace.DaggerModuleDirs(ctx, t.source)
+	daggerModules, err := daggertoml.ModuleDirs(ctx, treedirectory.Tree{Directory: t.source})
 	if err != nil {
 		return "", err
 	}

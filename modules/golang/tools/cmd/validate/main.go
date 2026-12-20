@@ -17,9 +17,10 @@ import (
 	"strings"
 	"sync"
 
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"golang.org/x/mod/modfile"
@@ -61,7 +62,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	daggerModules, err := workspace.DaggerModuleDirs(ctx, src)
+	daggerModules, err := daggertoml.ModuleDirs(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}

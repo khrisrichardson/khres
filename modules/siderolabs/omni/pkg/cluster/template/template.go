@@ -25,9 +25,9 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 )
 
 // Files stands, among the patterns a Files reads, for the workspace's Omni
@@ -47,7 +47,7 @@ func init() {
 // files returns the patterns of the Omni cluster templates of source, among
 // the YAML no generator writes, and of the patch files each names.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
-	paths, err := workspace.AuthoredYAMLIn(ctx, source)
+	paths, err := attributes.AuthoredYAMLIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}

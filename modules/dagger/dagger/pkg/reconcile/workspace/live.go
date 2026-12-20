@@ -20,6 +20,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
@@ -109,7 +110,7 @@ func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, 
 }
 
 func (l *live) Matching(ctx context.Context, patterns []string) ([]string, error) {
-	return workspace.Matching(ctx, l.source(), patterns)
+	return treedirectory.Tree{Directory: l.source()}.Matching(ctx, patterns)
 }
 
 func (l *live) Written(
@@ -196,7 +197,7 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	}
 
 	empty, err := c.Filter(core.ChangesetFilterOpts{
-		Include: []string{model.DeclarationSources}, Exclude: workspace.Generated(attrs),
+		Include: []string{model.DeclarationSources}, Exclude: attributes.Generated(attrs),
 	}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)

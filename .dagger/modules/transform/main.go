@@ -22,11 +22,11 @@ import (
 
 	"dagger.io/dagger/core"
 
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
@@ -472,7 +472,7 @@ func (*Transform) Tidy(
 		return nil, err
 	}
 
-	daggerModules, err := workspace.DaggerModuleDirs(ctx, src)
+	daggerModules, err := daggertoml.ModuleDirs(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}

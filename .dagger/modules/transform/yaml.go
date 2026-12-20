@@ -11,7 +11,7 @@ import (
 
 	"sigs.k8s.io/kustomize/kyaml/kio"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 
 	"dagger/transform/internal/dagger"
 )
@@ -26,7 +26,7 @@ import (
 func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	out := source
 	for _, glob := range []string{"**/*.yaml", "**/*.yml", "**/*.md"} {
-		files, err := workspace.Authored(ctx, source, glob)
+		files, err := attributesdirectory.Authored(ctx, source, glob)
 		if err != nil {
 			return nil, err
 		}

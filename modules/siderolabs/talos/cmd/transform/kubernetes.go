@@ -18,9 +18,9 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	gitv1 "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
 	registryv1 "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
@@ -363,7 +363,7 @@ func imageTransformers(gitRef string, images []string) string {
 // Kubernetes repository, which hold the Kubernetes Transformers; withConstraint
 // tells which documents of them do.
 func kubernetesTransformers(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	authored, err := workspace.WithoutGenerated(ctx, src)
+	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}
