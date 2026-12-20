@@ -41,7 +41,9 @@ func Find(
 // check for each item of, found in ws, sorted, and the directory of every
 // file an item may read, with f's Inputs: what Source reads an item's
 // files from. A collection holds the root, not each item's files beside its
-// keys, since narrowing a collection to some items narrows only its keys.
+// keys, since narrowing a collection to some items narrows only its keys. It
+// refuses a collection with no items, which Dagger would report as nothing to
+// check and pass, with discovery's refusal of what examined nothing.
 func Root(
 	ctx context.Context, ws *core.Workspace, f declaration.Files,
 ) ([]string, *core.Directory, error) {
@@ -60,6 +62,10 @@ func Root(
 	found, err := d.Items(ctx, treedirectory.Tree{Directory: root})
 	if err != nil {
 		return nil, nil, err
+	}
+
+	if len(found) == 0 {
+		return nil, nil, &discovery.ExaminedNothingError{StandIns: []string{f.Collection}}
 	}
 
 	return slices.Sorted(maps.Keys(found)), root, nil

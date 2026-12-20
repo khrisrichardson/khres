@@ -294,6 +294,11 @@ func Refound(f model.Files, before, after map[string][]string) bool {
 // f with what each Discovery without Holds finds in place of its stand-in, as
 // WithDiscovered puts it, and with no stand-in of one with Holds; and held,
 // what a reader holds of each file a Discovery with Holds finds, by its path.
+//
+// It refuses f when a Discovery it reads finds nothing, naming each such
+// stand-in: what reads it would examine nothing, and pass. A workspace with
+// nothing for a function to examine leaves the function out of what it runs,
+// rather than running it to pass.
 func Resolve(
 	ctx context.Context, f model.Files, source func(model.Files) tree.Tree,
 ) (whole model.Files, held map[string]string, err error) {
@@ -303,6 +308,8 @@ func Resolve(
 
 	found := map[string][]string{}
 	held = map[string]string{}
+
+	var empty []string
 
 	for _, d := range Registered() {
 		if !slices.Contains(f.Inputs, d.StandsIn) {
@@ -314,6 +321,12 @@ func Resolve(
 		patterns, err := d.Find(ctx, files)
 		if err != nil {
 			return model.Files{}, nil, err
+		}
+
+		if len(patterns) == 0 {
+			empty = append(empty, d.StandsIn)
+
+			continue
 		}
 
 		if d.Holds == nil {
@@ -330,8 +343,24 @@ func Resolve(
 		maps.Copy(held, parts)
 	}
 
+	if len(empty) > 0 {
+		return model.Files{}, nil, &ExaminedNothingError{StandIns: empty}
+	}
+
 	whole = f
 	whole.Inputs = slices.DeleteFunc(slices.Clone(f.Inputs), holding)
 
 	return WithDiscovered(whole, found), held, nil
+}
+
+// ExaminedNothingError is Resolve's refusal of a Files whose Discoveries found
+// nothing: StandIns are their stand-ins, in order.
+type ExaminedNothingError struct {
+	StandIns []string
+}
+
+func (e *ExaminedNothingError) Error() string {
+	return fmt.Sprintf("%s found nothing, so this would examine nothing and pass: "+
+		"leave it out of what this workspace runs, or give it something to examine",
+		strings.Join(e.StandIns, ", "))
 }
