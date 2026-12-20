@@ -5,8 +5,6 @@ package workspace
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -63,13 +61,13 @@ type Planned struct {
 // are those ws declares now; what the discoveries find after change is found
 // in change's own After, so a change the workspace has moved on from, such as
 // a commit of its history, is judged by what it changed, not by what changed
-// since. A check covered names is left out, as uncovered says.
+// since.
 func Checks(
-	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool, covered []string,
+	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]Planned, error) {
 	l := &live{ws: ws}
 
-	checks, err := l.checks(ctx, covered)
+	checks, err := l.checks(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -82,19 +80,9 @@ func Checks(
 }
 
 // checks returns what each check of the workspace declares it reads, by its
-// name, but those covered names, as uncovered says.
-func (l *live) checks(ctx context.Context, covered []string) (ownership.Declarations, error) {
-	checks, err := directory.Checks(ctx, l.source(), l.ws.Artifacts())
-	if err != nil {
-		return nil, err
-	}
-
-	err = uncovered(checks, covered)
-	if err != nil {
-		return nil, err
-	}
-
-	return checks, nil
+// name.
+func (l *live) checks(ctx context.Context) (ownership.Declarations, error) {
+	return directory.Checks(ctx, l.source(), l.ws.Artifacts())
 }
 
 // planned returns those of checks, what each check declares it reads, by its
@@ -246,9 +234,8 @@ func (l *live) paths(
 // Network returns the checks of ws whose verdict follows the network, those
 // whose declared Files say Network, such as one that reads a vulnerability
 // database, sorted: what they report changes with no change here, so a run on
-// a schedule, not a change, is what finds it changed. A check covered names is
-// left out, as uncovered says.
-func Network(ctx context.Context, ws *core.Workspace, covered []string) ([]Planned, error) {
+// a schedule, not a change, is what finds it changed.
+func Network(ctx context.Context, ws *core.Workspace) ([]Planned, error) {
 	l := &live{ws: ws}
 
 	checks, err := directory.Checks(ctx, l.source(), ws.Artifacts())
@@ -256,33 +243,7 @@ func Network(ctx context.Context, ws *core.Workspace, covered []string) ([]Plann
 		return nil, err
 	}
 
-	err = uncovered(checks, covered)
-	if err != nil {
-		return nil, err
-	}
-
 	return whole(networkChecks(checks)), nil
-}
-
-// uncovered deletes from checks each check covered names: one whose analysis
-// another workflow of the repository runs in CI already, such as one that
-// uploads its results to code scanning. Which those are is the repository's
-// CI configuration, so the repository names them. CI runs that workflow, so a
-// job of its own would run the same analysis twice, and a local dagger check
-// still runs it, to fail before a push. It fails on a name that is no check,
-// so a check renamed is not run twice unnoticed.
-func uncovered(checks ownership.Declarations, covered []string) error {
-	var errs []error
-
-	for _, name := range covered {
-		if _, ok := checks[name]; !ok {
-			errs = append(errs, fmt.Errorf("covered names %s, which is no check", name))
-		}
-
-		delete(checks, name)
-	}
-
-	return errors.Join(errs...)
 }
 
 // networkChecks returns the names of the checks whose Files say Network,

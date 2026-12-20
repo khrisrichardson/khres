@@ -3,11 +3,8 @@
 # It runs on each pull request, so a flaw shows before it merges, on each push
 # to main, and weekly, as its queries grow. Each Go module builds from the
 # checkout alone, since the code Dagger generates for it is committed.
-# codeql-action-validate runs the same queries locally: the Actions ones as a
-# check, which the reconcile module names as covered, since this workflow runs
-# them, so check.yaml runs no job for it; and the Go ones on demand, as its go
-# function, since one database of every module takes longer than the rest of
-# dagger check.
+# codeql-action-validate runs the same queries locally, on demand, as its
+# actions and go functions; neither is a check, so CI runs them only here.
 name: codeql
 on:
   push:
