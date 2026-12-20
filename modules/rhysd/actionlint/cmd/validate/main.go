@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/actionlint-validate/internal/dagger"
 	"dagger/actionlint-validate/internal/dagger/clients/actionlint"
@@ -27,7 +28,7 @@ type ActionlintValidate struct{}
 // actions, whose action.yml says what inputs a step that uses one may pass.
 var workflowsFiles = declaration.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
 
-// Workflows fails when actionlint finds a problem in a GitHub Actions workflow.
+// Workflows fails when actionlint finds a problem in a workflow, or there is none.
 //
 // A syntax or type error, an unknown input to an action it knows, an expression
 // that cannot be evaluated, a script injected from untrusted input, or a
@@ -49,11 +50,18 @@ func (*ActionlintValidate) Workflows(ctx context.Context, ws *dagger.Workspace) 
 		args = append(args, files...)
 	}
 
-	if len(args) == 0 {
-		return nil
-	}
-
 	lint := actionlint.New(actionlint.ActionlintOpts{Source: src, Args: args})
+
+	if len(args) == 0 {
+		// The workflows are what it judges, and a workspace with none gives
+		// it nothing to examine, which is no pass.
+		version, err := lint.Pinned(ctx)
+		if err != nil {
+			return err
+		}
+
+		return outcome.Nothing(ctx, "actionlint", version)
+	}
 
 	return lint.WithCtr(shellcheck.New().Install(lint.Ctr())).Check(ctx)
 }

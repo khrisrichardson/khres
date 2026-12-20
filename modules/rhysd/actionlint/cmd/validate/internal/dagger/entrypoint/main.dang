@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod"],
+        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows with\nactionlint.", sourceMap: sourceMap("main.go", 24, 6))
+      typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows with\nactionlint.", sourceMap: sourceMap("main.go", 25, 6))
         .withFunction(
           function("Workflows", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Workflows fails when actionlint finds a problem in a GitHub Actions workflow.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone.")
-            .withSourceMap(sourceMap("main.go", 38, 1))
+            .withDescription("Workflows fails when actionlint finds a problem in a workflow, or there is none.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone.")
+            .withSourceMap(sourceMap("main.go", 39, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 38, 59))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 39, 59))
         )
         .withConstructor(function("", typeDef.withObject("ActionlintValidate")))
     ]
