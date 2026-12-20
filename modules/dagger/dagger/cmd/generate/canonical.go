@@ -167,16 +167,20 @@ func sources(ts []table) map[string]string {
 	return out
 }
 
-// splitScopes returns each scope Config owns in ts, written as scope writes it
-// and keyed by its module's directory, and the tables of ts that are not one,
-// in their order. A scope whose directory is not in hasModule stays with the
-// kept tables.
+// splitScopes returns each scope Config owns in ts, keyed by its module's
+// directory, and the tables of ts that are not one, in their order. A scope
+// whose clients are sorted keeps its text, whose layout is the workspace's
+// TOML formatter's; another is written as scope writes it. A scope whose
+// directory is not in hasModule stays with the kept tables.
 func splitScopes(ts []table, hasModule map[string]bool) (scopes map[string]string, kept []table) {
 	scopes = map[string]string{}
 
 	for _, t := range ts {
 		if dir, name, clients, ok := ownedScope(t); ok && hasModule[dir] {
-			scopes[dir] = scope(dir, name, clients)
+			scopes[dir] = strings.TrimRight(t.text, "\n") + "\n"
+			if !slices.IsSorted(clients) {
+				scopes[dir] = scope(dir, name, clients)
+			}
 
 			continue
 		}
@@ -187,9 +191,9 @@ func splitScopes(ts []table, hasModule map[string]bool) (scopes map[string]strin
 	return scopes, kept
 }
 
-// canonical returns contents, a dagger.toml, with each scope Config owns written
-// as scope writes it, its clients sorted, right after its module's tables, so
-// the file reads the same however its scopes were added. Every other table is
+// canonical returns contents, a dagger.toml, with each scope Config owns, its
+// clients sorted, right after its module's tables, so the file reads the same
+// however its scopes were added. Every other table is
 // copied as it is, in its place.
 func canonical(contents string) (string, error) {
 	ts, err := tables(contents)

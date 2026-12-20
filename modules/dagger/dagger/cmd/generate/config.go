@@ -25,7 +25,6 @@ import (
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
-	"dagger/dagger-generate/internal/dagger/clients/taplo"
 )
 
 const (
@@ -45,9 +44,9 @@ const clientSearch = `dagger/[a-z0-9-]+/internal/dagger/clients/`
 
 // configFiles is what Config reads, the modules, the Go that imports their
 // clients, and .gitattributes, which says which Go is generated, and writes:
-// the source of each module and each scope in dagger.toml, which it lays out
-// with taplo, and the client directories no recorded client generates, which
-// it removes.
+// the source of each module and each scope in dagger.toml, whose layout is the
+// workspace's TOML formatter's, and the client directories no recorded client
+// generates, which it removes.
 var configFiles = declaration.Files{
 	Inputs: slices.Concat(declaration.ModuleFiles, []string{declaration.Attributes}),
 	Outputs: []declaration.Output{
@@ -55,7 +54,6 @@ var configFiles = declaration.Files{
 			Kind: declaration.Shared, Paths: []string{declaration.Config},
 			Part: declaration.TOMLKeys("modules.*.source", "sdks.go.scopes.*.*"),
 		},
-		{Kind: declaration.Shared, Paths: []string{declaration.Config}, Part: declaration.Layout()},
 		{
 			Kind: declaration.Shared, Paths: []string{"**/" + clientsDir + "/**"},
 			Part: declaration.Cleanup(),
@@ -450,7 +448,7 @@ func withRegistrations(
 }
 
 // withCanonicalConfig returns src with its dagger.toml written canonically, as
-// canonical orders it and taplo formats it.
+// canonical orders it. Its layout is the workspace's TOML formatter's.
 func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Directory, error) {
 	contents, err := src.File(declaration.Config).Contents(ctx)
 	if err != nil {
@@ -462,32 +460,21 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 		return nil, err
 	}
 
-	staged := src.WithNewFile(declaration.Config, ordered)
-	formatted := staged.WithChanges(taplo.New(taplo.TaploOpts{
-		Source: staged,
-		Args:   []string{"--colors", "never", "fmt", declaration.Config},
-	}).Changes()).File(declaration.Config)
-
-	written, err := formatted.Contents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("format dagger.toml: %w", err)
-	}
-
-	if written == contents {
+	if ordered == contents {
 		return src, nil
 	}
 
-	return src.WithNewFile(declaration.Config, written), nil
+	return src.WithNewFile(declaration.Config, ordered), nil
 }
 
 // registration returns the dagger.toml text that records the module dir named
-// name, with clients, for withCanonicalConfig to format.
+// name, with clients, for the workspace's TOML formatter to lay out.
 func registration(dir, name string, clients []string) string {
 	return fmt.Sprintf("[modules.%s]\nsource = %q\n\n", name, dir) + scope(dir, name, clients)
 }
 
 // scope returns the dagger.toml text of the Go SDK scope of the module dir named
-// name, with clients, sorted, for withCanonicalConfig to format.
+// name, with clients, sorted, for the workspace's TOML formatter to lay out.
 func scope(dir, name string, clients []string) string {
 	text := fmt.Sprintf("[sdks.go.scopes.%q]\nis-module = true\nname = %q\n", dir, name)
 	if len(clients) == 0 {

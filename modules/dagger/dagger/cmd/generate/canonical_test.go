@@ -5,7 +5,8 @@ package main
 
 import "testing"
 
-// A scope Config owns is written in one form, after its module's tables, and
+// A scope Config owns goes after its module's tables, written in one form when
+// its clients are out of order and kept as laid out when they are not, and
 // every other table is left as written.
 func TestCanonical(t *testing.T) {
 	in := `[modules.a]
@@ -31,6 +32,17 @@ clients = ["./m/z", "./m/c"]
 # a comment keeps a scope as written
 is-module = true
 name = "kept"
+
+[modules.c]
+source = "m/c"
+
+[sdks.go.scopes."m/c"]
+is-module = true
+name = "c"
+clients = [
+  "./m/a",
+  "./m/b",
+]
 `
 
 	want := `[modules.a]
@@ -48,14 +60,25 @@ clients = ["./m/c", "./m/z"]
 source = "m/b"
 
 [sdks.go.scopes."m/b"]
+clients = ["./m/a"]
 is-module = true
 name = "b"
-clients = ["./m/a"]
 
 [sdks.go.scopes."m/kept"]
 # a comment keeps a scope as written
 is-module = true
 name = "kept"
+
+[modules.c]
+source = "m/c"
+
+[sdks.go.scopes."m/c"]
+is-module = true
+name = "c"
+clients = [
+  "./m/a",
+  "./m/b",
+]
 `
 	if got, err := canonical(in); err != nil || got != want {
 		t.Errorf("canonical =\n%s, %v\nwant\n%s", got, err, want)

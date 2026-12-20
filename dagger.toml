@@ -185,7 +185,6 @@ name = "dagger-generate"
 clients = [
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/validate",
-  "./modules/tamasfe/taplo/cmd/taplo",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
