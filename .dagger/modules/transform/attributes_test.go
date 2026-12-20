@@ -19,9 +19,9 @@ const attributesHead = "# Generated files.\n\n**/go.mod merge=generated\n\n"
 
 // attributesTree is a workspace with a module whose lock a generator writes
 // beside its env.yaml, a tool module that marks its own files, a go.sum
-// go mod tidy writes, a README a generator owns regions of, and a
-// hand-written file a generator only seeds, every file of which a formatter
-// lays out.
+// go mod tidy writes, a README a generator owns regions of, a dagger.toml a
+// generator owns keys of, and a hand-written file a generator only seeds,
+// every file of which a formatter lays out.
 func attributesTree(attrs string) tree.Files {
 	return tree.Files{
 		declaration.Attributes:        attrs,
@@ -34,6 +34,7 @@ func attributesTree(attrs string) tree.Files {
 		"modules/t/cmd/t/main.go":     mainPackage,
 		"modules/t/cmd/t/hand.go":     mainPackage,
 		"README.md":                   "# t\n\n<!-- BEGIN modules -->\n<!-- END modules -->\n",
+		declaration.Config:            "[modules.a]\nsource = \"modules/a/cmd/a\"\n",
 	}
 }
 
@@ -55,6 +56,10 @@ func attributesGenerators() ownership.Declarations {
 		}}},
 		"go/tidy": {Outputs: []declaration.Output{{
 			Kind: declaration.Shared, Paths: []string{"**/go.sum"}, Part: module.Tidy(),
+		}}},
+		"dagger/config": {Outputs: []declaration.Output{{
+			Kind: declaration.Shared, Paths: []string{declaration.Config},
+			Part: declaration.TOMLKeys("modules.*.source"),
 		}}},
 		"docs/docs": {Outputs: []declaration.Output{{
 			Kind: declaration.Shared, Paths: []string{"**/README.md"}, Part: declaration.Regions(),
@@ -100,11 +105,13 @@ modules/a/cmd/a/lock.gen.go linguist-generated=true merge=generated
 	}
 }
 
-// An entry kept by hand that marks a file no generator writes the content of,
-// such as a README whose regions alone a generator owns, or marks none, is
-// reported by its pattern, as is a .gitattributes with no region.
+// An entry kept by hand that marks a file no generator writes whole, such as a
+// README whose regions alone a generator owns or a dagger.toml whose keys alone
+// one does, or marks none, is reported by its pattern, as is a .gitattributes
+// with no region.
 func TestAttributesReportsHandEntries(t *testing.T) {
-	for _, entry := range []string{"modules/t/cmd/t/hand.go", "/README.md", "nothing.json"} {
+	hand := []string{"modules/t/cmd/t/hand.go", "/README.md", "/dagger.toml", "nothing.json"}
+	for _, entry := range hand {
 		attrs := attributesHead + entry + " linguist-generated\n" +
 			"# BEGIN generated\n# END generated\n"
 

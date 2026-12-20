@@ -257,7 +257,7 @@ taplo, needs no module beyond its tool's own.
 | `conventionalcommits-org-validate/wolfi-lock`                                                     | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L54)                          | drops from the workspace's policy every rule that governs nothing                                                                    |
 | `cosign/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
-| [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L83)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
+| [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L81)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L92)                              | pins every Dagger CLI and engine the workspace names to one release                                                                  |
 | [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each tool module installs its CLI                                                                                  |
 | [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L58)                                  | writes each module's sources.lock.yaml from its env.yaml                                                                             |
@@ -368,7 +368,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>76 dependencies</summary>
+<details><summary>75 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -390,7 +390,6 @@ flowchart LR
   conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
   dagger_dagger[dagger/dagger] --> golang_go[golang/go]
   dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
-  dagger_dagger[dagger/dagger] --> tamasfe_taplo[tamasfe/taplo]
   dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
   github_codeql_action[github/codeql-action] --> golang_go[golang/go]

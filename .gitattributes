@@ -12,12 +12,11 @@
 #
 # transform/attributes writes the region below from what each generator
 # declares it writes whole, under the generator's name, and fails on an entry
-# kept by hand that marks a file no generator declares it writes.
+# kept by hand that marks a file no generator declares it writes whole.
 
-# The files generators share, each owning a part of it: the checksums go mod
-# tidy records for each Go module, and the modules and settings Dagger loads.
+# The files generators write whole between them: the checksums go mod tidy
+# records for each Go module, which each generator that tidies shares.
 **/go.sum linguist-generated=true merge=generated
-/dagger.toml linguist-generated=true merge=generated
 
 # go mod tidy writes each go.mod's requirements, and the replaces generator its
 # replaces, so a rebase keeps the upstream copy of these too. go.mod is not

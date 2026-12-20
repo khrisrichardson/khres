@@ -172,8 +172,8 @@ func marksItself(o *declaration.Output) bool {
 }
 
 // declaredByHand fails unless every file each entry of attrs, the entries
-// kept by hand, marks generated is one an output of generators that writes
-// content names in source, and every entry marks one.
+// kept by hand, marks generated is one an output of generators that writes it
+// whole names in source, and every entry marks one.
 func declaredByHand(
 	ctx context.Context, source tree.Tree, generators ownership.Declarations, attrs string,
 ) error {
@@ -191,7 +191,7 @@ func declaredByHand(
 		}
 
 		for i := range resolved {
-			if writesContent(&resolved[i]) {
+			if writesWhole(&resolved[i]) {
 				written = append(written, resolved[i].Paths...)
 			}
 		}
@@ -233,18 +233,18 @@ func declaredByHand(
 	return nil
 }
 
-// writesContent reports whether o writes what the files it names hold: whole,
-// or a part that is not the file's text around it, such as go mod tidy's
-// checksums or the keys of a TOML file. A formatter's Layout, which every file
-// may carry, writes none, nor does an output that only creates or removes a
-// file, or a floor, which only raises what another owns. One that owns
-// regions of a file declares by its markers that the rest is written by hand.
-func writesContent(o *declaration.Output) bool {
+// writesWhole reports whether o writes all that the files it names hold, as
+// linguist-generated means: alone, or with a normalizer's part, which owns all
+// of a file that no other output owns, such as go mod tidy's checksums. A
+// part that owns only some values, such as the keys of a TOML file or regions
+// between markers, leaves the rest to a hand. A formatter's Layout, which every
+// file may carry, writes no content, nor does an output that only creates or
+// removes a file, or a floor, which only raises what another owns.
+func writesWhole(o *declaration.Output) bool {
 	if o.Kind == declaration.Exclusive {
 		return true
 	}
 
-	return !o.Floor && !o.Part.Lifecycle() &&
-		o.Part.String() != declaration.Layout().String() &&
-		o.Part.Owns() != declaration.Regions().Owns()
+	return !o.Floor && !o.Part.Lifecycle() && o.Part.Normalizes() &&
+		o.Part.String() != declaration.Layout().String()
 }

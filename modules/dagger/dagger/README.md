@@ -581,7 +581,7 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L34)              | fails when the workspace has an empty directory                               |
 | [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L39)               | fails when a tool module's record names a framework its CLI does not use      |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L28)                         | fails when a skip in dagger.toml names no function of its module              |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L83)     | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L81)     | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
 | [`dagger generate --generator=dagger-generate/installs -y`](cmd/generate/installs.go#L78) | chooses again how each tool module installs its CLI                           |
 | [`dagger generate --generator=dagger-generate/lock -y`](cmd/generate/lock.go#L58)         | writes each module's sources.lock.yaml from its env.yaml                      |
