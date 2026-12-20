@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/declarations/*.go", "dagger/dagger/pkg/ownership/declarations/*.h", "dagger/dagger/pkg/ownership/declarations/*.s", "dagger/dagger/pkg/ownership/declarations/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/directive/*.go", "golang/go/pkg/directive/*.h", "golang/go/pkg/directive/*.s", "golang/go/pkg/directive/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso"],
+        include: ["dagger/dagger/pkg/collection/*.go", "dagger/dagger/pkg/collection/*.h", "dagger/dagger/pkg/collection/*.s", "dagger/dagger/pkg/collection/*.syso", "dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/discovery/directory/*.go", "dagger/dagger/pkg/discovery/directory/*.h", "dagger/dagger/pkg/discovery/directory/*.s", "dagger/dagger/pkg/discovery/directory/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/declarations/*.go", "dagger/dagger/pkg/ownership/declarations/*.h", "dagger/dagger/pkg/ownership/declarations/*.s", "dagger/dagger/pkg/ownership/declarations/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "dagger/dagger/pkg/workspace/*.go", "dagger/dagger/pkg/workspace/*.h", "dagger/dagger/pkg/workspace/*.s", "dagger/dagger/pkg/workspace/*.syso", "golang/go/pkg/directive/*.go", "golang/go/pkg/directive/*.h", "golang/go/pkg/directive/*.s", "golang/go/pkg/directive/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -51,7 +51,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 24, 6))
+      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 30, 6))
         .withFunction(
           function("Directives", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Directives fails when a Go module's go directive is not the one its kind calls for.\n\nA library module, one another module of the workspace requires, names its\nfloor: the higher of the oldest supported Go release, while the pinned\ntoolchain is the newest, and the highest go directive of its graph, as go\nlist -m reads it. A failure names the module whose go directive sets the\nfloor. Every other module names the pinned toolchain's version.")
@@ -62,8 +62,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("Modules"))
             .withDescription("Modules returns the workspace's Go modules, each tested by a check of its\nown that holds the files its tests read.")
-            .withSourceMap(sourceMap("main.go", 34, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 34, 49))
+            .withSourceMap(sourceMap("main.go", 40, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 40, 49))
         )
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -73,27 +73,27 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 31, 50))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 45, 6))
+      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 51, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 55, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 55, 47))
+            .withSourceMap(sourceMap("main.go", 61, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 61, 47))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 48, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 54, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 50, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 66, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 56, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 72, 6))
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Test fails when a test fails in the Go module.\n\nThe tests run with the race detector and -short, and fuzz targets run their\nseed inputs. A test that skips itself under -short is a long one, and the\nrace detector multiplies a long test's cost several times over, so each\npackage with one also runs whole, without the race detector, beside the\nshort run.")
-            .withSourceMap(sourceMap("main.go", 82, 1))
+            .withDescription("Test fails when a test fails in the Go module, or its tests could not run.\n\nThe tests run with the race detector and -short, and fuzz targets run their\nseed inputs. A test that skips itself under -short is a long one, and the\nrace detector multiplies a long test's cost several times over, so each\npackage with one also runs whole, without the race detector, beside the\nshort run.\n\nIts receipt is read from go test -json's events: what it examined is the\npackages go test reported on, and what it found is each failing test, each\npackage whose test binary did not build, and each package that failed with\nneither. go test exits 1 when it finds something, so any other non-zero\nstatus, or 1 with nothing found, is a run that could not run, never a pass.")
+            .withSourceMap(sourceMap("main.go", 94, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 68, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 71, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 74, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 77, 2))
     ]
   }
 

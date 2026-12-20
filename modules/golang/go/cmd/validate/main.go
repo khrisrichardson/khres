@@ -10,10 +10,16 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"sync"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/go-validate/internal/dagger"
@@ -71,17 +77,46 @@ type GoModule struct {
 	Source *dagger.Directory
 }
 
-// Test fails when a test fails in the Go module.
+// Test fails when a test fails in the Go module, or its tests could not run.
 //
 // The tests run with the race detector and -short, and fuzz targets run their
 // seed inputs. A test that skips itself under -short is a long one, and the
 // race detector multiplies a long test's cost several times over, so each
 // package with one also runs whole, without the race detector, beside the
 // short run.
+//
+// Its receipt is read from go test -json's events: what it examined is the
+// packages go test reported on, and what it found is each failing test, each
+// package whose test binary did not build, and each package that failed with
+// neither. go test exits 1 when it finds something, so any other non-zero
+// status, or 1 with nothing found, is a run that could not run, never a pass.
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
 
+	version, err := g.Pinned(ctx)
+	run := outcome.NewRun("go test", version)
+
+	if err == nil {
+		err = m.tests(ctx, g, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// tests runs the module's tests, the short run and the long one beside it,
+// into run: the packages they report on, what they find, and the highest
+// status either exits with. It returns why they could not run, if they could
+// not.
+func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) error {
 	long, err := longPackages(ctx, m.Source.Directory(m.Path))
 	if err != nil {
 		return err
@@ -92,17 +127,91 @@ func (m *GoModule) Test(ctx context.Context) error {
 		runs = append(runs, append([]string{"-race=false"}, long...))
 	}
 
-	errs := make([]error, len(runs))
+	var (
+		codes   = make([]int, len(runs))
+		reports = make([]report, len(runs))
+		errs    = make([]error, len(runs))
+		wg      sync.WaitGroup
+	)
 
-	var wg sync.WaitGroup
 	for i, args := range runs {
 		wg.Go(func() {
-			_, err := g.Test().WithExec(args).Container().Sync(ctx)
-			errs[i] = declaration.Explain(err)
+			codes[i], reports[i], errs[i] = goTest(ctx, g, args)
 		})
 	}
 
 	wg.Wait()
 
-	return errors.Join(errs...)
+	invocation := run.Invocations[0].WithExitCode(slices.Max(codes))
+
+	gather(run, reports)
+
+	err = errors.Join(errs...)
+	if err != nil {
+		return err
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return nil
+}
+
+// gather records reports in run: each package they report on as an
+// artifact, and what each found. Once go test's events are read in full its
+// results are determined, so a run where every test passes has an empty list
+// of them, not a null one, which the outcome package reads as not yet
+// determined.
+func gather(run *sarif.Run, reports []report) {
+	run.Results = []*sarif.Result{}
+
+	for _, r := range reports {
+		for _, p := range r.Packages {
+			run.AddDistinctArtifact(p)
+		}
+
+		run.Results = append(run.Results, r.Results...)
+	}
+}
+
+// failingExitCode is the status go test exits with when a test fails or a
+// test binary does not build.
+const failingExitCode = 1
+
+// goTest runs go test -json with args and returns its exit status and the
+// report its events give, and why it could not run, if it could not: 0 with
+// nothing found is clean, failingExitCode with something found is findings,
+// and anything else could not run, with what it printed on stderr as the
+// reason.
+func goTest(ctx context.Context, g *gotool.Golang, args []string) (int, report, error) {
+	ran := g.Test().WithExec(append([]string{"-json"}, args...)).
+		Container(gotool.GolangCommandContainerOpts{Expect: dagger.ReturnTypeAny})
+
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return code, report{}, err
+	}
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return code, report{}, err
+	}
+
+	r, err := read(stdout)
+	if err != nil {
+		return code, r, err
+	}
+
+	if code != 0 && (code != failingExitCode || len(r.Results) == 0) {
+		stderr, _ := ran.Stderr(ctx)
+
+		return code, r, fmt.Errorf("go test %s exited %d with %d results: %s",
+			strings.Join(args, " "), code, len(r.Results), stderr)
+	}
+
+	if code == 0 && len(r.Results) > 0 {
+		return code, r, fmt.Errorf("go test %s exited 0 with %d results",
+			strings.Join(args, " "), len(r.Results))
+	}
+
+	return code, r, nil
 }

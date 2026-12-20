@@ -504,16 +504,32 @@ func (r *GolangCommand) Args(ctx context.Context) ([]string, error) { // golang 
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was,
 // including the .git, node_modules and vendor directories New leaves out.
-func (r *GolangCommand) Changes() *Changeset { // golang (../../command.go:101:1)
+func (r *GolangCommand) Changes() *Changeset { // golang (../../command.go:108:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
+// GolangCommandContainerOpts contains options for GolangCommand.Container
+type GolangCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // golang (../../command.go:56:2)
+}
+
 // Container returns the container that runs the go subcommand, with
-// verb-specific environment variables set.
-func (r *GolangCommand) Container() *Container { // golang (../../command.go:51:1)
+// verb-specific environment variables set. The exec fails unless the
+// subcommand exits as expect says, by default with status 0; a caller that
+// judges the exit status itself, as go test's, asks for any.
+func (r *GolangCommand) Container(opts ...GolangCommandContainerOpts) *Container { // golang (../../command.go:53:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -584,7 +600,7 @@ func (r *GolangCommand) M() *Golang { // golang (../../command.go:26:2)
 }
 
 // Stdout runs the go subcommand and returns its standard output.
-func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:111:1)
+func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:118:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -597,14 +613,14 @@ func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang 
 }
 
 // Sync runs the go subcommand and returns the resulting container.
-func (r *GolangCommand) Sync() *Container { // golang (../../command.go:116:1)
+func (r *GolangCommand) Sync() *Container { // golang (../../command.go:123:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell in the container the command ran in.
-func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:106:1)
+func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:113:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

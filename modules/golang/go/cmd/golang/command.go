@@ -47,8 +47,14 @@ func (m *GolangCommand) WithExec(args []string) *GolangCommand {
 }
 
 // Container returns the container that runs the go subcommand, with
-// verb-specific environment variables set.
-func (m *GolangCommand) Container() *dagger.Container {
+// verb-specific environment variables set. The exec fails unless the
+// subcommand exits as expect says, by default with status 0; a caller that
+// judges the exit status itself, as go test's, asks for any.
+func (m *GolangCommand) Container(
+	// The exit statuses the exec accepts.
+	// +optional
+	expect dagger.ReturnType,
+) *dagger.Container {
 	// Resolve the workdir relative to /mnt only at the moment of execution.
 	target := workDir(m.M.WorkDir)
 	ctr := m.M.Ctr.WithWorkdir(target)
@@ -87,6 +93,7 @@ func (m *GolangCommand) Container() *dagger.Container {
 
 	opts := dagger.ContainerWithExecOpts{
 		UseEntrypoint: true,
+		Expect:        expect,
 	}
 
 	// Dagger 1.0 lets every exec reach Dagger by default, so verbs that run code
@@ -99,20 +106,20 @@ func (m *GolangCommand) Container() *dagger.Container {
 // applying them over a working tree leaves every other file as it was,
 // including the .git, node_modules and vendor directories New leaves out.
 func (m *GolangCommand) Changes() *dagger.Changeset {
-	return m.Container().Directory(mount).Changes(m.M.Ctr.Directory(mount))
+	return m.Container("").Directory(mount).Changes(m.M.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell in the container the command ran in.
 func (m *GolangCommand) Terminal() *dagger.Container {
-	return m.Container().WithShell([]string{"/bin/sh"})
+	return m.Container("").WithShell([]string{"/bin/sh"})
 }
 
 // Stdout runs the go subcommand and returns its standard output.
 func (m *GolangCommand) Stdout(ctx context.Context) (string, error) {
-	return m.Container().Stdout(ctx)
+	return m.Container("").Stdout(ctx)
 }
 
 // Sync runs the go subcommand and returns the resulting container.
 func (m *GolangCommand) Sync(ctx context.Context) (*dagger.Container, error) {
-	return m.Container().Sync(ctx)
+	return m.Container("").Sync(ctx)
 }
