@@ -241,7 +241,6 @@ install:
 | [`pkg/tree`](pkg/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                                                                                      | yes      |
 | [`pkg/tree/directory`](pkg/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                                                                                    | no       |
 | [`pkg/tree/treetest`](pkg/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                                                                              | yes      |
-| [`pkg/workspace`](pkg/workspace)                                               | Reads this workspace for the engine: which files are its sources, and which of those a pin transformer is built from                                                                                                                                                                                                                                                               | no       |
 
 <details><summary>pkg/cli</summary>
 
@@ -569,17 +568,6 @@ same results, so a tree held in memory can stand in for Dagger's in a test only
 as far as the two agree. Run it against each implementation.
 
 It rests on tree.
-
-</details>
-
-<details><summary>pkg/workspace</summary>
-
-Package workspace reads this workspace for the engine: which files are its
-sources, and which of those a pin transformer is built from.
-
-It is a Go package, not a Dagger module, so a function can pass it a callback.
-Its types are the core API's, which every module's unified client bindings
-alias.
 
 </details>
 

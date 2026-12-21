@@ -14,8 +14,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 
 	"dagger/kustomize-transform/internal/dagger"
 	"dagger/kustomize-transform/internal/dagger/clients/kustomize"
@@ -51,7 +51,8 @@ func (*KustomizeTransform) Format(
 		return nil, err
 	}
 
-	return changes(ctx, workspace.Repository(src), src)
+	return changes(ctx,
+		src.Filter(dagger.DirectoryFilterOpts{Exclude: krmfunction.BuildExcludes}), src)
 }
 
 // Changes runs the transformer over source's kustomization.yaml and
@@ -65,12 +66,13 @@ func (*KustomizeTransform) Changes(
 	// +optional
 	source *dagger.Directory,
 ) (*dagger.Changeset, error) {
-	repo := workspace.Sources(ws)
+	repo := declaration.Sources(ws)
 	if source == nil {
 		source = repo
 	}
 
-	return changes(ctx, workspace.Repository(repo), source)
+	return changes(ctx,
+		repo.Filter(dagger.DirectoryFilterOpts{Exclude: krmfunction.BuildExcludes}), source)
 }
 
 // changes runs the transformer, built from repo, over source's manifests and

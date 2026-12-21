@@ -44,14 +44,26 @@ var ModuleConfig = model.ModuleConfig
 // configuration and the source of their declarations.
 var ModuleFiles = model.ModuleFiles
 
-// Source returns the files of ws that f reads or writes, but .git and what
-// .gitignore ignores: all a check or generator that declares f may read.
+// Sources returns the workspace's files: everything but .git and what
+// .gitignore ignores.
+func Sources(ws *core.Workspace) *core.Directory {
+	return ws.Directory("/", sourceOptions(nil))
+}
+
+// Source returns the files of ws that f reads or writes, of its Sources: all a
+// check or generator that declares f may read.
 func (f Files) Source(ws *core.Workspace) *core.Directory {
-	return ws.Directory("/", core.WorkspaceDirectoryOpts{
-		Include:   f.Read(),
+	return ws.Directory("/", sourceOptions(f.Read()))
+}
+
+// sourceOptions returns the options that read the files of the workspace's
+// Sources that include matches, or all of them when include is empty.
+func sourceOptions(include []string) core.WorkspaceDirectoryOpts {
+	return core.WorkspaceDirectoryOpts{
+		Include:   include,
 		Exclude:   []string{".git"},
 		Gitignore: true,
-	})
+	}
 }
 
 // Read returns the patterns of the files f reads: its Inputs, and the paths of

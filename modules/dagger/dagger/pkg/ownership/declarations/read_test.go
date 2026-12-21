@@ -39,7 +39,6 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/workspace"
 
 	"example.com/x/pkg/names"
 	"example.com/x/pkg/parts"
