@@ -32,7 +32,7 @@ var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "*
 //
 // It fails too when it could not read a record or the CLI's imports.
 //
-// dagger-generate tool finds a CLI's framework from what the CLI's own
+// generate tool finds a CLI's framework from what the CLI's own
 // packages import, cobra, kingpin or neither, and records it in the module's
 // tool.yaml, from which the module's bindings are written. A later release
 // can change framework, and the pin transformers move the version the module
@@ -82,7 +82,7 @@ func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 		if msg != "" {
 			found = append(found, finding{
 				file:    files[i],
-				message: msg + ": write the module again with dagger-generate tool",
+				message: msg + ": write the module again with generate tool",
 			})
 		}
 	}

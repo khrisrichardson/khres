@@ -45,22 +45,16 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r DaggerGenerate) MarshalJSON() ([]byte, error) {
-	var concrete struct {
-		GitHubToken *dagger.Secret
-	}
-	concrete.GitHubToken = r.GitHubToken
+	var concrete struct{}
 	return json.Marshal(&concrete)
 }
 
 func (r *DaggerGenerate) UnmarshalJSON(bs []byte) error {
-	var concrete struct {
-		GitHubToken *dagger.Secret
-	}
+	var concrete struct{}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
-	r.GitHubToken = concrete.GitHubToken
 	return nil
 }
 
@@ -80,6 +74,8 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "":
+			return &DaggerGenerate{}, nil
 		case "Config":
 			var parent DaggerGenerate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -108,237 +104,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*DaggerGenerate).Engine(&parent, ctx, ws)
-		case "Installs":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*DaggerGenerate).Installs(&parent, ctx, ws)
-		case "Lock":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*DaggerGenerate).Lock(&parent, ctx, ws)
-		case "Pins":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*DaggerGenerate).Pins(&parent, ctx, ws)
-		case "Sources":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*DaggerGenerate).Sources(&parent, ctx, ws)
-		case "Tool":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			var repo string
-			if inputArgs["repo"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["repo"]), &repo)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg repo", err))
-				}
-			}
-			var pkg string
-			if inputArgs["pkg"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["pkg"]), &pkg)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg pkg", err))
-				}
-			}
-			var tag string
-			if inputArgs["tag"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["tag"]), &tag)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tag", err))
-				}
-			}
-			var branch string
-			if inputArgs["branch"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["branch"]), &branch)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg branch", err))
-				}
-			}
-			var project string
-			if inputArgs["project"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["project"]), &project)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg project", err))
-				}
-			}
-			var name string
-			if inputArgs["name"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
-				}
-			}
-			var about string
-			if inputArgs["about"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["about"]), &about)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg about", err))
-				}
-			}
-			var framework string
-			if inputArgs["framework"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["framework"]), &framework)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg framework", err))
-				}
-			}
-			var depth int
-			if inputArgs["depth"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["depth"]), &depth)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg depth", err))
-				}
-			}
-			var silentWhenClean bool
-			if inputArgs["silentWhenClean"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["silentWhenClean"]), &silentWhenClean)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentWhenClean", err))
-				}
-			}
-			var findingsExitCodes []int
-			if inputArgs["findingsExitCodes"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["findingsExitCodes"]), &findingsExitCodes)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg findingsExitCodes", err))
-				}
-			}
-			var findingsExitCodesDocumentation string
-			if inputArgs["findingsExitCodesDocumentation"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["findingsExitCodesDocumentation"]), &findingsExitCodesDocumentation)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg findingsExitCodesDocumentation", err))
-				}
-			}
-			var args []string
-			if inputArgs["args"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg args", err))
-				}
-			}
-			var goRuntime bool
-			if inputArgs["goRuntime"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["goRuntime"]), &goRuntime)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg goRuntime", err))
-				}
-			}
-			var packages []string
-			if inputArgs["packages"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["packages"]), &packages)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg packages", err))
-				}
-			}
-			var install string
-			if inputArgs["install"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["install"]), &install)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg install", err))
-				}
-			}
-			var npmPackage string
-			if inputArgs["npmPackage"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["npmPackage"]), &npmPackage)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg npmPackage", err))
-				}
-			}
-			var environment []string
-			if inputArgs["environment"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["environment"]), &environment)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg environment", err))
-				}
-			}
-			var transformerFile string
-			if inputArgs["transformerFile"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["transformerFile"]), &transformerFile)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg transformerFile", err))
-				}
-			}
-			return (*DaggerGenerate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, findingsExitCodes, findingsExitCodesDocumentation, args, goRuntime, packages, install, npmPackage, environment, transformerFile)
-		case "Tools":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*DaggerGenerate).Tools(&parent, ctx, ws)
-		case "":
-			var parent DaggerGenerate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var githubToken *core.Secret
-			if inputArgs["githubToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["githubToken"]), &githubToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
-				}
-			}
-			return New(githubToken), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

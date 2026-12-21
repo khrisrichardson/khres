@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for the CodeQL CLI, from the one-language\nbundles of github/codeql-action's release, pinned in env.yaml.\n\nIt is written by hand: CodeQL is not open source, so Wolfi packages it not,\nand dagger-generate, which writes modules for Go CLIs, cannot write it. It\ninstalls a bundle codeql-action releases as codeql-bundle-v<version>, the\nCLI with the queries for one language, by tag and digest. GitHub attests\neach asset only as part of an immutable release, which says nothing of what\nbuilt it, so the digest is all that fixes those bytes: the rule for it in\nthe cosign policy skips signature verification and says why."
+    "Package main is a Dagger module for the CodeQL CLI, from the one-language\nbundles of github/codeql-action's release, pinned in env.yaml.\n\nIt is written by hand: CodeQL is not open source, so Wolfi packages it not,\nand the tool generators, which write modules for Go CLIs, cannot write it. It\ninstalls a bundle codeql-action releases as codeql-bundle-v<version>, the\nCLI with the queries for one language, by tag and digest. GitHub attests\neach asset only as part of an immutable release, which says nothing of what\nbuilt it, so the digest is all that fixes those bytes: the rule for it in\nthe cosign policy skips signature verification and says why."
   }
 
   pub types: [TypeDef!]! {

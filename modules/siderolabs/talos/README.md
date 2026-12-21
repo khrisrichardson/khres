@@ -16,19 +16,19 @@ Besides its modules:
 - [`pkg`](pkg): Go packages: Talos's Kubernetes compatibility, fleets, and the
   marks of ports of Talos code
 
-[`dagger-generate`](../../dagger/dagger) wrote the `talosctl` module:
+[`generate`](../../../.dagger/modules/generate) wrote the `talosctl` module:
 
 ```bash
-dagger call dagger-generate tool --repo=github.com/siderolabs/talos \
+dagger call generate tool --repo=github.com/siderolabs/talos \
 	--pkg=cmd/talosctl --about="the Talos Linux CLI" -y
 ```
 
 The module installs `talosctl` from the Talos release that
 [`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml) pins, and runs it in the pinned
-Wolfi image. `dagger-generate/installs` chooses how. Talos signs its release
-assets, so the module installs them while their binary reaches no vulnerability
-that a tagged release fixes. While it reaches one, the module builds `talosctl`
-from source at the tag's commit, raising the modules that fix it, as its
+Wolfi image. `generate/installs` chooses how. Talos signs its release assets, so
+the module installs them while their binary reaches no vulnerability that a
+tagged release fixes. While it reaches one, the module builds `talosctl` from
+source at the tag's commit, raising the modules that fix it, as its
 [`tool.yaml`](cmd/talosctl/tool.yaml) records, and `env.yaml` says why. The
 record also names the files Talos's own build writes for `talosctl` to embed:
 its tag, its commit, and the registry user of the default installer image.

@@ -135,10 +135,8 @@ linters:
         # in lax mode; any other allow would be a dependency still to be
         # inverted. Direct imports only: the engine imports nothing that could
         # reach a library module.
-        # pending: https://github.com/khrisrichardson/khres/issues/108, which empties the list
-        # The engine's own Dagger modules, dagger-generate and dagger-validate,
-        # are held to the same line: each allow after the engine's packages
-        # names the files that still use it.
+        # The engine's own Dagger modules are held to the same line: each allow
+        # after the engine's packages names the files that still use it.
         # pending: https://github.com/khrisrichardson/khres/issues/451, which empties the rest
         engine:
           list-mode: lax
@@ -149,22 +147,10 @@ linters:
             desc: "the engine depends on no library module; a library module registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
-          # cmd/generate: engine.go, installs.go, main.go, pins.go
+          # cmd/generate: engine.go
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
-          # cmd/generate: install.go, installs.go, main.go, pins.go
-          - github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios
-          # cmd/generate: config.go, main.go, modules.go, pins.go, tools.go
+          # cmd/generate: config.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
-          # cmd/generate: framework.go
-          - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
-          # cmd/generate: install.go, installs.go
-          - github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1
-          # cmd/generate: install.go
-          - github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases
-          # cmd/generate: install.go
-          - github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore
-          # cmd/generate: npm.go
-          - github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry
           # cmd/generate: engine.go
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           # cmd/generate: engine.go
@@ -257,7 +243,7 @@ linters:
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
         # A module reads its own pins from the pins.gen.go that
-        # dagger-generate/pins writes from its env.yaml, so a module imports the
+        # generate/pins writes from its env.yaml, so a module imports the
         # pins package only when its work is pins: a check, a pin transformer,
         # the module generator, and one that reads another env.yaml than its
         # own, as npm reads the one of the module it installs for and Wolfi the
@@ -272,7 +258,7 @@ linters:
           - "!**/modules/wolfi-dev/os/cmd/wolfi/**"
           deny:
           - pkg: github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
-            desc: "a module reads its own pins from pins.gen.go, which dagger-generate/pins writes"
+            desc: "a module reads its own pins from pins.gen.go, which generate/pins writes"
         # Packages replaced by others, where the package, not its module, is
         # what was replaced; gomodguard_v2 refuses the modules replaced whole.
         deprecated:
@@ -492,6 +478,12 @@ linters:
     # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
     # each generator out of transform to the module that owns it
     - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|replaces|shell|tools)\.go$
+      text: reach it through the engine's registries
+      linters:
+      - forbidigo
+    # pending: https://github.com/khrisrichardson/khres/issues/451, which moves
+    # each generator to the module that owns its toolchain
+    - path: (^|/)\.dagger/modules/generate/(framework|install|installs|lock|main|npm|pins|sources|tools|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo

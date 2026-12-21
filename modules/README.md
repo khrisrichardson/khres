@@ -32,16 +32,16 @@ README to the sections it can fill.
 
 ### Tool
 
-[`dagger-generate`](dagger/dagger) writes a tool's module for a CLI it can
-install: from a Wolfi package, a signed GitHub release, a build from source, or
-an npm package. Any other tool's module is written by hand, such as one that
+[`generate`](../.dagger/modules/generate) writes a tool's module for a CLI it
+can install: from a Wolfi package, a signed GitHub release, a build from source,
+or an npm package. Any other tool's module is written by hand, such as one that
 installs a crate through [`cargo`](rust-lang/cargo), as [`taplo`](tamasfe/taplo)
 does.
 
 - It takes its source only through `New(source, path, args)`, each optional and
   in that order, after the context if it takes one.
 - It reports the version it pins through `Pinned()`, read by setter from the
-  `pins.gen.go` that `dagger-generate/pins` writes from its `env.yaml`.
+  `pins.gen.go` that `generate/pins` writes from its `env.yaml`.
 - Its `Ctr`, the container with the tool as its entrypoint, can be rebuilt
   around another container through `WithCtr`. A tool whose install its own
   generator writes, such as an npm lock, has no `Ctr`, so a stale lock fails
@@ -86,8 +86,8 @@ does.
   `<generator>/stale` check asks the same of it alone.
 - What it writes is committed, so the reconcile holds it to date, whether it
   brings files up to date, such as a tool's `<tool>/bindings`, or writes new
-  code, as [`dagger-generate`](dagger/dagger) writes whole tool modules and
-  `dagger.toml`.
+  code, as [`generate`](../.dagger/modules/generate) writes whole tool modules
+  and `dagger.toml`.
 
 ### Pin transformer
 
@@ -166,8 +166,8 @@ A service also keeps its secrets and its state to these rules:
 1. Write it in `modules/<owner>/<repo>/cmd/<name>`, with a `dagger-module.toml`
    that names it and a `main.go` that holds to its role's contract. For a CLI,
    run
-   `dagger call dagger-generate tool --repo=<repo> --pkg=<pkg> --project=<project> -y`
-   instead, as [`dagger-generate`](dagger/dagger) shows.
+   `dagger call generate tool --repo=<repo> --pkg=<pkg> --project=<project> -y`
+   instead, as [`generate`](../.dagger/modules/generate) shows.
 2. Pin what it installs or runs in the module's `env.yaml`, with a `# kpt-set`
    setter naming its source. A service's image is pinned by digest, with a rule
    for its signer in [`policy.yaml`](sigstore/cosign/policy.yaml).
@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>104 checks</summary>
+<details><summary>99 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -240,7 +240,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>62 generators</summary>
+<details><summary>57 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -257,11 +257,6 @@ taplo, needs no module beyond its tool's own.
 | `cosign/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L80)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
 | [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L92)                              | pins every Dagger CLI and engine the workspace names to one release                                                                  |
-| [`dagger-generate/installs`](dagger/dagger/cmd/generate/installs.go#L78)                          | chooses again how each tool module installs its CLI                                                                                  |
-| [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L58)                                  | writes each module's sources.lock.yaml from its env.yaml                                                                             |
-| [`dagger-generate/pins`](dagger/dagger/cmd/generate/pins.go#L61)                                  | writes each module's pins as Go, from its env.yaml                                                                                   |
-| [`dagger-generate/sources`](dagger/dagger/cmd/generate/sources.go#L57)                            | writes each module's sources.yaml from its env.yaml                                                                                  |
-| [`dagger-generate/tools`](dagger/dagger/cmd/generate/tools.go#L190)                               | writes each tool module from its tool.yaml and the current templates                                                                 |
 | [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L395)                                      | writes version.json: the first of --version, -version and version                                                                    |
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L86)                                       | writes the go.mod and go.sum of each hand-written module that has none                                                               |
 | [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L363)                                       | writes version.json: the first of --version, -version and version                                                                    |
@@ -366,7 +361,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>75 dependencies</summary>
+<details><summary>72 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -386,9 +381,6 @@ flowchart LR
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> wolfi_dev_os[wolfi-dev/os]
   coderabbitai_coderabbit[coderabbitai/coderabbit] --> wolfi_dev_os[wolfi-dev/os]
   conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
-  dagger_dagger[dagger/dagger] --> golang_go[golang/go]
-  dagger_dagger[dagger/dagger] --> golang_vuln[golang/vuln]
-  dagger_dagger[dagger/dagger] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
   github_codeql_action[github/codeql-action] --> golang_go[golang/go]
   github_codeql_action[github/codeql-action] --> wolfi_dev_os[wolfi-dev/os]

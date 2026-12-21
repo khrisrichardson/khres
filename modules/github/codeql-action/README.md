@@ -35,7 +35,7 @@ result, printed with its file, line and rule.
 CodeQL is installed from the one-language bundles that `codeql-action` releases
 as `codeql-bundle-v<version>`: the CLI and one language's queries, 92 MB for
 Actions and 109 MB for Go against the whole bundle's 533 MB. CodeQL is not open
-source, so Wolfi does not package it, and `dagger-generate`, which writes
+source, so Wolfi does not package it, and the tool generators, which write
 modules for Go CLIs and npm packages, cannot write this one. The module is
 written by hand and installs each asset by its pinned digest, which
 [`cli/cli`](../../cli/cli) keeps current. A `Transformer` per bundle in

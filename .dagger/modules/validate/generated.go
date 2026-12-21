@@ -31,7 +31,7 @@ var toolModulesGeneratedFiles = declaration.Files{
 
 // ToolModulesGenerated fails when a tool module holds Go that was not generated.
 //
-// A tool module is what dagger-generate writes from its record, tool.yaml: the
+// A tool module is what generate writes from its record, tool.yaml: the
 // CLI's commands and flags, its install, its bindings. A method written by
 // hand beside them could not be written again with the rest, and its callers
 // would call a surface no record describes. So every Go file of a tool module

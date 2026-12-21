@@ -75,7 +75,7 @@ content or policy.
 | **self-signed certificate**         | A certificate signed by its own key, trusted only by a client handed it directly. The `selfsigned` package names it in one word.                                                            | RFC 5280                                                     |                        |
 | **staleness check**, **up to date** | The check Dagger derives from each generator. It passes when applying the generator's diff would change nothing.                                                                            | Dagger                                                       | stale check            |
 | **stand-in**                        | A pattern that stands for files found by reading other files, such as the images a kustomization references.                                                                                | coined, below                                                |                        |
-| **tool module**                     | A library module that wraps one tool, such as a CLI, at a pinned version. `dagger-generate tool` writes one, and records how in its `tool.yaml`.                                            | Go's `tool` directive                                        | toolchain              |
+| **tool module**                     | A library module that wraps one tool, such as a CLI, at a pinned version. `generate tool` writes one, and records how in its `tool.yaml`.                                                   | Go's `tool` directive                                        | toolchain              |
 
 ## Words not used
 

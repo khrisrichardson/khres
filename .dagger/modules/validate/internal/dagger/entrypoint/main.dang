@@ -48,14 +48,14 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("Validate", description: "Validate checks this repository's own conventions.", sourceMap: sourceMap("main.go", 9, 6))
         .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\nIt fails too when it could not read a record or the CLI's imports.\n\ndagger-generate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin or neither, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this reads the imports again at the\nversion env.yaml pins.")
+            .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\nIt fails too when it could not read a record or the CLI's imports.\n\ngenerate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin or neither, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this reads the imports again at the\nversion env.yaml pins.")
             .withSourceMap(sourceMap("frameworks.go", 42, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 42, 50))
         )
         .withFunction(
           function("ToolModulesGenerated", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("ToolModulesGenerated fails when a tool module holds Go that was not generated.\n\nA tool module is what dagger-generate writes from its record, tool.yaml: the\nCLI's commands and flags, its install, its bindings. A method written by\nhand beside them could not be written again with the rest, and its callers\nwould call a surface no record describes. So every Go file of a tool module\noutside its internal directory must carry Go's generated header, read with\ngo/ast.IsGenerated. What a caller needs beyond the generated surface lives\nwith the caller, or in a library or module of its own.")
+            .withDescription("ToolModulesGenerated fails when a tool module holds Go that was not generated.\n\nA tool module is what generate writes from its record, tool.yaml: the\nCLI's commands and flags, its install, its bindings. A method written by\nhand beside them could not be written again with the rest, and its callers\nwould call a surface no record describes. So every Go file of a tool module\noutside its internal directory must carry Go's generated header, read with\ngo/ast.IsGenerated. What a caller needs beyond the generated surface lives\nwith the caller, or in a library or module of its own.")
             .withSourceMap(sourceMap("generated.go", 42, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("generated.go", 42, 60))

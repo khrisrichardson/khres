@@ -1,11 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package cli reads and writes the record of how dagger-generate wrote a
-// tool module, its tool.yaml, and says which command-line framework
-// a CLI reads its commands with. dagger-generate writes a module from its
-// record, which keeps what dagger-generate resolved, so that whether it still
-// holds at the version env.yaml pins can be checked again.
+// Package cli reads and writes the record a tool module is written from, its
+// tool.yaml, and says which command-line framework a CLI reads its commands
+// with. The tool generators write a module from its record, which keeps what
+// they resolved, so that whether it still holds at the version env.yaml pins
+// can be checked again.
 package cli
 
 import (
@@ -23,8 +23,8 @@ import (
 const File = "tool.yaml"
 
 // Header heads a record.
-const Header = "# How dagger-generate tool wrote this module, " +
-	"for dagger-generate/tools\n" +
+const Header = "# How generate tool wrote this module, " +
+	"for generate/tools\n" +
 	"# to write it again whenever its templates change.\n"
 
 // Ways a tool module installs its CLI.
@@ -35,7 +35,7 @@ const (
 	InstallNpm     = "npm"
 )
 
-// Record is how a tool module was written: dagger-generate tool's
+// Record is how a tool module was written: generate tool's
 // arguments, and what it resolved from them that only the network can say
 // again. It nests as the domain does: the CLI, the framework it reads its
 // commands with, and how the module installs it, each of the last two one form
@@ -161,7 +161,7 @@ type Install struct {
 	Release *struct{}      `yaml:"release,omitempty"`
 	Source  *SourceInstall `yaml:"source,omitempty"`
 	Npm     *NpmInstall    `yaml:"npm,omitempty"`
-	// Named is whether dagger-generate tool was asked for the form by
+	// Named is whether generate tool was asked for the form by
 	// name, rather than choosing the first that qualifies, so that the form
 	// is never chosen again.
 	Named bool `yaml:"named,omitempty"`
@@ -183,7 +183,7 @@ type SourceInstall struct {
 	Branch string `yaml:"branch,omitempty"`
 	// Floors raises each Go module the build requires, by its path, to at
 	// least the version given, as go get does: the release that fixes each
-	// known vulnerability the release binary reaches, as dagger-generate/installs
+	// known vulnerability the release binary reaches, as generate/installs
 	// writes them when it chooses a build from source for that reason.
 	Floors map[string]string `yaml:"floors,omitempty"`
 }

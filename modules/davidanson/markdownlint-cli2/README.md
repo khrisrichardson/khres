@@ -21,9 +21,9 @@ custom rule checks the rest: that every relative link names a file that exists,
 and a heading or line in it, so a moved file or a renamed heading fails the
 check instead of a reader.
 
-[`dagger-generate`](../../dagger/dagger) wrote the `markdownlint` module. The
-[`npm`](../../npm/cli) module installs it from the lock that `markdownlint/lock`
-writes, with the custom rule beside the CLI.
+[`generate`](../../../.dagger/modules/generate) wrote the `markdownlint` module.
+The [`npm`](../../npm/cli) module installs it from the lock that
+`markdownlint/lock` writes, with the custom rule beside the CLI.
 
 ```bash
 dagger check markdownlint-cli2-validate/lint

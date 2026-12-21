@@ -8,7 +8,7 @@
 
 <!-- END modules -->
 
-[`dagger-generate`](../../dagger/dagger) wrote the module.
+[`generate`](../../../.dagger/modules/generate) wrote the module.
 
 Its `spdx` returns an SPDX SBOM of a container image, read from the image
 itself.

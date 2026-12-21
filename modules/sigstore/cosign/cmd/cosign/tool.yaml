@@ -1,4 +1,4 @@
-# How dagger-generate tool wrote this module, for dagger-generate/tools
+# How generate tool wrote this module, for generate/tools
 # to write it again whenever its templates change.
 cli:
   repo: github.com/sigstore/cosign

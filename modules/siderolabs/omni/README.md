@@ -14,10 +14,10 @@ Besides its modules:
 
 - [`pkg`](pkg): Go packages that read Omni cluster templates
 
-[`dagger-generate`](../../dagger/dagger) wrote the `omnictl` module:
+[`generate`](../../../.dagger/modules/generate) wrote the `omnictl` module:
 
 ```bash
-dagger call dagger-generate tool --repo=github.com/siderolabs/omni \
+dagger call generate tool --repo=github.com/siderolabs/omni \
 	--pkg=cmd/omnictl -y
 ```
 

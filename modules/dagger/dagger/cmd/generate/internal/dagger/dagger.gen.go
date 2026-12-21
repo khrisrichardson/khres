@@ -18,13 +18,8 @@ import (
 type Changeset = core.Changeset
 type Directory = core.Directory
 type DirectorySearchOpts = core.DirectorySearchOpts
-type File = core.File
-type GitRepository = core.GitRepository
-type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
-type HTTPOpts = core.HTTPOpts
 type ID = core.ID
 type Node = core.Node
-type Secret = core.Secret
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

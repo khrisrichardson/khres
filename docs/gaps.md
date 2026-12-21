@@ -73,7 +73,7 @@ check covers, each with the reason and what stands in for it.
   `dagger-generate/engine`, which every reconcile runs, resolves the engine
   image's digest from Dagger's, `talos-transform/schematic` reads the digest
   Image Factory serves for each pinned installer, `vuln-transform/accepted`
-  reads the vulnerability databases, and `dagger-generate/installs` reads Wolfi,
+  reads the vulnerability databases, and `generate/installs` reads Wolfi,
   GitHub's releases and the vulnerability database to choose each tool module's
   install form.
 - CI keeps only an engine's cache volumes between runs: Go's build caches, the
