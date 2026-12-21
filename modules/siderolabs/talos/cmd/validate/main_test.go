@@ -100,3 +100,26 @@ func TestDiscoveryPatch(t *testing.T) {
 		t.Errorf("discoveryPatch = %q, %v; want %q", got, err, want)
 	}
 }
+
+// A step that says why it failed is quoted, and one that says nothing is
+// known by its status.
+func TestSaying(t *testing.T) {
+	const unsupported = "unsupported Kubernetes version"
+	if got := saying(1, "  "+unsupported+"\n"); got != unsupported {
+		t.Errorf("saying = %q", got)
+	}
+
+	if got := saying(2, " \n"); got != "exited 2" {
+		t.Errorf("saying with nothing said = %q", got)
+	}
+}
+
+// A node configuration that pins no versions is a finding at its file.
+func TestNodeVersions(t *testing.T) {
+	const file = "fleets/f/rendered/worker/w1.yaml"
+
+	_, _, unpinned := nodeVersions(file, "apiVersion: v1alpha1\nkind: TimeSyncConfig\nenabled: true\n")
+	if len(unpinned) != 1 || unpinned[0].file != file || unpinned[0].rule != ruleNodePinsNoVersions {
+		t.Errorf("nodeVersions = %+v, want %s at %s", unpinned, ruleNodePinsNoVersions, file)
+	}
+}

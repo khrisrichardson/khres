@@ -22,6 +22,10 @@ type DirectoryFilterOpts = core.DirectoryFilterOpts
 type File = core.File
 type ID = core.ID
 type Node = core.Node
+type ReturnType = core.ReturnType
+
+const ReturnTypeAny = core.ReturnTypeAny
+
 type Secret = core.Secret
 type Workspace = core.Workspace
 

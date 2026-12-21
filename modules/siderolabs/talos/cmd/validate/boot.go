@@ -131,7 +131,7 @@ func boot(
 		return err
 	}
 
-	rendered, err := render(ctl, path, t, endpoint, patchFile)
+	rendered, err := render(ctl, path, t, endpoint, "", patchFile)
 	if err != nil {
 		return err
 	}
