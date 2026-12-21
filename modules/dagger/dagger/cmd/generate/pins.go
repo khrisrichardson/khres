@@ -12,8 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
-
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
@@ -36,7 +35,7 @@ const lockFile = "lock.gen.go"
 // dagger-module.toml beside it, and writes: the Go files beside each env.yaml
 // of a Go module.
 var pinsFiles = declaration.Files{
-	Inputs: []string{"**/" + envFile, gomodule.GoMods, "**/" + moduleFile},
+	Inputs: []string{"**/" + envFile, gomodule.GoMods, "**/" + manifest.File},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pinsFile, lockFile},
 	}},
@@ -194,7 +193,7 @@ func withLockCode(
 	dir := path.Dir(file)
 	target := path.Join(dir, lockFile)
 
-	module, err := src.Exists(ctx, path.Join(dir, moduleFile))
+	module, err := src.Exists(ctx, path.Join(dir, manifest.File))
 	if err != nil {
 		return nil, err
 	}
@@ -203,12 +202,12 @@ func withLockCode(
 		return out.WithoutFile(target), nil
 	}
 
-	manifest, err := src.File(path.Join(dir, moduleFile)).Contents(ctx)
+	contents, err := src.File(path.Join(dir, manifest.File)).Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	code, err := lockCode(file, []byte(manifest), env, base)
+	code, err := lockCode(file, path.Join(dir, manifest.File), contents, env, base)
 	if err != nil || code == "" {
 		return out.WithoutFile(target), err
 	}
@@ -253,12 +252,14 @@ func baseModule(ctx context.Context, src *dagger.Directory, envs []string) (stri
 	return base, nil
 }
 
-// lockCode returns lock.gen.go for the Dagger module manifest names, whose
-// env.yaml is env, at file, or nothing when env pins wolfi-base, whose module
-// locks its own packages. base is the directory of that module, whose env.yaml
-// and lock the module's lock is derived from; a module that pins Wolfi
-// packages fails without one.
-func lockCode(file string, manifest, env []byte, base string) (string, error) {
+// lockCode returns lock.gen.go for the Dagger module that manifestContents,
+// its manifest at manifestFile, names, whose env.yaml is env, at file, or
+// nothing when env pins wolfi-base, whose module locks its own packages. base
+// is the directory of that module, whose env.yaml and lock the module's lock
+// is derived from; a module that pins Wolfi packages fails without one.
+func lockCode(
+	file, manifestFile, manifestContents string, env []byte, base string,
+) (string, error) {
 	if pinsSetter(env, wolfios.BaseSetter) {
 		return "", nil
 	}
@@ -268,12 +269,9 @@ func lockCode(file string, manifest, env []byte, base string) (string, error) {
 		return "", err
 	}
 
-	var m struct {
-		Name string `toml:"name"`
-	}
-	// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
-	if err := toml.Unmarshal(manifest, &m); err != nil || m.Name == "" {
-		return "", fmt.Errorf("%s names no module: %w", moduleFile, err)
+	name, err := manifest.Name(manifestFile, manifestContents)
+	if err != nil {
+		return "", err
 	}
 
 	if len(packages) > 0 && base == "" {
@@ -282,7 +280,7 @@ func lockCode(file string, manifest, env []byte, base string) (string, error) {
 	}
 
 	return render("lock.gen.go.tmpl", moduleLock{
-		File: file, Name: m.Name, Type: daggername.MainObject(m.Name), Locked: len(packages) > 0,
+		File: file, Name: name, Type: daggername.MainObject(name), Locked: len(packages) > 0,
 		Base: base,
 	})
 }

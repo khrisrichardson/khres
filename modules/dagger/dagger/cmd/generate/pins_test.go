@@ -8,6 +8,8 @@ import (
 	"go/token"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 )
 
 // assetDigest is the SHA-256 digest a release asset of pinsEnv is pinned by.
@@ -109,7 +111,7 @@ func TestPinsCodeFails(t *testing.T) {
 // lock.gen.go gives a Dagger module that pins Wolfi packages its WolfiLock
 // generator, as Go that parses, on the module's own type and clients.
 func TestLockCode(t *testing.T) {
-	code, err := lockCode(pinsFileName, []byte(`name = "talosctl"`), []byte(pinsEnv), wolfiDir)
+	code, err := lockCode(pinsFileName, manifest.File, `name = "talosctl"`, []byte(pinsEnv), wolfiDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +145,8 @@ const wolfiDir = "modules/wolfi-dev/os/cmd/wolfi"
 // own packages, so it gets no lock.gen.go; a manifest that names no module
 // fails, as do Wolfi packages when no module pins wolfi-base.
 func TestLockCodeNone(t *testing.T) {
-	code, err := lockCode(pinsFileName, []byte(`name = "talosctl"`), []byte(sourcePin+"\n"), wolfiDir)
+	code, err := lockCode(pinsFileName, manifest.File, `name = "talosctl"`,
+		[]byte(sourcePin+"\n"), wolfiDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,16 +162,18 @@ func TestLockCodeNone(t *testing.T) {
 
 	base := "BASE: latest@sha256:0 # kpt-set: ${cgr.dev/chainguard/wolfi-base}\n"
 
-	code, err = lockCode(pinsFileName, []byte(`name = "wolfi"`), []byte(base+gitPin+"\n"), "")
+	code, err = lockCode(pinsFileName, manifest.File, `name = "wolfi"`, []byte(base+gitPin+"\n"), "")
 	if err != nil || code != "" {
 		t.Errorf("wolfi-base: lockCode = %q, %v, want nothing", code, err)
 	}
 
-	if _, err := lockCode(pinsFileName, []byte(`other = 1`), []byte(pinsEnv), wolfiDir); err == nil {
+	_, err = lockCode(pinsFileName, manifest.File, `other = 1`, []byte(pinsEnv), wolfiDir)
+	if err == nil {
 		t.Error("a manifest that names no module: lockCode succeeded")
 	}
 
-	if _, err := lockCode(pinsFileName, []byte(`name = "talosctl"`), []byte(pinsEnv), ""); err == nil {
+	_, err = lockCode(pinsFileName, manifest.File, `name = "talosctl"`, []byte(pinsEnv), "")
+	if err == nil {
 		t.Error("Wolfi packages with no module that pins wolfi-base: lockCode succeeded")
 	}
 }
