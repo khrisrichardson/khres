@@ -81,10 +81,10 @@ func (f *KrmFunction) Binary() (*dagger.File, error) {
 	return f.build("")
 }
 
-// build builds the function. A non-empty salt, as Reproducible passes, gives
-// this build a cache key of its own, so Dagger cannot reuse another build's
-// result, and compiles every package again with go build -a, so Go cannot
-// either: the build starts from the source alone.
+// build builds the function. A non-empty salt, as Builds passes for its build
+// from scratch, gives this build a cache key of its own, so Dagger cannot reuse
+// another build's result, and compiles every package again with go build -a,
+// so Go cannot either: the build starts from the source alone.
 func (f *KrmFunction) build(salt string) (*dagger.File, error) {
 	root := f.Modules[0]
 
@@ -149,58 +149,57 @@ func image(
 	return ctr
 }
 
-// Reproducible fails unless the function builds reproducibly: its ordinary
-// build, as Binary gives it, and a build from scratch, sharing no cached
-// result, must give a byte-identical binary, and with the same runtime, an
-// image with the same digest, in the canonical form Digest and Publish give it.
-// The ordinary build may come from Dagger's or Go's cache, built at another
-// time and in another run, so a match also shows that the caches give what the
-// source gives.
-func (f *KrmFunction) Reproducible(
+// Builds are the digests of a function's two builds, its ordinary one and one
+// from scratch, as Builds gives them.
+type Builds struct {
+	// The binary each build gave, the ordinary build's first.
+	Binaries []string
+	// The image each build gave, with the same runtime, in the canonical form
+	// Digest and Publish give it, the ordinary build's first.
+	Images []string
+}
+
+// Builds builds the function twice and returns the digests of what each build
+// gave: its ordinary build, as Binary gives it, which may come from Dagger's or
+// Go's cache, built at another time and in another run, and a build from
+// scratch, sharing no cached result with it. A function builds reproducibly
+// when the two binaries and the two images are the same; the caller judges.
+func (f *KrmFunction) Builds(
 	ctx context.Context,
 	// The container the function runs in.
 	// +optional
 	runtime *dagger.Container,
-) error {
+) (*Builds, error) {
 	runtime = f.runtimeOr(runtime)
 
 	labels, err := f.labels(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	var binaries, images [2]string
+	builds := &Builds{}
 
-	builds := [2]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}}
-	for i, b := range builds {
-		build := b.name
-
+	for _, b := range [...]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}} {
 		bin, err := f.build(b.salt)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		if binaries[i], err = bin.Digest(ctx); err != nil {
-			return fmt.Errorf("%s build: %w", build, err)
+		binary, err := bin.Digest(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("%s build: %w", b.name, err)
 		}
 
-		if images[i], err = canonicalDigest(ctx, image(runtime, f.Paths.ExecPath, bin,
-			labels)); err != nil {
-			return fmt.Errorf("%s build image: %w", build, err)
+		img, err := canonicalDigest(ctx, image(runtime, f.Paths.ExecPath, bin, labels))
+		if err != nil {
+			return nil, fmt.Errorf("%s build image: %w", b.name, err)
 		}
+
+		builds.Binaries = append(builds.Binaries, binary)
+		builds.Images = append(builds.Images, img)
 	}
 
-	if binaries[0] != binaries[1] {
-		return fmt.Errorf("%s is not reproducible: its ordinary build gave binary %s, "+
-			"a build from scratch %s", f.Paths.ExecPath, binaries[0], binaries[1])
-	}
-
-	if images[0] != images[1] {
-		return fmt.Errorf("%s image is not reproducible: its ordinary build gave image %s, "+
-			"a build from scratch %s", f.Paths.ExecPath, images[0], images[1])
-	}
-
-	return nil
+	return builds, nil
 }
 
 // Run runs the function in runtime over source and returns what it changed,
