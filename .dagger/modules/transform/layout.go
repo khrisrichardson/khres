@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
 	"dagger/transform/internal/dagger"
@@ -60,33 +62,38 @@ var layoutFiles = declaration.Files{
 // running, for a project with modules or a KRM function, modules, for one with
 // modules, and library, for one with Go packages under pkg. Where a module lies
 // says nothing about it, so its place is not checked. The library modules
-// assume none of this; it is this repository's own.
+// assume none of this; it is this repository's own. Its receipt examines each
+// project, and finds each missing README, at the project, and each missing
+// section, at its README.
 // +check
 func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 	source := layoutFiles.Source(ws)
-	t := &tables{source: source}
 
-	var findings []string
+	return keep(ctx, "transform layout", func(run *sarif.Run) error {
+		t := &tables{source: source}
 
-	contents, err := source.Glob(ctx, projectDir("*/*/*"))
-	if err != nil {
-		return err
-	}
-
-	for _, project := range projectsOf(contents) {
-		found, err := t.projectFindings(ctx, project)
+		contents, err := source.Glob(ctx, projectDir("*/*/*"))
 		if err != nil {
 			return err
 		}
 
-		findings = append(findings, found...)
-	}
+		projects := projectsOf(contents)
 
-	if len(findings) > 0 {
-		return fmt.Errorf("these break the repository's layout:\n%s", strings.Join(findings, "\n"))
-	}
+		var found []finding
 
-	return nil
+		for _, project := range projects {
+			lacks, err := t.projectFindings(ctx, project)
+			if err != nil {
+				return err
+			}
+
+			found = append(found, lacks...)
+		}
+
+		judge(run, projects, found)
+
+		return nil
+	})
 }
 
 // projectsOf returns, sorted, the directory of each project that holds one of
@@ -107,7 +114,7 @@ func projectsOf(paths []string) []string {
 
 // projectFindings returns what the project in dir lacks: a README, or in it
 // the markers of a section the project can fill.
-func (t *tables) projectFindings(ctx context.Context, dir string) ([]string, error) {
+func (t *tables) projectFindings(ctx context.Context, dir string) ([]finding, error) {
 	file := path.Join(dir, "README.md")
 
 	exists, err := t.source.Exists(ctx, file)
@@ -116,7 +123,10 @@ func (t *tables) projectFindings(ctx context.Context, dir string) ([]string, err
 	}
 
 	if !exists {
-		return []string{dir + ": no README.md; write one saying what the project is for here"}, nil
+		return []finding{{
+			dir, "readme-missing",
+			"no README.md; write one saying what the project is for here",
+		}}, nil
 	}
 
 	readme, err := t.source.File(file).Contents(ctx)
@@ -158,15 +168,17 @@ func sectionsOf(modules, function, library bool) []string {
 }
 
 // missingSections returns a finding for each of sections whose BEGIN or END
-// marker readme, the contents of file, lacks.
-func missingSections(file, readme string, sections []string) []string {
-	var out []string
+// marker readme, the contents of file, lacks, at file.
+func missingSections(file, readme string, sections []string) []finding {
+	var out []finding
 
 	for _, s := range sections {
 		begin, end := "<!-- BEGIN "+s+" -->", "<!-- END "+s+" -->"
 		if !strings.Contains(readme, begin) || !strings.Contains(readme, end) {
-			out = append(out, fmt.Sprintf("%s: no %s section; add %s and %s where it goes",
-				file, s, begin, end))
+			out = append(out, finding{
+				file, "readme-lacks-section",
+				fmt.Sprintf("no %s section; add %s and %s where it goes", s, begin, end),
+			})
 		}
 	}
 

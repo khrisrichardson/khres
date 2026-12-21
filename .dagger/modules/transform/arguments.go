@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 
 	"dagger.io/dagger/core"
@@ -68,61 +70,92 @@ const formattedContents = "echo b\n"
 // secret in the environment. Then it runs shfmt itself on a file passed by its
 // path, which it prints formatted, so a real CLI reads what was mounted.
 //
+// Its receipt examines each function the cases call, by its DAG link, and
+// finds each case whose CLI was given or printed the wrong thing, at the
+// function that ran it.
+//
 // +check
 func (*Transform) Arguments(ctx context.Context) error {
-	file := core.NewDirectory().WithNewFile(formattedScript, formattedContents).
-		File(formattedScript)
-	dir := core.NewDirectory().WithFile(formattedScript, file)
-	token := secret.New("arguments-token", []byte("planted"), "planted-token")
+	return keep(ctx, "transform arguments", func(run *sarif.Run) error {
+		file := core.NewDirectory().WithNewFile(formattedScript, formattedContents).
+			File(formattedScript)
+		dir := core.NewDirectory().WithFile(formattedScript, file)
+		token := secret.New("arguments-token", []byte("planted"), "planted-token")
 
-	flagCLI := shfmt.New(shfmt.ShfmtOpts{Args: []string{"-l"}})
-	flagCLI = flagCLI.WithCtr(flagCLI.Ctr().WithEntrypoint(argumentsPrinter))
+		flagCLI := shfmt.New(shfmt.ShfmtOpts{Args: []string{"-l"}})
+		flagCLI = flagCLI.WithCtr(flagCLI.Ctr().WithEntrypoint(argumentsPrinter))
 
-	printed, err := flagCLI.WithFile("-f", file).WithDirectory("", dir).
-		WithSecretFile("--token-file", token).WithSecretVariable("TOKEN", token).
-		Run(ctx)
-	if err != nil {
-		return fmt.Errorf("shfmt: %w", err)
-	}
+		flagPrinted, err := flagCLI.WithFile("-f", file).WithDirectory("", dir).
+			WithSecretFile("--token-file", token).WithSecretVariable("TOKEN", token).
+			Run(ctx)
+		if err != nil {
+			return fmt.Errorf("shfmt: %w", err)
+		}
 
-	var wrong []string
-	if want := passedArguments("-l"); printed != want {
-		wrong = append(wrong, fmt.Sprintf("shfmt was given:\n%s\nwant:\n%s", printed, want))
-	}
+		subcommands := syft.New()
+		subcommands = subcommands.WithCtr(subcommands.Ctr().WithEntrypoint(argumentsPrinter))
 
-	subcommands := syft.New()
-	subcommands = subcommands.WithCtr(subcommands.Ctr().WithEntrypoint(argumentsPrinter))
+		scanPrinted, err := subcommands.Scan().WithFile("-f", file).WithDirectory("", dir).
+			WithSecretFile("--token-file", token).WithSecretVariable("TOKEN", token).
+			Stdout(ctx)
+		if err != nil {
+			return fmt.Errorf("syft scan: %w", err)
+		}
 
-	printed, err = subcommands.Scan().WithFile("-f", file).WithDirectory("", dir).
-		WithSecretFile("--token-file", token).WithSecretVariable("TOKEN", token).
-		Stdout(ctx)
-	if err != nil {
-		return fmt.Errorf("syft scan: %w", err)
+		unformatted := core.NewDirectory().
+			WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
+			File(unformattedScript)
+
+		formatted, err := shfmt.New().WithFile("", unformatted).Run(ctx)
+		if err != nil {
+			return fmt.Errorf("shfmt: %w", err)
+		}
+
+		judge(run, argumentsExamined, argumentsFindings(flagPrinted, scanPrinted, formatted))
+
+		return nil
+	})
+}
+
+// argumentsExamined is each function Arguments' cases call, by its DAG link.
+var argumentsExamined = []string{
+	link("Shfmt", "withFile"), link("Shfmt", "withDirectory"), link("Shfmt", "withSecretFile"),
+	link("Shfmt", "withSecretVariable"), link("Shfmt", "run"),
+	link("Syft", "scan"), link("SyftCommand", "withFile"), link("SyftCommand", "withDirectory"),
+	link("SyftCommand", "withSecretFile"), link("SyftCommand", "withSecretVariable"),
+	link("SyftCommand", "stdout"),
+}
+
+// The rule of each of Arguments' findings.
+const ruleArguments = "arguments-passed-wrongly"
+
+// argumentsFindings returns a finding for each case whose output differs from
+// what it should be: flag, what shfmt -l was given, scan, what syft scan was
+// given, and formatted, what shfmt printed of the unformatted script.
+func argumentsFindings(flag, scan, formatted string) []finding {
+	var found []finding
+
+	if want := passedArguments("-l"); flag != want {
+		found = append(found, finding{
+			link("Shfmt", "run"), ruleArguments,
+			fmt.Sprintf("shfmt -l was given:\n%s\nwant:\n%s", flag, want),
+		})
 	}
 
 	// The verb is passed before the arguments, but numbers no path.
-	if want := "argument scan\n" + passedArguments(); printed != want {
-		wrong = append(wrong, fmt.Sprintf("syft scan was given:\n%s\nwant:\n%s", printed, want))
-	}
-
-	unformatted := core.NewDirectory().
-		WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
-		File(unformattedScript)
-
-	formatted, err := shfmt.New().WithFile("", unformatted).Run(ctx)
-	if err != nil {
-		return fmt.Errorf("shfmt: %w", err)
+	if want := "argument scan\n" + passedArguments(); scan != want {
+		found = append(found, finding{
+			link("Syft", "scan"), ruleArguments,
+			fmt.Sprintf("syft scan was given:\n%s\nwant:\n%s", scan, want),
+		})
 	}
 
 	if want := "if true; then\n\techo a\nfi\n"; formatted != want {
-		wrong = append(wrong, fmt.Sprintf("shfmt printed %q for %s; want %q",
-			formatted, unformattedScript, want))
+		found = append(found, finding{
+			link("Shfmt", "run"), ruleArguments,
+			fmt.Sprintf("shfmt printed %q for %s; want %q", formatted, unformattedScript, want),
+		})
 	}
 
-	if len(wrong) > 0 {
-		return fmt.Errorf("these tool modules pass their CLI arguments wrongly:\n%s",
-			strings.Join(wrong, "\n"))
-	}
-
-	return nil
+	return found
 }
