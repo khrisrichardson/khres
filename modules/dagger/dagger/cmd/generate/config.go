@@ -23,7 +23,6 @@ import (
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
-	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
 )
@@ -31,6 +30,9 @@ import (
 const (
 	// clientsDir is where the Go SDK writes a module's generated clients.
 	clientsDir = "internal/dagger/clients"
+	// goSources are the Go SDK's sources: the Go files, in any module, that
+	// may import a generated client.
+	goSources = "**/*.go"
 )
 
 // clientImport matches the path of a generated client's import, capturing the
@@ -174,7 +176,7 @@ func moduleNames(
 // clientFiles returns the Go files of src that mention a client, each once.
 func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	hits, err := src.Search(ctx, clientSearch, dagger.DirectorySearchOpts{
-		Globs: []string{gomodule.GoSources},
+		Globs: []string{goSources},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("find client imports: %w", err)

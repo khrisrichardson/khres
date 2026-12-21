@@ -3,13 +3,15 @@
 This repository's tool-module generators: `tool` writes a tool module for a CLI,
 and `generate/tools`, `generate/pins`, `generate/lock`, `generate/sources` and
 `generate/installs` keep every tool module written from its record, `tool.yaml`,
-and the current templates. It is this repository's own module, in
-`.dagger/modules` beside [`validate`](../validate), which checks the same
-record, because the record, the templates and the module tree they write are
-this repository's conventions, not Dagger's. The record type and its readers
-stay library code, in [`dagger/dagger`](../../../modules/dagger/dagger). Once a
-second repository generates its own tool modules, the generators become library
-code that takes the layout as a parameter, and move back under `modules/`.
+and the current templates. `generate/engine` pins the workspace's Dagger CLI and
+engine to one release, through the same pins. It is this repository's own
+module, in `.dagger/modules` beside [`validate`](../validate), which checks the
+same record, because the record, the templates, the pins and the module tree
+they write are this repository's conventions, not Dagger's. The record type and
+its readers stay library code, in
+[`dagger/dagger`](../../../modules/dagger/dagger). Once a second repository
+generates its own tool modules, the generators become library code that takes
+the layout as a parameter, and move back under `modules/`.
 
 Its `tool` function turns a CLI into a tool module. By default, the module
 installs a Go CLI the first way that qualifies:
@@ -155,3 +157,34 @@ install:
     module: .
     main: ./cmd/deadcode
 ```
+
+## The engine
+
+The modules target the Dagger release `targetVersion` in `dagger.toml` names,
+and a CLI and engine of another release may not speak to them, so the version
+lives there alone. `generate/engine` writes every value whose setter names
+`dagger.toml`, in any YAML file of the workspace: the release, the release's
+engine image by digest, resolved from the registry, and the SHA-256 of the
+release's CLI archive for each platform, from Dagger's published checksums,
+which CI's and the dev container's installs verify the archive against. Each
+step that runs [`.github/actions/dagger`](../../../.github/actions/dagger) takes
+all three as inputs:
+
+```yaml
+version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
+sha256: ca856b5e… # kpt-set: ${dagger.toml@linux/amd64}
+engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a6… # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+```
+
+A step whose inputs lack those setters fails the generator, since a value
+written by a generator but read as written by hand invites an edit the next run
+reverts. An upgrade is one edit, to `targetVersion`, and CI and the dev
+container follow it. Dagger signs neither the engine image nor the CLI, so the
+digests fix them without proving who built them. Its stale check fails when a
+pin names another release.
+
+CI and the dev container set `DO_NOT_TRACK=1`, so the CLI sends Dagger no usage
+telemetry; set it in your own shell to do the same. The tool modules turn off
+their own checks for a newer release where they make one: syft's and grype's
+through the `env` of their `tool.yaml`, and npm's through
+`--no-update-notifier`.

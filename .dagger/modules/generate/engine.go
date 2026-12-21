@@ -19,13 +19,11 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
-	// Dagger's generated code in this package imports its own core.
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
-
-	"dagger/dagger-generate/internal/dagger"
+	"dagger/generate/internal/dagger"
 )
 
 const (
@@ -89,7 +87,7 @@ var engineFiles = declaration.Files{
 // sign the engine image or the CLI, so the digests fix them without proving who
 // built them. Its stale check fails when a pin names another release.
 // +generate
-func (*DaggerGenerate) Engine(
+func (*Generate) Engine(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, engineFiles, &cs, &err)

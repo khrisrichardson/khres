@@ -191,7 +191,7 @@ holds yet is listed, with why, in [the gaps](docs/gaps.md).
 
 Every version the repository pins, one row per pin marker. `transform/pins`
 moves them, but for those derived from a file here, which the generator that
-derives them writes: `dagger-generate/engine` from `dagger.toml`, and
+derives them writes: `generate/engine` from `dagger.toml`, and
 `talos-transform/schematic` from `schematic.yaml`.
 
 <!-- BEGIN pins -->
