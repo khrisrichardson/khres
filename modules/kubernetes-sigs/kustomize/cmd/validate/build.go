@@ -36,7 +36,7 @@ func kustomizationBuilds(ctx context.Context, src *core.Directory, run *sarif.Ru
 		return err
 	}
 
-	built, orphans := byBuilder(roots, fleets)
+	built := outsideFleets(roots, fleets)
 
 	rejected := map[string]string{}
 	patches := &patchChanges{changed: map[patchAt]bool{}}
@@ -58,7 +58,7 @@ func kustomizationBuilds(ctx context.Context, src *core.Directory, run *sarif.Ru
 		}
 	}
 
-	judgeBuilds(run, built, orphans, rejected, patches.unchanged())
+	judgeBuilds(run, built, rejected, patches.unchanged())
 
 	return nil
 }
@@ -76,13 +76,10 @@ func rejection(err error) (said string, ok bool) {
 	return exec.Stderr, true
 }
 
-// judgeBuilds fills run with what Build examined, the kustomizations built
-// and those nothing builds, and what it found: each orphan, each built
-// kustomization rejected, with what its build said, and each targeted patch
-// unchanged, one that changes no build that reaches it.
-func judgeBuilds(
-	run *sarif.Run, built, orphans []string, rejected map[string]string, unchanged []patchAt,
-) {
+// judgeBuilds fills run with what Build examined, the kustomizations built,
+// and what it found: each rejected, with what its build said, and each
+// targeted patch unchanged, one that changes no build that reaches it.
+func judgeBuilds(run *sarif.Run, built []string, rejected map[string]string, unchanged []patchAt) {
 	run.Results = []*sarif.Result{}
 
 	for _, dir := range built {
@@ -92,12 +89,6 @@ func judgeBuilds(
 			run.Results = append(run.Results, kustomizationResult("build-fails", dir,
 				"kustomize build fails: "+said))
 		}
-	}
-
-	for _, dir := range orphans {
-		run.AddDistinctArtifact(dir)
-		run.Results = append(run.Results, kustomizationResult("unbuilt-kustomization", dir,
-			"no node of its Talos fleet builds on it, so nothing builds it"))
 	}
 
 	for _, p := range unchanged {

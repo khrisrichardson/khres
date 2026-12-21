@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 55, 6))
+      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 56, 6))
         .withFunction(
           function("Boot", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.\n\nEach template gets a control plane and a worker inside Dagger, rendered with\nits patches as the clusters check renders them, from fresh secrets, and run\nas Talos nodes by the talos module, with a discovery service of their own in\nplace of the public one. The suite bootstraps etcd, waits until talosctl\nhealth passes, then asserts what the template's patches configure: synced\nclocks, ready system volumes, the workers' build-cache volume declared,\nKubeSpan enabled, and every kube-system pod running past image verification.\nIt skips the KubeSpan peer test where Talos cannot start KubeSpan, as in a\ncontainer, which has no physical link. It takes minutes, and its nodes run\nprivileged.")
@@ -56,30 +56,30 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Clusters", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Clusters fails when an Omni cluster template's Talos configuration is invalid.\n\nFor each template, the template's Talos version must support its Kubernetes\nversion, which only that Talos version's compatibility package can say:\ntalosctl validate checks it only on a running node. Then talosctl gen config\nrenders a control plane and a worker config at those versions, with the\ncluster, control plane and worker patches applied as Omni applies them, and\ntalosctl validate checks both for bare metal, warnings treated as errors.\nIts receipt examines each template, and finds at it each Kubernetes version\nits Talos does not support, each config that does not render, and each that\ntalosctl validate refuses. A workspace with no template examined nothing,\nwhich could not run.")
-            .withSourceMap(sourceMap("main.go", 85, 1))
+            .withSourceMap(sourceMap("main.go", 87, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 85, 53))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 87, 53))
         )
         .withFunction(
           function("Fleets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Fleets fails when a node of a Talos fleet has an invalid configuration.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.\nIts receipt examines each source document and each node's configuration,\nand finds at each what is wrong with it. A workspace with no fleet examined\nnothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 311, 1))
+            .withDescription("Fleets fails when a fleet's node has an invalid configuration, or a kustomization nothing builds.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.\n\nkustomize alone does not build a fleet: each of its nodes is built by\nrendering it. A kustomization below a fleet's root that no other includes\nand that is no node is then built by nothing, and what it says reaches no\nmachine, so it fails.\n\nIts receipt examines each source document, each node's configuration and\neach kustomization nothing builds, and finds at each what is wrong with it.\nA workspace with no fleet examined nothing, which could not run.")
+            .withSourceMap(sourceMap("main.go", 321, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 311, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 321, 51))
         )
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when a cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml and kept current by the git transformer. talosctl is built at that\ntag, and every Omni cluster template and Talos fleet is validated with it as\nClusters and Fleets validate them with the pinned release, at that version:\nits Kubernetes support, and its machine configs, warnings treated as errors.\nSo a deprecation or a Kubernetes cap in a coming release fails here before\nthe release ships. Its receipt examines each template and each fleet node,\nand finds at each what the next release says is wrong with it. A workspace\nwith neither examined nothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 563, 1))
+            .withSourceMap(sourceMap("main.go", 581, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 563, 49))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 581, 49))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Patches fails when a Talos config patch is not a single typed document.\n\nTalos 1.14 deprecates nearly every field of the legacy v1alpha1 config in\nfavor of typed documents, such as TimeSyncConfig or KubeletConfig, but\ntalosctl validate does not warn about them. So a patch must have an\napiVersion and a kind, and one document per patch keeps each one small and\nits purpose obvious. Its receipt examines each cluster template and each\npatch file it names, and finds each patch that is not one typed document, at\nits file, or at its template when it is inline. A workspace with no cluster\ntemplate examined nothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 213, 1))
+            .withSourceMap(sourceMap("main.go", 215, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 213, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 215, 52))
         )
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
