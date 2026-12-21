@@ -27,7 +27,9 @@ func Held(
 ) (map[string]map[string]string, error) {
 	out := map[string]map[string]string{}
 
-	for _, d := range Registered() {
+	registered := Registered()
+	for i := range registered {
+		d := &registered[i]
 		if d.Holds == nil || !slices.Contains(reads, d.StandsIn) {
 			continue
 		}
