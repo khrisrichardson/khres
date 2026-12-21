@@ -118,9 +118,9 @@ jobs:
     # from the cache volumes took longer than the builds they save.
     - uses: ./.github/actions/dagger
       with:
-        version: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
-        sha256: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v1.0.0-beta.33@sha256:8a06c8ce9be6a1773ec97b0f6a29f512b76b72229a9800b10767c93d75c0fb65 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        version: v1.0.0 # kpt-set: ${dagger.toml}
+        sha256: c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
     - id: modules
       env:
@@ -217,9 +217,9 @@ jobs:
         skip: ${{ toJSON(matrix.skip) }}
         restore: ${{ toJSON(matrix.restore) }}
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-        version: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
-        sha256: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v1.0.0-beta.33@sha256:8a06c8ce9be6a1773ec97b0f6a29f512b76b72229a9800b10767c93d75c0fb65 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        version: v1.0.0 # kpt-set: ${dagger.toml}
+        sha256: c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
     - name: check
       run: |
@@ -289,9 +289,9 @@ jobs:
     - uses: ./.github/actions/dagger
       with:
         cache: "true"
-        version: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
-        sha256: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v1.0.0-beta.33@sha256:8a06c8ce9be6a1773ec97b0f6a29f512b76b72229a9800b10767c93d75c0fb65 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        version: v1.0.0 # kpt-set: ${dagger.toml}
+        sha256: c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # kpt-set: ${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
     - name: reconcile
       run: |
