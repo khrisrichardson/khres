@@ -45,20 +45,20 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("KustomizeValidate", description: "KustomizeValidate checks the workspace's kustomizations and KRM functions.", sourceMap: sourceMap("main.go", 29, 6))
+      typeDef.withObject("KustomizeValidate", description: "KustomizeValidate checks the workspace's kustomizations and KRM functions.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("Build", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Build fails when a kustomization fails to build, or a patch changes nothing.\n\nIt fails too when a build cannot be run, which tells nothing of the\nkustomization.\n\nEvery kustomization is built, through each one no other builds on. A Talos\nfleet, which kustomize alone does not build, is the exception: its documents\nare not Kubernetes resources, so each of its nodes is built by rendering it,\nand talos-validate's fleets check finds a fleet's kustomization that no node\nbuilds on. A KRM function the workspace builds runs from its source, not\nfrom its published image, so a kustomization that runs one checks the\nfunction as it is.\n\nA patch whose target selects nothing builds without an error, so it can\nchange nothing and say nothing. Each patch that names a target, in any\nkustomization a build reaches, is built without as well: one that changes no\nbuild reaching it fails, whether its target selects no resource or what it\nsets is already so.\n\nIts receipt examines each kustomization it builds, and finds each that\nkustomize rejects, with what kustomize said, and each patch that changes\nnothing.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withDescription("Build fails when a kustomization fails to build, or a patch changes nothing.\n\nIt fails too when a build cannot be run, which tells nothing of the\nkustomization.\n\nEvery kustomization is built, through each one no other builds on, but for\nthose another tool builds, which the package that owns the tool contributes\nto kustomization.BuiltElsewhere. A Talos fleet's are such: its documents are\nnot Kubernetes resources, so each of its nodes is rendered, and\ntalos-validate's fleets check finds a fleet's kustomization that no node\nbuilds on. A KRM function the workspace builds runs from its source, not\nfrom its published image, so a kustomization that runs one checks the\nfunction as it is.\n\nA patch whose target selects nothing builds without an error, so it can\nchange nothing and say nothing. Each patch that names a target, in any\nkustomization a build reaches, is built without as well: one that changes no\nbuild reaching it fails, whether its target selects no resource or what it\nsets is already so.\n\nIts receipt examines each kustomization it builds, and finds each that\nkustomize rejects, with what kustomize said, and each patch that changes\nnothing.")
+            .withSourceMap(sourceMap("main.go", 89, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 83, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 89, 54))
         )
         .withFunction(
           function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Reproducible fails when a KRM function image does not build reproducibly.\n\nIt fails too when a build fails, which leaves nothing to compare.\n\nEvery KRM function the workspace has, a formatter as much as a pin\ntransformer, is built twice: as it is ordinarily built, which may come from\nDagger's or Go's build cache, and from scratch, sharing no cached result with\neither. The two binaries must be byte for byte the same, and the two images,\nwith the same runtime, must have the same digest. So anyone with the source\ncan rebuild a published image and check it is the one that was signed. Its\nreceipt examines each function's module and finds each binary or image\nwhose two builds differ.")
-            .withSourceMap(sourceMap("main.go", 47, 1))
+            .withSourceMap(sourceMap("main.go", 50, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 47, 61))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 50, 61))
         )
         .withConstructor(function("", typeDef.withObject("KustomizeValidate")))
     ]

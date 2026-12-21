@@ -274,7 +274,9 @@ and its name is its directory's. An Image Factory schematic is a YAML file of
 Image Factory's schema, whatever its name, and a node's rendered configuration
 is a file that carries the renderer's header and holds Talos documents. The
 transformer that renders fleets and the checks that validate and verify them all
-find fleets here, so the rules are stated once.
+find fleets here, so the rules are stated once. It contributes each fleet to
+kustomization's BuiltElsewhere, so kustomize builds none of a fleet's
+kustomizations alone.
 
 It is a Go package, not a Dagger module, like the workspace package of
 modules/dagger/dagger/pkg. Its types are the core API's, which every module's

@@ -5,7 +5,9 @@
 // directories, as kustomize reads it, so whatever follows a kustomization's
 // references, a check or a transformer, finds the same ones. It registers
 // References with the engine's discovery, so a Files that reads it reads what
-// the workspace's kustomizations build from.
+// the workspace's kustomizations build from, and BuiltElsewhere, an open
+// stand-in to which a tool that builds kustomizations kustomize cannot build
+// alone contributes them.
 //
 // It rests on the engine's discovery and tree packages, and reads a
 // tree.Tree, with no Dagger in it.
