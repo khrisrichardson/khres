@@ -18,13 +18,13 @@ func TestGoverned(t *testing.T) {
 		{Path: "modules/kubernetes-sigs/kustomize"},
 	}
 
-	got, err := governed([]string{
+	got, ungoverned := governed([]string{
 		"modules/npm/cli/api/.importvet.yaml",
 		"modules/kubernetes-sigs/kustomize/pkg/.importvet.yaml",
 		"modules/npm/cli/api/v1alpha1/.importvet.yaml",
 	}, targets)
-	if err != nil {
-		t.Fatal(err)
+	if len(ungoverned) != 0 {
+		t.Fatalf("ungoverned = %v, want none", ungoverned)
 	}
 
 	want := []gomodule.GoModule{
@@ -38,7 +38,10 @@ func TestGoverned(t *testing.T) {
 	}
 
 	// A rule file in no module governs nothing.
-	if _, err := governed([]string{"docs/.importvet.yaml"}, targets[1:]); err == nil {
-		t.Error("a rule file outside every module passed")
+	const docs = "docs/.importvet.yaml"
+
+	_, ungoverned = governed([]string{docs}, targets[1:])
+	if !slices.Equal(ungoverned, []string{docs}) {
+		t.Errorf("ungoverned = %v, want the rule file outside every module", ungoverned)
 	}
 }
