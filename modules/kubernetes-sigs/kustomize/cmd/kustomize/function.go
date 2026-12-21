@@ -17,7 +17,6 @@ import (
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/cosign"
 	gotool "dagger/kustomize/internal/dagger/clients/golang"
-	"dagger/kustomize/internal/dagger/clients/syft"
 	"dagger/kustomize/internal/dagger/clients/wolfi"
 )
 
@@ -398,7 +397,7 @@ func (f *KrmFunction) SBOM(
 		return nil, err
 	}
 
-	return f.stamped(ctx, syft.New().Spdx(ctr), version, stampSPDX)
+	return f.stamped(ctx, imageBOM(ctr), version, stampSPDX)
 }
 
 // checkPublish fails on arguments Publish cannot use together, before it

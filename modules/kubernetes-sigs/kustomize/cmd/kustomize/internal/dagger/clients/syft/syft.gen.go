@@ -232,17 +232,6 @@ func (r *Syft) Scan() *SyftCommand { // syft (../../commands.gen.go:61:1)
 	}
 }
 
-// Spdx returns an SPDX software bill of materials, as JSON, of image: every
-// package in it and every Go module in its Go binaries, as syft reads them from
-// the image itself.
-func (r *Syft) Spdx(image *Container) *File { // syft (../../spdx.go:11:1)
-	assertNotNil("image", image)
-	q := r.query.Select("spdx")
-	q = q.Arg("image", image)
-
-	return new(File).WithGraphQLQuery(q)
-}
-
 // Terminal opens an interactive shell in the container.
 func (r *Syft) Terminal() *Container { // syft (../../main.go:83:1)
 	q := r.query.Select("terminal")

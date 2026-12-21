@@ -52,7 +52,6 @@ var functions = []functionSpec{
 	{Name: "login", Receiver: "Syft", FnName: "Login", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Syft", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "scan", Receiver: "Syft", FnName: "Scan", Args: map[string]argumentSpec{}},
-	{Name: "spdx", Receiver: "Syft", FnName: "Spdx", Args: map[string]argumentSpec{"image": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "terminal", Receiver: "Syft", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "version", Receiver: "Syft", FnName: "Version", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Syft", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},

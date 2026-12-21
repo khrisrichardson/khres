@@ -94,12 +94,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("commands.gen.go", 61, 1))
         )
         .withFunction(
-          function("Spdx", typeDef.withObject("File"))
-            .withDescription("Spdx returns an SPDX software bill of materials, as JSON, of image: every\npackage in it and every Go module in its Go binaries, as syft reads them from\nthe image itself.")
-            .withSourceMap(sourceMap("spdx.go", 11, 1))
-            .withArg("image", typeDef.withObject("Container"), description: "The container image to describe.", sourceMap: sourceMap("spdx.go", 13, 2))
-        )
-        .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
             .withSourceMap(sourceMap("main.go", 83, 1))
