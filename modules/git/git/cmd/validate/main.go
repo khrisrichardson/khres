@@ -11,9 +11,12 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/git-validate/internal/dagger"
 )
@@ -28,23 +31,18 @@ var conflictMarkersFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // ConflictMarkers fails when a file holds a conflict marker Git left.
 //
+// It fails too when it could not read the workspace.
+//
 // A line that is a conflict marker alone, or one followed by a space and a
 // label, is one: the start of our side, the base, in diff3 style, or the end of
 // theirs. The line between the sides is not looked for, since Markdown
-// underlines a heading with it, and a binary file is skipped. Each marker is
-// printed with its file and line.
+// underlines a heading with it, and a binary file is skipped. Its receipt
+// examines each text file it read, and finds each marker at its file and line.
 // +check
 func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) error {
-	found, err := find(ctx, ws, conflictMarkersFiles, conflicts)
-	if err != nil {
-		return err
-	}
+	examined, found, err := find(ctx, ws, conflictMarkersFiles, conflicts)
 
-	if len(found) > 0 {
-		return errors.New("conflict markers left by Git:\n" + strings.Join(found, "\n"))
-	}
-
-	return nil
+	return keep(ctx, "git-validate conflict-markers", conflictMarker, examined, found, err)
 }
 
 // executablesFiles is what Executables reads: every file, since a build may
@@ -53,51 +51,115 @@ var executablesFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // Executables fails when the workspace holds an executable binary.
 //
+// It fails too when it could not read the workspace.
+//
 // A go build without -o leaves one in its module's directory. A binary is
 // known by its magic number, ELF, Mach-O or PE, not by its name or its mode,
 // so one is found whatever its directory names it. A binary that .gitignore
-// ignores is not read. Each binary is printed with its format.
+// ignores is not read. Its receipt examines each file it read, and finds each
+// binary with its format.
 // +check
 func (*GitValidate) Executables(ctx context.Context, ws *dagger.Workspace) error {
-	found, err := find(ctx, ws, executablesFiles, func(path string, contents []byte) []string {
-		if format := executable(contents); format != "" {
-			return []string{path + ": " + format}
-		}
+	examined, found, err := find(ctx, ws, executablesFiles, executables)
 
-		return nil
-	})
-	if err != nil {
-		return err
-	}
-
-	if len(found) > 0 {
-		return errors.New("executable binaries in the workspace:\n" + strings.Join(found, "\n"))
-	}
-
-	return nil
+	return keep(ctx, "git-validate executables", executableBinary, examined, found, err)
 }
 
-// find returns what of reports in each regular file of the files of ws that
-// files declares, given its path and its contents.
+// The rules the checks' results name.
+const (
+	conflictMarker   = "conflict-marker"
+	executableBinary = "executable-binary"
+)
+
+// A hit is what a check found in a file: at a line of it, or, when line is 0,
+// the whole file.
+type hit struct {
+	file string
+	line int
+	text string
+}
+
+// executables returns the file named file as a hit when contents are an
+// executable binary, with its format; every file is read.
+func executables(file string, contents []byte) (found []hit, read bool) {
+	if format := executable(contents); format != "" {
+		found = append(found, hit{file: file, text: "an executable binary, " + format})
+	}
+
+	return found, true
+}
+
+// keep returns the error of the receipt of check, which runs no tool but this
+// module's own code: examined, the files it read, and found, a result of rule
+// each. err, when reading the workspace failed, is why it could not run.
+func keep(
+	ctx context.Context, check, rule string, examined []string, found []hit, err error,
+) error {
+	version, versionErr := module.Version(ctx)
+	run := outcome.NewRun(check, version)
+
+	if err == nil {
+		err = versionErr
+	}
+
+	if err == nil {
+		judge(run, rule, examined, found)
+	} else {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// judge fills run with examined, the files a check read, and found, each
+// result of rule at its file and, when it has one, its line.
+func judge(run *sarif.Run, rule string, examined []string, found []hit) {
+	run.Results = []*sarif.Result{}
+
+	for _, file := range examined {
+		run.AddDistinctArtifact(file)
+	}
+
+	for _, h := range found {
+		location := sarif.NewPhysicalLocation().
+			WithArtifactLocation(sarif.NewSimpleArtifactLocation(h.file))
+		if h.line > 0 {
+			location = location.WithRegion(sarif.NewRegion().WithStartLine(h.line))
+		}
+
+		run.Results = append(run.Results, sarif.NewRuleResult(rule).
+			WithMessage(sarif.NewTextMessage(h.text)).
+			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(location)}))
+	}
+
+	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// find returns each regular file of the files of ws that files declares that
+// of read, and what of found in them, given each file's path and contents.
 func find(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	files declaration.Files,
-	of func(path string, contents []byte) []string,
-) (found []string, rerr error) {
+	of func(path string, contents []byte) (found []hit, read bool),
+) (examined []string, found []hit, rerr error) {
 	dir, err := os.MkdirTemp("", "workspace")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer func() { rerr = errors.Join(rerr, os.RemoveAll(dir)) }()
 
 	if _, err = files.Source(ws).Export(ctx, dir); err != nil {
-		return nil, fmt.Errorf("export the workspace: %w", err)
+		return nil, nil, fmt.Errorf("export the workspace: %w", err)
 	}
 
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	defer func() { rerr = errors.Join(rerr, root.Close()) }()
@@ -114,13 +176,18 @@ func find(
 			return err
 		}
 
-		found = append(found, of(path, contents)...)
+		hits, read := of(path, contents)
+		if read {
+			examined = append(examined, path)
+		}
+
+		found = append(found, hits...)
 
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("read the workspace: %w", err)
+		return nil, nil, fmt.Errorf("read the workspace: %w", err)
 	}
 
-	return found, nil
+	return examined, found, nil
 }

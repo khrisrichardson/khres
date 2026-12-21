@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod"],
+        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,20 +45,20 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GitValidate", description: "GitValidate checks the workspace for what a working tree leaves behind that\nshould never reach a commit.", sourceMap: sourceMap("main.go", 23, 6))
+      typeDef.withObject("GitValidate", description: "GitValidate checks the workspace for what a working tree leaves behind that\nshould never reach a commit.", sourceMap: sourceMap("main.go", 26, 6))
         .withFunction(
           function("ConflictMarkers", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("ConflictMarkers fails when a file holds a conflict marker Git left.\n\nA line that is a conflict marker alone, or one followed by a space and a\nlabel, is one: the start of our side, the base, in diff3 style, or the end of\ntheirs. The line between the sides is not looked for, since Markdown\nunderlines a heading with it, and a binary file is skipped. Each marker is\nprinted with its file and line.")
-            .withSourceMap(sourceMap("main.go", 37, 1))
+            .withDescription("ConflictMarkers fails when a file holds a conflict marker Git left.\n\nIt fails too when it could not read the workspace.\n\nA line that is a conflict marker alone, or one followed by a space and a\nlabel, is one: the start of our side, the base, in diff3 style, or the end of\ntheirs. The line between the sides is not looked for, since Markdown\nunderlines a heading with it, and a binary file is skipped. Its receipt\nexamines each text file it read, and finds each marker at its file and line.")
+            .withSourceMap(sourceMap("main.go", 42, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 42, 58))
         )
         .withFunction(
           function("Executables", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Executables fails when the workspace holds an executable binary.\n\nA go build without -o leaves one in its module's directory. A binary is\nknown by its magic number, ELF, Mach-O or PE, not by its name or its mode,\nso one is found whatever its directory names it. A binary that .gitignore\nignores is not read. Each binary is printed with its format.")
-            .withSourceMap(sourceMap("main.go", 61, 1))
+            .withDescription("Executables fails when the workspace holds an executable binary.\n\nIt fails too when it could not read the workspace.\n\nA go build without -o leaves one in its module's directory. A binary is\nknown by its magic number, ELF, Mach-O or PE, not by its name or its mode,\nso one is found whatever its directory names it. A binary that .gitignore\nignores is not read. Its receipt examines each file it read, and finds each\nbinary with its format.")
+            .withSourceMap(sourceMap("main.go", 62, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 61, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 62, 54))
         )
         .withConstructor(function("", typeDef.withObject("GitValidate")))
     ]
