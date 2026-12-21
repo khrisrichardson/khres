@@ -225,11 +225,11 @@ taplo, needs no module beyond its tool's own.
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L45)                                                                | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L38)                                                          | talosctl or the boot image is not the clusters' newest Talos                    |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L60)                                                               | deadcode finds a function that nothing reaches                                  |
-| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L57)                                                                | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
-| [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L65)                                                                    | a pinned crate locks a dependency that a later version fixes                    |
+| [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L63)                                                                | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
+| [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L72)                                                                    | a pinned crate locks a dependency that a later version fixes                    |
 | [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L87)                                                     | the module's code reaches a known vulnerability                                 |
-| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L55)                                                                          | an npm tool locks a package version that a later version fixes                  |
-| [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L43)                                                                | a pinned Wolfi package has a vulnerability a later version fixes                |
+| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L63)                                                                          | an npm tool locks a package version that a later version fixes                  |
+| [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L50)                                                                | a pinned Wolfi package has a vulnerability a later version fixes                |
 | `<generator>/stale`                                                                                                                 | a generator would change a committed file                                       |
 
 </details>

@@ -66,7 +66,8 @@ func TestLockVerdict_Npm(t *testing.T) {
 	f := lockFinding{kind: npmKind, owner: prettier, id: ghsa1, dependency: "katex 0.16.47"}
 	crate := accepted{Crate: prettier, IDs: []string{ghsa1}, Reason: why}
 
-	err := lockVerdict(npmKind, []lockFinding{f}, []accepted{crate}, "run the overrides generator")
+	err := described(lockVerdict(npmKind, []lockFinding{f}, []accepted{crate},
+		"run the overrides generator"))
 	for _, want := range []string{
 		"npm " + prettier, ghsa1 + " in katex 0.16.47", "overrides generator",
 	} {
@@ -76,7 +77,7 @@ func TestLockVerdict_Npm(t *testing.T) {
 	}
 
 	npm := accepted{Npm: prettier, IDs: []string{ghsa1}, Reason: why}
-	if err = lockVerdict(npmKind, []lockFinding{f}, []accepted{npm}, ""); err != nil {
+	if err = described(lockVerdict(npmKind, []lockFinding{f}, []accepted{npm}, "")); err != nil {
 		t.Errorf("lockVerdict with the ID accepted = %v, want nil", err)
 	}
 }

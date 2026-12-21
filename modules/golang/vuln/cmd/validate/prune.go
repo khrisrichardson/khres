@@ -35,17 +35,17 @@ func (*VulnValidate) Pruned(
 		return nil, err
 	}
 
-	binaries, err := binaryFindings(ctx, source)
+	_, binaries, err := binaryFindings(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	crates, err := pinnedCrateFindings(ctx, source)
+	_, crates, err := pinnedCrateFindings(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	npm, err := npmFindings(ctx, source)
+	_, npm, err := npmFindings(ctx, source)
 	if err != nil {
 		return nil, err
 	}

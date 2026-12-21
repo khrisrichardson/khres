@@ -77,7 +77,11 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
 // fails once a tagged release fixes it, or once no binary reaches it, until
 // vuln-transform/accepted drops it, so the statements never outlive their findings.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:57:1)
+//
+// Its receipt examines each Go binary it scanned, as pkg:generic/<name>, and
+// finds each vulnerability a binary reaches that fails, and each statement
+// that accepts what no binary reaches or gives no reason.
+func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:63:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
@@ -102,7 +106,11 @@ func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../
 // vulnerabilities by ID, with why. An accepted vulnerability fails once the
 // crate's dependencies no longer have it, so the statements never outlive their
 // findings, and a new ID fails until one accepts it.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:65:1)
+//
+// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>,
+// and finds each crate with vulnerabilities no statement accepts, and each
+// statement that accepts what no crate locks or gives no reason.
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:72:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -232,7 +240,11 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateModules { // vuln-val
 // nightly run that fails here starts that upgrade early. An accepted
 // vulnerability fails once the tool's lock no longer has it, so the statements
 // never outlive their findings.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:55:1)
+//
+// Its receipt examines each package-lock.json, and finds each package with
+// vulnerabilities no statement accepts, and each statement that accepts what
+// no lock has or gives no reason.
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:63:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)
@@ -250,7 +262,11 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // no version fixes yet, which Chainguard marks pending an upstream fix, does
 // not fail, since no move clears it; Binaries holds the Go binaries among the
 // package's files to what they reach.
-func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:43:1)
+//
+// Its receipt examines each pinned Wolfi package version, as
+// pkg:apk/wolfi/<name>@<version>, and finds each with a vulnerability a later
+// version fixes.
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:50:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("packages")
 	q = q.Arg("ws", ws)

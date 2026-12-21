@@ -1,0 +1,90 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+)
+
+// Rules of the results the pinned checks find.
+const (
+	// ruleBinaryFixed is a binary reaching a vulnerability a tagged release
+	// fixes.
+	ruleBinaryFixed = "binary-reaches-fixed"
+	// ruleBinaryUnaccepted is a binary reaching one no tagged release fixes,
+	// which no statement accepts.
+	ruleBinaryUnaccepted = "binary-reaches-unaccepted"
+	// ruleLockFixed is a crate or npm tool locking dependencies with
+	// vulnerabilities later versions fix.
+	ruleLockFixed = "lock-has-fixed"
+	// rulePackageFixed is a Wolfi package with a vulnerability a later
+	// version fixes.
+	rulePackageFixed = "package-has-fixed"
+	// ruleAcceptanceOutlives is a statement accepting what no finding has.
+	ruleAcceptanceOutlives = "acceptance-outlives-finding"
+	// ruleAcceptanceUnreasoned is a statement that gives no reason.
+	ruleAcceptanceUnreasoned = "acceptance-gives-no-reason"
+)
+
+// A result is what a pinned check found by rule, at uri: a package URL, or a
+// file of the workspace.
+type result struct {
+	uri, rule, message string
+}
+
+// receipt returns the error of run, the receipt of a check: fill fills it,
+// unless err, why its tool's version could not be read, is set, and fill's
+// error, or err, is why it could not run.
+func receipt(
+	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) error,
+) error {
+	if err == nil {
+		err = fill(run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// judgePinned fills run with examined, what a check examined, and found, a result
+// each, at its uri.
+func judgePinned(run *sarif.Run, examined []string, found []result) {
+	run.Results = []*sarif.Result{}
+
+	for _, e := range examined {
+		run.AddDistinctArtifact(e)
+	}
+
+	for _, r := range found {
+		run.Results = append(run.Results, sarif.NewRuleResult(r.rule).
+			WithMessage(sarif.NewTextMessage(r.message)).
+			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+				sarif.NewPhysicalLocation().
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(r.uri)))}))
+	}
+
+	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// wolfiPURL returns the package URL of version of the Wolfi package name.
+func wolfiPURL(name, version string) string {
+	return "pkg:apk/wolfi/" + name + "@" + version
+}
+
+// cratePURL returns the package URL of a pinned crate's version.
+func cratePURL(c pinnedCrate) string {
+	return "pkg:cargo/" + c.name + "@" + c.version
+}

@@ -37,7 +37,10 @@ func TestPackagesVerdict(t *testing.T) {
 		"fixed below the pin":  {fixed: map[string][]string{cga1: {"26.2.0-r0"}}},
 		"fixed above": {
 			fixed: map[string][]string{cga1: {nextNode}, cga2: nil},
-			want:  []string{"1 known vulnerability that " + nextNode + " fixes (CGA-1)"},
+			want: []string{
+				"pkg:apk/wolfi/nodejs-26@" + pinnedNode + ": " + rulePackageFixed,
+				"1 known vulnerability that " + nextNode + " fixes (CGA-1)",
+			},
 		},
 		// 26.9.0 is below the pin as a version, but above it as a string.
 		"version order, not string order": {
@@ -60,7 +63,11 @@ func TestPackagesVerdict(t *testing.T) {
 				in[node] = tt.fixed
 			}
 
-			err := packagesVerdict(in)
+			found, err := packagesVerdict(in)
+			if err == nil {
+				err = described(found)
+			}
+
 			if len(tt.want) == 0 {
 				if err != nil {
 					t.Fatalf("packagesVerdict = %v, want nil", err)

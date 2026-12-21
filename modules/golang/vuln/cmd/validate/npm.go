@@ -12,8 +12,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
@@ -50,41 +54,53 @@ const npmRegistry = "https://registry.npmjs.org/"
 // nightly run that fails here starts that upgrade early. An accepted
 // vulnerability fails once the tool's lock no longer has it, so the statements
 // never outlive their findings.
+//
+// Its receipt examines each package-lock.json, and finds each package with
+// vulnerabilities no statement accepts, and each statement that accepts what
+// no lock has or gives no reason.
 // +check
 // +cache="24h"
 func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, npmFiles)
-	if err != nil {
-		return err
-	}
+	version, versionErr := module.Version(ctx)
+	run := outcome.NewRun("vuln-validate npm", version)
 
-	acc, err := readAccepted(ctx, src)
-	if err != nil {
-		return err
-	}
+	return receipt(ctx, run, versionErr, func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, npmFiles)
+		if err != nil {
+			return err
+		}
 
-	found, err := npmFindings(ctx, src)
-	if err != nil {
-		return err
-	}
+		acc, err := readAccepted(ctx, src)
+		if err != nil {
+			return err
+		}
 
-	return lockVerdict(npmKind, found, acc,
-		"run the tool's overrides generator, as the weekly upgrade does, so its lock takes the fix")
+		locks, found, err := npmFindings(ctx, src)
+		if err != nil {
+			return err
+		}
+
+		judgePinned(run, locks, lockVerdict(npmKind, found, acc,
+			"run the tool's overrides generator, as the weekly upgrade does, so its lock takes the fix"))
+
+		return nil
+	})
 }
 
-// npmFindings returns the vulnerabilities a later version fixes in what each
-// npm tool in src locks, by each package its lock installs at its root.
-func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, error) {
+// npmFindings returns each npm tool's lock in src, and the vulnerabilities a
+// later version fixes in what each locks, by each package its lock installs at
+// its root.
+func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFinding, error) {
 	locks, err := src.Glob(ctx, "**/"+npmLock)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	locks = slices.DeleteFunc(locks, func(p string) bool {
 		return strings.Contains("/"+p, "/node_modules/")
 	})
 	if len(locks) == 0 {
-		return nil, errors.New("no npm tool is locked; the search must be wrong")
+		return nil, nil, errors.New("no npm tool is locked; the search must be wrong")
 	}
 
 	slices.Sort(locks)
@@ -96,17 +112,17 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 	for _, lock := range locks {
 		contents, readErr := src.File(lock).Contents(ctx)
 		if readErr != nil {
-			return nil, readErr
+			return nil, nil, readErr
 		}
 
 		packages, parseErr := npmPackages([]byte(contents))
 		if parseErr != nil {
-			return nil, fmt.Errorf("%s: %w", lock, parseErr)
+			return nil, nil, fmt.Errorf("%s: %w", lock, parseErr)
 		}
 
 		roots, rootErr := npmRoots([]byte(contents))
 		if rootErr != nil {
-			return nil, fmt.Errorf("%s: %w", lock, rootErr)
+			return nil, nil, fmt.Errorf("%s: %w", lock, rootErr)
 		}
 
 		// Every package the lock locks is attributed to each root package,
@@ -127,10 +143,10 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, err
 
 	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return lockFindings(npmKind, owners, locked, fixed), nil
+	return locks, lockFindings(npmKind, owners, locked, fixed), nil
 }
 
 // npmRoots returns the packages lock, a package-lock.json, installs at its

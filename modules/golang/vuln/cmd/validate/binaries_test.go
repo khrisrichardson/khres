@@ -4,6 +4,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -51,25 +52,31 @@ func TestVerdict(t *testing.T) {
 			found: []finding{unfixed}, acc: []accepted{{Binary: tool, ID: go2, Reason: why}},
 		},
 		// A crate's entry is Crates', not a binary's that no longer reaches it.
-		"crate entry":      {acc: []accepted{{Crate: tool, IDs: []string{go9}, Reason: why}}},
-		"unfixed unlisted": {found: []finding{unfixed}, want: []string{"accept it"}},
-		"fixable":          {found: []finding{fixable}, want: []string{"tagged release fixes"}},
+		"crate entry": {acc: []accepted{{Crate: tool, IDs: []string{go9}, Reason: why}}},
+		"unfixed unlisted": {
+			found: []finding{unfixed},
+			want:  []string{"pkg:generic/tool: " + ruleBinaryUnaccepted, "accept it"},
+		},
+		"fixable": {
+			found: []finding{fixable},
+			want:  []string{"pkg:generic/tool: " + ruleBinaryFixed, "tagged release fixes"},
+		},
 		"fixable accepted": {
 			found: []finding{fixable}, acc: []accepted{{Binary: tool, ID: go1, Reason: why}},
 			want: []string{"now fixes it"},
 		},
 		"stale entry": {
-			acc:  []accepted{{Binary: tool, ID: go9, Reason: why}},
-			want: []string{"no longer reaches"},
+			acc:  []accepted{{Binary: tool, ID: go9, Reason: why, File: "vex.json"}},
+			want: []string{"vex.json: " + ruleAcceptanceOutlives, "no longer reaches"},
 		},
 		"empty reason": {
 			found: []finding{unfixed}, acc: []accepted{{Binary: tool, ID: go2, Reason: " "}},
-			want: []string{"no reason"},
+			want: []string{ruleAcceptanceUnreasoned, "no reason"},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := verdict(tt.found, tt.acc)
+			err := described(verdict(tt.found, tt.acc, nil))
 			if len(tt.want) == 0 {
 				if err != nil {
 					t.Fatalf("verdict = %v, want nil", err)
@@ -105,9 +112,13 @@ func TestSections(t *testing.T) {
 	out := "### a\n" + stream + "### b\n" +
 		`{"finding":{"osv":"GO-9","trace":[{"function":"F"}]}}` + "\n"
 
-	got, err := sections(out)
+	names, got, err := sections(out)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	if !slices.Equal(names, []string{"a", "b"}) {
+		t.Errorf("sections scanned %q, want a and b", names)
 	}
 
 	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{"b", go9, false}) {
@@ -140,5 +151,15 @@ func TestAcceptedTable(t *testing.T) {
 
 	if !strings.Contains(acceptedTable(nil), "| none | | |") {
 		t.Error("acceptedTable(nil) has no none row")
+	}
+}
+
+// A binary's result names the pin it came from.
+func TestVerdictNamesThePin(t *testing.T) {
+	found := []finding{{binary: tool, id: go1, fixed: true}}
+
+	err := described(verdict(found, nil, map[string]string{tool: "tool=1.0.0-r0"}))
+	if err == nil || !strings.Contains(err.Error(), "tool, from tool=1.0.0-r0, reaches GO-1") {
+		t.Errorf("verdict = %v, want it to name the pin", err)
 	}
 }
