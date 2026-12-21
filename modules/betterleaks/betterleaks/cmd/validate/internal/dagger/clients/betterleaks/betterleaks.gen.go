@@ -765,15 +765,32 @@ func (r *BetterleaksCommand) Args(ctx context.Context) ([]string, error) { // be
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *BetterleaksCommand) Changes() *Changeset { // betterleaks (../../command.go:139:1)
+func (r *BetterleaksCommand) Changes() *Changeset { // betterleaks (../../command.go:146:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container returns the container with the subcommand queued to run.
-func (r *BetterleaksCommand) Container() *Container { // betterleaks (../../command.go:117:1)
+// BetterleaksCommandContainerOpts contains options for BetterleaksCommand.Container
+type BetterleaksCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // betterleaks (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *BetterleaksCommand) Container(opts ...BetterleaksCommandContainerOpts) *Container { // betterleaks (../../command.go:120:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -843,7 +860,7 @@ func (r *BetterleaksCommand) M() *Betterleaks { // betterleaks (../../command.go
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // betterleaks (../../command.go:127:1)
+func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // betterleaks (../../command.go:134:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -856,14 +873,14 @@ func (r *BetterleaksCommand) Stdout(ctx context.Context) (string, error) { // be
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *BetterleaksCommand) Sync() *Container { // betterleaks (../../command.go:132:1)
+func (r *BetterleaksCommand) Sync() *Container { // betterleaks (../../command.go:139:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *BetterleaksCommand) Terminal() *Container { // betterleaks (../../command.go:144:1)
+func (r *BetterleaksCommand) Terminal() *Container { // betterleaks (../../command.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

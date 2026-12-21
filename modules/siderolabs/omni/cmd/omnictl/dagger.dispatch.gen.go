@@ -70,7 +70,7 @@ var functions = []functionSpec{
 	{Name: "withExec", Receiver: "Omnictl", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "omnictlCommand", Receiver: "OmnictlCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "OmnictlCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "OmnictlCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "OmnictlCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "OmnictlCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "OmnictlCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "OmnictlCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

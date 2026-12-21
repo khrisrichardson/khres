@@ -52,7 +52,7 @@ var functions = []functionSpec{
 	{Name: "withExec", Receiver: "Talemu", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "talemuCommand", Receiver: "TalemuCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "TalemuCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "TalemuCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "TalemuCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "TalemuCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "TalemuCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "TalemuCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

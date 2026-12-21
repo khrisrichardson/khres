@@ -24,6 +24,7 @@ type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
 type Platform = core.Platform
+type ReturnType = core.ReturnType
 type Secret = core.Secret
 type Terminal = core.Terminal
 type Workspace = core.Workspace

@@ -79,7 +79,7 @@ var functions = []functionSpec{
 	{Name: "studioAgent", Receiver: "Beta", FnName: "StudioAgent", Args: map[string]argumentSpec{"bind": {Required: false, Default: "\"127.0.0.1\"", Encoding: "string"}, "caCert": {Required: false, Default: "", Encoding: "string"}, "clientCert": {Required: false, Default: "", Encoding: "string"}, "clientKey": {Required: false, Default: "", Encoding: "string"}, "disallowedHeader": {Required: false, Default: "", Encoding: "json"}, "forwardHeader": {Required: false, Default: "", Encoding: "json"}, "origin": {Required: false, Default: "\"https://buf.build\"", Encoding: "string"}, "port": {Required: false, Default: "\"8080\"", Encoding: "string"}, "privateNetwork": {Required: false, Default: "", Encoding: "string"}, "serverCert": {Required: false, Default: "", Encoding: "string"}, "serverKey": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "bufCommand", Receiver: "BufCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "BufCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "BufCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "BufCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "BufCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "BufCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "BufCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

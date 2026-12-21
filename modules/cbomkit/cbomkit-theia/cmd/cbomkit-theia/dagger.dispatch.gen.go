@@ -53,7 +53,7 @@ var functions = []functionSpec{
 	{Name: "withExec", Receiver: "CbomkitTheia", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "cbomkitTheiaCommand", Receiver: "CbomkitTheiaCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "CbomkitTheiaCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "CbomkitTheiaCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "CbomkitTheiaCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "CbomkitTheiaCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "CbomkitTheiaCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "CbomkitTheiaCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

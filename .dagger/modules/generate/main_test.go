@@ -185,6 +185,31 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// A command of a CLI with subcommands takes the exit statuses its exec accepts,
+// so a check that judges the exit status itself runs the command as generated,
+// and every other way to run it keeps the default, status 0.
+func TestRenderCommandExpect(t *testing.T) {
+	for _, framework := range []string{frameworkCobra, frameworkKingpin} {
+		src, err := render(commandTmpl, renderable(t, framework, false, installWolfi))
+		if err != nil {
+			t.Fatalf("%s: %v", framework, err)
+		}
+
+		for _, text := range []string{
+			"expect dagger.ReturnType,",
+			"dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: expect}",
+		} {
+			if !strings.Contains(src, text) {
+				t.Errorf("%s: want %q", framework, text)
+			}
+		}
+
+		if strings.Contains(src, "c.Container()") {
+			t.Errorf("%s: a method runs the command with no expectation", framework)
+		}
+	}
+}
+
 // Every template that runs a CLI takes a file, a directory and a secret as
 // Dagger's own types, and passes them mounted: a command of a CLI with
 // subcommands, and a flag CLI; one installed from npm, which builds its

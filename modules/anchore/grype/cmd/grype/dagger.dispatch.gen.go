@@ -69,7 +69,7 @@ var functions = []functionSpec{
 	{Name: "update", Receiver: "Db", FnName: "Update", Args: map[string]argumentSpec{}},
 	{Name: "grypeCommand", Receiver: "GrypeCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "GrypeCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "GrypeCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "GrypeCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "GrypeCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "GrypeCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "GrypeCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},
