@@ -176,15 +176,22 @@ clients = [
 [modules.dagger-generate]
 source = "modules/dagger/dagger/cmd/generate"
 
-# Tool and Installs read a tool's latest GitHub release from GitHub's
-# API, which limits unauthenticated reads to 60 an hour. As for transform, the
-# token is resolved only when a lookup runs.
-[modules.dagger-generate.settings]
-githubToken = "env://GITHUB_TOKEN"
-
 [sdks.go.scopes."modules/dagger/dagger/cmd/generate"]
 is-module = true
 name = "dagger-generate"
+
+[modules.generate]
+source = ".dagger/modules/generate"
+
+# Tool and Installs read a tool's latest GitHub release from GitHub's
+# API, which limits unauthenticated reads to 60 an hour. As for transform, the
+# token is resolved only when a lookup runs.
+[modules.generate.settings]
+githubToken = "env://GITHUB_TOKEN"
+
+[sdks.go.scopes.".dagger/modules/generate"]
+is-module = true
+name = "generate"
 clients = [
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/validate",

@@ -1,8 +1,8 @@
 // Package main is a Dagger module for ShellCheck, the shell script linter, from
 // the static binary of its GitHub release, pinned in env.yaml.
 //
-// It is written by hand: ShellCheck is a Haskell program, so dagger-generate,
-// which writes modules for Go CLIs, cannot write it, and Wolfi packages
+// It is written by hand: ShellCheck is a Haskell program, so the tool generators,
+// which write modules for Go CLIs, cannot write it, and Wolfi packages
 // neither ShellCheck nor a Haskell compiler to build it with. It installs the
 // static binary from ShellCheck's GitHub release, pinned in env.yaml by tag and
 // digest. ShellCheck signs no release, so the digest is all that fixes those

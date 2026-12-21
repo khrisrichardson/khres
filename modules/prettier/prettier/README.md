@@ -8,7 +8,7 @@
 
 <!-- END modules -->
 
-[`dagger-generate`](../../dagger/dagger) wrote the `prettier` module. The
+[`generate`](../../../.dagger/modules/generate) wrote the `prettier` module. The
 [`npm`](../../npm/cli) module installs it from the lock that `prettier/lock`
 writes.
 

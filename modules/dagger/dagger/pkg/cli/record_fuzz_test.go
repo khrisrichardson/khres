@@ -6,7 +6,7 @@ package cli
 import "testing"
 
 // FuzzParse checks that a record Parse reads, written by Marshal, reads back as
-// the same record, so a record dagger-generate writes again says what the one
+// the same record, so a record generate writes again says what the one
 // it read said.
 func FuzzParse(f *testing.F) {
 	// testdata/fuzz keeps an empty list, which reads back as none.

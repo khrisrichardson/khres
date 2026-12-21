@@ -10,7 +10,7 @@
 
 <!-- END modules -->
 
-[`dagger-generate`](../../dagger/dagger) wrote the `cosign` module.
+[`generate`](../../../.dagger/modules/generate) wrote the `cosign` module.
 
 It runs cosign with nothing but `dagger` on the host, so it makes and checks
 keys and signatures through its container:

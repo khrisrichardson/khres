@@ -2,7 +2,7 @@
 // bundles of github/codeql-action's release, pinned in env.yaml.
 //
 // It is written by hand: CodeQL is not open source, so Wolfi packages it not,
-// and dagger-generate, which writes modules for Go CLIs, cannot write it. It
+// and the tool generators, which write modules for Go CLIs, cannot write it. It
 // installs a bundle codeql-action releases as codeql-bundle-v<version>, the
 // CLI with the queries for one language, by tag and digest. GitHub attests
 // each asset only as part of an immutable release, which says nothing of what

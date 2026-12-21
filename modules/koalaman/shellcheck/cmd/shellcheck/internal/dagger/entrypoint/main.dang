@@ -35,7 +35,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for ShellCheck, the shell script linter, from\nthe static binary of its GitHub release, pinned in env.yaml.\n\nIt is written by hand: ShellCheck is a Haskell program, so dagger-generate,\nwhich writes modules for Go CLIs, cannot write it, and Wolfi packages\nneither ShellCheck nor a Haskell compiler to build it with. It installs the\nstatic binary from ShellCheck's GitHub release, pinned in env.yaml by tag and\ndigest. ShellCheck signs no release, so the digest is all that fixes those\nbytes: the rule for it in the cosign policy skips signature verification\nand says why."
+    "Package main is a Dagger module for ShellCheck, the shell script linter, from\nthe static binary of its GitHub release, pinned in env.yaml.\n\nIt is written by hand: ShellCheck is a Haskell program, so the tool generators,\nwhich write modules for Go CLIs, cannot write it, and Wolfi packages\nneither ShellCheck nor a Haskell compiler to build it with. It installs the\nstatic binary from ShellCheck's GitHub release, pinned in env.yaml by tag and\ndigest. ShellCheck signs no release, so the digest is all that fixes those\nbytes: the rule for it in the cosign policy skips signature verification\nand says why."
   }
 
   pub types: [TypeDef!]! {

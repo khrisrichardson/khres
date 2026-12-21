@@ -17,7 +17,7 @@ scripts, with `--shellcheck-validate-script=<path>`, and a script's check runs
 again only when the script changes.
 
 ShellCheck is installed from a release asset no signature vouches for. It is
-written in Haskell, so `dagger-generate`, which writes modules for Go CLIs and
+written in Haskell, so the tool generators, which write modules for Go CLIs and
 npm packages, cannot write this one, and every way it installs a tool is closed:
 Wolfi packages neither ShellCheck nor a Haskell compiler to build it from
 source, and ShellCheck signs none of its releases. So the module is written by

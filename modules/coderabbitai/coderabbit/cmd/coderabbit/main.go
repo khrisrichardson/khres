@@ -3,7 +3,7 @@
 // workspace's changes, run locally.
 //
 // It is written by hand: the CLI is not open source, so Wolfi packages it not,
-// and dagger-generate, which writes modules for Go CLIs and npm packages,
+// and the tool generators, which write modules for Go CLIs and npm packages,
 // cannot write it: the npm package coderabbit downloads the binary when it is
 // installed, so pinning the package pins nothing the CLI runs. It installs the
 // archive CodeRabbit's release directory serves, by version and digest, which

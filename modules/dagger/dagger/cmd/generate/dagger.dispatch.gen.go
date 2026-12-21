@@ -42,15 +42,9 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "daggerGenerate", Receiver: "DaggerGenerate", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "daggerGenerate", Receiver: "DaggerGenerate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "config", Receiver: "DaggerGenerate", FnName: "Config", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "engine", Receiver: "DaggerGenerate", FnName: "Engine", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "installs", Receiver: "DaggerGenerate", FnName: "Installs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "lock", Receiver: "DaggerGenerate", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "pins", Receiver: "DaggerGenerate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "sources", Receiver: "DaggerGenerate", FnName: "Sources", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "tool", Receiver: "DaggerGenerate", FnName: "Tool", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "repo": {Required: true, Default: "", Encoding: "string"}, "pkg": {Required: true, Default: "", Encoding: "string"}, "tag": {Required: false, Default: "", Encoding: "string"}, "branch": {Required: false, Default: "", Encoding: "string"}, "project": {Required: true, Default: "", Encoding: "string"}, "name": {Required: false, Default: "", Encoding: "string"}, "about": {Required: false, Default: "", Encoding: "string"}, "framework": {Required: false, Default: "", Encoding: "string"}, "depth": {Required: false, Default: "3", Encoding: "json"}, "silentWhenClean": {Required: false, Default: "", Encoding: "json"}, "findingsExitCodes": {Required: false, Default: "", Encoding: "json"}, "findingsExitCodesDocumentation": {Required: false, Default: "", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}, "goRuntime": {Required: false, Default: "", Encoding: "json"}, "packages": {Required: false, Default: "", Encoding: "json"}, "install": {Required: false, Default: "\"auto\"", Encoding: "string"}, "npmPackage": {Required: false, Default: "", Encoding: "string"}, "environment": {Required: false, Default: "", Encoding: "json"}, "transformerFile": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "tools", Receiver: "DaggerGenerate", FnName: "Tools", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

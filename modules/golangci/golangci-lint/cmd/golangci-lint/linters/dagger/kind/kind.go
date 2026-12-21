@@ -14,8 +14,8 @@
 // around another container through WithCtr; one without builds its container
 // when it runs, as a tool whose install its own generator writes must, since an
 // install that fails on a stale lock would otherwise fail that generator too.
-// So every module of a kind is used the same way, whether dagger-generate wrote
-// it or a person did.
+// So every module of a kind is used the same way, whether a generator wrote it
+// or a person did.
 //
 // A module that runs a service, one whose main object has a Service method,
 // binds the same way as every other: Service takes nothing but the context,
