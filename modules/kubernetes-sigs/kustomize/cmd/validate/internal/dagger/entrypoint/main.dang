@@ -60,13 +60,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 41, 61))
         )
-        .withFunction(
-          function("Transformers", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Transformers fails when a Transformer the pin transformers read declares a KRM function.\n\nA function is declared as kustomize reads one, from the resource's\nconfig.kubernetes.io/function annotation or its legacy forms.\n\nA pin transformer finds its Transformers by apiVersion and kind, and runs as\nthe binary it is built to, so it never reads the annotation. kustomize does:\nkustomize fn run, with no function named, and kustomize build run them as the\nannotation says, from wherever it says, which is not where the workspace's\nown build puts the binary. A Transformer .krmignore leaves out, such as an\nexample meant for kustomize, is not the pin transformers' and may declare one.")
-            .withSourceMap(sourceMap("transformers.go", 42, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("transformers.go", 42, 61))
-        )
         .withConstructor(function("", typeDef.withObject("KustomizeValidate")))
     ]
   }
