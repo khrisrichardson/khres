@@ -66,7 +66,7 @@ var functions = []functionSpec{
 	{Name: "verify", Receiver: "Config", FnName: "Verify", Args: map[string]argumentSpec{}},
 	{Name: "golangciLintCommand", Receiver: "GolangciLintCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "GolangciLintCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "GolangciLintCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "GolangciLintCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "GolangciLintCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "GolangciLintCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "GolangciLintCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

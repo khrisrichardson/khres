@@ -10,6 +10,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -69,15 +70,33 @@ type GoModule struct {
 	Source *dagger.Directory
 }
 
-// Lint fails when golangci-lint reports anything in the Go module.
+// Lint fails when golangci-lint reports anything in the module, or cannot run.
 //
-// It runs with the workspace's .golangci.yml, and nothing is capped.
+// It runs with the workspace's .golangci.yml, and nothing is capped. Its
+// receipt is golangci-lint's own: what it found is the results of the SARIF
+// golangci-lint writes, and what it examined is the module's packages, as go
+// list names them, since golangci-lint loads packages and names no file it
+// read. golangci-lint exits 1 when it reports an issue, so any other non-zero
+// status, 1 with nothing found, or a report that does not read, is a run that
+// could not run, never a pass.
 // +check
 func (m *GoModule) Lint(ctx context.Context) error {
-	_, err := golangcilint.New(golangcilint.GolangciLintOpts{
-		Source: m.Source,
-		Path:   m.Path,
-	}).Run().Stdout(ctx)
+	lint := golangcilint.New(golangcilint.GolangciLintOpts{Source: m.Source, Path: m.Path})
 
-	return declaration.Explain(err)
+	version, err := lint.Pinned(ctx)
+	run := outcome.NewRun("golangci-lint", version)
+
+	if err == nil {
+		err = m.examine(ctx, lint, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
 }

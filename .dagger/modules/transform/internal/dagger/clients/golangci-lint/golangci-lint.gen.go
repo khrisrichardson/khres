@@ -431,15 +431,32 @@ func (r *GolangciLintCommand) Args(ctx context.Context) ([]string, error) { // g
 // Changes runs the subcommand and returns what it changed in the source, such
 // as what "run --fix" or "fmt" rewrote: the files it wrote, added or removed,
 // and no other.
-func (r *GolangciLintCommand) Changes() *Changeset { // golangci-lint (../../command.go:49:1)
+func (r *GolangciLintCommand) Changes() *Changeset { // golangci-lint (../../command.go:56:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container runs the subcommand and returns the resulting container.
-func (r *GolangciLintCommand) Container() *Container { // golangci-lint (../../command.go:34:1)
+// GolangciLintCommandContainerOpts contains options for GolangciLintCommand.Container
+type GolangciLintCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // golangci-lint (../../command.go:40:2)
+}
+
+// Container runs the subcommand and returns the resulting container. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a lint's receipt does, asks
+// for any.
+func (r *GolangciLintCommand) Container(opts ...GolangciLintCommandContainerOpts) *Container { // golangci-lint (../../command.go:37:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -509,7 +526,7 @@ func (r *GolangciLintCommand) M() *GolangciLint { // golangci-lint (../../comman
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *GolangciLintCommand) Stdout(ctx context.Context) (string, error) { // golangci-lint (../../command.go:42:1)
+func (r *GolangciLintCommand) Stdout(ctx context.Context) (string, error) { // golangci-lint (../../command.go:49:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -522,14 +539,14 @@ func (r *GolangciLintCommand) Stdout(ctx context.Context) (string, error) { // g
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *GolangciLintCommand) Sync() *Container { // golangci-lint (../../command.go:54:1)
+func (r *GolangciLintCommand) Sync() *Container { // golangci-lint (../../command.go:61:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *GolangciLintCommand) Terminal() *Container { // golangci-lint (../../command.go:59:1)
+func (r *GolangciLintCommand) Terminal() *Container { // golangci-lint (../../command.go:66:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
