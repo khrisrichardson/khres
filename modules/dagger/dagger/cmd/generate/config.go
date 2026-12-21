@@ -17,20 +17,18 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
-
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/dagger-generate/internal/dagger"
 )
 
 const (
-	// moduleFile names the file that makes a directory a Dagger module, and names it.
-	moduleFile = "dagger-module.toml"
 	// clientsDir is where the Go SDK writes a module's generated clients.
 	clientsDir = "internal/dagger/clients"
 )
@@ -155,38 +153,19 @@ func discoverConfig(ctx context.Context, src *dagger.Directory) (config, error) 
 }
 
 // moduleNames records in names the name each dagger-module.toml of src gives its
-// directory, and returns the reverse map, each name's directory. Two modules may
-// not share a name, since a client is imported by its module's name alone.
+// directory, and returns the reverse map, each name's directory.
 func moduleNames(
 	ctx context.Context, src *dagger.Directory, names map[string]string,
 ) (map[string]string, error) {
-	files, err := src.Glob(ctx, "**/"+moduleFile)
+	found, err := manifest.Names(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
-		return nil, fmt.Errorf("find modules: %w", err)
+		return nil, err
 	}
 
 	byName := map[string]string{}
 
-	for _, f := range files {
-		contents, err := src.File(f).Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", f, err)
-		}
-
-		var m struct {
-			Name string `toml:"name"`
-		}
-		// Lenient: Dagger owns dagger-module.toml's keys, and this reads only the ones it needs.
-		if err := toml.Unmarshal([]byte(contents), &m); err != nil || m.Name == "" {
-			return nil, fmt.Errorf("%s names no module: %w", f, err)
-		}
-
-		dir := path.Dir(f)
-		if other, taken := byName[m.Name]; taken {
-			return nil, fmt.Errorf("%s and %s are both named %s", other, dir, m.Name)
-		}
-
-		names[dir], byName[m.Name] = m.Name, dir
+	for dir, name := range found {
+		names[dir], byName[name] = name, dir
 	}
 
 	return byName, nil
@@ -267,7 +246,7 @@ func importedClients(
 			client, ok := byName[m[2]]
 			if !ok {
 				return fmt.Errorf("%s imports a client of %s, which no %s names",
-					file, m[2], moduleFile)
+					file, m[2], manifest.File)
 			}
 
 			if !slices.Contains(c.clients[dir], client) {
