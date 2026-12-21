@@ -11,7 +11,7 @@
 # Actions are pinned to commits, which transform/pins keeps at their newest
 # release; ${dagger.toml} is the engine release targetVersion in dagger.toml
 # names, ${dagger.toml@digest} its image's digest and ${dagger.toml@linux/amd64}
-# its CLI archive's SHA-256, which dagger-generate/engine writes, so the CLI and
+# its CLI archive's SHA-256, which generate/engine writes, so the CLI and
 # engine match the modules. Each dagger command runs by retry.sh, which runs it
 # again after a failure on the network.
 name: check

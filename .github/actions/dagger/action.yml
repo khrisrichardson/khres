@@ -5,7 +5,7 @@
 # containers at once as the runner has CPUs, as `decision://concurrency-is-bounded-once-at-the-engine` records: a check that
 # runs a step in every Go module starts them all, and the engine queues the
 # rest. The CLI sends Dagger no usage telemetry, as DO_NOT_TRACK asks.
-# dagger-generate/engine writes the version, the SHA-256 and the engine into
+# generate/engine writes the version, the SHA-256 and the engine into
 # each caller's with: block. The runners are linux/amd64, so the callers
 # pin that platform's archive.
 #

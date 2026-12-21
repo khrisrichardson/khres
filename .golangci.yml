@@ -134,10 +134,8 @@ linters:
         # names the engine's own packages, since a longer allow beats the deny
         # in lax mode; any other allow would be a dependency still to be
         # inverted. Direct imports only: the engine imports nothing that could
-        # reach a library module.
-        # The engine's own Dagger modules are held to the same line: each allow
-        # after the engine's packages names the files that still use it.
-        # pending: https://github.com/khrisrichardson/khres/issues/451, which empties the rest
+        # reach a library module. The engine's own Dagger modules are held to
+        # the same line.
         engine:
           list-mode: lax
           files:
@@ -147,14 +145,6 @@ linters:
             desc: "the engine depends on no library module; a library module registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
-          # cmd/generate: engine.go
-          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
-          # cmd/generate: config.go
-          - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
-          # cmd/generate: engine.go
-          - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
-          # cmd/generate: engine.go
-          - github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch
         # The engine's model is plain Go: what a change reaches, who owns
         # which path, and the fixed point of generators import no Dagger SDK
         # and no generated client, so they run and are tested without Dagger.
@@ -245,13 +235,13 @@ linters:
         # A module reads its own pins from the pins.gen.go that
         # generate/pins writes from its env.yaml, so a module imports the
         # pins package only when its work is pins: a check, a pin transformer,
-        # the module generator, and one that reads another env.yaml than its
-        # own, as npm reads the one of the module it installs for and Wolfi the
-        # one its pins were moved from.
+        # and one that reads another env.yaml than its own, as npm reads the
+        # one of the module it installs for and Wolfi the one its pins were
+        # moved from. The generators that write pins are this repository's
+        # own, in .dagger/modules/generate, which the rule does not cover.
         own-pins:
           files:
           - "**/modules/*/*/cmd/**"
-          - "!**/modules/*/*/cmd/generate/**"
           - "!**/modules/*/*/cmd/transform/**"
           - "!**/modules/*/*/cmd/validate/**"
           - "!**/modules/npm/cli/cmd/npm/**"
@@ -483,7 +473,7 @@ linters:
       - forbidigo
     # pending: https://github.com/khrisrichardson/khres/issues/451, which moves
     # each generator to the module that owns its toolchain
-    - path: (^|/)\.dagger/modules/generate/(framework|install|installs|lock|main|npm|pins|sources|tools|transformer)\.go$
+    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|lock|main|npm|pins|sources|tools|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo

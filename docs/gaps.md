@@ -6,7 +6,7 @@ check covers, each with the reason and what stands in for it.
 - Dagger signs neither its engine image nor its CLI, stable or pre-release, and
   publishes no attestation or SBOM for either. CI and the dev container name the
   engine by digest and check the CLI archive against its SHA-256, both derived
-  from `targetVersion` in `dagger.toml` by `dagger-generate/engine`, so they are
+  from `targetVersion` in `dagger.toml` by `generate/engine`, so they are
   immutable, but nothing verifies who built them. A rule in `policy.yaml` skips
   the engine's signature and says why.
 - ShellCheck signs no release, and Wolfi packages neither it nor a Haskell
@@ -70,12 +70,12 @@ check covers, each with the reason and what stands in for it.
   passed can fail later: `grype-validate/images` and the two `vuln-validate`
   checks read vulnerability databases, which is their purpose,
   `cosign-validate/signatures` reads each pin's signatures from its registry,
-  `dagger-generate/engine`, which every reconcile runs, resolves the engine
-  image's digest from Dagger's, `talos-transform/schematic` reads the digest
-  Image Factory serves for each pinned installer, `vuln-transform/accepted`
-  reads the vulnerability databases, and `generate/installs` reads Wolfi,
-  GitHub's releases and the vulnerability database to choose each tool module's
-  install form.
+  `generate/engine`, which every reconcile runs, resolves the engine image's
+  digest from Dagger's, `talos-transform/schematic` reads the digest Image
+  Factory serves for each pinned installer, `vuln-transform/accepted` reads the
+  vulnerability databases, and `generate/installs` reads Wolfi, GitHub's
+  releases and the vulnerability database to choose each tool module's install
+  form.
 - CI keeps only an engine's cache volumes between runs: Go's build caches, the
   modules Go downloaded, and the other volumes a module mounts, as main's
   reconcile last left them, a cache for each module that mounts them and for

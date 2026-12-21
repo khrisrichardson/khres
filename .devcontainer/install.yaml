@@ -1,6 +1,6 @@
 # What install.sh installs in the dev container. The Dagger CLI is the release
 # dagger.toml targets, verified against the SHA-256 of its archive for the
-# platform, which dagger-generate/engine writes; the Wolfi packages, which
+# platform, which generate/engine writes; the Wolfi packages, which
 # transform/pins moves, are verified against Wolfi's signing keys by apk.
 DAGGER_TOML: v1.0.0-beta.33 # kpt-set: ${dagger.toml}
 DAGGER_TOML_LINUX_AMD64: cfc054d6c52844f5a7baff000f931d6c36be396299fda5fac6046d13f12a0b58 # kpt-set: ${dagger.toml@linux/amd64}

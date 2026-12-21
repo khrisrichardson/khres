@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>99 checks</summary>
+<details><summary>98 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -240,7 +240,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>57 generators</summary>
+<details><summary>56 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -255,8 +255,7 @@ taplo, needs no module beyond its tool's own.
 | `conventionalcommits-org-validate/wolfi-lock`                                                     | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L54)                          | drops from the workspace's policy every rule that governs nothing                                                                    |
 | `cosign/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
-| [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L80)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
-| [`dagger-generate/engine`](dagger/dagger/cmd/generate/engine.go#L92)                              | pins every Dagger CLI and engine the workspace names to one release                                                                  |
+| [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L82)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
 | [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L395)                                      | writes version.json: the first of --version, -version and version                                                                    |
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L86)                                       | writes the go.mod and go.sum of each hand-written module that has none                                                               |
 | [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L363)                                       | writes version.json: the first of --version, -version and version                                                                    |

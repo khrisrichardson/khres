@@ -2,19 +2,19 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                                                                                           |
-| :---------------- | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml, and Engine pins every Dagger CLI and engine the workspace names to one release |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file                                                                              |
+| Module            | Path                           | What it is                                                                                                                                              |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml    |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
 `dagger-generate` writes what a workspace records of its Dagger modules:
 `dagger-generate/config` records the modules, and the clients each imports, in
-`dagger.toml`, and `dagger-generate/engine` pins every Dagger CLI and engine the
-workspace names to one release. This repository's tool modules are written by
-[`generate`](../../../.dagger/modules/generate), one of its own modules, since
-they follow this repository's own record and templates.
+`dagger.toml`. This repository's tool modules, and the pins of its Dagger CLI
+and engine, are written by [`generate`](../../../.dagger/modules/generate), one
+of its own modules, since they follow this repository's own record, templates
+and pins.
 
 ## dagger.toml
 
@@ -38,37 +38,6 @@ A new client follows from its import, too: write the import,
 `dagger/<module>/internal/dagger/clients/<client>`, and `reconcile workspace`
 records the client in `dagger.toml`, then `go-sdk/generate` writes its package.
 Config reads only a file's imports, so it needs no package to exist yet.
-
-## The engine
-
-The modules target the Dagger release `targetVersion` in `dagger.toml` names,
-and a CLI and engine of another release may not speak to them, so the version
-lives there alone. `dagger-generate/engine` writes every value whose setter
-names `dagger.toml`, in any YAML file of the workspace: the release, the
-release's engine image by digest, resolved from the registry, and the SHA-256 of
-the release's CLI archive for each platform, from Dagger's published checksums,
-which CI's and the dev container's installs verify the archive against. Each
-step that runs [`.github/actions/dagger`](../../../.github/actions/dagger) takes
-all three as inputs:
-
-```yaml
-version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
-sha256: ca856b5e… # kpt-set: ${dagger.toml@linux/amd64}
-engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a6… # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
-```
-
-A step whose inputs lack those setters fails the generator, since a value
-written by a generator but read as written by hand invites an edit the next run
-reverts. An upgrade is one edit, to `targetVersion`, and CI and the dev
-container follow it. Dagger signs neither the engine image nor the CLI, so the
-digests fix them without proving who built them. Its stale check fails when a
-pin names another release.
-
-CI and the dev container set `DO_NOT_TRACK=1`, so the CLI sends Dagger no usage
-telemetry; set it in your own shell to do the same. The tool modules turn off
-their own checks for a newer release where they make one: syft's and grype's
-through the `env` of their `tool.yaml`, and npm's through
-`--no-update-notifier`.
 
 ## Library
 
@@ -465,7 +434,6 @@ reads the workspace, though every file matches.
 | [`dagger call dagger-validate --help`](cmd/validate)                                  | lists the functions of `dagger-validate`                                      |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L38)          | fails when the workspace has an empty directory                               |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L34)                     | fails when a skip in dagger.toml names no function of its module              |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L80) | records the workspace's modules, and the clients each imports, in dagger.toml |
-| [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92) | pins every Dagger CLI and engine the workspace names to one release           |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82) | records the workspace's modules, and the clients each imports, in dagger.toml |
 
 <!-- END running -->
