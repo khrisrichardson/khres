@@ -49,7 +49,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Attest", typeDef.withObject("SyftCommand"))
             .withDescription("Attest prepares the \"syft attest\" command.\nGenerate an SBOM as an attestation for the given [SOURCE] container image")
-            .withSourceMap(sourceMap("commands.gen.go", 43, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 83, 1))
+            .withArg("basePath", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory", sourceMap: sourceMap("commands.gen.go", 86, 2))
+            .withArg("enrich", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)", sourceMap: sourceMap("commands.gen.go", 89, 2))
+            .withArg("exclude", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--exclude: exclude paths from being scanned using a glob expression", sourceMap: sourceMap("commands.gen.go", 92, 2))
+            .withArg("from", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)", sourceMap: sourceMap("commands.gen.go", 95, 2))
+            .withArg("key", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--key: the key to use for the attestation", sourceMap: sourceMap("commands.gen.go", 98, 2))
+            .withArg("output", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]", sourceMap: sourceMap("commands.gen.go", 101, 2))
+            .withArg("overrideDefaultCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)", sourceMap: sourceMap("commands.gen.go", 104, 2))
+            .withArg("parallelism", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "--parallelism: number of cataloger workers to run in parallel", sourceMap: sourceMap("commands.gen.go", 107, 2))
+            .withArg("platform", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')", sourceMap: sourceMap("commands.gen.go", 110, 2))
+            .withArg("scope", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]", defaultValue: ("\"squashed\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 114, 2))
+            .withArg("selectCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--select-catalogers: add, remove, and filter the catalogers to be used", sourceMap: sourceMap("commands.gen.go", 117, 2))
+            .withArg("sourceName", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-name: set the name of the target being analyzed", sourceMap: sourceMap("commands.gen.go", 120, 2))
+            .withArg("sourceSupplier", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager", sourceMap: sourceMap("commands.gen.go", 123, 2))
+            .withArg("sourceVersion", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-version: set the version of the target being analyzed", sourceMap: sourceMap("commands.gen.go", 126, 2))
         )
         .withFunction(
           function("Binary", typeDef.withObject("File"))
@@ -66,22 +80,28 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Cataloger", typeDef.withObject("Cataloger"))
             .withDescription("Cataloger returns the \"syft cataloger\" subcommands.")
-            .withSourceMap(sourceMap("commands.gen.go", 13, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 17, 1))
         )
         .withFunction(
           function("Config", typeDef.withObject("Config"))
             .withDescription("Config returns the \"syft config\" subcommands.")
-            .withSourceMap(sourceMap("commands.gen.go", 29, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 60, 1))
         )
         .withFunction(
           function("Convert", typeDef.withObject("SyftCommand"))
             .withDescription("Convert prepares the \"syft convert\" command.\nConvert between SBOM formats")
-            .withSourceMap(sourceMap("commands.gen.go", 49, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 177, 1))
+            .withArg("file", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--file: file to write the default report output to", defaultValue: ("\"is STDOUT) (DEPRECATED: use: --output FORMAT=PATH\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 181, 2))
+            .withArg("output", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]", sourceMap: sourceMap("commands.gen.go", 184, 2))
+            .withArg("template", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--template: specify the path to a Go template file", sourceMap: sourceMap("commands.gen.go", 187, 2))
         )
         .withFunction(
           function("Login", typeDef.withObject("SyftCommand"))
             .withDescription("Login prepares the \"syft login\" command.\nLog in to a registry")
-            .withSourceMap(sourceMap("commands.gen.go", 55, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 205, 1))
+            .withArg("password", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--password: Password", sourceMap: sourceMap("commands.gen.go", 208, 2))
+            .withArg("passwordStdin", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--password-stdin: Take the password from stdin", sourceMap: sourceMap("commands.gen.go", 211, 2))
+            .withArg("username", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--username: Username", sourceMap: sourceMap("commands.gen.go", 214, 2))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -91,7 +111,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Scan", typeDef.withObject("SyftCommand"))
             .withDescription("Scan prepares the \"syft scan\" command.\nGenerate an SBOM")
-            .withSourceMap(sourceMap("commands.gen.go", 61, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 232, 1))
+            .withArg("basePath", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory", sourceMap: sourceMap("commands.gen.go", 235, 2))
+            .withArg("enrich", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)", sourceMap: sourceMap("commands.gen.go", 238, 2))
+            .withArg("exclude", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--exclude: exclude paths from being scanned using a glob expression", sourceMap: sourceMap("commands.gen.go", 241, 2))
+            .withArg("file", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--file: file to write the default report output to", defaultValue: ("\"is STDOUT) (DEPRECATED: use: --output FORMAT=PATH\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 245, 2))
+            .withArg("from", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)", sourceMap: sourceMap("commands.gen.go", 248, 2))
+            .withArg("output", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]", sourceMap: sourceMap("commands.gen.go", 251, 2))
+            .withArg("overrideDefaultCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)", sourceMap: sourceMap("commands.gen.go", 254, 2))
+            .withArg("parallelism", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "--parallelism: number of cataloger workers to run in parallel", sourceMap: sourceMap("commands.gen.go", 257, 2))
+            .withArg("platform", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')", sourceMap: sourceMap("commands.gen.go", 260, 2))
+            .withArg("scope", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]", defaultValue: ("\"squashed\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 264, 2))
+            .withArg("selectCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--select-catalogers: add, remove, and filter the catalogers to be used", sourceMap: sourceMap("commands.gen.go", 267, 2))
+            .withArg("sourceName", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-name: set the name of the target being analyzed", sourceMap: sourceMap("commands.gen.go", 270, 2))
+            .withArg("sourceSupplier", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager", sourceMap: sourceMap("commands.gen.go", 273, 2))
+            .withArg("sourceVersion", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--source-version: set the version of the target being analyzed", sourceMap: sourceMap("commands.gen.go", 276, 2))
+            .withArg("template", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--template: specify the path to a Go template file", sourceMap: sourceMap("commands.gen.go", 279, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
@@ -101,7 +136,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Version", typeDef.withObject("SyftCommand"))
             .withDescription("Version prepares the \"syft version\" command.\nshow version information")
-            .withSourceMap(sourceMap("commands.gen.go", 67, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 333, 1))
+            .withArg("output", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--output: the format to show the results (allowable: [text json])", defaultValue: ("\"text\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 337, 2))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Syft"))
@@ -192,20 +228,25 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("M", typeDef.withObject("Syft"), sourceMap: sourceMap("command.go", 21, 2))
         .withField("Verb", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The subcommand's first verb, or \"\" for syft itself.", sourceMap: sourceMap("command.go", 23, 2))
         .withField("Args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 24, 2)),
-      typeDef.withObject("Cataloger", description: "Cataloger groups the \"syft cataloger\" subcommands.", sourceMap: sourceMap("commands.gen.go", 8, 6))
+      typeDef.withObject("Cataloger", description: "Cataloger groups the \"syft cataloger\" subcommands.", sourceMap: sourceMap("commands.gen.go", 12, 6))
         .withFunction(
           function("List", typeDef.withObject("SyftCommand"))
             .withDescription("List prepares the \"syft cataloger list\" command.\nList available catalogers")
-            .withSourceMap(sourceMap("commands.gen.go", 19, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 23, 1))
+            .withArg("output", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--output: format to output the cataloger list (available: table, json)", sourceMap: sourceMap("commands.gen.go", 26, 2))
+            .withArg("overrideDefaultCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)", sourceMap: sourceMap("commands.gen.go", 29, 2))
+            .withArg("selectCatalogers", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--select-catalogers: add, remove, and filter the catalogers to be used", sourceMap: sourceMap("commands.gen.go", 32, 2))
+            .withArg("showHidden", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--show-hidden: show catalogers that have been de-selected", sourceMap: sourceMap("commands.gen.go", 35, 2))
         )
-        .withField("M", typeDef.withObject("Syft"), sourceMap: sourceMap("commands.gen.go", 9, 2)),
-      typeDef.withObject("Config", description: "Config groups the \"syft config\" subcommands.", sourceMap: sourceMap("commands.gen.go", 24, 6))
+        .withField("M", typeDef.withObject("Syft"), sourceMap: sourceMap("commands.gen.go", 13, 2)),
+      typeDef.withObject("Config", description: "Config groups the \"syft config\" subcommands.", sourceMap: sourceMap("commands.gen.go", 55, 6))
         .withFunction(
           function("Locations", typeDef.withObject("SyftCommand"))
             .withDescription("Locations prepares the \"syft config locations\" command.\nshows all locations and the order in which syft will look for a configuration file")
-            .withSourceMap(sourceMap("commands.gen.go", 35, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 66, 1))
+            .withArg("all", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--all: include every file extension supported", sourceMap: sourceMap("commands.gen.go", 69, 2))
         )
-        .withField("M", typeDef.withObject("Syft"), sourceMap: sourceMap("commands.gen.go", 25, 2))
+        .withField("M", typeDef.withObject("Syft"), sourceMap: sourceMap("commands.gen.go", 56, 2))
     ]
   }
 

@@ -43,17 +43,17 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "syft", Receiver: "Syft", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "attest", Receiver: "Syft", FnName: "Attest", Args: map[string]argumentSpec{}},
+	{Name: "attest", Receiver: "Syft", FnName: "Attest", Args: map[string]argumentSpec{"basePath": {Required: false, Default: "", Encoding: "string"}, "enrich": {Required: false, Default: "", Encoding: "json"}, "exclude": {Required: false, Default: "", Encoding: "json"}, "from": {Required: false, Default: "", Encoding: "json"}, "key": {Required: false, Default: "", Encoding: "string"}, "output": {Required: false, Default: "", Encoding: "json"}, "overrideDefaultCatalogers": {Required: false, Default: "", Encoding: "json"}, "parallelism": {Required: false, Default: "", Encoding: "json"}, "platform": {Required: false, Default: "", Encoding: "string"}, "scope": {Required: false, Default: "\"squashed\"", Encoding: "string"}, "selectCatalogers": {Required: false, Default: "", Encoding: "json"}, "sourceName": {Required: false, Default: "", Encoding: "string"}, "sourceSupplier": {Required: false, Default: "", Encoding: "string"}, "sourceVersion": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "binary", Receiver: "Syft", FnName: "Binary", Args: map[string]argumentSpec{}},
 	{Name: "bindings", Receiver: "Syft", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "cataloger", Receiver: "Syft", FnName: "Cataloger", Args: map[string]argumentSpec{}},
 	{Name: "config", Receiver: "Syft", FnName: "Config", Args: map[string]argumentSpec{}},
-	{Name: "convert", Receiver: "Syft", FnName: "Convert", Args: map[string]argumentSpec{}},
-	{Name: "login", Receiver: "Syft", FnName: "Login", Args: map[string]argumentSpec{}},
+	{Name: "convert", Receiver: "Syft", FnName: "Convert", Args: map[string]argumentSpec{"file": {Required: false, Default: "\"is STDOUT) (DEPRECATED: use: --output FORMAT=PATH\"", Encoding: "string"}, "output": {Required: false, Default: "", Encoding: "json"}, "template": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "login", Receiver: "Syft", FnName: "Login", Args: map[string]argumentSpec{"password": {Required: false, Default: "", Encoding: "string"}, "passwordStdin": {Required: false, Default: "", Encoding: "json"}, "username": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Syft", FnName: "Pinned", Args: map[string]argumentSpec{}},
-	{Name: "scan", Receiver: "Syft", FnName: "Scan", Args: map[string]argumentSpec{}},
+	{Name: "scan", Receiver: "Syft", FnName: "Scan", Args: map[string]argumentSpec{"basePath": {Required: false, Default: "", Encoding: "string"}, "enrich": {Required: false, Default: "", Encoding: "json"}, "exclude": {Required: false, Default: "", Encoding: "json"}, "file": {Required: false, Default: "\"is STDOUT) (DEPRECATED: use: --output FORMAT=PATH\"", Encoding: "string"}, "from": {Required: false, Default: "", Encoding: "json"}, "output": {Required: false, Default: "", Encoding: "json"}, "overrideDefaultCatalogers": {Required: false, Default: "", Encoding: "json"}, "parallelism": {Required: false, Default: "", Encoding: "json"}, "platform": {Required: false, Default: "", Encoding: "string"}, "scope": {Required: false, Default: "\"squashed\"", Encoding: "string"}, "selectCatalogers": {Required: false, Default: "", Encoding: "json"}, "sourceName": {Required: false, Default: "", Encoding: "string"}, "sourceSupplier": {Required: false, Default: "", Encoding: "string"}, "sourceVersion": {Required: false, Default: "", Encoding: "string"}, "template": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "terminal", Receiver: "Syft", FnName: "Terminal", Args: map[string]argumentSpec{}},
-	{Name: "version", Receiver: "Syft", FnName: "Version", Args: map[string]argumentSpec{}},
+	{Name: "version", Receiver: "Syft", FnName: "Version", Args: map[string]argumentSpec{"output": {Required: false, Default: "\"text\"", Encoding: "string"}}},
 	{Name: "withCtr", Receiver: "Syft", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Syft", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "wolfiLock", Receiver: "Syft", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
@@ -69,9 +69,9 @@ var functions = []functionSpec{
 	{Name: "withSecretFile", Receiver: "SyftCommand", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withSecretVariable", Receiver: "SyftCommand", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "cataloger", Receiver: "Cataloger", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "list", Receiver: "Cataloger", FnName: "List", Args: map[string]argumentSpec{}},
+	{Name: "list", Receiver: "Cataloger", FnName: "List", Args: map[string]argumentSpec{"output": {Required: false, Default: "", Encoding: "string"}, "overrideDefaultCatalogers": {Required: false, Default: "", Encoding: "json"}, "selectCatalogers": {Required: false, Default: "", Encoding: "json"}, "showHidden": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "config", Receiver: "Config", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "locations", Receiver: "Config", FnName: "Locations", Args: map[string]argumentSpec{}},
+	{Name: "locations", Receiver: "Config", FnName: "Locations", Args: map[string]argumentSpec{"all": {Required: false, Default: "", Encoding: "json"}}},
 }
 
 func main() {

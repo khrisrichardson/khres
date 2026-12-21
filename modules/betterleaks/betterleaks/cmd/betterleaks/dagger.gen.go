@@ -168,35 +168,273 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Dir(&parent), nil
+			var followSymlinks bool
+			if inputArgs["followSymlinks"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["followSymlinks"]), &followSymlinks)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg followSymlinks", err))
+				}
+			}
+			return (*Betterleaks).Dir(&parent, followSymlinks), nil
 		case "Git":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Git(&parent), nil
+			var gitWorkers int
+			if inputArgs["gitWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
+				}
+			}
+			var logOpts string
+			if inputArgs["logOpts"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
+				}
+			}
+			var platform string
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			var preCommit bool
+			if inputArgs["preCommit"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["preCommit"]), &preCommit)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg preCommit", err))
+				}
+			}
+			var staged bool
+			if inputArgs["staged"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["staged"]), &staged)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg staged", err))
+				}
+			}
+			var trustLocalGitConfig bool
+			if inputArgs["trustLocalGitConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["trustLocalGitConfig"]), &trustLocalGitConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustLocalGitConfig", err))
+				}
+			}
+			return (*Betterleaks).Git(&parent, gitWorkers, logOpts, platform, preCommit, staged, trustLocalGitConfig), nil
 		case "Github":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Github(&parent), nil
+			var actionsWorkflow []string
+			if inputArgs["actionsWorkflow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["actionsWorkflow"]), &actionsWorkflow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg actionsWorkflow", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var gitWorkers int
+			if inputArgs["gitWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var logOpts string
+			if inputArgs["logOpts"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var token string
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			return (*Betterleaks).Github(&parent, actionsWorkflow, exclude, excludeRepo, gitWorkers, include, logOpts, since, token, until), nil
 		case "Gitlab":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Gitlab(&parent), nil
+			var allGroups bool
+			if inputArgs["allGroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allGroups"]), &allGroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allGroups", err))
+				}
+			}
+			var baseUrl string
+			if inputArgs["baseUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["baseUrl"]), &baseUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseUrl", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var gitWorkers int
+			if inputArgs["gitWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var includeSubgroups bool
+			if inputArgs["includeSubgroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeSubgroups"]), &includeSubgroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeSubgroups", err))
+				}
+			}
+			var logOpts string
+			if inputArgs["logOpts"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var token string
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			return (*Betterleaks).Gitlab(&parent, allGroups, baseUrl, exclude, excludeRepo, gitWorkers, include, includeSubgroups, logOpts, since, token, until), nil
 		case "Huggingface":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Huggingface(&parent), nil
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var gitWorkers int
+			if inputArgs["gitWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var logOpts string
+			if inputArgs["logOpts"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
+				}
+			}
+			var maxBucketObjectSize int
+			if inputArgs["maxBucketObjectSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxBucketObjectSize"]), &maxBucketObjectSize)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxBucketObjectSize", err))
+				}
+			}
+			var token string
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			return (*Betterleaks).Huggingface(&parent, exclude, excludeRepo, gitWorkers, include, logOpts, maxBucketObjectSize, token), nil
 		case "Pinned":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
@@ -210,14 +448,70 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).S3(&parent), nil
+			var accessKey string
+			if inputArgs["accessKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["accessKey"]), &accessKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg accessKey", err))
+				}
+			}
+			var anonymous bool
+			if inputArgs["anonymous"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["anonymous"]), &anonymous)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg anonymous", err))
+				}
+			}
+			var maxObjectSize int
+			if inputArgs["maxObjectSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxObjectSize"]), &maxObjectSize)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxObjectSize", err))
+				}
+			}
+			var region string
+			if inputArgs["region"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["region"]), &region)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg region", err))
+				}
+			}
+			var secretKey string
+			if inputArgs["secretKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secretKey"]), &secretKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secretKey", err))
+				}
+			}
+			var sessionToken string
+			if inputArgs["sessionToken"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["sessionToken"]), &sessionToken)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sessionToken", err))
+				}
+			}
+			var workers int
+			if inputArgs["workers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["workers"]), &workers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
+				}
+			}
+			return (*Betterleaks).S3(&parent, accessKey, anonymous, maxObjectSize, region, secretKey, sessionToken, workers), nil
 		case "Stdin":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Stdin(&parent), nil
+			var setAttr []string
+			if inputArgs["setAttr"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["setAttr"]), &setAttr)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg setAttr", err))
+				}
+			}
+			return (*Betterleaks).Stdin(&parent, setAttr), nil
 		case "Terminal":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
@@ -231,7 +525,42 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Validate(&parent), nil
+			var capture []string
+			if inputArgs["capture"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["capture"]), &capture)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg capture", err))
+				}
+			}
+			var component []string
+			if inputArgs["component"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["component"]), &component)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg component", err))
+				}
+			}
+			var list bool
+			if inputArgs["list"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["list"]), &list)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg list", err))
+				}
+			}
+			var ruleId string
+			if inputArgs["ruleId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ruleId"]), &ruleId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ruleId", err))
+				}
+			}
+			var simple bool
+			if inputArgs["simple"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["simple"]), &simple)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg simple", err))
+				}
+			}
+			return (*Betterleaks).Validate(&parent, capture, component, list, ruleId, simple), nil
 		case "Version":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)

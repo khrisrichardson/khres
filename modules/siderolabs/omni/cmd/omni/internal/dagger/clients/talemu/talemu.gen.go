@@ -169,9 +169,103 @@ func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../
 	return response, q.Execute(ctx)
 }
 
+// TalemuRootOpts contains options for Talemu.Root
+type TalemuRootOpts struct {
+	//
+	// --disable-node-proxying: disable node-to-node proxying in apid: rejects the 'node' header, validates that a single-entry 'nodes' header targets this node, multi-node 'nodes' is still proxied
+	//
+	DisableNodeProxying bool // talemu (../../commands.gen.go:15:2)
+	//
+	// --extensions: list of extensions to report, for media not built by an image factory (mutually exclusive with --schematic-id)
+	//
+	Extensions []string // talemu (../../commands.gen.go:18:2)
+	//
+	// --extra-disks: the number of additional empty disks to give each machine, between 0 and 25
+	//
+	ExtraDisks int // talemu (../../commands.gen.go:21:2)
+	//
+	// --image-factory-base-url: base URL of the image factory
+	//
+	//
+	// Default: "https://factory.talos.dev"
+	ImageFactoryBaseURL string // talemu (../../commands.gen.go:25:2)
+	//
+	// --kernel-args: specify the whole configuration using kernel args string, for media not built by an image factory (mutually exclusive with --schematic-id)
+	//
+	KernelArgs string // talemu (../../commands.gen.go:28:2)
+	//
+	// --machines: the number of machines to emulate
+	//
+	//
+	// Default: 1
+	Machines int // talemu (../../commands.gen.go:32:2)
+	//
+	// --schematic-cache-dir: the directory to use for caching schematics
+	//
+	//
+	// Default: "/tmp/talemu-schematics"
+	SchematicCacheDir string // talemu (../../commands.gen.go:36:2)
+	//
+	// --schematic-id: schematic ID of the boot media the machines pretend to have booted from; it must exist in the image factory, which supplies the kernel args and extensions
+	//
+	SchematicID string // talemu (../../commands.gen.go:39:2)
+	//
+	// --talos-version: specify the Talos version to use
+	//
+	//
+	// Default: "1.13.10"
+	TalosVersion string // talemu (../../commands.gen.go:43:2)
+	//
+	// --version: --version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version
+	//
+	Version string // talemu (../../commands.gen.go:46:2)
+}
+
 // Root prepares the "talemu" command itself, as talemu has no subcommands.
-func (r *Talemu) Root() *TalemuCommand { // talemu (../../commands.gen.go:8:1)
+func (r *Talemu) Root(opts ...TalemuRootOpts) *TalemuCommand { // talemu (../../commands.gen.go:12:1)
 	q := r.query.Select("root")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `disableNodeProxying` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableNodeProxying) {
+			q = q.Arg("disableNodeProxying", opts[i].DisableNodeProxying)
+		}
+		// `extensions` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Extensions) {
+			q = q.Arg("extensions", opts[i].Extensions)
+		}
+		// `extraDisks` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExtraDisks) {
+			q = q.Arg("extraDisks", opts[i].ExtraDisks)
+		}
+		// `imageFactoryBaseUrl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ImageFactoryBaseURL) {
+			q = q.Arg("imageFactoryBaseUrl", opts[i].ImageFactoryBaseURL)
+		}
+		// `kernelArgs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].KernelArgs) {
+			q = q.Arg("kernelArgs", opts[i].KernelArgs)
+		}
+		// `machines` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Machines) {
+			q = q.Arg("machines", opts[i].Machines)
+		}
+		// `schematicCacheDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SchematicCacheDir) {
+			q = q.Arg("schematicCacheDir", opts[i].SchematicCacheDir)
+		}
+		// `schematicId` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SchematicID) {
+			q = q.Arg("schematicId", opts[i].SchematicID)
+		}
+		// `talosVersion` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TalosVersion) {
+			q = q.Arg("talosVersion", opts[i].TalosVersion)
+		}
+		// `version` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Version) {
+			q = q.Arg("version", opts[i].Version)
+		}
+	}
 
 	return &TalemuCommand{
 		query:     q,

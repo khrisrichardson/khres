@@ -45,7 +45,7 @@ var functions = []functionSpec{
 	{Name: "conform", Receiver: "Conform", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "binary", Receiver: "Conform", FnName: "Binary", Args: map[string]argumentSpec{}},
 	{Name: "bindings", Receiver: "Conform", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "enforce", Receiver: "Conform", FnName: "Enforce", Args: map[string]argumentSpec{}},
+	{Name: "enforce", Receiver: "Conform", FnName: "Enforce", Args: map[string]argumentSpec{"baseBranch": {Required: false, Default: "", Encoding: "string"}, "commitMsgFile": {Required: false, Default: "", Encoding: "string"}, "commitRef": {Required: false, Default: "", Encoding: "string"}, "config": {Required: false, Default: "\".conform.yaml\"", Encoding: "string"}, "reporter": {Required: false, Default: "\"none\"", Encoding: "string"}, "revisionRange": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Conform", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "serve", Receiver: "Conform", FnName: "Serve", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Conform", FnName: "Terminal", Args: map[string]argumentSpec{}},

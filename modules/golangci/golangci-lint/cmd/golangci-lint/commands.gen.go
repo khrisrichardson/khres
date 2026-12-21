@@ -2,6 +2,10 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Namespaces ---
 
 // Cache groups the "golangci-lint cache" subcommands.
@@ -38,8 +42,17 @@ func (m *GolangciLint) Config() *Config {
 
 // Path prepares the "golangci-lint config path" command.
 // Print used configuration path.
-func (n *Config) Path() *GolangciLintCommand {
-	return NewGolangciLintCommand(n.M, "config").WithExec([]string{"path"})
+func (n *Config) Path(
+	// --json: Display as JSON
+	// +optional
+	jsonFlag string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(n.M, "config").WithExec([]string{"path"})
+	if jsonFlag != "" {
+		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	}
+
+	return cmd
 }
 
 // Verify prepares the "golangci-lint config verify" command.
@@ -52,42 +65,514 @@ func (n *Config) Verify() *GolangciLintCommand {
 
 // Custom prepares the "golangci-lint custom" command.
 // Build a version of golangci-lint with custom linters.
-func (m *GolangciLint) Custom() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "custom")
+func (m *GolangciLint) Custom(
+	// --destination: The directory path used to store the custom binary
+	// +optional
+	destination string,
+	// --name: The name of the custom binary
+	// +optional
+	name string,
+	// --version: The golangci-lint version used to build the custom binary
+	// +optional
+	version string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "custom")
+	if destination != "" {
+		cmd = cmd.WithExec([]string{"--destination=" + destination})
+	}
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // Fmt prepares the "golangci-lint fmt" command.
 // Format Go source files.
-func (m *GolangciLint) Fmt() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "fmt")
+func (m *GolangciLint) Fmt(
+	// --config: Read config from file path PATH
+	// +optional
+	config string,
+	// --no-config: Don't read config file
+	// +optional
+	noConfig string,
+	// --enable: Enable specific formatter
+	// +optional
+	enable []string,
+	// --diff: Display diffs instead of rewriting files
+	// +optional
+	diff string,
+	// --diff-colored: Display diffs instead of rewriting files (with colors)
+	// +optional
+	diffColored string,
+	// --stdin: Use standard input for piping source files
+	// +optional
+	stdin string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "fmt")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if noConfig != "" {
+		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	}
+	for _, v := range enable {
+		cmd = cmd.WithExec([]string{"--enable=" + v})
+	}
+	if diff != "" {
+		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	}
+	if diffColored != "" {
+		cmd = cmd.WithExec([]string{"--diff-colored=" + diffColored})
+	}
+	if stdin != "" {
+		cmd = cmd.WithExec([]string{"--stdin=" + stdin})
+	}
+
+	return cmd
 }
 
 // Formatters prepares the "golangci-lint formatters" command.
 // List current formatters configuration.
-func (m *GolangciLint) Formatters() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "formatters")
+func (m *GolangciLint) Formatters(
+	// --config: Read config from file path PATH
+	// +optional
+	config string,
+	// --no-config: Don't read config file
+	// +optional
+	noConfig string,
+	// --enable: Enable specific formatter
+	// +optional
+	enable []string,
+	// --json: Display as JSON
+	// +optional
+	jsonFlag string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "formatters")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if noConfig != "" {
+		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	}
+	for _, v := range enable {
+		cmd = cmd.WithExec([]string{"--enable=" + v})
+	}
+	if jsonFlag != "" {
+		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	}
+
+	return cmd
 }
 
 // Linters prepares the "golangci-lint linters" command.
 // List current linters configuration.
-func (m *GolangciLint) Linters() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "linters")
+func (m *GolangciLint) Linters(
+	// --config: Read config from file path PATH
+	// +optional
+	config string,
+	// --no-config: Don't read config file
+	// +optional
+	noConfig string,
+	// --default: Default set of linters to enable
+	// +optional
+	// +default="standard"
+	defaultFlag string,
+	// --disable: Disable specific linter
+	// +optional
+	disable []string,
+	// --enable: Enable specific linter
+	// +optional
+	enable []string,
+	// --enable-only: Override linters configuration section to only run the specific linter(s)
+	// +optional
+	enableOnly []string,
+	// --fast-only: Filter enabled linters to run only fast linters
+	// +optional
+	fastOnly string,
+	// --json: Display as JSON
+	// +optional
+	jsonFlag string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "linters")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if noConfig != "" {
+		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	}
+	if defaultFlag != "standard" {
+		cmd = cmd.WithExec([]string{"--default=" + defaultFlag})
+	}
+	for _, v := range disable {
+		cmd = cmd.WithExec([]string{"--disable=" + v})
+	}
+	for _, v := range enable {
+		cmd = cmd.WithExec([]string{"--enable=" + v})
+	}
+	for _, v := range enableOnly {
+		cmd = cmd.WithExec([]string{"--enable-only=" + v})
+	}
+	if fastOnly != "" {
+		cmd = cmd.WithExec([]string{"--fast-only=" + fastOnly})
+	}
+	if jsonFlag != "" {
+		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	}
+
+	return cmd
 }
 
 // Migrate prepares the "golangci-lint migrate" command.
 // Migrate configuration file from v1 to v2.
-func (m *GolangciLint) Migrate() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "migrate")
+func (m *GolangciLint) Migrate(
+	// --config: Read config from file path PATH
+	// +optional
+	config string,
+	// --no-config: Don't read config file
+	// +optional
+	noConfig string,
+	// --format: Output file format.
+	// +optional
+	format string,
+	// --skip-validation: Skip validation of the configuration file against the JSON Schema for v1.
+	// +optional
+	skipValidation string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "migrate")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if noConfig != "" {
+		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	}
+	if format != "" {
+		cmd = cmd.WithExec([]string{"--format=" + format})
+	}
+	if skipValidation != "" {
+		cmd = cmd.WithExec([]string{"--skip-validation=" + skipValidation})
+	}
+
+	return cmd
 }
 
 // Run prepares the "golangci-lint run" command.
 // Lint the code.
-func (m *GolangciLint) Run() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "run")
+func (m *GolangciLint) Run(
+	// --config: Read config from file path PATH
+	// +optional
+	config string,
+	// --no-config: Don't read config file
+	// +optional
+	noConfig string,
+	// --default: Default set of linters to enable
+	// +optional
+	// +default="standard"
+	defaultFlag string,
+	// --disable: Disable specific linter
+	// +optional
+	disable []string,
+	// --enable: Enable specific linter
+	// +optional
+	enable []string,
+	// --enable-only: Override linters configuration section to only run the specific linter(s)
+	// +optional
+	enableOnly []string,
+	// --fast-only: Filter enabled linters to run only fast linters
+	// +optional
+	fastOnly string,
+	// --concurrency: Number of CPUs to use (Default: Automatically set to match Linux container CPU quota and fall back to the number of logical CPUs in the machine)
+	// +optional
+	concurrency int,
+	// --modules-download-mode: Modules download mode. If not empty, passed as -mod=<mode> to go tools
+	// +optional
+	modulesDownloadMode string,
+	// --issues-exit-code: Exit code when issues were found
+	// +optional
+	// +default=1
+	issuesExitCode int,
+	// --build-tags: Build tags
+	// +optional
+	buildTags []string,
+	// --timeout: Timeout for total work. Disabled by default
+	// +optional
+	timeout string,
+	// --tests: Analyze tests (*_test.go)
+	// +optional
+	// +default="true"
+	tests string,
+	// --allow-parallel-runners: Allow multiple parallel golangci-lint instances running.
+	// +optional
+	allowParallelRunners string,
+	// --allow-serial-runners: Allow multiple golangci-lint instances running, but serialize them around a lock.
+	// +optional
+	allowSerialRunners string,
+	// --path-prefix: Path prefix to add to output
+	// +optional
+	pathPrefix string,
+	// --path-mode: Path mode to use (empty, or 'abs')
+	// +optional
+	pathMode string,
+	// --show-stats: Show statistics per linter
+	// +optional
+	// +default="true"
+	showStats string,
+	// --output.text.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputTextPath string,
+	// --output.text.print-linter-name: Print linter name in the end of issue text.
+	// +optional
+	// +default="true"
+	outputTextPrintLinterName string,
+	// --output.text.print-issued-lines: Print lines of code with issue.
+	// +optional
+	// +default="true"
+	outputTextPrintIssuedLines string,
+	// --output.text.colors: Use colors.
+	// +optional
+	// +default="true"
+	outputTextColors string,
+	// --output.json.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputJsonPath string,
+	// --output.tab.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputTabPath string,
+	// --output.tab.print-linter-name: Print linter name in the end of issue text.
+	// +optional
+	// +default="true"
+	outputTabPrintLinterName string,
+	// --output.tab.colors: Use colors.
+	// +optional
+	// +default="true"
+	outputTabColors string,
+	// --output.html.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputHtmlPath string,
+	// --output.checkstyle.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputCheckstylePath string,
+	// --output.code-climate.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputCodeClimatePath string,
+	// --output.junit-xml.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputJunitXmlPath string,
+	// --output.junit-xml.extended: Support extra JUnit XML fields.
+	// +optional
+	outputJunitXmlExtended string,
+	// --output.teamcity.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputTeamcityPath string,
+	// --output.sarif.path: Output path can be either stdout, `stderr` or path to the file to write to.
+	// +optional
+	outputSarifPath string,
+	// --max-issues-per-linter: Maximum issues count per one linter. Set to 0 to disable
+	// +optional
+	// +default=50
+	maxIssuesPerLinter int,
+	// --max-same-issues: Maximum count of issues with the same text. Set to 0 to disable
+	// +optional
+	// +default=3
+	maxSameIssues int,
+	// --uniq-by-line: Make issues output unique by line
+	// +optional
+	// +default="true"
+	uniqByLine string,
+	// --new: Show only new issues: if there are unstaged changes or untracked files, only those changes are analyzed, else only changes in HEAD~ are analyzed.
+	// +optional
+	new string,
+	// --new-from-rev: Show only new issues created after git revision REV
+	// +optional
+	newFromRev string,
+	// --new-from-patch: Show only new issues created in git patch with file path PATH
+	// +optional
+	newFromPatch string,
+	// --new-from-merge-base: Show only new issues created after the best common ancestor (merge-base against HEAD)
+	// +optional
+	newFromMergeBase string,
+	// --whole-files: Show issues in any part of update files (requires new-from-rev or new-from-patch)
+	// +optional
+	wholeFiles string,
+	// --fix: Apply the fixes detected by the linters and formatters (if it's supported by the linter)
+	// +optional
+	fix string,
+	// --cpu-profile-path: Path to CPU profile output file
+	// +optional
+	cpuProfilePath string,
+	// --mem-profile-path: Path to memory profile output file
+	// +optional
+	memProfilePath string,
+	// --trace-path: Path to trace output file
+	// +optional
+	tracePath string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "run")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if noConfig != "" {
+		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	}
+	if defaultFlag != "standard" {
+		cmd = cmd.WithExec([]string{"--default=" + defaultFlag})
+	}
+	for _, v := range disable {
+		cmd = cmd.WithExec([]string{"--disable=" + v})
+	}
+	for _, v := range enable {
+		cmd = cmd.WithExec([]string{"--enable=" + v})
+	}
+	for _, v := range enableOnly {
+		cmd = cmd.WithExec([]string{"--enable-only=" + v})
+	}
+	if fastOnly != "" {
+		cmd = cmd.WithExec([]string{"--fast-only=" + fastOnly})
+	}
+	if concurrency != 0 {
+		cmd = cmd.WithExec([]string{"--concurrency=" + strconv.Itoa(concurrency)})
+	}
+	if modulesDownloadMode != "" {
+		cmd = cmd.WithExec([]string{"--modules-download-mode=" + modulesDownloadMode})
+	}
+	if issuesExitCode != 1 {
+		cmd = cmd.WithExec([]string{"--issues-exit-code=" + strconv.Itoa(issuesExitCode)})
+	}
+	for _, v := range buildTags {
+		cmd = cmd.WithExec([]string{"--build-tags=" + v})
+	}
+	if timeout != "" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+	if tests != "true" {
+		cmd = cmd.WithExec([]string{"--tests=" + tests})
+	}
+	if allowParallelRunners != "" {
+		cmd = cmd.WithExec([]string{"--allow-parallel-runners=" + allowParallelRunners})
+	}
+	if allowSerialRunners != "" {
+		cmd = cmd.WithExec([]string{"--allow-serial-runners=" + allowSerialRunners})
+	}
+	if pathPrefix != "" {
+		cmd = cmd.WithExec([]string{"--path-prefix=" + pathPrefix})
+	}
+	if pathMode != "" {
+		cmd = cmd.WithExec([]string{"--path-mode=" + pathMode})
+	}
+	if showStats != "true" {
+		cmd = cmd.WithExec([]string{"--show-stats=" + showStats})
+	}
+	if outputTextPath != "" {
+		cmd = cmd.WithExec([]string{"--output.text.path=" + outputTextPath})
+	}
+	if outputTextPrintLinterName != "true" {
+		cmd = cmd.WithExec([]string{"--output.text.print-linter-name=" + outputTextPrintLinterName})
+	}
+	if outputTextPrintIssuedLines != "true" {
+		cmd = cmd.WithExec([]string{"--output.text.print-issued-lines=" + outputTextPrintIssuedLines})
+	}
+	if outputTextColors != "true" {
+		cmd = cmd.WithExec([]string{"--output.text.colors=" + outputTextColors})
+	}
+	if outputJsonPath != "" {
+		cmd = cmd.WithExec([]string{"--output.json.path=" + outputJsonPath})
+	}
+	if outputTabPath != "" {
+		cmd = cmd.WithExec([]string{"--output.tab.path=" + outputTabPath})
+	}
+	if outputTabPrintLinterName != "true" {
+		cmd = cmd.WithExec([]string{"--output.tab.print-linter-name=" + outputTabPrintLinterName})
+	}
+	if outputTabColors != "true" {
+		cmd = cmd.WithExec([]string{"--output.tab.colors=" + outputTabColors})
+	}
+	if outputHtmlPath != "" {
+		cmd = cmd.WithExec([]string{"--output.html.path=" + outputHtmlPath})
+	}
+	if outputCheckstylePath != "" {
+		cmd = cmd.WithExec([]string{"--output.checkstyle.path=" + outputCheckstylePath})
+	}
+	if outputCodeClimatePath != "" {
+		cmd = cmd.WithExec([]string{"--output.code-climate.path=" + outputCodeClimatePath})
+	}
+	if outputJunitXmlPath != "" {
+		cmd = cmd.WithExec([]string{"--output.junit-xml.path=" + outputJunitXmlPath})
+	}
+	if outputJunitXmlExtended != "" {
+		cmd = cmd.WithExec([]string{"--output.junit-xml.extended=" + outputJunitXmlExtended})
+	}
+	if outputTeamcityPath != "" {
+		cmd = cmd.WithExec([]string{"--output.teamcity.path=" + outputTeamcityPath})
+	}
+	if outputSarifPath != "" {
+		cmd = cmd.WithExec([]string{"--output.sarif.path=" + outputSarifPath})
+	}
+	if maxIssuesPerLinter != 50 {
+		cmd = cmd.WithExec([]string{"--max-issues-per-linter=" + strconv.Itoa(maxIssuesPerLinter)})
+	}
+	if maxSameIssues != 3 {
+		cmd = cmd.WithExec([]string{"--max-same-issues=" + strconv.Itoa(maxSameIssues)})
+	}
+	if uniqByLine != "true" {
+		cmd = cmd.WithExec([]string{"--uniq-by-line=" + uniqByLine})
+	}
+	if new != "" {
+		cmd = cmd.WithExec([]string{"--new=" + new})
+	}
+	if newFromRev != "" {
+		cmd = cmd.WithExec([]string{"--new-from-rev=" + newFromRev})
+	}
+	if newFromPatch != "" {
+		cmd = cmd.WithExec([]string{"--new-from-patch=" + newFromPatch})
+	}
+	if newFromMergeBase != "" {
+		cmd = cmd.WithExec([]string{"--new-from-merge-base=" + newFromMergeBase})
+	}
+	if wholeFiles != "" {
+		cmd = cmd.WithExec([]string{"--whole-files=" + wholeFiles})
+	}
+	if fix != "" {
+		cmd = cmd.WithExec([]string{"--fix=" + fix})
+	}
+	if cpuProfilePath != "" {
+		cmd = cmd.WithExec([]string{"--cpu-profile-path=" + cpuProfilePath})
+	}
+	if memProfilePath != "" {
+		cmd = cmd.WithExec([]string{"--mem-profile-path=" + memProfilePath})
+	}
+	if tracePath != "" {
+		cmd = cmd.WithExec([]string{"--trace-path=" + tracePath})
+	}
+
+	return cmd
 }
 
 // Version prepares the "golangci-lint version" command.
 // Display the golangci-lint version.
-func (m *GolangciLint) Version() *GolangciLintCommand {
-	return NewGolangciLintCommand(m, "version")
+func (m *GolangciLint) Version(
+	// --debug: Add build information
+	// +optional
+	debug string,
+	// --json: Display as JSON
+	// +optional
+	jsonFlag string,
+	// --short: Display only the version number
+	// +optional
+	short string,
+) *GolangciLintCommand {
+	cmd := NewGolangciLintCommand(m, "version")
+	if debug != "" {
+		cmd = cmd.WithExec([]string{"--debug=" + debug})
+	}
+	if jsonFlag != "" {
+		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	}
+	if short != "" {
+		cmd = cmd.WithExec([]string{"--short=" + short})
+	}
+
+	return cmd
 }

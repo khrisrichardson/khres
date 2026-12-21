@@ -46,7 +46,7 @@ var functions = []functionSpec{
 	{Name: "binary", Receiver: "CbomkitTheia", FnName: "Binary", Args: map[string]argumentSpec{}},
 	{Name: "bindings", Receiver: "CbomkitTheia", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "dir", Receiver: "CbomkitTheia", FnName: "Dir", Args: map[string]argumentSpec{}},
-	{Name: "image", Receiver: "CbomkitTheia", FnName: "Image", Args: map[string]argumentSpec{}},
+	{Name: "image", Receiver: "CbomkitTheia", FnName: "Image", Args: map[string]argumentSpec{"dockerHost": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "CbomkitTheia", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "CbomkitTheia", FnName: "Terminal", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "CbomkitTheia", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},

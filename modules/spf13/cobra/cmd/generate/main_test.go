@@ -15,7 +15,9 @@ import (
 // Subcommand names the tests share.
 const (
 	verbConfig    = "config"
+	verbValidate  = "validate"
 	verbVerifyAll = "verify-all"
+	verbVersion   = "version"
 )
 
 func TestCompletions(t *testing.T) {
@@ -32,15 +34,15 @@ func TestCompletions(t *testing.T) {
 
 	got := maps.Collect(completions(stdout))
 
-	want := map[string]string{"enforce": "", "serve": "", "version": "Prints the version."}
+	want := map[string]string{"enforce": "", "serve": "", verbVersion: "Prints the version."}
 	if !maps.Equal(got, want) {
 		t.Errorf("completions = %v, want %v", got, want)
 	}
 }
 
 func TestRenderSource(t *testing.T) {
-	src, err := renderSource("tool", "Tool", cobraGenerator, []command{
-		{Path: []string{"version"}, Short: "Print the version"},
+	src, err := renderSource("tool", "Tool", "", cobraGenerator, []command{
+		{Path: []string{verbVersion}, Short: "Print the version"},
 		{Path: []string{"enforce"}},
 		{Path: []string{verbConfig}},
 		{Path: []string{verbConfig, verbVerifyAll}, Short: "Verify every config"},
@@ -74,9 +76,9 @@ func TestRenderSource(t *testing.T) {
 
 // A subcommand named "m" would become a method shadowing the namespace's M field.
 func TestRenderSourceRejectsParentFieldCollision(t *testing.T) {
-	_, err := renderSource("tool", "Tool", "gen", []command{
-		{Path: []string{"validate"}},
-		{Path: []string{"validate", "m"}},
+	_, err := renderSource("tool", "Tool", "", "gen", []command{
+		{Path: []string{verbValidate}},
+		{Path: []string{verbValidate, "m"}},
 	})
 	if err == nil || !strings.Contains(err.Error(), "shadow") {
 		t.Errorf("err = %v, want a shadowing error", err)
@@ -91,7 +93,7 @@ func TestRenderSourceIsDeterministic(t *testing.T) {
 		{Path: []string{"c", "d"}},
 	}
 
-	first, err := renderSource("tool", "Tool", "gen", cmds)
+	first, err := renderSource("tool", "Tool", "", "gen", cmds)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +101,7 @@ func TestRenderSourceIsDeterministic(t *testing.T) {
 	for range 5 {
 		slices.Reverse(cmds)
 
-		again, err := renderSource("tool", "Tool", "gen", cmds)
+		again, err := renderSource("tool", "Tool", "", "gen", cmds)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -113,7 +115,7 @@ func TestRenderSourceIsDeterministic(t *testing.T) {
 // A CLI with no subcommands is bound by its root command, so the module's
 // command type has a caller.
 func TestRenderSourceRoot(t *testing.T) {
-	src, err := renderSource("talemu", "Talemu", cobraGenerator, nil)
+	src, err := renderSource("talemu", "Talemu", "", cobraGenerator, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +129,7 @@ func TestRenderSourceRoot(t *testing.T) {
 		t.Errorf("a CLI with no namespaces got their header:\n%s", src)
 	}
 
-	src, err = renderSource("kustomize", "Kustomize", cobraGenerator,
+	src, err = renderSource("kustomize", "Kustomize", "", cobraGenerator,
 		[]command{{Path: []string{"build"}}})
 	if err != nil {
 		t.Fatal(err)

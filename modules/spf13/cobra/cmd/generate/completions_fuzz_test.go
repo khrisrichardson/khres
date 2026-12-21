@@ -27,7 +27,7 @@ func FuzzCompletions(f *testing.F) {
 				t.Errorf("completions(%q) yielded the verb %q", stdout, verb)
 			case strings.HasPrefix(verb, ":") || strings.HasPrefix(verb, "-"):
 				t.Errorf("completions(%q) yielded the directive or flag %q", stdout, verb)
-			case verb == "help" || verb == "completion":
+			case verb == cobraHelp || verb == "completion":
 				t.Errorf("completions(%q) yielded %q", stdout, verb)
 			case strings.Contains(short, "\n"):
 				t.Errorf("completions(%q) yielded help %q across lines", stdout, short)

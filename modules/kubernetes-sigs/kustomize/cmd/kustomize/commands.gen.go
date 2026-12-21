@@ -16,26 +16,218 @@ func (m *Kustomize) Cfg() *Cfg {
 
 // Cat prepares the "kustomize cfg cat" command.
 // [Alpha] Print Resource Config from a local directory.
-func (n *Cfg) Cat() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "cfg").WithExec([]string{"cat"})
+func (n *Cfg) Cat(
+	// --annotate: annotate resources with their file origins.
+	// +optional
+	annotate bool,
+	// --dest: if specified, write output to a file rather than stdout
+	// +optional
+	dest string,
+	// --exclude-non-local: if true, exclude non-local-config in the output.
+	// +optional
+	excludeNonLocal bool,
+	// --format: format resource config yaml before printing.
+	// +optional
+	// +default=true
+	format bool,
+	// --function-config: path to function config to put in ResourceList -- only if wrapped in a ResourceList.
+	// +optional
+	functionConfig string,
+	// --include-local: if true, include local-config in the output.
+	// +optional
+	includeLocal bool,
+	// --recurse-subpackages: print resources recursively in all the nested subpackages
+	// +optional
+	// +default=true
+	recurseSubpackages bool,
+	// --strip-comments: remove comments from yaml.
+	// +optional
+	stripComments bool,
+	// --style: yaml styles to apply.  may be 'TaggedStyle', 'DoubleQuotedStyle', 'LiteralStyle', 'FoldedStyle', 'FlowStyle'.
+	// +optional
+	style []string,
+	// --wrap-kind: if set, wrap the output in this list type kind.
+	// +optional
+	wrapKind string,
+	// --wrap-version: if set, wrap the output in this list type apiVersion.
+	// +optional
+	wrapVersion string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "cfg").WithExec([]string{"cat"})
+	if annotate {
+		cmd = cmd.WithExec([]string{"--annotate"})
+	}
+	if dest != "" {
+		cmd = cmd.WithExec([]string{"--dest=" + dest})
+	}
+	if excludeNonLocal {
+		cmd = cmd.WithExec([]string{"--exclude-non-local"})
+	}
+	if !format {
+		cmd = cmd.WithExec([]string{"--format=false"})
+	}
+	if functionConfig != "" {
+		cmd = cmd.WithExec([]string{"--function-config=" + functionConfig})
+	}
+	if includeLocal {
+		cmd = cmd.WithExec([]string{"--include-local"})
+	}
+	if !recurseSubpackages {
+		cmd = cmd.WithExec([]string{"--recurse-subpackages=false"})
+	}
+	if stripComments {
+		cmd = cmd.WithExec([]string{"--strip-comments"})
+	}
+	for _, v := range style {
+		cmd = cmd.WithExec([]string{"--style=" + v})
+	}
+	if wrapKind != "" {
+		cmd = cmd.WithExec([]string{"--wrap-kind=" + wrapKind})
+	}
+	if wrapVersion != "" {
+		cmd = cmd.WithExec([]string{"--wrap-version=" + wrapVersion})
+	}
+
+	return cmd
 }
 
 // Count prepares the "kustomize cfg count" command.
 // [Alpha] Count Resources Config from a local directory.
-func (n *Cfg) Count() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "cfg").WithExec([]string{"count"})
+func (n *Cfg) Count(
+	// --kind: count resources by kind.
+	// +optional
+	// +default=true
+	kind bool,
+	// --recurse-subpackages: prints count of resources recursively in all the nested subpackages
+	// +optional
+	// +default=true
+	recurseSubpackages bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "cfg").WithExec([]string{"count"})
+	if !kind {
+		cmd = cmd.WithExec([]string{"--kind=false"})
+	}
+	if !recurseSubpackages {
+		cmd = cmd.WithExec([]string{"--recurse-subpackages=false"})
+	}
+
+	return cmd
 }
 
 // Grep prepares the "kustomize cfg grep" command.
 // [Alpha] Search for matching Resources in a directory or from stdin
-func (n *Cfg) Grep() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "cfg").WithExec([]string{"grep"})
+func (n *Cfg) Grep(
+	// --annotate: annotate resources with their file origins.
+	// +optional
+	// +default=true
+	annotate bool,
+	// --invert-match: Selected Resources are those not matching any of the specified patterns..
+	// +optional
+	invertMatch bool,
+	// --recurse-subpackages: also print resources recursively in all the nested subpackages
+	// +optional
+	// +default=true
+	recurseSubpackages bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "cfg").WithExec([]string{"grep"})
+	if !annotate {
+		cmd = cmd.WithExec([]string{"--annotate=false"})
+	}
+	if invertMatch {
+		cmd = cmd.WithExec([]string{"--invert-match"})
+	}
+	if !recurseSubpackages {
+		cmd = cmd.WithExec([]string{"--recurse-subpackages=false"})
+	}
+
+	return cmd
 }
 
 // Tree prepares the "kustomize cfg tree" command.
 // [Alpha] Display Resource structure from a directory or stdin.
-func (n *Cfg) Tree() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "cfg").WithExec([]string{"tree"})
+func (n *Cfg) Tree(
+	// --all: print all field infos
+	// +optional
+	all bool,
+	// --args: print args field
+	// +optional
+	args bool,
+	// --command: print command field
+	// +optional
+	command bool,
+	// --env: print env field
+	// +optional
+	env bool,
+	// --exclude-non-local: if true, exclude non-local-config in the output.
+	// +optional
+	excludeNonLocal bool,
+	// --field: print field
+	// +optional
+	field []string,
+	// --graph-structure: Graph structure to use for printing the tree.  may be any of: owners,directory
+	// +optional
+	graphStructure string,
+	// --image: print image field
+	// +optional
+	image bool,
+	// --include-local: if true, include local-config in the output.
+	// +optional
+	includeLocal bool,
+	// --name: print name field
+	// +optional
+	name bool,
+	// --ports: print ports field
+	// +optional
+	ports bool,
+	// --replicas: print replicas field
+	// +optional
+	replicas bool,
+	// --resources: print resources field
+	// +optional
+	resources bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "cfg").WithExec([]string{"tree"})
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
+	}
+	if args {
+		cmd = cmd.WithExec([]string{"--args"})
+	}
+	if command {
+		cmd = cmd.WithExec([]string{"--command"})
+	}
+	if env {
+		cmd = cmd.WithExec([]string{"--env"})
+	}
+	if excludeNonLocal {
+		cmd = cmd.WithExec([]string{"--exclude-non-local"})
+	}
+	for _, v := range field {
+		cmd = cmd.WithExec([]string{"--field=" + v})
+	}
+	if graphStructure != "" {
+		cmd = cmd.WithExec([]string{"--graph-structure=" + graphStructure})
+	}
+	if image {
+		cmd = cmd.WithExec([]string{"--image"})
+	}
+	if includeLocal {
+		cmd = cmd.WithExec([]string{"--include-local"})
+	}
+	if name {
+		cmd = cmd.WithExec([]string{"--name"})
+	}
+	if ports {
+		cmd = cmd.WithExec([]string{"--ports"})
+	}
+	if replicas {
+		cmd = cmd.WithExec([]string{"--replicas"})
+	}
+	if resources {
+		cmd = cmd.WithExec([]string{"--resources"})
+	}
+
+	return cmd
 }
 
 // Edit groups the "kustomize edit" subcommands.
@@ -56,8 +248,17 @@ func (n *Edit) Add() *KustomizeCommand {
 
 // AddAnnotation prepares the "kustomize edit add annotation" command.
 // Adds one or more commonAnnotations to kustomization.yaml
-func (n *Edit) AddAnnotation() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "annotation"})
+func (n *Edit) AddAnnotation(
+	// --force: overwrite commonAnnotation if it already exists
+	// +optional
+	force bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "annotation"})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+
+	return cmd
 }
 
 // AddBase prepares the "kustomize edit add base" command.
@@ -80,8 +281,47 @@ func (n *Edit) AddComponent() *KustomizeCommand {
 
 // AddConfigmap prepares the "kustomize edit add configmap" command.
 // Adds a configmap to the kustomization file
-func (n *Edit) AddConfigmap() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "configmap"})
+func (n *Edit) AddConfigmap(
+	// --behavior: Specify the behavior for config map generation, i.e whether to create a new configmap (the default),  to merge with a previously defined one, or to replace an existing one. Merge and replace should be used only  when overriding an existing configmap defined in a base
+	// +optional
+	behavior string,
+	// --disableNameSuffixHash: Disable the name suffix for the configmap
+	// +optional
+	disableNameSuffixHash bool,
+	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a configmap (i.e. a Docker .env file).
+	// +optional
+	fromEnvFile string,
+	// --from-file: Key file can be specified using its file path, in which case file basename will be used as configmap key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid configmap key.
+	// +optional
+	fromFile []string,
+	// --from-literal: Specify a key and literal value to insert in configmap (i.e. mykey=somevalue)
+	// +optional
+	fromLiteral []string,
+	// --namespace: Specify the namespace of the ConfigMap
+	// +optional
+	namespace string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "configmap"})
+	if behavior != "" {
+		cmd = cmd.WithExec([]string{"--behavior=" + behavior})
+	}
+	if disableNameSuffixHash {
+		cmd = cmd.WithExec([]string{"--disableNameSuffixHash"})
+	}
+	if fromEnvFile != "" {
+		cmd = cmd.WithExec([]string{"--from-env-file=" + fromEnvFile})
+	}
+	for _, v := range fromFile {
+		cmd = cmd.WithExec([]string{"--from-file=" + v})
+	}
+	for _, v := range fromLiteral {
+		cmd = cmd.WithExec([]string{"--from-literal=" + v})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+
+	return cmd
 }
 
 // AddConfiguration prepares the "kustomize edit add configuration" command.
@@ -98,26 +338,153 @@ func (n *Edit) AddGenerator() *KustomizeCommand {
 
 // AddLabel prepares the "kustomize edit add label" command.
 // Adds one or more commonLabels to kustomization.yaml
-func (n *Edit) AddLabel() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "label"})
+func (n *Edit) AddLabel(
+	// --force: overwrite commonLabel if it already exists
+	// +optional
+	force bool,
+	// --include-templates: include labels in templates (requires --without-selector)
+	// +optional
+	includeTemplates bool,
+	// --without-selector: using add labels without selector option
+	// +optional
+	withoutSelector bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "label"})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if includeTemplates {
+		cmd = cmd.WithExec([]string{"--include-templates"})
+	}
+	if withoutSelector {
+		cmd = cmd.WithExec([]string{"--without-selector"})
+	}
+
+	return cmd
 }
 
 // AddPatch prepares the "kustomize edit add patch" command.
 // Add an item to patches field
-func (n *Edit) AddPatch() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "patch"})
+func (n *Edit) AddPatch(
+	// --annotation-selector: annotationSelector in patch target
+	// +optional
+	annotationSelector string,
+	// --group: API group in patch target
+	// +optional
+	group string,
+	// --kind: Resource kind in patch target
+	// +optional
+	kind string,
+	// --label-selector: labelSelector in patch target
+	// +optional
+	labelSelector string,
+	// --name: Resource name in patch target
+	// +optional
+	name string,
+	// --namespace: Resource namespace in patch target
+	// +optional
+	namespace string,
+	// --patch: Literal string of patch content. Cannot be used with --path at the same time.
+	// +optional
+	patch string,
+	// --path: Path to the patch file. Cannot be used with --patch at the same time.
+	// +optional
+	path string,
+	// --version: API version in patch target
+	// +optional
+	version string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "patch"})
+	if annotationSelector != "" {
+		cmd = cmd.WithExec([]string{"--annotation-selector=" + annotationSelector})
+	}
+	if group != "" {
+		cmd = cmd.WithExec([]string{"--group=" + group})
+	}
+	if kind != "" {
+		cmd = cmd.WithExec([]string{"--kind=" + kind})
+	}
+	if labelSelector != "" {
+		cmd = cmd.WithExec([]string{"--label-selector=" + labelSelector})
+	}
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if patch != "" {
+		cmd = cmd.WithExec([]string{"--patch=" + patch})
+	}
+	if path != "" {
+		cmd = cmd.WithExec([]string{"--path=" + path})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // AddResource prepares the "kustomize edit add resource" command.
 // Add the name of a file containing a resource to the kustomization file
-func (n *Edit) AddResource() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "resource"})
+func (n *Edit) AddResource(
+	// --no-verify: skip validation for resources
+	// +optional
+	noVerify bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "resource"})
+	if noVerify {
+		cmd = cmd.WithExec([]string{"--no-verify"})
+	}
+
+	return cmd
 }
 
 // AddSecret prepares the "kustomize edit add secret" command.
 // Adds a secret to the kustomization file.
-func (n *Edit) AddSecret() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "secret"})
+func (n *Edit) AddSecret(
+	// --disableNameSuffixHash: Disable the name suffix for the secret
+	// +optional
+	disableNameSuffixHash bool,
+	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a secret (i.e. a Docker .env file).
+	// +optional
+	fromEnvFile string,
+	// --from-file: Key file can be specified using its file path, in which case file basename will be used as secret key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid secret key.
+	// +optional
+	fromFile []string,
+	// --from-literal: Specify a key and literal value to insert in secret (i.e. mykey=somevalue)
+	// +optional
+	fromLiteral []string,
+	// --namespace: Specify the namespace of the secret
+	// +optional
+	namespace string,
+	// --type: Specify the secret type this can be 'Opaque' (default), or 'kubernetes.io/tls'
+	// +optional
+	// +default="Opaque"
+	typeFlag string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"add", "secret"})
+	if disableNameSuffixHash {
+		cmd = cmd.WithExec([]string{"--disableNameSuffixHash"})
+	}
+	if fromEnvFile != "" {
+		cmd = cmd.WithExec([]string{"--from-env-file=" + fromEnvFile})
+	}
+	for _, v := range fromFile {
+		cmd = cmd.WithExec([]string{"--from-file=" + v})
+	}
+	for _, v := range fromLiteral {
+		cmd = cmd.WithExec([]string{"--from-literal=" + v})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if typeFlag != "Opaque" {
+		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
+	}
+
+	return cmd
 }
 
 // AddTransformer prepares the "kustomize edit add transformer" command.
@@ -134,8 +501,17 @@ func (n *Edit) AlphaListBuiltinPlugin() *KustomizeCommand {
 
 // Fix prepares the "kustomize edit fix" command.
 // Fix the missing fields in kustomization file
-func (n *Edit) Fix() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"fix"})
+func (n *Edit) Fix(
+	// --vars: If specified, kustomize will attempt to convert vars to replacements.
+	// +optional
+	vars bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"fix"})
+	if vars {
+		cmd = cmd.WithExec([]string{"--vars"})
+	}
+
+	return cmd
 }
 
 // Remove prepares the "kustomize edit remove" command.
@@ -146,8 +522,17 @@ func (n *Edit) Remove() *KustomizeCommand {
 
 // RemoveAnnotation prepares the "kustomize edit remove annotation" command.
 // Removes one or more commonAnnotations from kustomization.yaml
-func (n *Edit) RemoveAnnotation() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "annotation"})
+func (n *Edit) RemoveAnnotation(
+	// --ignore-non-existence: ignore error if the given label doesn't exist
+	// +optional
+	ignoreNonExistence bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "annotation"})
+	if ignoreNonExistence {
+		cmd = cmd.WithExec([]string{"--ignore-non-existence"})
+	}
+
+	return cmd
 }
 
 // RemoveBuildmetadata prepares the "kustomize edit remove buildmetadata" command.
@@ -164,20 +549,95 @@ func (n *Edit) RemoveComponent() *KustomizeCommand {
 
 // RemoveConfigmap prepares the "kustomize edit remove configmap" command.
 // Removes the specified configmap(s) from kustomization.yaml
-func (n *Edit) RemoveConfigmap() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "configmap"})
+func (n *Edit) RemoveConfigmap(
+	// --namespace: Namespace to remove ConfigMap(s) from
+	// +optional
+	namespace string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "configmap"})
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+
+	return cmd
 }
 
 // RemoveLabel prepares the "kustomize edit remove label" command.
 // Removes one or more commonLabels from kustomization.yaml
-func (n *Edit) RemoveLabel() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "label"})
+func (n *Edit) RemoveLabel(
+	// --ignore-non-existence: ignore error if the given label doesn't exist
+	// +optional
+	ignoreNonExistence bool,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "label"})
+	if ignoreNonExistence {
+		cmd = cmd.WithExec([]string{"--ignore-non-existence"})
+	}
+
+	return cmd
 }
 
 // RemovePatch prepares the "kustomize edit remove patch" command.
 // Removes a patch from kustomization.yaml
-func (n *Edit) RemovePatch() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "patch"})
+func (n *Edit) RemovePatch(
+	// --annotation-selector: annotationSelector in patch target
+	// +optional
+	annotationSelector string,
+	// --group: API group in patch target
+	// +optional
+	group string,
+	// --kind: Resource kind in patch target
+	// +optional
+	kind string,
+	// --label-selector: labelSelector in patch target
+	// +optional
+	labelSelector string,
+	// --name: Resource name in patch target
+	// +optional
+	name string,
+	// --namespace: Resource namespace in patch target
+	// +optional
+	namespace string,
+	// --patch: Literal string of patch content. Cannot be used with --path at the same time.
+	// +optional
+	patch string,
+	// --path: Path to the patch file. Cannot be used with --patch at the same time.
+	// +optional
+	path string,
+	// --version: API version in patch target
+	// +optional
+	version string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "patch"})
+	if annotationSelector != "" {
+		cmd = cmd.WithExec([]string{"--annotation-selector=" + annotationSelector})
+	}
+	if group != "" {
+		cmd = cmd.WithExec([]string{"--group=" + group})
+	}
+	if kind != "" {
+		cmd = cmd.WithExec([]string{"--kind=" + kind})
+	}
+	if labelSelector != "" {
+		cmd = cmd.WithExec([]string{"--label-selector=" + labelSelector})
+	}
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if patch != "" {
+		cmd = cmd.WithExec([]string{"--patch=" + patch})
+	}
+	if path != "" {
+		cmd = cmd.WithExec([]string{"--path=" + path})
+	}
+	if version != "" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+
+	return cmd
 }
 
 // RemoveResource prepares the "kustomize edit remove resource" command.
@@ -188,8 +648,17 @@ func (n *Edit) RemoveResource() *KustomizeCommand {
 
 // RemoveSecret prepares the "kustomize edit remove secret" command.
 // Removes the specified secret(s) from kustomization.yaml
-func (n *Edit) RemoveSecret() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "secret"})
+func (n *Edit) RemoveSecret(
+	// --namespace: Namespace to remove Secret(s) from
+	// +optional
+	namespace string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"remove", "secret"})
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+
+	return cmd
 }
 
 // RemoveTransformer prepares the "kustomize edit remove transformer" command.
@@ -218,8 +687,29 @@ func (n *Edit) SetBuildmetadata() *KustomizeCommand {
 
 // SetConfigmap prepares the "kustomize edit set configmap" command.
 // Edits the value for an existing key for a ConfigMap in the kustomization.yaml file
-func (n *Edit) SetConfigmap() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"set", "configmap"})
+func (n *Edit) SetConfigmap(
+	// --from-literal: Specify an existing key and a new value to update a ConfigMap (i.e. mykey=newvalue)
+	// +optional
+	fromLiteral []string,
+	// --namespace: Current namespace of the target ConfigMap
+	// +optional
+	namespace string,
+	// --new-namespace: New namespace value for the target ConfigMap
+	// +optional
+	newNamespace string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"set", "configmap"})
+	for _, v := range fromLiteral {
+		cmd = cmd.WithExec([]string{"--from-literal=" + v})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if newNamespace != "" {
+		cmd = cmd.WithExec([]string{"--new-namespace=" + newNamespace})
+	}
+
+	return cmd
 }
 
 // SetImage prepares the "kustomize edit set image" command.
@@ -260,8 +750,29 @@ func (n *Edit) SetReplicas() *KustomizeCommand {
 
 // SetSecret prepares the "kustomize edit set secret" command.
 // Edits the value for an existing key for a Secret in the kustomization.yaml file
-func (n *Edit) SetSecret() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "edit").WithExec([]string{"set", "secret"})
+func (n *Edit) SetSecret(
+	// --from-literal: Specify an existing key and a new value to update a Secret (i.e. mykey=newvalue)
+	// +optional
+	fromLiteral []string,
+	// --namespace: Current namespace of the target Secret
+	// +optional
+	namespace string,
+	// --new-namespace: New namespace value for the target Secret
+	// +optional
+	newNamespace string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "edit").WithExec([]string{"set", "secret"})
+	for _, v := range fromLiteral {
+		cmd = cmd.WithExec([]string{"--from-literal=" + v})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if newNamespace != "" {
+		cmd = cmd.WithExec([]string{"--new-namespace=" + newNamespace})
+	}
+
+	return cmd
 }
 
 // Fn groups the "kustomize fn" subcommands.
@@ -276,32 +787,280 @@ func (m *Kustomize) Fn() *Fn {
 
 // Run prepares the "kustomize fn run" command.
 // [Alpha] Reoncile config functions to Resources.
-func (n *Fn) Run() *KustomizeCommand {
-	return NewKustomizeCommand(n.M, "fn").WithExec([]string{"run"})
+func (n *Fn) Run(
+	// --as-current-user: use the uid and gid of the command executor to run the function in the container
+	// +optional
+	asCurrentUser bool,
+	// --dry-run: print results to stdout
+	// +optional
+	dryRun bool,
+	// --enable-exec: enable support for exec functions -- note: exec functions run arbitrary code -- do not use for untrusted configs!!! (Alpha)
+	// +optional
+	enableExec bool,
+	// --env: a list of environment variables to be used by functions
+	// +optional
+	env []string,
+	// --exec-path: run an executable as a function. (Alpha)
+	// +optional
+	execPath string,
+	// --fn-path: read functions from these directories instead of the configuration directory.
+	// +optional
+	fnPath []string,
+	// --global-scope: set global scope for functions.
+	// +optional
+	globalScope bool,
+	// --image: run this image as a function instead of discovering them.
+	// +optional
+	image string,
+	// --include-subpackages: also print resources from subpackages.
+	// +optional
+	// +default=true
+	includeSubpackages bool,
+	// --log-steps: log steps to stderr
+	// +optional
+	logSteps bool,
+	// --mount: a list of storage options read from the filesystem
+	// +optional
+	mount []string,
+	// --network: enable network access for functions that declare it
+	// +optional
+	network bool,
+	// --results-dir: write function results to this dir
+	// +optional
+	resultsDir string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(n.M, "fn").WithExec([]string{"run"})
+	if asCurrentUser {
+		cmd = cmd.WithExec([]string{"--as-current-user"})
+	}
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	if enableExec {
+		cmd = cmd.WithExec([]string{"--enable-exec"})
+	}
+	for _, v := range env {
+		cmd = cmd.WithExec([]string{"--env=" + v})
+	}
+	if execPath != "" {
+		cmd = cmd.WithExec([]string{"--exec-path=" + execPath})
+	}
+	for _, v := range fnPath {
+		cmd = cmd.WithExec([]string{"--fn-path=" + v})
+	}
+	if globalScope {
+		cmd = cmd.WithExec([]string{"--global-scope"})
+	}
+	if image != "" {
+		cmd = cmd.WithExec([]string{"--image=" + image})
+	}
+	if !includeSubpackages {
+		cmd = cmd.WithExec([]string{"--include-subpackages=false"})
+	}
+	if logSteps {
+		cmd = cmd.WithExec([]string{"--log-steps"})
+	}
+	for _, v := range mount {
+		cmd = cmd.WithExec([]string{"--mount=" + v})
+	}
+	if network {
+		cmd = cmd.WithExec([]string{"--network"})
+	}
+	if resultsDir != "" {
+		cmd = cmd.WithExec([]string{"--results-dir=" + resultsDir})
+	}
+
+	return cmd
 }
 
 // --- Top-Level Commands ---
 
 // Build prepares the "kustomize build" command.
 // Build a kustomization target from a directory or URL
-func (m *Kustomize) Build() *KustomizeCommand {
-	return NewKustomizeCommand(m, "build")
+func (m *Kustomize) Build(
+	// --as-current-user: use the uid and gid of the command executor to run the function in the container
+	// +optional
+	asCurrentUser bool,
+	// --enable-alpha-plugins: enable kustomize plugins
+	// +optional
+	enableAlphaPlugins bool,
+	// --enable-exec: enable support for exec functions (raw executables); do not use for untrusted configs! (Alpha)
+	// +optional
+	enableExec bool,
+	// --enable-helm: Enable use of the Helm chart inflator generator.
+	// +optional
+	enableHelm bool,
+	// --env: a list of environment variables to be used by functions
+	// +optional
+	env []string,
+	// --helm-api-versions: Kubernetes api versions used by Helm for Capabilities.APIVersions
+	// +optional
+	helmApiVersions []string,
+	// --helm-command: helm command (path to executable)
+	// +optional
+	// +default="helm"
+	helmCommand string,
+	// --helm-debug: Enable debug output from the Helm chart inflator generator.
+	// +optional
+	helmDebug bool,
+	// --helm-kube-version: Kubernetes version used by Helm for Capabilities.KubeVersion
+	// +optional
+	helmKubeVersion string,
+	// --load-restrictor: if set to 'LoadRestrictionsNone', local kustomizations may load files from outside their root. This does, however, break the relocatability of the kustomization.
+	// One of: LoadRestrictionsNone, LoadRestrictionsRootOnly.
+	// +optional
+	// +default="LoadRestrictionsRootOnly"
+	loadRestrictor string,
+	// --mount: a list of storage options read from the filesystem
+	// +optional
+	mount []string,
+	// --network: enable network access for functions that declare it
+	// +optional
+	network bool,
+	// --network-name: the docker network to run the container in
+	// +optional
+	// +default="bridge"
+	networkName string,
+	// --output: If specified, write output to this path.
+	// +optional
+	output string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(m, "build")
+	if asCurrentUser {
+		cmd = cmd.WithExec([]string{"--as-current-user"})
+	}
+	if enableAlphaPlugins {
+		cmd = cmd.WithExec([]string{"--enable-alpha-plugins"})
+	}
+	if enableExec {
+		cmd = cmd.WithExec([]string{"--enable-exec"})
+	}
+	if enableHelm {
+		cmd = cmd.WithExec([]string{"--enable-helm"})
+	}
+	for _, v := range env {
+		cmd = cmd.WithExec([]string{"--env=" + v})
+	}
+	for _, v := range helmApiVersions {
+		cmd = cmd.WithExec([]string{"--helm-api-versions=" + v})
+	}
+	if helmCommand != "helm" {
+		cmd = cmd.WithExec([]string{"--helm-command=" + helmCommand})
+	}
+	if helmDebug {
+		cmd = cmd.WithExec([]string{"--helm-debug"})
+	}
+	if helmKubeVersion != "" {
+		cmd = cmd.WithExec([]string{"--helm-kube-version=" + helmKubeVersion})
+	}
+	if loadRestrictor != "LoadRestrictionsRootOnly" {
+		cmd = cmd.WithExec([]string{"--load-restrictor=" + loadRestrictor})
+	}
+	for _, v := range mount {
+		cmd = cmd.WithExec([]string{"--mount=" + v})
+	}
+	if network {
+		cmd = cmd.WithExec([]string{"--network"})
+	}
+	if networkName != "bridge" {
+		cmd = cmd.WithExec([]string{"--network-name=" + networkName})
+	}
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Create prepares the "kustomize create" command.
 // Create a new kustomization in the current directory
-func (m *Kustomize) Create() *KustomizeCommand {
-	return NewKustomizeCommand(m, "create")
+func (m *Kustomize) Create(
+	// --annotations: Add one or more common annotations.
+	// +optional
+	annotations string,
+	// --autodetect: Search for kubernetes resources in the current directory to be added to the kustomization file.
+	// +optional
+	autodetect bool,
+	// --labels: Add one or more common labels.
+	// +optional
+	labels string,
+	// --nameprefix: Sets the value of the namePrefix field in the kustomization file.
+	// +optional
+	nameprefix string,
+	// --namespace: Set the value of the namespace field in the kustomization file.
+	// +optional
+	namespace string,
+	// --namesuffix: Sets the value of the nameSuffix field in the kustomization file.
+	// +optional
+	namesuffix string,
+	// --recursive: Enable recursive directory searching for resource auto-detection.
+	// +optional
+	recursive bool,
+	// --resources: Name of a file containing a file to add to the kustomization file.
+	// +optional
+	resources string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(m, "create")
+	if annotations != "" {
+		cmd = cmd.WithExec([]string{"--annotations=" + annotations})
+	}
+	if autodetect {
+		cmd = cmd.WithExec([]string{"--autodetect"})
+	}
+	if labels != "" {
+		cmd = cmd.WithExec([]string{"--labels=" + labels})
+	}
+	if nameprefix != "" {
+		cmd = cmd.WithExec([]string{"--nameprefix=" + nameprefix})
+	}
+	if namespace != "" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if namesuffix != "" {
+		cmd = cmd.WithExec([]string{"--namesuffix=" + namesuffix})
+	}
+	if recursive {
+		cmd = cmd.WithExec([]string{"--recursive"})
+	}
+	if resources != "" {
+		cmd = cmd.WithExec([]string{"--resources=" + resources})
+	}
+
+	return cmd
 }
 
 // Localize prepares the "kustomize localize" command.
 // [Alpha] Creates localized copy of target kustomization root at destination
-func (m *Kustomize) Localize() *KustomizeCommand {
-	return NewKustomizeCommand(m, "localize")
+func (m *Kustomize) Localize(
+	// --no-verify: Does not verify that the outputs of kustomize build for target and newDir are the same after localization.
+	// +optional
+	noVerify bool,
+	// --scope: Path to directory inside of which localize is limited to running.
+	// +optional
+	scope string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(m, "localize")
+	if noVerify {
+		cmd = cmd.WithExec([]string{"--no-verify"})
+	}
+	if scope != "" {
+		cmd = cmd.WithExec([]string{"--scope=" + scope})
+	}
+
+	return cmd
 }
 
 // Version prepares the "kustomize version" command.
 // Prints the kustomize version
-func (m *Kustomize) Version() *KustomizeCommand {
-	return NewKustomizeCommand(m, "version")
+func (m *Kustomize) Version(
+	// --output: One of 'yaml' or 'json'.
+	// +optional
+	output string,
+) *KustomizeCommand {
+	cmd := NewKustomizeCommand(m, "version")
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }

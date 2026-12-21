@@ -12,6 +12,15 @@ func (m *CbomkitTheia) Dir() *CbomkitTheiaCommand {
 
 // Image prepares the "cbomkit-theia image" command.
 // Analyze cryptographic assets in a container image
-func (m *CbomkitTheia) Image() *CbomkitTheiaCommand {
-	return NewCbomkitTheiaCommand(m, "image")
+func (m *CbomkitTheia) Image(
+	// --docker_host: docker host to use for interacting with images; only set if DOCKER_HOST environment variable is not set; Default: unix:///var/run/docker.sock; Priority: Flag > ENV > Config File > Default
+	// +optional
+	dockerHost string,
+) *CbomkitTheiaCommand {
+	cmd := NewCbomkitTheiaCommand(m, "image")
+	if dockerHost != "" {
+		cmd = cmd.WithExec([]string{"--docker_host=" + dockerHost})
+	}
+
+	return cmd
 }

@@ -2,6 +2,10 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Namespaces ---
 
 // Cataloger groups the "syft cataloger" subcommands.
@@ -16,8 +20,35 @@ func (m *Syft) Cataloger() *Cataloger {
 
 // List prepares the "syft cataloger list" command.
 // List available catalogers
-func (n *Cataloger) List() *SyftCommand {
-	return NewSyftCommand(n.M, "cataloger").WithExec([]string{"list"})
+func (n *Cataloger) List(
+	// --output: format to output the cataloger list (available: table, json)
+	// +optional
+	output string,
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	// +optional
+	overrideDefaultCatalogers []string,
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	// +optional
+	selectCatalogers []string,
+	// --show-hidden: show catalogers that have been de-selected
+	// +optional
+	showHidden bool,
+) *SyftCommand {
+	cmd := NewSyftCommand(n.M, "cataloger").WithExec([]string{"list"})
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range overrideDefaultCatalogers {
+		cmd = cmd.WithExec([]string{"--override-default-catalogers=" + v})
+	}
+	for _, v := range selectCatalogers {
+		cmd = cmd.WithExec([]string{"--select-catalogers=" + v})
+	}
+	if showHidden {
+		cmd = cmd.WithExec([]string{"--show-hidden"})
+	}
+
+	return cmd
 }
 
 // Config groups the "syft config" subcommands.
@@ -32,38 +63,283 @@ func (m *Syft) Config() *Config {
 
 // Locations prepares the "syft config locations" command.
 // shows all locations and the order in which syft will look for a configuration file
-func (n *Config) Locations() *SyftCommand {
-	return NewSyftCommand(n.M, "config").WithExec([]string{"locations"})
+func (n *Config) Locations(
+	// --all: include every file extension supported
+	// +optional
+	all bool,
+) *SyftCommand {
+	cmd := NewSyftCommand(n.M, "config").WithExec([]string{"locations"})
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
+	}
+
+	return cmd
 }
 
 // --- Top-Level Commands ---
 
 // Attest prepares the "syft attest" command.
 // Generate an SBOM as an attestation for the given [SOURCE] container image
-func (m *Syft) Attest() *SyftCommand {
-	return NewSyftCommand(m, "attest")
+func (m *Syft) Attest(
+	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
+	// +optional
+	basePath string,
+	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
+	// +optional
+	enrich []string,
+	// --exclude: exclude paths from being scanned using a glob expression
+	// +optional
+	exclude []string,
+	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
+	// +optional
+	from []string,
+	// --key: the key to use for the attestation
+	// +optional
+	key string,
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	// +optional
+	output []string,
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	// +optional
+	overrideDefaultCatalogers []string,
+	// --parallelism: number of cataloger workers to run in parallel
+	// +optional
+	parallelism int,
+	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
+	// +optional
+	platform string,
+	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
+	// +optional
+	// +default="squashed"
+	scope string,
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	// +optional
+	selectCatalogers []string,
+	// --source-name: set the name of the target being analyzed
+	// +optional
+	sourceName string,
+	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
+	// +optional
+	sourceSupplier string,
+	// --source-version: set the version of the target being analyzed
+	// +optional
+	sourceVersion string,
+) *SyftCommand {
+	cmd := NewSyftCommand(m, "attest")
+	if basePath != "" {
+		cmd = cmd.WithExec([]string{"--base-path=" + basePath})
+	}
+	for _, v := range enrich {
+		cmd = cmd.WithExec([]string{"--enrich=" + v})
+	}
+	for _, v := range exclude {
+		cmd = cmd.WithExec([]string{"--exclude=" + v})
+	}
+	for _, v := range from {
+		cmd = cmd.WithExec([]string{"--from=" + v})
+	}
+	if key != "" {
+		cmd = cmd.WithExec([]string{"--key=" + key})
+	}
+	for _, v := range output {
+		cmd = cmd.WithExec([]string{"--output=" + v})
+	}
+	for _, v := range overrideDefaultCatalogers {
+		cmd = cmd.WithExec([]string{"--override-default-catalogers=" + v})
+	}
+	if parallelism != 0 {
+		cmd = cmd.WithExec([]string{"--parallelism=" + strconv.Itoa(parallelism)})
+	}
+	if platform != "" {
+		cmd = cmd.WithExec([]string{"--platform=" + platform})
+	}
+	if scope != "squashed" {
+		cmd = cmd.WithExec([]string{"--scope=" + scope})
+	}
+	for _, v := range selectCatalogers {
+		cmd = cmd.WithExec([]string{"--select-catalogers=" + v})
+	}
+	if sourceName != "" {
+		cmd = cmd.WithExec([]string{"--source-name=" + sourceName})
+	}
+	if sourceSupplier != "" {
+		cmd = cmd.WithExec([]string{"--source-supplier=" + sourceSupplier})
+	}
+	if sourceVersion != "" {
+		cmd = cmd.WithExec([]string{"--source-version=" + sourceVersion})
+	}
+
+	return cmd
 }
 
 // Convert prepares the "syft convert" command.
 // Convert between SBOM formats
-func (m *Syft) Convert() *SyftCommand {
-	return NewSyftCommand(m, "convert")
+func (m *Syft) Convert(
+	// --file: file to write the default report output to
+	// +optional
+	// +default="is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
+	file string,
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	// +optional
+	output []string,
+	// --template: specify the path to a Go template file
+	// +optional
+	template string,
+) *SyftCommand {
+	cmd := NewSyftCommand(m, "convert")
+	if file != "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH" {
+		cmd = cmd.WithExec([]string{"--file=" + file})
+	}
+	for _, v := range output {
+		cmd = cmd.WithExec([]string{"--output=" + v})
+	}
+	if template != "" {
+		cmd = cmd.WithExec([]string{"--template=" + template})
+	}
+
+	return cmd
 }
 
 // Login prepares the "syft login" command.
 // Log in to a registry
-func (m *Syft) Login() *SyftCommand {
-	return NewSyftCommand(m, "login")
+func (m *Syft) Login(
+	// --password: Password
+	// +optional
+	password string,
+	// --password-stdin: Take the password from stdin
+	// +optional
+	passwordStdin bool,
+	// --username: Username
+	// +optional
+	username string,
+) *SyftCommand {
+	cmd := NewSyftCommand(m, "login")
+	if password != "" {
+		cmd = cmd.WithExec([]string{"--password=" + password})
+	}
+	if passwordStdin {
+		cmd = cmd.WithExec([]string{"--password-stdin"})
+	}
+	if username != "" {
+		cmd = cmd.WithExec([]string{"--username=" + username})
+	}
+
+	return cmd
 }
 
 // Scan prepares the "syft scan" command.
 // Generate an SBOM
-func (m *Syft) Scan() *SyftCommand {
-	return NewSyftCommand(m, "scan")
+func (m *Syft) Scan(
+	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
+	// +optional
+	basePath string,
+	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
+	// +optional
+	enrich []string,
+	// --exclude: exclude paths from being scanned using a glob expression
+	// +optional
+	exclude []string,
+	// --file: file to write the default report output to
+	// +optional
+	// +default="is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
+	file string,
+	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
+	// +optional
+	from []string,
+	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
+	// +optional
+	output []string,
+	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
+	// +optional
+	overrideDefaultCatalogers []string,
+	// --parallelism: number of cataloger workers to run in parallel
+	// +optional
+	parallelism int,
+	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
+	// +optional
+	platform string,
+	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
+	// +optional
+	// +default="squashed"
+	scope string,
+	// --select-catalogers: add, remove, and filter the catalogers to be used
+	// +optional
+	selectCatalogers []string,
+	// --source-name: set the name of the target being analyzed
+	// +optional
+	sourceName string,
+	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
+	// +optional
+	sourceSupplier string,
+	// --source-version: set the version of the target being analyzed
+	// +optional
+	sourceVersion string,
+	// --template: specify the path to a Go template file
+	// +optional
+	template string,
+) *SyftCommand {
+	cmd := NewSyftCommand(m, "scan")
+	if basePath != "" {
+		cmd = cmd.WithExec([]string{"--base-path=" + basePath})
+	}
+	for _, v := range enrich {
+		cmd = cmd.WithExec([]string{"--enrich=" + v})
+	}
+	for _, v := range exclude {
+		cmd = cmd.WithExec([]string{"--exclude=" + v})
+	}
+	if file != "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH" {
+		cmd = cmd.WithExec([]string{"--file=" + file})
+	}
+	for _, v := range from {
+		cmd = cmd.WithExec([]string{"--from=" + v})
+	}
+	for _, v := range output {
+		cmd = cmd.WithExec([]string{"--output=" + v})
+	}
+	for _, v := range overrideDefaultCatalogers {
+		cmd = cmd.WithExec([]string{"--override-default-catalogers=" + v})
+	}
+	if parallelism != 0 {
+		cmd = cmd.WithExec([]string{"--parallelism=" + strconv.Itoa(parallelism)})
+	}
+	if platform != "" {
+		cmd = cmd.WithExec([]string{"--platform=" + platform})
+	}
+	if scope != "squashed" {
+		cmd = cmd.WithExec([]string{"--scope=" + scope})
+	}
+	for _, v := range selectCatalogers {
+		cmd = cmd.WithExec([]string{"--select-catalogers=" + v})
+	}
+	if sourceName != "" {
+		cmd = cmd.WithExec([]string{"--source-name=" + sourceName})
+	}
+	if sourceSupplier != "" {
+		cmd = cmd.WithExec([]string{"--source-supplier=" + sourceSupplier})
+	}
+	if sourceVersion != "" {
+		cmd = cmd.WithExec([]string{"--source-version=" + sourceVersion})
+	}
+	if template != "" {
+		cmd = cmd.WithExec([]string{"--template=" + template})
+	}
+
+	return cmd
 }
 
 // Version prepares the "syft version" command.
 // show version information
-func (m *Syft) Version() *SyftCommand {
-	return NewSyftCommand(m, "version")
+func (m *Syft) Version(
+	// --output: the format to show the results (allowable: [text json])
+	// +optional
+	// +default="text"
+	output string,
+) *SyftCommand {
+	cmd := NewSyftCommand(m, "version")
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }

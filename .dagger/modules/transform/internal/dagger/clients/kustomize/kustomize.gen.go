@@ -51,10 +51,135 @@ func (r *Kustomize) Bindings(ws *Workspace) *Generator { // kustomize (../../bin
 	return new(Generator).WithGraphQLQuery(q)
 }
 
+// KustomizeBuildOpts contains options for Kustomize.Build
+type KustomizeBuildOpts struct {
+	//
+	// --as-current-user: use the uid and gid of the command executor to run the function in the container
+	//
+	AsCurrentUser bool // kustomize (../../commands.gen.go:883:2)
+	//
+	// --enable-alpha-plugins: enable kustomize plugins
+	//
+	EnableAlphaPlugins bool // kustomize (../../commands.gen.go:886:2)
+	//
+	// --enable-exec: enable support for exec functions (raw executables); do not use for untrusted configs! (Alpha)
+	//
+	EnableExec bool // kustomize (../../commands.gen.go:889:2)
+	//
+	// --enable-helm: Enable use of the Helm chart inflator generator.
+	//
+	EnableHelm bool // kustomize (../../commands.gen.go:892:2)
+	//
+	// --env: a list of environment variables to be used by functions
+	//
+	Env []string // kustomize (../../commands.gen.go:895:2)
+	//
+	// --helm-api-versions: Kubernetes api versions used by Helm for Capabilities.APIVersions
+	//
+	HelmAPIVersions []string // kustomize (../../commands.gen.go:898:2)
+	//
+	// --helm-command: helm command (path to executable)
+	//
+	//
+	// Default: "helm"
+	HelmCommand string // kustomize (../../commands.gen.go:902:2)
+	//
+	// --helm-debug: Enable debug output from the Helm chart inflator generator.
+	//
+	HelmDebug bool // kustomize (../../commands.gen.go:905:2)
+	//
+	// --helm-kube-version: Kubernetes version used by Helm for Capabilities.KubeVersion
+	//
+	HelmKubeVersion string // kustomize (../../commands.gen.go:908:2)
+	//
+	// --load-restrictor: if set to 'LoadRestrictionsNone', local kustomizations may load files from outside their root. This does, however, break the relocatability of the kustomization.
+	// One of: LoadRestrictionsNone, LoadRestrictionsRootOnly.
+	//
+	//
+	// Default: "LoadRestrictionsRootOnly"
+	LoadRestrictor string // kustomize (../../commands.gen.go:913:2)
+	//
+	// --mount: a list of storage options read from the filesystem
+	//
+	Mount []string // kustomize (../../commands.gen.go:916:2)
+	//
+	// --network: enable network access for functions that declare it
+	//
+	Network bool // kustomize (../../commands.gen.go:919:2)
+	//
+	// --network-name: the docker network to run the container in
+	//
+	//
+	// Default: "bridge"
+	NetworkName string // kustomize (../../commands.gen.go:923:2)
+	//
+	// --output: If specified, write output to this path.
+	//
+	Output string // kustomize (../../commands.gen.go:926:2)
+}
+
 // Build prepares the "kustomize build" command.
 // Build a kustomization target from a directory or URL
-func (r *Kustomize) Build() *KustomizeCommand { // kustomize (../../commands.gen.go:287:1)
+func (r *Kustomize) Build(opts ...KustomizeBuildOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:880:1)
 	q := r.query.Select("build")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `asCurrentUser` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AsCurrentUser) {
+			q = q.Arg("asCurrentUser", opts[i].AsCurrentUser)
+		}
+		// `enableAlphaPlugins` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableAlphaPlugins) {
+			q = q.Arg("enableAlphaPlugins", opts[i].EnableAlphaPlugins)
+		}
+		// `enableExec` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableExec) {
+			q = q.Arg("enableExec", opts[i].EnableExec)
+		}
+		// `enableHelm` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableHelm) {
+			q = q.Arg("enableHelm", opts[i].EnableHelm)
+		}
+		// `env` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Env) {
+			q = q.Arg("env", opts[i].Env)
+		}
+		// `helmApiVersions` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HelmAPIVersions) {
+			q = q.Arg("helmApiVersions", opts[i].HelmAPIVersions)
+		}
+		// `helmCommand` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HelmCommand) {
+			q = q.Arg("helmCommand", opts[i].HelmCommand)
+		}
+		// `helmDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HelmDebug) {
+			q = q.Arg("helmDebug", opts[i].HelmDebug)
+		}
+		// `helmKubeVersion` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HelmKubeVersion) {
+			q = q.Arg("helmKubeVersion", opts[i].HelmKubeVersion)
+		}
+		// `loadRestrictor` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LoadRestrictor) {
+			q = q.Arg("loadRestrictor", opts[i].LoadRestrictor)
+		}
+		// `mount` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Mount) {
+			q = q.Arg("mount", opts[i].Mount)
+		}
+		// `network` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Network) {
+			q = q.Arg("network", opts[i].Network)
+		}
+		// `networkName` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NetworkName) {
+			q = q.Arg("networkName", opts[i].NetworkName)
+		}
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -95,10 +220,80 @@ func (r *Kustomize) Cfg() *KustomizeCfg { // kustomize (../../commands.gen.go:13
 	}
 }
 
+// KustomizeCreateOpts contains options for Kustomize.Create
+type KustomizeCreateOpts struct {
+	//
+	// --annotations: Add one or more common annotations.
+	//
+	Annotations string // kustomize (../../commands.gen.go:980:2)
+	//
+	// --autodetect: Search for kubernetes resources in the current directory to be added to the kustomization file.
+	//
+	Autodetect bool // kustomize (../../commands.gen.go:983:2)
+	//
+	// --labels: Add one or more common labels.
+	//
+	Labels string // kustomize (../../commands.gen.go:986:2)
+	//
+	// --nameprefix: Sets the value of the namePrefix field in the kustomization file.
+	//
+	Nameprefix string // kustomize (../../commands.gen.go:989:2)
+	//
+	// --namespace: Set the value of the namespace field in the kustomization file.
+	//
+	Namespace string // kustomize (../../commands.gen.go:992:2)
+	//
+	// --namesuffix: Sets the value of the nameSuffix field in the kustomization file.
+	//
+	Namesuffix string // kustomize (../../commands.gen.go:995:2)
+	//
+	// --recursive: Enable recursive directory searching for resource auto-detection.
+	//
+	Recursive bool // kustomize (../../commands.gen.go:998:2)
+	//
+	// --resources: Name of a file containing a file to add to the kustomization file.
+	//
+	Resources string // kustomize (../../commands.gen.go:1001:2)
+}
+
 // Create prepares the "kustomize create" command.
 // Create a new kustomization in the current directory
-func (r *Kustomize) Create() *KustomizeCommand { // kustomize (../../commands.gen.go:293:1)
+func (r *Kustomize) Create(opts ...KustomizeCreateOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:977:1)
 	q := r.query.Select("create")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `annotations` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Annotations) {
+			q = q.Arg("annotations", opts[i].Annotations)
+		}
+		// `autodetect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Autodetect) {
+			q = q.Arg("autodetect", opts[i].Autodetect)
+		}
+		// `labels` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Labels) {
+			q = q.Arg("labels", opts[i].Labels)
+		}
+		// `nameprefix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Nameprefix) {
+			q = q.Arg("nameprefix", opts[i].Nameprefix)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `namesuffix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namesuffix) {
+			q = q.Arg("namesuffix", opts[i].Namesuffix)
+		}
+		// `recursive` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Recursive) {
+			q = q.Arg("recursive", opts[i].Recursive)
+		}
+		// `resources` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Resources) {
+			q = q.Arg("resources", opts[i].Resources)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -114,7 +309,7 @@ func (r *Kustomize) Ctr() *Container { // kustomize (../../main.go:31:2)
 }
 
 // Edit returns the "kustomize edit" subcommands.
-func (r *Kustomize) Edit() *KustomizeEdit { // kustomize (../../commands.gen.go:47:1)
+func (r *Kustomize) Edit() *KustomizeEdit { // kustomize (../../commands.gen.go:239:1)
 	q := r.query.Select("edit")
 
 	return &KustomizeEdit{
@@ -124,7 +319,7 @@ func (r *Kustomize) Edit() *KustomizeEdit { // kustomize (../../commands.gen.go:
 }
 
 // Fn returns the "kustomize fn" subcommands.
-func (r *Kustomize) Fn() *KustomizeFn { // kustomize (../../commands.gen.go:273:1)
+func (r *Kustomize) Fn() *KustomizeFn { // kustomize (../../commands.gen.go:784:1)
 	q := r.query.Select("fn")
 
 	return &KustomizeFn{
@@ -260,10 +455,32 @@ func (r *Kustomize) Kustomizations(ctx context.Context, src *Directory) ([]strin
 	return response, q.Execute(ctx)
 }
 
+// KustomizeLocalizeOpts contains options for Kustomize.Localize
+type KustomizeLocalizeOpts struct {
+	//
+	// --no-verify: Does not verify that the outputs of kustomize build for target and newDir are the same after localization.
+	//
+	NoVerify bool // kustomize (../../commands.gen.go:1037:2)
+	//
+	// --scope: Path to directory inside of which localize is limited to running.
+	//
+	Scope string // kustomize (../../commands.gen.go:1040:2)
+}
+
 // Localize prepares the "kustomize localize" command.
 // [Alpha] Creates localized copy of target kustomization root at destination
-func (r *Kustomize) Localize() *KustomizeCommand { // kustomize (../../commands.gen.go:299:1)
+func (r *Kustomize) Localize(opts ...KustomizeLocalizeOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1034:1)
 	q := r.query.Select("localize")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `noVerify` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoVerify) {
+			q = q.Arg("noVerify", opts[i].NoVerify)
+		}
+		// `scope` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Scope) {
+			q = q.Arg("scope", opts[i].Scope)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -401,10 +618,24 @@ func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:75:1)
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// KustomizeVersionOpts contains options for Kustomize.Version
+type KustomizeVersionOpts struct {
+	//
+	// --output: One of 'yaml' or 'json'.
+	//
+	Output string // kustomize (../../commands.gen.go:1058:2)
+}
+
 // Version prepares the "kustomize version" command.
 // Prints the kustomize version
-func (r *Kustomize) Version() *KustomizeCommand { // kustomize (../../commands.gen.go:305:1)
+func (r *Kustomize) Version(opts ...KustomizeVersionOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1055:1)
 	q := r.query.Select("version")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `output` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Output) {
+			q = q.Arg("output", opts[i].Output)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -606,21 +837,145 @@ func (r *KustomizeCfg) WithGraphQLQuery(q *querybuilder.Selection) *KustomizeCfg
 	}
 }
 
+// KustomizeCfgCatOpts contains options for KustomizeCfg.Cat
+type KustomizeCfgCatOpts struct {
+	//
+	// --annotate: annotate resources with their file origins.
+	//
+	Annotate bool // kustomize (../../commands.gen.go:22:2)
+	//
+	// --dest: if specified, write output to a file rather than stdout
+	//
+	Dest string // kustomize (../../commands.gen.go:25:2)
+	//
+	// --exclude-non-local: if true, exclude non-local-config in the output.
+	//
+	ExcludeNonLocal bool // kustomize (../../commands.gen.go:28:2)
+	//
+	// --format: format resource config yaml before printing.
+	//
+	//
+	// Default: true
+	Format bool // kustomize (../../commands.gen.go:32:2)
+	//
+	// --function-config: path to function config to put in ResourceList -- only if wrapped in a ResourceList.
+	//
+	FunctionConfig string // kustomize (../../commands.gen.go:35:2)
+	//
+	// --include-local: if true, include local-config in the output.
+	//
+	IncludeLocal bool // kustomize (../../commands.gen.go:38:2)
+	//
+	// --recurse-subpackages: print resources recursively in all the nested subpackages
+	//
+	//
+	// Default: true
+	RecurseSubpackages bool // kustomize (../../commands.gen.go:42:2)
+	//
+	// --strip-comments: remove comments from yaml.
+	//
+	StripComments bool // kustomize (../../commands.gen.go:45:2)
+	//
+	// --style: yaml styles to apply.  may be 'TaggedStyle', 'DoubleQuotedStyle', 'LiteralStyle', 'FoldedStyle', 'FlowStyle'.
+	//
+	Style []string // kustomize (../../commands.gen.go:48:2)
+	//
+	// --wrap-kind: if set, wrap the output in this list type kind.
+	//
+	WrapKind string // kustomize (../../commands.gen.go:51:2)
+	//
+	// --wrap-version: if set, wrap the output in this list type apiVersion.
+	//
+	WrapVersion string // kustomize (../../commands.gen.go:54:2)
+}
+
 // Cat prepares the "kustomize cfg cat" command.
 // [Alpha] Print Resource Config from a local directory.
-func (r *KustomizeCfg) Cat() *KustomizeCommand { // kustomize (../../commands.gen.go:19:1)
+func (r *KustomizeCfg) Cat(opts ...KustomizeCfgCatOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:19:1)
 	q := r.query.Select("cat")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `annotate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Annotate) {
+			q = q.Arg("annotate", opts[i].Annotate)
+		}
+		// `dest` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Dest) {
+			q = q.Arg("dest", opts[i].Dest)
+		}
+		// `excludeNonLocal` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExcludeNonLocal) {
+			q = q.Arg("excludeNonLocal", opts[i].ExcludeNonLocal)
+		}
+		// `format` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Format) {
+			q = q.Arg("format", opts[i].Format)
+		}
+		// `functionConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FunctionConfig) {
+			q = q.Arg("functionConfig", opts[i].FunctionConfig)
+		}
+		// `includeLocal` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IncludeLocal) {
+			q = q.Arg("includeLocal", opts[i].IncludeLocal)
+		}
+		// `recurseSubpackages` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RecurseSubpackages) {
+			q = q.Arg("recurseSubpackages", opts[i].RecurseSubpackages)
+		}
+		// `stripComments` optional argument
+		if !querybuilder.IsZeroValue(opts[i].StripComments) {
+			q = q.Arg("stripComments", opts[i].StripComments)
+		}
+		// `style` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Style) {
+			q = q.Arg("style", opts[i].Style)
+		}
+		// `wrapKind` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WrapKind) {
+			q = q.Arg("wrapKind", opts[i].WrapKind)
+		}
+		// `wrapVersion` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WrapVersion) {
+			q = q.Arg("wrapVersion", opts[i].WrapVersion)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// KustomizeCfgCountOpts contains options for KustomizeCfg.Count
+type KustomizeCfgCountOpts struct {
+	//
+	// --kind: count resources by kind.
+	//
+	//
+	// Default: true
+	Kind bool // kustomize (../../commands.gen.go:100:2)
+	//
+	// --recurse-subpackages: prints count of resources recursively in all the nested subpackages
+	//
+	//
+	// Default: true
+	RecurseSubpackages bool // kustomize (../../commands.gen.go:104:2)
 }
 
 // Count prepares the "kustomize cfg count" command.
 // [Alpha] Count Resources Config from a local directory.
-func (r *KustomizeCfg) Count() *KustomizeCommand { // kustomize (../../commands.gen.go:25:1)
+func (r *KustomizeCfg) Count(opts ...KustomizeCfgCountOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:96:1)
 	q := r.query.Select("count")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `kind` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Kind) {
+			q = q.Arg("kind", opts[i].Kind)
+		}
+		// `recurseSubpackages` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RecurseSubpackages) {
+			q = q.Arg("recurseSubpackages", opts[i].RecurseSubpackages)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -628,10 +983,44 @@ func (r *KustomizeCfg) Count() *KustomizeCommand { // kustomize (../../commands.
 	}
 }
 
+// KustomizeCfgGrepOpts contains options for KustomizeCfg.Grep
+type KustomizeCfgGrepOpts struct {
+	//
+	// --annotate: annotate resources with their file origins.
+	//
+	//
+	// Default: true
+	Annotate bool // kustomize (../../commands.gen.go:123:2)
+	//
+	// --invert-match: Selected Resources are those not matching any of the specified patterns..
+	//
+	InvertMatch bool // kustomize (../../commands.gen.go:126:2)
+	//
+	// --recurse-subpackages: also print resources recursively in all the nested subpackages
+	//
+	//
+	// Default: true
+	RecurseSubpackages bool // kustomize (../../commands.gen.go:130:2)
+}
+
 // Grep prepares the "kustomize cfg grep" command.
 // [Alpha] Search for matching Resources in a directory or from stdin
-func (r *KustomizeCfg) Grep() *KustomizeCommand { // kustomize (../../commands.gen.go:31:1)
+func (r *KustomizeCfg) Grep(opts ...KustomizeCfgGrepOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:119:1)
 	q := r.query.Select("grep")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `annotate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Annotate) {
+			q = q.Arg("annotate", opts[i].Annotate)
+		}
+		// `invertMatch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InvertMatch) {
+			q = q.Arg("invertMatch", opts[i].InvertMatch)
+		}
+		// `recurseSubpackages` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RecurseSubpackages) {
+			q = q.Arg("recurseSubpackages", opts[i].RecurseSubpackages)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -703,10 +1092,120 @@ func (r *KustomizeCfg) M() *Kustomize { // kustomize (../../commands.gen.go:9:2)
 	}
 }
 
+// KustomizeCfgTreeOpts contains options for KustomizeCfg.Tree
+type KustomizeCfgTreeOpts struct {
+	//
+	// --all: print all field infos
+	//
+	All bool // kustomize (../../commands.gen.go:151:2)
+	//
+	// --args: print args field
+	//
+	Args bool // kustomize (../../commands.gen.go:154:2)
+	//
+	// --command: print command field
+	//
+	Command bool // kustomize (../../commands.gen.go:157:2)
+	//
+	// --env: print env field
+	//
+	Env bool // kustomize (../../commands.gen.go:160:2)
+	//
+	// --exclude-non-local: if true, exclude non-local-config in the output.
+	//
+	ExcludeNonLocal bool // kustomize (../../commands.gen.go:163:2)
+	//
+	// --field: print field
+	//
+	Field []string // kustomize (../../commands.gen.go:166:2)
+	//
+	// --graph-structure: Graph structure to use for printing the tree.  may be any of: owners,directory
+	//
+	GraphStructure string // kustomize (../../commands.gen.go:169:2)
+	//
+	// --image: print image field
+	//
+	Image bool // kustomize (../../commands.gen.go:172:2)
+	//
+	// --include-local: if true, include local-config in the output.
+	//
+	IncludeLocal bool // kustomize (../../commands.gen.go:175:2)
+	//
+	// --name: print name field
+	//
+	Name bool // kustomize (../../commands.gen.go:178:2)
+	//
+	// --ports: print ports field
+	//
+	Ports bool // kustomize (../../commands.gen.go:181:2)
+	//
+	// --replicas: print replicas field
+	//
+	Replicas bool // kustomize (../../commands.gen.go:184:2)
+	//
+	// --resources: print resources field
+	//
+	Resources bool // kustomize (../../commands.gen.go:187:2)
+}
+
 // Tree prepares the "kustomize cfg tree" command.
 // [Alpha] Display Resource structure from a directory or stdin.
-func (r *KustomizeCfg) Tree() *KustomizeCommand { // kustomize (../../commands.gen.go:37:1)
+func (r *KustomizeCfg) Tree(opts ...KustomizeCfgTreeOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:148:1)
 	q := r.query.Select("tree")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `all` optional argument
+		if !querybuilder.IsZeroValue(opts[i].All) {
+			q = q.Arg("all", opts[i].All)
+		}
+		// `args` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Args) {
+			q = q.Arg("args", opts[i].Args)
+		}
+		// `command` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Command) {
+			q = q.Arg("command", opts[i].Command)
+		}
+		// `env` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Env) {
+			q = q.Arg("env", opts[i].Env)
+		}
+		// `excludeNonLocal` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExcludeNonLocal) {
+			q = q.Arg("excludeNonLocal", opts[i].ExcludeNonLocal)
+		}
+		// `field` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Field) {
+			q = q.Arg("field", opts[i].Field)
+		}
+		// `graphStructure` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GraphStructure) {
+			q = q.Arg("graphStructure", opts[i].GraphStructure)
+		}
+		// `image` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Image) {
+			q = q.Arg("image", opts[i].Image)
+		}
+		// `includeLocal` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IncludeLocal) {
+			q = q.Arg("includeLocal", opts[i].IncludeLocal)
+		}
+		// `name` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Name) {
+			q = q.Arg("name", opts[i].Name)
+		}
+		// `ports` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Ports) {
+			q = q.Arg("ports", opts[i].Ports)
+		}
+		// `replicas` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Replicas) {
+			q = q.Arg("replicas", opts[i].Replicas)
+		}
+		// `resources` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Resources) {
+			q = q.Arg("resources", opts[i].Resources)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -911,7 +1410,7 @@ func (r *KustomizeCommand) AsNode() Node {
 }
 
 // Edit groups the "kustomize edit" subcommands.
-type KustomizeEdit struct { // kustomize (../../commands.gen.go:42:6)
+type KustomizeEdit struct { // kustomize (../../commands.gen.go:234:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -932,7 +1431,7 @@ func (r *KustomizeEdit) WithGraphQLQuery(q *querybuilder.Selection) *KustomizeEd
 
 // Add prepares the "kustomize edit add" command.
 // Adds an item to the kustomization file
-func (r *KustomizeEdit) Add() *KustomizeCommand { // kustomize (../../commands.gen.go:53:1)
+func (r *KustomizeEdit) Add() *KustomizeCommand { // kustomize (../../commands.gen.go:245:1)
 	q := r.query.Select("add")
 
 	return &KustomizeCommand{
@@ -941,10 +1440,24 @@ func (r *KustomizeEdit) Add() *KustomizeCommand { // kustomize (../../commands.g
 	}
 }
 
+// KustomizeEditAddAnnotationOpts contains options for KustomizeEdit.AddAnnotation
+type KustomizeEditAddAnnotationOpts struct {
+	//
+	// --force: overwrite commonAnnotation if it already exists
+	//
+	Force bool // kustomize (../../commands.gen.go:254:2)
+}
+
 // AddAnnotation prepares the "kustomize edit add annotation" command.
 // Adds one or more commonAnnotations to kustomization.yaml
-func (r *KustomizeEdit) AddAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:59:1)
+func (r *KustomizeEdit) AddAnnotation(opts ...KustomizeEditAddAnnotationOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:251:1)
 	q := r.query.Select("addAnnotation")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `force` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Force) {
+			q = q.Arg("force", opts[i].Force)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -954,7 +1467,7 @@ func (r *KustomizeEdit) AddAnnotation() *KustomizeCommand { // kustomize (../../
 
 // AddBase prepares the "kustomize edit add base" command.
 // Adds one or more bases to the kustomization.yaml in current directory
-func (r *KustomizeEdit) AddBase() *KustomizeCommand { // kustomize (../../commands.gen.go:65:1)
+func (r *KustomizeEdit) AddBase() *KustomizeCommand { // kustomize (../../commands.gen.go:266:1)
 	q := r.query.Select("addBase")
 
 	return &KustomizeCommand{
@@ -965,7 +1478,7 @@ func (r *KustomizeEdit) AddBase() *KustomizeCommand { // kustomize (../../comman
 
 // AddBuildmetadata prepares the "kustomize edit add buildmetadata" command.
 // Adds one or more buildMetadata options to the kustomization.yaml in the current directory
-func (r *KustomizeEdit) AddBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:71:1)
+func (r *KustomizeEdit) AddBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:272:1)
 	q := r.query.Select("addBuildmetadata")
 
 	return &KustomizeCommand{
@@ -976,7 +1489,7 @@ func (r *KustomizeEdit) AddBuildmetadata() *KustomizeCommand { // kustomize (../
 
 // AddComponent prepares the "kustomize edit add component" command.
 // Add the name of a file containing a component to the kustomization file
-func (r *KustomizeEdit) AddComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:77:1)
+func (r *KustomizeEdit) AddComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:278:1)
 	q := r.query.Select("addComponent")
 
 	return &KustomizeCommand{
@@ -985,10 +1498,64 @@ func (r *KustomizeEdit) AddComponent() *KustomizeCommand { // kustomize (../../c
 	}
 }
 
+// KustomizeEditAddConfigmapOpts contains options for KustomizeEdit.AddConfigmap
+type KustomizeEditAddConfigmapOpts struct {
+	//
+	// --behavior: Specify the behavior for config map generation, i.e whether to create a new configmap (the default),  to merge with a previously defined one, or to replace an existing one. Merge and replace should be used only  when overriding an existing configmap defined in a base
+	//
+	Behavior string // kustomize (../../commands.gen.go:287:2)
+	//
+	// --disableNameSuffixHash: Disable the name suffix for the configmap
+	//
+	DisableNameSuffixHash bool // kustomize (../../commands.gen.go:290:2)
+	//
+	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a configmap (i.e. a Docker .env file).
+	//
+	FromEnvFile string // kustomize (../../commands.gen.go:293:2)
+	//
+	// --from-file: Key file can be specified using its file path, in which case file basename will be used as configmap key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid configmap key.
+	//
+	FromFile []string // kustomize (../../commands.gen.go:296:2)
+	//
+	// --from-literal: Specify a key and literal value to insert in configmap (i.e. mykey=somevalue)
+	//
+	FromLiteral []string // kustomize (../../commands.gen.go:299:2)
+	//
+	// --namespace: Specify the namespace of the ConfigMap
+	//
+	Namespace string // kustomize (../../commands.gen.go:302:2)
+}
+
 // AddConfigmap prepares the "kustomize edit add configmap" command.
 // Adds a configmap to the kustomization file
-func (r *KustomizeEdit) AddConfigmap() *KustomizeCommand { // kustomize (../../commands.gen.go:83:1)
+func (r *KustomizeEdit) AddConfigmap(opts ...KustomizeEditAddConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:284:1)
 	q := r.query.Select("addConfigmap")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `behavior` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Behavior) {
+			q = q.Arg("behavior", opts[i].Behavior)
+		}
+		// `disableNameSuffixHash` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableNameSuffixHash) {
+			q = q.Arg("disableNameSuffixHash", opts[i].DisableNameSuffixHash)
+		}
+		// `fromEnvFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromEnvFile) {
+			q = q.Arg("fromEnvFile", opts[i].FromEnvFile)
+		}
+		// `fromFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromFile) {
+			q = q.Arg("fromFile", opts[i].FromFile)
+		}
+		// `fromLiteral` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromLiteral) {
+			q = q.Arg("fromLiteral", opts[i].FromLiteral)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -998,7 +1565,7 @@ func (r *KustomizeEdit) AddConfigmap() *KustomizeCommand { // kustomize (../../c
 
 // AddConfiguration prepares the "kustomize edit add configuration" command.
 // Add the name of a file containing a configuration to the kustomization file
-func (r *KustomizeEdit) AddConfiguration() *KustomizeCommand { // kustomize (../../commands.gen.go:89:1)
+func (r *KustomizeEdit) AddConfiguration() *KustomizeCommand { // kustomize (../../commands.gen.go:329:1)
 	q := r.query.Select("addConfiguration")
 
 	return &KustomizeCommand{
@@ -1009,7 +1576,7 @@ func (r *KustomizeEdit) AddConfiguration() *KustomizeCommand { // kustomize (../
 
 // AddGenerator prepares the "kustomize edit add generator" command.
 // Add the name of a file containing a generator configuration to the kustomization file
-func (r *KustomizeEdit) AddGenerator() *KustomizeCommand { // kustomize (../../commands.gen.go:95:1)
+func (r *KustomizeEdit) AddGenerator() *KustomizeCommand { // kustomize (../../commands.gen.go:335:1)
 	q := r.query.Select("addGenerator")
 
 	return &KustomizeCommand{
@@ -1018,32 +1585,154 @@ func (r *KustomizeEdit) AddGenerator() *KustomizeCommand { // kustomize (../../c
 	}
 }
 
+// KustomizeEditAddLabelOpts contains options for KustomizeEdit.AddLabel
+type KustomizeEditAddLabelOpts struct {
+	//
+	// --force: overwrite commonLabel if it already exists
+	//
+	Force bool // kustomize (../../commands.gen.go:344:2)
+	//
+	// --include-templates: include labels in templates (requires --without-selector)
+	//
+	IncludeTemplates bool // kustomize (../../commands.gen.go:347:2)
+	//
+	// --without-selector: using add labels without selector option
+	//
+	WithoutSelector bool // kustomize (../../commands.gen.go:350:2)
+}
+
 // AddLabel prepares the "kustomize edit add label" command.
 // Adds one or more commonLabels to kustomization.yaml
-func (r *KustomizeEdit) AddLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:101:1)
+func (r *KustomizeEdit) AddLabel(opts ...KustomizeEditAddLabelOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:341:1)
 	q := r.query.Select("addLabel")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `force` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Force) {
+			q = q.Arg("force", opts[i].Force)
+		}
+		// `includeTemplates` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IncludeTemplates) {
+			q = q.Arg("includeTemplates", opts[i].IncludeTemplates)
+		}
+		// `withoutSelector` optional argument
+		if !querybuilder.IsZeroValue(opts[i].WithoutSelector) {
+			q = q.Arg("withoutSelector", opts[i].WithoutSelector)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// KustomizeEditAddPatchOpts contains options for KustomizeEdit.AddPatch
+type KustomizeEditAddPatchOpts struct {
+	//
+	// --annotation-selector: annotationSelector in patch target
+	//
+	AnnotationSelector string // kustomize (../../commands.gen.go:371:2)
+	//
+	// --group: API group in patch target
+	//
+	Group string // kustomize (../../commands.gen.go:374:2)
+	//
+	// --kind: Resource kind in patch target
+	//
+	Kind string // kustomize (../../commands.gen.go:377:2)
+	//
+	// --label-selector: labelSelector in patch target
+	//
+	LabelSelector string // kustomize (../../commands.gen.go:380:2)
+	//
+	// --name: Resource name in patch target
+	//
+	Name string // kustomize (../../commands.gen.go:383:2)
+	//
+	// --namespace: Resource namespace in patch target
+	//
+	Namespace string // kustomize (../../commands.gen.go:386:2)
+	//
+	// --patch: Literal string of patch content. Cannot be used with --path at the same time.
+	//
+	Patch string // kustomize (../../commands.gen.go:389:2)
+	//
+	// --path: Path to the patch file. Cannot be used with --patch at the same time.
+	//
+	Path string // kustomize (../../commands.gen.go:392:2)
+	//
+	// --version: API version in patch target
+	//
+	Version string // kustomize (../../commands.gen.go:395:2)
 }
 
 // AddPatch prepares the "kustomize edit add patch" command.
 // Add an item to patches field
-func (r *KustomizeEdit) AddPatch() *KustomizeCommand { // kustomize (../../commands.gen.go:107:1)
+func (r *KustomizeEdit) AddPatch(opts ...KustomizeEditAddPatchOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:368:1)
 	q := r.query.Select("addPatch")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `annotationSelector` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AnnotationSelector) {
+			q = q.Arg("annotationSelector", opts[i].AnnotationSelector)
+		}
+		// `group` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Group) {
+			q = q.Arg("group", opts[i].Group)
+		}
+		// `kind` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Kind) {
+			q = q.Arg("kind", opts[i].Kind)
+		}
+		// `labelSelector` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LabelSelector) {
+			q = q.Arg("labelSelector", opts[i].LabelSelector)
+		}
+		// `name` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Name) {
+			q = q.Arg("name", opts[i].Name)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `patch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Patch) {
+			q = q.Arg("patch", opts[i].Patch)
+		}
+		// `path` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Path) {
+			q = q.Arg("path", opts[i].Path)
+		}
+		// `version` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Version) {
+			q = q.Arg("version", opts[i].Version)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// KustomizeEditAddResourceOpts contains options for KustomizeEdit.AddResource
+type KustomizeEditAddResourceOpts struct {
+	//
+	// --no-verify: skip validation for resources
+	//
+	NoVerify bool // kustomize (../../commands.gen.go:434:2)
 }
 
 // AddResource prepares the "kustomize edit add resource" command.
 // Add the name of a file containing a resource to the kustomization file
-func (r *KustomizeEdit) AddResource() *KustomizeCommand { // kustomize (../../commands.gen.go:113:1)
+func (r *KustomizeEdit) AddResource(opts ...KustomizeEditAddResourceOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:431:1)
 	q := r.query.Select("addResource")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `noVerify` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoVerify) {
+			q = q.Arg("noVerify", opts[i].NoVerify)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1051,10 +1740,66 @@ func (r *KustomizeEdit) AddResource() *KustomizeCommand { // kustomize (../../co
 	}
 }
 
+// KustomizeEditAddSecretOpts contains options for KustomizeEdit.AddSecret
+type KustomizeEditAddSecretOpts struct {
+	//
+	// --disableNameSuffixHash: Disable the name suffix for the secret
+	//
+	DisableNameSuffixHash bool // kustomize (../../commands.gen.go:449:2)
+	//
+	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a secret (i.e. a Docker .env file).
+	//
+	FromEnvFile string // kustomize (../../commands.gen.go:452:2)
+	//
+	// --from-file: Key file can be specified using its file path, in which case file basename will be used as secret key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid secret key.
+	//
+	FromFile []string // kustomize (../../commands.gen.go:455:2)
+	//
+	// --from-literal: Specify a key and literal value to insert in secret (i.e. mykey=somevalue)
+	//
+	FromLiteral []string // kustomize (../../commands.gen.go:458:2)
+	//
+	// --namespace: Specify the namespace of the secret
+	//
+	Namespace string // kustomize (../../commands.gen.go:461:2)
+	//
+	// --type: Specify the secret type this can be 'Opaque' (default), or 'kubernetes.io/tls'
+	//
+	//
+	// Default: "Opaque"
+	TypeFlag string // kustomize (../../commands.gen.go:465:2)
+}
+
 // AddSecret prepares the "kustomize edit add secret" command.
 // Adds a secret to the kustomization file.
-func (r *KustomizeEdit) AddSecret() *KustomizeCommand { // kustomize (../../commands.gen.go:119:1)
+func (r *KustomizeEdit) AddSecret(opts ...KustomizeEditAddSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:446:1)
 	q := r.query.Select("addSecret")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `disableNameSuffixHash` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableNameSuffixHash) {
+			q = q.Arg("disableNameSuffixHash", opts[i].DisableNameSuffixHash)
+		}
+		// `fromEnvFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromEnvFile) {
+			q = q.Arg("fromEnvFile", opts[i].FromEnvFile)
+		}
+		// `fromFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromFile) {
+			q = q.Arg("fromFile", opts[i].FromFile)
+		}
+		// `fromLiteral` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromLiteral) {
+			q = q.Arg("fromLiteral", opts[i].FromLiteral)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `typeFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].TypeFlag) {
+			q = q.Arg("typeFlag", opts[i].TypeFlag)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1064,7 +1809,7 @@ func (r *KustomizeEdit) AddSecret() *KustomizeCommand { // kustomize (../../comm
 
 // AddTransformer prepares the "kustomize edit add transformer" command.
 // Add the name of a file containing a transformer configuration to the kustomization file
-func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:125:1)
+func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:492:1)
 	q := r.query.Select("addTransformer")
 
 	return &KustomizeCommand{
@@ -1075,7 +1820,7 @@ func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../..
 
 // AlphaListBuiltinPlugin prepares the "kustomize edit alpha-list-builtin-plugin" command.
 // [Alpha] List the builtin plugins
-func (r *KustomizeEdit) AlphaListBuiltinPlugin() *KustomizeCommand { // kustomize (../../commands.gen.go:131:1)
+func (r *KustomizeEdit) AlphaListBuiltinPlugin() *KustomizeCommand { // kustomize (../../commands.gen.go:498:1)
 	q := r.query.Select("alphaListBuiltinPlugin")
 
 	return &KustomizeCommand{
@@ -1084,10 +1829,24 @@ func (r *KustomizeEdit) AlphaListBuiltinPlugin() *KustomizeCommand { // kustomiz
 	}
 }
 
+// KustomizeEditFixOpts contains options for KustomizeEdit.Fix
+type KustomizeEditFixOpts struct {
+	//
+	// --vars: If specified, kustomize will attempt to convert vars to replacements.
+	//
+	Vars bool // kustomize (../../commands.gen.go:507:2)
+}
+
 // Fix prepares the "kustomize edit fix" command.
 // Fix the missing fields in kustomization file
-func (r *KustomizeEdit) Fix() *KustomizeCommand { // kustomize (../../commands.gen.go:137:1)
+func (r *KustomizeEdit) Fix(opts ...KustomizeEditFixOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:504:1)
 	q := r.query.Select("fix")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `vars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Vars) {
+			q = q.Arg("vars", opts[i].Vars)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1150,7 +1909,7 @@ func (r *KustomizeEdit) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *KustomizeEdit) M() *Kustomize { // kustomize (../../commands.gen.go:43:2)
+func (r *KustomizeEdit) M() *Kustomize { // kustomize (../../commands.gen.go:235:2)
 	q := r.query.Select("m")
 
 	return &Kustomize{
@@ -1161,7 +1920,7 @@ func (r *KustomizeEdit) M() *Kustomize { // kustomize (../../commands.gen.go:43:
 
 // Remove prepares the "kustomize edit remove" command.
 // Removes items from the kustomization file
-func (r *KustomizeEdit) Remove() *KustomizeCommand { // kustomize (../../commands.gen.go:143:1)
+func (r *KustomizeEdit) Remove() *KustomizeCommand { // kustomize (../../commands.gen.go:519:1)
 	q := r.query.Select("remove")
 
 	return &KustomizeCommand{
@@ -1170,10 +1929,24 @@ func (r *KustomizeEdit) Remove() *KustomizeCommand { // kustomize (../../command
 	}
 }
 
+// KustomizeEditRemoveAnnotationOpts contains options for KustomizeEdit.RemoveAnnotation
+type KustomizeEditRemoveAnnotationOpts struct {
+	//
+	// --ignore-non-existence: ignore error if the given label doesn't exist
+	//
+	IgnoreNonExistence bool // kustomize (../../commands.gen.go:528:2)
+}
+
 // RemoveAnnotation prepares the "kustomize edit remove annotation" command.
 // Removes one or more commonAnnotations from kustomization.yaml
-func (r *KustomizeEdit) RemoveAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:149:1)
+func (r *KustomizeEdit) RemoveAnnotation(opts ...KustomizeEditRemoveAnnotationOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:525:1)
 	q := r.query.Select("removeAnnotation")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `ignoreNonExistence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreNonExistence) {
+			q = q.Arg("ignoreNonExistence", opts[i].IgnoreNonExistence)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1183,7 +1956,7 @@ func (r *KustomizeEdit) RemoveAnnotation() *KustomizeCommand { // kustomize (../
 
 // RemoveBuildmetadata prepares the "kustomize edit remove buildmetadata" command.
 // Removes one or more buildMetadata options to the kustomization.yaml in the current directory
-func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:155:1)
+func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:540:1)
 	q := r.query.Select("removeBuildmetadata")
 
 	return &KustomizeCommand{
@@ -1194,7 +1967,7 @@ func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (
 
 // RemoveComponent prepares the "kustomize edit remove component" command.
 // Removes one or more components from kustomization.yaml
-func (r *KustomizeEdit) RemoveComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:161:1)
+func (r *KustomizeEdit) RemoveComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:546:1)
 	q := r.query.Select("removeComponent")
 
 	return &KustomizeCommand{
@@ -1203,21 +1976,49 @@ func (r *KustomizeEdit) RemoveComponent() *KustomizeCommand { // kustomize (../.
 	}
 }
 
+// KustomizeEditRemoveConfigmapOpts contains options for KustomizeEdit.RemoveConfigmap
+type KustomizeEditRemoveConfigmapOpts struct {
+	//
+	// --namespace: Namespace to remove ConfigMap(s) from
+	//
+	Namespace string // kustomize (../../commands.gen.go:555:2)
+}
+
 // RemoveConfigmap prepares the "kustomize edit remove configmap" command.
 // Removes the specified configmap(s) from kustomization.yaml
-func (r *KustomizeEdit) RemoveConfigmap() *KustomizeCommand { // kustomize (../../commands.gen.go:167:1)
+func (r *KustomizeEdit) RemoveConfigmap(opts ...KustomizeEditRemoveConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:552:1)
 	q := r.query.Select("removeConfigmap")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
+}
+
+// KustomizeEditRemoveLabelOpts contains options for KustomizeEdit.RemoveLabel
+type KustomizeEditRemoveLabelOpts struct {
+	//
+	// --ignore-non-existence: ignore error if the given label doesn't exist
+	//
+	IgnoreNonExistence bool // kustomize (../../commands.gen.go:570:2)
 }
 
 // RemoveLabel prepares the "kustomize edit remove label" command.
 // Removes one or more commonLabels from kustomization.yaml
-func (r *KustomizeEdit) RemoveLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:173:1)
+func (r *KustomizeEdit) RemoveLabel(opts ...KustomizeEditRemoveLabelOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:567:1)
 	q := r.query.Select("removeLabel")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `ignoreNonExistence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreNonExistence) {
+			q = q.Arg("ignoreNonExistence", opts[i].IgnoreNonExistence)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1225,10 +2026,88 @@ func (r *KustomizeEdit) RemoveLabel() *KustomizeCommand { // kustomize (../../co
 	}
 }
 
+// KustomizeEditRemovePatchOpts contains options for KustomizeEdit.RemovePatch
+type KustomizeEditRemovePatchOpts struct {
+	//
+	// --annotation-selector: annotationSelector in patch target
+	//
+	AnnotationSelector string // kustomize (../../commands.gen.go:585:2)
+	//
+	// --group: API group in patch target
+	//
+	Group string // kustomize (../../commands.gen.go:588:2)
+	//
+	// --kind: Resource kind in patch target
+	//
+	Kind string // kustomize (../../commands.gen.go:591:2)
+	//
+	// --label-selector: labelSelector in patch target
+	//
+	LabelSelector string // kustomize (../../commands.gen.go:594:2)
+	//
+	// --name: Resource name in patch target
+	//
+	Name string // kustomize (../../commands.gen.go:597:2)
+	//
+	// --namespace: Resource namespace in patch target
+	//
+	Namespace string // kustomize (../../commands.gen.go:600:2)
+	//
+	// --patch: Literal string of patch content. Cannot be used with --path at the same time.
+	//
+	Patch string // kustomize (../../commands.gen.go:603:2)
+	//
+	// --path: Path to the patch file. Cannot be used with --patch at the same time.
+	//
+	Path string // kustomize (../../commands.gen.go:606:2)
+	//
+	// --version: API version in patch target
+	//
+	Version string // kustomize (../../commands.gen.go:609:2)
+}
+
 // RemovePatch prepares the "kustomize edit remove patch" command.
 // Removes a patch from kustomization.yaml
-func (r *KustomizeEdit) RemovePatch() *KustomizeCommand { // kustomize (../../commands.gen.go:179:1)
+func (r *KustomizeEdit) RemovePatch(opts ...KustomizeEditRemovePatchOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:582:1)
 	q := r.query.Select("removePatch")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `annotationSelector` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AnnotationSelector) {
+			q = q.Arg("annotationSelector", opts[i].AnnotationSelector)
+		}
+		// `group` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Group) {
+			q = q.Arg("group", opts[i].Group)
+		}
+		// `kind` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Kind) {
+			q = q.Arg("kind", opts[i].Kind)
+		}
+		// `labelSelector` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LabelSelector) {
+			q = q.Arg("labelSelector", opts[i].LabelSelector)
+		}
+		// `name` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Name) {
+			q = q.Arg("name", opts[i].Name)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `patch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Patch) {
+			q = q.Arg("patch", opts[i].Patch)
+		}
+		// `path` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Path) {
+			q = q.Arg("path", opts[i].Path)
+		}
+		// `version` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Version) {
+			q = q.Arg("version", opts[i].Version)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1238,7 +2117,7 @@ func (r *KustomizeEdit) RemovePatch() *KustomizeCommand { // kustomize (../../co
 
 // RemoveResource prepares the "kustomize edit remove resource" command.
 // Removes one or more resource file paths from kustomization.yaml
-func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../../commands.gen.go:185:1)
+func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../../commands.gen.go:645:1)
 	q := r.query.Select("removeResource")
 
 	return &KustomizeCommand{
@@ -1247,10 +2126,24 @@ func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../..
 	}
 }
 
+// KustomizeEditRemoveSecretOpts contains options for KustomizeEdit.RemoveSecret
+type KustomizeEditRemoveSecretOpts struct {
+	//
+	// --namespace: Namespace to remove Secret(s) from
+	//
+	Namespace string // kustomize (../../commands.gen.go:654:2)
+}
+
 // RemoveSecret prepares the "kustomize edit remove secret" command.
 // Removes the specified secret(s) from kustomization.yaml
-func (r *KustomizeEdit) RemoveSecret() *KustomizeCommand { // kustomize (../../commands.gen.go:191:1)
+func (r *KustomizeEdit) RemoveSecret(opts ...KustomizeEditRemoveSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:651:1)
 	q := r.query.Select("removeSecret")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1260,7 +2153,7 @@ func (r *KustomizeEdit) RemoveSecret() *KustomizeCommand { // kustomize (../../c
 
 // RemoveTransformer prepares the "kustomize edit remove transformer" command.
 // Removes one or more transformers from kustomization.yaml
-func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:197:1)
+func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:666:1)
 	q := r.query.Select("removeTransformer")
 
 	return &KustomizeCommand{
@@ -1271,7 +2164,7 @@ func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (..
 
 // Set prepares the "kustomize edit set" command.
 // Sets the value of different fields in kustomization file
-func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.gen.go:203:1)
+func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.gen.go:672:1)
 	q := r.query.Select("set")
 
 	return &KustomizeCommand{
@@ -1282,7 +2175,7 @@ func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.g
 
 // SetAnnotation prepares the "kustomize edit set annotation" command.
 // Sets one or more commonAnnotations in kustomization.yaml
-func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:209:1)
+func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:678:1)
 	q := r.query.Select("setAnnotation")
 
 	return &KustomizeCommand{
@@ -1293,7 +2186,7 @@ func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../
 
 // SetBuildmetadata prepares the "kustomize edit set buildmetadata" command.
 // Sets one or more buildMetadata options to the kustomization.yaml in the current directory
-func (r *KustomizeEdit) SetBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:215:1)
+func (r *KustomizeEdit) SetBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:684:1)
 	q := r.query.Select("setBuildmetadata")
 
 	return &KustomizeCommand{
@@ -1302,10 +2195,40 @@ func (r *KustomizeEdit) SetBuildmetadata() *KustomizeCommand { // kustomize (../
 	}
 }
 
+// KustomizeEditSetConfigmapOpts contains options for KustomizeEdit.SetConfigmap
+type KustomizeEditSetConfigmapOpts struct {
+	//
+	// --from-literal: Specify an existing key and a new value to update a ConfigMap (i.e. mykey=newvalue)
+	//
+	FromLiteral []string // kustomize (../../commands.gen.go:693:2)
+	//
+	// --namespace: Current namespace of the target ConfigMap
+	//
+	Namespace string // kustomize (../../commands.gen.go:696:2)
+	//
+	// --new-namespace: New namespace value for the target ConfigMap
+	//
+	NewNamespace string // kustomize (../../commands.gen.go:699:2)
+}
+
 // SetConfigmap prepares the "kustomize edit set configmap" command.
 // Edits the value for an existing key for a ConfigMap in the kustomization.yaml file
-func (r *KustomizeEdit) SetConfigmap() *KustomizeCommand { // kustomize (../../commands.gen.go:221:1)
+func (r *KustomizeEdit) SetConfigmap(opts ...KustomizeEditSetConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:690:1)
 	q := r.query.Select("setConfigmap")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `fromLiteral` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromLiteral) {
+			q = q.Arg("fromLiteral", opts[i].FromLiteral)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `newNamespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NewNamespace) {
+			q = q.Arg("newNamespace", opts[i].NewNamespace)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1315,7 +2238,7 @@ func (r *KustomizeEdit) SetConfigmap() *KustomizeCommand { // kustomize (../../c
 
 // SetImage prepares the "kustomize edit set image" command.
 // Sets images and their new names, new tags or digests in the kustomization file
-func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../commands.gen.go:227:1)
+func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../commands.gen.go:717:1)
 	q := r.query.Select("setImage")
 
 	return &KustomizeCommand{
@@ -1326,7 +2249,7 @@ func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../comma
 
 // SetLabel prepares the "kustomize edit set label" command.
 // Sets one or more commonLabels in kustomization.yaml
-func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:233:1)
+func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:723:1)
 	q := r.query.Select("setLabel")
 
 	return &KustomizeCommand{
@@ -1337,7 +2260,7 @@ func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../comma
 
 // SetNameprefix prepares the "kustomize edit set nameprefix" command.
 // Sets the value of the namePrefix field in the kustomization file
-func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../commands.gen.go:239:1)
+func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../commands.gen.go:729:1)
 	q := r.query.Select("setNameprefix")
 
 	return &KustomizeCommand{
@@ -1348,7 +2271,7 @@ func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../
 
 // SetNamespace prepares the "kustomize edit set namespace" command.
 // Sets the value of the namespace field in the kustomization file
-func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../commands.gen.go:245:1)
+func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../commands.gen.go:735:1)
 	q := r.query.Select("setNamespace")
 
 	return &KustomizeCommand{
@@ -1359,7 +2282,7 @@ func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../c
 
 // SetNamesuffix prepares the "kustomize edit set namesuffix" command.
 // Sets the value of the nameSuffix field in the kustomization file
-func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../commands.gen.go:251:1)
+func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../commands.gen.go:741:1)
 	q := r.query.Select("setNamesuffix")
 
 	return &KustomizeCommand{
@@ -1370,7 +2293,7 @@ func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../
 
 // SetReplicas prepares the "kustomize edit set replicas" command.
 // Sets replicas count for resources in the kustomization file
-func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../commands.gen.go:257:1)
+func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../commands.gen.go:747:1)
 	q := r.query.Select("setReplicas")
 
 	return &KustomizeCommand{
@@ -1379,10 +2302,40 @@ func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../co
 	}
 }
 
+// KustomizeEditSetSecretOpts contains options for KustomizeEdit.SetSecret
+type KustomizeEditSetSecretOpts struct {
+	//
+	// --from-literal: Specify an existing key and a new value to update a Secret (i.e. mykey=newvalue)
+	//
+	FromLiteral []string // kustomize (../../commands.gen.go:756:2)
+	//
+	// --namespace: Current namespace of the target Secret
+	//
+	Namespace string // kustomize (../../commands.gen.go:759:2)
+	//
+	// --new-namespace: New namespace value for the target Secret
+	//
+	NewNamespace string // kustomize (../../commands.gen.go:762:2)
+}
+
 // SetSecret prepares the "kustomize edit set secret" command.
 // Edits the value for an existing key for a Secret in the kustomization.yaml file
-func (r *KustomizeEdit) SetSecret() *KustomizeCommand { // kustomize (../../commands.gen.go:263:1)
+func (r *KustomizeEdit) SetSecret(opts ...KustomizeEditSetSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:753:1)
 	q := r.query.Select("setSecret")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `fromLiteral` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FromLiteral) {
+			q = q.Arg("fromLiteral", opts[i].FromLiteral)
+		}
+		// `namespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Namespace) {
+			q = q.Arg("namespace", opts[i].Namespace)
+		}
+		// `newNamespace` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NewNamespace) {
+			q = q.Arg("newNamespace", opts[i].NewNamespace)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,
@@ -1397,7 +2350,7 @@ func (r *KustomizeEdit) AsNode() Node {
 }
 
 // Fn groups the "kustomize fn" subcommands.
-type KustomizeFn struct { // kustomize (../../commands.gen.go:268:6)
+type KustomizeFn struct { // kustomize (../../commands.gen.go:779:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1471,7 +2424,7 @@ func (r *KustomizeFn) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *KustomizeFn) M() *Kustomize { // kustomize (../../commands.gen.go:269:2)
+func (r *KustomizeFn) M() *Kustomize { // kustomize (../../commands.gen.go:780:2)
 	q := r.query.Select("m")
 
 	return &Kustomize{
@@ -1480,10 +2433,122 @@ func (r *KustomizeFn) M() *Kustomize { // kustomize (../../commands.gen.go:269:2
 	}
 }
 
+// KustomizeFnRunOpts contains options for KustomizeFn.Run
+type KustomizeFnRunOpts struct {
+	//
+	// --as-current-user: use the uid and gid of the command executor to run the function in the container
+	//
+	AsCurrentUser bool // kustomize (../../commands.gen.go:793:2)
+	//
+	// --dry-run: print results to stdout
+	//
+	DryRun bool // kustomize (../../commands.gen.go:796:2)
+	//
+	// --enable-exec: enable support for exec functions -- note: exec functions run arbitrary code -- do not use for untrusted configs!!! (Alpha)
+	//
+	EnableExec bool // kustomize (../../commands.gen.go:799:2)
+	//
+	// --env: a list of environment variables to be used by functions
+	//
+	Env []string // kustomize (../../commands.gen.go:802:2)
+	//
+	// --exec-path: run an executable as a function. (Alpha)
+	//
+	ExecPath string // kustomize (../../commands.gen.go:805:2)
+	//
+	// --fn-path: read functions from these directories instead of the configuration directory.
+	//
+	FnPath []string // kustomize (../../commands.gen.go:808:2)
+	//
+	// --global-scope: set global scope for functions.
+	//
+	GlobalScope bool // kustomize (../../commands.gen.go:811:2)
+	//
+	// --image: run this image as a function instead of discovering them.
+	//
+	Image string // kustomize (../../commands.gen.go:814:2)
+	//
+	// --include-subpackages: also print resources from subpackages.
+	//
+	//
+	// Default: true
+	IncludeSubpackages bool // kustomize (../../commands.gen.go:818:2)
+	//
+	// --log-steps: log steps to stderr
+	//
+	LogSteps bool // kustomize (../../commands.gen.go:821:2)
+	//
+	// --mount: a list of storage options read from the filesystem
+	//
+	Mount []string // kustomize (../../commands.gen.go:824:2)
+	//
+	// --network: enable network access for functions that declare it
+	//
+	Network bool // kustomize (../../commands.gen.go:827:2)
+	//
+	// --results-dir: write function results to this dir
+	//
+	ResultsDir string // kustomize (../../commands.gen.go:830:2)
+}
+
 // Run prepares the "kustomize fn run" command.
 // [Alpha] Reoncile config functions to Resources.
-func (r *KustomizeFn) Run() *KustomizeCommand { // kustomize (../../commands.gen.go:279:1)
+func (r *KustomizeFn) Run(opts ...KustomizeFnRunOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:790:1)
 	q := r.query.Select("run")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `asCurrentUser` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AsCurrentUser) {
+			q = q.Arg("asCurrentUser", opts[i].AsCurrentUser)
+		}
+		// `dryRun` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DryRun) {
+			q = q.Arg("dryRun", opts[i].DryRun)
+		}
+		// `enableExec` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnableExec) {
+			q = q.Arg("enableExec", opts[i].EnableExec)
+		}
+		// `env` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Env) {
+			q = q.Arg("env", opts[i].Env)
+		}
+		// `execPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExecPath) {
+			q = q.Arg("execPath", opts[i].ExecPath)
+		}
+		// `fnPath` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FnPath) {
+			q = q.Arg("fnPath", opts[i].FnPath)
+		}
+		// `globalScope` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GlobalScope) {
+			q = q.Arg("globalScope", opts[i].GlobalScope)
+		}
+		// `image` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Image) {
+			q = q.Arg("image", opts[i].Image)
+		}
+		// `includeSubpackages` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IncludeSubpackages) {
+			q = q.Arg("includeSubpackages", opts[i].IncludeSubpackages)
+		}
+		// `logSteps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogSteps) {
+			q = q.Arg("logSteps", opts[i].LogSteps)
+		}
+		// `mount` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Mount) {
+			q = q.Arg("mount", opts[i].Mount)
+		}
+		// `network` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Network) {
+			q = q.Arg("network", opts[i].Network)
+		}
+		// `resultsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ResultsDir) {
+			q = q.Arg("resultsDir", opts[i].ResultsDir)
+		}
+	}
 
 	return &KustomizeCommand{
 		query:     q,

@@ -66,7 +66,17 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Root", typeDef.withObject("TalemuCommand"))
             .withDescription("Root prepares the \"talemu\" command itself, as talemu has no subcommands.")
-            .withSourceMap(sourceMap("commands.gen.go", 8, 1))
+            .withSourceMap(sourceMap("commands.gen.go", 12, 1))
+            .withArg("disableNodeProxying", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--disable-node-proxying: disable node-to-node proxying in apid: rejects the 'node' header, validates that a single-entry 'nodes' header targets this node, multi-node 'nodes' is still proxied", sourceMap: sourceMap("commands.gen.go", 15, 2))
+            .withArg("extensions", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "--extensions: list of extensions to report, for media not built by an image factory (mutually exclusive with --schematic-id)", sourceMap: sourceMap("commands.gen.go", 18, 2))
+            .withArg("extraDisks", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "--extra-disks: the number of additional empty disks to give each machine, between 0 and 25", sourceMap: sourceMap("commands.gen.go", 21, 2))
+            .withArg("imageFactoryBaseUrl", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--image-factory-base-url: base URL of the image factory", defaultValue: ("\"https://factory.talos.dev\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 25, 2))
+            .withArg("kernelArgs", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--kernel-args: specify the whole configuration using kernel args string, for media not built by an image factory (mutually exclusive with --schematic-id)", sourceMap: sourceMap("commands.gen.go", 28, 2))
+            .withArg("machines", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "--machines: the number of machines to emulate", defaultValue: ("1" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 32, 2))
+            .withArg("schematicCacheDir", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--schematic-cache-dir: the directory to use for caching schematics", defaultValue: ("\"/tmp/talemu-schematics\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 36, 2))
+            .withArg("schematicId", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--schematic-id: schematic ID of the boot media the machines pretend to have booted from; it must exist in the image factory, which supplies the kernel args and extensions", sourceMap: sourceMap("commands.gen.go", 39, 2))
+            .withArg("talosVersion", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--talos-version: specify the Talos version to use", defaultValue: ("\"1.13.10\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 43, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--version: --version, --version=raw prints version information and quits; --version=vX.Y.Z... sets the reported version", sourceMap: sourceMap("commands.gen.go", 46, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))

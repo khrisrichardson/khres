@@ -2,6 +2,10 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Namespaces ---
 
 // Config groups the "grype config" subcommands.
@@ -16,8 +20,17 @@ func (m *Grype) Config() *Config {
 
 // Locations prepares the "grype config locations" command.
 // shows all locations and the order in which grype will look for a configuration file
-func (n *Config) Locations() *GrypeCommand {
-	return NewGrypeCommand(n.M, "config").WithExec([]string{"locations"})
+func (n *Config) Locations(
+	// --all: include every file extension supported
+	// +optional
+	all bool,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "config").WithExec([]string{"locations"})
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
+	}
+
+	return cmd
 }
 
 // Db groups the "grype db" subcommands.
@@ -32,8 +45,18 @@ func (m *Grype) Db() *Db {
 
 // Check prepares the "grype db check" command.
 // Check to see if there is a database update available
-func (n *Db) Check() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"check"})
+func (n *Db) Check(
+	// --output: format to display results (available=[text, json])
+	// +optional
+	// +default="text"
+	output string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"check"})
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Delete prepares the "grype db delete" command.
@@ -44,8 +67,30 @@ func (n *Db) Delete() *GrypeCommand {
 
 // Diff prepares the "grype db diff" command.
 // Diff two databases, showing packages with changed vulnerability matches and changed vulnerability records
-func (n *Db) Diff() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"diff"})
+func (n *Db) Diff(
+	// --output: format to display results (available=[text, json])
+	// +optional
+	// +default="text"
+	output string,
+	// --packages: only include the package diff (--packages=false excludes it)
+	// +optional
+	packages bool,
+	// --vulns: only include the vulnerability diff (--vulns=false excludes it)
+	// +optional
+	vulns bool,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"diff"})
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if packages {
+		cmd = cmd.WithExec([]string{"--packages"})
+	}
+	if vulns {
+		cmd = cmd.WithExec([]string{"--vulns"})
+	}
+
+	return cmd
 }
 
 // Import prepares the "grype db import" command.
@@ -56,32 +101,174 @@ func (n *Db) Import() *GrypeCommand {
 
 // List prepares the "grype db list" command.
 // List all DBs available according to the listing URL
-func (n *Db) List() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"list"})
+func (n *Db) List(
+	// --output: format to display results (available=[text, raw, json])
+	// +optional
+	// +default="text"
+	output string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"list"})
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Providers prepares the "grype db providers" command.
 // List vulnerability providers that are in the database
-func (n *Db) Providers() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"providers"})
+func (n *Db) Providers(
+	// --output: format to display results (available=[table, json])
+	// +optional
+	// +default="table"
+	output string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"providers"})
+	if output != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Search prepares the "grype db search" command.
 // Search the DB for vulnerabilities or affected packages
-func (n *Db) Search() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"search"})
+func (n *Db) Search(
+	// --broad-cpe-matching: allow for specific package CPE attributes to match with '*' values on the vulnerability
+	// +optional
+	broadCpeMatching bool,
+	// --distro: refine to results with the given operating system (format: 'name', 'name[-:@]version', 'name[-:@]maj.min', 'name[-:@]codename')
+	// +optional
+	distro []string,
+	// --ecosystem: ecosystem of the package to search within
+	// +optional
+	ecosystem string,
+	// --fixed-state: only show vulnerabilities with the given fix state (fixed, not-fixed, unknown, wont-fix)
+	// +optional
+	fixedState []string,
+	// --limit: limit the number of results returned, use 0 for no limit
+	// +optional
+	// +default=5000
+	limit int,
+	// --modified-after: only show vulnerabilities originally published or modified since the given date (format: YYYY-MM-DD)
+	// +optional
+	modifiedAfter string,
+	// --output: format to display results (available=[table, json])
+	// +optional
+	// +default="table"
+	output string,
+	// --pkg: package name/CPE/PURL to search for
+	// +optional
+	pkg []string,
+	// --provider: only show vulnerabilities from the given provider
+	// +optional
+	provider []string,
+	// --published-after: only show vulnerabilities originally published after the given date (format: YYYY-MM-DD)
+	// +optional
+	publishedAfter string,
+	// --vuln: only show results for the given vulnerability ID
+	// +optional
+	vuln []string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"search"})
+	if broadCpeMatching {
+		cmd = cmd.WithExec([]string{"--broad-cpe-matching"})
+	}
+	for _, v := range distro {
+		cmd = cmd.WithExec([]string{"--distro=" + v})
+	}
+	if ecosystem != "" {
+		cmd = cmd.WithExec([]string{"--ecosystem=" + ecosystem})
+	}
+	for _, v := range fixedState {
+		cmd = cmd.WithExec([]string{"--fixed-state=" + v})
+	}
+	if limit != 5000 {
+		cmd = cmd.WithExec([]string{"--limit=" + strconv.Itoa(limit)})
+	}
+	if modifiedAfter != "" {
+		cmd = cmd.WithExec([]string{"--modified-after=" + modifiedAfter})
+	}
+	if output != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range pkg {
+		cmd = cmd.WithExec([]string{"--pkg=" + v})
+	}
+	for _, v := range provider {
+		cmd = cmd.WithExec([]string{"--provider=" + v})
+	}
+	if publishedAfter != "" {
+		cmd = cmd.WithExec([]string{"--published-after=" + publishedAfter})
+	}
+	for _, v := range vuln {
+		cmd = cmd.WithExec([]string{"--vuln=" + v})
+	}
+
+	return cmd
 }
 
 // SearchVuln prepares the "grype db search vuln" command.
 // Search for vulnerabilities within the DB (supports DB schema v6+ only)
-func (n *Db) SearchVuln() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"search", "vuln"})
+func (n *Db) SearchVuln(
+	// --fixed-state: only show vulnerabilities with the given fix state (fixed, not-fixed, unknown, wont-fix)
+	// +optional
+	fixedState []string,
+	// --limit: limit the number of results returned, use 0 for no limit
+	// +optional
+	// +default=5000
+	limit int,
+	// --modified-after: only show vulnerabilities originally published or modified since the given date (format: YYYY-MM-DD)
+	// +optional
+	modifiedAfter string,
+	// --output: format to display results (available=[table, json])
+	// +optional
+	// +default="table"
+	output string,
+	// --provider: only show vulnerabilities from the given provider
+	// +optional
+	provider []string,
+	// --published-after: only show vulnerabilities originally published after the given date (format: YYYY-MM-DD)
+	// +optional
+	publishedAfter string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"search", "vuln"})
+	for _, v := range fixedState {
+		cmd = cmd.WithExec([]string{"--fixed-state=" + v})
+	}
+	if limit != 5000 {
+		cmd = cmd.WithExec([]string{"--limit=" + strconv.Itoa(limit)})
+	}
+	if modifiedAfter != "" {
+		cmd = cmd.WithExec([]string{"--modified-after=" + modifiedAfter})
+	}
+	if output != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range provider {
+		cmd = cmd.WithExec([]string{"--provider=" + v})
+	}
+	if publishedAfter != "" {
+		cmd = cmd.WithExec([]string{"--published-after=" + publishedAfter})
+	}
+
+	return cmd
 }
 
 // Status prepares the "grype db status" command.
 // Display database status and metadata
-func (n *Db) Status() *GrypeCommand {
-	return NewGrypeCommand(n.M, "db").WithExec([]string{"status"})
+func (n *Db) Status(
+	// --output: format to display results (available=[text, json])
+	// +optional
+	// +default="text"
+	output string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"status"})
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Update prepares the "grype db update" command.
@@ -94,12 +281,31 @@ func (n *Db) Update() *GrypeCommand {
 
 // Explain prepares the "grype explain" command.
 // Ask grype to explain a set of findings
-func (m *Grype) Explain() *GrypeCommand {
-	return NewGrypeCommand(m, "explain")
+func (m *Grype) Explain(
+	// --id: CVE IDs to explain
+	// +optional
+	id []string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(m, "explain")
+	for _, v := range id {
+		cmd = cmd.WithExec([]string{"--id=" + v})
+	}
+
+	return cmd
 }
 
 // Version prepares the "grype version" command.
 // show version information
-func (m *Grype) Version() *GrypeCommand {
-	return NewGrypeCommand(m, "version")
+func (m *Grype) Version(
+	// --output: the format to show the results (allowable: [text json])
+	// +optional
+	// +default="text"
+	output string,
+) *GrypeCommand {
+	cmd := NewGrypeCommand(m, "version")
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }

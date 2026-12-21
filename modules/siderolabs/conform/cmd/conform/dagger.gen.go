@@ -138,7 +138,49 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Conform).Enforce(&parent), nil
+			var baseBranch string
+			if inputArgs["baseBranch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["baseBranch"]), &baseBranch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseBranch", err))
+				}
+			}
+			var commitMsgFile string
+			if inputArgs["commitMsgFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["commitMsgFile"]), &commitMsgFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg commitMsgFile", err))
+				}
+			}
+			var commitRef string
+			if inputArgs["commitRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["commitRef"]), &commitRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg commitRef", err))
+				}
+			}
+			var config string
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			var reporter string
+			if inputArgs["reporter"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["reporter"]), &reporter)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg reporter", err))
+				}
+			}
+			var revisionRange string
+			if inputArgs["revisionRange"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["revisionRange"]), &revisionRange)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg revisionRange", err))
+				}
+			}
+			return (*Conform).Enforce(&parent, baseBranch, commitMsgFile, commitRef, config, reporter, revisionRange), nil
 		case "Pinned":
 			var parent Conform
 			err = json.Unmarshal(parentJSON, &parent)

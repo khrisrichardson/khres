@@ -2,6 +2,10 @@
 
 package main
 
+import (
+	"strconv"
+)
+
 // --- Namespaces ---
 
 // Cluster groups the "talosctl cluster" subcommands.
@@ -22,44 +26,954 @@ func (n *Cluster) Create() *TalosctlCommand {
 
 // CreateDev prepares the "talosctl cluster create dev" command.
 // Creates a local QEMU-based cluster for Talos development.
-func (n *Cluster) CreateDev() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "dev"})
+func (n *Cluster) CreateDev(
+	// --airgapped: limit VM network access to the provisioning network only
+	// +optional
+	airgapped bool,
+	// --arch: cluster architecture
+	// +optional
+	// +default="amd64"
+	arch string,
+	// --bad-rtc: launch VM with bad RTC state
+	// +optional
+	badRtc bool,
+	// --cidr: CIDR of the cluster network (IPv4, ULA network for IPv6 is derived in automated way)
+	// +optional
+	// +default="10.5.0.0/24"
+	cidr string,
+	// --cni-bin-path: search path for CNI binaries
+	// +optional
+	cniBinPath []string,
+	// --cni-bundle-url: URL to download CNI bundle from
+	// +optional
+	// +default="https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-cni-bundle-${ARCH}.tar.gz"
+	cniBundleUrl string,
+	// --cni-cache-dir: CNI cache directory path
+	// +optional
+	// +default="/root/.talos/cni/cache"
+	cniCacheDir string,
+	// --cni-conf-dir: CNI config directory path
+	// +optional
+	// +default="/root/.talos/cni/conf.d"
+	cniConfDir string,
+	// --config-injection-method: a method to inject machine config: default is HTTP server, 'metal-iso' to mount an ISO
+	// +optional
+	configInjectionMethod string,
+	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	configPatch []string,
+	// --config-patch-control-plane: patch generated machineconfigs (applied to 'controlplane' type)
+	// +optional
+	configPatchControlPlane []string,
+	// --config-patch-worker: patch generated machineconfigs (applied to 'worker' type)
+	// +optional
+	configPatchWorker []string,
+	// --control-plane-port: control plane port (load balancer and local API port)
+	// +optional
+	// +default=6443
+	controlPlanePort int,
+	// --controlplanes: the number of controlplanes to create
+	// +optional
+	// +default=1
+	controlplanes int,
+	// --cpus: the share of CPUs as fraction for each control plane/VM
+	// +optional
+	// +default="2.0"
+	cpus string,
+	// --cpus-workers: the share of CPUs as fraction for each worker/VM
+	// +optional
+	// +default="2.0"
+	cpusWorkers string,
+	// --custom-cni-url: install custom CNI from the URL (Talos cluster)
+	// +optional
+	customCniUrl string,
+	// --disable-dhcp-hostname: skip announcing hostname via DHCP
+	// +optional
+	disableDhcpHostname bool,
+	// --disk: default limit on disk size in MB (each VM)
+	// +optional
+	// +default=6144
+	disk int,
+	// --disk-block-size: disk block size
+	// +optional
+	// +default=512
+	diskBlockSize int,
+	// --disk-driver: driver for the primary (system) disks (virtio, ide, ahci, scsi, nvme, megaraid, usb, mmc)
+	// +optional
+	// +default="virtio"
+	diskDriver string,
+	// --disk-encryption-key-types: encryption key types to use for disk encryption (uuid, kms)
+	// +optional
+	diskEncryptionKeyTypes []string,
+	// --disk-image-path: disk image to use
+	// +optional
+	diskImagePath string,
+	// --disk-preallocate: whether disk space should be preallocated
+	// +optional
+	// +default=true
+	diskPreallocate bool,
+	// --dns-domain: the dns domain to use for cluster
+	// +optional
+	// +default="cluster.local"
+	dnsDomain string,
+	// --encrypt-ephemeral: enable ephemeral partition encryption
+	// +optional
+	encryptEphemeral bool,
+	// --encrypt-state: enable state partition encryption
+	// +optional
+	encryptState bool,
+	// --encrypt-user-volumes: enable ephemeral partition encryption
+	// +optional
+	encryptUserVolumes bool,
+	// --endpoint: use endpoint instead of provider defaults
+	// +optional
+	endpoint string,
+	// --extra-boot-kernel-args: add extra kernel args to the initial boot from vmlinuz and initramfs
+	// +optional
+	extraBootKernelArgs string,
+	// --extra-disks: number of extra disks to create for each worker VM
+	// +optional
+	extraDisks int,
+	// --extra-disks-drivers: driver for each extra disk (virtio, ide, ahci, scsi, nvme, megaraid, usb, mmc, virtiofs)
+	// +optional
+	extraDisksDrivers []string,
+	// --extra-disks-on-controlplanes: attach the extra disks to controlplane machines as well (by default they are attached only to workers)
+	// +optional
+	extraDisksOnControlplanes bool,
+	// --extra-disks-serials: serials for each extra disk
+	// +optional
+	extraDisksSerials []string,
+	// --extra-disks-size: default limit on disk size in MB (each VM)
+	// +optional
+	// +default=5120
+	extraDisksSize int,
+	// --extra-disks-tags: tags for each extra disk (only used by virtiofs)
+	// +optional
+	extraDisksTags []string,
+	// --extra-uefi-search-paths: additional search paths for UEFI firmware (only applies when UEFI is enabled)
+	// +optional
+	extraUefiSearchPaths []string,
+	// --image-cache-path: path to image cache
+	// +optional
+	imageCachePath string,
+	// --image-cache-port: port on which to serve image cache
+	// +optional
+	// +default=5000
+	imageCachePort int,
+	// --image-cache-tls-cert-file: path to image cache TLS cert
+	// +optional
+	imageCacheTlsCertFile string,
+	// --image-cache-tls-key-file: path to image cache TLS key
+	// +optional
+	imageCacheTlsKeyFile string,
+	// --init-node-as-endpoint: use init node as endpoint instead of any load balancer endpoint
+	// +optional
+	initNodeAsEndpoint bool,
+	// --initrd-path: initramfs image to use
+	// +optional
+	// +default="_out/initramfs-${ARCH}.xz"
+	initrdPath string,
+	// --install-image: the installer image to use
+	// +optional
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	installImage string,
+	// --ipv4: enable IPv4 network in the cluster
+	// +optional
+	// +default=true
+	ipv4 bool,
+	// --ipv6: enable IPv6 network in the cluster
+	// +optional
+	ipv6 bool,
+	// --ipxe-boot-script: iPXE boot script (URL) to use
+	// +optional
+	ipxeBootScript string,
+	// --iso-path: the ISO path to use for the initial boot
+	// +optional
+	isoPath string,
+	// --kubeprism-port: KubePrism port (set to 0 to disable)
+	// +optional
+	// +default=7445
+	kubeprismPort int,
+	// --kubernetes-version: desired kubernetes version to run
+	// +optional
+	// +default="1.37.1"
+	kubernetesVersion string,
+	// --memory: the limit on memory usage for each control plane/VM
+	// +optional
+	// +default="2.0GiB"
+	memory string,
+	// --memory-workers: the limit on memory usage for each worker/VM
+	// +optional
+	// +default="2.0GiB"
+	memoryWorkers string,
+	// --mtu: MTU of the cluster network
+	// +optional
+	// +default=1500
+	mtu int,
+	// --nameservers: list of nameservers to use
+	// +optional
+	nameservers []string,
+	// --no-masquerade-cidrs: list of CIDRs to exclude from NAT
+	// +optional
+	noMasqueradeCidrs []string,
+	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
+	// +optional
+	omniApiEndpoint string,
+	// --primary-disks: number of primary disks to create for each VM (each sized by --disk)
+	// +optional
+	// +default=1
+	primaryDisks int,
+	// --registry-insecure-skip-verify: list of registry hostnames to skip TLS verification for
+	// +optional
+	registryInsecureSkipVerify []string,
+	// --registry-mirror: list of registry mirrors to use in format: <registry host>=<mirror URL>
+	// +optional
+	registryMirror []string,
+	// --skip-etcd-k8s: skip etcd and Kubernetes machine configuration (experimental)
+	// +optional
+	skipEtcdK8S bool,
+	// --skip-injecting-config: skip injecting config from embedded metadata server, write config files to current directory
+	// +optional
+	skipInjectingConfig bool,
+	// --skip-injecting-extra-cmdline: skip injecting extra kernel cmdline parameters via EFI vars through bootloader
+	// +optional
+	skipInjectingExtraCmdline bool,
+	// --skip-k8s-node-readiness-check: skip k8s node readiness checks
+	// +optional
+	skipK8SNodeReadinessCheck bool,
+	// --skip-kubeconfig: skip merging kubeconfig from the created cluster
+	// +optional
+	skipKubeconfig bool,
+	// --skip-unattended-install-config: skip generating UnattendedInstallConfig document
+	// +optional
+	skipUnattendedInstallConfig bool,
+	// --talos-version: the desired Talos version to generate config for
+	// +optional
+	// +default="v1.14.8"
+	talosVersion string,
+	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
+	// +optional
+	talosconfig string,
+	// --uki-path: the UKI image path to use for the initial boot
+	// +optional
+	ukiPath string,
+	// --usb-path: the USB stick image path to use for the initial boot
+	// +optional
+	usbPath string,
+	// --use-vip: use a virtual IP for the controlplane endpoint instead of the loadbalancer
+	// +optional
+	useVip bool,
+	// --user-volumes: list of user volumes to create for each VM in format: <name1>:<size1>:<name2>:<size2>
+	// +optional
+	userVolumes []string,
+	// --vmlinuz-path: the compressed kernel image to use
+	// +optional
+	// +default="_out/vmlinuz-${ARCH}"
+	vmlinuzPath string,
+	// --wait: wait for the cluster to be ready before returning
+	// +optional
+	// +default=true
+	wait bool,
+	// --wait-timeout: timeout to wait for the cluster to be ready
+	// +optional
+	// +default="20m0s"
+	waitTimeout string,
+	// --wireguard-cidr: CIDR of the wireguard network
+	// +optional
+	wireguardCidr string,
+	// --with-apply-config: enable apply config when the VM is starting in maintenance mode
+	// +optional
+	withApplyConfig bool,
+	// --with-bgp: run an embedded GoBGP fabric peer on the bridge gateway for testing native BGP
+	// +optional
+	withBgp bool,
+	// --with-bgp-clos: full-CLOS BGP test: nodes have only dedicated unnumbered fabric uplinks to a host fabric peer, reachable via a BGP loopback
+	// +optional
+	withBgpClos bool,
+	// --with-bootloader: enable bootloader to load kernel and initramfs from disk image after install
+	// +optional
+	// +default=true
+	withBootloader bool,
+	// --with-cluster-discovery: enable cluster discovery
+	// +optional
+	// +default=true
+	withClusterDiscovery bool,
+	// --with-debug: enable debug in Talos config to send service logs to the console
+	// +optional
+	withDebug bool,
+	// --with-firewall: inject firewall rules into the cluster, value is default policy - accept/block
+	// +optional
+	withFirewall string,
+	// --with-init-node: create the cluster with an init node
+	// +optional
+	withInitNode bool,
+	// --with-iommu: enable IOMMU support, this also add a new PCI root port and an interface attached to it
+	// +optional
+	withIommu bool,
+	// --with-json-logs: enable JSON logs receiver and configure Talos to send logs there
+	// +optional
+	withJsonLogs bool,
+	// --with-kubespan: enable KubeSpan system
+	// +optional
+	withKubespan bool,
+	// --with-network-bandwidth: specify bandwidth restriction (in kbps) on the bridge interface
+	// +optional
+	withNetworkBandwidth int,
+	// --with-network-chaos: enable to use network chaos parameters
+	// +optional
+	withNetworkChaos bool,
+	// --with-network-jitter: specify jitter on the bridge interface
+	// +optional
+	withNetworkJitter string,
+	// --with-network-latency: specify latency on the bridge interface
+	// +optional
+	withNetworkLatency string,
+	// --with-network-packet-corrupt: specify percent of corrupt packets on the bridge interface. e.g. 50% = 0.50 (default: 0.0)
+	// +optional
+	withNetworkPacketCorrupt string,
+	// --with-network-packet-loss: specify percent of packet loss on the bridge interface. e.g. 50% = 0.50 (default: 0.0)
+	// +optional
+	withNetworkPacketLoss string,
+	// --with-network-packet-reorder: specify percent of reordered packets on the bridge interface. e.g. 50% = 0.50 (default: 0.0)
+	// +optional
+	withNetworkPacketReorder string,
+	// --with-siderolink: enables the use of siderolink agent as configuration apply mechanism. true or `wireguard` enables the agent, `tunnel` enables the agent with grpc tunneling
+	// +optional
+	// +default="none"
+	withSiderolink string,
+	// --with-tpm1_2: enable TPM 1.2 emulation support using swtpm
+	// +optional
+	withTpm12 bool,
+	// --with-tpm2: enable TPM 2.0 emulation support using swtpm
+	// +optional
+	withTpm2 bool,
+	// --with-uefi: enable UEFI on x86_64 architecture
+	// +optional
+	// +default=true
+	withUefi bool,
+	// --with-uuid-hostnames: use machine UUIDs as default hostnames
+	// +optional
+	withUuidHostnames bool,
+	// --workers: the number of workers to create
+	// +optional
+	// +default=1
+	workers int,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "dev"})
+	if airgapped {
+		cmd = cmd.WithExec([]string{"--airgapped"})
+	}
+	if arch != "amd64" {
+		cmd = cmd.WithExec([]string{"--arch=" + arch})
+	}
+	if badRtc {
+		cmd = cmd.WithExec([]string{"--bad-rtc"})
+	}
+	if cidr != "10.5.0.0/24" {
+		cmd = cmd.WithExec([]string{"--cidr=" + cidr})
+	}
+	for _, v := range cniBinPath {
+		cmd = cmd.WithExec([]string{"--cni-bin-path=" + v})
+	}
+	if cniBundleUrl != "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-cni-bundle-${ARCH}.tar.gz" {
+		cmd = cmd.WithExec([]string{"--cni-bundle-url=" + cniBundleUrl})
+	}
+	if cniCacheDir != "/root/.talos/cni/cache" {
+		cmd = cmd.WithExec([]string{"--cni-cache-dir=" + cniCacheDir})
+	}
+	if cniConfDir != "/root/.talos/cni/conf.d" {
+		cmd = cmd.WithExec([]string{"--cni-conf-dir=" + cniConfDir})
+	}
+	if configInjectionMethod != "" {
+		cmd = cmd.WithExec([]string{"--config-injection-method=" + configInjectionMethod})
+	}
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	for _, v := range configPatchControlPlane {
+		cmd = cmd.WithExec([]string{"--config-patch-control-plane=" + v})
+	}
+	for _, v := range configPatchWorker {
+		cmd = cmd.WithExec([]string{"--config-patch-worker=" + v})
+	}
+	if controlPlanePort != 6443 {
+		cmd = cmd.WithExec([]string{"--control-plane-port=" + strconv.Itoa(controlPlanePort)})
+	}
+	if controlplanes != 1 {
+		cmd = cmd.WithExec([]string{"--controlplanes=" + strconv.Itoa(controlplanes)})
+	}
+	if cpus != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus=" + cpus})
+	}
+	if cpusWorkers != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus-workers=" + cpusWorkers})
+	}
+	if customCniUrl != "" {
+		cmd = cmd.WithExec([]string{"--custom-cni-url=" + customCniUrl})
+	}
+	if disableDhcpHostname {
+		cmd = cmd.WithExec([]string{"--disable-dhcp-hostname"})
+	}
+	if disk != 6144 {
+		cmd = cmd.WithExec([]string{"--disk=" + strconv.Itoa(disk)})
+	}
+	if diskBlockSize != 512 {
+		cmd = cmd.WithExec([]string{"--disk-block-size=" + strconv.Itoa(diskBlockSize)})
+	}
+	if diskDriver != "virtio" {
+		cmd = cmd.WithExec([]string{"--disk-driver=" + diskDriver})
+	}
+	for _, v := range diskEncryptionKeyTypes {
+		cmd = cmd.WithExec([]string{"--disk-encryption-key-types=" + v})
+	}
+	if diskImagePath != "" {
+		cmd = cmd.WithExec([]string{"--disk-image-path=" + diskImagePath})
+	}
+	if !diskPreallocate {
+		cmd = cmd.WithExec([]string{"--disk-preallocate=false"})
+	}
+	if dnsDomain != "cluster.local" {
+		cmd = cmd.WithExec([]string{"--dns-domain=" + dnsDomain})
+	}
+	if encryptEphemeral {
+		cmd = cmd.WithExec([]string{"--encrypt-ephemeral"})
+	}
+	if encryptState {
+		cmd = cmd.WithExec([]string{"--encrypt-state"})
+	}
+	if encryptUserVolumes {
+		cmd = cmd.WithExec([]string{"--encrypt-user-volumes"})
+	}
+	if endpoint != "" {
+		cmd = cmd.WithExec([]string{"--endpoint=" + endpoint})
+	}
+	if extraBootKernelArgs != "" {
+		cmd = cmd.WithExec([]string{"--extra-boot-kernel-args=" + extraBootKernelArgs})
+	}
+	if extraDisks != 0 {
+		cmd = cmd.WithExec([]string{"--extra-disks=" + strconv.Itoa(extraDisks)})
+	}
+	for _, v := range extraDisksDrivers {
+		cmd = cmd.WithExec([]string{"--extra-disks-drivers=" + v})
+	}
+	if extraDisksOnControlplanes {
+		cmd = cmd.WithExec([]string{"--extra-disks-on-controlplanes"})
+	}
+	for _, v := range extraDisksSerials {
+		cmd = cmd.WithExec([]string{"--extra-disks-serials=" + v})
+	}
+	if extraDisksSize != 5120 {
+		cmd = cmd.WithExec([]string{"--extra-disks-size=" + strconv.Itoa(extraDisksSize)})
+	}
+	for _, v := range extraDisksTags {
+		cmd = cmd.WithExec([]string{"--extra-disks-tags=" + v})
+	}
+	for _, v := range extraUefiSearchPaths {
+		cmd = cmd.WithExec([]string{"--extra-uefi-search-paths=" + v})
+	}
+	if imageCachePath != "" {
+		cmd = cmd.WithExec([]string{"--image-cache-path=" + imageCachePath})
+	}
+	if imageCachePort != 5000 {
+		cmd = cmd.WithExec([]string{"--image-cache-port=" + strconv.Itoa(imageCachePort)})
+	}
+	if imageCacheTlsCertFile != "" {
+		cmd = cmd.WithExec([]string{"--image-cache-tls-cert-file=" + imageCacheTlsCertFile})
+	}
+	if imageCacheTlsKeyFile != "" {
+		cmd = cmd.WithExec([]string{"--image-cache-tls-key-file=" + imageCacheTlsKeyFile})
+	}
+	if initNodeAsEndpoint {
+		cmd = cmd.WithExec([]string{"--init-node-as-endpoint"})
+	}
+	if initrdPath != "_out/initramfs-${ARCH}.xz" {
+		cmd = cmd.WithExec([]string{"--initrd-path=" + initrdPath})
+	}
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
+	}
+	if !ipv4 {
+		cmd = cmd.WithExec([]string{"--ipv4=false"})
+	}
+	if ipv6 {
+		cmd = cmd.WithExec([]string{"--ipv6"})
+	}
+	if ipxeBootScript != "" {
+		cmd = cmd.WithExec([]string{"--ipxe-boot-script=" + ipxeBootScript})
+	}
+	if isoPath != "" {
+		cmd = cmd.WithExec([]string{"--iso-path=" + isoPath})
+	}
+	if kubeprismPort != 7445 {
+		cmd = cmd.WithExec([]string{"--kubeprism-port=" + strconv.Itoa(kubeprismPort)})
+	}
+	if kubernetesVersion != "1.37.1" {
+		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
+	}
+	if memory != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory=" + memory})
+	}
+	if memoryWorkers != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory-workers=" + memoryWorkers})
+	}
+	if mtu != 1500 {
+		cmd = cmd.WithExec([]string{"--mtu=" + strconv.Itoa(mtu)})
+	}
+	for _, v := range nameservers {
+		cmd = cmd.WithExec([]string{"--nameservers=" + v})
+	}
+	for _, v := range noMasqueradeCidrs {
+		cmd = cmd.WithExec([]string{"--no-masquerade-cidrs=" + v})
+	}
+	if omniApiEndpoint != "" {
+		cmd = cmd.WithExec([]string{"--omni-api-endpoint=" + omniApiEndpoint})
+	}
+	if primaryDisks != 1 {
+		cmd = cmd.WithExec([]string{"--primary-disks=" + strconv.Itoa(primaryDisks)})
+	}
+	for _, v := range registryInsecureSkipVerify {
+		cmd = cmd.WithExec([]string{"--registry-insecure-skip-verify=" + v})
+	}
+	for _, v := range registryMirror {
+		cmd = cmd.WithExec([]string{"--registry-mirror=" + v})
+	}
+	if skipEtcdK8S {
+		cmd = cmd.WithExec([]string{"--skip-etcd-k8s"})
+	}
+	if skipInjectingConfig {
+		cmd = cmd.WithExec([]string{"--skip-injecting-config"})
+	}
+	if skipInjectingExtraCmdline {
+		cmd = cmd.WithExec([]string{"--skip-injecting-extra-cmdline"})
+	}
+	if skipK8SNodeReadinessCheck {
+		cmd = cmd.WithExec([]string{"--skip-k8s-node-readiness-check"})
+	}
+	if skipKubeconfig {
+		cmd = cmd.WithExec([]string{"--skip-kubeconfig"})
+	}
+	if skipUnattendedInstallConfig {
+		cmd = cmd.WithExec([]string{"--skip-unattended-install-config"})
+	}
+	if talosVersion != "v1.14.8" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if ukiPath != "" {
+		cmd = cmd.WithExec([]string{"--uki-path=" + ukiPath})
+	}
+	if usbPath != "" {
+		cmd = cmd.WithExec([]string{"--usb-path=" + usbPath})
+	}
+	if useVip {
+		cmd = cmd.WithExec([]string{"--use-vip"})
+	}
+	for _, v := range userVolumes {
+		cmd = cmd.WithExec([]string{"--user-volumes=" + v})
+	}
+	if vmlinuzPath != "_out/vmlinuz-${ARCH}" {
+		cmd = cmd.WithExec([]string{"--vmlinuz-path=" + vmlinuzPath})
+	}
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
+	}
+	if waitTimeout != "20m0s" {
+		cmd = cmd.WithExec([]string{"--wait-timeout=" + waitTimeout})
+	}
+	if wireguardCidr != "" {
+		cmd = cmd.WithExec([]string{"--wireguard-cidr=" + wireguardCidr})
+	}
+	if withApplyConfig {
+		cmd = cmd.WithExec([]string{"--with-apply-config"})
+	}
+	if withBgp {
+		cmd = cmd.WithExec([]string{"--with-bgp"})
+	}
+	if withBgpClos {
+		cmd = cmd.WithExec([]string{"--with-bgp-clos"})
+	}
+	if !withBootloader {
+		cmd = cmd.WithExec([]string{"--with-bootloader=false"})
+	}
+	if !withClusterDiscovery {
+		cmd = cmd.WithExec([]string{"--with-cluster-discovery=false"})
+	}
+	if withDebug {
+		cmd = cmd.WithExec([]string{"--with-debug"})
+	}
+	if withFirewall != "" {
+		cmd = cmd.WithExec([]string{"--with-firewall=" + withFirewall})
+	}
+	if withInitNode {
+		cmd = cmd.WithExec([]string{"--with-init-node"})
+	}
+	if withIommu {
+		cmd = cmd.WithExec([]string{"--with-iommu"})
+	}
+	if withJsonLogs {
+		cmd = cmd.WithExec([]string{"--with-json-logs"})
+	}
+	if withKubespan {
+		cmd = cmd.WithExec([]string{"--with-kubespan"})
+	}
+	if withNetworkBandwidth != 0 {
+		cmd = cmd.WithExec([]string{"--with-network-bandwidth=" + strconv.Itoa(withNetworkBandwidth)})
+	}
+	if withNetworkChaos {
+		cmd = cmd.WithExec([]string{"--with-network-chaos"})
+	}
+	if withNetworkJitter != "" {
+		cmd = cmd.WithExec([]string{"--with-network-jitter=" + withNetworkJitter})
+	}
+	if withNetworkLatency != "" {
+		cmd = cmd.WithExec([]string{"--with-network-latency=" + withNetworkLatency})
+	}
+	if withNetworkPacketCorrupt != "" {
+		cmd = cmd.WithExec([]string{"--with-network-packet-corrupt=" + withNetworkPacketCorrupt})
+	}
+	if withNetworkPacketLoss != "" {
+		cmd = cmd.WithExec([]string{"--with-network-packet-loss=" + withNetworkPacketLoss})
+	}
+	if withNetworkPacketReorder != "" {
+		cmd = cmd.WithExec([]string{"--with-network-packet-reorder=" + withNetworkPacketReorder})
+	}
+	if withSiderolink != "none" {
+		cmd = cmd.WithExec([]string{"--with-siderolink=" + withSiderolink})
+	}
+	if withTpm12 {
+		cmd = cmd.WithExec([]string{"--with-tpm1_2"})
+	}
+	if withTpm2 {
+		cmd = cmd.WithExec([]string{"--with-tpm2"})
+	}
+	if !withUefi {
+		cmd = cmd.WithExec([]string{"--with-uefi=false"})
+	}
+	if withUuidHostnames {
+		cmd = cmd.WithExec([]string{"--with-uuid-hostnames"})
+	}
+	if workers != 1 {
+		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
+	}
+
+	return cmd
 }
 
 // CreateDocker prepares the "talosctl cluster create docker" command.
 // Create a local Docker based kubernetes cluster
-func (n *Cluster) CreateDocker() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "docker"})
+func (n *Cluster) CreateDocker(
+	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	configPatch []string,
+	// --config-patch-controlplanes: patch generated machineconfigs (applied to 'controlplane' type)
+	// +optional
+	configPatchControlplanes []string,
+	// --config-patch-workers: patch generated machineconfigs (applied to 'worker' type)
+	// +optional
+	configPatchWorkers []string,
+	// --cpus-controlplanes: the share of CPUs as fraction for each control plane/VM
+	// +optional
+	// +default="2.0"
+	cpusControlplanes string,
+	// --cpus-workers: the share of CPUs as fraction for each worker/VM
+	// +optional
+	// +default="2.0"
+	cpusWorkers string,
+	// --exposed-ports: comma-separated list of ports/protocols to expose on init node. Ex -p <hostPort>:<containerPort>/<protocol (tcp or udp)>
+	// +optional
+	exposedPorts string,
+	// --host-ip: Host IP to forward exposed ports to
+	// +optional
+	// +default="0.0.0.0"
+	hostIp string,
+	// --image: the talos image to run
+	// +optional
+	// +default="ghcr.io/siderolabs/talos:v1.14.8"
+	image string,
+	// --kubernetes-version: desired kubernetes version to run
+	// +optional
+	// +default="1.37.1"
+	kubernetesVersion string,
+	// --memory-controlplanes: the limit on memory usage for each control plane/VM
+	// +optional
+	// +default="2.0GiB"
+	memoryControlplanes string,
+	// --memory-workers: the limit on memory usage for each worker/VM
+	// +optional
+	// +default="2.0GiB"
+	memoryWorkers string,
+	// --mount: attach a mount to the container (docker --mount syntax)
+	// +optional
+	mount string,
+	// --subnet: Docker network subnet CIDR
+	// +optional
+	// +default="10.5.0.0/24"
+	subnet string,
+	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
+	// +optional
+	talosconfigDestination string,
+	// --workers: the number of workers to create
+	// +optional
+	// +default=1
+	workers int,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "docker"})
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	for _, v := range configPatchControlplanes {
+		cmd = cmd.WithExec([]string{"--config-patch-controlplanes=" + v})
+	}
+	for _, v := range configPatchWorkers {
+		cmd = cmd.WithExec([]string{"--config-patch-workers=" + v})
+	}
+	if cpusControlplanes != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus-controlplanes=" + cpusControlplanes})
+	}
+	if cpusWorkers != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus-workers=" + cpusWorkers})
+	}
+	if exposedPorts != "" {
+		cmd = cmd.WithExec([]string{"--exposed-ports=" + exposedPorts})
+	}
+	if hostIp != "0.0.0.0" {
+		cmd = cmd.WithExec([]string{"--host-ip=" + hostIp})
+	}
+	if image != "ghcr.io/siderolabs/talos:v1.14.8" {
+		cmd = cmd.WithExec([]string{"--image=" + image})
+	}
+	if kubernetesVersion != "1.37.1" {
+		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
+	}
+	if memoryControlplanes != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory-controlplanes=" + memoryControlplanes})
+	}
+	if memoryWorkers != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory-workers=" + memoryWorkers})
+	}
+	if mount != "" {
+		cmd = cmd.WithExec([]string{"--mount=" + mount})
+	}
+	if subnet != "10.5.0.0/24" {
+		cmd = cmd.WithExec([]string{"--subnet=" + subnet})
+	}
+	if talosconfigDestination != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig-destination=" + talosconfigDestination})
+	}
+	if workers != 1 {
+		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
+	}
+
+	return cmd
 }
 
 // CreateQemu prepares the "talosctl cluster create qemu" command.
 // Create a local QEMU based Talos cluster.
-func (n *Cluster) CreateQemu() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "qemu"})
+func (n *Cluster) CreateQemu(
+	// --cidr: CIDR of the cluster network
+	// +optional
+	// +default="10.5.0.0/24"
+	cidr string,
+	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	configPatch []string,
+	// --config-patch-controlplanes: patch generated machineconfigs (applied to 'controlplane' type)
+	// +optional
+	configPatchControlplanes []string,
+	// --config-patch-workers: patch generated machineconfigs (applied to 'worker' type)
+	// +optional
+	configPatchWorkers []string,
+	// --controlplanes: the number of controlplanes to create
+	// +optional
+	// +default=1
+	controlplanes int,
+	// --cpus-controlplanes: the share of CPUs as fraction for each control plane/VM
+	// +optional
+	// +default="2.0"
+	cpusControlplanes string,
+	// --cpus-workers: the share of CPUs as fraction for each worker/VM
+	// +optional
+	// +default="2.0"
+	cpusWorkers string,
+	// --disks: list of disks to create in format "<driver1>:<size1>", drivers: virtio, ide, ahci, scsi, nvme, megaraid, usb, mmc, virtiofs (disks after the first one are added only to worker machines)
+	// +optional
+	// +default="virtio:10GiB,virtio:6GiB"
+	disks string,
+	// --image-factory-auth: username:password for authenticating with the Image Factory
+	// +optional
+	imageFactoryAuth string,
+	// --image-factory-url: Image Factory url
+	// +optional
+	// +default="https://factory.talos.dev/"
+	imageFactoryUrl string,
+	// --kubernetes-version: desired kubernetes version to run
+	// +optional
+	// +default="1.37.1"
+	kubernetesVersion string,
+	// --memory-controlplanes: the limit on memory usage for each control plane/VM
+	// +optional
+	// +default="2.0GiB"
+	memoryControlplanes string,
+	// --memory-workers: the limit on memory usage for each worker/VM
+	// +optional
+	// +default="2.0GiB"
+	memoryWorkers string,
+	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
+	// +optional
+	omniApiEndpoint string,
+	// --presets: list of presets to apply
+	// +optional
+	presets []string,
+	// --schematic-id: Image Factory schematic id (defaults to an empty schematic)
+	// +optional
+	schematicId string,
+	// --talos-version: the desired talos version
+	// +optional
+	// +default="v1.14.8"
+	talosVersion string,
+	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
+	// +optional
+	talosconfigDestination string,
+	// --workers: the number of workers to create
+	// +optional
+	// +default=1
+	workers int,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"create", "qemu"})
+	if cidr != "10.5.0.0/24" {
+		cmd = cmd.WithExec([]string{"--cidr=" + cidr})
+	}
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	for _, v := range configPatchControlplanes {
+		cmd = cmd.WithExec([]string{"--config-patch-controlplanes=" + v})
+	}
+	for _, v := range configPatchWorkers {
+		cmd = cmd.WithExec([]string{"--config-patch-workers=" + v})
+	}
+	if controlplanes != 1 {
+		cmd = cmd.WithExec([]string{"--controlplanes=" + strconv.Itoa(controlplanes)})
+	}
+	if cpusControlplanes != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus-controlplanes=" + cpusControlplanes})
+	}
+	if cpusWorkers != "2.0" {
+		cmd = cmd.WithExec([]string{"--cpus-workers=" + cpusWorkers})
+	}
+	if disks != "virtio:10GiB,virtio:6GiB" {
+		cmd = cmd.WithExec([]string{"--disks=" + disks})
+	}
+	if imageFactoryAuth != "" {
+		cmd = cmd.WithExec([]string{"--image-factory-auth=" + imageFactoryAuth})
+	}
+	if imageFactoryUrl != "https://factory.talos.dev/" {
+		cmd = cmd.WithExec([]string{"--image-factory-url=" + imageFactoryUrl})
+	}
+	if kubernetesVersion != "1.37.1" {
+		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
+	}
+	if memoryControlplanes != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory-controlplanes=" + memoryControlplanes})
+	}
+	if memoryWorkers != "2.0GiB" {
+		cmd = cmd.WithExec([]string{"--memory-workers=" + memoryWorkers})
+	}
+	if omniApiEndpoint != "" {
+		cmd = cmd.WithExec([]string{"--omni-api-endpoint=" + omniApiEndpoint})
+	}
+	for _, v := range presets {
+		cmd = cmd.WithExec([]string{"--presets=" + v})
+	}
+	if schematicId != "" {
+		cmd = cmd.WithExec([]string{"--schematic-id=" + schematicId})
+	}
+	if talosVersion != "v1.14.8" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if talosconfigDestination != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig-destination=" + talosconfigDestination})
+	}
+	if workers != 1 {
+		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
+	}
+
+	return cmd
 }
 
 // Destroy prepares the "talosctl cluster destroy" command.
 // Destroys a local Talos kubernetes cluster
-func (n *Cluster) Destroy() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"destroy"})
+func (n *Cluster) Destroy(
+	// --force: force deletion of cluster directory if there were errors
+	// +optional
+	force bool,
+	// --save-cluster-logs-archive-path: save cluster logs archive to the specified file on destroy
+	// +optional
+	saveClusterLogsArchivePath string,
+	// --save-support-archive-path: save support archive to the specified file on destroy
+	// +optional
+	saveSupportArchivePath string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"destroy"})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if saveClusterLogsArchivePath != "" {
+		cmd = cmd.WithExec([]string{"--save-cluster-logs-archive-path=" + saveClusterLogsArchivePath})
+	}
+	if saveSupportArchivePath != "" {
+		cmd = cmd.WithExec([]string{"--save-support-archive-path=" + saveSupportArchivePath})
+	}
+
+	return cmd
 }
 
 // Logs prepares the "talosctl cluster logs" command.
 // Stream QEMU console logs for cluster machines
-func (n *Cluster) Logs() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"logs"})
+func (n *Cluster) Logs(
+	// --follow: keep streaming new output (tail -F)
+	// +optional
+	follow bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"logs"})
+	if follow {
+		cmd = cmd.WithExec([]string{"--follow"})
+	}
+
+	return cmd
 }
 
 // Reboot prepares the "talosctl cluster reboot" command.
 // Forcefully reboots cluster nodes
-func (n *Cluster) Reboot() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"reboot"})
+func (n *Cluster) Reboot(
+	// --node: node name or IP to reboot, can be repeated (default: all nodes)
+	// +optional
+	node []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"reboot"})
+	for _, v := range node {
+		cmd = cmd.WithExec([]string{"--node=" + v})
+	}
+
+	return cmd
 }
 
 // Show prepares the "talosctl cluster show" command.
 // Shows info about a local provisioned kubernetes cluster
-func (n *Cluster) Show() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "cluster").WithExec([]string{"show"})
+func (n *Cluster) Show(
+	// --provisioner: cluster provisioner to use
+	// +optional
+	// +default="docker"
+	provisioner string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "cluster").WithExec([]string{"show"})
+	if provisioner != "docker" {
+		cmd = cmd.WithExec([]string{"--provisioner=" + provisioner})
+	}
+
+	return cmd
 }
 
 // Sync prepares the "talosctl cluster sync" command.
@@ -80,8 +994,29 @@ func (m *Talosctl) Config() *Config {
 
 // Add prepares the "talosctl config add" command.
 // Add a new context
-func (n *Config) Add() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "config").WithExec([]string{"add"})
+func (n *Config) Add(
+	// --ca: the path to the CA certificate
+	// +optional
+	ca string,
+	// --crt: the path to the certificate
+	// +optional
+	crt string,
+	// --key: the path to the key
+	// +optional
+	key string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"add"})
+	if ca != "" {
+		cmd = cmd.WithExec([]string{"--ca=" + ca})
+	}
+	if crt != "" {
+		cmd = cmd.WithExec([]string{"--crt=" + crt})
+	}
+	if key != "" {
+		cmd = cmd.WithExec([]string{"--key=" + key})
+	}
+
+	return cmd
 }
 
 // Context prepares the "talosctl config context" command.
@@ -104,8 +1039,18 @@ func (n *Config) Endpoint() *TalosctlCommand {
 
 // Info prepares the "talosctl config info" command.
 // Show information about the current context
-func (n *Config) Info() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "config").WithExec([]string{"info"})
+func (n *Config) Info(
+	// --output: output format (json|yaml|text). Default text.
+	// +optional
+	// +default="text"
+	output string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"info"})
+	if output != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // Merge prepares the "talosctl config merge" command.
@@ -116,8 +1061,24 @@ func (n *Config) Merge() *TalosctlCommand {
 
 // New prepares the "talosctl config new" command.
 // Generate a new client configuration file
-func (n *Config) New() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "config").WithExec([]string{"new"})
+func (n *Config) New(
+	// --crt-ttl: certificate TTL
+	// +optional
+	// +default="8760h0m0s"
+	crtTtl string,
+	// --roles: roles
+	// +optional
+	roles []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"new"})
+	if crtTtl != "8760h0m0s" {
+		cmd = cmd.WithExec([]string{"--crt-ttl=" + crtTtl})
+	}
+	for _, v := range roles {
+		cmd = cmd.WithExec([]string{"--roles=" + v})
+	}
+
+	return cmd
 }
 
 // Node prepares the "talosctl config node" command.
@@ -134,8 +1095,23 @@ func (n *Config) ProxyUrl() *TalosctlCommand {
 
 // Remove prepares the "talosctl config remove" command.
 // Remove contexts
-func (n *Config) Remove() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "config").WithExec([]string{"remove"})
+func (n *Config) Remove(
+	// --dry-run: dry run
+	// +optional
+	dryRun bool,
+	// --noconfirm: do not ask for confirmation
+	// +optional
+	noconfirm bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"remove"})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	if noconfirm {
+		cmd = cmd.WithExec([]string{"--noconfirm"})
+	}
+
+	return cmd
 }
 
 // Conformance groups the "talosctl conformance" subcommands.
@@ -150,8 +1126,18 @@ func (m *Talosctl) Conformance() *Conformance {
 
 // Kubernetes prepares the "talosctl conformance kubernetes" command.
 // Run Kubernetes conformance tests
-func (n *Conformance) Kubernetes() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "conformance").WithExec([]string{"kubernetes"})
+func (n *Conformance) Kubernetes(
+	// --mode: conformance test mode: [fast, certified, network-policy]
+	// +optional
+	// +default="fast"
+	mode string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "conformance").WithExec([]string{"kubernetes"})
+	if mode != "fast" {
+		cmd = cmd.WithExec([]string{"--mode=" + mode})
+	}
+
+	return cmd
 }
 
 // Etcd groups the "talosctl etcd" subcommands.
@@ -260,56 +1246,344 @@ func (m *Talosctl) Gen() *Gen {
 
 // Ca prepares the "talosctl gen ca" command.
 // Generates a self-signed X.509 certificate authority
-func (n *Gen) Ca() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"ca"})
+func (n *Gen) Ca(
+	// --hours: the hours from now on which the certificate validity period ends
+	// +optional
+	// +default=87600
+	hours int,
+	// --organization: X.509 distinguished name for the Organization
+	// +optional
+	organization string,
+	// --rsa: generate in RSA format
+	// +optional
+	rsa bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"ca"})
+	if hours != 87600 {
+		cmd = cmd.WithExec([]string{"--hours=" + strconv.Itoa(hours)})
+	}
+	if organization != "" {
+		cmd = cmd.WithExec([]string{"--organization=" + organization})
+	}
+	if rsa {
+		cmd = cmd.WithExec([]string{"--rsa"})
+	}
+
+	return cmd
 }
 
 // Config prepares the "talosctl gen config" command.
 // Generates a set of configuration files for Talos cluster
-func (n *Gen) Config() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"config"})
+func (n *Gen) Config(
+	// --additional-sans: additional Subject-Alt-Names for the APIServer certificate
+	// +optional
+	additionalSans []string,
+	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	configPatch []string,
+	// --config-patch-control-plane: patch generated machineconfigs (applied to 'init' and 'controlplane' types)
+	// +optional
+	configPatchControlPlane []string,
+	// --config-patch-worker: patch generated machineconfigs (applied to 'worker' type)
+	// +optional
+	configPatchWorker []string,
+	// --dns-domain: the dns domain to use for cluster
+	// +optional
+	// +default="cluster.local"
+	dnsDomain string,
+	// --install-disk: the disk to install to
+	// +optional
+	// +default="/dev/sda"
+	installDisk string,
+	// --install-image: the image used to perform an installation
+	// +optional
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	installImage string,
+	// --kubernetes-version: desired kubernetes version to run
+	// +optional
+	// +default="1.37.1"
+	kubernetesVersion string,
+	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
+	// +optional
+	output string,
+	// --output-types: types of outputs to be generated. valid types are: ["controlplane" "worker" "talosconfig"]
+	// +optional
+	outputTypes []string,
+	// --registry-mirror: list of registry mirrors to use in format: <registry host>=<mirror URL>
+	// +optional
+	registryMirror []string,
+	// --talos-version: the desired Talos version to generate config for (backwards compatibility, e.g. v0.8)
+	// +optional
+	talosVersion string,
+	// --version: the desired machine config version to generate
+	// +optional
+	// +default="v1alpha1"
+	version string,
+	// --with-cluster-discovery: enable cluster discovery feature
+	// +optional
+	// +default=true
+	withClusterDiscovery bool,
+	// --with-docs: renders all machine configs adding the documentation for each field
+	// +optional
+	// +default=true
+	withDocs bool,
+	// --with-examples: renders all machine configs with the commented examples
+	// +optional
+	// +default=true
+	withExamples bool,
+	// --with-kubespan: enable KubeSpan feature
+	// +optional
+	withKubespan bool,
+	// --with-secrets: use a secrets file generated using 'gen secrets'
+	// +optional
+	withSecrets string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"config"})
+	for _, v := range additionalSans {
+		cmd = cmd.WithExec([]string{"--additional-sans=" + v})
+	}
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	for _, v := range configPatchControlPlane {
+		cmd = cmd.WithExec([]string{"--config-patch-control-plane=" + v})
+	}
+	for _, v := range configPatchWorker {
+		cmd = cmd.WithExec([]string{"--config-patch-worker=" + v})
+	}
+	if dnsDomain != "cluster.local" {
+		cmd = cmd.WithExec([]string{"--dns-domain=" + dnsDomain})
+	}
+	if installDisk != "/dev/sda" {
+		cmd = cmd.WithExec([]string{"--install-disk=" + installDisk})
+	}
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
+	}
+	if kubernetesVersion != "1.37.1" {
+		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
+	}
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range outputTypes {
+		cmd = cmd.WithExec([]string{"--output-types=" + v})
+	}
+	for _, v := range registryMirror {
+		cmd = cmd.WithExec([]string{"--registry-mirror=" + v})
+	}
+	if talosVersion != "" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if version != "v1alpha1" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+	if !withClusterDiscovery {
+		cmd = cmd.WithExec([]string{"--with-cluster-discovery=false"})
+	}
+	if !withDocs {
+		cmd = cmd.WithExec([]string{"--with-docs=false"})
+	}
+	if !withExamples {
+		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+	if withKubespan {
+		cmd = cmd.WithExec([]string{"--with-kubespan"})
+	}
+	if withSecrets != "" {
+		cmd = cmd.WithExec([]string{"--with-secrets=" + withSecrets})
+	}
+
+	return cmd
 }
 
 // Crt prepares the "talosctl gen crt" command.
 // Generates an X.509 Ed25519 certificate
-func (n *Gen) Crt() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"crt"})
+func (n *Gen) Crt(
+	// --ca: path to the PEM encoded CERTIFICATE
+	// +optional
+	ca string,
+	// --csr: path to the PEM encoded CERTIFICATE REQUEST
+	// +optional
+	csr string,
+	// --hours: the hours from now on which the certificate validity period ends
+	// +optional
+	// +default=24
+	hours int,
+	// --name: the basename of the generated file
+	// +optional
+	name string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"crt"})
+	if ca != "" {
+		cmd = cmd.WithExec([]string{"--ca=" + ca})
+	}
+	if csr != "" {
+		cmd = cmd.WithExec([]string{"--csr=" + csr})
+	}
+	if hours != 24 {
+		cmd = cmd.WithExec([]string{"--hours=" + strconv.Itoa(hours)})
+	}
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+
+	return cmd
 }
 
 // Csr prepares the "talosctl gen csr" command.
 // Generates a CSR using an Ed25519 private key
-func (n *Gen) Csr() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"csr"})
+func (n *Gen) Csr(
+	// --ip: generate the certificate for this IP address
+	// +optional
+	ip string,
+	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
+	// +optional
+	key string,
+	// --roles: roles
+	// +optional
+	roles []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"csr"})
+	if ip != "" {
+		cmd = cmd.WithExec([]string{"--ip=" + ip})
+	}
+	if key != "" {
+		cmd = cmd.WithExec([]string{"--key=" + key})
+	}
+	for _, v := range roles {
+		cmd = cmd.WithExec([]string{"--roles=" + v})
+	}
+
+	return cmd
 }
 
 // Key prepares the "talosctl gen key" command.
 // Generates an Ed25519 private key
-func (n *Gen) Key() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"key"})
+func (n *Gen) Key(
+	// --name: the basename of the generated file
+	// +optional
+	name string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"key"})
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+
+	return cmd
 }
 
 // Keypair prepares the "talosctl gen keypair" command.
 // Generates an X.509 Ed25519 key pair
-func (n *Gen) Keypair() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"keypair"})
+func (n *Gen) Keypair(
+	// --ip: generate the certificate for this IP address
+	// +optional
+	ip string,
+	// --organization: X.509 distinguished name for the Organization
+	// +optional
+	organization string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"keypair"})
+	if ip != "" {
+		cmd = cmd.WithExec([]string{"--ip=" + ip})
+	}
+	if organization != "" {
+		cmd = cmd.WithExec([]string{"--organization=" + organization})
+	}
+
+	return cmd
 }
 
 // Secrets prepares the "talosctl gen secrets" command.
 // Generates a secrets bundle file which can later be used to generate a config
-func (n *Gen) Secrets() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"secrets"})
+func (n *Gen) Secrets(
+	// --from-controlplane-config: use the provided controlplane Talos machine configuration as input
+	// +optional
+	fromControlplaneConfig string,
+	// --from-kubernetes-pki: use a Kubernetes PKI directory (e.g. /etc/kubernetes/pki) as input
+	// +optional
+	fromKubernetesPki string,
+	// --kubernetes-bootstrap-token: use the provided bootstrap token as input
+	// +optional
+	kubernetesBootstrapToken string,
+	// --output-file: path of the output file, or "-" for stdout
+	// +optional
+	// +default="secrets.yaml"
+	outputFile string,
+	// --talos-version: the desired Talos version to generate secrets bundle for (backwards compatibility, e.g. v0.8)
+	// +optional
+	talosVersion string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secrets"})
+	if fromControlplaneConfig != "" {
+		cmd = cmd.WithExec([]string{"--from-controlplane-config=" + fromControlplaneConfig})
+	}
+	if fromKubernetesPki != "" {
+		cmd = cmd.WithExec([]string{"--from-kubernetes-pki=" + fromKubernetesPki})
+	}
+	if kubernetesBootstrapToken != "" {
+		cmd = cmd.WithExec([]string{"--kubernetes-bootstrap-token=" + kubernetesBootstrapToken})
+	}
+	if outputFile != "secrets.yaml" {
+		cmd = cmd.WithExec([]string{"--output-file=" + outputFile})
+	}
+	if talosVersion != "" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+
+	return cmd
 }
 
 // Secureboot prepares the "talosctl gen secureboot" command.
 // Generates secrets for the SecureBoot process
-func (n *Gen) Secureboot() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot"})
+func (n *Gen) Secureboot(
+	// --output: path to the directory storing the generated files
+	// +optional
+	// +default="_out"
+	output string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot"})
+	if output != "_out" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+
+	return cmd
 }
 
 // SecurebootDatabase prepares the "talosctl gen secureboot database" command.
 // Generates a UEFI database to enroll the signing certificate
-func (n *Gen) SecurebootDatabase() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "database"})
+func (n *Gen) SecurebootDatabase(
+	// --enrolled-certificate: path to the certificate to enroll
+	// +optional
+	// +default="_out/uki-signing-cert.pem"
+	enrolledCertificate string,
+	// --include-well-known-uefi-certs: include well-known UEFI (Microsoft) certificates in the database
+	// +optional
+	includeWellKnownUefiCerts bool,
+	// --signing-certificate: path to the certificate used to sign the database
+	// +optional
+	// +default="_out/uki-signing-cert.pem"
+	signingCertificate string,
+	// --signing-key: path to the key used to sign the database
+	// +optional
+	// +default="_out/uki-signing-key.pem"
+	signingKey string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "database"})
+	if enrolledCertificate != "_out/uki-signing-cert.pem" {
+		cmd = cmd.WithExec([]string{"--enrolled-certificate=" + enrolledCertificate})
+	}
+	if includeWellKnownUefiCerts {
+		cmd = cmd.WithExec([]string{"--include-well-known-uefi-certs"})
+	}
+	if signingCertificate != "_out/uki-signing-cert.pem" {
+		cmd = cmd.WithExec([]string{"--signing-certificate=" + signingCertificate})
+	}
+	if signingKey != "_out/uki-signing-key.pem" {
+		cmd = cmd.WithExec([]string{"--signing-key=" + signingKey})
+	}
+
+	return cmd
 }
 
 // SecurebootPcr prepares the "talosctl gen secureboot pcr" command.
@@ -320,8 +1594,18 @@ func (n *Gen) SecurebootPcr() *TalosctlCommand {
 
 // SecurebootUki prepares the "talosctl gen secureboot uki" command.
 // Generates a certificate which is used to sign boot assets (UKI)
-func (n *Gen) SecurebootUki() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "uki"})
+func (n *Gen) SecurebootUki(
+	// --common-name: common name for the certificate
+	// +optional
+	// +default="Test UKI Signing Key"
+	commonName string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "uki"})
+	if commonName != "Test UKI Signing Key" {
+		cmd = cmd.WithExec([]string{"--common-name=" + commonName})
+	}
+
+	return cmd
 }
 
 // Image groups the "talosctl image" subcommands.
@@ -336,26 +1620,187 @@ func (m *Talosctl) Image() *Image {
 
 // CacheCertGen prepares the "talosctl image cache-cert-gen" command.
 // Generate TLS certificates and CA patch required for securing image cache to Talos communication
-func (n *Image) CacheCertGen() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-cert-gen"})
+func (n *Image) CacheCertGen(
+	// --advertised-address: The addresses to advertise.
+	// +optional
+	advertisedAddress []string,
+	// --advertised-name: The DNS names to advertise.
+	// +optional
+	advertisedName []string,
+	// --tls-ca-file: TLS certificate authority file
+	// +optional
+	// +default="ca.crt"
+	tlsCaFile string,
+	// --tls-cert-file: TLS certificate file to use for serving
+	// +optional
+	// +default="tls.crt"
+	tlsCertFile string,
+	// --tls-key-file: TLS key file to use for serving
+	// +optional
+	// +default="tls.key"
+	tlsKeyFile string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-cert-gen"})
+	for _, v := range advertisedAddress {
+		cmd = cmd.WithExec([]string{"--advertised-address=" + v})
+	}
+	for _, v := range advertisedName {
+		cmd = cmd.WithExec([]string{"--advertised-name=" + v})
+	}
+	if tlsCaFile != "ca.crt" {
+		cmd = cmd.WithExec([]string{"--tls-ca-file=" + tlsCaFile})
+	}
+	if tlsCertFile != "tls.crt" {
+		cmd = cmd.WithExec([]string{"--tls-cert-file=" + tlsCertFile})
+	}
+	if tlsKeyFile != "tls.key" {
+		cmd = cmd.WithExec([]string{"--tls-key-file=" + tlsKeyFile})
+	}
+
+	return cmd
 }
 
 // CacheCreate prepares the "talosctl image cache-create" command.
 // Create a cache of images in OCI format into a directory
-func (n *Image) CacheCreate() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-create"})
+func (n *Image) CacheCreate(
+	// --cosign-signatures: pull and cache cosign signatures for images
+	// +optional
+	// +default=true
+	cosignSignatures bool,
+	// --force: force overwrite of existing image cache
+	// +optional
+	force bool,
+	// --image-cache-path: directory to save the image cache in OCI format
+	// +optional
+	imageCachePath string,
+	// --image-layer-cache-path: directory to save the image layer cache
+	// +optional
+	imageLayerCachePath string,
+	// --images: images to cache
+	// +optional
+	images []string,
+	// --insecure: allow insecure registries
+	// +optional
+	insecure bool,
+	// --layout: Specifies the cache layout format: "oci" for an OCI image layout directory, or "flat" for a registry-like flat file structure
+	// +optional
+	// +default="oci"
+	layout string,
+	// --platform: platform(s) to cache (e.g. linux/amd64,linux/arm64), or "all" to cache every platform in the image index
+	// +optional
+	platform []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-create"})
+	if !cosignSignatures {
+		cmd = cmd.WithExec([]string{"--cosign-signatures=false"})
+	}
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if imageCachePath != "" {
+		cmd = cmd.WithExec([]string{"--image-cache-path=" + imageCachePath})
+	}
+	if imageLayerCachePath != "" {
+		cmd = cmd.WithExec([]string{"--image-layer-cache-path=" + imageLayerCachePath})
+	}
+	for _, v := range images {
+		cmd = cmd.WithExec([]string{"--images=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if layout != "oci" {
+		cmd = cmd.WithExec([]string{"--layout=" + layout})
+	}
+	for _, v := range platform {
+		cmd = cmd.WithExec([]string{"--platform=" + v})
+	}
+
+	return cmd
 }
 
 // CacheServe prepares the "talosctl image cache-serve" command.
 // Serve an OCI image cache directory over HTTP(S) as a container registry
-func (n *Image) CacheServe() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-serve"})
+func (n *Image) CacheServe(
+	// --address: address to serve the registry on
+	// +optional
+	// +default="127.0.0.1:3172"
+	address string,
+	// --image-cache-path: directory to save the image cache in flat format
+	// +optional
+	imageCachePath string,
+	// --mirror: list of registry mirrors to add to the Talos config patch
+	// +optional
+	mirror []string,
+	// --tls-cert-file: TLS certificate file to use for serving
+	// +optional
+	tlsCertFile string,
+	// --tls-key-file: TLS key file to use for serving
+	// +optional
+	tlsKeyFile string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-serve"})
+	if address != "127.0.0.1:3172" {
+		cmd = cmd.WithExec([]string{"--address=" + address})
+	}
+	if imageCachePath != "" {
+		cmd = cmd.WithExec([]string{"--image-cache-path=" + imageCachePath})
+	}
+	for _, v := range mirror {
+		cmd = cmd.WithExec([]string{"--mirror=" + v})
+	}
+	if tlsCertFile != "" {
+		cmd = cmd.WithExec([]string{"--tls-cert-file=" + tlsCertFile})
+	}
+	if tlsKeyFile != "" {
+		cmd = cmd.WithExec([]string{"--tls-key-file=" + tlsKeyFile})
+	}
+
+	return cmd
 }
 
 // K8SBundle prepares the "talosctl image k8s-bundle" command.
 // List the default Kubernetes images used by Talos
-func (n *Image) K8SBundle() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "image").WithExec([]string{"k8s-bundle"})
+func (n *Image) K8SBundle(
+	// --coredns-version: CoreDNS semantic version
+	// +optional
+	// +default="v1.14.7"
+	corednsVersion string,
+	// --etcd-version: ETCD semantic version
+	// +optional
+	// +default="v3.7.4"
+	etcdVersion string,
+	// --flannel-version: Flannel CNI semantic version
+	// +optional
+	// +default="v0.28.11"
+	flannelVersion string,
+	// --k8s-version: Kubernetes semantic version
+	// +optional
+	// +default="v1.37.1"
+	k8SVersion string,
+	// --kube-network-policies-version: kube-network-policies semantic version
+	// +optional
+	// +default="v1.1.2"
+	kubeNetworkPoliciesVersion string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"k8s-bundle"})
+	if corednsVersion != "v1.14.7" {
+		cmd = cmd.WithExec([]string{"--coredns-version=" + corednsVersion})
+	}
+	if etcdVersion != "v3.7.4" {
+		cmd = cmd.WithExec([]string{"--etcd-version=" + etcdVersion})
+	}
+	if flannelVersion != "v0.28.11" {
+		cmd = cmd.WithExec([]string{"--flannel-version=" + flannelVersion})
+	}
+	if k8SVersion != "v1.37.1" {
+		cmd = cmd.WithExec([]string{"--k8s-version=" + k8SVersion})
+	}
+	if kubeNetworkPoliciesVersion != "v1.1.2" {
+		cmd = cmd.WithExec([]string{"--kube-network-policies-version=" + kubeNetworkPoliciesVersion})
+	}
+
+	return cmd
 }
 
 // List prepares the "talosctl image list" command.
@@ -378,8 +1823,25 @@ func (n *Image) Remove() *TalosctlCommand {
 
 // TalosBundle prepares the "talosctl image talos-bundle" command.
 // List the default system images and extensions used for Talos
-func (n *Image) TalosBundle() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "image").WithExec([]string{"talos-bundle"})
+func (n *Image) TalosBundle(
+	// --extensions: Include images that belong to Talos extensions
+	// +optional
+	// +default=true
+	extensions bool,
+	// --overlays: Include images that belong to Talos overlays
+	// +optional
+	// +default=true
+	overlays bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"talos-bundle"})
+	if !extensions {
+		cmd = cmd.WithExec([]string{"--extensions=false"})
+	}
+	if !overlays {
+		cmd = cmd.WithExec([]string{"--overlays=false"})
+	}
+
+	return cmd
 }
 
 // Inject groups the "talosctl inject" subcommands.
@@ -394,8 +1856,23 @@ func (m *Talosctl) Inject() *Inject {
 
 // Serviceaccount prepares the "talosctl inject serviceaccount" command.
 // Inject Talos API ServiceAccount into Kubernetes manifests
-func (n *Inject) Serviceaccount() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "inject").WithExec([]string{"serviceaccount"})
+func (n *Inject) Serviceaccount(
+	// --file: file with Kubernetes manifests to be injected with ServiceAccount
+	// +optional
+	file string,
+	// --roles: roles to add to the generated ServiceAccount manifests
+	// +optional
+	roles []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "inject").WithExec([]string{"serviceaccount"})
+	if file != "" {
+		cmd = cmd.WithExec([]string{"--file=" + file})
+	}
+	for _, v := range roles {
+		cmd = cmd.WithExec([]string{"--roles=" + v})
+	}
+
+	return cmd
 }
 
 // Inspect groups the "talosctl inspect" subcommands.
@@ -410,8 +1887,17 @@ func (m *Talosctl) Inspect() *Inspect {
 
 // Dependencies prepares the "talosctl inspect dependencies" command.
 // Inspect controller-resource dependencies as graphviz graph.
-func (n *Inspect) Dependencies() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "inspect").WithExec([]string{"dependencies"})
+func (n *Inspect) Dependencies(
+	// --with-resources: display live resource information with dependencies
+	// +optional
+	withResources bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "inspect").WithExec([]string{"dependencies"})
+	if withResources {
+		cmd = cmd.WithExec([]string{"--with-resources"})
+	}
+
+	return cmd
 }
 
 // Machineconfig groups the "talosctl machineconfig" subcommands.
@@ -432,8 +1918,23 @@ func (n *Machineconfig) Gen() *TalosctlCommand {
 
 // Patch prepares the "talosctl machineconfig patch" command.
 // Patch a machine config
-func (n *Machineconfig) Patch() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "machineconfig").WithExec([]string{"patch"})
+func (n *Machineconfig) Patch(
+	// --output: output destination. if not specified, output will be printed to stdout
+	// +optional
+	output string,
+	// --patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	patch []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "machineconfig").WithExec([]string{"patch"})
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	for _, v := range patch {
+		cmd = cmd.WithExec([]string{"--patch=" + v})
+	}
+
+	return cmd
 }
 
 // Meta groups the "talosctl meta" subcommands.
@@ -470,260 +1971,2780 @@ func (m *Talosctl) Wipe() *Wipe {
 
 // Disk prepares the "talosctl wipe disk" command.
 // Wipe a block device (disk or partition) which is not used as a volume
-func (n *Wipe) Disk() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "wipe").WithExec([]string{"disk"})
+func (n *Wipe) Disk(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --drop-partition: drop partition after wipe (if applicable)
+	// +optional
+	dropPartition bool,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --method: wipe method to use [FAST ZEROES]
+	// +optional
+	// +default="FAST"
+	method string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "wipe").WithExec([]string{"disk"})
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if dropPartition {
+		cmd = cmd.WithExec([]string{"--drop-partition"})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if method != "FAST" {
+		cmd = cmd.WithExec([]string{"--method=" + method})
+	}
+
+	return cmd
 }
 
 // Lv prepares the "talosctl wipe lv" command.
 // Remove an LVM logical volume
-func (n *Wipe) Lv() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "wipe").WithExec([]string{"lv"})
+func (n *Wipe) Lv(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "wipe").WithExec([]string{"lv"})
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+
+	return cmd
 }
 
 // Md prepares the "talosctl wipe md" command.
 // Destroy an MD (software RAID) array
-func (n *Wipe) Md() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "wipe").WithExec([]string{"md"})
+func (n *Wipe) Md(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "wipe").WithExec([]string{"md"})
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+
+	return cmd
 }
 
 // Pv prepares the "talosctl wipe pv" command.
 // Remove an LVM physical volume label
-func (n *Wipe) Pv() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "wipe").WithExec([]string{"pv"})
+func (n *Wipe) Pv(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "wipe").WithExec([]string{"pv"})
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+
+	return cmd
 }
 
 // Vg prepares the "talosctl wipe vg" command.
 // Remove an LVM volume group (cascades to its LVs)
-func (n *Wipe) Vg() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "wipe").WithExec([]string{"vg"})
+func (n *Wipe) Vg(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "wipe").WithExec([]string{"vg"})
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+
+	return cmd
 }
 
 // --- Top-Level Commands ---
 
 // ApplyConfig prepares the "talosctl apply-config" command.
 // Apply a new configuration to a node
-func (m *Talosctl) ApplyConfig() *TalosctlCommand {
-	return NewTalosctlCommand(m, "apply-config")
+func (m *Talosctl) ApplyConfig(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --config-patch: the list of config patches to apply to the local config file before sending it to the node
+	// +optional
+	configPatch []string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --dry-run: check how the config change will be applied in dry-run mode
+	// +optional
+	dryRun bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --file: the filename of the updated configuration
+	// +optional
+	file string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
+	// +optional
+	// +default="1m0s"
+	timeout string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "apply-config")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if file != "" {
+		cmd = cmd.WithExec([]string{"--file=" + file})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "1m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+
+	return cmd
 }
 
 // Bootstrap prepares the "talosctl bootstrap" command.
 // Bootstrap the etcd cluster on the specified node.
-func (m *Talosctl) Bootstrap() *TalosctlCommand {
-	return NewTalosctlCommand(m, "bootstrap")
+func (m *Talosctl) Bootstrap(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --recover-from: recover etcd cluster from the snapshot
+	// +optional
+	recoverFrom string,
+	// --recover-skip-hash-check: skip integrity check when recovering etcd (use when recovering from data directory copy)
+	// +optional
+	recoverSkipHashCheck bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "bootstrap")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if recoverFrom != "" {
+		cmd = cmd.WithExec([]string{"--recover-from=" + recoverFrom})
+	}
+	if recoverSkipHashCheck {
+		cmd = cmd.WithExec([]string{"--recover-skip-hash-check"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Cgroups prepares the "talosctl cgroups" command.
 // Retrieve cgroups usage information
-func (m *Talosctl) Cgroups() *TalosctlCommand {
-	return NewTalosctlCommand(m, "cgroups")
+func (m *Talosctl) Cgroups(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --preset: preset name (one of: [cpu cpuset io memory process psi swap])
+	// One of: cpu, cpuset, io, memory, process, psi, swap.
+	// +optional
+	preset string,
+	// --schema-file: path to the columns schema file
+	// +optional
+	schemaFile string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --skip-cri-resolve: do not resolve cgroup names via a request to CRI
+	// +optional
+	skipCriResolve bool,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "cgroups")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if preset != "" {
+		cmd = cmd.WithExec([]string{"--preset=" + preset})
+	}
+	if schemaFile != "" {
+		cmd = cmd.WithExec([]string{"--schema-file=" + schemaFile})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if skipCriResolve {
+		cmd = cmd.WithExec([]string{"--skip-cri-resolve"})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Containers prepares the "talosctl containers" command.
 // List containers
-func (m *Talosctl) Containers() *TalosctlCommand {
-	return NewTalosctlCommand(m, "containers")
+func (m *Talosctl) Containers(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
+	// +optional
+	// +default="system"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "containers")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "system" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Copy prepares the "talosctl copy" command.
 // Copy data out from the node
-func (m *Talosctl) Copy() *TalosctlCommand {
-	return NewTalosctlCommand(m, "copy")
+func (m *Talosctl) Copy(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "copy")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Dashboard prepares the "talosctl dashboard" command.
 // Cluster dashboard with node overview, logs and real-time metrics
-func (m *Talosctl) Dashboard() *TalosctlCommand {
-	return NewTalosctlCommand(m, "dashboard")
+func (m *Talosctl) Dashboard(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --update-interval: interval between updates
+	// +optional
+	// +default="3s"
+	updateInterval string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "dashboard")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if updateInterval != "3s" {
+		cmd = cmd.WithExec([]string{"--update-interval=" + updateInterval})
+	}
+
+	return cmd
 }
 
 // Debug prepares the "talosctl debug" command.
 // Run a debug container from an image archive or reference
-func (m *Talosctl) Debug() *TalosctlCommand {
-	return NewTalosctlCommand(m, "debug")
+func (m *Talosctl) Debug(
+	// --args: arguments to pass to the container
+	// +optional
+	args []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: namespace to use: system (CRI containerd) or `inmem` for in-memory containerd instance
+	// +optional
+	// +default="inmem"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "debug")
+	for _, v := range args {
+		cmd = cmd.WithExec([]string{"--args=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "inmem" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Dmesg prepares the "talosctl dmesg" command.
 // Retrieve kernel logs
-func (m *Talosctl) Dmesg() *TalosctlCommand {
-	return NewTalosctlCommand(m, "dmesg")
+func (m *Talosctl) Dmesg(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --follow: specify if the kernel log should be streamed
+	// +optional
+	follow bool,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --tail: specify if only new messages should be sent (makes sense only when combined with --follow)
+	// +optional
+	tail bool,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "dmesg")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if follow {
+		cmd = cmd.WithExec([]string{"--follow"})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if tail {
+		cmd = cmd.WithExec([]string{"--tail"})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Edit prepares the "talosctl edit" command.
 // Edit Talos node machine configuration with the default editor.
-func (m *Talosctl) Edit() *TalosctlCommand {
-	return NewTalosctlCommand(m, "edit")
+func (m *Talosctl) Edit(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --dry-run: do not apply the change after editing and print the change summary instead
+	// +optional
+	dryRun bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: resource namespace
+	// +optional
+	// +default="is to use default namespace per resource"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
+	// +optional
+	// +default="1m0s"
+	timeout string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "edit")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "is to use default namespace per resource" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "1m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+
+	return cmd
 }
 
 // Events prepares the "talosctl events" command.
 // Stream runtime events
-func (m *Talosctl) Events() *TalosctlCommand {
-	return NewTalosctlCommand(m, "events")
+func (m *Talosctl) Events(
+	// --actor-id: filter events by the specified actor ID
+	// +optional
+	// +default="is no filter"
+	actorId string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --duration: show events for the past duration interval (one second resolution, default is to show no history)
+	// +optional
+	duration string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --since: show events after the specified event ID
+	// +optional
+	// +default="is to show no history"
+	since string,
+	// --tail: show specified number of past events (use -1 to show full history, default is to show no history)
+	// +optional
+	tail int,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "events")
+	if actorId != "is no filter" {
+		cmd = cmd.WithExec([]string{"--actor-id=" + actorId})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if duration != "" {
+		cmd = cmd.WithExec([]string{"--duration=" + duration})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if since != "is to show no history" {
+		cmd = cmd.WithExec([]string{"--since=" + since})
+	}
+	if tail != 0 {
+		cmd = cmd.WithExec([]string{"--tail=" + strconv.Itoa(tail)})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Get prepares the "talosctl get" command.
 // Get a specific resource or list of resources (use 'talosctl get rd' to see all available resource types).
-func (m *Talosctl) Get() *TalosctlCommand {
-	return NewTalosctlCommand(m, "get")
+func (m *Talosctl) Get(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --namespace: resource namespace
+	// +optional
+	// +default="is to use default namespace per resource"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --output: output mode (json, table, yaml, jsonpath)
+	// One of: json, table, yaml, jsonpath.
+	// +optional
+	// +default="table"
+	output string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --watch: watch resource changes
+	// +optional
+	watch bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "get")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if namespace != "is to use default namespace per resource" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if output != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if watch {
+		cmd = cmd.WithExec([]string{"--watch"})
+	}
+
+	return cmd
 }
 
 // Health prepares the "talosctl health" command.
 // Check cluster health
-func (m *Talosctl) Health() *TalosctlCommand {
-	return NewTalosctlCommand(m, "health")
+func (m *Talosctl) Health(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --control-plane-nodes: specify IPs of control plane nodes
+	// +optional
+	controlPlaneNodes []string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --init-node: specify IPs of init node
+	// +optional
+	initNode string,
+	// --k8s-endpoint: use endpoint instead of kubeconfig default
+	// +optional
+	k8SEndpoint string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --run-e2e: run Kubernetes e2e test
+	// +optional
+	runE2E bool,
+	// --server: run server-side check
+	// +optional
+	// +default=true
+	server bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --wait-timeout: timeout to wait for the cluster to be ready
+	// +optional
+	// +default="20m0s"
+	waitTimeout string,
+	// --worker-nodes: specify IPs of worker nodes
+	// +optional
+	workerNodes []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "health")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range controlPlaneNodes {
+		cmd = cmd.WithExec([]string{"--control-plane-nodes=" + v})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if initNode != "" {
+		cmd = cmd.WithExec([]string{"--init-node=" + initNode})
+	}
+	if k8SEndpoint != "" {
+		cmd = cmd.WithExec([]string{"--k8s-endpoint=" + k8SEndpoint})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if runE2E {
+		cmd = cmd.WithExec([]string{"--run-e2e"})
+	}
+	if !server {
+		cmd = cmd.WithExec([]string{"--server=false"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if waitTimeout != "20m0s" {
+		cmd = cmd.WithExec([]string{"--wait-timeout=" + waitTimeout})
+	}
+	for _, v := range workerNodes {
+		cmd = cmd.WithExec([]string{"--worker-nodes=" + v})
+	}
+
+	return cmd
 }
 
 // Kubeconfig prepares the "talosctl kubeconfig" command.
 // Download the admin kubeconfig from the node
-func (m *Talosctl) Kubeconfig() *TalosctlCommand {
-	return NewTalosctlCommand(m, "kubeconfig")
+func (m *Talosctl) Kubeconfig(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --force: Force overwrite of kubeconfig if already present, force overwrite on kubeconfig merge
+	// +optional
+	force bool,
+	// --force-context-name: Force context name for kubeconfig merge
+	// +optional
+	forceContextName string,
+	// --merge: Merge with existing kubeconfig
+	// +optional
+	// +default=true
+	merge bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "kubeconfig")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if forceContextName != "" {
+		cmd = cmd.WithExec([]string{"--force-context-name=" + forceContextName})
+	}
+	if !merge {
+		cmd = cmd.WithExec([]string{"--merge=false"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // List prepares the "talosctl list" command.
 // Retrieve a directory listing
-func (m *Talosctl) List() *TalosctlCommand {
-	return NewTalosctlCommand(m, "list")
+func (m *Talosctl) List(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --depth: maximum recursion depth
+	// +optional
+	// +default=1
+	depth int,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --humanize: humanize size and time in the output
+	// +optional
+	humanize bool,
+	// --long: display additional file details
+	// +optional
+	long bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --recurse: recurse into subdirectories
+	// +optional
+	recurse bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --type: filter by specified types:
+	// +optional
+	typeFlag []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "list")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if depth != 1 {
+		cmd = cmd.WithExec([]string{"--depth=" + strconv.Itoa(depth)})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if humanize {
+		cmd = cmd.WithExec([]string{"--humanize"})
+	}
+	if long {
+		cmd = cmd.WithExec([]string{"--long"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if recurse {
+		cmd = cmd.WithExec([]string{"--recurse"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	for _, v := range typeFlag {
+		cmd = cmd.WithExec([]string{"--type=" + v})
+	}
+
+	return cmd
 }
 
 // Logs prepares the "talosctl logs" command.
 // Retrieve logs for a service
-func (m *Talosctl) Logs() *TalosctlCommand {
-	return NewTalosctlCommand(m, "logs")
+func (m *Talosctl) Logs(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --follow: specify if the logs should be streamed
+	// +optional
+	follow bool,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
+	// +optional
+	// +default="system"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --tail: lines of log file to display
+	// +optional
+	tail int,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "logs")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if follow {
+		cmd = cmd.WithExec([]string{"--follow"})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if namespace != "system" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if tail != 0 {
+		cmd = cmd.WithExec([]string{"--tail=" + strconv.Itoa(tail)})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Memory prepares the "talosctl memory" command.
 // Show memory usage
-func (m *Talosctl) Memory() *TalosctlCommand {
-	return NewTalosctlCommand(m, "memory")
+func (m *Talosctl) Memory(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --verbose: display extended memory statistics
+	// +optional
+	verbose bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "memory")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if verbose {
+		cmd = cmd.WithExec([]string{"--verbose"})
+	}
+
+	return cmd
 }
 
 // Mounts prepares the "talosctl mounts" command.
 // List mounts
-func (m *Talosctl) Mounts() *TalosctlCommand {
-	return NewTalosctlCommand(m, "mounts")
+func (m *Talosctl) Mounts(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "mounts")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Netstat prepares the "talosctl netstat" command.
 // Show network connections and sockets
-func (m *Talosctl) Netstat() *TalosctlCommand {
-	return NewTalosctlCommand(m, "netstat")
+func (m *Talosctl) Netstat(
+	// --all: display all sockets states (default: connected)
+	// +optional
+	all bool,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --extend: show detailed socket information
+	// +optional
+	extend bool,
+	// --ipv4: display only ipv4 sockets
+	// +optional
+	ipv4 bool,
+	// --ipv6: display only ipv6 sockets
+	// +optional
+	ipv6 bool,
+	// --listening: display listening server sockets
+	// +optional
+	listening bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --pods: show sockets used by Kubernetes pods
+	// +optional
+	pods bool,
+	// --programs: show process using socket
+	// +optional
+	programs bool,
+	// --raw: display only RAW sockets
+	// +optional
+	raw bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --tcp: display only TCP sockets
+	// +optional
+	tcp bool,
+	// --timers: display timers
+	// +optional
+	timers bool,
+	// --udp: display only UDP sockets
+	// +optional
+	udp bool,
+	// --udplite: display only UDPLite sockets
+	// +optional
+	udplite bool,
+	// --verbose: display sockets of all supported transport protocols
+	// +optional
+	verbose bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "netstat")
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if extend {
+		cmd = cmd.WithExec([]string{"--extend"})
+	}
+	if ipv4 {
+		cmd = cmd.WithExec([]string{"--ipv4"})
+	}
+	if ipv6 {
+		cmd = cmd.WithExec([]string{"--ipv6"})
+	}
+	if listening {
+		cmd = cmd.WithExec([]string{"--listening"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if pods {
+		cmd = cmd.WithExec([]string{"--pods"})
+	}
+	if programs {
+		cmd = cmd.WithExec([]string{"--programs"})
+	}
+	if raw {
+		cmd = cmd.WithExec([]string{"--raw"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if tcp {
+		cmd = cmd.WithExec([]string{"--tcp"})
+	}
+	if timers {
+		cmd = cmd.WithExec([]string{"--timers"})
+	}
+	if udp {
+		cmd = cmd.WithExec([]string{"--udp"})
+	}
+	if udplite {
+		cmd = cmd.WithExec([]string{"--udplite"})
+	}
+	if verbose {
+		cmd = cmd.WithExec([]string{"--verbose"})
+	}
+
+	return cmd
 }
 
 // Patch prepares the "talosctl patch" command.
 // Patch machine configuration of a Talos node with a local patch.
-func (m *Talosctl) Patch() *TalosctlCommand {
-	return NewTalosctlCommand(m, "patch")
+func (m *Talosctl) Patch(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --dry-run: print the change summary and patch preview without applying the changes
+	// +optional
+	dryRun bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: resource namespace
+	// +optional
+	// +default="is to use default namespace per resource"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --patch: the patch to be applied to the resource file, use @file to read a patch from file.
+	// +optional
+	patch []string,
+	// --patch-file: a file containing a patch to be applied to the resource.
+	// +optional
+	patchFile string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
+	// +optional
+	// +default="1m0s"
+	timeout string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "patch")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "is to use default namespace per resource" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	for _, v := range patch {
+		cmd = cmd.WithExec([]string{"--patch=" + v})
+	}
+	if patchFile != "" {
+		cmd = cmd.WithExec([]string{"--patch-file=" + patchFile})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "1m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+
+	return cmd
 }
 
 // Pcap prepares the "talosctl pcap" command.
 // Capture the network packets from the node.
-func (m *Talosctl) Pcap() *TalosctlCommand {
-	return NewTalosctlCommand(m, "pcap")
+func (m *Talosctl) Pcap(
+	// --bpf-filter: bpf filter to apply, tcpdump -dd format
+	// +optional
+	bpfFilter string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --duration: duration of the capture
+	// +optional
+	duration string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --interface: interface name to capture packets on
+	// +optional
+	// +default="eth0"
+	interfaceFlag string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --output: if not set, decode packets to stdout; if set write raw pcap data to a file, use '-' for stdout
+	// +optional
+	output string,
+	// --promiscuous: put interface into promiscuous mode
+	// +optional
+	promiscuous bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "pcap")
+	if bpfFilter != "" {
+		cmd = cmd.WithExec([]string{"--bpf-filter=" + bpfFilter})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if duration != "" {
+		cmd = cmd.WithExec([]string{"--duration=" + duration})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if interfaceFlag != "eth0" {
+		cmd = cmd.WithExec([]string{"--interface=" + interfaceFlag})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if promiscuous {
+		cmd = cmd.WithExec([]string{"--promiscuous"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Processes prepares the "talosctl processes" command.
 // List running processes
-func (m *Talosctl) Processes() *TalosctlCommand {
-	return NewTalosctlCommand(m, "processes")
+func (m *Talosctl) Processes(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --sort: Column to sort output by. [rss|cpu]
+	// +optional
+	// +default="rss"
+	sortFlag string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "processes")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if sortFlag != "rss" {
+		cmd = cmd.WithExec([]string{"--sort=" + sortFlag})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Read prepares the "talosctl read" command.
 // Read a file on the machine
-func (m *Talosctl) Read() *TalosctlCommand {
-	return NewTalosctlCommand(m, "read")
+func (m *Talosctl) Read(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "read")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Reboot prepares the "talosctl reboot" command.
 // Reboot a node
-func (m *Talosctl) Reboot() *TalosctlCommand {
-	return NewTalosctlCommand(m, "reboot")
+func (m *Talosctl) Reboot(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
+	// +optional
+	debug bool,
+	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
+	// +optional
+	drain bool,
+	// --drain-timeout: timeout for draining the Kubernetes node
+	// +optional
+	// +default="5m0s"
+	drainTimeout string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
+	// +optional
+	// +default="default"
+	mode string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --progress: output mode for upgrade progress. Values: [auto plain]
+	// +optional
+	// +default="auto"
+	progress string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: time to wait for the operation is complete if --debug or --wait is set
+	// +optional
+	// +default="30m0s"
+	timeout string,
+	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
+	// +optional
+	// +default=true
+	wait bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "reboot")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if debug {
+		cmd = cmd.WithExec([]string{"--debug"})
+	}
+	if drain {
+		cmd = cmd.WithExec([]string{"--drain"})
+	}
+	if drainTimeout != "5m0s" {
+		cmd = cmd.WithExec([]string{"--drain-timeout=" + drainTimeout})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if mode != "default" {
+		cmd = cmd.WithExec([]string{"--mode=" + mode})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if progress != "auto" {
+		cmd = cmd.WithExec([]string{"--progress=" + progress})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "30m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
+	}
+
+	return cmd
 }
 
 // RemoteProvisionLaunch prepares the "talosctl remote-provision-launch" command.
 // Run the remote QEMU provisioner gRPC server
-func (m *Talosctl) RemoteProvisionLaunch() *TalosctlCommand {
-	return NewTalosctlCommand(m, "remote-provision-launch")
+func (m *Talosctl) RemoteProvisionLaunch(
+	// --listen: address to listen on for gRPC
+	// +optional
+	// +default="0.0.0.0:50100"
+	listen string,
+	// --state-dir: directory for per-cluster state and artifact cache
+	// +optional
+	// +default="/var/lib/talos-remote-provision"
+	stateDir string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "remote-provision-launch")
+	if listen != "0.0.0.0:50100" {
+		cmd = cmd.WithExec([]string{"--listen=" + listen})
+	}
+	if stateDir != "/var/lib/talos-remote-provision" {
+		cmd = cmd.WithExec([]string{"--state-dir=" + stateDir})
+	}
+
+	return cmd
 }
 
 // Reset prepares the "talosctl reset" command.
 // Reset a node
-func (m *Talosctl) Reset() *TalosctlCommand {
-	return NewTalosctlCommand(m, "reset")
+func (m *Talosctl) Reset(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
+	// +optional
+	debug bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --graceful: if true, attempt to cordon/drain node and leave etcd (if applicable)
+	// +optional
+	// +default=true
+	graceful bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --reboot: if true, reboot the node after resetting instead of shutting down
+	// +optional
+	reboot bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --system-labels-to-wipe: if set, just wipe selected system disk partitions by label but keep other partitions intact
+	// +optional
+	systemLabelsToWipe []string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: time to wait for the operation is complete if --debug or --wait is set
+	// +optional
+	// +default="30m0s"
+	timeout string,
+	// --user-disks-to-wipe: if set, wipes defined devices in the list
+	// +optional
+	userDisksToWipe []string,
+	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
+	// +optional
+	// +default=true
+	wait bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "reset")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if debug {
+		cmd = cmd.WithExec([]string{"--debug"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if !graceful {
+		cmd = cmd.WithExec([]string{"--graceful=false"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if reboot {
+		cmd = cmd.WithExec([]string{"--reboot"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	for _, v := range systemLabelsToWipe {
+		cmd = cmd.WithExec([]string{"--system-labels-to-wipe=" + v})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "30m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+	for _, v := range userDisksToWipe {
+		cmd = cmd.WithExec([]string{"--user-disks-to-wipe=" + v})
+	}
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
+	}
+
+	return cmd
 }
 
 // Restart prepares the "talosctl restart" command.
 // Restart a process
-func (m *Talosctl) Restart() *TalosctlCommand {
-	return NewTalosctlCommand(m, "restart")
+func (m *Talosctl) Restart(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
+	// +optional
+	// +default="system"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "restart")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "system" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Rollback prepares the "talosctl rollback" command.
 // Rollback a node to the previous installation
-func (m *Talosctl) Rollback() *TalosctlCommand {
-	return NewTalosctlCommand(m, "rollback")
+func (m *Talosctl) Rollback(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "rollback")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // RotateCa prepares the "talosctl rotate-ca" command.
 // Rotate cluster CAs (Talos and Kubernetes APIs).
-func (m *Talosctl) RotateCa() *TalosctlCommand {
-	return NewTalosctlCommand(m, "rotate-ca")
+func (m *Talosctl) RotateCa(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --control-plane-nodes: specify IPs of control plane nodes
+	// +optional
+	controlPlaneNodes []string,
+	// --dry-run: dry-run mode (no changes to the cluster)
+	// +optional
+	// +default=true
+	dryRun bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --init-node: specify IPs of init node
+	// +optional
+	initNode string,
+	// --k8s-endpoint: use endpoint instead of kubeconfig default
+	// +optional
+	k8SEndpoint string,
+	// --kubernetes: rotate Kubernetes API CA
+	// +optional
+	// +default=true
+	kubernetes bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --output: path to the output new talosconfig
+	// +optional
+	// +default="talosconfig"
+	output string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talos: rotate Talos API CA
+	// +optional
+	// +default=true
+	talos bool,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --with-docs: patch all machine configs adding the documentation for each field
+	// +optional
+	// +default=true
+	withDocs bool,
+	// --with-examples: patch all machine configs with the commented examples
+	// +optional
+	// +default=true
+	withExamples bool,
+	// --worker-nodes: specify IPs of worker nodes
+	// +optional
+	workerNodes []string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "rotate-ca")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range controlPlaneNodes {
+		cmd = cmd.WithExec([]string{"--control-plane-nodes=" + v})
+	}
+	if !dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run=false"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if initNode != "" {
+		cmd = cmd.WithExec([]string{"--init-node=" + initNode})
+	}
+	if k8SEndpoint != "" {
+		cmd = cmd.WithExec([]string{"--k8s-endpoint=" + k8SEndpoint})
+	}
+	if !kubernetes {
+		cmd = cmd.WithExec([]string{"--kubernetes=false"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if output != "talosconfig" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if !talos {
+		cmd = cmd.WithExec([]string{"--talos=false"})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if !withDocs {
+		cmd = cmd.WithExec([]string{"--with-docs=false"})
+	}
+	if !withExamples {
+		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+	for _, v := range workerNodes {
+		cmd = cmd.WithExec([]string{"--worker-nodes=" + v})
+	}
+
+	return cmd
 }
 
 // Service prepares the "talosctl service" command.
 // Retrieve the state of a service (or all services), control service state
-func (m *Talosctl) Service() *TalosctlCommand {
-	return NewTalosctlCommand(m, "service")
+func (m *Talosctl) Service(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "service")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Shutdown prepares the "talosctl shutdown" command.
 // Shutdown a node
-func (m *Talosctl) Shutdown() *TalosctlCommand {
-	return NewTalosctlCommand(m, "shutdown")
+func (m *Talosctl) Shutdown(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
+	// +optional
+	debug bool,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --force: if true, force a node to shutdown without a cordon/drain
+	// +optional
+	force bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: time to wait for the operation is complete if --debug or --wait is set
+	// +optional
+	// +default="30m0s"
+	timeout string,
+	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
+	// +optional
+	// +default=true
+	wait bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "shutdown")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if debug {
+		cmd = cmd.WithExec([]string{"--debug"})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "30m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
+	}
+
+	return cmd
 }
 
 // Stats prepares the "talosctl stats" command.
 // Get container stats
-func (m *Talosctl) Stats() *TalosctlCommand {
-	return NewTalosctlCommand(m, "stats")
+func (m *Talosctl) Stats(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
+	// +optional
+	// +default="system"
+	namespace string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "stats")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if namespace != "system" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Support prepares the "talosctl support" command.
 // Dump debug information about the cluster
-func (m *Talosctl) Support() *TalosctlCommand {
-	return NewTalosctlCommand(m, "support")
+func (m *Talosctl) Support(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --encryption-no-default-recipients: do not encrypt to the default recipients, only to the ones provided via --encryption-recipients
+	// +optional
+	encryptionNoDefaultRecipients bool,
+	// --encryption-recipients: additional age recipients (SSH or age public keys) to encrypt the support bundle to (can be specified multiple times)
+	// +optional
+	encryptionRecipients []string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --no-encryption: do not encrypt the support bundle (output is written as-is)
+	// +optional
+	noEncryption bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --num-workers: number of workers per node
+	// +optional
+	// +default=1
+	numWorkers int,
+	// --output: output file to write support archive to
+	// +optional
+	output string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --verbose: verbose output
+	// +optional
+	verbose bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "support")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if encryptionNoDefaultRecipients {
+		cmd = cmd.WithExec([]string{"--encryption-no-default-recipients"})
+	}
+	for _, v := range encryptionRecipients {
+		cmd = cmd.WithExec([]string{"--encryption-recipients=" + v})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if noEncryption {
+		cmd = cmd.WithExec([]string{"--no-encryption"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if numWorkers != 1 {
+		cmd = cmd.WithExec([]string{"--num-workers=" + strconv.Itoa(numWorkers)})
+	}
+	if output != "" {
+		cmd = cmd.WithExec([]string{"--output=" + output})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if verbose {
+		cmd = cmd.WithExec([]string{"--verbose"})
+	}
+
+	return cmd
 }
 
 // Time prepares the "talosctl time" command.
 // Gets current server time
-func (m *Talosctl) Time() *TalosctlCommand {
-	return NewTalosctlCommand(m, "time")
+func (m *Talosctl) Time(
+	// --check: checks server time against specified ntp server
+	// +optional
+	check string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "time")
+	if check != "" {
+		cmd = cmd.WithExec([]string{"--check=" + check})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
 
 // Upgrade prepares the "talosctl upgrade" command.
 // Upgrade Talos on the target node
-func (m *Talosctl) Upgrade() *TalosctlCommand {
-	return NewTalosctlCommand(m, "upgrade")
+func (m *Talosctl) Upgrade(
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
+	// +optional
+	debug bool,
+	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
+	// +optional
+	// +default=true
+	drain bool,
+	// --drain-timeout: timeout for draining the Kubernetes node
+	// +optional
+	// +default="5m0s"
+	drainTimeout string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --image: the container image to use for performing the install
+	// +optional
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	image string,
+	// --legacy: force use of legacy upgrade method
+	// +optional
+	legacy bool,
+	// --namespace: namespace to use: "system" (etcd and kubelet images), "cri" for all Kubernetes workloads, "inmem" for in-memory containerd instance
+	// +optional
+	// +default="system"
+	namespace string,
+	// --no-reboot: do not reboot the node after upgrade (skip reboot and drain)
+	// +optional
+	noReboot bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --progress: output mode for upgrade progress. Values: [auto plain]
+	// +optional
+	// +default="auto"
+	progress string,
+	// --reboot-mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
+	// +optional
+	// +default="default"
+	rebootMode string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --timeout: time to wait for the operation is complete if --debug or --wait is set
+	// +optional
+	// +default="30m0s"
+	timeout string,
+	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
+	// +optional
+	// +default=true
+	wait bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "upgrade")
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if debug {
+		cmd = cmd.WithExec([]string{"--debug"})
+	}
+	if !drain {
+		cmd = cmd.WithExec([]string{"--drain=false"})
+	}
+	if drainTimeout != "5m0s" {
+		cmd = cmd.WithExec([]string{"--drain-timeout=" + drainTimeout})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if image != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+		cmd = cmd.WithExec([]string{"--image=" + image})
+	}
+	if legacy {
+		cmd = cmd.WithExec([]string{"--legacy"})
+	}
+	if namespace != "system" {
+		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	if noReboot {
+		cmd = cmd.WithExec([]string{"--no-reboot"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if progress != "auto" {
+		cmd = cmd.WithExec([]string{"--progress=" + progress})
+	}
+	if rebootMode != "default" {
+		cmd = cmd.WithExec([]string{"--reboot-mode=" + rebootMode})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if timeout != "30m0s" {
+		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
+	}
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
+	}
+
+	return cmd
 }
 
 // UpgradeK8S prepares the "talosctl upgrade-k8s" command.
 // Upgrade Kubernetes control plane in the Talos cluster.
-func (m *Talosctl) UpgradeK8S() *TalosctlCommand {
-	return NewTalosctlCommand(m, "upgrade-k8s")
+func (m *Talosctl) UpgradeK8S(
+	// --apiserver-image: kube-apiserver image to use
+	// +optional
+	// +default="registry.k8s.io/kube-apiserver"
+	apiserverImage string,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --controller-manager-image: kube-controller-manager image to use
+	// +optional
+	// +default="registry.k8s.io/kube-controller-manager"
+	controllerManagerImage string,
+	// --dry-run: skip the actual upgrade and show the upgrade plan instead
+	// +optional
+	dryRun bool,
+	// --endpoint: the cluster control plane endpoint
+	// +optional
+	endpoint string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --from: the Kubernetes control plane version to upgrade from
+	// +optional
+	from string,
+	// --kubelet-image: kubelet image to use
+	// +optional
+	// +default="ghcr.io/siderolabs/kubelet"
+	kubeletImage string,
+	// --manifests-force: whether to recreate objects that contain immutable field changes
+	// +optional
+	manifestsForce bool,
+	// --manifests-inventory-policy: kubernetes SSA inventory policy (one of 'MustMatch', 'AdoptIfNoInventory' or 'AdoptAll')
+	// +optional
+	// +default="AdoptIfNoInventory"
+	manifestsInventoryPolicy string,
+	// --manifests-no-prune: whether pruning of previously applied objects should happen after apply
+	// +optional
+	manifestsNoPrune bool,
+	// --manifests-reconcile-timeout: how long to wait for resources to be fully reconciled (set to zero to disable waiting)
+	// +optional
+	// +default="5m0s"
+	manifestsReconcileTimeout string,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --pre-pull-images: pre-pull images before upgrade
+	// +optional
+	// +default=true
+	prePullImages bool,
+	// --proxy-image: kube-proxy image to use
+	// +optional
+	// +default="registry.k8s.io/kube-proxy"
+	proxyImage string,
+	// --scheduler-image: kube-scheduler image to use
+	// +optional
+	// +default="registry.k8s.io/kube-scheduler"
+	schedulerImage string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --to: the Kubernetes control plane version to upgrade to
+	// +optional
+	// +default="1.37.1"
+	to string,
+	// --upgrade-kubelet: upgrade kubelet service
+	// +optional
+	// +default=true
+	upgradeKubelet bool,
+	// --with-docs: patch all machine configs adding the documentation for each field
+	// +optional
+	// +default=true
+	withDocs bool,
+	// --with-examples: patch all machine configs with the commented examples
+	// +optional
+	// +default=true
+	withExamples bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "upgrade-k8s")
+	if apiserverImage != "registry.k8s.io/kube-apiserver" {
+		cmd = cmd.WithExec([]string{"--apiserver-image=" + apiserverImage})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if controllerManagerImage != "registry.k8s.io/kube-controller-manager" {
+		cmd = cmd.WithExec([]string{"--controller-manager-image=" + controllerManagerImage})
+	}
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
+	}
+	if endpoint != "" {
+		cmd = cmd.WithExec([]string{"--endpoint=" + endpoint})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if from != "" {
+		cmd = cmd.WithExec([]string{"--from=" + from})
+	}
+	if kubeletImage != "ghcr.io/siderolabs/kubelet" {
+		cmd = cmd.WithExec([]string{"--kubelet-image=" + kubeletImage})
+	}
+	if manifestsForce {
+		cmd = cmd.WithExec([]string{"--manifests-force"})
+	}
+	if manifestsInventoryPolicy != "AdoptIfNoInventory" {
+		cmd = cmd.WithExec([]string{"--manifests-inventory-policy=" + manifestsInventoryPolicy})
+	}
+	if manifestsNoPrune {
+		cmd = cmd.WithExec([]string{"--manifests-no-prune"})
+	}
+	if manifestsReconcileTimeout != "5m0s" {
+		cmd = cmd.WithExec([]string{"--manifests-reconcile-timeout=" + manifestsReconcileTimeout})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if !prePullImages {
+		cmd = cmd.WithExec([]string{"--pre-pull-images=false"})
+	}
+	if proxyImage != "registry.k8s.io/kube-proxy" {
+		cmd = cmd.WithExec([]string{"--proxy-image=" + proxyImage})
+	}
+	if schedulerImage != "registry.k8s.io/kube-scheduler" {
+		cmd = cmd.WithExec([]string{"--scheduler-image=" + schedulerImage})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if to != "1.37.1" {
+		cmd = cmd.WithExec([]string{"--to=" + to})
+	}
+	if !upgradeKubelet {
+		cmd = cmd.WithExec([]string{"--upgrade-kubelet=false"})
+	}
+	if !withDocs {
+		cmd = cmd.WithExec([]string{"--with-docs=false"})
+	}
+	if !withExamples {
+		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+
+	return cmd
 }
 
 // Usage prepares the "talosctl usage" command.
 // Retrieve a disk usage
-func (m *Talosctl) Usage() *TalosctlCommand {
-	return NewTalosctlCommand(m, "usage")
+func (m *Talosctl) Usage(
+	// --all: write counts for all files, not just directories
+	// +optional
+	all bool,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --depth: maximum recursion depth
+	// +optional
+	depth int,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --humanize: humanize size and time in the output
+	// +optional
+	humanize bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+	// --threshold: threshold exclude entries smaller than SIZE if positive, or entries greater than SIZE if negative
+	// +optional
+	threshold int,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "usage")
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	if depth != 0 {
+		cmd = cmd.WithExec([]string{"--depth=" + strconv.Itoa(depth)})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if humanize {
+		cmd = cmd.WithExec([]string{"--humanize"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+	if threshold != 0 {
+		cmd = cmd.WithExec([]string{"--threshold=" + strconv.Itoa(threshold)})
+	}
+
+	return cmd
 }
 
 // Validate prepares the "talosctl validate" command.
 // Validate config
-func (m *Talosctl) Validate() *TalosctlCommand {
-	return NewTalosctlCommand(m, "validate")
+func (m *Talosctl) Validate(
+	// --config: the path of the config file
+	// +optional
+	config string,
+	// --mode: the mode to validate the config for (valid values are metal, cloud, and container)
+	// +optional
+	mode string,
+	// --strict: treat validation warnings as errors
+	// +optional
+	strict bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "validate")
+	if config != "" {
+		cmd = cmd.WithExec([]string{"--config=" + config})
+	}
+	if mode != "" {
+		cmd = cmd.WithExec([]string{"--mode=" + mode})
+	}
+	if strict {
+		cmd = cmd.WithExec([]string{"--strict"})
+	}
+
+	return cmd
 }
 
 // Version prepares the "talosctl version" command.
 // Prints the version
-func (m *Talosctl) Version() *TalosctlCommand {
-	return NewTalosctlCommand(m, "version")
+func (m *Talosctl) Version(
+	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
+	// +optional
+	certFingerprint []string,
+	// --client: Print client version only
+	// +optional
+	client bool,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --insecure: use the insecure (encrypted with no auth) maintenance service
+	// +optional
+	insecure bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --short: Print the short version
+	// +optional
+	short bool,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "version")
+	for _, v := range certFingerprint {
+		cmd = cmd.WithExec([]string{"--cert-fingerprint=" + v})
+	}
+	if client {
+		cmd = cmd.WithExec([]string{"--client"})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if short {
+		cmd = cmd.WithExec([]string{"--short"})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
 }
