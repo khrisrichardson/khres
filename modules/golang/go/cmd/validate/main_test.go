@@ -4,6 +4,9 @@
 package main
 
 import (
+	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
@@ -36,5 +39,39 @@ func TestGather(t *testing.T) {
 
 	if err := outcome.Err(run); err == nil {
 		t.Error("a run with a failing test judges clean, want findings")
+	}
+}
+
+func TestReason(t *testing.T) {
+	t.Parallel()
+
+	events := make([]string, 0, reasonLines+5)
+	for i := range reasonLines + 5 {
+		events = append(events, fmt.Sprintf(`{"Action":"output","Output":"%d"}`, i))
+	}
+
+	stdout := strings.Join(events, "\n") + "\n"
+
+	for _, c := range []struct {
+		name, stderr, stdout string
+		serr                 error
+		want                 string
+	}{
+		{"stderr", "go: no Go files\n", stdout, nil, "go: no Go files"},
+		{"unreadable", "", stdout, errors.New("lost"), "its stderr could not be read: lost"},
+		{"silent", " \n", "", nil, "it printed nothing on stderr or stdout"},
+		{
+			"stdout", "", stdout, nil,
+			"it printed nothing on stderr; its last events on stdout:\n" +
+				strings.Join(events[5:], "\n"),
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := reason(c.stderr, c.serr, c.stdout); got != c.want {
+				t.Errorf("reason() = %q, want %q", got, c.want)
+			}
+		})
 	}
 }

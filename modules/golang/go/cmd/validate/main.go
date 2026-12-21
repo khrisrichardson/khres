@@ -202,10 +202,10 @@ func goTest(ctx context.Context, g *gotool.Golang, args []string) (int, report, 
 	}
 
 	if code != 0 && (code != failingExitCode || len(r.Results) == 0) {
-		stderr, _ := ran.Stderr(ctx)
+		stderr, serr := ran.Stderr(ctx)
 
 		return code, r, fmt.Errorf("go test %s exited %d with %d results: %s",
-			strings.Join(args, " "), code, len(r.Results), stderr)
+			strings.Join(args, " "), code, len(r.Results), reason(stderr, serr, stdout))
 	}
 
 	if code == 0 && len(r.Results) > 0 {
@@ -214,4 +214,30 @@ func goTest(ctx context.Context, g *gotool.Golang, args []string) (int, report, 
 	}
 
 	return code, r, nil
+}
+
+// reasonLines is how many of go test's last lines on stdout reason gives when
+// it printed nothing on stderr.
+const reasonLines = 20
+
+// reason returns why go test could not run, from what it printed: its stderr,
+// or, when that is empty, the last reasonLines lines of its events on stdout,
+// so a run that fails with neither leaves a reason to read. serr is the error
+// reading stderr, which is the reason when there is one.
+func reason(stderr string, serr error, stdout string) string {
+	if serr != nil {
+		return fmt.Sprintf("its stderr could not be read: %v", serr)
+	}
+
+	if text := strings.TrimSpace(stderr); text != "" {
+		return text
+	}
+
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	if len(lines) == 1 && lines[0] == "" {
+		return "it printed nothing on stderr or stdout"
+	}
+
+	return "it printed nothing on stderr; its last events on stdout:\n" +
+		strings.Join(lines[max(0, len(lines)-reasonLines):], "\n")
 }
