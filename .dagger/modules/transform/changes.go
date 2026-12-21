@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
 	"dagger.io/dagger/core"
@@ -39,62 +40,69 @@ type changedPaths struct {
 // template, over planted sources: listing a file it would not rewrite, which
 // writes nothing, and rewriting a file, which writes it alone.
 //
+// Its receipt examines the function each case calls, by its DAG link, and
+// finds each case whose changes differ from what shfmt wrote, at that
+// function.
+//
 // +check
 func (*Transform) Changes(ctx context.Context) error {
-	scripts := core.NewDirectory().
-		WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
-		WithNewFile(formattedScript, "echo b\n")
+	return keep(ctx, "transform changes", func(run *sarif.Run) error {
+		scripts := core.NewDirectory().
+			WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
+			WithNewFile(formattedScript, "echo b\n")
 
-	cases := []struct {
-		name    string
-		changes *dagger.Changeset
-		want    changedPaths
-	}{
-		{
-			name: "shfmt -l",
-			changes: shfmt.New(shfmt.ShfmtOpts{
-				Source: scripts, Args: []string{"-l", formattedScript},
-			}).Changes(),
-		},
-		{
-			name: "shfmt -w",
-			changes: shfmt.New(shfmt.ShfmtOpts{
-				Source: scripts, Args: []string{"-w", unformattedScript},
-			}).Changes(),
-			want: changedPaths{Modified: []string{unformattedScript}},
-		},
+		cases := []struct {
+			args []string
+			want changedPaths
+		}{
+			{args: []string{"-l", formattedScript}},
+			{
+				args: []string{"-w", unformattedScript},
+				want: changedPaths{Modified: []string{unformattedScript}},
+			},
+		}
+
+		wrong := make([][]finding, len(cases))
+
+		// The group's context ends when Wait returns, so it is not the one the
+		// check goes on with.
+		g, gctx := errgroup.WithContext(ctx)
+		for i, c := range cases {
+			g.Go(func() error {
+				changes := shfmt.New(shfmt.ShfmtOpts{Source: scripts, Args: c.args}).Changes()
+
+				got, err := changesOf(gctx, changes)
+				if err != nil {
+					return fmt.Errorf("shfmt %s: %w", strings.Join(c.args, " "), err)
+				}
+
+				wrong[i] = changesFindings(c.args, got, c.want)
+
+				return nil
+			})
+		}
+
+		if err := g.Wait(); err != nil {
+			return err
+		}
+
+		judge(run, []string{link("Shfmt", "changes")}, slices.Concat(wrong...))
+
+		return nil
+	})
+}
+
+// changesFindings returns a finding when got, what shfmt run with args
+// changed, is not want.
+func changesFindings(args []string, got, want changedPaths) []finding {
+	if got.equal(want) {
+		return nil
 	}
 
-	wrong := make([]string, len(cases))
-
-	// The group's context ends when Wait returns, so it is not the one the
-	// check goes on with.
-	g, gctx := errgroup.WithContext(ctx)
-	for i, c := range cases {
-		g.Go(func() error {
-			got, err := changesOf(gctx, c.changes)
-			if err != nil {
-				return fmt.Errorf("%s: %w", c.name, err)
-			}
-
-			if !got.equal(c.want) {
-				wrong[i] = fmt.Sprintf("%s changed %+v; want %+v", c.name, got, c.want)
-			}
-
-			return nil
-		})
-	}
-
-	if err := g.Wait(); err != nil {
-		return err
-	}
-
-	if found := slices.DeleteFunc(wrong, func(s string) bool { return s == "" }); len(found) > 0 {
-		return fmt.Errorf("these tool modules' changes are not what their tool wrote:\n%s",
-			strings.Join(found, "\n"))
-	}
-
-	return nil
+	return []finding{{
+		link("Shfmt", "changes"), "changes-differ",
+		fmt.Sprintf("shfmt %s changed %+v; want %+v", strings.Join(args, " "), got, want),
+	}}
 }
 
 // changesOf returns the paths changes adds, modifies and removes.

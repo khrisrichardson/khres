@@ -41,9 +41,10 @@ func TestMissingSections(t *testing.T) {
 	readme := "# o/r\n\n<!-- BEGIN modules -->\n<!-- END modules -->\n\n<!-- BEGIN running -->\n"
 
 	got := missingSections(file, readme, []string{modulesSection, runningSection})
-	want := []string{
-		file + ": no running section; add <!-- BEGIN running --> and <!-- END running --> where it goes",
-	}
+	want := []finding{{
+		file, "readme-lacks-section",
+		"no running section; add <!-- BEGIN running --> and <!-- END running --> where it goes",
+	}}
 
 	if !slices.Equal(got, want) {
 		t.Errorf("missingSections() = %q, want %q", got, want)
