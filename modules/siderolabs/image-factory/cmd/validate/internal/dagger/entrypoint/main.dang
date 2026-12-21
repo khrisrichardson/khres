@@ -4,6 +4,11 @@
 type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
+      .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
+        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
+        exclude: ["**/.git", "**/*_test.go"],
+        gitignore: true,
+      ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
   }
 
@@ -40,11 +45,11 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ImageFactoryValidate", description: "ImageFactoryValidate checks the image-factory module's service.", sourceMap: sourceMap("main.go", 29, 6))
+      typeDef.withObject("ImageFactoryValidate", description: "ImageFactoryValidate checks the image-factory module's service.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("Schematic", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Schematic fails when the factory does not start and store a schematic.\n\nIt posts the schematic with no customizations and expects the ID Sidero\ndocuments for it, which the factory returns only after writing the schematic\nto its registry.")
-            .withSourceMap(sourceMap("main.go", 38, 1))
+            .withDescription("Schematic fails when the factory does not start and store a schematic.\n\nIt posts the schematic with no customizations and expects the ID Sidero\ndocuments for it, which the factory returns only after writing the schematic\nto its registry.\n\nIt keeps a receipt, named for the check and versioned by this module's own\nsource, since its judgement of the factory's answer is this module's own\ncode: what it examined is the factory's service, by its DAG link, and what\nit found is a factory that does not answer, refuses the schematic, or\nanswers with another ID. A curl that cannot run is why it could not run.")
+            .withSourceMap(sourceMap("main.go", 47, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("ImageFactoryValidate")))

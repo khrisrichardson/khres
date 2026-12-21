@@ -40,7 +40,7 @@ API documentation gives for it.
 | [`dagger call image-factory --help`](cmd/image-factory)                     | lists the functions of `image-factory`                                           |
 | [`dagger call image-factory service up`](cmd/image-factory/main.go#L97)     | runs `image-factory` on its own, reachable from the host on the ports it exposes |
 | [`dagger call image-factory-validate --help`](cmd/validate)                 | lists the functions of `image-factory-validate`                                  |
-| [`dagger check image-factory-validate/schematic`](cmd/validate/main.go#L38) | fails when the factory does not start and store a schematic                      |
+| [`dagger check image-factory-validate/schematic`](cmd/validate/main.go#L47) | fails when the factory does not start and store a schematic                      |
 
 | Pin                                | Pinned by                     | Verified by                                                                            | Value                                                                            |
 | :--------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
