@@ -13,6 +13,7 @@ require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
@@ -120,6 +121,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
+	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../modules/rhysd/actionlint/pkg
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg

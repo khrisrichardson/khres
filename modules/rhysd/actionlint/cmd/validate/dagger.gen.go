@@ -58,6 +58,54 @@ func (r *ActionlintValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Workflows) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Workflows) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r Workflow) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *Workflow) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
@@ -65,6 +113,12 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "ActionlintValidate", "actionlintValidate":
 			parentName = "ActionlintValidate"
+			fnName = ""
+		case "Workflow", "workflow":
+			parentName = "Workflow"
+			fnName = ""
+		case "Workflows", "workflows":
+			parentName = "Workflows"
 			fnName = ""
 		}
 	}
@@ -82,14 +136,55 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var source *core.Directory
-			if inputArgs["source"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*ActionlintValidate).Workflows(&parent, ctx, source)
+			return (*ActionlintValidate).Workflows(&parent, ctx, ws)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Workflow":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Workflow{}, nil
+		case "Lint":
+			var parent Workflow
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Workflow).Lint(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Workflows":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Workflows{}, nil
+		case "Workflow":
+			var parent Workflows
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*Workflows).Workflow(&parent, ctx, path)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -14,6 +14,7 @@ import (
 	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	_ "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	_ "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
+	_ "github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg/workflow"
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
