@@ -20,11 +20,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/mod/semver"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
@@ -60,42 +63,61 @@ var cratesFiles = declaration.Files{
 // vulnerabilities by ID, with why. An accepted vulnerability fails once the
 // crate's dependencies no longer have it, so the statements never outlive their
 // findings, and a new ID fails until one accepts it.
+//
+// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>,
+// and finds each crate with vulnerabilities no statement accepts, and each
+// statement that accepts what no crate locks or gives no reason.
 // +check
 // +cache="24h"
 func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, cratesFiles)
-	if err != nil {
-		return err
-	}
+	version, versionErr := module.Version(ctx)
+	run := outcome.NewRun("vuln-validate crates", version)
 
-	acc, err := readAccepted(ctx, src)
-	if err != nil {
-		return err
-	}
+	return receipt(ctx, run, versionErr, func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, cratesFiles)
+		if err != nil {
+			return err
+		}
 
-	found, err := pinnedCrateFindings(ctx, src)
-	if err != nil {
-		return err
-	}
+		acc, err := readAccepted(ctx, src)
+		if err != nil {
+			return err
+		}
 
-	return lockVerdict(crateKind, found, acc, "move the pin to a release that locks them")
+		crates, found, err := pinnedCrateFindings(ctx, src)
+		if err != nil {
+			return err
+		}
+
+		examined := make([]string, 0, len(crates))
+		for _, c := range crates {
+			examined = append(examined, cratePURL(c))
+		}
+
+		judgePinned(run, examined,
+			lockVerdict(crateKind, found, acc, "move the pin to a release that locks them"))
+
+		return nil
+	})
 }
 
-// pinnedCrateFindings returns the vulnerabilities a later version fixes in the
-// dependencies each crate src pins locks.
-func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFinding, error) {
+// pinnedCrateFindings returns each crate version src pins, and the
+// vulnerabilities a later version fixes in the dependencies each locks.
+func pinnedCrateFindings(
+	ctx context.Context, src *dagger.Directory,
+) ([]pinnedCrate, []lockFinding, error) {
 	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	crates, err := pinnedCrates(pins)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if len(crates) == 0 {
-		return nil, errors.New("no crate is pinned; the search must be wrong")
+		return nil, nil, errors.New("no crate is pinned; the search must be wrong")
 	}
 
 	locked := map[pinnedCrate][]osv.Package{}
@@ -105,7 +127,7 @@ func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFind
 	for _, c := range crates {
 		lock, lockErr := cargoLock(ctx, fetch.RetryClient, c)
 		if lockErr != nil {
-			return nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
+			return nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
 
 		locked[c] = lock
@@ -114,10 +136,10 @@ func pinnedCrateFindings(ctx context.Context, src *dagger.Directory) ([]lockFind
 
 	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return crateFindings(crates, locked, fixed), nil
+	return crates, crateFindings(crates, locked, fixed), nil
 }
 
 // pinnedCrate is a version of a crate a YAML file pins.

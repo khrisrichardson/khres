@@ -12,9 +12,12 @@ import (
 	"strings"
 
 	apko "chainguard.dev/apko/pkg/apk/apk"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
@@ -38,34 +41,55 @@ var packagesFiles = declaration.Files{Inputs: []string{khrespins.Files}, Network
 // no version fixes yet, which Chainguard marks pending an upstream fix, does
 // not fail, since no move clears it; Binaries holds the Go binaries among the
 // package's files to what they reach.
+//
+// Its receipt examines each pinned Wolfi package version, as
+// pkg:apk/wolfi/<name>@<version>, and finds each with a vulnerability a later
+// version fixes.
 // +check
 // +cache="24h"
 func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, packagesFiles)
-	if err != nil {
-		return err
-	}
+	version, versionErr := module.Version(ctx)
+	run := outcome.NewRun("vuln-validate packages", version)
 
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
-	if err != nil {
-		return err
-	}
+	return receipt(ctx, run, versionErr, func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, packagesFiles)
+		if err != nil {
+			return err
+		}
 
-	pkgs, err := wolfiPackages(pins)
-	if err != nil {
-		return err
-	}
+		pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+		if err != nil {
+			return err
+		}
 
-	if len(pkgs) == 0 {
-		return errors.New("no Wolfi package is pinned; the search must be wrong")
-	}
+		pkgs, err := wolfiPackages(pins)
+		if err != nil {
+			return err
+		}
 
-	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, pkgs)
-	if err != nil {
-		return err
-	}
+		if len(pkgs) == 0 {
+			return errors.New("no Wolfi package is pinned; the search must be wrong")
+		}
 
-	return packagesVerdict(fixed)
+		fixed, err := osv.FixedAt(ctx, fetch.RetryClient, pkgs)
+		if err != nil {
+			return err
+		}
+
+		found, err := packagesVerdict(fixed)
+		if err != nil {
+			return err
+		}
+
+		examined := make([]string, 0, len(pkgs))
+		for _, p := range pkgs {
+			examined = append(examined, wolfiPURL(p.Name, p.Version))
+		}
+
+		judgePinned(run, examined, found)
+
+		return nil
+	})
 }
 
 // wolfiPackages returns every Wolfi package version pins name, once each, in
@@ -92,15 +116,19 @@ func wolfiPackages(pins []khrespins.Pin) ([]osv.Package, error) {
 	}), nil
 }
 
-// packagesVerdict fails on every package with a vulnerability a version above
-// its own fixes, naming the vulnerabilities and the smallest version that fixes
-// them all, as fixed, FixedAt's answer, gives them.
-func packagesVerdict(fixed map[osv.Package]map[string][]string) error {
+// packagesVerdict returns a result for every package with a vulnerability a
+// version above its own fixes, naming the vulnerabilities and the smallest
+// version that fixes them all, as fixed, FixedAt's answer, gives them. A
+// version that does not read is why it could not judge them.
+func packagesVerdict(fixed map[osv.Package]map[string][]string) ([]result, error) {
 	pkgs := slices.SortedFunc(maps.Keys(fixed), func(a, b osv.Package) int {
 		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
 	})
 
-	var errs []error
+	var (
+		out  []result
+		errs []error
+	)
 
 	for _, p := range pkgs {
 		pinned, err := apko.ParseVersion(p.Version)
@@ -142,13 +170,13 @@ func packagesVerdict(fixed map[osv.Package]map[string][]string) error {
 				noun = "vulnerability"
 			}
 
-			errs = append(errs, fmt.Errorf(
+			out = append(out, result{wolfiPURL(p.Name, p.Version), rulePackageFixed, fmt.Sprintf(
 				"pinned Wolfi package %s %s has %d known %s that %s fixes (%s): move its pin",
-				p.Name, p.Version, len(ids), noun, fixText, strings.Join(ids, ", ")))
+				p.Name, p.Version, len(ids), noun, fixText, strings.Join(ids, ", "))})
 		}
 	}
 
-	return errors.Join(errs...)
+	return out, errors.Join(errs...)
 }
 
 // smallestAbove returns the smallest of versions above pinned, in Wolfi's

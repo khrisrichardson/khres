@@ -17,9 +17,11 @@ import (
 	apko "chainguard.dev/apko/pkg/apk/apk"
 
 	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
@@ -52,40 +54,61 @@ var binariesFiles = declaration.Files{
 // that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
 // fails once a tagged release fixes it, or once no binary reaches it, until
 // vuln-transform/accepted drops it, so the statements never outlive their findings.
+//
+// Its receipt examines each Go binary it scanned, as pkg:generic/<name>, and
+// finds each vulnerability a binary reaches that fails, and each statement
+// that accepts what no binary reaches or gives no reason.
 // +check
 // +cache="24h"
 func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, binariesFiles)
-	if err != nil {
-		return err
-	}
+	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
+	run := outcome.NewRun("govulncheck", pinned)
 
-	acc, err := readAccepted(ctx, src)
-	if err != nil {
-		return err
-	}
+	return receipt(ctx, run, pinnedErr, func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, binariesFiles)
+		if err != nil {
+			return err
+		}
 
-	found, err := binaryFindings(ctx, src)
-	if err != nil {
-		return err
-	}
+		acc, err := readAccepted(ctx, src)
+		if err != nil {
+			return err
+		}
 
-	return verdict(found, acc)
+		scanned, found, err := binaryFindings(ctx, src)
+		if err != nil {
+			return err
+		}
+
+		examined := make([]string, 0, len(scanned))
+		for _, bin := range slices.Sorted(maps.Keys(scanned)) {
+			examined = append(examined, binaryProduct(bin))
+		}
+
+		judgePinned(run, examined, verdict(found, acc, scanned))
+
+		return nil
+	})
 }
 
-// binaryFindings returns what govulncheck finds each prebuilt binary src pins
+// binaryFindings returns each Go binary govulncheck scanned among the prebuilt
+// binaries src pins, with the pin it came from, and what it finds each
 // reaching, one finding per binary and vulnerability.
-func binaryFindings(ctx context.Context, src *dagger.Directory) ([]finding, error) {
+func binaryFindings(
+	ctx context.Context, src *dagger.Directory,
+) (map[string]string, []finding, error) {
 	targets, err := pinnedTargets(ctx, src)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	if len(targets) == 0 {
-		return nil, errors.New("no Wolfi package or release asset is pinned; the search must be wrong")
+		return nil, nil, errors.New(
+			"no Wolfi package or release asset is pinned; the search must be wrong")
 	}
 
 	scanner := govulncheck.New().Ctr()
+	scanned := map[string]string{}
 
 	var found []finding
 
@@ -96,18 +119,22 @@ func binaryFindings(ctx context.Context, src *dagger.Directory) ([]finding, erro
 			WithExec([]string{"sh", "-c", scan}).
 			Stdout(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("scan %s: %w", t.name, err)
+			return nil, nil, fmt.Errorf("scan %s: %w", t.name, err)
 		}
 
-		fs, err := sections(out)
+		bins, fs, err := sections(out)
 		if err != nil {
-			return nil, fmt.Errorf("scan %s: %w", t.name, err)
+			return nil, nil, fmt.Errorf("scan %s: %w", t.name, err)
+		}
+
+		for _, bin := range bins {
+			scanned[bin] = t.name
 		}
 
 		found = append(found, fs...)
 	}
 
-	return dedupe(found), nil
+	return scanned, dedupe(found), nil
 }
 
 // scan runs govulncheck on every Go binary among the listed paths, under a ### line
@@ -227,9 +254,11 @@ func packageFiles(db, name string) ([]string, error) {
 	return paths, nil
 }
 
-// sections returns the findings of each ### section of the scan's output.
-func sections(out string) ([]finding, error) {
+// sections returns the binary each ### section of the scan's output names, and
+// their findings.
+func sections(out string) ([]string, []finding, error) {
 	var (
+		names []string
 		found []finding
 		name  string
 		body  strings.Builder
@@ -253,10 +282,11 @@ func sections(out string) ([]finding, error) {
 	for sc.Scan() {
 		if n, ok := strings.CutPrefix(sc.Text(), "### "); ok {
 			if err := flush(); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 
 			name = n
+			names = append(names, n)
 
 			continue
 		}
@@ -265,10 +295,10 @@ func sections(out string) ([]finding, error) {
 	}
 
 	if err := flush(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
-	return found, sc.Err()
+	return names, found, sc.Err()
 }
 
 // dedupe keeps one finding per binary and vulnerability, fixed when any copy is.
@@ -331,19 +361,23 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 	return out, nil
 }
 
-// verdict fails on every finding that is not accepted, every accepted finding a tagged
-// release now fixes, every accepted entry no finding matches, and every entry with no
-// reason.
-func verdict(found []finding, all []accepted) error {
+// verdict returns a result for every finding that is not accepted, every
+// accepted finding a tagged release now fixes, every accepted entry no finding
+// matches, and every entry with no reason. scanned names the pin each binary
+// came from.
+func verdict(found []finding, all []accepted, scanned map[string]string) []result {
 	key := func(bin, id string) string { return bin + " " + id }
 	acc := slices.DeleteFunc(slices.Clone(all), func(a accepted) bool { return a.Binary == "" })
 	listed := map[string]accepted{}
 
-	var errs []error
+	var out []result
 
 	for _, a := range acc {
 		if strings.TrimSpace(a.Reason) == "" {
-			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", a.File, a.Binary, a.ID))
+			out = append(out, result{
+				a.File, ruleAcceptanceUnreasoned,
+				fmt.Sprintf("%s %s has no reason", a.Binary, a.ID),
+			})
 		}
 
 		listed[key(a.Binary, a.ID)] = a
@@ -354,30 +388,38 @@ func verdict(found []finding, all []accepted) error {
 	for _, f := range found {
 		k := key(f.binary, f.id)
 		seen[k] = true
+		at := binaryProduct(f.binary)
+
+		from := f.binary
+		if pin := scanned[f.binary]; pin != "" {
+			from = f.binary + ", from " + pin + ","
+		}
 
 		_, ok := listed[k]
 		switch {
 		case f.fixed && ok:
-			errs = append(errs, fmt.Errorf(
+			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, accepted in %s, but a tagged release now fixes it: update the binary "+
-					"or build it here, and drop the statement", f.binary, f.id, listed[k].File))
+					"or build it here, and drop the statement", from, f.id, listed[k].File)})
 		case f.fixed:
-			errs = append(errs, fmt.Errorf(
+			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, which a tagged release fixes: update the binary or build it here",
-				f.binary, f.id))
+				from, f.id)})
 		case !ok:
-			errs = append(errs, fmt.Errorf(
+			out = append(out, result{at, ruleBinaryUnaccepted, fmt.Sprintf(
 				"%s reaches %s, which no tagged release fixes: accept it with an OpenVEX statement "+
-					"that %s is not_affected, and why", f.binary, f.id, binaryProduct(f.binary)))
+					"that %s is not_affected, and why", from, f.id, at)})
 		}
 	}
 
 	for _, a := range acc {
 		if !seen[key(a.Binary, a.ID)] {
-			errs = append(errs, fmt.Errorf("%s: %s no longer reaches %s; drop the statement",
-				a.File, a.Binary, a.ID))
+			out = append(out, result{
+				a.File, ruleAcceptanceOutlives,
+				fmt.Sprintf("%s no longer reaches %s; drop the statement", a.Binary, a.ID),
+			})
 		}
 	}
 
-	return errors.Join(errs...)
+	return out
 }

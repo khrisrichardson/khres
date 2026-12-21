@@ -5,7 +5,6 @@ package main
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -94,14 +93,14 @@ func lockFindings(
 	return out
 }
 
-// lockVerdict fails on each finding of kind that its owner's accepted entry
-// does not list, on each ID an entry of kind lists that no finding has, and on
-// an entry of kind with no reason. remedy says how an owner's findings clear,
-// besides accepting them.
-func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) error {
+// lockVerdict returns a result for each owner of kind with findings its
+// accepted entry does not list, at its package URL, for each ID an entry of
+// kind lists that no finding has, and for each entry of kind with no reason.
+// remedy says how an owner's findings clear, besides accepting them.
+func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) []result {
 	entries := map[string]accepted{}
 
-	var errs []error
+	var out []result
 
 	for _, a := range acc {
 		k, owner := a.lockOwner()
@@ -110,7 +109,10 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 		}
 
 		if strings.TrimSpace(a.Reason) == "" {
-			errs = append(errs, fmt.Errorf("%s: %s %s has no reason", a.File, kind, owner))
+			out = append(out, result{
+				a.File, ruleAcceptanceUnreasoned,
+				fmt.Sprintf("%s %s has no reason", kind, owner),
+			})
 		}
 
 		e := entries[owner]
@@ -134,20 +136,22 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 	}
 
 	for _, o := range slices.Sorted(maps.Keys(byOwner)) {
-		errs = append(errs, fmt.Errorf(
+		out = append(out, result{kind.product(o), ruleLockFixed, fmt.Sprintf(
 			"%s %s locks dependencies with vulnerabilities later versions fix (%s): %s, "+
 				"or accept each with an OpenVEX statement that %s is not_affected, and why",
-			kind, o, strings.Join(byOwner[o], ", "), remedy, kind.product(o)))
+			kind, o, strings.Join(byOwner[o], ", "), remedy, kind.product(o))})
 	}
 
 	for _, o := range slices.Sorted(maps.Keys(entries)) {
 		for _, id := range entries[o].IDs {
 			if !seen[o+" "+id] {
-				errs = append(errs, fmt.Errorf("%s: %s %s no longer locks a dependency with %s; drop it",
-					entries[o].File, kind, o, id))
+				out = append(out, result{
+					entries[o].File, ruleAcceptanceOutlives,
+					fmt.Sprintf("%s %s no longer locks a dependency with %s; drop it", kind, o, id),
+				})
 			}
 		}
 	}
 
-	return errors.Join(errs...)
+	return out
 }

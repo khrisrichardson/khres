@@ -168,21 +168,24 @@ func TestLockVerdict(t *testing.T) {
 		},
 		"unlisted": {
 			found: []lockFinding{f1, f2}, acc: []accepted{entry(rsec1)},
-			want: []string{"RUSTSEC-2 in tokio 1.36.0", "pkg:cargo/taplo-cli is not_affected"},
+			want: []string{
+				"pkg:cargo/taplo-cli: " + ruleLockFixed, "RUSTSEC-2 in tokio 1.36.0",
+				"pkg:cargo/taplo-cli is not_affected",
+			},
 		},
 		"no entry": {found: []lockFinding{f1}, want: []string{"RUSTSEC-1 in openssl 0.10.66"}},
 		"stale ID": {
 			found: []lockFinding{f1}, acc: []accepted{entry(rsec1, rsec2)},
-			want: []string{"no longer locks a dependency with RUSTSEC-2"},
+			want: []string{ruleAcceptanceOutlives, "no longer locks a dependency with RUSTSEC-2"},
 		},
 		"empty reason": {
 			found: []lockFinding{f1}, acc: []accepted{{Crate: taplo, IDs: []string{rsec1}, Reason: " "}},
-			want: []string{"crate taplo-cli has no reason"},
+			want: []string{ruleAcceptanceUnreasoned, "crate taplo-cli has no reason"},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := lockVerdict(crateKind, tt.found, tt.acc, "move the pin")
+			err := described(lockVerdict(crateKind, tt.found, tt.acc, "move the pin"))
 			if len(tt.want) == 0 {
 				if err != nil {
 					t.Fatalf("lockVerdict = %v, want nil", err)
