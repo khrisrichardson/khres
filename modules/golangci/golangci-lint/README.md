@@ -61,7 +61,7 @@ another repository's configuration runs without them:
 | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                                 |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
-| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L49)           | fails when a linter that needs settings is on without them             |
+| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L62)           | fails when a linter that needs settings is on without them             |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L83)               | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
 | `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
