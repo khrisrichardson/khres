@@ -22,7 +22,6 @@ package skip
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -51,9 +50,9 @@ type Function struct {
 }
 
 // Skipped returns the functions, and the paths below them, the
-// configuration of ws skips, by module, then action, then name. It fails,
-// naming each, when a pattern is a glob or names no function of its module's
-// main object.
+// configuration of ws skips, by module, then action, then name. It fails with
+// an *UnnamedError, naming each, when a pattern is a glob or names no function
+// of its module's main object.
 func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
 	contents, err := ws.ConfigRead(ctx, core.WorkspaceConfigReadOpts{Effective: true})
 	if err != nil {
@@ -94,6 +93,32 @@ func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
 	return resolve(skips, functions)
 }
 
+// An UnnamedError is the error Skipped returns when skips name no function of
+// their module by name: a glob, or a name no main-object function has. The
+// configuration is read, so it is what the configuration says, not a failure
+// to read it.
+type UnnamedError struct {
+	// Skips are the skips that name no function, in the order read.
+	Skips []toml.Skip
+}
+
+// Error names each skip that names no function, and what to do.
+func (e *UnnamedError) Error() string {
+	lines := make([]string, len(e.Skips))
+	for i, s := range e.Skips {
+		lines[i] = Unnamed(s)
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+// Unnamed says that s names no function of its module by name, and what to do.
+func Unnamed(s toml.Skip) string {
+	return fmt.Sprintf("dagger.toml: modules.%s.%s.skip names %q, which names no function "+
+		"of %s by name: name the function it means, or remove it",
+		s.Module, s.Action, s.Pattern, s.Module)
+}
+
 // resolve returns the function, or the path below one, each of skips names,
 // given functions, each module's main-object functions with their
 // descriptions, by name; it fails, naming each, when a pattern is a glob or
@@ -101,8 +126,8 @@ func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
 // reads one written with colons.
 func resolve(skips []toml.Skip, functions map[string]map[string]string) ([]Function, error) {
 	var (
-		out  []Function
-		errs []error
+		out     []Function
+		unnamed []toml.Skip
 	)
 
 	for _, s := range skips {
@@ -111,10 +136,7 @@ func resolve(skips []toml.Skip, functions map[string]map[string]string) ([]Funct
 
 		description, ok := functions[s.Module][function]
 		if !ok || strings.ContainsAny(skipped, globCharacters) {
-			errs = append(errs, fmt.Errorf(
-				"dagger.toml: modules.%s.%s.skip names %q, which names no function of %s "+
-					"by name: name the function it means, or remove it",
-				s.Module, s.Action, s.Pattern, s.Module))
+			unnamed = append(unnamed, s)
 
 			continue
 		}
@@ -124,8 +146,8 @@ func resolve(skips []toml.Skip, functions map[string]map[string]string) ([]Funct
 		})
 	}
 
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
+	if len(unnamed) > 0 {
+		return nil, &UnnamedError{Skips: unnamed}
 	}
 
 	slices.SortFunc(out, func(a, b Function) int {

@@ -4,6 +4,7 @@
 package skip
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +65,11 @@ func TestResolveRefuses(t *testing.T) {
 			want := "modules." + s.Module + "." + s.Action + `.skip names "` + s.Pattern + `"`
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("resolve = %v, want an error containing %q", err, want)
+			}
+
+			unnamed, ok := errors.AsType[*UnnamedError](err)
+			if !ok || len(unnamed.Skips) != 1 || unnamed.Skips[0] != s {
+				t.Errorf("resolve = %v, want an *UnnamedError naming %v", err, s)
 			}
 		})
 	}
