@@ -75,13 +75,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 59, 23))
         )
         .withFunction(
-          function("Modules", typeDef.withObject("Changeset"))
-            .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory with a dagger-module.toml. The SDK writes no go.mod\nfor a module inside another Go module, as many of the workspace's are, so\nModules writes one: it requires the SDK and each workspace module the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module that\nTools writes from a tool.yaml starts from what Tools writes.\nIts stale check fails when a hand-written module has no go.mod.")
-            .withSourceMap(sourceMap("modules.go", 55, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("modules.go", 56, 23))
-        )
-        .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins writes each module's pins as Go, from its env.yaml.\n\nA module reads what its env.yaml pins, such as the version of the tool it\ninstalls, from the pins.gen.go Pins writes beside it, not by parsing env.yaml\nwhen it runs: pinned returns what a setter writes, pinnedDigest the tag and\ndigest of a release asset or an image, pinnedCommit the tag and commit of a\nGit pin, and wolfiPackages the Wolfi packages, as apk add takes them. So a\nmodule imports no package to read its own pins. The pin transformers move\nenv.yaml, and Pins writes the file again in the same reconcile; its stale\ncheck fails when a pin moved and the file did not.\n\nBeside the env.yaml of each Dagger module, it writes lock.gen.go, with\nwolfiLock, the lock for the wolfi module to install wolfiPackages from, and,\nwhen env.yaml pins Wolfi packages, the module's WolfiLock generator, which\nwrites that lock; with none, wolfiLock returns no lock. A module whose\nenv.yaml pins wolfi-base provides the image, and locks its own packages.")
             .withSourceMap(sourceMap("pins.go", 62, 1))

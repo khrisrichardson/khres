@@ -1,41 +1,72 @@
+// Package main is a Dagger module of Go's generators for the workspace: what
+// Go needs written before a module builds.
+package main
+
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
-
 import (
 	"context"
+	_ "embed"
+	"errors"
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"maps"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
 	"golang.org/x/mod/modfile"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
-	"dagger/dagger-generate/internal/dagger"
+	"dagger.io/dagger/core"
+
+	"dagger/go-generate/internal/dagger"
+	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
+
+// GoGenerate writes what Go needs before a module of the workspace builds.
+type GoGenerate struct{}
+
+// goMod is this module's own go.mod. A module Modules starts gets the same go
+// directive and dagger.io/dagger version, so it matches the SDK that builds it.
+//
+//go:embed go.mod
+var goMod []byte
+
+// sdkModule is the module path of the Dagger Go SDK.
+const sdkModule = "dagger.io/dagger"
+
+// goModFile is the name of a Go module's manifest.
+const goModFile = "go.mod"
+
+// moduleFile is the file that makes a directory a Dagger module.
+const moduleFile = "dagger-module.toml"
+
+// mainFile is a Dagger module's main package file, which a generator that
+// writes the module whole marks with Go's generated header.
+const mainFile = "main.go"
 
 // unpublished is the version a go.mod requires a workspace module at, which a
 // replace by its directory then stands for.
 const unpublished = "v0.0.0-00010101000000-000000000000"
 
 // modulesFiles is what Modules reads, the Go packages, .gitattributes, which
-// says which Go is generated, each module's dagger-module.toml and the
-// tool.yaml of a module Tools writes, and writes: the go.mod and
-// go.sum a hand-written module starts from, which others own once written.
+// says which Go is generated, dagger.toml, which names each module, and each
+// module's dagger-module.toml, and writes: the go.mod and go.sum a hand-written
+// module starts from, which others own once written.
 var modulesFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles,
-		[]string{declaration.Attributes, "**/" + moduleFile, "**/" + record.File}),
+		[]string{declaration.Attributes, declaration.Config, "**/" + moduleFile}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Beside: "**/" + moduleFile,
 		Paths: []string{goModFile, "go.sum"}, Part: declaration.Seed(),
@@ -44,23 +75,23 @@ var modulesFiles = declaration.Files{
 
 // Modules writes the go.mod and go.sum of each hand-written module that has none.
 //
-// A module is a directory with a dagger-module.toml. The SDK writes no go.mod
-// for a module inside another Go module, as many of the workspace's are, so
-// Modules writes one: it requires the SDK and each workspace module the
-// module's hand-written Go imports, with their replaces, tidied. Replaces,
-// go-sdk/generate and dependency updates own it from then on. A module that
-// Tools writes from a tool.yaml starts from what Tools writes.
+// A module is a directory dagger.toml records. The SDK writes no go.mod for a
+// module inside another Go module, as many of the workspace's are, so Modules
+// writes one: it requires the SDK and each workspace module the module's
+// hand-written Go imports, with their replaces, tidied. Replaces,
+// go-sdk/generate and dependency updates own it from then on. A module whose
+// main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
 // +generate
-func (*DaggerGenerate) Modules(
+func (*GoGenerate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, modulesFiles, &cs, &err)
 
 	src := modulesFiles.Source(ws)
 
-	names := map[string]string{}
-	if _, err = moduleNames(ctx, src, names); err != nil {
+	names, err := moduleNames(ctx, src)
+	if err != nil {
 		return nil, err
 	}
 
@@ -102,7 +133,16 @@ func (*DaggerGenerate) Modules(
 
 		mod := startingGoMod(names[dir], goVersion, sdkVersion, required(imports, paths))
 
-		files, err := withGoMod(ctx, out, out.Directory(dir), dir, mod)
+		files, err := gomodule.WithGoMod(ctx, out, out.Directory(dir), dir, mod,
+			func(source *core.Directory) *core.Changeset {
+				return gotool.New(gotool.GolangOpts{Source: source}).
+					WithWorkDir(dir).
+					WithEnv("GOWORK", "off").
+					Mod().
+					Tidy().
+					WithExec([]string{"-e"}).
+					Changes()
+			})
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", dir, err)
 		}
@@ -113,21 +153,96 @@ func (*DaggerGenerate) Modules(
 	return out.Changes(src), nil
 }
 
-// started reports whether the module in dir needs no go.mod from Modules: it has
-// one, or Tools writes it from a tool.yaml.
-func started(ctx context.Context, src *dagger.Directory, dir string) (bool, error) {
-	for _, file := range []string{goModFile, record.File} {
-		found, err := src.Exists(ctx, path.Join(dir, file))
-		if err != nil {
-			return false, fmt.Errorf("look for %s in %s: %w", file, dir, err)
-		}
+// moduleNames returns the name of each of the workspace's own modules, by its
+// directory, as the dagger.toml of src records them.
+func moduleNames(ctx context.Context, src *dagger.Directory) (map[string]string, error) {
+	contents, err := src.File(declaration.Config).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
+	}
 
-		if found {
-			return true, nil
+	byName, err := daggertoml.Modules(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	names := make(map[string]string, len(byName))
+	for name, dir := range byName {
+		names[dir] = name
+	}
+
+	return names, nil
+}
+
+// started reports whether the module in dir needs no go.mod from Modules: it has
+// one, or its main.go carries Go's generated header, so the generator that
+// writes it writes its go.mod too.
+func started(ctx context.Context, src *dagger.Directory, dir string) (bool, error) {
+	has, err := src.Exists(ctx, path.Join(dir, goModFile))
+	if err != nil || has {
+		return has, err
+	}
+
+	main := path.Join(dir, mainFile)
+
+	if has, err = src.Exists(ctx, main); err != nil || !has {
+		return false, err
+	}
+
+	contents, err := src.File(main).Contents(ctx)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", main, err)
+	}
+
+	return generated(main, contents)
+}
+
+// generated reports whether contents, the Go file at file, carries Go's
+// generated header, as go/ast reads it.
+func generated(file, contents string) (bool, error) {
+	parsed, err := parser.ParseFile(token.NewFileSet(), file, contents,
+		parser.PackageClauseOnly|parser.ParseComments)
+	if err != nil {
+		return false, fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	return ast.IsGenerated(parsed), nil
+}
+
+// sdk returns the go directive and dagger.io/dagger version of this module's
+// own go.mod.
+func sdk() (goVersion, sdkVersion string, err error) {
+	f, err := modfile.ParseLax(goModFile, goMod, nil)
+	if err != nil {
+		return "", "", fmt.Errorf("parse go.mod: %w", err)
+	}
+
+	if f.Go == nil {
+		return "", "", errors.New("go.mod has no go directive")
+	}
+
+	for _, req := range f.Require {
+		if req.Mod.Path == sdkModule {
+			return f.Go.Version, req.Mod.Version, nil
 		}
 	}
 
-	return false, nil
+	return "", "", errors.New("go.mod does not require " + sdkModule)
+}
+
+// owner returns the module directory among modules that file is in, the deepest
+// one, or "" when it is in none.
+func owner(modules map[string]string, file string) string {
+	best := ""
+
+	for dir := range modules {
+		rel, err := filepath.Rel(dir, file)
+		if err == nil && filepath.IsLocal(rel) && len(dir) > len(best) {
+			best = dir
+		}
+	}
+
+	return best
 }
 
 // modulePaths returns the module path of each go.mod of mods, by directory,

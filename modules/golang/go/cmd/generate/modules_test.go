@@ -9,8 +9,11 @@ import (
 	"golang.org/x/mod/modfile"
 )
 
-// workspaceDir is the directory of workspaceModule.
-const workspaceDir = "modules/dagger/dagger/pkg"
+// workspaceDir and workspaceModule are the engine's directory and module path.
+const (
+	workspaceDir    = "modules/dagger/dagger/pkg"
+	workspaceModule = "github.com/khrisrichardson/khres/" + workspaceDir
+)
 
 // kustomizeDir and kustomizeModule are another module's directory and path.
 const (
@@ -27,7 +30,7 @@ func TestRequired(t *testing.T) {
 	got := required([]string{
 		"context",
 		"dagger/git-validate/internal/dagger",
-		workspaceModule + "/workspace",
+		workspaceModule + "/git/attributes",
 		workspaceModule + "/discovery/directory",
 		kustomizeModule + "/pkg/x/y",
 		kustomizeModule + "/pkg/krm",

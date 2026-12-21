@@ -733,7 +733,7 @@ func sdk() (goVersion, sdkVersion string, err error) {
 }
 
 // withModule adds go.mod and go.sum to dir, the files of t's module, from the
-// go.mod its template renders, as withGoMod writes them.
+// go.mod its template renders, as gomodule.WithGoMod writes them.
 func withModule(
 	ctx context.Context, base, dir *dagger.Directory, t *tool,
 ) (*dagger.Directory, error) {
@@ -742,63 +742,16 @@ func withModule(
 		return nil, err
 	}
 
-	return withGoMod(ctx, base, dir, t.Dir, mod)
-}
-
-// withGoMod adds go.mod and go.sum to dir, the files of the module at directory at in
-// base, starting from mod. go mod tidy -e records the dependencies of the
-// hand-written files and tolerates the SDK packages that `dagger generate
-// --generator=go-sdk/generate` adds later. It runs in the module's place in the
-// workspace base, outside any go.work, as Dagger builds it, so the workspace
-// modules its go.mod replaces with a directory are there. withReplaces writes
-// its replaces, from what it requires before tidying and again after.
-func withGoMod(
-	ctx context.Context, base, dir *dagger.Directory, at, mod string,
-) (*dagger.Directory, error) {
-	mods, err := gomodule.GoModContents(ctx, base)
-	if err != nil {
-		return nil, err
-	}
-
-	if mod, err = withReplaces(mods, at, mod); err != nil {
-		return nil, err
-	}
-
-	source := base.WithDirectory(at, dir.WithNewFile(goModFile, mod))
-
-	tidied := source.WithChanges(gotool.New(gotool.GolangOpts{Source: source}).
-		WithWorkDir(at).
-		WithEnv("GOWORK", "off").
-		Mod().
-		Tidy().
-		WithExec([]string{"-e"}).
-		Changes()).
-		Directory(at)
-	if mod, err = tidied.File(goModFile).Contents(ctx); err != nil {
-		return nil, fmt.Errorf("tidy %s: %w", at, err)
-	}
-
-	if mod, err = withReplaces(mods, at, mod); err != nil {
-		return nil, err
-	}
-
-	return dir.
-		WithNewFile(goModFile, mod).
-		WithFile("go.sum", tidied.File("go.sum")), nil
-}
-
-// withReplaces returns mod, the go.mod of the module in dir, with the
-// workspace replaces of what it requires among mods, the workspace's other
-// go.mod files by their directories.
-func withReplaces(mods map[string]string, dir, mod string) (string, error) {
-	mods[dir] = mod
-
-	replaces, err := gomodule.ReplacesFor(dir, mods)
-	if err != nil {
-		return "", err
-	}
-
-	return gomodule.WithReplaces(mod, replaces), nil
+	return gomodule.WithGoMod(ctx, base, dir, t.Dir, mod,
+		func(source *dagger.Directory) *dagger.Changeset {
+			return gotool.New(gotool.GolangOpts{Source: source}).
+				WithWorkDir(t.Dir).
+				WithEnv("GOWORK", "off").
+				Mod().
+				Tidy().
+				WithExec([]string{"-e"}).
+				Changes()
+		})
 }
 
 // render executes the named template with data, formatting Go source with

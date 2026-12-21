@@ -4,6 +4,7 @@
 
 | Module        | Path                           | What it is                                                                                                                                                                                                                |
 | :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `go-generate` | [`cmd/generate`](cmd/generate) | A Dagger module of Go's generators for the workspace: what Go needs written before a module builds                                                                                                                        |
 | `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector but for long ones, a reason beside every replace directive, and the go directive of each library module |
 | `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand                                             |
 
@@ -140,16 +141,18 @@ on tree for the files, and on nothing else of the workspace.
 
 <!-- BEGIN running -->
 
-| Command                                                                        | What it does                                                            |
-| :----------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| [`dagger call go-validate --help`](cmd/validate)                               | lists the functions of `go-validate`                                    |
-| [`dagger call golang --help`](cmd/golang)                                      | lists the functions of `golang`                                         |
-| [`dagger check go-validate/changes`](cmd/validate/changes.go#L34)              | fails when go fmt's changes hold more or less than it wrote             |
-| [`dagger check go-validate/directives`](cmd/validate/directives.go#L42)        | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L94)            | fails when a test fails in the Go module, or its tests could not run    |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L31)            | fails when a replace directive in any go.mod has no reason              |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40) | regenerates commands.gen.go from the pinned go                          |
-| `dagger generate --generator=golang/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
+| Command                                                                          | What it does                                                            |
+| :------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| [`dagger call go-generate --help`](cmd/generate)                                 | lists the functions of `go-generate`                                    |
+| [`dagger call go-validate --help`](cmd/validate)                                 | lists the functions of `go-validate`                                    |
+| [`dagger call golang --help`](cmd/golang)                                        | lists the functions of `golang`                                         |
+| [`dagger check go-validate/changes`](cmd/validate/changes.go#L34)                | fails when go fmt's changes hold more or less than it wrote             |
+| [`dagger check go-validate/directives`](cmd/validate/directives.go#L42)          | fails when a Go module's go directive is not the one its kind calls for |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L94)              | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L31)              | fails when a replace directive in any go.mod has no reason              |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L86) | writes the go.mod and go.sum of each hand-written module that has none  |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)   | regenerates commands.gen.go from the pinned go                          |
+| `dagger generate --generator=golang/wolfi-lock -y`                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 
 | Pin                                          | Pinned by               | Verified by                                    | Value       |
 | :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
