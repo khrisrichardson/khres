@@ -62,11 +62,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 232, 1))
         )
         .withFunction(
-          function("JSON", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("JSON runs govulncheck with the configured arguments and returns its report as a\nstream of JSON messages. Unlike Run, it does not fail on a finding, which the\nreport itself carries, so a caller can read every finding.")
-            .withSourceMap(sourceMap("json.go", 20, 1))
-        )
-        .withFunction(
           function("Openvex", typeDef.withObject("File"))
             .withDescription("Openvex returns an OpenVEX document of binary, a Go executable, as product\nships it: govulncheck's statement of whether each known vulnerability of a\nmodule the binary includes is reachable in it. A vulnerability whose code the\nbinary includes but never calls is not_affected,\nvulnerable_code_not_in_execute_path, which a scanner that reads only an\nSBOM's versions cannot tell. govulncheck reads the binary itself and names\nits product as unknown, so each statement names product instead, and the\ndocument names author as the one who makes the statements.")
             .withSourceMap(sourceMap("vex.go", 32, 1))
