@@ -5,6 +5,7 @@ package kustomization
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -42,6 +43,39 @@ func kustomizations() []string {
 // from: each one's directory, and each file or directory it names, as itself
 // and as everything below it.
 func referenced(ctx context.Context, source tree.Tree) ([]string, error) {
+	ks, err := read(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []string
+	for dir, k := range ks {
+		out = append(out, reads(dir, k)...)
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
+
+// reads returns the patterns of what the kustomization k, in dir, builds from
+// of its own: its directory, and each file or directory it names, as itself
+// and as everything below it.
+func reads(dir string, k *Kustomization) []string {
+	named := k.Named(dir)
+
+	patterns := make([]string, 0, 1+2*len(named))
+	patterns = append(patterns, dir+"/**")
+
+	for _, p := range named {
+		patterns = append(patterns, p, p+"/**")
+	}
+
+	return patterns
+}
+
+// read returns the kustomizations of source, by their directories.
+func read(ctx context.Context, source tree.Tree) (map[string]*Kustomization, error) {
 	files, err := source.Matching(ctx, kustomizations())
 	if err != nil {
 		return nil, err
@@ -49,7 +83,7 @@ func referenced(ctx context.Context, source tree.Tree) ([]string, error) {
 
 	var (
 		mu   sync.Mutex
-		out  []string
+		out  = make(map[string]*Kustomization, len(files))
 		errs = make([]error, len(files))
 		wg   sync.WaitGroup
 	)
@@ -69,29 +103,18 @@ func referenced(ctx context.Context, source tree.Tree) ([]string, error) {
 				return
 			}
 
-			own := path.Dir(file)
-
-			patterns := []string{own + "/**"}
-			for _, p := range k.Named(own) {
-				patterns = append(patterns, p, p+"/**")
-			}
-
 			mu.Lock()
 			defer mu.Unlock()
 
-			out = append(out, patterns...)
+			out[path.Dir(file)] = &k
 		})
 	}
 
 	wg.Wait()
 
-	for _, err := range errs {
-		if err != nil {
-			return nil, err
-		}
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
 	}
 
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
+	return out, nil
 }

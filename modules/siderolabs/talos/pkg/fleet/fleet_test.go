@@ -4,6 +4,7 @@
 package fleet
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -119,8 +120,8 @@ func TestFindUnbuilt(t *testing.T) {
 	}
 }
 
-// Each fleet is contributed to kustomization.BuiltElsewhere, so kustomize
-// builds no root at or under a fleet's root, a node or one built by nothing,
+// Each fleet is contributed to kustomization.BuiltElsewhere, so kustomize's
+// roots hold none at or under a fleet's root, a node or one built by nothing,
 // and every root beside it.
 func TestBuiltElsewhere(t *testing.T) {
 	if err := discovery.Unregistered([]string{kustomization.BuiltElsewhere}); err != nil {
@@ -140,15 +141,19 @@ func TestBuiltElsewhere(t *testing.T) {
 		"apps/web/web.yaml":                           deployment,
 	}
 
-	got, err := kustomization.Kustomizes(t.Context(), files, []string{
-		"fleets/a", "fleets/a/nodes/worker/w1", "fleets/a/extra", "fleets/a-two", "apps/web",
-	})
+	roots, err := discovery.Collection(kustomization.Roots)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := []string{"fleets/a-two", "apps/web"}; !slices.Equal(got, want) {
-		t.Errorf("Kustomizes = %q, want %q", got, want)
+	found, err := roots.Items(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := slices.Sorted(maps.Keys(found))
+	if want := []string{"apps/web", "fleets/a-two"}; !slices.Equal(got, want) {
+		t.Errorf("Roots = %q, want %q", got, want)
 	}
 }
 

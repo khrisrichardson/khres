@@ -34,18 +34,14 @@ type patchChanges struct {
 }
 
 // compare builds root, whose build gave output, without each targeted patch of
-// every kustomization it builds on, its own included, and records which of them
+// files, kustomization files the build reaches, and records which of them
 // change it. A patch already known to change a build is not built again. A
 // build without the patch that kustomize rejects differs from one that built,
 // so the patch changes it.
 func (c *patchChanges) compare(
 	ctx context.Context, k *kustomize.Kustomize, src *core.Directory, root, output string,
+	files []string,
 ) error {
-	files, err := reached(ctx, src, root)
-	if err != nil {
-		return err
-	}
-
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
