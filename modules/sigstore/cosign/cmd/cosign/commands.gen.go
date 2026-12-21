@@ -148,13 +148,15 @@ func (n *Bundle) CreateFromContainer(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -206,10 +208,7 @@ func (n *Bundle) CreateFromContainer(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -305,13 +304,15 @@ func (n *Download) Attestation(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -348,10 +349,7 @@ func (n *Download) Attestation(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -393,13 +391,15 @@ func (n *Download) Sbom(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -433,10 +433,7 @@ func (n *Download) Sbom(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -475,13 +472,15 @@ func (n *Download) Signature(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -512,10 +511,7 @@ func (n *Download) Signature(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -736,9 +732,11 @@ func (m *Cosign) Attest(
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
 	// +optional
 	certificateChain *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
 	identityToken string,
@@ -747,7 +745,7 @@ func (m *Cosign) Attest(
 	k8SKeychain bool,
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --no-upload: do not upload the generated attestation, but send the attestation output to STDOUT
 	// +optional
 	noUpload bool,
@@ -755,12 +753,14 @@ func (m *Cosign) Attest(
 	// +optional
 	// +default="sigstore"
 	oidcClientId string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	// +optional
 	oidcClientSecretFile string,
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	// +optional
 	oidcDisableAmbientProviders bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	// +optional
 	oidcProvider string,
@@ -778,13 +778,15 @@ func (m *Cosign) Attest(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -810,6 +812,7 @@ func (m *Cosign) Attest(
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	// +optional
 	timestampClientCert string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
 	timestampClientKey string,
@@ -862,10 +865,7 @@ func (m *Cosign) Attest(
 		cmd = cmd.WithExec([]string{"--k8s-keychain"})
 	}
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if noUpload {
 		cmd = cmd.WithExec([]string{"--no-upload"})
@@ -901,10 +901,7 @@ func (m *Cosign) Attest(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -968,28 +965,32 @@ func (m *Cosign) AttestBlob(
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
 	// +optional
 	certificateChain *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
 	// --hash: hash of blob in hexadecimal (base16). Used if you want to sign an artifact stored elsewhere and have the hash
 	// +optional
 	hash string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
 	identityToken string,
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --oidc-client-id: OIDC client ID for application
 	// +optional
 	// +default="sigstore"
 	oidcClientId string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	// +optional
 	oidcClientSecretFile string,
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	// +optional
 	oidcDisableAmbientProviders bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	// +optional
 	oidcProvider string,
@@ -1018,6 +1019,7 @@ func (m *Cosign) AttestBlob(
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	// +optional
 	timestampClientCert string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
 	timestampClientKey string,
@@ -1064,10 +1066,7 @@ func (m *Cosign) AttestBlob(
 		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
 	}
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if oidcClientId != "sigstore" {
 		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
@@ -1148,13 +1147,15 @@ func (m *Cosign) Clean(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -1192,10 +1193,7 @@ func (m *Cosign) Clean(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -1350,13 +1348,15 @@ func (m *Cosign) Load(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -1390,10 +1390,7 @@ func (m *Cosign) Load(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -1414,6 +1411,7 @@ func (m *Cosign) Load(
 // Login prepares the "cosign login" command.
 // Log in to a registry
 func (m *Cosign) Login(
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --password: Password
 	// +optional
 	password string,
@@ -1444,7 +1442,7 @@ func (m *Cosign) PublicKey(
 	ctx context.Context,
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --outfile: path to a payload file to use rather than generating one
 	// +optional
 	outfile *dagger.File,
@@ -1458,10 +1456,7 @@ func (m *Cosign) PublicKey(
 ) (*CosignCommand, error) {
 	cmd := NewCosignCommand(m, "public-key")
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if outfile != nil {
 		var err error
@@ -1503,13 +1498,15 @@ func (m *Cosign) Save(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -1543,10 +1540,7 @@ func (m *Cosign) Save(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -1586,9 +1580,11 @@ func (m *Cosign) Sign(
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
 	// +optional
 	certificateChain *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
 	identityToken string,
@@ -1597,17 +1593,19 @@ func (m *Cosign) Sign(
 	k8SKeychain bool,
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --oidc-client-id: OIDC client ID for application
 	// +optional
 	// +default="sigstore"
 	oidcClientId string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	// +optional
 	oidcClientSecretFile string,
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	// +optional
 	oidcDisableAmbientProviders bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	// +optional
 	oidcProvider string,
@@ -1625,7 +1623,8 @@ func (m *Cosign) Sign(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
@@ -1635,6 +1634,7 @@ func (m *Cosign) Sign(
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -1659,7 +1659,7 @@ func (m *Cosign) Sign(
 	timestampClientCert *dagger.File,
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
-	timestampClientKey *dagger.File,
+	timestampClientKey *dagger.Secret,
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	// +optional
 	timestampServerName string,
@@ -1712,10 +1712,7 @@ func (m *Cosign) Sign(
 		cmd = cmd.WithExec([]string{"--k8s-keychain"})
 	}
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if oidcClientId != "sigstore" {
 		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
@@ -1748,10 +1745,7 @@ func (m *Cosign) Sign(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -1790,10 +1784,7 @@ func (m *Cosign) Sign(
 		}
 	}
 	if timestampClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-key", timestampClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--timestamp-client-key", timestampClientKey)
 	}
 	if timestampServerName != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
@@ -1824,25 +1815,29 @@ func (m *Cosign) SignBlob(
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
 	// +optional
 	certificateChain *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
 	identityToken string,
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --oidc-client-id: OIDC client ID for application
 	// +optional
 	// +default="sigstore"
 	oidcClientId string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	// +optional
 	oidcClientSecretFile string,
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	// +optional
 	oidcDisableAmbientProviders bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	// +optional
 	oidcProvider string,
@@ -1871,7 +1866,7 @@ func (m *Cosign) SignBlob(
 	timestampClientCert *dagger.File,
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
-	timestampClientKey *dagger.File,
+	timestampClientKey *dagger.Secret,
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	// +optional
 	timestampServerName string,
@@ -1908,10 +1903,7 @@ func (m *Cosign) SignBlob(
 		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
 	}
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if oidcClientId != "sigstore" {
 		cmd = cmd.WithExec([]string{"--oidc-client-id=" + oidcClientId})
@@ -1953,10 +1945,7 @@ func (m *Cosign) SignBlob(
 		}
 	}
 	if timestampClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--timestamp-client-key", timestampClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--timestamp-client-key", timestampClientKey)
 	}
 	if timestampServerName != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
@@ -1992,7 +1981,8 @@ func (m *Cosign) Tree(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
@@ -2002,6 +1992,7 @@ func (m *Cosign) Tree(
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -2032,10 +2023,7 @@ func (m *Cosign) Tree(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -2072,18 +2060,23 @@ func (m *Cosign) Verify(
 	// --annotations: extra key=value pairs to sign
 	// +optional
 	annotations []string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	// +optional
 	certificateGithubWorkflowName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowRef string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	// +optional
 	certificateGithubWorkflowRepository string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowSha string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	// +optional
 	certificateGithubWorkflowTrigger string,
@@ -2093,6 +2086,7 @@ func (m *Cosign) Verify(
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	// +optional
 	certificateIdentityRegexp string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	// +optional
 	certificateOidcIssuer string,
@@ -2132,13 +2126,15 @@ func (m *Cosign) Verify(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -2241,10 +2237,7 @@ func (m *Cosign) Verify(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -2293,18 +2286,23 @@ func (m *Cosign) VerifyAttestation(
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	// +optional
 	allowInsecureRegistry bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	// +optional
 	certificateGithubWorkflowName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowRef string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	// +optional
 	certificateGithubWorkflowRepository string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowSha string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	// +optional
 	certificateGithubWorkflowTrigger string,
@@ -2314,6 +2312,7 @@ func (m *Cosign) VerifyAttestation(
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	// +optional
 	certificateIdentityRegexp string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	// +optional
 	certificateOidcIssuer string,
@@ -2356,13 +2355,15 @@ func (m *Cosign) VerifyAttestation(
 	registryClientCert *dagger.File,
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
-	registryClientKey *dagger.File,
+	registryClientKey *dagger.Secret,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-password: registry basic auth password
 	// +optional
 	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --registry-token: registry bearer auth token
 	// +optional
 	registryToken string,
@@ -2474,10 +2475,7 @@ func (m *Cosign) VerifyAttestation(
 		}
 	}
 	if registryClientKey != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--registry-client-key", registryClientKey); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
 	if registryPassword != "" {
 		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
@@ -2526,18 +2524,23 @@ func (m *Cosign) VerifyBlob(
 	// --bundle: path to bundle FILE
 	// +optional
 	bundle *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	// +optional
 	certificateGithubWorkflowName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowRef string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	// +optional
 	certificateGithubWorkflowRepository string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowSha string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	// +optional
 	certificateGithubWorkflowTrigger string,
@@ -2547,6 +2550,7 @@ func (m *Cosign) VerifyBlob(
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	// +optional
 	certificateIdentityRegexp string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	// +optional
 	certificateOidcIssuer string,
@@ -2663,18 +2667,23 @@ func (m *Cosign) VerifyBlobAttestation(
 	// --bundle: path to bundle FILE
 	// +optional
 	bundle *dagger.File,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	// +optional
 	certificateGithubWorkflowName string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowRef string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	// +optional
 	certificateGithubWorkflowRepository string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	// +optional
 	certificateGithubWorkflowSha string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	// +optional
 	certificateGithubWorkflowTrigger string,
@@ -2684,6 +2693,7 @@ func (m *Cosign) VerifyBlobAttestation(
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	// +optional
 	certificateIdentityRegexp string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	// +optional
 	certificateOidcIssuer string,

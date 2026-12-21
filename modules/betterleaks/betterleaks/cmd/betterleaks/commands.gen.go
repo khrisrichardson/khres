@@ -122,6 +122,7 @@ func (m *Betterleaks) Github(
 	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
 	// +optional
 	since string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: GitHub personal access token (or set GITHUB_TOKEN)
 	// +optional
 	token string,
@@ -192,6 +193,7 @@ func (m *Betterleaks) Gitlab(
 	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
 	// +optional
 	since string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: GitLab personal access token (or set GITLAB_TOKEN)
 	// +optional
 	token string,
@@ -258,6 +260,7 @@ func (m *Betterleaks) Huggingface(
 	// --max-bucket-object-size: bucket objects larger than this many bytes are skipped (0 = 250 MiB default)
 	// +optional
 	maxBucketObjectSize int,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
 	// +optional
 	token string,
@@ -303,9 +306,11 @@ func (m *Betterleaks) S3(
 	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS)
 	// +optional
 	region string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
 	// +optional
 	secretKey string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
 	// +optional
 	sessionToken string,
@@ -360,12 +365,14 @@ func (m *Betterleaks) Validate(
 	// --capture: validation capture as name=value; use rule-id:name=value for a component (repeatable)
 	// +optional
 	capture []string,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --component: credential component as rule-id=secret (repeatable)
 	// +optional
 	component []string,
 	// --list: list rules that support direct validation
 	// +optional
 	list bool,
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --rule-id: rule whose validation expression should validate the secret
 	// +optional
 	ruleId string,

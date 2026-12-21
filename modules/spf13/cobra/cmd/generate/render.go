@@ -29,6 +29,8 @@ func goType(f *flag) string {
 		t = "*dagger.File"
 	case kindDirectory:
 		t = "*dagger.Directory"
+	case kindSecret:
+		t = "*dagger.Secret"
 	default:
 		t = kindString
 	}
@@ -63,6 +65,12 @@ func parameters(c *command) string {
 	for i := range c.Flags {
 		f := &c.Flags[i]
 
+		// Before the usage: after one such as "Password", a secret scanner reads
+		// the mark as the password.
+		if secretOnCommandLine(f) {
+			b.WriteString("\t// Unresolved: this flag takes a secret on the command line; see #439.\n")
+		}
+
 		fmt.Fprintf(&b, "\t// --%s", f.Name)
 
 		if f.Usage != "" {
@@ -87,6 +95,15 @@ func parameters(c *command) string {
 	return b.String()
 }
 
+// secretOnCommandLine reports whether f takes secret material, by its name or
+// usage, as a text value on the command line, such as a --password. Such a
+// flag stays text, marked unresolved, for the tool's record to decide.
+func secretOnCommandLine(f *flag) bool {
+	text := f.Kind == kindString || f.Kind == kindStrings
+
+	return text && (namesSecret(strings.ReplaceAll(f.Name, "-", " ")) || namesSecret(f.Usage))
+}
+
 // results returns what c's method returns: the command, and an error when
 // passing a file can fail.
 func results(typeName string, c *command) string {
@@ -98,44 +115,26 @@ func results(typeName string, c *command) string {
 }
 
 // passing returns the statements that pass each flag given to c's method to
-// the command c, as --<flag>=<value>, or, for a file or directory, through
-// WithFile or WithDirectory, which mount it. A flag is passed only when its
-// argument differs from the default the tool prints, so the tool's own
-// default holds when it is left out.
+// the command c, as --<flag>=<value>, or, for a file, directory or secret,
+// through WithFile, WithDirectory or WithSecretFile, which mount it. A flag is
+// passed only when its argument differs from the default the tool prints, so
+// the tool's own default holds when it is left out.
 func passing(c *command) string {
 	var b strings.Builder
 
-	for _, f := range c.Flags {
+	for i := range c.Flags {
+		f := &c.Flags[i]
 		name := fmt.Sprintf("%q", "--"+f.Name)
 		set := fmt.Sprintf("%q", "--"+f.Name+"=")
 
 		switch {
 		case f.Kind == kindFile:
-			value, loop := f.Param, ""
-			if f.Many {
-				value, loop = "v", "for _, v := range "+f.Param+" {\n"
-			}
-
-			b.WriteString(loop)
-			fmt.Fprintf(&b, "if %s != nil {\nvar err error\n"+
-				"if cmd, err = cmd.WithFile(ctx, %s, %s); err != nil {\nreturn nil, err\n}\n}\n",
-				value, name, value)
-
-			if f.Many {
-				b.WriteString("}\n")
-			}
+			mounting(&b, f, "if %[1]s != nil {\nvar err error\n"+
+				"if cmd, err = cmd.WithFile(ctx, %[2]s, %[1]s); err != nil {\nreturn nil, err\n}\n}\n")
 		case f.Kind == kindDirectory:
-			value, loop := f.Param, ""
-			if f.Many {
-				value, loop = "v", "for _, v := range "+f.Param+" {\n"
-			}
-
-			b.WriteString(loop)
-			fmt.Fprintf(&b, "if %s != nil {\ncmd = cmd.WithDirectory(%s, %s)\n}\n", value, name, value)
-
-			if f.Many {
-				b.WriteString("}\n")
-			}
+			mounting(&b, f, "if %[1]s != nil {\ncmd = cmd.WithDirectory(%[2]s, %[1]s)\n}\n")
+		case f.Kind == kindSecret:
+			mounting(&b, f, "if %[1]s != nil {\ncmd = cmd.WithSecretFile(%[2]s, %[1]s)\n}\n")
 		case f.Many:
 			fmt.Fprintf(&b, "for _, v := range %s {\ncmd = cmd.WithExec([]string{%s + v})\n}\n",
 				f.Param, set)
@@ -156,6 +155,24 @@ func passing(c *command) string {
 	return b.String()
 }
 
+// mounting writes to b the statement that passes f, a flag whose value is
+// mounted, given as a format of the value, %[1]s, and the quoted flag, %[2]s;
+// for a list, once per element.
+func mounting(b *strings.Builder, f *flag, statement string) {
+	value := f.Param
+	if f.Many {
+		value = "v"
+
+		fmt.Fprintf(b, "for _, v := range %s {\n", f.Param)
+	}
+
+	fmt.Fprintf(b, statement, value, fmt.Sprintf("%q", "--"+f.Name))
+
+	if f.Many {
+		b.WriteString("}\n")
+	}
+}
+
 // orZero returns value, or zero when value is "".
 func orZero(value, zero string) string {
 	if value == "" {
@@ -174,7 +191,8 @@ func imports(module string, cmds []command) ([]string, error) {
 		for _, f := range c.Flags {
 			ctx = ctx || f.Kind == kindFile
 			number = number || (f.Kind == kindInt && !f.Many)
-			objects = objects || f.Kind == kindFile || f.Kind == kindDirectory
+			objects = objects || f.Kind == kindFile || f.Kind == kindDirectory ||
+				f.Kind == kindSecret
 		}
 	}
 
@@ -190,8 +208,8 @@ func imports(module string, cmds []command) ([]string, error) {
 
 	if objects {
 		if module == "" {
-			return nil, errors.New("a flag takes a file or directory, so the bindings import " +
-				"dagger/<module>/internal/dagger, and no module name was given")
+			return nil, errors.New("a flag takes a file, directory or secret, so the bindings " +
+				"import dagger/<module>/internal/dagger, and no module name was given")
 		}
 
 		pkgs = append(pkgs, "", fmt.Sprintf("%q", "dagger/"+module+"/internal/dagger"))

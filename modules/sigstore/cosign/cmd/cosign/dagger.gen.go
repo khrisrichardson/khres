@@ -351,7 +351,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -506,7 +506,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
 				}
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -576,7 +576,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -737,7 +737,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
 				}
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -940,7 +940,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -1143,7 +1143,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -1220,7 +1220,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -1297,7 +1297,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -1402,7 +1402,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SKeychain", err))
 				}
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -1465,7 +1465,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -1542,7 +1542,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
 				}
 			}
-			var timestampClientKey *core.File
+			var timestampClientKey *core.Secret
 			if inputArgs["timestampClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
 				if err != nil {
@@ -1619,7 +1619,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg identityToken", err))
 				}
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -1703,7 +1703,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
 				}
 			}
-			var timestampClientKey *core.File
+			var timestampClientKey *core.Secret
 			if inputArgs["timestampClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
 				if err != nil {
@@ -1787,7 +1787,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -1997,7 +1997,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -2228,7 +2228,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -2899,7 +2899,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -2983,7 +2983,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
@@ -3060,7 +3060,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientCert", err))
 				}
 			}
-			var registryClientKey *core.File
+			var registryClientKey *core.Secret
 			if inputArgs["registryClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryClientKey"]), &registryClientKey)
 				if err != nil {
