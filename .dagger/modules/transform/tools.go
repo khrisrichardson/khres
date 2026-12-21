@@ -16,6 +16,7 @@ import (
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
@@ -87,10 +88,12 @@ func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 		return nil, err
 	}
 
-	files, err := shfmt.New().Files(ctx, authored)
+	out, err := shfmt.New(shfmt.ShfmtOpts{Source: authored, Args: shellscript.Find()}).Run(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find shell scripts: %w", err)
 	}
+
+	files := shellscript.Listed(out)
 
 	if len(files) == 0 {
 		return source.Changes(source), nil

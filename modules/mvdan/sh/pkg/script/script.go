@@ -6,7 +6,8 @@
 // script, by a shell's extension or a shebang, and Files, the hand-written
 // ones as a collection, each script an item a check runs for on its own. It
 // states too ShellBlockLanguages, the languages a fenced block of Markdown
-// names when it holds a shell script.
+// names when it holds a shell script, and reads shfmt's own list of scripts:
+// Find, the arguments that print it, and Listed, the paths in it.
 //
 // It rests on the engine's discovery, tree and workspace packages, and reads
 // a tree.Tree, with no Dagger in it.

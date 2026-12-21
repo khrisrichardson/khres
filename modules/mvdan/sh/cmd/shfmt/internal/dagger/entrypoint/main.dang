@@ -62,12 +62,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 228, 1))
         )
         .withFunction(
-          function("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
-            .withDescription("Files returns the shell scripts in source, by path from its root, as shfmt\n-f finds them: by an extension such as .sh or .bash, or by a shebang that\nnames a shell, so a script needs no extension to be found. Every module that\nformats or lints shell takes its list from here.")
-            .withSourceMap(sourceMap("files.go", 18, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The directory to look in.", sourceMap: sourceMap("files.go", 21, 2))
-        )
-        .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of shfmt pinned in env.yaml, for a\nmodule that must build against the same one.")
             .withSourceMap(sourceMap("main.go", 100, 1))

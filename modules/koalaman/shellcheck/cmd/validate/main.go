@@ -105,10 +105,12 @@ func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, err
 	}
 
-	files, err := shfmt.New().Files(ctx, s.Source)
+	out, err := shfmt.New(shfmt.ShfmtOpts{Source: s.Source, Args: script.Find()}).Run(ctx)
 	if err != nil {
-		return run, err
+		return run, fmt.Errorf("find shell scripts: %w", err)
 	}
+
+	files := script.Listed(out)
 
 	for _, f := range files {
 		run.AddDistinctArtifact(f)

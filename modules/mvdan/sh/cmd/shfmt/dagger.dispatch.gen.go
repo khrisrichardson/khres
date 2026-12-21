@@ -46,7 +46,6 @@ var functions = []functionSpec{
 	{Name: "binary", Receiver: "Shfmt", FnName: "Binary", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "Shfmt", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Shfmt", FnName: "Check", Args: map[string]argumentSpec{}},
-	{Name: "files", Receiver: "Shfmt", FnName: "Files", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Shfmt", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Shfmt", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Shfmt", FnName: "Terminal", Args: map[string]argumentSpec{}},
