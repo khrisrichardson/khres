@@ -293,6 +293,13 @@ func keeps(name string, include, exclude []string) (bool, error) {
 	return in && !out, nil
 }
 
+// AtOrUnder reports whether name, a path or a pattern of paths, lies at or
+// under what one of patterns matches, as a tree's include and exclude patterns
+// match a file: by the file or by a directory above it.
+func AtOrUnder(name string, patterns []string) (bool, error) {
+	return matches(name, patterns, false)
+}
+
 func matches(name string, patterns []string, empty bool) (bool, error) {
 	if len(patterns) == 0 {
 		return empty, nil
