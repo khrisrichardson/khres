@@ -20,8 +20,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"dagger/dagger-validate/internal/dagger"
-	gotool "dagger/dagger-validate/internal/dagger/clients/golang"
+	"dagger/validate/internal/dagger"
+	gotool "dagger/validate/internal/dagger/clients/golang"
 )
 
 // frameworksFiles is what Frameworks reads: each tool module's record, and the
@@ -39,10 +39,10 @@ var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "*
 // installs without writing it again, so this reads the imports again at the
 // version env.yaml pins.
 // +check
-func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) error {
+func (*Validate) Frameworks(ctx context.Context, ws *dagger.Workspace) error {
 	src := frameworksFiles.Source(ws)
 
-	return keep(ctx, "dagger-validate frameworks", func(run *sarif.Run) error {
+	return keep(ctx, "validate frameworks", func(run *sarif.Run) error {
 		return frameworks(ctx, src, run)
 	})
 }

@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>105 checks</summary>
+<details><summary>104 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -196,7 +196,6 @@ taplo, needs no module beyond its tool's own.
 | [`conventionalcommits-org-validate/dagger-interfaces`](conventional-commits/conventionalcommits.org/cmd/validate/interfaces.go#L68) | HEAD breaks a Dagger interface unmarked                                         |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L55)                                                            | a pin or a node's image is not signed by whom it must be                        |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L38)                                                       | the workspace has an empty directory                                            |
-| [`dagger-validate/frameworks`](dagger/dagger/cmd/validate/frameworks.go#L42)                                                        | a tool module's record names a framework its CLI does not use                   |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L34)                                                                  | a skip in dagger.toml names no function of its module                           |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L42)                                                                 | a file holds a conflict marker Git left                                         |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L62)                                                                      | the workspace holds an executable binary                                        |

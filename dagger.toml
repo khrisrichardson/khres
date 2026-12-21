@@ -204,6 +204,13 @@ source = "modules/dagger/dagger/cmd/validate"
 [sdks.go.scopes."modules/dagger/dagger/cmd/validate"]
 is-module = true
 name = "dagger-validate"
+
+[modules.validate]
+source = ".dagger/modules/validate"
+
+[sdks.go.scopes.".dagger/modules/validate"]
+is-module = true
+name = "validate"
 clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.talosctl]

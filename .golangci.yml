@@ -149,13 +149,13 @@ linters:
             desc: "the engine depends on no library module; a library module registers what the engine needs from it"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
-          # cmd/generate: engine.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
+          # cmd/generate: engine.go, installs.go, main.go, pins.go
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
-          # cmd/generate: install.go, installs.go, main.go, pins.go; cmd/validate: frameworks.go
+          # cmd/generate: install.go, installs.go, main.go, pins.go
           - github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios
           # cmd/generate: config.go, main.go, modules.go, pins.go, tools.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
-          # cmd/generate: framework.go; cmd/validate: frameworks.go
+          # cmd/generate: framework.go
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/golist
           # cmd/generate: install.go, installs.go
           - github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1
@@ -492,6 +492,12 @@ linters:
     # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
     # each generator out of transform to the module that owns it
     - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|replaces|shell|tools)\.go$
+      text: reach it through the engine's registries
+      linters:
+      - forbidigo
+    # pending: https://github.com/khrisrichardson/khres/issues/599, which reaches
+    # pins, wolfios and golist through the engine's registries
+    - path: (^|/)\.dagger/modules/validate/frameworks\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
