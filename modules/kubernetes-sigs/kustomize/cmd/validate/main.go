@@ -57,7 +57,7 @@ var buildFiles = declaration.Files{
 	Inputs: []string{pins.Transformers, kustomization.References},
 }
 
-// Build fails when a kustomization does not build, or nothing builds it.
+// Build fails when a kustomization fails to build, nothing builds it, or a patch changes nothing.
 //
 // It fails too when a build cannot be run, which tells nothing of the
 // kustomization.
@@ -68,9 +68,17 @@ var buildFiles = declaration.Files{
 // A fleet's kustomization that no node builds on would then be built by
 // nothing, so it fails here. A KRM function the workspace builds
 // runs from its source, not from its published image, so a kustomization that
-// runs one checks the function as it is. Its receipt examines each
-// kustomization it builds or finds unbuilt, and finds each that kustomize
-// rejects, with what kustomize said, and each that nothing builds.
+// runs one checks the function as it is.
+//
+// A patch whose target selects nothing builds without an error, so it can
+// change nothing and say nothing. Each patch that names a target, in any
+// kustomization a build reaches, is built without as well: one that changes no
+// build reaching it fails, whether its target selects no resource or what it
+// sets is already so.
+//
+// Its receipt examines each kustomization it builds or finds unbuilt, and
+// finds each that kustomize rejects, with what kustomize said, each that
+// nothing builds, and each patch that changes nothing.
 // +check
 func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, buildFiles)

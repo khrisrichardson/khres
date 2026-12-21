@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -38,9 +39,10 @@ func kustomizationBuilds(ctx context.Context, src *core.Directory, run *sarif.Ru
 	built, orphans := byBuilder(roots, fleets)
 
 	rejected := map[string]string{}
+	patches := &patchChanges{changed: map[patchAt]bool{}}
 
 	for _, dir := range built {
-		_, err := k.BuildKustomization(ctx, src, dir)
+		output, err := k.BuildKustomization(ctx, src, dir)
 		if said, ok := rejection(err); ok {
 			rejected[dir] = said
 
@@ -50,9 +52,13 @@ func kustomizationBuilds(ctx context.Context, src *core.Directory, run *sarif.Ru
 		if err != nil {
 			return err
 		}
+
+		if err := patches.compare(ctx, k, src, dir, output); err != nil {
+			return err
+		}
 	}
 
-	judgeBuilds(run, built, orphans, rejected)
+	judgeBuilds(run, built, orphans, rejected, patches.unchanged())
 
 	return nil
 }
@@ -71,9 +77,12 @@ func rejection(err error) (said string, ok bool) {
 }
 
 // judgeBuilds fills run with what Build examined, the kustomizations built
-// and those nothing builds, and what it found: each orphan, and each built
-// kustomization rejected, with what its build said.
-func judgeBuilds(run *sarif.Run, built, orphans []string, rejected map[string]string) {
+// and those nothing builds, and what it found: each orphan, each built
+// kustomization rejected, with what its build said, and each targeted patch
+// unchanged, one that changes no build that reaches it.
+func judgeBuilds(
+	run *sarif.Run, built, orphans []string, rejected map[string]string, unchanged []patchAt,
+) {
 	run.Results = []*sarif.Result{}
 
 	for _, dir := range built {
@@ -89,6 +98,17 @@ func judgeBuilds(run *sarif.Run, built, orphans []string, rejected map[string]st
 		run.AddDistinctArtifact(dir)
 		run.Results = append(run.Results, kustomizationResult("unbuilt-kustomization", dir,
 			"no node of its Talos fleet builds on it, so nothing builds it"))
+	}
+
+	for _, p := range unchanged {
+		run.Results = append(run.Results, sarif.NewRuleResult("patch-changes-nothing").
+			WithMessage(sarif.NewTextMessage(fmt.Sprintf("%s[%d] changes nothing in any build "+
+				"that reaches it: its target selects no resource, or what it sets is already so",
+				p.patch.Field, p.patch.Index))).
+			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+				sarif.NewPhysicalLocation().
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(p.file)).
+					WithRegion(sarif.NewRegion().WithStartLine(p.patch.Line)))}))
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
