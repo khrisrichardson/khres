@@ -5,10 +5,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
@@ -26,6 +26,12 @@ const talosImage = "ghcr.io/siderolabs/talos"
 // releasesFiles is what Releases reads: the pins.
 var releasesFiles = declaration.Files{Inputs: []string{khrespins.Files}}
 
+// Rules of the releases check's receipt.
+const (
+	rulePinIsNotARelease = "pin-is-not-a-release"
+	ruleReleaseBehind    = "release-behind"
+)
+
 // Releases fails when talosctl or the boot image is not the clusters' newest Talos.
 //
 // The boot image is the Talos image a cluster boots from inside Dagger. The
@@ -33,36 +39,57 @@ var releasesFiles = declaration.Files{Inputs: []string{khrespins.Files}}
 // repository's tags; talosctl and the boot image follow the newest of them,
 // since talosctl manages older releases and the boot image is what that release
 // is tested on. Each is pinned by its own setter, so a release that moves one
-// before the others fails here rather than in a boot.
+// before the others fails here rather than in a boot. Its receipt examines the
+// file of each such pin, and finds each pin of the Talos repository that names
+// no release, and each pin of talosctl or the image that is behind or ahead of
+// the newest. Pins that name no Talos release could not run.
 // +check
 func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, releasesFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "talos-validate releases", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, releasesFiles)
+		if err != nil {
+			return err
+		}
 
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
-	if err != nil {
-		return err
-	}
+		pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+		if err != nil {
+			return err
+		}
 
-	return behind(pins)
+		examined, found, err := behind(pins)
+		if err != nil {
+			return err
+		}
+
+		judge(run, examined, found)
+
+		return nil
+	})
 }
 
-// behind fails for each pin of talosctl or the Talos image that names another
-// release than the newest of the Talos repository's pins, and when none pins
-// that repository.
-func behind(pins []khrespins.Pin) error {
+// behind returns the files of the pins of the Talos repository, talosctl and
+// the Talos image, and a finding for each that names no release or another
+// release than the newest of the Talos repository's pins. It could not run when
+// none of those pins names a release.
+func behind(pins []khrespins.Pin) (examined []string, found []finding, err error) {
 	newest := ""
 
 	for i := range pins {
-		if pins[i].Setter != compat.Repo+".git" {
+		p := &pins[i]
+		if p.Setter != compat.Repo+".git" {
 			continue
 		}
 
-		tag := pins[i].Tag()
+		examined = append(examined, p.File)
+
+		tag := p.Tag()
 		if !semver.IsValid(tag) {
-			return fmt.Errorf("%s: %s pins %q, not a Talos release", pins[i].File, pins[i].Key, tag)
+			found = append(found, finding{
+				p.File, rulePinIsNotARelease,
+				fmt.Sprintf("%s pins %q, not a Talos release", p.Key, tag),
+			})
+
+			continue
 		}
 
 		if newest == "" || semver.Compare(tag, newest) > 0 {
@@ -71,10 +98,9 @@ func behind(pins []khrespins.Pin) error {
 	}
 
 	if newest == "" {
-		return fmt.Errorf("no pin names %s.git, the Talos release the clusters run", compat.Repo)
+		return nil, nil, fmt.Errorf("no pin names a release of %s.git, the Talos the clusters run",
+			compat.Repo)
 	}
-
-	var errs []error
 
 	for i := range pins {
 		p := &pins[i]
@@ -82,11 +108,15 @@ func behind(pins []khrespins.Pin) error {
 			continue
 		}
 
+		examined = append(examined, p.File)
+
 		if tag := p.Tag(); tag != newest {
-			errs = append(errs, fmt.Errorf("%s: %s pins Talos %s, not %s, the newest the clusters pin",
-				p.File, p.Key, tag, newest))
+			found = append(found, finding{
+				p.File, ruleReleaseBehind,
+				fmt.Sprintf("%s pins Talos %s, not %s, the newest the clusters pin", p.Key, tag, newest),
+			})
 		}
 	}
 
-	return errors.Join(errs...)
+	return examined, found, nil
 }

@@ -51,7 +51,7 @@ they run:
 | [`talos-validate/next`](cmd/validate/main.go#L394)        | a cluster would not survive the next Talos release                              |
 | [`talos-validate/patches`](cmd/validate/main.go#L134)     | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](cmd/validate/ports.go#L45)       | Talos has changed a file a port copies since the release it was compared with   |
-| [`talos-validate/releases`](cmd/validate/releases.go#L38) | talosctl or the boot image is not the clusters' newest Talos                    |
+| [`talos-validate/releases`](cmd/validate/releases.go#L47) | talosctl or the boot image is not the clusters' newest Talos                    |
 | `<generator>/stale`                                       | a generator would change a committed file                                       |
 
 </details>
@@ -314,7 +314,7 @@ with what those files hold at a newer release.
 | [`dagger check talos-validate/next`](cmd/validate/main.go#L394)                                | fails when a cluster would not survive the next Talos release                              |
 | [`dagger check talos-validate/patches`](cmd/validate/main.go#L134)                             | fails when a Talos config patch is not a single typed document                             |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                               | fails when Talos has changed a file a port copies since the release it was compared with   |
-| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L38)                         | fails when talosctl or the boot image is not the clusters' newest Talos                    |
+| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L47)                         | fails when talosctl or the boot image is not the clusters' newest Talos                    |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L89) | caps each Kubernetes Transformer, and the images following it, at what Talos supports      |
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L62)             | holds each module that ports Talos code at the versions Talos builds with                  |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L67)           | writes each node's configuration for every Talos fleet in the workspace                    |

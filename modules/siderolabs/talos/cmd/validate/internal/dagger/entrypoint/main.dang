@@ -90,10 +90,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Releases", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Releases fails when talosctl or the boot image is not the clusters' newest Talos.\n\nThe boot image is the Talos image a cluster boots from inside Dagger. The\nclusters may run different Talos releases, each pinned by the Talos\nrepository's tags; talosctl and the boot image follow the newest of them,\nsince talosctl manages older releases and the boot image is what that release\nis tested on. Each is pinned by its own setter, so a release that moves one\nbefore the others fails here rather than in a boot.")
-            .withSourceMap(sourceMap("releases.go", 38, 1))
+            .withDescription("Releases fails when talosctl or the boot image is not the clusters' newest Talos.\n\nThe boot image is the Talos image a cluster boots from inside Dagger. The\nclusters may run different Talos releases, each pinned by the Talos\nrepository's tags; talosctl and the boot image follow the newest of them,\nsince talosctl manages older releases and the boot image is what that release\nis tested on. Each is pinned by its own setter, so a release that moves one\nbefore the others fails here rather than in a boot. Its receipt examines the\nfile of each such pin, and finds each pin of the Talos repository that names\nno release, and each pin of talosctl or the image that is behind or ahead of\nthe newest. Pins that name no Talos release could not run.")
+            .withSourceMap(sourceMap("releases.go", 47, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 38, 53))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 47, 53))
         )
         .withConstructor(function("", typeDef.withObject("TalosValidate")))
     ]
