@@ -6,7 +6,9 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
+
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
@@ -33,25 +35,31 @@ var settersFiles = declaration.Files{
 // ${https://github.com/siderolabs/talos.git?next} does. So any setter says what
 // it pins without a search for the Transformer behind it, and no bare word can
 // be read as either a Transformer or a file.
+// Its receipt examines each hand-written file holding a pin, and finds each
+// setter that names neither.
 // +check
 func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Workspace) error {
-	pins, err := authoredPins(ctx, ws, settersFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "krm-functions-catalog-validate setters", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, settersFiles)
+		if err != nil {
+			return err
+		}
 
-	if wrong := unnamed(pins); len(wrong) > 0 {
-		return fmt.Errorf("these setters name no source or file; name the source by its URL:\n%s",
-			strings.Join(wrong, "\n"))
-	}
+		pins, err := authoredPins(ctx, src)
+		if err != nil {
+			return err
+		}
 
-	return nil
+		judge(run, "setter-names-no-source", pinFiles(pins), unnamed(pins))
+
+		return nil
+	})
 }
 
-// unnamed returns where each pin is whose setter names neither its source nor a
-// file, with the setter.
-func unnamed(pins []khrespins.Pin) []string {
-	var wrong []string
+// unnamed returns each pin whose setter names neither its source nor a file,
+// with its key and setter.
+func unnamed(pins []khrespins.Pin) []finding {
+	var wrong []finding
 
 	for _, p := range pins {
 		if khrespins.NamesSource(p.Setter) {
@@ -62,23 +70,17 @@ func unnamed(pins []khrespins.Pin) []string {
 			continue
 		}
 
-		wrong = append(wrong, fmt.Sprintf("%s: %s: ${%s}", p.File, p.Key, p.Setter))
+		wrong = append(wrong, finding{file: p.File, message: fmt.Sprintf(
+			"%s: ${%s} names no source or file; name the source by its URL", p.Key, p.Setter)})
 	}
 
 	return wrong
 }
 
-// authoredPins returns the pins of the files f reads from ws that no generator
-// writes: a generated file's pins follow the files it is generated from.
-func authoredPins(
-	ctx context.Context, ws *dagger.Workspace, f declaration.Files,
-) ([]khrespins.Pin, error) {
-	src, err := directory.Resolved(ctx, ws, f)
-	if err != nil {
-		return nil, err
-	}
-
-	src, err = attributesdirectory.WithoutGenerated(ctx, src)
+// authoredPins returns the pins of the files of src that no generator writes:
+// a generated file's pins follow the files it is generated from.
+func authoredPins(ctx context.Context, src *core.Directory) ([]khrespins.Pin, error) {
+	src, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return nil, err
 	}

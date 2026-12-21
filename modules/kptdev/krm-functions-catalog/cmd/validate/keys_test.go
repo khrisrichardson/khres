@@ -13,7 +13,9 @@ func TestMisnamed(t *testing.T) {
 		"PACKAGES_WOLFI_DEV_OS_NAME_GH: 2.1.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=gh}\n" +
 		"Each value carries a kpt-set: comment.\n"
 
-	want := []string{"env.yaml: WOLFI_GIT should be PACKAGES_WOLFI_DEV_OS_NAME_GIT"}
+	want := []finding{
+		{file: "env.yaml", message: "WOLFI_GIT should be PACKAGES_WOLFI_DEV_OS_NAME_GIT"},
+	}
 	if got := misnamed("env.yaml", lines); !slices.Equal(got, want) {
 		t.Errorf("misnamed = %q, want %q", got, want)
 	}
