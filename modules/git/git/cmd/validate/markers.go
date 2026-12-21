@@ -5,7 +5,6 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"strings"
 )
 
@@ -22,15 +21,13 @@ var markers = []string{
 	strings.Repeat(">", markerLength),
 }
 
-// conflicts returns, as file:line: text, each line of contents, the file
-// named file, that begins with a conflict marker. A binary file, one that
-// holds a NUL byte, as Git tells one apart, has none.
-func conflicts(file string, contents []byte) []string {
+// conflicts returns each line of contents, the file named file, that begins
+// with a conflict marker, and whether it read the file. A binary file, one
+// that holds a NUL byte, as Git tells one apart, has none and is not read.
+func conflicts(file string, contents []byte) (found []hit, read bool) {
 	if bytes.IndexByte(contents, 0) >= 0 {
-		return nil
+		return nil, false
 	}
-
-	var found []string
 
 	n := 0
 	for line := range strings.Lines(string(contents)) {
@@ -39,12 +36,12 @@ func conflicts(file string, contents []byte) []string {
 		line = strings.TrimRight(line, "\r\n")
 		for _, m := range markers {
 			if line == m || strings.HasPrefix(line, m+" ") {
-				found = append(found, fmt.Sprintf("%s:%d: %s", file, n, line))
+				found = append(found, hit{file: file, line: n, text: line})
 
 				break
 			}
 		}
 	}
 
-	return found
+	return found, true
 }

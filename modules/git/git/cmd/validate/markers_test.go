@@ -4,6 +4,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -28,7 +29,16 @@ func TestConflicts(t *testing.T) {
 		"b: 3\n" +
 		theirs + " main\r\n" +
 		ours + "\n"
-	got := conflicts("x.yaml", []byte(contents))
+
+	hits, read := conflicts("x.yaml", []byte(contents))
+	if !read {
+		t.Fatal("conflicts did not read a text file")
+	}
+
+	got := make([]string, 0, len(hits))
+	for _, h := range hits {
+		got = append(got, fmt.Sprintf("%s:%d: %s", h.file, h.line, h.text))
+	}
 
 	want := []string{
 		"x.yaml:2: " + ours + " HEAD",
@@ -51,9 +61,16 @@ func TestConflictsNone(t *testing.T) {
 		"a quoted diff line": "> " + theirs + " main\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := conflicts("f", []byte(contents)); len(got) != 0 {
-				t.Errorf("conflicts = %q, want none", got)
+			if got, _ := conflicts("f", []byte(contents)); len(got) != 0 {
+				t.Errorf("conflicts = %v, want none", got)
 			}
 		})
+	}
+}
+
+// A binary file is not read, so it is not one the check examined.
+func TestConflictsBinaryUnread(t *testing.T) {
+	if _, read := conflicts("f", []byte(ours+" HEAD\n\x00")); read {
+		t.Error("conflicts read a binary file")
 	}
 }
