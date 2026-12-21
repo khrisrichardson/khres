@@ -12,8 +12,8 @@ cloud.google.com/go/auth/oauth2adapt v0.3.1 h1:BKLDdbWS7pafd820dsyFDF6fPEzIGqr7n
 cloud.google.com/go/auth/oauth2adapt v0.3.1/go.mod h1:B1nM4FJDxoDqAt3PXFG4IflUoQ5kvWAOOM3R+5wAszg=
 cloud.google.com/go/compute/metadata v0.10.0 h1:pyKMUQSwchgkIBBJGdILqQbs/BNJXqwSA7Ej6LAvvtY=
 cloud.google.com/go/compute/metadata v0.10.0/go.mod h1:rGFHRrIif570kSibjFTMbt6/4/tzgJWFGI/HVol4GIk=
-dagger.io/dagger v1.0.0-beta.33 h1:jAzxYTo41Evj3XF3Nk9HjRcEnCZTwTZMEN6Tru81CAw=
-dagger.io/dagger v1.0.0-beta.33/go.mod h1:Ejo6HAa58ekthWhG745QSevNGIIJ745mUpagMzvdTlM=
+dagger.io/dagger v1.0.0 h1:lPznJlZYt9vJpcEbfptTqDEU6sxhVm6OBVm9ViL2N6s=
+dagger.io/dagger v1.0.0/go.mod h1:Ejo6HAa58ekthWhG745QSevNGIIJ745mUpagMzvdTlM=
 dario.cat/mergo v1.0.2 h1:85+piFYR1tMbRrLcDwR18y4UKJ3aH1Tbzi24VRW1TK8=
 dario.cat/mergo v1.0.2/go.mod h1:E/hbnu0NxMFBjpMIE34DRGLWqDy0g5FuKDhCb31ngxA=
 github.com/99designs/gqlgen v0.17.98 h1:t7UTlygkXMx1tJmKyR0LxttcufXnJ7fF6fAaeHSofAc=

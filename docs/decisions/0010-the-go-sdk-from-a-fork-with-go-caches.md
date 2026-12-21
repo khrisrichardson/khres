@@ -24,7 +24,7 @@ these modules' `go.mod` files name (dagger/go#114).
 ## Decision
 
 The Go SDK comes from `khrisrichardson/go-sdk`, pinned in `dagger.toml` by
-commit: v1.14.0 with two changes. The first mounts the cache volumes around the
+commit: v1.16.0 with two changes. The first mounts the cache volumes around the
 build of every module built without dagger/go, whatever its target
 (dagger/go-sdk#122), as proposed upstream in dagger/go-sdk#123. The second
 generates each scope from its files, read once, and from what generation reads
