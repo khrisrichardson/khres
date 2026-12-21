@@ -5,6 +5,9 @@ package main
 
 import "testing"
 
+// goMod is the go.mod the replace tests read.
+const goMod = "go.mod"
+
 func TestUnexplainedReplaces(t *testing.T) {
 	const data = `module example.com/m
 
@@ -29,12 +32,17 @@ replace (
 )
 `
 
-	got, err := unexplainedReplaces("go.mod", []byte(data))
+	got, err := unexplainedReplaces(goMod, []byte(data))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []replaceLine{{"example.com/c", 10}, {"example.com/g", 20}}
+	const reason = " has no comment giving its reason"
+
+	want := []finding{
+		{file: goMod, line: 10, message: "replace example.com/c" + reason},
+		{file: goMod, line: 20, message: "replace example.com/g" + reason},
+	}
 	if len(got) != len(want) {
 		t.Fatalf("unexplained = %+v, want %+v", got, want)
 	}

@@ -129,6 +129,10 @@ func TestCheck(t *testing.T) {
 		if !strings.Contains(s, parts[0]) || !strings.Contains(s, parts[1]) {
 			t.Errorf("String() = %q; want %q and %q", s, parts[0], parts[1])
 		}
+
+		if r := got[i].Reason(); strings.HasPrefix(r, got[i].Dir+":") || !strings.HasSuffix(s, r) {
+			t.Errorf("Reason() = %q; want String() %q without its directory", r, s)
+		}
 	}
 }
 
