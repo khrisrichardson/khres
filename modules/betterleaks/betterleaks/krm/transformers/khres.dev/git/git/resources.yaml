@@ -1,0 +1,13 @@
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/betterleaks/betterleaks.git
+  annotations:
+    config.kubernetes.io/local-config: "true"
+spec:
+  # betterleaks v2 builds its command line with kong, which no generator reads
+  # yet, so its pin stays below v2 until one does:
+  # https://github.com/khrisrichardson/khres/issues/607
+  policy:
+    semver:
+      constraints: "< 2.0.0"
