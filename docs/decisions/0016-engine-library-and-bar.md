@@ -20,11 +20,11 @@ change when the framework does.
 The code is three layers, and each depends only on the layers below it.
 
 - **The engine.** It plans and runs checks and generators.
-  - **It depends on no Dagger module.** A depguard rule denies the engine every
-    module's packages. Its allowlist holds each dependency still to be inverted,
-    each with the issue that removes it, and can only shrink. A test of the
-    engine's import closure catches what an allowed package pulls in. When the
-    allowlist is empty, the test goes (#108).
+  - **It depends on no Dagger module.** A depguard rule denies the engine, its
+    own Dagger modules included, every module's packages but its own (#108,
+    #451). depguard sees only direct imports, and that is enough: what the
+    engine imports is its own code or a third-party package, and no third-party
+    package imports a module of this workspace.
   - **It finds modules by discovery and registration.** It reads `dagger.toml`
     and the repository's `go.mod` files, never a path layout (#110). A module
     registers what the engine needs from it, such as the kinds of file it owns,
@@ -74,19 +74,18 @@ one, so an import upward fails lint.
   package and an adapter.
 - **Registration.** A module that owns a kind of file declares it, instead of
   the engine listing it.
-- **The allowlist is a debt.** Each entry names the issue that removes it, and
-  the layering holds fully only when the list is empty.
+- **Inversion first.** What the engine needs from a module, the module
+  registers, or a consumer composes; the rule allows no shortcut while that is
+  built.
 
 ## Evidence
 
-- `.golangci.yml`, depguard's `engine` rule: the deny, and each allow with the
-  issue that removes it.
+- `.golangci.yml`, depguard's `engine` rule: the deny of every module's
+  packages, and the one allow, the engine's own.
 - `.golangci.yml`, depguard's `model` rule: the deny of the Dagger SDK and the
   generated clients, and each package left out, an adapter.
 - `.golangci.yml`, depguard's `go-modules` rule: the deny of Go's go.mod parser,
   and the one file left out, the reader of declarations.
-- `modules/dagger/dagger/pkg/reconcile/boundary_test.go`: the test of the
-  engine's import closure.
 - [depguard](https://github.com/OpenPeeDeeP/depguard): in lax mode, a longer
   allow beats a deny, so a dependency stays out unless allowed by name.
 
