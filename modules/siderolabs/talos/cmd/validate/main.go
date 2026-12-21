@@ -27,6 +27,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"github.com/siderolabs/talos/pkg/machinery/config/configloader"
 	"github.com/siderolabs/talos/pkg/machinery/config/types/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/config/types/runtime"
@@ -123,61 +124,100 @@ var patchesFiles = declaration.Files{
 	Inputs: []string{template.Files, declaration.Attributes},
 }
 
+// rulePatchNotTyped is the rule of a patch that is not one typed document.
+const rulePatchNotTyped = "patch-is-not-one-typed-document"
+
 // Patches fails when a Talos config patch is not a single typed document.
 //
 // Talos 1.14 deprecates nearly every field of the legacy v1alpha1 config in
 // favor of typed documents, such as TimeSyncConfig or KubeletConfig, but
 // talosctl validate does not warn about them. So a patch must have an
 // apiVersion and a kind, and one document per patch keeps each one small and
-// its purpose obvious.
+// its purpose obvious. Its receipt examines each cluster template and each
+// patch file it names, and finds each patch that is not one typed document, at
+// its file, or at its template when it is inline. A workspace with no cluster
+// template examined nothing, which could not run.
 // +check
 func (*TalosValidate) Patches(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, patchesFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "talos-validate patches", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, patchesFiles)
+		if err != nil {
+			return err
+		}
 
+		return patches(ctx, src, run)
+	})
+}
+
+// patches fills run with each cluster template of src and each patch file it
+// names, and each patch that is not one typed document, and returns why it
+// could not run, if it could not.
+func patches(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
 		return err
 	}
 
-	var errs []error
+	read := func(file string) (string, error) { return src.File(file).Contents(ctx) }
+
+	var (
+		examined []string
+		found    []finding
+	)
 
 	for path, t := range templates {
-		all := slices.Concat(t.Cluster, t.ControlPlane, t.Workers)
-		for i := range all {
-			p := &all[i]
-			label := p.Name
+		files, typed, err := typedPatches(path, t, read)
+		if err != nil {
+			return err
+		}
 
-			var contents string
+		examined = append(examined, files...)
+		found = append(found, typed...)
+	}
 
-			if p.File != "" {
-				label = pathpkg.Join(pathpkg.Dir(path), p.File)
-				if contents, err = src.File(label).Contents(ctx); err != nil {
-					errs = append(errs, fmt.Errorf("%s: read patch: %w", label, err))
+	judge(run, examined, found)
 
-					continue
-				}
-			} else {
-				var raw bytes.Buffer
-				if err = yaml.NewEncoder(&raw).Encode(&p.Inline); err != nil {
-					errs = append(errs, fmt.Errorf("%s: inline patch %q: %w", path, label, err))
+	return nil
+}
 
-					continue
-				}
+// typedPatches returns the template at path and each patch file of t, which
+// read reads, and a finding for each patch of t that is not one typed
+// document, at its file, or at the template when it is inline.
+func typedPatches(
+	path string, t *template.Template, read func(file string) (string, error),
+) (examined []string, found []finding, err error) {
+	examined = []string{path}
 
-				contents = raw.String()
-				label = fmt.Sprintf("%s: inline patch %q", path, label)
+	all := slices.Concat(t.Cluster, t.ControlPlane, t.Workers)
+	for i := range all {
+		p := &all[i]
+
+		file, label := path, fmt.Sprintf("inline patch %q ", p.Name)
+
+		var contents string
+
+		if p.File != "" {
+			file, label = pathpkg.Join(pathpkg.Dir(path), p.File), ""
+			examined = append(examined, file)
+
+			if contents, err = read(file); err != nil {
+				return nil, nil, fmt.Errorf("%s: read patch: %w", file, err)
+			}
+		} else {
+			var raw bytes.Buffer
+			if err = yaml.NewEncoder(&raw).Encode(&p.Inline); err != nil {
+				return nil, nil, fmt.Errorf("%s: %s: %w", path, strings.TrimSpace(label), err)
 			}
 
-			if err = typedDocument(contents); err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", label, err))
-			}
+			contents = raw.String()
+		}
+
+		if terr := typedDocument(contents); terr != nil {
+			found = append(found, finding{file, rulePatchNotTyped, label + terr.Error()})
 		}
 	}
 
-	return errors.Join(errs...)
+	return examined, found, nil
 }
 
 // fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
