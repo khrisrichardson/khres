@@ -4,16 +4,21 @@
 package ownership
 
 import (
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
 // The files of fixtures.
 const (
 	ownedYAML   = "a.yaml"
 	ownedReadme = "README.md"
+	wholeFile   = "a.txt"
+	otherFile   = "b.txt"
 )
 
 // The names of the tests' images and docs generators.
@@ -95,7 +100,7 @@ func TestConflicts(t *testing.T) {
 		want: []string{"docs and two both own the region two of README.md"},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := conflicts(tc.byFile, readFixture)
+			err := joined(conflicts(tc.byFile, readFixture))
 
 			var got []string
 			if err != nil {
@@ -126,5 +131,49 @@ func TestYields(t *testing.T) {
 		if got := yields(&tc.o); got != tc.want {
 			t.Errorf("%v yields = %v, want %v", tc.o.Part, got, tc.want)
 		}
+	}
+}
+
+// joined returns err, why conflicts could not judge, or else found joined as
+// one error, nil when there is none, as the tests read them.
+func joined(found []ConflictError, err error) error {
+	if err != nil {
+		return err
+	}
+
+	errs := make([]error, 0, len(found))
+	for _, c := range found {
+		errs = append(errs, c)
+	}
+
+	return errors.Join(errs...)
+}
+
+// joinedClaims is joined of what Conflicts returns, without the files claimed.
+func joinedClaims(_ []string, found []ConflictError, err error) error {
+	return joined(found, err)
+}
+
+// Conflicts returns each file a generator claims, and each conflict at its
+// file.
+func TestConflictsClaimed(t *testing.T) {
+	source := tree.Files{wholeFile: "a\n", otherFile: "b\n"}
+	whole := model.Output{Kind: model.Exclusive, Paths: []string{wholeFile}}
+	gens := Declarations{
+		"first":  {Outputs: []model.Output{whole}},
+		"second": {Outputs: []model.Output{whole, {Kind: model.Exclusive, Paths: []string{otherFile}}}},
+	}
+
+	claimed, found, err := gens.Conflicts(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{wholeFile, otherFile}; !slices.Equal(claimed, want) {
+		t.Errorf("claimed = %v, want %v", claimed, want)
+	}
+
+	if len(found) != 1 || found[0].File != wholeFile {
+		t.Errorf("found = %+v, want one conflict at a.txt", found)
 	}
 }

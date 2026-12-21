@@ -174,10 +174,18 @@ func TestSettersConflict(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := tc.declarations.Conflicts(t.Context(), source)
-			if got := fmt.Sprint(err); (err == nil) != (tc.want == "") ||
-				err != nil && got != tc.want {
-				t.Errorf("Conflicts = %v, want %q", err, tc.want)
+			_, found, err := tc.declarations.Conflicts(t.Context(), source)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			messages := make([]string, 0, len(found))
+			for _, c := range found {
+				messages = append(messages, c.Message)
+			}
+
+			if got := strings.Join(messages, "\n"); got != tc.want {
+				t.Errorf("Conflicts = %q, want %q", got, tc.want)
 			}
 		})
 	}

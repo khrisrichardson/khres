@@ -115,7 +115,7 @@ func TestNoPartHasTwoManagers(t *testing.T) {
 			gens[fmt.Sprintf("g%d", g)] = model.Files{Outputs: writes}
 		}
 
-		conflict := gens.Conflicts(ctx, propertyBase)
+		conflict := joinedClaims(gens.Conflicts(ctx, propertyBase))
 
 		var shared []string
 

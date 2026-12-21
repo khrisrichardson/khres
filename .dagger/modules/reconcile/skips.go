@@ -5,11 +5,12 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
@@ -45,33 +46,41 @@ const (
 // and Skips fails naming the skip and what each finds. A function that reads
 // no Discovery is skipped for some other reason, which this cannot judge, and
 // a path below a function, such as a generator's stale check, skips the check
-// and not what it examines.
+// and not what it examines. Its receipt examines dagger.toml, and finds each
+// skip whose function would now run, at dagger.toml.
 // +check
 func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
-	skipped, err := skip.Skipped(ctx, skipsFiles.Workspace(ws))
-	if err != nil {
-		return err
-	}
-
+	workspace := skipsFiles.Workspace(ws)
 	source := treedirectory.Tree{Directory: skipsFiles.Source(ws)}
 
-	declared, err := skippedDeclarations(ctx, source, declarationsdirectory.Fetch, skipped)
-	if err != nil {
-		return err
-	}
-
-	var errs []error
-
-	for _, name := range slices.Sorted(maps.Keys(declared)) {
-		found, err := discovery.Discover(ctx, source, declared[name].Inputs)
+	return keep(ctx, "reconcile skips", func(run *sarif.Run) error {
+		skipped, err := skip.Skipped(ctx, workspace)
 		if err != nil {
 			return err
 		}
 
-		errs = append(errs, stale(name, found))
-	}
+		declared, err := skippedDeclarations(ctx, source, declarationsdirectory.Fetch, skipped)
+		if err != nil {
+			return err
+		}
 
-	return errors.Join(errs...)
+		var found []finding
+
+		for _, name := range slices.Sorted(maps.Keys(declared)) {
+			finds, err := discovery.Discover(ctx, source, declared[name].Inputs)
+			if err != nil {
+				return err
+			}
+
+			if message := stale(name, finds); message != "" {
+				found = append(found, finding{declaration.Config, "skip-would-run", message})
+			}
+		}
+
+		judge(run, []string{declaration.Config}, found)
+
+		return nil
+	})
 }
 
 // skippedDeclarations returns what each check and generator of skipped, by
@@ -109,13 +118,13 @@ func skippedDeclarations(
 	return declared, nil
 }
 
-// stale returns an error naming the skip of name when found, what each
+// stale returns a message naming the skip of name when found, what each
 // Discovery its function reads finds, as Discover returns it, holds
-// something for every one: the function would run. It returns nil when its
+// something for every one: the function would run. It returns "" when its
 // function reads no Discovery, or one finds nothing.
-func stale(name string, found map[string][]string) error {
+func stale(name string, found map[string][]string) string {
 	if len(found) == 0 {
-		return nil
+		return ""
 	}
 
 	standIns := slices.Sorted(maps.Keys(found))
@@ -123,13 +132,13 @@ func stale(name string, found map[string][]string) error {
 
 	for _, s := range standIns {
 		if len(found[s]) == 0 {
-			return nil
+			return ""
 		}
 
 		finds = append(finds, fmt.Sprintf("%s finds %d (%s)", s, len(found[s]),
 			strings.Join(found[s], ", ")))
 	}
 
-	return fmt.Errorf("dagger.toml skips %s, but it would now run: %s; remove the skip",
+	return fmt.Sprintf("dagger.toml skips %s, but it would now run: %s; remove the skip",
 		name, strings.Join(finds, "; "))
 }
