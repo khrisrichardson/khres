@@ -8,6 +8,7 @@ package main
 // of a pin's values, each imported for its init, so this module reads every
 // declaration.
 import (
+	_ "github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown"
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	_ "github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"

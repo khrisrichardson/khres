@@ -8,6 +8,7 @@ require (
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/git/git v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg v0.0.0-00010101000000-000000000000
@@ -140,6 +141,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/cli/cli => ../../../modules/cli/cli
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit => ../../../modules/coderabbitai/coderabbit
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../modules/dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg => ../../../modules/davidanson/markdownlint-cli2/pkg
 	github.com/khrisrichardson/khres/modules/git/git => ../../../modules/git/git
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../modules/golang/go/pkg
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../../modules/golang/vuln/pkg

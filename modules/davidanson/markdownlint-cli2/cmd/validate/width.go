@@ -15,10 +15,11 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -33,13 +34,57 @@ const (
 	defaultPrintWidth = 80
 )
 
-// shellWidthFiles is what ShellWidth reads: the Markdown, Prettier's
-// configuration, and .gitattributes, which says which Markdown is generated.
-var shellWidthFiles = declaration.Files{
-	Inputs: []string{"**/*.md", prettierConfig, declaration.Attributes},
+// documentsFiles is what the check of each Markdown file reads: the file, and
+// Prettier's configuration, whose printWidth is the width its shell blocks are
+// held to.
+var documentsFiles = declaration.Files{
+	Collection: markdown.Files,
+	Inputs:     []string{prettierConfig},
 }
 
-// ShellWidth fails when a shell block in hand-written Markdown has a line past Prettier's width.
+// Documents returns the workspace's hand-written Markdown, each file checked
+// by a check of its own that holds only the file and Prettier's configuration.
+func (*MarkdownlintCli2Validate) Documents(
+	ctx context.Context, ws *dagger.Workspace,
+) (*Documents, error) {
+	paths, root, err := collection.Root(ctx, ws, documentsFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Documents{Paths: paths, Root: root}, nil
+}
+
+// Documents are the workspace's hand-written Markdown files, keyed by path.
+// +collection
+type Documents struct {
+	// Paths are the files' paths, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any file's check may read.
+	Root *dagger.Directory
+}
+
+// Document returns the Markdown file at path.
+// +get
+func (d *Documents) Document(ctx context.Context, path string) (*Document, error) {
+	source, err := collection.Source(ctx, d.Root, documentsFiles, path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Document{Path: path, Source: source}, nil
+}
+
+// Document is one hand-written Markdown file.
+type Document struct {
+	// Path is the file's path, relative to the workspace.
+	Path string
+	// Source holds the file and Prettier's configuration.
+	Source *dagger.Directory
+}
+
+// ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width.
 //
 // shfmt, which formats those blocks, keeps a script's lines as written and
 // never wraps one, so a long command runs off the page a reader sees it on.
@@ -47,11 +92,11 @@ var shellWidthFiles = declaration.Files{
 // Prettier's default without its configuration. As markdownlint's line-length
 // rule allows, a line with no space past the width, such as one long URL,
 // passes, since no line break can shorten it; any other breaks with a
-// backslash. A workspace with no hand-written Markdown gives it nothing to
-// examine, which is no pass.
+// backslash. Its source holds only the file and Prettier's configuration, so a
+// change to any other file of the workspace leaves the check as it was.
 // +check
-func (*MarkdownlintCli2Validate) ShellWidth(ctx context.Context, ws *dagger.Workspace) error {
-	run, err := shellWidths(ctx, shellWidthFiles.Source(ws))
+func (d *Document) ShellWidth(ctx context.Context) error {
+	run, err := shellWidths(ctx, d.Source, d.Path)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -67,10 +112,10 @@ func (*MarkdownlintCli2Validate) ShellWidth(ctx context.Context, ws *dagger.Work
 // which runs no tool but this module's own code.
 const shellWidth = "markdownlint-cli2-validate shell-width"
 
-// shellWidths returns ShellWidth's receipt for src: the hand-written Markdown
-// it examined, and each shell line past the width as a result. It returns why
-// it could not run, if it could not.
-func shellWidths(ctx context.Context, src *core.Directory) (*sarif.Run, error) {
+// shellWidths returns ShellWidth's receipt for file, a Markdown file of src:
+// the file, examined, and each shell line past the width as a result. It
+// returns why it could not run, if it could not.
+func shellWidths(ctx context.Context, src *core.Directory, file string) (*sarif.Run, error) {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun(shellWidth, version)
 
@@ -83,24 +128,16 @@ func shellWidths(ctx context.Context, src *core.Directory) (*sarif.Run, error) {
 		return run, err
 	}
 
-	files, err := attributesdirectory.Authored(ctx, src, "**/*.md")
+	contents, err := src.File(file).Contents(ctx)
 	if err != nil {
-		return run, err
+		return run, fmt.Errorf("read %s: %w", file, err)
 	}
 
+	run.AddDistinctArtifact(file)
+
 	run.Results = []*sarif.Result{}
-
-	for _, file := range files {
-		contents, err := src.File(file).Contents(ctx)
-		if err != nil {
-			return run, fmt.Errorf("read %s: %w", file, err)
-		}
-
-		run.AddDistinctArtifact(file)
-
-		for _, w := range wideShellLines(contents, width) {
-			run.Results = append(run.Results, wideResult(file, w, width))
-		}
+	for _, w := range wideShellLines(contents, width) {
+		run.Results = append(run.Results, wideResult(file, w, width))
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
