@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
@@ -36,26 +37,33 @@ var portsFiles = declaration.Files{
 // release, each file is compared at the two, and any that differs fails the
 // check with Talos's own change to it: compare the port with it, bring the
 // port up to date, then name the pinned release in the mark. A release that
-// changed none of them passes.
+// changed none of them passes. Its receipt examines each port, and finds each
+// whose files Talos changed, and each whose mark names a file its release
+// lacks. A workspace with no port, or pins that name no Talos release,
+// examined nothing, which could not run.
 // +check
 func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, portsFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "talos-validate ports", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, portsFiles)
+		if err != nil {
+			return err
+		}
 
+		return ports(ctx, src, run)
+	})
+}
+
+// ports fills run with each port of src, and each that a Talos release the
+// pins name has left behind, and returns why it could not run, if it could not.
+func ports(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
 	if err != nil {
 		return err
 	}
 
-	ports, err := port.Find(ctx, authored)
+	found, err := port.Find(ctx, authored)
 	if err != nil {
 		return err
-	}
-
-	if len(ports) == 0 {
-		return nil
 	}
 
 	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
@@ -63,17 +71,31 @@ func (*TalosValidate) Ports(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	var errs []error
+	tags := talosTags(pins)
+	if len(tags) == 0 {
+		return errors.New("the pins name no Talos release to compare the ports with")
+	}
 
-	for _, tag := range talosTags(pins) {
-		for _, p := range ports {
-			if err := unchanged(ctx, p, tag); err != nil {
-				errs = append(errs, err)
+	examined := make([]string, 0, len(found))
+
+	var behind []finding
+
+	for _, p := range found {
+		examined = append(examined, p.File)
+
+		for _, tag := range tags {
+			changed, err := unchanged(ctx, p, tag)
+			if err != nil {
+				return err
 			}
+
+			behind = append(behind, changed...)
 		}
 	}
 
-	return errors.Join(errs...)
+	judge(run, examined, behind)
+
+	return nil
 }
 
 // talosTags returns the Talos releases pins name, sorted.
@@ -91,11 +113,12 @@ func talosTags(pins []khrespins.Pin) []string {
 	return slices.Compact(tags)
 }
 
-// unchanged fails when a Talos file p ports differs at release tag from the
-// release p was compared with, with the patch between them.
-func unchanged(ctx context.Context, p port.Port, tag string) error {
+// unchanged returns no finding when no Talos file p ports differs at release
+// tag from the release p was compared with, and otherwise one with the patch
+// between them, or one naming a file the compared release lacks.
+func unchanged(ctx context.Context, p port.Port, tag string) ([]finding, error) {
 	if tag == p.Reviewed {
-		return nil
+		return nil, nil
 	}
 
 	at := func(release string) *dagger.Directory {
@@ -107,24 +130,42 @@ func unchanged(ctx context.Context, p port.Port, tag string) error {
 	for _, source := range p.Sources {
 		ok, err := reviewed.Exists(ctx, source)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		if !ok {
-			return fmt.Errorf("%s: Talos %s, which its mark names, has no %s", p.File, p.Reviewed, source)
+			return []finding{markMissing(p, source)}, nil
 		}
 	}
 
 	patch, err := pinned.Changes(reviewed).AsPatch().Contents(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if patch == "" {
-		return nil
+		return nil, nil
 	}
 
-	return fmt.Errorf("%s ports Talos %s, and Talos %s, which the pins name, changed what it "+
-		"ports: compare the port with this change, bring it up to date, then name %s in its "+
-		"mark:\n%s", p.File, p.Reviewed, tag, tag, patch)
+	return []finding{portBehind(p, tag, patch)}, nil
+}
+
+// markMissing returns the finding that p's mark names source, which the Talos
+// release it names lacks.
+func markMissing(p port.Port, source string) finding {
+	return finding{
+		file: p.File, rule: "mark-names-missing-file",
+		message: fmt.Sprintf("Talos %s, which its mark names, has no %s", p.Reviewed, source),
+	}
+}
+
+// portBehind returns the finding that Talos tag, which the pins name, changed
+// what p ports since the release p names, with patch, the change.
+func portBehind(p port.Port, tag, patch string) finding {
+	return finding{
+		file: p.File, rule: "port-behind-release",
+		message: fmt.Sprintf("ports Talos %s, and Talos %s, which the pins name, changed what it "+
+			"ports: compare the port with this change, bring it up to date, then name %s in its "+
+			"mark:\n%s", p.Reviewed, tag, tag, patch),
+	}
 }
