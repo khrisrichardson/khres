@@ -191,7 +191,7 @@ func TestFloorConflicts(t *testing.T) {
 			"owner and other both own the version b of versions.txt",
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			err := conflicts(map[string][]claim{versionsFile: tc.claims}, read)
+			err := joined(conflicts(map[string][]claim{versionsFile: tc.claims}, read))
 
 			got := ""
 			if err != nil {

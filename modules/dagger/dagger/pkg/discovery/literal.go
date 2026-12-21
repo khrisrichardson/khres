@@ -5,7 +5,6 @@ package discovery
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -26,18 +25,30 @@ func Literal(pattern string) bool {
 		!standInPattern.MatchString(pattern)
 }
 
-// Unmatched fails when a literal path a declaration names is not in source:
-// a path among what it reads, or the path of the files that mark the
-// directories an output is in. It is the static half of Resolve's refusal
-// of what examines nothing: a move or a rename that leaves such a path behind
-// fails the change that makes it, naming each declaration, by its name in
-// declared, and each path of it that is gone. A glob may match nothing in one
-// workspace and something in another, and what a stand-in finds is Resolve's
-// to judge, so neither is held to it; nor is what an output writes, which a
-// generator may yet write, or a Cleanup remove.
-func Unmatched(ctx context.Context, source tree.Tree, declared map[string]model.Files) error {
-	var problems []error
+// A MissingPathError is a literal Path the declaration Name names that is not
+// there.
+type MissingPathError struct {
+	Name, Path string
+}
 
+// Error says that m's declaration names its path, which is not there.
+func (m MissingPathError) Error() string {
+	return fmt.Sprintf("%s names %s, which is not there", m.Name, m.Path)
+}
+
+// Unmatched returns each literal path a declaration names, sorted, and each of
+// them that is not in source: a path among what it reads, or the path of the
+// files that mark the directories an output is in. It is the static half of
+// Resolve's refusal of what examines nothing: a move or a rename that leaves
+// such a path behind fails the change that makes it, naming each declaration,
+// by its name in declared, and each path of it that is gone. A glob may match
+// nothing in one workspace and something in another, and what a stand-in
+// finds is Resolve's to judge, so neither is held to it; nor is what an output
+// writes, which a generator may yet write, or a Cleanup remove. Its error is
+// why it could not look.
+func Unmatched(
+	ctx context.Context, source tree.Tree, declared map[string]model.Files,
+) (named []string, missing []MissingPathError, err error) {
 	for _, name := range slices.Sorted(maps.Keys(declared)) {
 		f := declared[name]
 
@@ -52,14 +63,18 @@ func Unmatched(ctx context.Context, source tree.Tree, declared map[string]model.
 		for _, p := range slices.Compact(paths) {
 			found, err := source.Exists(ctx, p)
 			if err != nil {
-				return fmt.Errorf("%s: %s: %w", name, p, err)
+				return nil, nil, fmt.Errorf("%s: %s: %w", name, p, err)
 			}
 
+			named = append(named, p)
+
 			if !found {
-				problems = append(problems, fmt.Errorf("%s names %s, which is not there", name, p))
+				missing = append(missing, MissingPathError{name, p})
 			}
 		}
 	}
 
-	return errors.Join(problems...)
+	slices.Sort(named)
+
+	return slices.Compact(named), missing, nil
 }

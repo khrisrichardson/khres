@@ -5,7 +5,6 @@ package ownership
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -13,21 +12,34 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
-// Conflicts fails when two generators claim the same of a file of source, so
-// that which wrote it last would decide what it holds: when one writes the
+// A ConflictError is two claims on the same of File, or a floor's on a value
+// of it no output owns, as Message says.
+type ConflictError struct {
+	File, Message string
+}
+
+// Error returns c's message.
+func (c ConflictError) Error() string { return c.Message }
+
+// Conflicts returns each file of source a generator claims, sorted, and each
+// conflict among the claims, where two generators claim the same of a file,
+// so that which wrote it last would decide what it holds: when one writes the
 // file whole and another claims any of it, or when two own the same setter,
 // region, field, requirement, replace or TOML key of it, as the file stands. A
 // claim that yields to every other, a normalizer's or a Cleanup, conflicts with
 // none. A floor owns nothing, so it conflicts with no owner, but each value it
 // floors must have one. Check holds each generator to its claims as it runs;
-// Conflicts holds the claims to one another before any runs.
-func (g Declarations) Conflicts(ctx context.Context, source tree.Tree) error {
+// Conflicts holds the claims to one another before any runs. Its error is why
+// it could not judge them.
+func (g Declarations) Conflicts(
+	ctx context.Context, source tree.Tree,
+) (claimed []string, found []ConflictError, err error) {
 	byFile := map[string][]claim{}
 
 	for _, name := range sortedKeys(g) {
-		owning, err := owned(ctx, g[name], source)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+		owning, ownedErr := owned(ctx, g[name], source)
+		if ownedErr != nil {
+			return nil, nil, fmt.Errorf("%s: %w", name, ownedErr)
 		}
 
 		for _, o := range owning {
@@ -37,9 +49,14 @@ func (g Declarations) Conflicts(ctx context.Context, source tree.Tree) error {
 		}
 	}
 
-	return conflicts(byFile, func(file string) (string, error) {
+	found, err = conflicts(byFile, func(file string) (string, error) {
 		return source.Contents(ctx, file)
 	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return sortedKeys(byFile), found, nil
 }
 
 // Write is a file a generator writes: whole, or a part of it.
@@ -142,8 +159,10 @@ func yields(o *model.Output) bool {
 // none of which yields; read returns a file's contents. A Shared claim claims
 // of a file only what it owns of it as the file stands: a setter's claim on a
 // file with no such setter claims nothing.
-func conflicts(byFile map[string][]claim, read func(string) (string, error)) error {
-	var errs []error
+func conflicts(
+	byFile map[string][]claim, read func(string) (string, error),
+) ([]ConflictError, error) {
+	var found []ConflictError
 
 	for _, file := range sortedKeys(byFile) {
 		claims := byFile[file]
@@ -157,19 +176,19 @@ func conflicts(byFile map[string][]claim, read func(string) (string, error)) err
 
 		contents, err := read(file)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", file, err)
+			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
 
 		owning, err := claimed(file, contents, claims)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		errs = append(errs, wholeConflicts(file, owning)...)
-		errs = append(errs, partConflicts(file, owning)...)
+		found = append(found, wholeConflicts(file, owning)...)
+		found = append(found, partConflicts(file, owning)...)
 	}
 
-	return errors.Join(errs...)
+	return found, nil
 }
 
 // owning is a claim on a file with what it owns of it, for a Shared claim.
@@ -206,8 +225,8 @@ func claimed(file, contents string, claims []claim) ([]owning, error) {
 
 // wholeConflicts returns a conflict for each pair of claims on file, of
 // different generators, of which one writes it whole.
-func wholeConflicts(file string, claims []owning) []error {
-	var errs []error
+func wholeConflicts(file string, claims []owning) []ConflictError {
+	var found []ConflictError
 
 	seen := map[string]bool{}
 
@@ -234,18 +253,18 @@ func wholeConflicts(file string, claims []owning) []error {
 
 			if msg != "" && !seen[msg] {
 				seen[msg] = true
-				errs = append(errs, errors.New(msg))
+				found = append(found, ConflictError{file, msg})
 			}
 		}
 	}
 
-	return errs
+	return found
 }
 
 // partConflicts returns a conflict for each thing of file that the Shared
 // claims of two generators own, and for each a floor raises that none owns.
-func partConflicts(file string, claims []owning) []error {
-	var errs []error
+func partConflicts(file string, claims []owning) []ConflictError {
+	var found []ConflictError
 
 	owners := map[string]string{}
 
@@ -263,8 +282,8 @@ func partConflicts(file string, claims []owning) []error {
 			case !ok:
 				owners[id] = c.generator
 			case owner != c.generator:
-				errs = append(errs, fmt.Errorf("%s and %s both own the %s of %s",
-					owner, c.generator, id, file))
+				found = append(found, ConflictError{file, fmt.Sprintf("%s and %s both own the %s of %s",
+					owner, c.generator, id, file)})
 			}
 		}
 	}
@@ -278,11 +297,11 @@ func partConflicts(file string, claims []owning) []error {
 		for _, v := range c.values {
 			id := c.output.Part.Owns() + " " + v.Name
 			if _, ok := owners[id]; !ok {
-				errs = append(errs, fmt.Errorf("%s floors the %s of %s, which no output owns",
-					c.generator, id, file))
+				found = append(found, ConflictError{file, fmt.Sprintf(
+					"%s floors the %s of %s, which no output owns", c.generator, id, file)})
 			}
 		}
 	}
 
-	return errs
+	return found
 }

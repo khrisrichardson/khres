@@ -44,14 +44,7 @@ func TestStale(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := stale(skippedCheck, c.found)
-
-			got := ""
-			if err != nil {
-				got = err.Error()
-			}
-
-			if got != c.want {
+			if got := stale(skippedCheck, c.found); got != c.want {
 				t.Errorf("stale = %q, want %q", got, c.want)
 			}
 		})

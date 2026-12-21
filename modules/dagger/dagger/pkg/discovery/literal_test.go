@@ -4,6 +4,7 @@
 package discovery
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,10 +12,16 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
+const (
+	glossaryFile  = "docs/glossary.md"
+	docsDirectory = "docs"
+	gonePath      = "gone.txt"
+)
+
 func TestLiteral(t *testing.T) {
 	for pattern, want := range map[string]bool{
 		model.Config:                true,
-		"docs/glossary.md":          true,
+		glossaryFile:                true,
 		".github/workflows":         true,
 		"**/tool.yaml":              false,
 		".github/workflows/*.yml":   false,
@@ -37,7 +44,7 @@ func TestLiteral(t *testing.T) {
 func TestUnmatched(t *testing.T) {
 	t.Parallel()
 
-	source := tree.Files{model.Config: "", "mod/tool.yaml": "", "docs/glossary.md": ""}
+	source := tree.Files{model.Config: "", "mod/tool.yaml": "", glossaryFile: ""}
 
 	for _, tc := range []struct {
 		name  string
@@ -45,7 +52,7 @@ func TestUnmatched(t *testing.T) {
 		fails string
 	}{
 		{name: "a file", files: model.Files{Inputs: []string{model.Config}}},
-		{name: "a directory", files: model.Files{Inputs: []string{"docs"}}},
+		{name: "a directory", files: model.Files{Inputs: []string{docsDirectory}}},
 		{name: "a glob that matches nothing", files: model.Files{Inputs: []string{"**/*.yml"}}},
 		{name: "a stand-in", files: model.Files{Inputs: []string{"go:embed"}}},
 		{
@@ -67,7 +74,10 @@ func TestUnmatched(t *testing.T) {
 			}}},
 		},
 	} {
-		err := Unmatched(t.Context(), source, map[string]model.Files{"gen": tc.files})
+		_, missing, err := Unmatched(t.Context(), source, map[string]model.Files{"gen": tc.files})
+		if err == nil && len(missing) > 0 {
+			err = missing[0]
+		}
 
 		switch {
 		case tc.fails == "" && err != nil:
@@ -75,5 +85,30 @@ func TestUnmatched(t *testing.T) {
 		case tc.fails != "" && (err == nil || !strings.Contains(err.Error(), tc.fails)):
 			t.Errorf("%s: %v; want %q", tc.name, err, tc.fails)
 		}
+	}
+}
+
+// Unmatched returns each literal path the declarations name, once each, in
+// order, and each that is gone, with the declaration that names it.
+func TestUnmatchedNamed(t *testing.T) {
+	t.Parallel()
+
+	source := tree.Files{model.Config: "", glossaryFile: ""}
+	declared := map[string]model.Files{
+		"one": {Inputs: []string{docsDirectory, model.Config, "**/*.md"}},
+		"two": {Inputs: []string{model.Config, gonePath}},
+	}
+
+	named, missing, err := Unmatched(t.Context(), source, declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{model.Config, docsDirectory, gonePath}; !slices.Equal(named, want) {
+		t.Errorf("named = %v, want %v", named, want)
+	}
+
+	if want := []MissingPathError{{"two", gonePath}}; !slices.Equal(missing, want) {
+		t.Errorf("missing = %v, want %v", missing, want)
 	}
 }

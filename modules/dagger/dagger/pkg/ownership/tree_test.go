@@ -143,12 +143,12 @@ func TestConflictsTree(t *testing.T) {
 	}
 
 	same := Declarations{"a": whole(goSum), "b": whole("**/go.sum")}
-	if err := same.Conflicts(t.Context(), source); err == nil {
+	if err := joinedClaims(same.Conflicts(t.Context(), source)); err == nil {
 		t.Error("Conflicts() of two whole writers of go.sum = nil, want an error")
 	}
 
 	apart := Declarations{"a": whole(goSum), "b": whole(ownedReadme)}
-	if err := apart.Conflicts(t.Context(), source); err != nil {
+	if err := joinedClaims(apart.Conflicts(t.Context(), source)); err != nil {
 		t.Errorf("Conflicts() of writers of different files = %v, want nil", err)
 	}
 }
