@@ -36,6 +36,11 @@ dagger call betterleaks --source=. git \
 	with-exec --args=--log-opts=--all,--redact,--config=.betterleaks.toml stdout
 ```
 
+The pin of betterleaks stays below v2, by
+[a Transformer](krm/transformers/khres.dev/git/git/resources.yaml): v2 builds
+its command line with kong, which no generator reads yet
+([#607](https://github.com/khrisrichardson/khres/issues/607)).
+
 ## Running it
 
 <!-- BEGIN running -->
