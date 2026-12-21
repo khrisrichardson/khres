@@ -123,6 +123,7 @@ func (m *Betterleaks) Github(
 	// +optional
 	since string,
 	// --token: GitHub personal access token (or set GITHUB_TOKEN)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	token string,
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
@@ -193,6 +194,7 @@ func (m *Betterleaks) Gitlab(
 	// +optional
 	since string,
 	// --token: GitLab personal access token (or set GITLAB_TOKEN)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	token string,
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
@@ -259,6 +261,7 @@ func (m *Betterleaks) Huggingface(
 	// +optional
 	maxBucketObjectSize int,
 	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	token string,
 ) *BetterleaksCommand {
@@ -304,9 +307,11 @@ func (m *Betterleaks) S3(
 	// +optional
 	region string,
 	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	secretKey string,
 	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	sessionToken string,
 	// --workers: concurrent object fetches (0 = 16 default)
@@ -361,12 +366,14 @@ func (m *Betterleaks) Validate(
 	// +optional
 	capture []string,
 	// --component: credential component as rule-id=secret (repeatable)
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	component []string,
 	// --list: list rules that support direct validation
 	// +optional
 	list bool,
 	// --rule-id: rule whose validation expression should validate the secret
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	ruleId string,
 	// --simple: print only the validation status

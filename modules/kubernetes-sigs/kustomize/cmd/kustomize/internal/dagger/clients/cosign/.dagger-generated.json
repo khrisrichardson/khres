@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "cosign.gen.go": "189667a5c66eba3bcb4c145df4bffd4f690038981780bd6dacbeec37c575a9f3",
+    "cosign.gen.go": "5e8f4d902baa77b2aa239c2a642e6ab524ed25c557e2d0f5c0c681b93d3ced77",
     "dagger.gen.go": "b0a509748681fb95b6039cb7dd8641a24bc59e6c8ce427851c85a928d8e28f79"
   }
 }

@@ -352,16 +352,17 @@ func (r *Syft) UnmarshalJSON(bs []byte) error {
 type SyftLoginOpts struct {
 	//
 	// --password: Password
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	Password string // syft (../../commands.gen.go:208:2)
+	Password string // syft (../../commands.gen.go:209:2)
 	//
 	// --password-stdin: Take the password from stdin
 	//
-	PasswordStdin bool // syft (../../commands.gen.go:211:2)
+	PasswordStdin bool // syft (../../commands.gen.go:212:2)
 	//
 	// --username: Username
 	//
-	Username string // syft (../../commands.gen.go:214:2)
+	Username string // syft (../../commands.gen.go:215:2)
 }
 
 // Login prepares the "syft login" command.
@@ -408,72 +409,72 @@ type SyftScanOpts struct {
 	//
 	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
 	//
-	BasePath string // syft (../../commands.gen.go:235:2)
+	BasePath string // syft (../../commands.gen.go:236:2)
 	//
 	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
 	//
-	Enrich []string // syft (../../commands.gen.go:238:2)
+	Enrich []string // syft (../../commands.gen.go:239:2)
 	//
 	// --exclude: exclude paths from being scanned using a glob expression
 	//
-	Exclude []string // syft (../../commands.gen.go:241:2)
+	Exclude []string // syft (../../commands.gen.go:242:2)
 	//
 	// --file: file to write the default report output to
 	//
 	//
 	// Default: "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
-	File string // syft (../../commands.gen.go:245:2)
+	File string // syft (../../commands.gen.go:246:2)
 	//
 	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
 	//
-	From []string // syft (../../commands.gen.go:248:2)
+	From []string // syft (../../commands.gen.go:249:2)
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	Output []string // syft (../../commands.gen.go:251:2)
+	Output []string // syft (../../commands.gen.go:252:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
-	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:254:2)
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:255:2)
 	//
 	// --parallelism: number of cataloger workers to run in parallel
 	//
-	Parallelism int // syft (../../commands.gen.go:257:2)
+	Parallelism int // syft (../../commands.gen.go:258:2)
 	//
 	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
 	//
-	Platform string // syft (../../commands.gen.go:260:2)
+	Platform string // syft (../../commands.gen.go:261:2)
 	//
 	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
 	//
 	//
 	// Default: "squashed"
-	Scope string // syft (../../commands.gen.go:264:2)
+	Scope string // syft (../../commands.gen.go:265:2)
 	//
 	// --select-catalogers: add, remove, and filter the catalogers to be used
 	//
-	SelectCatalogers []string // syft (../../commands.gen.go:267:2)
+	SelectCatalogers []string // syft (../../commands.gen.go:268:2)
 	//
 	// --source-name: set the name of the target being analyzed
 	//
-	SourceName string // syft (../../commands.gen.go:270:2)
+	SourceName string // syft (../../commands.gen.go:271:2)
 	//
 	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
 	//
-	SourceSupplier string // syft (../../commands.gen.go:273:2)
+	SourceSupplier string // syft (../../commands.gen.go:274:2)
 	//
 	// --source-version: set the version of the target being analyzed
 	//
-	SourceVersion string // syft (../../commands.gen.go:276:2)
+	SourceVersion string // syft (../../commands.gen.go:277:2)
 	//
 	// --template: specify the path to a Go template file
 	//
-	Template string // syft (../../commands.gen.go:279:2)
+	Template string // syft (../../commands.gen.go:280:2)
 }
 
 // Scan prepares the "syft scan" command.
 // Generate an SBOM
-func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands.gen.go:232:1)
+func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands.gen.go:233:1)
 	q := r.query.Select("scan")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `basePath` optional argument
@@ -558,12 +559,12 @@ type SyftVersionOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // syft (../../commands.gen.go:337:2)
+	Output string // syft (../../commands.gen.go:338:2)
 }
 
 // Version prepares the "syft version" command.
 // show version information
-func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:333:1)
+func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:334:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `output` optional argument

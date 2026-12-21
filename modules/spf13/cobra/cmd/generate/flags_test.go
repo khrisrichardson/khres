@@ -237,3 +237,132 @@ func TestParseHelpTemplate(t *testing.T) {
 		}
 	}
 }
+
+// Cosign's usages of its key flags.
+const (
+	usagePrivateKey = "path to the private key file, KMS URI or Kubernetes Secret"
+	usagePublicKey  = "path to the public key file, KMS URI or Kubernetes Secret"
+	usageClientKey  = "path to the X.509 private key file in PEM format to be used, " +
+		"together with the 'registry-client-cert' value, for the connection to the registry"
+)
+
+func TestNamesSecret(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		want bool
+	}{
+		{usagePrivateKey, true},
+		{usageClientKey, true},
+		// "Kubernetes Secret" comes after "public key", which decides.
+		{usagePublicKey, false},
+		{"path to the cluster template file.", false},
+		{"registry basic auth password", true},
+		{"the key's PASSPHRASE", true},
+		{"registry bearer auth token", true},
+		{"read credentials from here", true},
+		// Whole words only.
+		{"path to the tokenizer config", false},
+		{"a secretive flag", false},
+		{"registry token", true},
+	} {
+		if got := namesSecret(tc.text); got != tc.want {
+			t.Errorf("namesSecret(%q) = %v, want %v", tc.text, got, tc.want)
+		}
+	}
+}
+
+// helpSign is --help as cosign's sign prints it: a private key, a public key
+// and a plain file, which Cobra marks as files, and a password taken as text.
+const helpSign = "Usage:\ncosign sign [flags]\n\nFlags:\n" +
+	"    --key='':\n\t" + usagePrivateKey + "\n\n" +
+	"    --certificate-key='':\n\t" + usagePublicKey + "\n\n" +
+	"    --output-file='':\n\twrite the signature to FILE\n\n" +
+	"    --registry-password='':\n\tregistry basic auth password\n\n"
+
+// A file flag whose usage names a private key is a secret; one naming a public
+// key, or nothing secret, stays a file, and a text flag stays text.
+func TestApplyCompletionSecret(t *testing.T) {
+	flags := parseHelp(helpSign)
+
+	const file = ":8\n"
+
+	stdouts := []string{file, "pub\n" + file, file, ":4\n"}
+	want := []string{kindSecret, kindFile, kindFile, kindString}
+
+	if len(flags) != len(want) {
+		t.Fatalf("parseHelp = %+v, want %d flags", flags, len(want))
+	}
+
+	for i := range flags {
+		applyCompletion(&flags[i], stdouts[i])
+
+		if flags[i].Kind != want[i] || flags[i].Default != "" {
+			t.Errorf("flag %d = %+v, want kind %s and no default", i, flags[i], want[i])
+		}
+	}
+}
+
+// A secret file is mounted with WithSecretFile, never passed as text; a text
+// flag that names a secret stays text, marked unresolved, and a boolean never is.
+func TestRenderSourceSecrets(t *testing.T) {
+	flags := []flag{
+		{Name: "key", Usage: usagePrivateKey, Kind: kindSecret},
+		{Name: "keys", Kind: kindSecret, Many: true},
+		{Name: "registry-password", Usage: "registry basic auth password", Kind: kindString},
+		{Name: "token", Kind: kindString},
+		{Name: "password-stdin", Usage: "read the password from stdin", Kind: kindBool},
+		{Name: "format", Usage: "output format", Kind: kindString},
+	}
+	if err := params(flags); err != nil {
+		t.Fatal(err)
+	}
+
+	cmds := []command{{Path: []string{"sign"}, Flags: flags}}
+
+	if _, err := renderSource("tool", "Tool", "", cobraGenerator, cmds); err == nil {
+		t.Error("a secret flag with no module name gave no error")
+	}
+
+	src, err := renderSource("tool", "Tool", "tool", cobraGenerator, cmds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := parser.ParseFile(token.NewFileSet(), "commands.gen.go", src, 0); err != nil {
+		t.Fatalf("generated code does not parse: %v\n%s", err, src)
+	}
+
+	const unresolved = "\t// Unresolved: this flag takes a secret on the command line; see #439.\n"
+
+	for _, want := range []string{
+		`"dagger/tool/internal/dagger"`,
+		// Mounting a secret cannot fail, so it needs no context and no error.
+		"func (m *Tool) Sign(\n\t// --key: " + usagePrivateKey + "\n",
+		"\t// +optional\n\tkey *dagger.Secret,",
+		"\tkeys []*dagger.Secret,",
+		") *ToolCommand {",
+		`cmd = cmd.WithSecretFile("--key", key)`,
+		"for _, v := range keys {\n\t\tif v != nil {\n\t\t\tcmd = cmd.WithSecretFile(\"--keys\", v)",
+		"// --registry-password: registry basic auth password\n" + unresolved +
+			"\t// +optional\n\tregistryPassword string,",
+		"// --token\n" + unresolved + "\t// +optional\n\ttoken string,",
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("generated code lacks %q:\n%s", want, src)
+		}
+	}
+
+	for _, unwanted := range []string{
+		"--key=", "\n" + unresolved + "\t// +optional\n\tpasswordStdin bool,",
+		"\n" + unresolved + "\t// +optional\n\tformat string,",
+	} {
+		if strings.Contains(src, unwanted) {
+			t.Errorf("generated code has %q:\n%s", unwanted, src)
+		}
+	}
+
+	if strings.Count(src, unresolved) != 2 {
+		t.Errorf("generated code marks %d flags unresolved, want 2:\n%s",
+			strings.Count(src, unresolved), src)
+	}
+}
