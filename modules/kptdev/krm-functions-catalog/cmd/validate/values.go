@@ -10,7 +10,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -33,24 +36,32 @@ var valuesFiles = declaration.Files{
 // alone, such as examples that keep stale pins on purpose. A generated file's
 // pins follow the files it is generated from, and its own stale check holds it
 // to them.
+// Its receipt examines each of those files holding a pin, and finds, for each
+// setter that writes more than one value, each value, at the first file that
+// holds it.
 // +check
 func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Workspace) error {
-	pins, err := authoredPins(ctx, ws, valuesFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "krm-functions-catalog-validate values", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, valuesFiles)
+		if err != nil {
+			return err
+		}
 
-	if split := divergent(pins); len(split) > 0 {
-		return fmt.Errorf("these setters write more than one value; resolve them again:\n%s",
-			strings.Join(split, "\n"))
-	}
+		pins, err := authoredPins(ctx, src)
+		if err != nil {
+			return err
+		}
 
-	return nil
+		judge(run, "setter-writes-values", pinFiles(pins), divergent(pins))
+
+		return nil
+	})
 }
 
 // divergent returns, for each setter that writes more than one value among
-// pins, the setter and where it writes each value, in the setter's order.
-func divergent(pins []khrespins.Pin) []string {
+// pins, each value and where it is written, in the setter's order, then the
+// value's.
+func divergent(pins []khrespins.Pin) []finding {
 	where := map[string]map[string][]string{}
 	for _, p := range pins {
 		if where[p.Setter] == nil {
@@ -60,7 +71,7 @@ func divergent(pins []khrespins.Pin) []string {
 		where[p.Setter][p.Pinned()] = append(where[p.Setter][p.Pinned()], p.File)
 	}
 
-	var split []string
+	var split []finding
 
 	for _, setter := range slices.Sorted(maps.Keys(where)) {
 		values := where[setter]
@@ -68,9 +79,12 @@ func divergent(pins []khrespins.Pin) []string {
 			continue
 		}
 
-		split = append(split, fmt.Sprintf("${%s}:", setter))
 		for _, v := range slices.Sorted(maps.Keys(values)) {
-			split = append(split, fmt.Sprintf("  %s in %s", v, strings.Join(values[v], ", ")))
+			split = append(split, finding{
+				file: values[v][0],
+				message: fmt.Sprintf("${%s} writes %s in %s, one of %d values; resolve it again",
+					setter, v, strings.Join(values[v], ", "), len(values)),
+			})
 		}
 	}
 

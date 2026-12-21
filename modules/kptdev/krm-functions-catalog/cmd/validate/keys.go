@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
@@ -33,35 +35,43 @@ var keysFiles = declaration.Files{
 // an example in a README is held to the rule the files it shows are. A key in
 // lower case, such as a schema's version field, and one whose template holds
 // more than the setter, such as an engine image's, are names someone else chose.
+// Its receipt examines each file holding a setter, and finds each key that
+// does not mirror its setter.
 // +check
 func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := attributesdirectory.WithoutGenerated(ctx, keysFiles.Source(ws))
-	if err != nil {
-		return err
-	}
+	files := keysFiles.Source(ws)
 
-	matches, err := treedirectory.Tree{Directory: src}.Search(ctx, setters.Default.Search(),
-		[]string{"**/*.yaml", "**/*.yml", "**/*.md"})
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "krm-functions-catalog-validate keys", func(run *sarif.Run) error {
+		src, err := attributesdirectory.WithoutGenerated(ctx, files)
+		if err != nil {
+			return err
+		}
 
-	var wrong []string
-	for _, m := range matches {
-		wrong = append(wrong, misnamed(m.File, m.Lines)...)
-	}
+		matches, err := treedirectory.Tree{Directory: src}.Search(ctx, setters.Default.Search(),
+			[]string{"**/*.yaml", "**/*.yml", "**/*.md"})
+		if err != nil {
+			return err
+		}
 
-	if len(wrong) > 0 {
-		return fmt.Errorf("these keys do not mirror their setters:\n%s", strings.Join(wrong, "\n"))
-	}
+		examined := make([]string, 0, len(matches))
 
-	return nil
+		var wrong []finding
+
+		for _, m := range matches {
+			examined = append(examined, m.File)
+			wrong = append(wrong, misnamed(m.File, m.Lines)...)
+		}
+
+		judge(run, "key-mirrors-no-setter", examined, wrong)
+
+		return nil
+	})
 }
 
-// misnamed returns, for each pin among lines of file whose key does not
-// mirror its setter, where it is and the key it should have.
-func misnamed(file, lines string) []string {
-	var wrong []string
+// misnamed returns each pin among lines of file whose key does not mirror its
+// setter, with the key it should have.
+func misnamed(file, lines string) []finding {
+	var wrong []finding
 
 	for line := range strings.Lines(lines) {
 		pins, ok := khrespins.Parse(line)
@@ -71,7 +81,10 @@ func misnamed(file, lines string) []string {
 		}
 
 		if p := &pins[0]; khrespins.MisnamedKey(p) {
-			wrong = append(wrong, fmt.Sprintf("%s: %s should be %s", file, p.Key, khrespins.Key(p.Setter)))
+			wrong = append(wrong, finding{
+				file:    file,
+				message: fmt.Sprintf("%s should be %s", p.Key, khrespins.Key(p.Setter)),
+			})
 		}
 	}
 

@@ -11,16 +11,19 @@ import (
 )
 
 func TestUnnamed(t *testing.T) {
-	const file = "a.yaml"
+	const file = secondFile
 
 	pins := []khrespins.Pin{
 		{File: file, Key: "V", Setter: "https://github.com/siderolabs/talos.git?next"},
 		{File: file, Key: "I", Setter: "registry.k8s.io/kube-apiserver"},
 		{File: file, Key: "D", Setter: "dagger.toml@digest"},
-		{File: "b.yaml", Key: "version", Setter: "kubernetes"},
+		{File: firstFile, Key: "version", Setter: "kubernetes"},
 	}
 
-	want := []string{"b.yaml: version: ${kubernetes}"}
+	want := []finding{{
+		file:    firstFile,
+		message: "version: ${kubernetes} names no source or file; name the source by its URL",
+	}}
 	if got := unnamed(pins); !slices.Equal(got, want) {
 		t.Errorf("unnamed = %q, want %q", got, want)
 	}

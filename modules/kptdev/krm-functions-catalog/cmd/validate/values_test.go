@@ -18,10 +18,11 @@ func TestDivergent(t *testing.T) {
 	)
 
 	lines := map[string]string{
-		"a.yaml": "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: " + git,
-		"b.yaml": "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r4 # kpt-set: " + git,
-		"c.yaml": "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: " + git,
-		"d.yaml": "image: ghcr.io/siderolabs/talos:v1.14.7 # kpt-set: ghcr.io/siderolabs/talos:" + talos,
+		secondFile: "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: " + git,
+		firstFile:  "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r4 # kpt-set: " + git,
+		"c.yaml":   "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: " + git,
+		"d.yaml": "image: ghcr.io/siderolabs/talos:v1.14.7 # kpt-set: " +
+			"ghcr.io/siderolabs/talos:" + talos,
 		"e.yaml": "TALOS: v1.14.7 # kpt-set: " + talos,
 	}
 
@@ -40,10 +41,11 @@ func TestDivergent(t *testing.T) {
 		pins = append(pins, ps...)
 	}
 
-	want := []string{
-		git + ":",
-		"  2.56.1-r3 in a.yaml, c.yaml",
-		"  2.56.1-r4 in b.yaml",
+	const again = ", one of 2 values; resolve it again"
+
+	want := []finding{
+		{file: secondFile, message: git + " writes 2.56.1-r3 in a.yaml, c.yaml" + again},
+		{file: firstFile, message: git + " writes 2.56.1-r4 in b.yaml" + again},
 	}
 	if got := divergent(pins); !slices.Equal(got, want) {
 		t.Errorf("divergent = %q, want %q", got, want)
