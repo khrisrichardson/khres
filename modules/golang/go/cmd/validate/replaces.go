@@ -5,9 +5,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
@@ -27,58 +28,62 @@ var replacesFiles = declaration.Files{Inputs: []string{module.GoMods, declaratio
 // A replace pins a dependency against what its requirers ask for, so its
 // reason belongs beside it: a comment on the line, above it, or above the
 // replace block it sits in. The Dagger SDK's generated modules are left out.
+// Its receipt examines each hand-written go.mod, and finds each replace with
+// no reason, at its line.
 // +check
 func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 	src := replacesFiles.Source(ws)
 
-	files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
-	if err != nil {
-		return err
-	}
-
-	var errs []error
-
-	for _, file := range files {
-		contents, err := src.File(file).Contents(ctx)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", file, err)
-		}
-
-		unexplained, err := unexplainedReplaces(file, []byte(contents))
+	return keep(ctx, "go-validate replaces", func(run *sarif.Run) error {
+		files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 		if err != nil {
 			return err
 		}
 
-		for _, r := range unexplained {
-			errs = append(errs, fmt.Errorf("%s:%d: replace %s has no comment giving its reason",
-				file, r.line, r.path))
+		var found []finding
+
+		for _, file := range files {
+			contents, err := src.File(file).Contents(ctx)
+			if err != nil {
+				return fmt.Errorf("read %s: %w", file, err)
+			}
+
+			unexplained, err := unexplainedReplaces(file, []byte(contents))
+			if err != nil {
+				return err
+			}
+
+			found = append(found, unexplained...)
 		}
-	}
 
-	return errors.Join(errs...)
+		judge(run, "replace-gives-no-reason", files, found)
+
+		return nil
+	})
 }
 
-// replaceLine is a replace directive: the module it replaces and its line.
-type replaceLine struct {
-	path string
-	line int
-}
-
-// unexplainedReplaces returns the replace directives of go.mod contents data
-// with no comment on their line, above them, or above their block.
-func unexplainedReplaces(file string, data []byte) ([]replaceLine, error) {
+// unexplainedReplaces returns the replace directives of go.mod file, whose
+// contents are data, with no comment on their line, above them, or above their
+// block, each at its line.
+func unexplainedReplaces(file string, data []byte) ([]finding, error) {
 	f, err := modfile.Parse(file, data, nil)
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
 
-	var out []replaceLine
+	var out []finding
+
+	unexplained := func(path string, line int) finding {
+		return finding{
+			file: file, line: line, message: "replace " + path + " has no comment giving its reason",
+		}
+	}
 
 	for _, stmt := range f.Syntax.Stmt {
 		switch s := stmt.(type) {
 		case *modfile.Line:
 			if len(s.Token) > 1 && s.Token[0] == "replace" && !commented(s.Comments) {
-				out = append(out, replaceLine{s.Token[1], s.Start.Line})
+				out = append(out, unexplained(s.Token[1], s.Start.Line))
 			}
 		case *modfile.LineBlock:
 			if len(s.Token) == 0 || s.Token[0] != "replace" || commented(s.Comments) {
@@ -87,7 +92,7 @@ func unexplainedReplaces(file string, data []byte) ([]replaceLine, error) {
 
 			for _, l := range s.Line {
 				if !commented(l.Comments) && len(l.Token) > 0 {
-					out = append(out, replaceLine{l.Token[0], l.Start.Line})
+					out = append(out, unexplained(l.Token[0], l.Start.Line))
 				}
 			}
 		}

@@ -40,16 +40,22 @@ type Violation struct {
 	SetBy string
 }
 
-// String describes v, for a check's report.
+// String describes v, for a check's report: its module's directory, then its
+// Reason.
 func (v Violation) String() string {
+	return v.Dir + ": " + v.Reason()
+}
+
+// Reason says what is wrong with v's go directive, and why.
+func (v Violation) Reason() string {
 	named := "go " + v.Directive
 	if v.Directive == "" {
 		named = "no go directive, which Go reads as go 1.16"
 	}
 
 	if !v.Library {
-		return fmt.Sprintf("%s: %s, but a module no other requires names go %s, "+
-			"the pinned toolchain", v.Dir, named, v.Want)
+		return fmt.Sprintf("%s, but a module no other requires names go %s, the pinned toolchain",
+			named, v.Want)
 	}
 
 	why := "the oldest supported release"
@@ -57,8 +63,7 @@ func (v Violation) String() string {
 		why = "the go directive of " + v.SetBy + ", which it requires"
 	}
 
-	return fmt.Sprintf("%s: %s, but a library module names go %s, %s",
-		v.Dir, named, v.Want, why)
+	return fmt.Sprintf("%s, but a library module names go %s, %s", named, v.Want, why)
 }
 
 // Requirement is a module of a library module's graph and its go directive.

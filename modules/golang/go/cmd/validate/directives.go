@@ -11,6 +11,10 @@ import (
 	"strings"
 	"sync"
 
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"golang.org/x/mod/modfile"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
@@ -38,10 +42,21 @@ const graphFormat = "{{if not .Main}}{{.Path}} {{.GoVersion}}{{end}}"
 // toolchain is the newest, and the highest go directive of its graph, as go
 // list -m reads it. A failure names the module whose go directive sets the
 // floor. Every other module names the pinned toolchain's version.
+// Its receipt examines each hand-written go.mod, and finds each go directive
+// its kind does not call for, at its line, or at the go.mod that has none.
 // +check
 func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 	src := directivesFiles.Source(ws)
 
+	return keep(ctx, "go-validate directives", func(run *sarif.Run) error {
+		return directives(ctx, src, run)
+	})
+}
+
+// directives fills run with each hand-written go.mod of src, and each go
+// directive its module's kind does not call for, and returns why it could not
+// run, if it could not.
+func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 	if err != nil {
 		return err
@@ -84,12 +99,28 @@ func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	errs := make([]error, len(violations))
-	for i, v := range violations {
-		errs[i] = errors.New(v.String())
+	judge(run, "go-directive-differs", files, misdirected(mods, violations))
+
+	return nil
+}
+
+// misdirected returns each violation as a finding at its module's go
+// directive in mods, by directory, or at its go.mod when it has none.
+func misdirected(mods map[string][]byte, violations []directive.Violation) []finding {
+	found := make([]finding, 0, len(violations))
+
+	for _, v := range violations {
+		file := path.Join(v.Dir, "go.mod")
+
+		line := 0
+		if f, err := modfile.ParseLax(file, mods[v.Dir], nil); err == nil && f.Go != nil {
+			line = f.Go.Syntax.Start.Line
+		}
+
+		found = append(found, finding{file: file, line: line, message: v.Reason()})
 	}
 
-	return errors.Join(errs...)
+	return found
 }
 
 // libraryGraphs returns the graph of each library module, by its directory, as
