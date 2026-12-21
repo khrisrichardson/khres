@@ -53,6 +53,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 42, 50))
         )
+        .withFunction(
+          function("ToolModulesGenerated", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("ToolModulesGenerated fails when a tool module holds Go that was not generated.\n\nA tool module is what dagger-generate writes from its record, tool.yaml: the\nCLI's commands and flags, its install, its bindings. A method written by\nhand beside them could not be written again with the rest, and its callers\nwould call a surface no record describes. So every Go file of a tool module\noutside its internal directory must carry Go's generated header, read with\ngo/ast.IsGenerated. What a caller needs beyond the generated surface lives\nwith the caller, or in a library or module of its own.")
+            .withSourceMap(sourceMap("generated.go", 42, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("generated.go", 42, 60))
+        )
         .withConstructor(function("", typeDef.withObject("Validate")))
     ]
   }
