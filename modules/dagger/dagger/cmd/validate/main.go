@@ -8,9 +8,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
@@ -25,27 +26,50 @@ var emptyDirectoriesFiles = declaration.Files{Inputs: declaration.AllFiles}
 
 // EmptyDirectories fails when the workspace has an empty directory.
 //
+// It fails too when it could not list the workspace.
+//
 // Dagger's cache keys a directory by its whole tree, empty directories
 // included, but git stores no empty directory. A checkout holding one is
 // therefore a different input from every clone of the same commit, so neither
 // reuses the other's cache: a clone re-runs every check that reads the
-// workspace, though every file matches.
+// workspace, though every file matches. Its receipt examines each directory
+// and finds each empty one; a workspace with none examined nothing.
 // +check
 func (*DaggerValidate) EmptyDirectories(ctx context.Context, ws *dagger.Workspace) error {
-	paths, err := emptyDirectoriesFiles.Source(ws).Glob(ctx, "**")
-	if err != nil {
-		return err
+	src := emptyDirectoriesFiles.Source(ws)
+
+	return keep(ctx, "dagger-validate empty-directories", func(run *sarif.Run) error {
+		paths, err := src.Glob(ctx, "**")
+		if err != nil {
+			return err
+		}
+
+		judgeDirectories(run, paths)
+
+		return nil
+	})
+}
+
+// judgeDirectories fills run from paths, every path of the workspace, as
+// Directory.glob reports them: the directories examined, and each empty one.
+func judgeDirectories(run *sarif.Run, paths []string) {
+	var directories []string
+
+	for _, p := range paths {
+		if strings.HasSuffix(p, "/") {
+			directories = append(directories, p)
+		}
 	}
 
-	if empty := emptyDirectories(paths); len(empty) > 0 {
-		return fmt.Errorf(
-			"git stores no empty directory, so these make this checkout a different "+
-				"Dagger input from its clones; remove them:\n%s",
-			strings.Join(empty, "\n"),
-		)
+	empty := emptyDirectories(paths)
+	found := make([]finding, 0, len(empty))
+
+	for _, dir := range empty {
+		found = append(found, finding{file: dir, message: "git stores no empty directory, " +
+			"so this one makes the checkout a different Dagger input from its clones: remove it"})
 	}
 
-	return nil
+	judge(run, "empty-directory", directories, found)
 }
 
 // emptyDirectories returns the directories among paths that contain nothing.

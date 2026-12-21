@@ -9,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
@@ -29,6 +30,8 @@ var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "*
 
 // Frameworks fails when a tool module's record names a framework its CLI does not use.
 //
+// It fails too when it could not read a record or the CLI's imports.
+//
 // dagger-generate tool finds a CLI's framework from what the CLI's own
 // packages import, cobra, kingpin or neither, and records it in the module's
 // tool.yaml, from which the module's bindings are written. A later release
@@ -39,6 +42,15 @@ var frameworksFiles = declaration.Files{Inputs: []string{"**/" + record.File, "*
 func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) error {
 	src := frameworksFiles.Source(ws)
 
+	return keep(ctx, "dagger-validate frameworks", func(run *sarif.Run) error {
+		return frameworks(ctx, src, run)
+	})
+}
+
+// frameworks fills run with each tool module record of src, and each that
+// names a framework its CLI does not use, and returns why it could not run, if
+// it could not.
+func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	files, err := src.Glob(ctx, "**/"+record.File)
 	if err != nil {
 		return fmt.Errorf("find %s files: %w", record.File, err)
@@ -64,19 +76,18 @@ func (*DaggerValidate) Frameworks(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	var found []string
+	var found []finding
 
-	for _, msg := range wrong {
+	for i, msg := range wrong {
 		if msg != "" {
-			found = append(found, msg)
+			found = append(found, finding{
+				file:    files[i],
+				message: msg + ": write the module again with dagger-generate tool",
+			})
 		}
 	}
 
-	if len(found) > 0 {
-		return fmt.Errorf("these records name a framework their CLI does not use; "+
-			"write the module again with dagger-generate tool:\n%s",
-			strings.Join(found, "\n"))
-	}
+	judge(run, "framework-differs", files, found)
 
 	return nil
 }
@@ -138,8 +149,8 @@ func framework(ctx context.Context, src *dagger.Directory, file string) (string,
 		return "", nil
 	}
 
-	return fmt.Sprintf("%s: records %s, but %s imports %s",
-		file, recorded, r.CLI.Pkg, describeFramework(found)), nil
+	return fmt.Sprintf("records %s, but %s imports %s",
+		recorded, r.CLI.Pkg, describeFramework(found)), nil
 }
 
 // describeFramework says what a CLI whose packages show framework imports.
