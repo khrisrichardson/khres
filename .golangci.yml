@@ -473,7 +473,7 @@ linters:
       - forbidigo
     # pending: https://github.com/khrisrichardson/khres/issues/451, which moves
     # each generator to the module that owns its toolchain
-    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|lock|main|npm|pins|sources|tools|transformer)\.go$
+    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|lock|main|npm|pins|sources|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
