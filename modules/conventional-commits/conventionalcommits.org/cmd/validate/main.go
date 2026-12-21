@@ -13,11 +13,15 @@ import (
 	"slices"
 	"strings"
 
-	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"go.yaml.in/yaml/v3"
 
+	"dagger.io/dagger/core"
+
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
 	"dagger/conventionalcommits-org-validate/internal/dagger/clients/wolfi"
@@ -69,6 +73,8 @@ var templates = []template{
 
 // Commits fails when HEAD's message breaks the grammar releases read it by.
 //
+// It fails too when it could not read what it judges.
+//
 // It fails when HEAD's header is not one a release counts, when git reads a
 // trailer the grammar does not know or misses one, or when HEAD changes a
 // decision without saying why.
@@ -99,54 +105,155 @@ var templates = []template{
 // commit's message, the one these checks read, rather than the pull request's
 // title, which none reads. A commit with one parent, such as a push to main,
 // has no base to count from, and passes.
+//
+// Its receipt examines HEAD's commit, the one merged in of a merge, and
+// .conform.yaml when there is one, and finds each rule broken, one result
+// each. Reading HEAD, its trailers or its changes failing could not run,
+// never a pass.
 // +check
 func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	if err := conformAgrees(ctx, commitsFiles.Source(ws)); err != nil {
-		return err
+	run, err := commitReceipt(ctx, commitsFiles.Source(ws), commitsFiles.Git(ws).Head())
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	head := commitsFiles.Git(ws).Head()
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// commits is the name Commits' receipt gives the check that judged, which
+// runs no tool but this module's own code and git's trailer parser.
+const commits = "conventionalcommits-org-validate commits"
+
+// commitReceipt returns Commits' receipt for head, read with src: the commit
+// it judged, and .conform.yaml when it read one, and each rule it breaks. It
+// returns why it could not run, if it could not.
+func commitReceipt(
+	ctx context.Context, src *core.Directory, head *core.GitRef,
+) (*sarif.Run, error) {
+	version, err := module.Version(ctx)
+	run := outcome.NewRun(commits, version)
+
+	if err != nil {
+		return run, err
+	}
+
+	conform, err := conformAgrees(ctx, src)
+	if err != nil {
+		return run, err
+	}
+
+	commit, err := headCommit(ctx, head)
+	if err != nil {
+		return run, err
+	}
+
+	sha, err := commit.SHA(ctx)
+	if err != nil {
+		return run, fmt.Errorf("read HEAD's SHA: %w", err)
+	}
 
 	message, err := headMessage(ctx, head)
 	if err != nil {
-		return err
+		return run, err
 	}
 
 	trailers, err := readTrailers(ctx, message)
 	if err != nil {
-		return err
+		return run, err
 	}
 
 	changed, err := changedDecisions(ctx, head.TargetCommit())
 	if err != nil {
-		return err
+		return run, err
 	}
 
 	merged, err := mergedCommits(ctx, head)
 	if err != nil {
-		return err
+		return run, err
 	}
 
-	if err := errors.Join(checkMessage(message, trailers, changed), oneCommit(merged)); err != nil {
-		return fmt.Errorf("HEAD: %w", err)
+	found := checkMessage(message, trailers, changed)
+	if err := oneCommit(merged); err != nil {
+		found = append(found, violation{rule: "one-commit", err: err})
 	}
 
-	return nil
+	judgeCommit(run, "git:"+sha, conform, found)
+
+	return run, nil
 }
 
-// checkMessage returns an error unless message, whose trailers git reads as
-// trailers, meets the grammar, and says why it changes the decision section of
-// each record in changed, if any.
-func checkMessage(message string, trailers []release.Trailer, changed []string) error {
-	errs := []error{release.Check(message), release.CheckTrailers(message, trailers)}
-	if len(changed) > 0 {
-		if err := release.CheckDecisionReason(trailers); err != nil {
-			errs = append(errs, fmt.Errorf("it changes the decision section of %s: %w",
-				strings.Join(changed, ", "), err))
+// A violation is a rule HEAD breaks, and how.
+type violation struct {
+	rule string
+	err  error
+}
+
+// conformCheck is what conformAgrees read of .conform.yaml: whether there was
+// one, and, when its types are not the release package's, how they differ.
+type conformCheck struct {
+	read     bool
+	disagree error
+}
+
+// judgeCommit fills run with what Commits examined, the commit at uri and the
+// .conform.yaml conform says it read, and what it found: each violation of the
+// commit's, and conform's types disagreeing, located at .conform.yaml.
+func judgeCommit(run *sarif.Run, uri string, conform conformCheck, found []violation) {
+	run.Results = []*sarif.Result{}
+
+	run.AddDistinctArtifact(uri)
+
+	for _, v := range found {
+		run.Results = append(run.Results, commitResult(v.rule, uri, v.err))
+	}
+
+	if conform.read {
+		run.AddDistinctArtifact(conformFile)
+
+		if conform.disagree != nil {
+			run.Results = append(run.Results, commitResult("conform-types", conformFile,
+				conform.disagree))
 		}
 	}
 
-	return errors.Join(errs...)
+	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// commitResult returns a result of rule at uri, saying err.
+func commitResult(rule, uri string, err error) *sarif.Result {
+	return sarif.NewRuleResult(rule).
+		WithMessage(sarif.NewTextMessage(err.Error())).
+		WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+			sarif.NewPhysicalLocation().
+				WithArtifactLocation(sarif.NewSimpleArtifactLocation(uri)))})
+}
+
+// checkMessage returns each rule message breaks, whose trailers git reads as
+// trailers: the grammar's header and trailers, and, when it changes the
+// decision section of each record in changed, saying why.
+func checkMessage(message string, trailers []release.Trailer, changed []string) []violation {
+	var found []violation
+
+	if err := release.Check(message); err != nil {
+		found = append(found, violation{rule: "header", err: err})
+	}
+
+	if err := release.CheckTrailers(message, trailers); err != nil {
+		found = append(found, violation{rule: "trailers", err: err})
+	}
+
+	if len(changed) > 0 {
+		if err := release.CheckDecisionReason(trailers); err != nil {
+			found = append(found, violation{rule: "decision-reason", err: fmt.Errorf(
+				"it changes the decision section of %s: %w", strings.Join(changed, ", "), err)})
+		}
+	}
+
+	return found
 }
 
 // readTrailers returns the trailers git reads from message.
@@ -261,30 +368,31 @@ func decision(document string) (string, bool) {
 	return "", false
 }
 
-// conformAgrees returns an error when src has a .conform.yaml whose types are
-// not the release package's.
-func conformAgrees(ctx context.Context, src *core.Directory) error {
+// conformAgrees returns whether src has a .conform.yaml, and when it does
+// and its types are not the release package's, how they differ.
+func conformAgrees(ctx context.Context, src *core.Directory) (conformCheck, error) {
 	ok, err := src.Exists(ctx, conformFile)
 	if err != nil || !ok {
-		return err
+		return conformCheck{}, err
 	}
 
 	contents, err := src.File(conformFile).Contents(ctx)
 	if err != nil {
-		return err
+		return conformCheck{}, err
 	}
 
 	got, err := conformTypes(contents)
 	if err != nil {
-		return fmt.Errorf("%s: %w", conformFile, err)
+		return conformCheck{}, fmt.Errorf("%s: %w", conformFile, err)
 	}
 
+	check := conformCheck{read: true}
 	if want := withoutDefaults(release.Types); !slices.Equal(got, want) {
-		return fmt.Errorf("%s lists the types %s, but releases read %s besides feat and fix",
-			conformFile, strings.Join(got, ", "), strings.Join(want, ", "))
+		check.disagree = fmt.Errorf("%s lists the types %s, but releases read %s besides "+
+			"feat and fix", conformFile, strings.Join(got, ", "), strings.Join(want, ", "))
 	}
 
-	return nil
+	return check, nil
 }
 
 // conformTypes returns the types each commit policy of a .conform.yaml lists,
@@ -366,18 +474,29 @@ func oneCommit(merged int) error {
 	return nil
 }
 
-// headMessage returns the message of the commit head names, or of a merge, its
-// last parent's.
-func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
+// headCommit returns the commit head names, or of a merge, its last parent:
+// the commit merged in, whose message a squash merge lands.
+func headCommit(ctx context.Context, head *core.GitRef) (*core.GitCommit, error) {
 	commit := head.TargetCommit()
 
 	parents, err := commit.ParentSHAs(ctx)
 	if err != nil {
-		return "", fmt.Errorf("read HEAD's parents: %w", err)
+		return nil, fmt.Errorf("read HEAD's parents: %w", err)
 	}
 
 	if len(parents) > 1 {
 		commit = head.AsRepository().Commit(parents[len(parents)-1])
+	}
+
+	return commit, nil
+}
+
+// headMessage returns the message of the commit head names, or of a merge, its
+// last parent's.
+func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
+	commit, err := headCommit(ctx, head)
+	if err != nil {
+		return "", err
 	}
 
 	message, err := commit.Message(ctx)

@@ -205,9 +205,9 @@ func TestDecisionTrailers(t *testing.T) {
 			header + signed, changed(strings.Replace(before, "Why.", "Why, again.", 1)), true,
 		},
 	} {
-		err := checkMessage(tc.message, gitTrailers(t, tc.message), tc.changed)
-		if (err == nil) != tc.ok {
-			t.Errorf("%s: checkMessage = %v, want ok %v", tc.name, err, tc.ok)
+		found := checkMessage(tc.message, gitTrailers(t, tc.message), tc.changed)
+		if (len(found) == 0) != tc.ok {
+			t.Errorf("%s: checkMessage = %v, want ok %v", tc.name, found, tc.ok)
 		}
 	}
 }
