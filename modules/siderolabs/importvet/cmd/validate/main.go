@@ -7,14 +7,18 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	pathpkg "path"
 	"path/filepath"
 	"slices"
+	"sync"
+
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/importvet-validate/internal/dagger"
@@ -38,14 +42,38 @@ var importsFiles = declaration.Files{
 // The import may be direct, or through any of the package's dependencies.
 // importvet reads the rule files at and below the directory it runs in, so it
 // runs in each Go module that holds one. A rule file outside every Go module
-// governs nothing, and fails the check.
+// governs nothing, and fails the check. It fails too when importvet could not
+// run, or found no rule file to examine. Its receipt examines each rule file
+// and each module importvet runs in, and finds each denied import, at its
+// file, line and column, and each rule file that governs nothing.
 // +check
 func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, importsFiles)
-	if err != nil {
-		return err
+	pinned, err := importvet.New().Pinned(ctx)
+	run := outcome.NewRun("importvet", pinned)
+
+	var src *core.Directory
+	if err == nil {
+		src, err = directory.Resolved(ctx, ws, importsFiles)
 	}
 
+	if err == nil {
+		err = imports(ctx, src, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// imports runs importvet in each module of src that holds a rule file, and
+// records on run what it examined and found.
+func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
@@ -56,29 +84,53 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 		return fmt.Errorf("find %s files: %w", config, err)
 	}
 
-	ruled, err := governed(configs, mods)
+	ruled, ungoverned := governed(configs, mods)
+
+	var (
+		mu     sync.Mutex
+		denied []denial
+	)
+
+	err = gomodule.Each(ctx, ruled, func(ctx context.Context, t gomodule.GoModule) error {
+		out, runErr := importvet.New(importvet.ImportvetOpts{Source: src, Path: t.Path}).
+			Ctr().
+			WithExec([]string{"-json", "./..."}, core.ContainerWithExecOpts{UseEntrypoint: true}).
+			Stdout(ctx)
+		if runErr != nil {
+			return runErr
+		}
+
+		found, parseErr := parseDenials(t, out)
+		if parseErr != nil {
+			return parseErr
+		}
+
+		mu.Lock()
+		defer mu.Unlock()
+
+		denied = append(denied, found...)
+
+		return nil
+	})
 	if err != nil {
 		return err
 	}
 
-	return gomodule.Each(ctx, ruled, func(ctx context.Context, t gomodule.GoModule) error {
-		_, err := importvet.New(importvet.ImportvetOpts{
-			Source: src,
-			Path:   t.Path,
-		}).Run(ctx)
+	examined := slices.Clone(configs)
+	for _, m := range ruled {
+		examined = append(examined, m.Path)
+	}
 
-		return declaration.Explain(err)
-	})
+	judge(run, examined, denied, ungoverned)
+
+	return nil
 }
 
-// governed returns the modules holding a rule file, and fails on a rule file
-// that lies in no module.
-func governed(configs []string, mods []gomodule.GoModule) ([]gomodule.GoModule, error) {
-	var (
-		ruled []gomodule.GoModule
-		errs  []error
-	)
-
+// governed returns the modules holding a rule file, each once, and the rule
+// files that lie in no module.
+func governed(
+	configs []string, mods []gomodule.GoModule,
+) (ruled []gomodule.GoModule, ungoverned []string) {
 	for _, c := range configs {
 		dir := pathpkg.Dir(c)
 
@@ -94,7 +146,7 @@ func governed(configs []string, mods []gomodule.GoModule) ([]gomodule.GoModule, 
 		}
 
 		if owner == nil {
-			errs = append(errs, fmt.Errorf("%s: in no Go module, so it governs nothing", c))
+			ungoverned = append(ungoverned, c)
 
 			continue
 		}
@@ -104,5 +156,5 @@ func governed(configs []string, mods []gomodule.GoModule) ([]gomodule.GoModule, 
 		}
 	}
 
-	return ruled, errors.Join(errs...)
+	return ruled, ungoverned
 }
