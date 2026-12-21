@@ -15,8 +15,13 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type ContainerWithExecOpts = core.ContainerWithExecOpts
+type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node
+
+const ReturnTypeAny = core.ReturnTypeAny
+
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.
