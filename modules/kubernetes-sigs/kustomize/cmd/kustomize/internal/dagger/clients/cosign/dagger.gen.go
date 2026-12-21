@@ -25,7 +25,6 @@ type Node = core.Node
 type NodeClient = core.NodeClient
 type Secret = core.Secret
 type Terminal = core.Terminal
-type Void = core.Void
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

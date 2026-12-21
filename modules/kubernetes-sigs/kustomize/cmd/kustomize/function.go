@@ -15,7 +15,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/kustomize/internal/dagger"
-	"dagger/kustomize/internal/dagger/clients/cosign"
 	gotool "dagger/kustomize/internal/dagger/clients/golang"
 	"dagger/kustomize/internal/dagger/clients/wolfi"
 )
@@ -512,35 +511,27 @@ func (f *KrmFunction) Publish(
 	if err != nil {
 		return "", err
 	}
+
+	by := signer{
+		key: signingKey, password: signingPassword, token: identityToken,
+		registryUsername: registryUsername, registryPassword: registryPassword,
+	}
 	// Look just before signing, since it reads the identity token, which
 	// expires soon after it is first read.
-	signed, err := cosign.New().Signed(ctx, ref, cosign.CosignSignedOpts{
-		Attestations:     []string{"spdxjson", "cyclonedx", "openvex"},
-		SigningKey:       signingKey,
-		SigningPassword:  signingPassword,
-		IdentityToken:    identityToken,
-		RegistryUsername: registryUsername,
-		RegistryPassword: registryPassword,
-	})
+	signed, err := by.signed(ctx, ref, attestationKinds)
 	if err != nil {
 		return "", err
 	}
 
 	if signed {
-		return ref, reattestVEX(ctx, ref, vex, signingKey, signingPassword, identityToken,
-			registryUsername, registryPassword)
+		return ref, reattestVEX(ctx, ref, vex, by)
 	}
 
-	err = cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
-		Spdx:             sbom,
-		Cyclonedx:        cryptography,
-		Openvex:          vex,
-		SigningKey:       signingKey,
-		SigningPassword:  signingPassword,
-		IdentityToken:    identityToken,
-		RegistryUsername: registryUsername,
-		RegistryPassword: registryPassword,
-	})
+	err = by.sign(ctx, ref, []attested{
+		{sbom, kindSPDX, "/sbom.spdx.json"},
+		{cryptography, kindCycloneDX, "/bom.cdx.json"},
+		{vex, kindOpenVEX, openvexPredicate},
+	}, false)
 	if err != nil {
 		return "", err
 	}

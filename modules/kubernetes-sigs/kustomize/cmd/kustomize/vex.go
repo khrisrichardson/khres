@@ -16,7 +16,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 
 	"dagger/kustomize/internal/dagger"
-	"dagger/kustomize/internal/dagger/clients/cosign"
 	"dagger/kustomize/internal/dagger/clients/govulncheck"
 )
 
@@ -104,18 +103,8 @@ func ociPURL(ref string) (string, error) {
 // image whose code is unchanged keeps its signature and its other
 // attestations, but what its VEX states can change: a vulnerability becomes
 // known, or a fix ships. Only then does it carry a new VEX.
-func reattestVEX(
-	ctx context.Context, ref string, document *dagger.File,
-	signingKey, signingPassword, identityToken *dagger.Secret,
-	registryUsername string, registryPassword *dagger.Secret,
-) error {
-	attested, err := cosign.New().Attestations(ctx, ref, "openvex", cosign.CosignAttestationsOpts{
-		SigningKey:       signingKey,
-		SigningPassword:  signingPassword,
-		IdentityToken:    identityToken,
-		RegistryUsername: registryUsername,
-		RegistryPassword: registryPassword,
-	})
+func reattestVEX(ctx context.Context, ref string, document *dagger.File, by signer) error {
+	earlier, err := by.attestations(ctx, ref, kindOpenVEX)
 	if err != nil {
 		return err
 	}
@@ -125,18 +114,10 @@ func reattestVEX(
 		return err
 	}
 
-	restated, err := vex.Restates(attested, []byte(fresh))
+	restated, err := vex.Restates(earlier, []byte(fresh))
 	if err != nil || restated {
 		return err
 	}
 
-	return cosign.New().SignImage(ctx, ref, cosign.CosignSignImageOpts{
-		Openvex:          document,
-		SigningKey:       signingKey,
-		SigningPassword:  signingPassword,
-		IdentityToken:    identityToken,
-		RegistryUsername: registryUsername,
-		RegistryPassword: registryPassword,
-		AttestOnly:       true,
-	})
+	return by.sign(ctx, ref, []attested{{document, kindOpenVEX, openvexPredicate}}, true)
 }

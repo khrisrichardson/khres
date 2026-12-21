@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/declarations/*.go", "dagger/dagger/pkg/ownership/declarations/*.h", "dagger/dagger/pkg/ownership/declarations/*.s", "dagger/dagger/pkg/ownership/declarations/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "golang/go/pkg/cbom/*.go", "golang/go/pkg/cbom/*.h", "golang/go/pkg/cbom/*.s", "golang/go/pkg/cbom/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "golang/vuln/pkg/go.mod", "golang/vuln/pkg/vex/*.go", "golang/vuln/pkg/vex/*.h", "golang/vuln/pkg/vex/*.s", "golang/vuln/pkg/vex/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/*.go", "kubernetes-sigs/kustomize/pkg/krm/*.h", "kubernetes-sigs/kustomize/pkg/krm/*.s", "kubernetes-sigs/kustomize/pkg/krm/*.syso", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.go", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.h", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.s", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "kubernetes-sigs/kustomize/pkg/transform/*.go", "kubernetes-sigs/kustomize/pkg/transform/*.h", "kubernetes-sigs/kustomize/pkg/transform/*.s", "kubernetes-sigs/kustomize/pkg/transform/*.syso", "kubernetes-sigs/kustomize/pkg/version/*.go", "kubernetes-sigs/kustomize/pkg/version/*.h", "kubernetes-sigs/kustomize/pkg/version/*.s", "kubernetes-sigs/kustomize/pkg/version/*.syso", "kubernetes-sigs/kustomize/pkg/version/policy/*.go", "kubernetes-sigs/kustomize/pkg/version/policy/*.h", "kubernetes-sigs/kustomize/pkg/version/policy/*.s", "kubernetes-sigs/kustomize/pkg/version/policy/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/dagger/toml/*.go", "dagger/dagger/pkg/dagger/toml/*.h", "dagger/dagger/pkg/dagger/toml/*.s", "dagger/dagger/pkg/dagger/toml/*.syso", "dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/discovery/*.go", "dagger/dagger/pkg/discovery/*.h", "dagger/dagger/pkg/discovery/*.s", "dagger/dagger/pkg/discovery/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/ownership/*.go", "dagger/dagger/pkg/ownership/*.h", "dagger/dagger/pkg/ownership/*.s", "dagger/dagger/pkg/ownership/*.syso", "dagger/dagger/pkg/ownership/declarations/*.go", "dagger/dagger/pkg/ownership/declarations/*.h", "dagger/dagger/pkg/ownership/declarations/*.s", "dagger/dagger/pkg/ownership/declarations/*.syso", "dagger/dagger/pkg/ownership/hold/*.go", "dagger/dagger/pkg/ownership/hold/*.h", "dagger/dagger/pkg/ownership/hold/*.s", "dagger/dagger/pkg/ownership/hold/*.syso", "dagger/dagger/pkg/tree/*.go", "dagger/dagger/pkg/tree/*.h", "dagger/dagger/pkg/tree/*.s", "dagger/dagger/pkg/tree/*.syso", "dagger/dagger/pkg/tree/directory/*.go", "dagger/dagger/pkg/tree/directory/*.h", "dagger/dagger/pkg/tree/directory/*.s", "dagger/dagger/pkg/tree/directory/*.syso", "golang/go/pkg/cbom/*.go", "golang/go/pkg/cbom/*.h", "golang/go/pkg/cbom/*.s", "golang/go/pkg/cbom/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "golang/vuln/pkg/go.mod", "golang/vuln/pkg/vex/*.go", "golang/vuln/pkg/vex/*.h", "golang/vuln/pkg/vex/*.s", "golang/vuln/pkg/vex/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/*.go", "kubernetes-sigs/kustomize/pkg/krm/*.h", "kubernetes-sigs/kustomize/pkg/krm/*.s", "kubernetes-sigs/kustomize/pkg/krm/*.syso", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.go", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.h", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.s", "kubernetes-sigs/kustomize/pkg/krm/fetch/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "kubernetes-sigs/kustomize/pkg/transform/*.go", "kubernetes-sigs/kustomize/pkg/transform/*.h", "kubernetes-sigs/kustomize/pkg/transform/*.s", "kubernetes-sigs/kustomize/pkg/transform/*.syso", "kubernetes-sigs/kustomize/pkg/version/*.go", "kubernetes-sigs/kustomize/pkg/version/*.h", "kubernetes-sigs/kustomize/pkg/version/*.s", "kubernetes-sigs/kustomize/pkg/version/*.syso", "kubernetes-sigs/kustomize/pkg/version/policy/*.go", "kubernetes-sigs/kustomize/pkg/version/policy/*.h", "kubernetes-sigs/kustomize/pkg/version/policy/*.s", "kubernetes-sigs/kustomize/pkg/version/policy/*.syso", "sigstore/cosign/pkg/attestation/*.go", "sigstore/cosign/pkg/attestation/*.h", "sigstore/cosign/pkg/attestation/*.s", "sigstore/cosign/pkg/attestation/*.syso", "sigstore/cosign/pkg/go.mod", "sigstore/cosign/pkg/identity/*.go", "sigstore/cosign/pkg/identity/*.h", "sigstore/cosign/pkg/identity/*.s", "sigstore/cosign/pkg/identity/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -133,7 +133,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("StaticRuntime", typeDef.withObject("Container"))
             .withDescription("StaticRuntime returns a runtime for a function that is a static Go binary\nand needs nothing else to run: CA certificates, from the pinned Wolfi\nimage, a /tmp, and HOME and PATH. It has no shell and no package manager,\nso a scan of its image finds only the Go binaries put into it.")
-            .withSourceMap(sourceMap("function.go", 343, 1))
+            .withSourceMap(sourceMap("function.go", 342, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
@@ -160,8 +160,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithSSHPrivateKey", typeDef.withObject("Kustomize"))
             .withDescription("WithSSHPrivateKey mounts key as root's SSH key, for functions that reach\nprivate Git remotes over SSH. With no key it changes nothing.")
-            .withSourceMap(sourceMap("function.go", 580, 1))
-            .withArg("key", typeDef.withObject("Secret").withOptional(true), description: "The private key.", sourceMap: sourceMap("function.go", 583, 2))
+            .withSourceMap(sourceMap("function.go", 571, 1))
+            .withArg("key", typeDef.withObject("Secret").withOptional(true), description: "The private key.", sourceMap: sourceMap("function.go", 574, 2))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -431,11 +431,11 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("commands.gen.go", 279, 1))
         )
         .withField("M", typeDef.withObject("Kustomize"), sourceMap: sourceMap("commands.gen.go", 269, 2)),
-      typeDef.withObject("KrmFunction", description: "KrmFunction is a KRM function built from a Go module in a repository, as\nFunctions finds it. (Not \"Function\": that name is taken by the Dagger core API.)", sourceMap: sourceMap("function.go", 37, 6))
+      typeDef.withObject("KrmFunction", description: "KrmFunction is a KRM function built from a Go module in a repository, as\nFunctions finds it. (Not \"Function\": that name is taken by the Dagger core API.)", sourceMap: sourceMap("function.go", 36, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary builds the function. Each module is mounted where it lies relative to\nthe function's module in the repository, so the replace directives between\nthem resolve. Its CRD is committed, so the build compiles the source as it is.")
-            .withSourceMap(sourceMap("function.go", 81, 1))
+            .withSourceMap(sourceMap("function.go", 80, 1))
         )
         .withFunction(
           function("CBOM", typeDef.withObject("File"))
@@ -458,27 +458,27 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Claims", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
             .withDescription("Claims returns those of setters the function pins: each that names a source\nit reads, in whatever form, as a kpt-set comment writes it between ${ and }.\nA function that does not answer --claims, such as one that formats files and\npins nothing, claims none, and a line on standard error, in the trace, says\nso.")
-            .withSourceMap(sourceMap("function.go", 271, 1))
-            .withArg("setters", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("function.go", 271, 51))
+            .withSourceMap(sourceMap("function.go", 270, 1))
+            .withArg("setters", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("function.go", 270, 51))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns runtime with the function as its entrypoint and no arguments: a KRM\ncontainer function image, which kustomize and kpt run with a ResourceList on its stdin.\nruntime is the container the function runs in, with any tools it calls. The image\ncarries the OCI annotations labels reads from the repository, as its labels.\nDigest and Publish give it in its canonical form, as canonical gives it.")
-            .withSourceMap(sourceMap("function.go", 318, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 322, 2))
+            .withSourceMap(sourceMap("function.go", 317, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 321, 2))
         )
         .withFunction(
           function("Digest", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Digest returns the digest Publish pushes the function's image under, that of\nits canonical form, as canonical gives it, so nothing is pushed. The build is\nreproducible, so every build of the same source has this digest, and a\nconsumer can pin it before the image is published.")
-            .withSourceMap(sourceMap("function.go", 362, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 366, 2))
+            .withSourceMap(sourceMap("function.go", 361, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 365, 2))
         )
         .withFunction(
           function("Exec", typeDef.withObject("Changeset"))
             .withDescription("Exec runs the function through kustomize fn run, for functions that speak the\nKRM function protocol (a ResourceList on stdin and stdout) rather than walk\nthe source themselves, and returns what changed, for review before it is\napplied. runtime must provide kustomize, as the kustomize image does.")
-            .withSourceMap(sourceMap("function.go", 555, 1))
-            .withArg("runtime", typeDef.withObject("Container"), description: "The container to run kustomize and the function in.", sourceMap: sourceMap("function.go", 557, 2))
-            .withArg("source", typeDef.withObject("Directory"), description: "The manifests the function reads and updates.", sourceMap: sourceMap("function.go", 559, 2))
+            .withSourceMap(sourceMap("function.go", 546, 1))
+            .withArg("runtime", typeDef.withObject("Container"), description: "The container to run kustomize and the function in.", sourceMap: sourceMap("function.go", 548, 2))
+            .withArg("source", typeDef.withObject("Directory"), description: "The manifests the function reads and updates.", sourceMap: sourceMap("function.go", 550, 2))
         )
         .withFunction(
           function("ImageName", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -501,49 +501,49 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Publish", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Publish pushes the function's container image to address, such as\nttl.sh/khres-git-git:1h, and returns its reference by digest. A release tag,\nsuch as v0.2.0, is written once: when it already names the image, as on a\nrerun of a release, nothing is pushed, and when it names another image,\nPublish fails rather than move it. Given a\ncosign key, or an OIDC identity token for keyless signing, such as GitHub\nActions issues, it also signs the image's digest and attaches three signed\nattestations: its SBOM, in SPDX; its CBOM, in CycloneDX, the cryptography\nthe function's binary can run; and its VEX, in OpenVEX, which says which\nknown vulnerabilities of the modules the SBOM lists the function's code\ncannot reach. An image that already carries the signature and all three,\nmade with the same key or by the same keyless identity, as an unchanged\nfunction's image or a rerun's does, is not signed again, and its VEX is\nattested again only when what it states changes. A key's signature\nis recorded in no transparency log, so verify it with the public key and\n--insecure-ignore-tlog, through the cosign module, from the directory\nholding cosign.pub:\n\n\tdagger call cosign --source=. verify \\\n\t  with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,<ref> stdout\n\tdagger call cosign --source=. verify-attestation \\\n\t  with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,<ref> stdout\n\nA keyless one is recorded in Sigstore's public log, with the certificate Fulcio\nissued for the token's identity, so verify it by that identity, with\n--certificate-identity and --certificate-oidc-issuer in place of the key.")
-            .withSourceMap(sourceMap("function.go", 451, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 455, 2))
-            .withArg("address", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image reference to push to.", sourceMap: sourceMap("function.go", 457, 2))
-            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "A cosign private key, from cosign generate-key-pair, to sign the image with.", sourceMap: sourceMap("function.go", 460, 2))
-            .withArg("signingPassword", typeDef.withObject("Secret").withOptional(true), description: "The password of the signing key.", sourceMap: sourceMap("function.go", 463, 2))
-            .withArg("identityToken", typeDef.withObject("Secret").withOptional(true), description: "An OIDC identity token to sign the image keyless with, such as GitHub Actions\nissues for the sigstore audience.", sourceMap: sourceMap("function.go", 467, 2))
-            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The user to push the image and its signature as.", sourceMap: sourceMap("function.go", 470, 2))
-            .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("function.go", 473, 2))
-            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the function is built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("function.go", 478, 2))
+            .withSourceMap(sourceMap("function.go", 450, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 454, 2))
+            .withArg("address", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image reference to push to.", sourceMap: sourceMap("function.go", 456, 2))
+            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "A cosign private key, from cosign generate-key-pair, to sign the image with.", sourceMap: sourceMap("function.go", 459, 2))
+            .withArg("signingPassword", typeDef.withObject("Secret").withOptional(true), description: "The password of the signing key.", sourceMap: sourceMap("function.go", 462, 2))
+            .withArg("identityToken", typeDef.withObject("Secret").withOptional(true), description: "An OIDC identity token to sign the image keyless with, such as GitHub Actions\nissues for the sigstore audience.", sourceMap: sourceMap("function.go", 466, 2))
+            .withArg("registryUsername", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The user to push the image and its signature as.", sourceMap: sourceMap("function.go", 469, 2))
+            .withArg("registryPassword", typeDef.withObject("Secret").withOptional(true), description: "The password or token of registryUsername.", sourceMap: sourceMap("function.go", 472, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the function is built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("function.go", 477, 2))
         )
         .withFunction(
           function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Reproducible fails unless the function builds reproducibly: its ordinary\nbuild, as Binary gives it, and a build from scratch, sharing no cached\nresult, must give a byte-identical binary, and with the same runtime, an\nimage with the same digest, in the canonical form Digest and Publish give it.\nThe ordinary build may come from Dagger's or Go's cache, built at another\ntime and in another run, so a match also shows that the caches give what the\nsource gives.")
-            .withSourceMap(sourceMap("function.go", 160, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container the function runs in.", sourceMap: sourceMap("function.go", 164, 2))
+            .withSourceMap(sourceMap("function.go", 159, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container the function runs in.", sourceMap: sourceMap("function.go", 163, 2))
         )
         .withFunction(
           function("Run", typeDef.withObject("Changeset"))
             .withDescription("Run runs the function in runtime over source and returns what it changed,\nfor review before it is applied. runtime is the container the function runs\nin, with any tools it calls. Run fails when the function reports errors.")
-            .withSourceMap(sourceMap("function.go", 210, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 214, 2))
-            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("function.go", 216, 2))
+            .withSourceMap(sourceMap("function.go", 209, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 213, 2))
+            .withArg("source", typeDef.withObject("Directory"), description: "The files the function reads and updates.", sourceMap: sourceMap("function.go", 215, 2))
         )
         .withFunction(
           function("SBOM", typeDef.withObject("File"))
             .withDescription("SBOM returns an SPDX software bill of materials of the function's container\nimage, every package in the runtime and every Go module in the function, as\nsyft reads them from the image itself. syft gives the workspace's own modules\nno version, since the build sees no version control, so version names them.")
-            .withSourceMap(sourceMap("function.go", 382, 1))
-            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 386, 2))
-            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the function is built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("function.go", 391, 2))
+            .withSourceMap(sourceMap("function.go", 381, 1))
+            .withArg("runtime", typeDef.withObject("Container").withOptional(true), description: "The container to run the function in.", sourceMap: sourceMap("function.go", 385, 2))
+            .withArg("version", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The version to give the workspace's modules the function is built from,\nwhich a build from a directory leaves unknown: a Go module version, such\nas the pseudo-version of the commit built.", sourceMap: sourceMap("function.go", 390, 2))
         )
         .withFunction(
           function("VEX", typeDef.withObject("File"))
             .withDescription("VEX returns an OpenVEX document of the function's binary as it ships in the\nimage at ref, such as ghcr.io/org/fn@sha256:...: govulncheck's statements of\nwhether each known vulnerability of a module the binary includes is\nreachable in it. Each statement names the image, as a pkg:oci purl, and the\nauthor is the image's repository: whoever publishes there makes the\nstatements, and signs them.")
-            .withSourceMap(sourceMap("vex.go", 29, 1))
-            .withArg("ref", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image the binary ships in, by digest.", sourceMap: sourceMap("vex.go", 32, 2))
+            .withSourceMap(sourceMap("vex.go", 28, 1))
+            .withArg("ref", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image the binary ships in, by digest.", sourceMap: sourceMap("vex.go", 31, 2))
         )
-        .withField("Name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Name is the path of the function's Go module, its identity, such as\nexample.com/tools/git.", sourceMap: sourceMap("function.go", 40, 2))
-        .withField("Modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The repository paths of the function's own module, then the modules it\ndepends on through replace directives: every module of this workspace it\nis built from.", sourceMap: sourceMap("function.go", 55, 2))
-        .withField("Root", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the function's own module, such as tools/git.", sourceMap: sourceMap("function.go", 58, 2))
-        .withField("Main", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the function's main package, such as\ntools/git/cmd/transform.", sourceMap: sourceMap("function.go", 62, 2))
-        .withField("API", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the package of the function's config API, which\nembeds its CustomResourceDefinition, such as tools/git/api/v1; empty\nfor a function that serves none.", sourceMap: sourceMap("function.go", 67, 2))
-        .withField("Group", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The group of the function's config API: a resource whose apiVersion is\nof it configures the function; empty when API is.", sourceMap: sourceMap("function.go", 71, 2))
-        .withField("After", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The names of the functions it runs after, those whose modules its own\nreplaces.", sourceMap: sourceMap("function.go", 75, 2)),
+        .withField("Name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Name is the path of the function's Go module, its identity, such as\nexample.com/tools/git.", sourceMap: sourceMap("function.go", 39, 2))
+        .withField("Modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The repository paths of the function's own module, then the modules it\ndepends on through replace directives: every module of this workspace it\nis built from.", sourceMap: sourceMap("function.go", 54, 2))
+        .withField("Root", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the function's own module, such as tools/git.", sourceMap: sourceMap("function.go", 57, 2))
+        .withField("Main", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the function's main package, such as\ntools/git/cmd/transform.", sourceMap: sourceMap("function.go", 61, 2))
+        .withField("API", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The repository path of the package of the function's config API, which\nembeds its CustomResourceDefinition, such as tools/git/api/v1; empty\nfor a function that serves none.", sourceMap: sourceMap("function.go", 66, 2))
+        .withField("Group", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The group of the function's config API: a resource whose apiVersion is\nof it configures the function; empty when API is.", sourceMap: sourceMap("function.go", 70, 2))
+        .withField("After", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The names of the functions it runs after, those whose modules its own\nreplaces.", sourceMap: sourceMap("function.go", 74, 2)),
       typeDef.withObject("ResultSummary", description: "ResultSummary counts and lists the results of a KRM function run.", sourceMap: sourceMap("results.go", 51, 6))
         .withFunction(
           function("Log", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -553,9 +553,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("updated", typeDef.withKind(TypeDefKind.INTEGER_KIND), sourceMap: sourceMap("results.go", 52, 2))
         .withField("errors", typeDef.withKind(TypeDefKind.INTEGER_KIND), sourceMap: sourceMap("results.go", 53, 2))
         .withField("results", typeDef.withListOf(typeDef.withObject("Result")), sourceMap: sourceMap("results.go", 54, 2)),
-      typeDef.withObject("Outcome", description: "Outcome is what a run of a function changed and what it reported.", sourceMap: sourceMap("function.go", 227, 6))
-        .withField("Changes", typeDef.withObject("Changeset"), description: "Changes is what the function changed of its source.", sourceMap: sourceMap("function.go", 229, 2))
-        .withField("Results", typeDef.withListOf(typeDef.withObject("Result")), description: "Results are what it reported, such as why each pin it moved moved.", sourceMap: sourceMap("function.go", 231, 2)),
+      typeDef.withObject("Outcome", description: "Outcome is what a run of a function changed and what it reported.", sourceMap: sourceMap("function.go", 226, 6))
+        .withField("Changes", typeDef.withObject("Changeset"), description: "Changes is what the function changed of its source.", sourceMap: sourceMap("function.go", 228, 2))
+        .withField("Results", typeDef.withListOf(typeDef.withObject("Result")), description: "Results are what it reported, such as why each pin it moved moved.", sourceMap: sourceMap("function.go", 230, 2)),
       typeDef.withObject("Result", description: "Result is one KRM framework result.", sourceMap: sourceMap("results.go", 32, 6))
         .withField("message", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("results.go", 33, 2))
         .withField("severity", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("results.go", 34, 2))
