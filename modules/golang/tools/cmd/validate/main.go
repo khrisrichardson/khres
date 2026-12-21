@@ -6,6 +6,7 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -20,9 +21,11 @@ import (
 	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/mod/modfile"
 
 	"dagger.io/dagger/core"
@@ -41,6 +44,8 @@ var unreachableFiles = declaration.Files{
 
 // Unreachable fails when deadcode finds a function that nothing reaches.
 //
+// It fails too when deadcode could not run.
+//
 // A function is unreachable only when no root reaches it. Libraries that
 // require one another are analyzed together, through one go.work that uses
 // them all, so a function another library calls counts as reached; libraries
@@ -49,14 +54,37 @@ var unreachableFiles = declaration.Files{
 // library a Dagger module requires, such as modules/dagger/dagger/pkg, is
 // reached from those modules too, so its function is reported only when the
 // libraries' run and every run of a module that loads its package all find it
-// unreachable.
+// unreachable. Its receipt examines each Go module and finds each function
+// reported, at its file, line and column.
 // +check
 func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, unreachableFiles)
-	if err != nil {
-		return err
+	pinned, err := deadcode.New().Pinned(ctx)
+	run := outcome.NewRun("deadcode", pinned)
+
+	var src *core.Directory
+	if err == nil {
+		src, err = directory.Resolved(ctx, ws, unreachableFiles)
 	}
 
+	if err == nil {
+		err = unreachable(ctx, src, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// unreachable runs deadcode over the Go modules of src and fills run with the
+// modules it analyzed and each function it reports, and returns why it could
+// not run, if it could not.
+func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
@@ -102,7 +130,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 				filter = append(filter, l.Module)
 			}
 
-			found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
+			found, runErr := deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
 			if runErr != nil {
 				return runErr
 			}
@@ -119,7 +147,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 			}
 		}
 
-		found, runErr := run(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
+		found, runErr := deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
 		if runErr != nil {
 			return runErr
 		}
@@ -137,7 +165,35 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 		return err
 	}
 
-	return v.err()
+	examined := make([]string, 0, len(mods))
+	for _, m := range mods {
+		examined = append(examined, m.Path)
+	}
+
+	judge(run, examined, v.findings())
+
+	return nil
+}
+
+// judge fills run with examined, the Go modules deadcode analyzed, and found,
+// each function it reports, at its file, line and column.
+func judge(run *sarif.Run, examined []string, found []finding) {
+	run.Results = []*sarif.Result{}
+
+	for _, m := range examined {
+		run.AddDistinctArtifact(m)
+	}
+
+	for _, f := range found {
+		run.Results = append(run.Results, sarif.NewRuleResult("unreachable-func").
+			WithMessage(sarif.NewTextMessage("unreachable func: "+f.name)).
+			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+				sarif.NewPhysicalLocation().
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.file)).
+					WithRegion(sarif.NewRegion().WithStartLine(f.line).WithStartColumn(f.column)))}))
+	}
+
+	run.Invocations[0].WithExecutionSuccessful(true)
 }
 
 // moduleFilter returns the -filter that matches the packages of the modules
@@ -272,7 +328,7 @@ type verdict struct {
 	// shared are the library modules some Dagger module requires.
 	shared map[string]bool
 	// reported are the findings to report.
-	reported []string
+	reported []finding
 	// candidates are the functions of shared libraries the libraries' run found
 	// unreachable; runs are what each Dagger module's run saw of them.
 	candidates map[string]finding
@@ -292,7 +348,7 @@ func (v *verdict) addLibraries(found []finding) {
 			continue
 		}
 
-		v.reported = append(v.reported, f.String())
+		v.reported = append(v.reported, f)
 	}
 }
 
@@ -306,7 +362,7 @@ func (v *verdict) addModule(found []finding, loaded map[string]bool) {
 
 	for _, f := range found {
 		if owner(f.pkg, v.shared) == "" {
-			v.reported = append(v.reported, f.String())
+			v.reported = append(v.reported, f)
 
 			continue
 		}
@@ -317,22 +373,22 @@ func (v *verdict) addModule(found []finding, loaded map[string]bool) {
 	v.runs = append(v.runs, r)
 }
 
-// err reports every finding, and each candidate no Dagger module's run reaches.
-func (v *verdict) err() error {
+// findings returns every finding, and each candidate no Dagger module's run
+// reaches, by file, line and column.
+func (v *verdict) findings() []finding {
 	reported := slices.Clone(v.reported)
 	for key, f := range v.candidates {
 		if !slices.ContainsFunc(v.runs, func(r moduleRun) bool { return r.reaches(key, f.pkg) }) {
-			reported = append(reported, f.String())
+			reported = append(reported, f)
 		}
 	}
 
-	if len(reported) == 0 {
-		return nil
-	}
+	slices.SortFunc(reported, func(a, b finding) int {
+		return cmp.Or(strings.Compare(a.file, b.file), cmp.Compare(a.line, b.line),
+			cmp.Compare(a.column, b.column))
+	})
 
-	slices.Sort(reported)
-
-	return fmt.Errorf("deadcode found issues:\n%s", strings.Join(reported, "\n"))
+	return reported
 }
 
 // moduleRun is what one Dagger module's deadcode run saw of the shared
@@ -347,14 +403,14 @@ func (r moduleRun) reaches(key, pkg string) bool {
 	return r.loaded[pkg] && !r.unreachable[key]
 }
 
-// finding is one function deadcode found unreachable.
+// finding is one function deadcode found unreachable, at its file, relative to
+// the workspace root, line and column.
 type finding struct {
-	pkg, name, pos string
+	pkg, name, file string
+	line, column    int
 }
 
 func (f finding) key() string { return f.pkg + "." + f.name }
-
-func (f finding) String() string { return f.pos + ": unreachable func: " + f.name }
 
 // report is deadcode's -json output: the packages with unreachable functions.
 type report []struct {
@@ -369,9 +425,9 @@ type report []struct {
 	} `json:"Funcs"`
 }
 
-// run runs deadcode with args in module t and returns what it found, with
-// positions relative to the workspace root.
-func run(
+// deadcodeRun runs deadcode with args in module t and returns what it found,
+// with positions relative to the workspace root.
+func deadcodeRun(
 	ctx context.Context, src *core.Directory, t gomodule.GoModule, args []string,
 ) ([]finding, error) {
 	out, err := deadcodeIn(src, t, args).Run(ctx)
@@ -390,16 +446,26 @@ func run(
 
 	for _, p := range r {
 		for _, fn := range p.Funcs {
-			file := strings.TrimPrefix(fn.Position.File, mount+"/")
 			found = append(found, finding{
-				pkg:  p.Path,
-				name: fn.Name,
-				pos:  fmt.Sprintf("%s:%d:%d", file, fn.Position.Line, fn.Position.Col),
+				pkg: p.Path, name: fn.Name, file: workspaceFile(t, fn.Position.File),
+				line: fn.Position.Line, column: fn.Position.Col,
 			})
 		}
 	}
 
 	return found, nil
+}
+
+// workspaceFile returns file, a position deadcode reported in module t,
+// relative to the workspace root: deadcode gives a file absolute when it lies
+// outside the directory it runs in, t's, and relative to that directory when
+// inside.
+func workspaceFile(t gomodule.GoModule, file string) string {
+	if path.IsAbs(file) {
+		return strings.TrimPrefix(file, mount+"/")
+	}
+
+	return path.Join(t.Path, file)
 }
 
 // loadedPackages returns the packages module t's packages and tests load.
