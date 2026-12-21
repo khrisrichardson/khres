@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
@@ -56,8 +57,9 @@ func TestJudge(t *testing.T) {
 	}
 }
 
-// A host that cannot be reached, or Sigstore's trusted root that cannot be
-// fetched, is unreachable; an answer, even an error, is not.
+// A host that cannot be reached or that fails with a server error, or
+// Sigstore's trusted root that cannot be fetched, is unreachable; an answer,
+// even a refusal, is not.
 func TestUnreachable(t *testing.T) {
 	refused := &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: errors.New("refused")}
 
@@ -68,6 +70,8 @@ func TestUnreachable(t *testing.T) {
 		"refused":      {fmt.Errorf("failed to resolve %s: %w", talosRef, refused), true},
 		"trusted root": {fmt.Errorf("the rule: %w", fmt.Errorf("%w: offline", errTrustedRoot)), true},
 		"answered":     {errors.New("no valid signature found"), false},
+		"server error": {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 503}), true},
+		"refusing":     {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 403}), false},
 	} {
 		if got := unreachable(tc.err); got != tc.want {
 			t.Errorf("%s: unreachable() = %v, want %v", name, got, tc.want)
