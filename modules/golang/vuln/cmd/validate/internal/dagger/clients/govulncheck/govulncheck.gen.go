@@ -17,11 +17,10 @@ type Govulncheck struct { // govulncheck (../../main.go:50:6)
 	// field again.
 	refetchID bool
 
-	check    *Void
-	id       *ID
-	pinned   *string
-	restates *bool
-	run      *string
+	check  *Void
+	id     *ID
+	pinned *string
+	run    *string
 }
 type WithGovulncheckFunc func(r *Govulncheck) *Govulncheck
 
@@ -139,24 +138,6 @@ func (r *Govulncheck) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Openvex returns an OpenVEX document of binary, a Go executable, as product
-// ships it: govulncheck's statement of whether each known vulnerability of a
-// module the binary includes is reachable in it. A vulnerability whose code the
-// binary includes but never calls is not_affected,
-// vulnerable_code_not_in_execute_path, which a scanner that reads only an
-// SBOM's versions cannot tell. govulncheck reads the binary itself and names
-// its product as unknown, so each statement names product instead, and the
-// document names author as the one who makes the statements.
-func (r *Govulncheck) Openvex(binary *File, product string, author string) *File { // govulncheck (../../vex.go:32:1)
-	assertNotNil("binary", binary)
-	q := r.query.Select("openvex")
-	q = q.Arg("binary", binary)
-	q = q.Arg("product", product)
-	q = q.Arg("author", author)
-
-	return new(File).WithGraphQLQuery(q)
-}
-
 // Pinned returns the version of govulncheck pinned in env.yaml, for a
 // module that must build against the same one.
 func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulncheck (../../main.go:104:1)
@@ -166,26 +147,6 @@ func (r *Govulncheck) Pinned(ctx context.Context) (string, error) { // govulnche
 	q := r.query.Select("pinned")
 
 	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
-}
-
-// Restates reports whether the newest of attested, OpenVEX documents as an
-// image's attestations hold them, states what fresh does: the same statements,
-// whenever and in whichever document each was made. So a publisher attests an
-// image's VEX again only when what it states changes, as when a newly known
-// vulnerability reaches the binary, and not because the time did.
-func (r *Govulncheck) Restates(ctx context.Context, attested []string, fresh *File) (bool, error) { // govulncheck (../../vex.go:70:1)
-	assertNotNil("fresh", fresh)
-	if r.restates != nil {
-		return *r.restates, nil
-	}
-	q := r.query.Select("restates")
-	q = q.Arg("attested", attested)
-	q = q.Arg("fresh", fresh)
-
-	var response bool
 
 	q = q.Bind(&response)
 	return response, q.Execute(ctx)

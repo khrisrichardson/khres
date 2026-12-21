@@ -1,14 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package vex
 
 import (
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/openvex/go-vex/pkg/vex"
+	openvex "github.com/openvex/go-vex/pkg/vex"
 )
 
 // govulncheck's unknown product becomes the given one, its author the given
@@ -34,12 +34,12 @@ func TestWithProduct(t *testing.T) {
 		repo = "ghcr.io/org/fn"
 	)
 
-	out, err := withProduct([]byte(doc), "pkg:oci/fn@x", repo)
+	out, err := WithProduct([]byte(doc), "pkg:oci/fn@x", repo)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	got, err := vex.Parse(out)
+	got, err := openvex.Parse(out)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,9 +49,9 @@ func TestWithProduct(t *testing.T) {
 		s.Products[0].ID != "pkg:oci/fn@x" ||
 		s.Products[0].Subcomponents[0].ID != "pkg:golang/golang.org/x/text@v0.3.5" ||
 		s.Vulnerability.Name != "GO-2021-0113" ||
-		s.Status != vex.StatusNotAffected ||
-		s.Justification != vex.VulnerableCodeNotInExecutePath {
-		t.Errorf("withProduct =\n%s", out)
+		s.Status != openvex.StatusNotAffected ||
+		s.Justification != openvex.VulnerableCodeNotInExecutePath {
+		t.Errorf("WithProduct =\n%s", out)
 	}
 }
 
@@ -64,19 +64,19 @@ func TestWithProductNoStatements(t *testing.T) {
   "statements": []
 }`
 
-	out, err := withProduct([]byte(doc), "pkg:oci/fn@x", "ghcr.io/org/fn")
+	out, err := WithProduct([]byte(doc), "pkg:oci/fn@x", "ghcr.io/org/fn")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if !strings.Contains(string(out), `"statements": []`) {
-		t.Errorf("withProduct =\n%s\nwant an empty statements array", out)
+		t.Errorf("WithProduct =\n%s\nwant an empty statements array", out)
 	}
 }
 
 func TestStatedIgnoresWhen(t *testing.T) {
-	doc := func(id, when, status string) *vex.VEX {
-		v, err := vex.Parse([]byte(`{"@context":"https://openvex.dev/ns/v0.2.0","@id":"` + id +
+	doc := func(id, when, status string) *openvex.VEX {
+		v, err := openvex.Parse([]byte(`{"@context":"https://openvex.dev/ns/v0.2.0","@id":"` + id +
 			`","author":"a","timestamp":"` + when + `","version":1,"statements":[` +
 			`{"vulnerability":{"name":"GO-2026-0001"},"timestamp":"` + when + `",` +
 			`"products":[{"@id":"p"}],"status":"` + status + `"` +
@@ -122,5 +122,37 @@ func TestStatedIgnoresWhen(t *testing.T) {
 
 	if !issuedAfter(newer, older) || issuedAfter(older, newer) {
 		t.Error("issuedAfter does not order by timestamp")
+	}
+}
+
+// The newest attested document decides: one stating the same, made earlier,
+// is restated, and nothing attested restates nothing.
+func TestRestates(t *testing.T) {
+	doc := func(id, when, status string) string {
+		return `{"@context":"https://openvex.dev/ns/v0.2.0","@id":"` + id +
+			`","author":"a","timestamp":"` + when + `","version":1,"statements":[` +
+			`{"vulnerability":{"name":"GO-2026-0001"},"products":[{"@id":"p"}],` +
+			`"status":"` + status + `"}]}`
+	}
+	fresh := []byte(doc("govulncheck/vex:3", "2026-12-09T00:00:00Z", "affected"))
+	stale := doc("govulncheck/vex:1", "2026-12-01T00:00:00Z", "fixed")
+	same := doc("govulncheck/vex:2", "2026-12-07T00:00:00Z", "affected")
+
+	for _, c := range []struct {
+		attested []string
+		want     bool
+	}{
+		{nil, false},
+		{[]string{same, stale}, true},
+		{[]string{stale}, false},
+	} {
+		got, err := Restates(c.attested, fresh)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got != c.want {
+			t.Errorf("Restates(%d attested) = %v, want %v", len(c.attested), got, c.want)
+		}
 	}
 }

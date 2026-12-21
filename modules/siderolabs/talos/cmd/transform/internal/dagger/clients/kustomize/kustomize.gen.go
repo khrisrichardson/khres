@@ -2056,7 +2056,7 @@ func (r *KustomizeKrmFunction) Sbom(opts ...KustomizeKrmFunctionSbomOpts) *File 
 // reachable in it. Each statement names the image, as a pkg:oci purl, and the
 // author is the image's repository: whoever publishes there makes the
 // statements, and signs them.
-func (r *KustomizeKrmFunction) Vex(ref string) *File { // kustomize (../../vex.go:25:1)
+func (r *KustomizeKrmFunction) Vex(ref string) *File { // kustomize (../../vex.go:29:1)
 	q := r.query.Select("vex")
 	q = q.Arg("ref", ref)
 
