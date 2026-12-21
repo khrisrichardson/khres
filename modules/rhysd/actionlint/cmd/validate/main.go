@@ -25,7 +25,10 @@ var workflows = []string{".github/workflows/*.yaml", ".github/workflows/*.yml"}
 type ActionlintValidate struct{}
 
 // workflowsFiles is what Workflows reads: the workflows, and the local
-// actions, whose action.yml says what inputs a step that uses one may pass.
+// actions, whose action.yml says what inputs a step that uses one may pass. The
+// workflows source's +ignore patterns repeat it, until they are generated from it.
+//
+//nolint:unused // read from source as Workflows's declaration, never called
 var workflowsFiles = declaration.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
 
 // Workflows fails when actionlint finds a problem in a workflow, or there is none.
@@ -35,14 +38,20 @@ var workflowsFiles = declaration.Files{Inputs: append([]string{".github/actions/
 // problem ShellCheck finds in a run: step's shell, which actionlint checks with
 // the shellcheck it finds on the PATH, and skips without a word when there is
 // none.
+//
+// Its source holds only the workflows and the local actions, so a change to any
+// other file of the workspace leaves the check as it was.
 // +check
-func (*ActionlintValidate) Workflows(ctx context.Context, ws *dagger.Workspace) error {
-	src := workflowsFiles.Source(ws)
-
+func (*ActionlintValidate) Workflows(
+	ctx context.Context,
+	// +defaultPath="/"
+	// +ignore=["**", "!.github/actions/**", "!.github/workflows/*.yaml", "!.github/workflows/*.yml"]
+	source *dagger.Directory,
+) error {
 	var args []string
 
 	for _, pattern := range workflows {
-		files, err := src.Glob(ctx, pattern)
+		files, err := source.Glob(ctx, pattern)
 		if err != nil {
 			return fmt.Errorf("find workflows: %w", err)
 		}
@@ -50,7 +59,7 @@ func (*ActionlintValidate) Workflows(ctx context.Context, ws *dagger.Workspace) 
 		args = append(args, files...)
 	}
 
-	lint := actionlint.New(actionlint.ActionlintOpts{Source: src, Args: args})
+	lint := actionlint.New(actionlint.ActionlintOpts{Source: source, Args: args})
 
 	if len(args) == 0 {
 		// The workflows are what it judges, and a workspace with none gives

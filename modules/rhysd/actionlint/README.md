@@ -30,7 +30,7 @@ step fails the check.
 | :--------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                   |
 | [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                          |
-| [`dagger check actionlint-validate/workflows`](cmd/validate/main.go#L39)           | fails when actionlint finds a problem in a workflow, or there is none |
+| [`dagger check actionlint-validate/workflows`](cmd/validate/main.go#L45)           | fails when actionlint finds a problem in a workflow, or there is none |
 | [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L369) | writes version.json: the first of --version, -version and version     |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,   |
 
