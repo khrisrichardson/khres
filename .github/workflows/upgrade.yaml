@@ -91,17 +91,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-    - id: token
-      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # kpt-set: actions/create-github-app-token@${https://github.com/actions/create-github-app-token.git?ref/hash/string}
-      with:
-        client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}
-        permission-contents: write
-        permission-pull-requests: write
-        # A pin moved in a workflow, such as an action's commit, is a change
-        # to a workflow, which GitHub takes only from a token that may write
-        # them.
-        permission-workflows: write
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
         # The token stays out of the checkout Dagger reads; push-signed.sh
@@ -152,6 +141,19 @@ jobs:
         # which writes.
         GITHUB_TOKEN: ${{ github.token }}
         NO_COLOR: "1"
+    # An App's token lasts an hour, and the reconcile above can take longer,
+    # so the token is made here, after it, for the steps that write.
+    - id: token
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # kpt-set: actions/create-github-app-token@${https://github.com/actions/create-github-app-token.git?ref/hash/string}
+      with:
+        client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
+        private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}
+        permission-contents: write
+        permission-pull-requests: write
+        # A pin moved in a workflow, such as an action's commit, is a change
+        # to a workflow, which GitHub takes only from a token that may write
+        # them.
+        permission-workflows: write
     - env:
         GH_TOKEN: ${{ steps.token.outputs.token }}
         APP: ${{ steps.token.outputs.app-slug }}
