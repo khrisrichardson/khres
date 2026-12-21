@@ -7,70 +7,81 @@ package main
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg/workflow"
 
 	"dagger/actionlint-validate/internal/dagger"
 	"dagger/actionlint-validate/internal/dagger/clients/actionlint"
 	"dagger/actionlint-validate/internal/dagger/clients/shellcheck"
 )
 
-// workflows match the GitHub Actions workflows.
-var workflows = []string{".github/workflows/*.yaml", ".github/workflows/*.yml"}
-
 // ActionlintValidate checks the workspace's GitHub Actions workflows with
 // actionlint.
 type ActionlintValidate struct{}
 
-// workflowsFiles is what Workflows reads: the workflows, and the local
-// actions, whose action.yml says what inputs a step that uses one may pass. The
-// workflows source's +ignore patterns repeat it, until they are generated from it.
-//
-//nolint:unused // read from source as Workflows's declaration, never called
-var workflowsFiles = declaration.Files{Inputs: append([]string{".github/actions/**"}, workflows...)}
+// workflowsFiles is what the check of each workflow reads: the workflow, and
+// the local actions, whose action.yml says what inputs a step that uses one
+// may pass.
+var workflowsFiles = declaration.Files{
+	Collection: workflow.Files,
+	Inputs:     []string{workflow.Actions},
+}
 
-// Workflows fails when actionlint finds a problem in a workflow, or there is none.
+// Workflows returns the workspace's GitHub Actions workflows, each checked by
+// a check of its own that holds only the workflow and the local actions.
+func (*ActionlintValidate) Workflows(
+	ctx context.Context, ws *dagger.Workspace,
+) (*Workflows, error) {
+	paths, root, err := collection.Root(ctx, ws, workflowsFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Workflows{Paths: paths, Root: root}, nil
+}
+
+// Workflows are the workspace's GitHub Actions workflows, keyed by path.
+// +collection
+type Workflows struct {
+	// Paths are the workflows' paths, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any workflow's check may read.
+	Root *dagger.Directory
+}
+
+// Workflow returns the workflow at path.
+// +get
+func (w *Workflows) Workflow(ctx context.Context, path string) (*Workflow, error) {
+	source, err := collection.Source(ctx, w.Root, workflowsFiles, path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Workflow{Path: path, Source: source}, nil
+}
+
+// Workflow is one GitHub Actions workflow.
+type Workflow struct {
+	// Path is the workflow's path, relative to the workspace.
+	Path string
+	// Source holds the workflow and the local actions.
+	Source *dagger.Directory
+}
+
+// Lint fails when actionlint finds a problem in the workflow or cannot check it.
 //
 // A syntax or type error, an unknown input to an action it knows, an expression
 // that cannot be evaluated, a script injected from untrusted input, or a
 // problem ShellCheck finds in a run: step's shell, which actionlint checks with
 // the shellcheck it finds on the PATH, and skips without a word when there is
-// none.
-//
-// Its source holds only the workflows and the local actions, so a change to any
-// other file of the workspace leaves the check as it was.
+// none. Its source holds only the workflow and the local actions, so a change
+// to any other file of the workspace leaves the check as it was.
 // +check
-func (*ActionlintValidate) Workflows(
-	ctx context.Context,
-	// +defaultPath="/"
-	// +ignore=["**", "!.github/actions/**", "!.github/workflows/*.yaml", "!.github/workflows/*.yml"]
-	source *dagger.Directory,
-) error {
-	var args []string
-
-	for _, pattern := range workflows {
-		files, err := source.Glob(ctx, pattern)
-		if err != nil {
-			return fmt.Errorf("find workflows: %w", err)
-		}
-
-		args = append(args, files...)
-	}
-
-	lint := actionlint.New(actionlint.ActionlintOpts{Source: source, Args: args})
-
-	if len(args) == 0 {
-		// The workflows are what it judges, and a workspace with none gives
-		// it nothing to examine, which is no pass.
-		version, err := lint.Pinned(ctx)
-		if err != nil {
-			return err
-		}
-
-		return outcome.Nothing(ctx, "actionlint", version)
-	}
+func (w *Workflow) Lint(ctx context.Context) error {
+	lint := actionlint.New(actionlint.ActionlintOpts{Source: w.Source, Args: []string{w.Path}})
 
 	return lint.WithCtr(shellcheck.New().Install(lint.Ctr())).Check(ctx)
 }
