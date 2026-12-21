@@ -30,19 +30,41 @@ dagger check markdownlint-cli2-validate/lint
 dagger call markdownlint --source=. --args=:README.md run
 ```
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                        | What it does                                                | Plain Go |
+| :----------------------------- | :---------------------------------------------------------- | :------- |
+| [`pkg/markdown`](pkg/markdown) | Registers hand-written Markdown with the engine's discovery | no       |
+
+<details><summary>pkg/markdown</summary>
+
+Package markdown registers hand-written Markdown with the engine's discovery.
+
+It registers Files, the Markdown as a collection, each file an item a check runs
+for on its own.
+
+It rests on the engine's discovery, git attributes and tree packages, and reads
+a tree.Tree, with no Dagger in it.
+
+</details>
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->
 
-| Command                                                                                  | What it does                                                                       |
-| :--------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| [`dagger call markdownlint --help`](cmd/markdownlint)                                    | lists the functions of `markdownlint`                                              |
-| [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                          | lists the functions of `markdownlint-cli2-validate`                                |
-| [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L35)               | fails when markdownlint reports a problem in the Markdown, or there is none        |
-| [`dagger check markdownlint-cli2-validate/shell-width`](cmd/validate/width.go#L53)       | fails when a shell block in hand-written Markdown has a line past Prettier's width |
-| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L132)      | writes the lockfile for the npm packages env.yaml pins                             |
-| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L180) | writes overrides.json, the fix of each vulnerable package version                  |
-| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L412)   | writes version.json: the first of --version, -version and version                  |
+| Command                                                                                      | What it does                                                                   |
+| :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| [`dagger call markdownlint --help`](cmd/markdownlint)                                        | lists the functions of `markdownlint`                                          |
+| [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                              | lists the functions of `markdownlint-cli2-validate`                            |
+| [`dagger check markdownlint-cli2-validate/documents/shell-width`](cmd/validate/width.go#L98) | fails when a shell block in the Markdown file has a line past Prettier's width |
+| [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L35)                   | fails when markdownlint reports a problem in the Markdown, or there is none    |
+| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L132)          | writes the lockfile for the npm packages env.yaml pins                         |
+| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L180)     | writes overrides.json, the fix of each vulnerable package version              |
+| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L412)       | writes version.json: the first of --version, -version and version              |
 
 | Pin                                                              | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
