@@ -1,0 +1,5 @@
+name = "validate"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

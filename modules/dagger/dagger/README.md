@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                                                               |
-| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                                                                               |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, the frameworks their tool modules' records name, no empty directories, and that no two generators claim the same part of a file |
+| Module            | Path                           | What it is                                                                                                                                              |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes Dagger modules                                                                                                              |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file |
 
 <!-- END modules -->
 
@@ -163,10 +163,11 @@ than its own import the pins package.
 
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
-without `tool` writing it again. `dagger-validate/frameworks` reads the CLI's
-imports again at the version `env.yaml` pins, as `tool` did, and fails on a
-record that names another framework. The record model and that rule live in
-[`pkg/cli`](pkg/cli), which both modules import.
+without `tool` writing it again. `validate/frameworks`, one of this repository's
+own checks in [`.dagger/modules/validate`](../../../.dagger/modules/validate),
+reads the CLI's imports again at the version `env.yaml` pins, as `tool` did, and
+fails on a record that names another framework. The record model and that rule
+live in [`pkg/cli`](pkg/cli), which both modules import.
 
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form
@@ -590,7 +591,6 @@ reads the workspace, though every file matches.
 | [`dagger call dagger-generate --help`](cmd/generate)                                      | lists the functions of `dagger-generate`                                      |
 | [`dagger call dagger-validate --help`](cmd/validate)                                      | lists the functions of `dagger-validate`                                      |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L38)              | fails when the workspace has an empty directory                               |
-| [`dagger check dagger-validate/frameworks`](cmd/validate/frameworks.go#L42)               | fails when a tool module's record names a framework its CLI does not use      |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L34)                         | fails when a skip in dagger.toml names no function of its module              |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82)     | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/engine -y`](cmd/generate/engine.go#L92)     | pins every Dagger CLI and engine the workspace names to one release           |
