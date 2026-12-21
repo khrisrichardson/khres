@@ -102,7 +102,13 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // Sigstore's trusted root fetched once for the run, as a node keeps it. An
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:55:1)
+//
+// It keeps a receipt: what it examined is each pinned image, by its package
+// URL, each release asset and archive, by its URL, and each rendered node; what
+// it found is a result each, at the pin, or at the node for an image the node
+// pins. A registry, release host or trusted root that cannot be reached is why
+// it could not run.
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:61:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)

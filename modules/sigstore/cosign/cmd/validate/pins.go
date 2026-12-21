@@ -23,48 +23,76 @@ import (
 // to a rule that skips it.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
 // unsigned image needs a rule that skips it, with a comment saying why.
-func (v *verifier) pins(ctx context.Context, src *dagger.Directory) error {
+// It returns what it verified, each image by its package URL and each asset
+// and archive by its URL, and what it found, a finding each, at its pin.
+func (v *verifier) pins(
+	ctx context.Context, src *dagger.Directory,
+) (examined []string, found []finding, err error) {
 	files, err := policy.Files(ctx, src)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	rules, err := policy.Read(files, func(file string) (string, error) {
 		return src.File(file).Contents(ctx)
 	})
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	all, err := khrespins.Read(ctx, directory.Tree{Directory: src})
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	refs := policy.ImageRefs(all)
 	if len(refs) == 0 {
-		return errors.New("no image is pinned; the search must be wrong")
+		return nil, nil, errors.New("no image is pinned; the search must be wrong")
+	}
+
+	// add records what verifying uri returned, by otherwise when its rule
+	// rejects it.
+	add := func(uri, otherwise string, verifyErr error) error {
+		examined = append(examined, uri)
+
+		more, sortErr := sorted(uri, otherwise, verifyErr)
+		found = append(found, more...)
+
+		return sortErr
 	}
 
 	var errs []error
+
 	for _, image := range slices.Sorted(maps.Keys(refs)) {
-		errs = append(errs, v.pinned(ctx, rules, image, refs[image]))
+		if len(refs[image]) == 0 {
+			errs = append(errs, add(imagePURL(image, ""), ruleNoDigest, noDigest(image)))
+
+			continue
+		}
+
+		for _, ref := range refs[image] {
+			errs = append(errs, add(imagePURL(image, ref), ruleRejects, v.pinnedRef(ctx, rules, image, ref)))
+		}
 	}
 
 	assets, err := policy.ReleaseAssets(all)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
 	for i := range assets {
-		errs = append(errs, v.release(ctx, rules, &assets[i]))
+		errs = append(errs, add(assets[i].URL(), ruleRejects, v.release(ctx, rules, &assets[i])))
 	}
 
 	for _, source := range policy.Archives(all) {
-		errs = append(errs, archive(rules, source))
+		errs = append(errs, add("https://"+source, ruleArchiveSkip, archive(rules, source)))
 	}
 
-	return errors.Join(errs...)
+	if err := errors.Join(errs...); err != nil {
+		return nil, nil, err
+	}
+
+	return examined, found, nil
 }
 
 // archive fails unless the first rule that governs source, a release
@@ -75,8 +103,8 @@ func archive(rules []policy.Rule, source string) error {
 	r, ok := policy.Match(rules, source)
 	switch {
 	case !ok:
-		return fmt.Errorf("no %s rule governs %s: add one skipping it, "+
-			"with a comment saying why", policy.Kind, source)
+		return noRuleError{fmt.Sprintf("no %s rule governs %s: add one skipping it, "+
+			"with a comment saying why", policy.Kind, source)}
 	case !r.Skip:
 		return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
 			"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
@@ -85,30 +113,42 @@ func archive(rules []policy.Rule, source string) error {
 	return nil
 }
 
+// noDigest says that image is pinned by no digest.
+func noDigest(image string) error {
+	return fmt.Errorf("%s is pinned by no digest, so the pin is not immutable", image)
+}
+
 // pinned verifies every reference image is pinned to against the first rule
 // that governs it, failing when there is none or no reference is by digest.
 func (v *verifier) pinned(
 	ctx context.Context, rules []policy.Rule, image string, refs []string,
 ) error {
 	if len(refs) == 0 {
-		return fmt.Errorf("%s is pinned by no digest, so the pin is not immutable", image)
+		return noDigest(image)
 	}
 
 	var errs []error
-
 	for _, ref := range refs {
-		r, ok := policy.Match(rules, ref)
-		if !ok {
-			errs = append(errs, fmt.Errorf("no %s rule governs %s: add one naming its signer, "+
-				"or skipping it with a comment saying why", policy.Kind, image))
-
-			continue
-		}
-
-		if err := v.image(ctx, r, ref); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", ref, err))
-		}
+		errs = append(errs, v.pinnedRef(ctx, rules, image, ref))
 	}
 
 	return errors.Join(errs...)
+}
+
+// pinnedRef verifies ref, image's reference by digest, against the first rule that
+// governs it, failing with a noRuleError when there is none.
+func (v *verifier) pinnedRef(
+	ctx context.Context, rules []policy.Rule, image, ref string,
+) error {
+	r, ok := policy.Match(rules, ref)
+	if !ok {
+		return noRuleError{fmt.Sprintf("no %s rule governs %s: add one naming its signer, "+
+			"or skipping it with a comment saying why", policy.Kind, image)}
+	}
+
+	if err := v.image(ctx, r, ref); err != nil {
+		return fmt.Errorf("%s: %w", ref, err)
+	}
+
+	return nil
 }

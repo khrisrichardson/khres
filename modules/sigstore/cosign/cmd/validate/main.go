@@ -7,7 +7,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -17,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"github.com/sigstore/sigstore-go/pkg/root"
 
 	"dagger/cosign-validate/internal/dagger"
@@ -51,12 +51,32 @@ var signaturesFiles = declaration.Files{
 // Sigstore's trusted root fetched once for the run, as a node keeps it. An
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
+//
+// It keeps a receipt: what it examined is each pinned image, by its package
+// URL, each release asset and archive, by its URL, and each rendered node; what
+// it found is a result each, at the pin, or at the node for an image the node
+// pins. A registry, release host or trusted root that cannot be reached is why
+// it could not run.
 // +check
 func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
 	src := signaturesFiles.Source(ws)
 	v := newVerifier()
 
-	return errors.Join(v.pins(ctx, src), v.nodes(ctx, src))
+	return keep(ctx, "cosign-validate signatures", func(run *sarif.Run) error {
+		pinned, pinFindings, err := v.pins(ctx, src)
+		if err != nil {
+			return err
+		}
+
+		nodes, nodeFindings, err := v.nodes(ctx, src)
+		if err != nil {
+			return err
+		}
+
+		judge(run, slices.Concat(pinned, nodes), slices.Concat(pinFindings, nodeFindings))
+
+		return nil
+	})
 }
 
 // newVerifier returns a verifier that fetches Sigstore's trusted root once,
@@ -64,7 +84,12 @@ func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) err
 func newVerifier() *verifier {
 	return &verifier{
 		trusted: sync.OnceValues(func() (root.TrustedMaterial, error) {
-			return root.FetchTrustedRoot()
+			trusted, err := root.FetchTrustedRoot()
+			if err != nil {
+				return nil, fmt.Errorf("%w: %w", errTrustedRoot, err)
+			}
+
+			return trusted, nil
 		}),
 		checked: map[verified]error{},
 	}
@@ -118,24 +143,25 @@ func (v *verifier) image(ctx context.Context, r policy.Rule, ref string) error {
 // repository decides; skip passes and deny fails; a keyless or public key rule
 // is verified as Talos verifies it, from Sigstore bundle referrers, a bundle
 // tag or a legacy signature, in that order; an image no rule matches is
-// allowed, as on the node.
-func (v *verifier) nodes(ctx context.Context, src *dagger.Directory) error {
+// allowed, as on the node. It returns the nodes, and each image a node's rule
+// rejects, at the node.
+func (v *verifier) nodes(
+	ctx context.Context, src *dagger.Directory,
+) (examined []string, found []finding, err error) {
 	nodes, err := fleet.AllRenderedFiles(ctx, src)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 
-	var errs []error
-
 	for _, n := range nodes {
-		contents, err := src.File(n).Contents(ctx)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", n, err)
+		contents, readErr := src.File(n).Contents(ctx)
+		if readErr != nil {
+			return nil, nil, fmt.Errorf("read %s: %w", n, readErr)
 		}
 
-		rules, images, err := policy.Parse(contents)
-		if err != nil {
-			return fmt.Errorf("%s: %w", n, err)
+		rules, images, parseErr := policy.Parse(contents)
+		if parseErr != nil {
+			return nil, nil, fmt.Errorf("%s: %w", n, parseErr)
 		}
 
 		for _, image := range images {
@@ -144,13 +170,21 @@ func (v *verifier) nodes(ctx context.Context, src *dagger.Directory) error {
 				continue
 			}
 
-			if err := v.image(ctx, r, image); err != nil {
-				errs = append(errs, fmt.Errorf("%s: %s: %w", n, image, err))
+			var rejected error
+			if verifyErr := v.image(ctx, r, image); verifyErr != nil {
+				rejected = fmt.Errorf("%s: %w", image, verifyErr)
 			}
+
+			more, sortErr := sorted(n, ruleRejects, rejected)
+			if sortErr != nil {
+				return nil, nil, fmt.Errorf("%s: %w", n, sortErr)
+			}
+
+			found = append(found, more...)
 		}
 	}
 
-	return errors.Join(errs...)
+	return nodes, found, nil
 }
 
 // applyRule applies rule r to image, as a Talos node does; see talos.go.
