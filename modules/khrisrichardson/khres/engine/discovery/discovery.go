@@ -330,7 +330,9 @@ func Refound(f model.Files, before, after map[string][]string) bool {
 //
 // It refuses f when a Discovery it reads finds nothing, unless the Discovery
 // is Optional, naming each such stand-in: what reads it would examine nothing,
-// and pass. A workspace with nothing for a function to examine leaves the
+// and pass. When f says AnyInput, it refuses f only when every one of them
+// finds nothing, since what one finds is then enough to examine. A workspace
+// with nothing for a function to examine leaves the
 // function out of what it runs, rather than running it to pass.
 func Resolve(
 	ctx context.Context, f model.Files, source func(model.Files) tree.Tree,
@@ -342,7 +344,10 @@ func Resolve(
 	found := map[string][]string{}
 	held = map[string]string{}
 
-	var empty []string
+	var (
+		empty    []string
+		required int
+	)
 
 	registered := Registered()
 	for i := range registered {
@@ -358,10 +363,12 @@ func Resolve(
 			return model.Files{}, nil, err
 		}
 
-		if len(patterns) == 0 && !d.Optional {
-			empty = append(empty, d.StandsIn)
+		if !d.Optional {
+			required++
 
-			continue
+			if len(patterns) == 0 {
+				empty = append(empty, d.StandsIn)
+			}
 		}
 
 		if d.Holds == nil {
@@ -378,7 +385,7 @@ func Resolve(
 		maps.Copy(held, parts)
 	}
 
-	if len(empty) > 0 {
+	if len(empty) > 0 && (!f.AnyInput || len(empty) == required) {
 		return model.Files{}, nil, &ExaminedNothingError{StandIns: empty}
 	}
 

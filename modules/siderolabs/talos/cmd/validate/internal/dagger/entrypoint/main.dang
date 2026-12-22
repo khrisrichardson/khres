@@ -70,9 +70,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when a cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml and kept current by the git transformer. talosctl is built at that\ntag, and every Omni cluster template and Talos fleet is validated with it as\nClusters and Fleets validate them with the pinned release, at that version:\nits Kubernetes support, and its machine configs, warnings treated as errors.\nSo a deprecation or a Kubernetes cap in a coming release fails here before\nthe release ships. Its receipt examines each template and each fleet node,\nand finds at each what the next release says is wrong with it. A workspace\nwith neither examined nothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 582, 1))
+            .withSourceMap(sourceMap("main.go", 584, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 582, 49))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 584, 49))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
