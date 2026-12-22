@@ -13,6 +13,8 @@ import (
 )
 
 const (
+	// bearer is the header that authenticates a read with the token t.
+	bearer  = "Bearer t"
 	digestA = "sha256:" + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	digestB = "sha256:" + "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 )
@@ -22,12 +24,14 @@ type roundTrip struct {
 	status int
 	body   string
 	path   string
-	auth   string
-	link   string
+	// escaped is path as the request sends it.
+	escaped string
+	auth    string
+	link    string
 }
 
 func (rt *roundTrip) RoundTrip(req *http.Request) (*http.Response, error) {
-	rt.path = req.URL.Path
+	rt.path, rt.escaped = req.URL.Path, req.URL.EscapedPath()
 	rt.auth = req.Header.Get("Authorization")
 
 	return &http.Response{
@@ -51,7 +55,7 @@ func TestLatest(t *testing.T) {
 		t.Fatalf("Latest = %v, %v", found, err)
 	}
 
-	if rt.path != "/repos/o/x/releases/latest" || rt.auth != "Bearer t" {
+	if rt.path != "/repos/o/x/releases/latest" || rt.auth != bearer {
 		t.Errorf("asked for %s with %q", rt.path, rt.auth)
 	}
 
@@ -77,6 +81,34 @@ func TestLatestNone(t *testing.T) {
 	}
 }
 
+// TestByTag checks that ByTag asks for the release of its tag, with a tag's
+// slash escaped, and tells a tag with no release from a failure to read it.
+func TestByTag(t *testing.T) {
+	rt := &roundTrip{status: http.StatusOK, body: `{"tag_name":"cmd/x/v1.2.3"}`}
+	client := &http.Client{Transport: rt}
+
+	r, found, err := ByTag(context.Background(), client, "o/x", "cmd/x/v1.2.3", "t")
+	if err != nil || !found || r.TagName != "cmd/x/v1.2.3" {
+		t.Fatalf("ByTag = %+v, %v, %v", r, found, err)
+	}
+
+	if rt.escaped != "/repos/o/x/releases/tags/cmd%2Fx%2Fv1.2.3" || rt.auth != bearer {
+		t.Errorf("asked for %s with %q", rt.escaped, rt.auth)
+	}
+
+	rt.status = http.StatusNotFound
+
+	if _, found, err = ByTag(context.Background(), client, "o/x", "v1", ""); err != nil || found {
+		t.Errorf("ByTag of a tag with no release = %v, %v", found, err)
+	}
+
+	rt.status = http.StatusForbidden
+
+	if _, _, err = ByTag(context.Background(), client, "o/x", "v1", ""); err == nil {
+		t.Error("ByTag took a 403 for an answer")
+	}
+}
+
 func TestList(t *testing.T) {
 	rt := &roundTrip{status: http.StatusOK, body: `[{"tag_name":"v2","draft":true},
 		{"tag_name":"v1","prerelease":true}]`}
@@ -90,7 +122,7 @@ func TestList(t *testing.T) {
 		t.Errorf("List = %+v", got)
 	}
 
-	if rt.path != "/repos/o/x/releases" || rt.auth != "Bearer t" {
+	if rt.path != "/repos/o/x/releases" || rt.auth != bearer {
 		t.Errorf("asked for %s with %q", rt.path, rt.auth)
 	}
 

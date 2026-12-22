@@ -139,10 +139,17 @@ binary reaches a vulnerability that a tagged release fixes doesn't qualify, as
 `vuln-validate`'s `fixes` finds them. The module then builds from source, with
 `floors` raising each module those fixes name, and `env.yaml` says why above its
 pin. Once the prebuilt form qualifies again it comes first, so the module goes
-back to it, and the floors and the reason go with the source pin. Installs owns
-the record's `install` field and which pins `env.yaml` holds, as `pins.PinLines`
-grants: it may add or drop a pin, but the pin transformers own the value of
-every pin it keeps:
+back to it, and the floors and the reason go with the source pin.
+
+Installs judges a form at the pinned release even when a later one is out, since
+the release-age floor holds a pin behind the latest on purpose. While a module
+stays built from source, a floor goes only when the pinned release's build would
+use at least its version anyway, as `go list -m all` says. A release with no
+binary to scan leaves the floors as they were.
+
+Installs owns the record's `install` field and which pins `env.yaml` holds, as
+`pins.PinLines` grants: it may add or drop a pin, but the pin transformers own
+the value of every pin it keeps:
 
 ```yaml
 cli:
