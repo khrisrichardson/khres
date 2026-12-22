@@ -139,16 +139,20 @@ func declared(
 }
 
 // filesVar returns the name of the variable that declares the Files of the
-// function Dagger names fn: empty-directories gives emptyDirectoriesFiles, and the
-// check of a collection's items, such as modules/lint, modulesLintFiles.
+// function Dagger names fn: empty-directories gives emptyDirectoriesFiles. The
+// check of a collection's items, such as modules/lint, reads what its
+// collection, modules, declares, modulesFiles, since the collection makes each
+// item from what it reads: no variable of its own can drift from it.
 func filesVar(fn string) string {
+	collection, _, _ := strings.Cut(fn, "/")
+
 	var b strings.Builder
 
 	upper := false
 
-	for _, r := range fn {
+	for _, r := range collection {
 		switch {
-		case r == '-' || r == '/':
+		case r == '-':
 			upper = true
 		case upper:
 			b.WriteString(strings.ToUpper(string(r)))

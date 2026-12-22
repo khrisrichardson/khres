@@ -22,11 +22,11 @@ import (
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
 type VulnValidate struct{}
 
-// modulesVulnerabilitiesFiles is what the check of each Go module reads: the
+// modulesFiles is what the check of each Go module reads: the
 // module's Go packages and those of the modules it replaces, which
 // module.Packages finds, and the vulnerability database, which changes with
 // no change here.
-var modulesVulnerabilitiesFiles = declaration.Files{
+var modulesFiles = declaration.Files{
 	Collection: module.Packages,
 	Network:    true,
 }
@@ -34,7 +34,7 @@ var modulesVulnerabilitiesFiles = declaration.Files{
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
 func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := collection.Root(ctx, ws, modulesVulnerabilitiesFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := collection.Source(ctx, m.Root, modulesVulnerabilitiesFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesFiles, path)
 	if err != nil {
 		return nil, err
 	}
