@@ -45,7 +45,7 @@ they run:
 
 | Check                                                     | Fails when                                                                      |
 | :-------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`talos-validate/boot`](cmd/validate/boot.go#L68)         | an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`talos-validate/boot`](cmd/validate/boot.go#L76)         | an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`talos-validate/clusters`](cmd/validate/main.go#L87)     | an Omni cluster template's Talos configuration is invalid                       |
 | [`talos-validate/fleets`](cmd/validate/main.go#L321)      | a fleet's node has an invalid configuration, or a kustomization nothing builds  |
 | [`talos-validate/next`](cmd/validate/main.go#L581)        | a cluster would not survive the next Talos release                              |
@@ -194,13 +194,16 @@ alias it is bound under: a config names `http://discovery-service:3000` or
 
 ### talos-validate/boot
 
-For each template, `boot` fails unless the template's Talos version is the
-image's, then renders a control plane and a worker config the way
-`talos-validate/clusters` does, with the template's patches, from fresh secrets
-each run. One more patch points both at a
+For each template whose Talos version is the image's, `boot` renders a control
+plane and a worker config the way `talos-validate/clusters` does, with the
+template's patches, from fresh secrets each run. A template that pins another
+Talos could not run, and is no finding: the template is not wrong, the image
+only cannot boot it. One more patch points both at a
 [discovery service](../discovery-service) of their own, in place of the public
 one, so a run registers nowhere outside it. The nodes and the discovery service
-run as Dagger services, and the suite runs in a container bound to the nodes:
+run as Dagger services, and the suite runs in a container bound to the nodes. A
+cluster that boots but does not pass the suite is a finding at its template,
+naming the tests that failed; a node that cannot be started could not run:
 
 ```bash
 dagger check talos-validate/boot
@@ -308,7 +311,7 @@ with what those files hold at a newer release.
 | [`dagger call talos-transform --help`](cmd/transform)                                          | lists the functions of `talos-transform`                                                   |
 | [`dagger call talos-validate --help`](cmd/validate)                                            | lists the functions of `talos-validate`                                                    |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                  | lists the functions of `talosctl`                                                          |
-| [`dagger check talos-validate/boot`](cmd/validate/boot.go#L68)                                 | fails when an Omni cluster template's cluster does not boot and pass the integration suite |
+| [`dagger check talos-validate/boot`](cmd/validate/boot.go#L76)                                 | fails when an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`dagger check talos-validate/clusters`](cmd/validate/main.go#L87)                             | fails when an Omni cluster template's Talos configuration is invalid                       |
 | [`dagger check talos-validate/fleets`](cmd/validate/main.go#L321)                              | fails when a fleet's node has an invalid configuration, or a kustomization nothing builds  |
 | [`dagger check talos-validate/next`](cmd/validate/main.go#L581)                                | fails when a cluster would not survive the next Talos release                              |
