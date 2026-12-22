@@ -16,7 +16,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+
+	// Registers goPackages, which toolsFiles reads.
+	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger.io/dagger/core"
 
@@ -150,6 +152,12 @@ func fromRecord(r *record.Record, project string) (*tool, error) {
 	return t, nil
 }
 
+// goPackages stands for the workspace's Go modules, each read as loading its
+// packages reads it: its Go files, go.mod and go.sum, what they embed, and
+// the modules its go.mod replaces with a directory. The Go module package
+// registers it, and finds what it holds.
+const goPackages = "go:module-packages"
+
 // toolsFiles is what Tools reads, each module's record and, to tidy a
 // new module, the Go packages it builds with, and writes: the files the
 // templates own, beside each record; the record's layout, as it marshals the
@@ -158,7 +166,7 @@ func fromRecord(r *record.Record, project string) (*tool, error) {
 // a flag CLI, which has none, and the version generator's in any other, which
 // has no Check to probe for, so it removes them.
 var toolsFiles = declaration.Files{
-	Inputs: gomodule.PackageFiles,
+	Inputs: []string{goPackages},
 	Outputs: []declaration.Output{
 		{
 			Kind: declaration.Exclusive, Beside: "**/" + record.File,

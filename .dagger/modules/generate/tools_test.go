@@ -8,7 +8,16 @@ import (
 	"testing"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 )
+
+// Every stand-in Tools reads is registered by a package this module imports,
+// so the Go packages it tidies a new module with are found, not left out.
+func TestToolsFilesStandInsRegistered(t *testing.T) {
+	if err := discovery.Unregistered(toolsFiles.Inputs); err != nil {
+		t.Error(err)
+	}
+}
 
 // A module written again from its record renders as when it was first written.
 func TestRecordRoundTrip(t *testing.T) {
