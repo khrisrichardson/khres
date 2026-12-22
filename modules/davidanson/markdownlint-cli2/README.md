@@ -64,7 +64,7 @@ a tree.Tree, with no Dagger in it.
 | [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L35)                   | fails when markdownlint reports a problem in the Markdown, or there is none    |
 | [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L132)          | writes the lockfile for the npm packages env.yaml pins                         |
 | [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L180)     | writes overrides.json, the fix of each vulnerable package version              |
-| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L412)       | writes version.json: the first of --version, -version and version              |
+| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L415)       | writes version.json: the first of --version, -version and version              |
 
 | Pin                                                              | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
