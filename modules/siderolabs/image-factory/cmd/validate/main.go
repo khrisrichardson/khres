@@ -7,10 +7,13 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 
 	"dagger/image-factory-validate/internal/dagger/clients/wolfi"
 
@@ -34,8 +37,35 @@ type ImageFactoryValidate struct{}
 // documents for it, which the factory returns only after writing the schematic
 // to its registry.
 //
+// It keeps a receipt, named for the check and versioned by this module's own
+// source, since its judgement of the factory's answer is this module's own
+// code: what it examined is the factory's service, by its DAG link, and what
+// it found is a factory that does not answer, refuses the schematic, or
+// answers with another ID. A curl that cannot run is why it could not run.
+//
 // +check
 func (*ImageFactoryValidate) Schematic(ctx context.Context) error {
+	version, err := module.Version(ctx)
+	run := outcome.NewRun("image-factory-validate schematic", version)
+
+	if err == nil {
+		err = schematic(ctx, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// schematic posts the schematic with no customizations to a factory, and fills
+// run with its service and what its answer shows.
+func schematic(ctx context.Context, run *sarif.Run) error {
 	factory := imagefactory.New()
 
 	host, err := factory.Host(ctx)
@@ -68,33 +98,21 @@ func (*ImageFactoryValidate) Schematic(ctx context.Context) error {
 		return err
 	}
 
-	if code != 0 {
-		stderr, stderrErr := ctr.Stderr(ctx)
-		if stderrErr != nil {
-			return stderrErr
-		}
-		// The factory's answer, when it gave one: curl --fail-with-body
-		// writes it.
-		answer, _ := ctr.File(answerFile).Contents(ctx)
-
-		return fmt.Errorf("post the schematic: %s%s", stderr, answer)
-	}
-
-	answer, err := ctr.File(answerFile).Contents(ctx)
+	stderr, err := ctr.Stderr(ctx)
 	if err != nil {
 		return err
 	}
 
-	var resp struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal([]byte(answer), &resp); err != nil {
-		return fmt.Errorf("parse %q: %w", answer, err)
+	// The factory's answer, when it gave one: curl --fail-with-body writes
+	// it even when the factory answers with an error.
+	answer, _ := ctr.File(answerFile).Contents(ctx)
+
+	found, err := posted(code, stderr, answer)
+	if err != nil {
+		return err
 	}
 
-	if resp.ID != defaultSchematic {
-		return fmt.Errorf("schematic ID %q, want %q", resp.ID, defaultSchematic)
-	}
+	judge(run, found)
 
 	return nil
 }
