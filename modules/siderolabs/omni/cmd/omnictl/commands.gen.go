@@ -255,13 +255,11 @@ func (n *Cluster) Secret(
 // SecretRotate prepares the "omnictl cluster secret rotate" command.
 // Rotate cluster secrets, wait for the rotation to complete.
 func (n *Cluster) SecretRotate(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --wait: wait for the secret rotation to complete
 	// One of: etcd-ca, kubernetes-ca, status, talos-ca, --name, -n.
 	// +optional
 	// +default="true"
 	wait string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --wait-timeout: wait timeout for secret rotation, if zero, wait indefinitely
 	// +optional
 	// +default="15m0s"
@@ -599,7 +597,7 @@ func (m *Omnictl) Configure() *Configure {
 // Machine prepares the "omnictl configure machine" command.
 // Machine configuration command.
 func (n *Configure) Machine(
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --reset-node-unique-token: reset the node unique token for the machine
 	// +optional
 	resetNodeUniqueToken string,
@@ -679,7 +677,6 @@ func (m *Omnictl) Jointoken() *Jointoken {
 // Create prepares the "omnictl jointoken create" command.
 // Create a join token
 func (n *Jointoken) Create(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --ttl: TTL for the join token
 	// +optional
 	ttl string,
@@ -695,7 +692,6 @@ func (n *Jointoken) Create(
 // Delete prepares the "omnictl jointoken delete" command.
 // Delete a join token
 func (n *Jointoken) Delete(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --force: Delete the token even if it is going to make the machines to disconnect
 	// +optional
 	force string,
@@ -714,11 +710,9 @@ func (n *Jointoken) KernelArgs(
 	// --set-labels: Initial labels to assign to any machine joining with this config, as key=value pairs. The user can override them on the machine afterwards
 	// +optional
 	setLabels []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-id: Generate using specific token ID (uses default if empty)
 	// +optional
 	tokenId string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	// +optional
 	tokenName string,
@@ -755,11 +749,9 @@ func (n *Jointoken) MachineConfig(
 	// --set-labels: Initial labels to assign to any machine joining with this config, as key=value pairs. The user can override them on the machine afterwards
 	// +optional
 	setLabels []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-id: Generate using specific token ID (uses default if empty)
 	// +optional
 	tokenId string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	// +optional
 	tokenName string,
@@ -793,11 +785,9 @@ func (n *Jointoken) MakeDefault() *OmnictlCommand {
 // OmniEndpoint prepares the "omnictl jointoken omni-endpoint" command.
 // Get the Omni endpoint URL with the join token
 func (n *Jointoken) OmniEndpoint(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-id: Generate using specific token ID (uses default if empty)
 	// +optional
 	tokenId string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	// +optional
 	tokenName string,
@@ -816,7 +806,6 @@ func (n *Jointoken) OmniEndpoint(
 // Renew prepares the "omnictl jointoken renew" command.
 // Renew a join token
 func (n *Jointoken) Renew(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --ttl: TTL for the join token
 	// +optional
 	ttl string,
@@ -832,7 +821,6 @@ func (n *Jointoken) Renew(
 // Revoke prepares the "omnictl jointoken revoke" command.
 // Revoke a join token
 func (n *Jointoken) Revoke(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --force: Revoke the token even if it is going to make the machines to disconnect
 	// +optional
 	force string,
@@ -940,7 +928,7 @@ func (n *Media) Download(
 	// --initial-labels: Override initial machine labels (key=value)
 	// +optional
 	initialLabels []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --join-token: Join token ID override (uses preset token if empty)
 	// +optional
 	joinToken string,
@@ -1025,7 +1013,7 @@ func (n *Media) PresetCreate(
 	// --initial-labels: Initial machine labels in key=value format
 	// +optional
 	initialLabels []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --join-token: Join token ID (uses default token if empty)
 	// +optional
 	joinToken string,
@@ -1612,7 +1600,6 @@ func (m *Omnictl) Kubeconfig(
 	// --grant-type: Authorization grant type to use. One of (auto|authcode|authcode-keyboard)
 	// +optional
 	grantType string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --groups: group to be used in the service account token (groups). only used when --service-account is set to true
 	// +optional
 	groups []string,
@@ -1624,7 +1611,6 @@ func (m *Omnictl) Kubeconfig(
 	// --oidc-cache-base-dir: override the base cache directory for kubelogin in the generated kubeconfig
 	// +optional
 	oidcCacheBaseDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --oidc-cache-isolation: isolate OIDC token caches across clusters by appending a per-context subdirectory to the cache directory
 	// One of: --cluster, -c.
 	// +optional
@@ -1633,12 +1619,10 @@ func (m *Omnictl) Kubeconfig(
 	// One of: --cluster, -c.
 	// +optional
 	serviceAccount string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --ttl: ttl for the service account token. only used when --service-account is set to true
 	// +optional
 	// +default="8760h0m0s"
 	ttl string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --user: user to be used in the service account token (sub). required when --service-account is set to true
 	// +optional
 	user string,

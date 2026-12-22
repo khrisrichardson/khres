@@ -603,11 +603,9 @@ func (n *Registry) Cc() *BufCommand {
 // Login prepares the "buf registry login" command.
 // Log in to the Buf Schema Registry
 func (n *Registry) Login(
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --prompt: Prompt for the token. The device must be a TTY. Exclusive with the flag --token-stdin.
 	// +optional
 	prompt string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token-stdin: Read the token from stdin. This command prompts for a token by default. Exclusive with the flag --prompt.
 	// +optional
 	tokenStdin string,
@@ -1507,7 +1505,6 @@ func (m *Buf) Curl(
 	// +optional
 	// +default="60"
 	keepaliveTime string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --key: Path to a PEM-encoded X509 private key file, for using client certificates with TLS. This
 	// +optional
 	key string,
@@ -1554,7 +1551,6 @@ func (m *Buf) Curl(
 	// --unix-socket: The path to a unix socket that will be used instead of opening a TCP socket to the host
 	// +optional
 	unixSocket string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --user: The user credentials to send, via a basic authorization header. The value should be
 	// +optional
 	user string,
