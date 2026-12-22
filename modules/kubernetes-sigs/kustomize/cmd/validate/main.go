@@ -12,6 +12,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
@@ -20,9 +21,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 
 	// Talos's fleet package contributes each fleet to
-	// kustomization.BuiltElsewhere, which Build reads; it is imported for that
-	// contribution alone, since a contribution reaches only a program that
-	// imports its package.
+	// kustomization.BuiltElsewhere, which Roots excludes; it is imported for
+	// that contribution alone, since a contribution reaches only a program
+	// that imports its package.
 	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"dagger/kustomize-validate/internal/dagger"
@@ -53,43 +54,116 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 	return checkReceipt(ctx, reproducible, src, err, reproducibility)
 }
 
-// buildFiles is what Build reads: what the workspace's kustomizations build
-// from, the KRM functions' sources, from which a kustomization's functions
-// run, and the kustomizations another tool builds, which Build leaves to it.
-var buildFiles = declaration.Files{
-	Inputs: []string{
-		pins.Transformers, kustomization.References, kustomization.BuiltElsewhere,
-	},
+// rootsFiles is what the check of each root kustomization reads: what its
+// build reaches, and the KRM functions' sources, from which a kustomization's
+// functions run.
+var rootsFiles = declaration.Files{
+	Collection: kustomization.Roots,
+	Inputs:     []string{pins.Transformers},
 }
 
-// Build fails when a kustomization fails to build, or a patch changes nothing.
+// Roots returns the workspace's root kustomizations, those no other builds on,
+// each built by a check of its own that holds only what its build reaches.
 //
-// It fails too when a build cannot be run, which tells nothing of the
+// A root another tool builds, which the package that owns the tool contributes
+// to kustomization.BuiltElsewhere, is none of them. A Talos fleet's are such:
+// its documents are not Kubernetes resources, so each of its nodes is
+// rendered, and talos-validate's fleets check finds a fleet's kustomization
+// that no node builds on.
+func (*KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*Roots, error) {
+	paths, root, err := collection.Root(ctx, ws, rootsFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Roots{Paths: paths, Root: root}, nil
+}
+
+// Roots are the workspace's root kustomizations, keyed by directory.
+// +collection
+type Roots struct {
+	// Paths are the roots' directories, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any root's check may read.
+	Root *dagger.Directory
+}
+
+// Kustomization returns the root kustomization in path.
+// +get
+func (r *Roots) Kustomization(ctx context.Context, path string) (*Kustomization, error) {
+	source, err := collection.Source(ctx, r.Root, rootsFiles, path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Kustomization{Path: path, Source: source}, nil
+}
+
+// Kustomization is one root kustomization.
+type Kustomization struct {
+	// Path is the root's directory, relative to the workspace.
+	Path string
+	// Source holds what the root's build reaches, and the KRM functions'
+	// sources.
+	Source *dagger.Directory
+}
+
+// Build fails when the kustomization fails to build or its own patch does nothing.
+//
+// It fails too when its build cannot be run, which tells nothing of the
 // kustomization.
 //
-// Every kustomization is built, through each one no other builds on, but for
-// those another tool builds, which the package that owns the tool contributes
-// to kustomization.BuiltElsewhere. A Talos fleet's are such: its documents are
-// not Kubernetes resources, so each of its nodes is rendered, and
-// talos-validate's fleets check finds a fleet's kustomization that no node
-// builds on. A KRM function the workspace builds runs from its source, not
-// from its published image, so a kustomization that runs one checks the
-// function as it is.
+// A KRM function the workspace builds runs from its source, not from its
+// published image, so a kustomization that runs one checks the function as it
+// is.
 //
 // A patch whose target selects nothing builds without an error, so it can
-// change nothing and say nothing. Each patch that names a target, in any
-// kustomization a build reaches, is built without as well: one that changes no
-// build reaching it fails, whether its target selects no resource or what it
-// sets is already so.
+// change nothing and say nothing. Each patch of the root's own kustomization
+// file that names a target is built without as well: one that changes nothing
+// fails, whether its target selects no resource or what it sets is already
+// so. No other build reaches the root's own file, so its patches are judged
+// here; a base's are base-patches', since a base's patch need change only one
+// of the builds that reach it, which this check, holding only its own root's,
+// cannot see.
 //
-// Its receipt examines each kustomization it builds, and finds each that
-// kustomize rejects, with what kustomize said, and each patch that changes
+// Its receipt examines the kustomization, and finds it when kustomize rejects
+// it, with what kustomize said, and each patch of its own that changes
 // nothing.
 // +check
-func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, buildFiles)
+func (k *Kustomization) Build(ctx context.Context) error {
+	return checkReceipt(ctx, build, k.Source, nil,
+		func(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+			return rootBuild(ctx, src, k.Path, run)
+		})
+}
 
-	return checkReceipt(ctx, build, src, err, kustomizationBuilds)
+// basePatchesFiles is what BasePatches reads: what every root kustomization's
+// build reaches, and the KRM functions' sources.
+var basePatchesFiles = declaration.Files{
+	Inputs: []string{pins.Transformers, kustomization.Roots},
+}
+
+// BasePatches fails when a base's patch changes no build that reaches it.
+//
+// A base is a kustomization another builds on. It fails too when a build
+// cannot be run, which tells nothing of the kustomizations.
+//
+// Each root kustomization is built, and built again without each patch that
+// names a target in each base its build reaches. A base's patch fails only
+// when no root build that reaches it changes without it, whether its target
+// selects no resource or what it sets is already so: a base shared by several
+// roots may hold a patch for a resource only some of them have. So bases are
+// judged here, across every root, not by each root's Build. A root kustomize
+// rejects is left to its Build, and judges no patch here.
+//
+// Its receipt examines each root kustomization, and finds each base's patch
+// that changes nothing.
+// +check
+func (*KustomizeValidate) BasePatches(ctx context.Context, ws *dagger.Workspace) error {
+	src, err := directory.Resolved(ctx, ws, basePatchesFiles)
+
+	return checkReceipt(ctx, basePatches, src, err, baseBuilds)
 }
 
 // checkReceipt returns the error of a check that keeps a receipt, the run of

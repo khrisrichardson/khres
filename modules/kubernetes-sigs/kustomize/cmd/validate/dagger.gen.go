@@ -58,17 +58,88 @@ func (r *KustomizeValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Roots) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Roots) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r Kustomization) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *Kustomization) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "Kustomization", "kustomization":
+			parentName = "Kustomization"
+			fnName = ""
 		case "KustomizeValidate", "kustomizeValidate":
 			parentName = "KustomizeValidate"
+			fnName = ""
+		case "Roots", "roots":
+			parentName = "Roots"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "Kustomization":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Kustomization{}, nil
+		case "Build":
+			var parent Kustomization
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Kustomization).Build(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "KustomizeValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -76,7 +147,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &KustomizeValidate{}, nil
-		case "Build":
+		case "BasePatches":
 			var parent KustomizeValidate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -89,7 +160,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*KustomizeValidate).Build(&parent, ctx, ws)
+			return nil, (*KustomizeValidate).BasePatches(&parent, ctx, ws)
 		case "Reproducible":
 			var parent KustomizeValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -104,6 +175,44 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*KustomizeValidate).Reproducible(&parent, ctx, ws)
+		case "Roots":
+			var parent KustomizeValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*KustomizeValidate).Roots(&parent, ctx, ws)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Roots":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Roots{}, nil
+		case "Kustomization":
+			var parent Roots
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*Roots).Kustomization(&parent, ctx, path)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

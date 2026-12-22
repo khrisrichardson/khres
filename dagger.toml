@@ -451,10 +451,11 @@ name = "cosign-validate"
 
 [modules.kustomize-validate]
 source = "modules/kubernetes-sigs/kustomize/cmd/validate"
-# This workspace holds no kustomization, so build examines nothing here: its
-# subject is the kustomizations, and the pin transformers it reads are only what
-# runs their KRM functions. A workspace with kustomizations runs it.
-check.skip = ["build"]
+# This workspace holds no kustomization, so roots/build and basePatches examine
+# nothing here: their subject is the kustomizations, and the pin transformers
+# they read are only what runs their KRM functions. A workspace with
+# kustomizations runs them.
+check.skip = ["basePatches", "roots/build"]
 
 [sdks.go.scopes."modules/kubernetes-sigs/kustomize/cmd/validate"]
 is-module = true
