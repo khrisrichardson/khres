@@ -184,10 +184,10 @@ holds yet is listed, with why, in [the gaps](docs/gaps.md).
   where one exists and by its pinned digest where none does, and
   `cosign-validate/signatures` holds every pinned image and release asset to one
   signing policy. The published KRM function images hold the function and CA
-  certificates alone, `grype-validate/images` fails on a fixable vulnerability,
-  and each image is signed with its SBOM, CBOM, VEX and SLSA provenance. The
-  [threat model](docs/threat-model.md) names each trust boundary and what holds
-  it.
+  certificates alone, `grype-validate/images/vulnerabilities` fails on a fixable
+  vulnerability, and each image is signed with its SBOM, CBOM, VEX and SLSA
+  provenance. The [threat model](docs/threat-model.md) names each trust boundary
+  and what holds it.
 
 ## Pins
 

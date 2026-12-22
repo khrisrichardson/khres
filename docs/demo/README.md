@@ -105,7 +105,7 @@ its SBOM, CBOM, VEX and SLSA provenance:
 
 ```bash
 dagger check kustomize-validate/functions/reproducible
-dagger check grype-validate/images
+dagger check grype-validate/images/vulnerabilities
 dagger call kustomize function \
 	--name=github.com/khrisrichardson/khres/modules/git/git \
 	publish --address=ttl.sh/khres-git-git:1h \

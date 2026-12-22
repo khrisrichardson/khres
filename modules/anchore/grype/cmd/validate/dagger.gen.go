@@ -58,6 +58,54 @@ func (r *GrypeValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Images) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Functions []string
+		Root      *dagger.Directory
+	}
+	concrete.Functions = r.Functions
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Images) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Functions []string
+		Root      *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Functions = concrete.Functions
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r Image) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Function string
+		Source   *dagger.Directory
+	}
+	concrete.Function = r.Function
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *Image) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Function string
+		Source   *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Function = concrete.Function
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
@@ -65,6 +113,12 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "GrypeValidate", "grypeValidate":
 			parentName = "GrypeValidate"
+			fnName = ""
+		case "Image", "image":
+			parentName = "Image"
+			fnName = ""
+		case "Images", "images":
+			parentName = "Images"
 			fnName = ""
 		}
 	}
@@ -89,7 +143,48 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*GrypeValidate).Images(&parent, ctx, ws)
+			return (*GrypeValidate).Images(&parent, ctx, ws)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Image":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Image{}, nil
+		case "Vulnerabilities":
+			var parent Image
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Image).Vulnerabilities(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Images":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Images{}, nil
+		case "Image":
+			var parent Images
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var function string
+			if inputArgs["function"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["function"]), &function)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg function", err))
+				}
+			}
+			return (*Images).Image(&parent, ctx, function)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -67,8 +67,8 @@ check covers, each with the reason and what stands in for it.
   version command, since a build from a checkout stamps none. What runs is still
   the pinned commit, which the build checks out.
 - Four checks, and four generators, read data no pin fixes, so a commit that
-  passed can fail later: `grype-validate/images` and the two `vuln-validate`
-  checks read vulnerability databases, which is their purpose,
+  passed can fail later: `grype-validate/images/vulnerabilities` and the two
+  `vuln-validate` checks read vulnerability databases, which is their purpose,
   `cosign-validate/signatures` reads each pin's signatures from its registry,
   `generate/engine`, which every reconcile runs, resolves the engine image's
   digest from Dagger's, `talos-transform/schematic` reads the digest Image

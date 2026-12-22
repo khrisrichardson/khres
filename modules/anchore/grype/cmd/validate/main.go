@@ -12,51 +12,90 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/grype-validate/internal/dagger"
 	"dagger/grype-validate/internal/dagger/clients/grype"
-	"dagger/grype-validate/internal/dagger/clients/kustomize"
 )
 
 // GrypeValidate checks the workspace's published images with grype.
 type GrypeValidate struct{}
 
-// imagesFiles is what Images reads: the KRM functions' sources, which their
-// SBOMs are built from, and grype's database, which changes with no change here.
-var imagesFiles = declaration.Files{Inputs: []string{pins.Transformers}, Network: true}
+// imagesFiles is what the check of each image reads: the sources of the KRM
+// function it is of, which its SBOM is built from, and grype's database, which
+// changes with no change here.
+var imagesFiles = declaration.Files{Collection: pins.Transformers, Network: true}
 
-// Images fails when a published KRM function image has a vulnerability with a fix.
+// Images returns the images of the workspace's KRM functions, each scanned by a
+// check of its own that holds only what its function is built from.
+//
+// They are those of every KRM function the workspace ships, a formatter as much
+// as a pin transformer.
+func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) (*Images, error) {
+	functions, root, err := collection.Root(ctx, ws, imagesFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Images{Functions: functions, Root: root}, nil
+}
+
+// Images are the images of the workspace's KRM functions, keyed by the
+// directory of their function's Go module.
+// +collection
+type Images struct {
+	// Functions are the directories of the functions' Go modules, relative to
+	// the workspace.
+	// +keys
+	Functions []string
+	// Root holds what any image's check may read.
+	Root *dagger.Directory
+}
+
+// Image returns the image of the KRM function whose Go module is in function.
+// +get
+func (i *Images) Image(ctx context.Context, function string) (*Image, error) {
+	source, err := collection.Source(ctx, i.Root, imagesFiles, function)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Image{Function: function, Source: source}, nil
+}
+
+// Image is the image of one KRM function.
+type Image struct {
+	// Function is the directory of the function's Go module, relative to the
+	// workspace.
+	Function string
+	// Source holds what the function is built from.
+	Source *dagger.Directory
+}
+
+// Vulnerabilities fails when the image has a vulnerability with a fix.
 //
 // It fails too when grype could not tell.
 //
-// It scans every KRM function the workspace ships, a formatter as much as a
-// pin transformer. grype reads each image's SPDX SBOM, the one a signed
-// publish attaches, and reports only vulnerabilities that have a fixed
-// version: an unfixed one is no update away from gone. Any severity fails,
-// since a fix exists. Its receipt is grype's own SARIF: what it found is each
-// result grype gives, naming the image it was found in, and what it examined
-// is each image, named by the main package it is built from. Without
-// --fail-on grype exits 0 whatever it finds, so any other status, or a report
-// that does not read, could not run, never a pass. grype's database is cached
-// between runs and refreshed when it is out of date.
+// grype reads the image's SPDX SBOM, the one a signed publish attaches, and
+// reports only vulnerabilities that have a fixed version: an unfixed one is no
+// update away from gone. Any severity fails, since a fix exists. Its receipt is
+// grype's own SARIF: what it found is each result grype gives, naming the image
+// it was found in, and what it examined is the image, named by the main package
+// it is built from. Without --fail-on grype exits 0 whatever it finds, so any
+// other status, or a report that does not read, could not run, never a pass.
+// grype's database is cached between runs and refreshed when it is out of date.
 // +check
-func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
+func (i *Image) Vulnerabilities(ctx context.Context) error {
 	g := grype.New()
 
 	version, err := g.Pinned(ctx)
 	run := outcome.NewRun("grype", version)
 
-	var src *core.Directory
 	if err == nil {
-		src, err = directory.Resolved(ctx, ws, imagesFiles)
-	}
-
-	if err == nil {
-		err = images(ctx, g, src, run)
+		err = i.scan(ctx, g, run)
 	}
 
 	if err != nil {
@@ -70,21 +109,24 @@ func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) error {
 	return outcome.Err(run)
 }
 
-// images scans the images of src's KRM functions with g and fills run, and
-// returns why it could not run, if it could not.
-func images(ctx context.Context, g *grype.Grype, src *core.Directory, run *sarif.Run) error {
-	found, err := kustomize.New().Functions(ctx, src)
+// scan scans the image with g and fills run, and returns why it could not run,
+// if it could not.
+func (i *Image) scan(ctx context.Context, g *grype.Grype, run *sarif.Run) error {
+	f, err := functionIn(ctx, i.Source, i.Function)
 	if err != nil {
 		return err
 	}
 
+	// Each image is a check of its own, and they run at once: grype replaces
+	// its database when it refreshes it, so one scan at a time holds it.
 	scanner := g.Ctr().
-		WithMountedCache("/root/.cache/grype", core.NewCacheVolume("grype-db"))
+		WithMountedCache("/root/.cache/grype", core.NewCacheVolume("grype-db"),
+			core.ContainerWithMountedCacheOpts{Sharing: core.CacheSharingModeLocked})
 
-	scans, err := scanImages(ctx, scanner, found)
+	scanned, err := scanImage(ctx, scanner, f)
 	if err != nil {
 		return err
 	}
 
-	return judge(run, scans)
+	return judge(run, scanned)
 }
