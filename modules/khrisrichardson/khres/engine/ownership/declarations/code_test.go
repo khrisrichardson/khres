@@ -5,6 +5,7 @@ package declarations
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -25,8 +26,14 @@ func init() {
 	})
 }
 
-// goName is the name of the Go SDK.
-const goName = "go"
+const (
+	// goName is the name of the Go SDK.
+	goName = "go"
+	// ownGo are the Go files of a module's directory, and sharedGo those of a
+	// package outside it.
+	ownGo    = "*.go"
+	sharedGo = "pkg/a/*.go"
+)
 
 // withBuiltins registers registered until t ends, in place of what is.
 func withBuiltins(t *testing.T, registered map[string]SDK) {
@@ -63,7 +70,7 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 
 	want := []string{
 		"cmd/x/**/*.go", "cmd/x/**/go.mod", "cmd/x/**/go.sum", "cmd/x/**/dagger-module.toml",
-		"cmd/x/env.yaml", "pkg/a/*.go", "pkg/go.mod", "cmd/x/**/*_test.go",
+		"cmd/x/env.yaml", sharedGo, "pkg/go.mod", "cmd/x/**/*_test.go",
 	}
 	if !slices.Equal(got[xDir], want) {
 		t.Errorf("codeOf = %q, want %q", got[xDir], want)
@@ -76,7 +83,7 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 // generator's code, and what a module's SDK code is generated from, is its
 // own.
 func TestCheckCode(t *testing.T) {
-	withBuiltins(t, map[string]SDK{goName: {Generator: goSDK, Code: []string{"*.go"}}})
+	withBuiltins(t, map[string]SDK{goName: {Generator: goSDK, Code: []string{ownGo}}})
 
 	source := tree.Files{model.Config: `[modules.check]
 source = "cmd/check"
@@ -150,6 +157,47 @@ func TestCodeUnregistered(t *testing.T) {
 	}
 }
 
+// A module is built from what its SDK finds outside its directory too, given
+// the directory of its entrypoint, and an SDK that cannot tell fails.
+func TestCodeOutside(t *testing.T) {
+	var asked []string
+
+	find := func(_ context.Context, _ tree.Tree, dir, entrypoint string) ([]string, error) {
+		asked = append(asked, dir, entrypoint)
+
+		return []string{sharedGo}, nil
+	}
+	withBuiltins(t, map[string]SDK{
+		goName: {Generator: goSDK, Code: []string{ownGo}, Outside: find},
+	})
+
+	source := tree.Files{xDir + "/" + manifest: "[entrypoint]\nsource = \"entry\"\n"}
+
+	got, err := codeOf(t.Context(), source, []string{xDir})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{xDir + "/" + ownGo, xDir + "/**/" + manifest, sharedGo}
+	if !slices.Equal(got[xDir], want) {
+		t.Errorf("codeOf = %q, want %q", got[xDir], want)
+	}
+
+	if want := []string{xDir, xDir + "/entry"}; !slices.Equal(asked, want) {
+		t.Errorf("Outside took %q, want %q", asked, want)
+	}
+
+	builtins[goName] = SDK{Code: []string{ownGo}, Outside: func(
+		context.Context, tree.Tree, string, string,
+	) ([]string, error) {
+		return nil, errors.New("cannot tell")
+	}}
+
+	if _, err := codeOf(t.Context(), source, []string{xDir}); err == nil {
+		t.Error("codeOf took no answer for nothing outside")
+	}
+}
+
 // A manifest may include nothing outside the workspace.
 func TestIncludedRefuses(t *testing.T) {
 	if _, err := Included(xDir, `include = ["../../../a"]`); err == nil {
@@ -174,7 +222,7 @@ source = "./internal/dagger/entrypoint"
 		t.Fatal(err)
 	}
 
-	if want := "cmd/x/internal/dagger/entrypoint/**"; got != want {
+	if want := "cmd/x/internal/dagger/entrypoint"; got != want {
 		t.Errorf("entrypoint = %q, want %q", got, want)
 	}
 
@@ -184,5 +232,20 @@ source = "./internal/dagger/entrypoint"
 
 	if _, err := entrypoint(xDir, `[entrypoint`); err == nil {
 		t.Error("entrypoint parsed a malformed manifest")
+	}
+}
+
+// The entrypoints of a tree are every file of each module's own.
+func TestEntrypoints(t *testing.T) {
+	got, err := Entrypoints(t.Context(), tree.Files{
+		xDir + "/" + manifest:  "[entrypoint]\nsource = \"entry\"\n",
+		"cmd/none/" + manifest: `name = "none"`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{xDir + "/entry/**"}; !slices.Equal(got, want) {
+		t.Errorf("Entrypoints = %q, want %q", got, want)
 	}
 }

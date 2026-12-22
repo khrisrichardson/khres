@@ -22,7 +22,7 @@ const SDKModulePath = "dagger.io/dagger"
 //nolint:gochecknoinits // an owner registers its SDK in init, as a database/sql driver does
 func init() {
 	declarations.RegisterBuiltin(sdk, &declarations.SDK{
-		Generator: model.Files(GoSDK), Code: PackageFiles,
+		Generator: model.Files(GoSDK), Code: PackageFiles, Outside: outside,
 	})
 }
 
@@ -32,7 +32,9 @@ func init() {
 // tidies its go.mod and go.sum. The SDK's module is Dagger's, with no source
 // in the workspace to declare it, so this package registers it with the
 // declared package, with PackageFiles as what a module written with the SDK is
-// built from: its Go files and modules, and the files they embed.
+// built from in its directory: its Go files and modules, and the files they
+// embed. What it is built from elsewhere, the packages of its replaces, is
+// read from the entrypoint the SDK generates.
 var GoSDK = declaration.Files{
 	Inputs:        slices.Concat(declaration.ModuleFiles, GoModFiles),
 	DaggerModules: true,

@@ -19,14 +19,14 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
-// manifest is the file in a Dagger module's directory that lists the files
-// outside it that its code is built from.
+// manifest is the file in a Dagger module's directory that names its
+// entrypoint, and may list files outside it that its code is built from.
 const manifest = "dagger-module.toml"
 
 // Code returns the patterns of the files each of the generators names is built
 // from, by its name: what the registered SDKs say a module is built from, in
 // its module's directory, with the SDK code generated into it, its manifests,
-// and what its manifest includes from elsewhere. A change to any wakes it as a
+// and what its manifest or its SDK says it is built from elsewhere. A change to any wakes it as a
 // change to what it reads does. An SDK's generator, which is Dagger's, is
 // built from nothing here. A module from elsewhere is built from what its pin
 // in dagger.toml names, so it is built from dagger.toml: a change to the pin
@@ -151,7 +151,7 @@ func ModuleCode(ctx context.Context, source tree.Tree) (map[string][]string, err
 
 // codeOf returns the patterns of the code of the module in each of dirs, by
 // its directory, as the registered SDKs say, with each stand-in among what
-// they say found in source.
+// they say found in source, and what they find outside the directory.
 func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]string, error) {
 	if err := RefusedBuiltins(); err != nil {
 		return nil, err
@@ -180,7 +180,17 @@ func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]
 			return nil, err
 		}
 
-		out[dir] = modulePatterns(dir, code, found, includes)
+		entry, err := entrypoint(dir, contents)
+		if err != nil {
+			return nil, err
+		}
+
+		beyond, err := outside(ctx, source, dir, entry)
+		if err != nil {
+			return nil, err
+		}
+
+		out[dir] = modulePatterns(dir, code, found, slices.Concat(includes, beyond))
 	}
 
 	return out, nil
@@ -189,9 +199,9 @@ func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]
 // modulePatterns returns the patterns of a module's code: each of code, the
 // patterns of what a module is built from, in dir, and the manifests of dir;
 // then the files found in dir for each stand-in among code, as Discover
-// returns them; and the files its manifest includes.
+// returns them; and outside, those of the files outside dir it is built from.
 func modulePatterns(
-	dir string, code []string, found map[string][]string, includes []string,
+	dir string, code []string, found map[string][]string, outside []string,
 ) []string {
 	var own, standing []string
 
@@ -210,7 +220,7 @@ func modulePatterns(
 		}
 	}
 
-	return slices.Concat(own, []string{path.Join(dir, "**", manifest)}, standing, includes)
+	return slices.Concat(own, []string{path.Join(dir, "**", manifest)}, standing, outside)
 }
 
 // Entrypoints returns the patterns of the code each module of source serves
@@ -237,14 +247,14 @@ func Entrypoints(ctx context.Context, source tree.Tree) ([]string, error) {
 		}
 
 		if p != "" {
-			out = append(out, p)
+			out = append(out, path.Join(p, "**"))
 		}
 	}
 
 	return out, nil
 }
 
-// entrypoint returns the pattern of the entrypoint the manifest contents, in
+// entrypoint returns the directory of the entrypoint the manifest contents, in
 // dir, names, relative to the workspace's root, or "" for none.
 func entrypoint(dir, contents string) (string, error) {
 	var m struct {
@@ -261,7 +271,7 @@ func entrypoint(dir, contents string) (string, error) {
 		return "", nil
 	}
 
-	return path.Join(dir, m.Entrypoint.Source, "**"), nil
+	return path.Join(dir, m.Entrypoint.Source), nil
 }
 
 // Included returns the patterns the manifest contents, in dir, includes,

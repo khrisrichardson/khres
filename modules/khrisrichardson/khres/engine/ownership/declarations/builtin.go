@@ -4,6 +4,7 @@
 package declarations
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -11,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // sdkName is the form of an SDK's name as dagger.toml records it, the key of
@@ -30,6 +32,13 @@ type SDK struct {
 	// which the module's are those below its directory, such as the files
 	// its Go embeds.
 	Code []string
+	// Outside, when set, returns the patterns of the files outside the module
+	// at dir, a directory of source, that the module is built from, relative
+	// to the root of source. entrypoint is the directory of the entrypoint
+	// the SDK generated for the module, or "" for none. It returns nothing for
+	// a module another SDK writes, and an error where it cannot tell: an empty
+	// answer says that a change outside the module does not reach it.
+	Outside func(ctx context.Context, source tree.Tree, dir, entrypoint string) ([]string, error)
 }
 
 // builtins holds what the package that owns each SDK's language registers for
@@ -105,6 +114,29 @@ func builtCode() []string {
 	slices.Sort(out)
 
 	return slices.Compact(out)
+}
+
+// outside returns the patterns of the files outside the module at dir of
+// source that it is built from, as each registered SDK that says so finds
+// them, given the directory of the module's entrypoint.
+func outside(ctx context.Context, source tree.Tree, dir, entrypoint string) ([]string, error) {
+	var out []string
+
+	for _, name := range slices.Sorted(maps.Keys(builtins)) {
+		find := builtins[name].Outside
+		if find == nil {
+			continue
+		}
+
+		found, err := find(ctx, source, dir, entrypoint)
+		if err != nil {
+			return nil, fmt.Errorf("find what %s is built from outside it: %w", dir, err)
+		}
+
+		out = append(out, found...)
+	}
+
+	return out, nil
 }
 
 // RefusedBuiltins returns an error naming each registration RegisterBuiltin
