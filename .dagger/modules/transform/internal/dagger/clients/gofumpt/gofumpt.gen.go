@@ -42,7 +42,7 @@ func (r *Gofumpt) WithGraphQLQuery(q *querybuilder.Selection) *Gofumpt {
 
 // Binary returns gofumpt itself, for another module to install in its own
 // container.
-func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:93:1)
+func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:97:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -51,7 +51,7 @@ func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:93:1)
 // Changes runs gofumpt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:453:1)
+func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:482:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -66,7 +66,7 @@ func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:453:1)
 // gofumpt exits 0 even when it has findings, so printing anything is findings.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:226:1)
+func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:254:1)
 	if r.check != nil {
 		return nil
 	}
@@ -139,7 +139,7 @@ func (r *Gofumpt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of gofumpt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:99:1)
+func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:103:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -153,7 +153,7 @@ func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../.
 
 // Run runs gofumpt with the configured arguments and returns its output; it
 // fails when gofumpt exits non-zero.
-func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:211:1)
+func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:237:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -166,7 +166,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:462:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:494:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -180,7 +180,7 @@ func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:462:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:363:1)
+func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:392:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -190,7 +190,7 @@ func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:
 
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:105:1)
+func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:109:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -204,7 +204,7 @@ func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:1
 // WithDirectory passes dir to gofumpt after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofumpt (../../main.go:169:1)
+func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofumpt (../../main.go:173:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -219,7 +219,7 @@ func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofum
 // WithFile passes file to gofumpt after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../../main.go:149:1)
+func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../../main.go:153:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -234,7 +234,7 @@ func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../..
 // WithSecretFile passes secret to gofumpt as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:121:1)
+func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:125:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -248,11 +248,25 @@ func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofu
 
 // WithSecretVariable passes secret to gofumpt in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Gofumpt) WithSecretVariable(name string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:137:1)
+func (r *Gofumpt) WithSecretVariable(name string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:141:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
 	q = q.Arg("secret", secret)
+
+	return &Gofumpt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithStdin passes file to gofumpt as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (r *Gofumpt) WithStdin(file *File) *Gofumpt { // gofumpt (../../main.go:187:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withStdin")
+	q = q.Arg("file", file)
 
 	return &Gofumpt{
 		query:     q,
@@ -288,22 +302,22 @@ type GofumptOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // gofumpt (../../main.go:71:2)
+	Source *Directory // gofumpt (../../main.go:75:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // gofumpt (../../main.go:75:2)
+	Path string // gofumpt (../../main.go:79:2)
 	//
 	// Arguments to gofumpt.
 	//
-	Args []string // gofumpt (../../main.go:78:2)
+	Args []string // gofumpt (../../main.go:82:2)
 }
 
 // New installs gofumpt at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:68:1)
+func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:72:1)
 	q := r.query.Select("gofumpt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

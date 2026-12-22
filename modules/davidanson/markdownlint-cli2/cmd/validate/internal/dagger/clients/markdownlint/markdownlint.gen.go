@@ -43,7 +43,7 @@ func (r *Markdownlint) WithGraphQLQuery(q *querybuilder.Selection) *Markdownlint
 // Changes runs markdownlint-cli2 with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:505:1)
+func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:534:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -59,7 +59,7 @@ func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:505
 // as https://github.com/DavidAnson/markdownlint-cli2#exit-codes documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:271:1)
+func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:299:1)
 	if r.check != nil {
 		return nil
 	}
@@ -132,7 +132,7 @@ func (r *Markdownlint) UnmarshalJSON(bs []byte) error {
 // allows, so the lock follows env.yaml and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Markdownlint) Lock(ws *Workspace) *Generator { // markdownlint (../../main.go:132:1)
+func (r *Markdownlint) Lock(ws *Workspace) *Generator { // markdownlint (../../main.go:136:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
@@ -147,7 +147,7 @@ func (r *Markdownlint) Lock(ws *Workspace) *Generator { // markdownlint (../../m
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Markdownlint) Overrides(ws *Workspace) *Generator { // markdownlint (../../main.go:180:1)
+func (r *Markdownlint) Overrides(ws *Workspace) *Generator { // markdownlint (../../main.go:184:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
@@ -157,7 +157,7 @@ func (r *Markdownlint) Overrides(ws *Workspace) *Generator { // markdownlint (..
 
 // Pinned returns the version of markdownlint-cli2 pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdownlint (../../main.go:102:1)
+func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdownlint (../../main.go:106:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -171,7 +171,7 @@ func (r *Markdownlint) Pinned(ctx context.Context) (string, error) { // markdown
 
 // Run runs markdownlint-cli2 with the configured arguments and returns its output; it
 // fails when markdownlint-cli2 exits non-zero.
-func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlint (../../main.go:255:1)
+func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlint (../../main.go:281:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -184,7 +184,7 @@ func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlin
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.
-func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:514:1)
+func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:546:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -198,7 +198,7 @@ func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:51
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:415:1)
+func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:444:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -209,7 +209,7 @@ func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../.
 // WithDirectory passes dir to markdownlint-cli2 after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Markdownlint) WithDirectory(flag string, dir *Directory) *Markdownlint { // markdownlint (../../main.go:213:1)
+func (r *Markdownlint) WithDirectory(flag string, dir *Directory) *Markdownlint { // markdownlint (../../main.go:217:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -224,10 +224,24 @@ func (r *Markdownlint) WithDirectory(flag string, dir *Directory) *Markdownlint 
 // WithFile passes file to markdownlint-cli2 after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Markdownlint) WithFile(flag string, file *File) *Markdownlint { // markdownlint (../../main.go:193:1)
+func (r *Markdownlint) WithFile(flag string, file *File) *Markdownlint { // markdownlint (../../main.go:197:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &Markdownlint{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithStdin passes file to markdownlint-cli2 as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (r *Markdownlint) WithStdin(file *File) *Markdownlint { // markdownlint (../../main.go:231:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)
 
 	return &Markdownlint{
@@ -247,24 +261,24 @@ type MarkdownlintOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // markdownlint (../../main.go:74:2)
+	Source *Directory // markdownlint (../../main.go:78:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // markdownlint (../../main.go:78:2)
+	Path string // markdownlint (../../main.go:82:2)
 	//
 	// Arguments to markdownlint-cli2.
 	//
-	Args []string // markdownlint (../../main.go:81:2)
+	Args []string // markdownlint (../../main.go:85:2)
 }
 
 // New returns a Markdownlint that runs markdownlint-cli2 with args, with source, when given,
 // mounted and the working directory set to path inside it. It does no work:
 // the methods install markdownlint-cli2 from this module's lockfile when they run, so
 // Lock can write a lockfile that is missing or stale.
-func (r *Query) Markdownlint(opts ...MarkdownlintOpts) *Markdownlint { // markdownlint (../../main.go:71:1)
+func (r *Query) Markdownlint(opts ...MarkdownlintOpts) *Markdownlint { // markdownlint (../../main.go:75:1)
 	q := r.query.Select("markdownlint")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

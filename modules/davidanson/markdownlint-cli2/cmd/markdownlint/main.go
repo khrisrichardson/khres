@@ -62,6 +62,10 @@ type Markdownlint struct {
 	// The files and directories passed to markdownlint-cli2, mounted at /arguments.
 	// +private
 	Arguments *dagger.Directory
+
+	// The path of the file, among those, markdownlint-cli2 reads as its standard input.
+	// +private
+	Stdin string
 }
 
 // New returns a Markdownlint that runs markdownlint-cli2 with args, with source, when given,
@@ -221,6 +225,28 @@ func (m *Markdownlint) WithDirectory(
 	return m.passed(m.arguments().WithDirectory(entry, dir), flag, entry)
 }
 
+// WithStdin passes file to markdownlint-cli2 as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (m *Markdownlint) WithStdin(
+	ctx context.Context,
+	// The file to pass.
+	file *dagger.File,
+) (*Markdownlint, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	entry := pathpkg.Join(argument.Stdin, name)
+
+	with := *m
+	with.Arguments = m.arguments().WithoutDirectory(argument.Stdin).WithFile(entry, file)
+	with.Stdin = pathpkg.Join(argument.Root, entry)
+
+	return &with, nil
+}
+
 // arguments returns the files and directories passed to markdownlint-cli2 so far.
 func (m *Markdownlint) arguments() *dagger.Directory {
 	if m.Arguments == nil {
@@ -254,7 +280,9 @@ func withArguments(ctr *dagger.Container, arguments *dagger.Directory) *dagger.C
 // fails when markdownlint-cli2 exits non-zero.
 func (m *Markdownlint) Run(ctx context.Context) (string, error) {
 	return m.container().
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		WithExec(m.Args, dagger.ContainerWithExecOpts{
+			UseEntrypoint: true, RedirectStdin: m.Stdin,
+		}).
 		Stdout(ctx)
 }
 
@@ -315,8 +343,9 @@ func (m *Markdownlint) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, nil
 	}
 
-	ran := m.container().WithExec(m.Args,
-		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
+	ran := m.container().WithExec(m.Args, dagger.ContainerWithExecOpts{
+		UseEntrypoint: true, RedirectStdin: m.Stdin, Expect: dagger.ReturnTypeAny,
+	})
 
 	code, err := ran.ExitCode(ctx)
 	if err != nil {
@@ -505,7 +534,10 @@ func (m *Markdownlint) printed(ctx context.Context, args []string) (string, erro
 func (m *Markdownlint) Changes() *dagger.Changeset {
 	ctr := m.container()
 
-	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+	return ctr.
+		WithExec(m.Args, dagger.ContainerWithExecOpts{
+			UseEntrypoint: true, RedirectStdin: m.Stdin,
+		}).
 		Directory(mount).
 		Changes(ctr.Directory(mount))
 }

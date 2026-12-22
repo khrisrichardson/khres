@@ -42,7 +42,7 @@ func (r *Actionlint) WithGraphQLQuery(q *querybuilder.Selection) *Actionlint {
 
 // Binary returns actionlint itself, for another module to install in its own
 // container.
-func (r *Actionlint) Binary() *File { // actionlint (../../main.go:94:1)
+func (r *Actionlint) Binary() *File { // actionlint (../../main.go:98:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -51,7 +51,7 @@ func (r *Actionlint) Binary() *File { // actionlint (../../main.go:94:1)
 // Changes runs actionlint with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:459:1)
+func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:488:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -67,7 +67,7 @@ func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:459:1)
 // as https://github.com/rhysd/actionlint/blob/main/docs/usage.md#exit-status documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:228:1)
+func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:256:1)
 	if r.check != nil {
 		return nil
 	}
@@ -140,7 +140,7 @@ func (r *Actionlint) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of actionlint pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:100:1)
+func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint (../../main.go:104:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -154,7 +154,7 @@ func (r *Actionlint) Pinned(ctx context.Context) (string, error) { // actionlint
 
 // Run runs actionlint with the configured arguments and returns its output; it
 // fails when actionlint exits non-zero.
-func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:212:1)
+func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (../../main.go:238:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -167,7 +167,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:468:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:500:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -181,7 +181,7 @@ func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:468:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Actionlint) Version(ws *Workspace) *Generator { // actionlint (../../main.go:369:1)
+func (r *Actionlint) Version(ws *Workspace) *Generator { // actionlint (../../main.go:398:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -191,7 +191,7 @@ func (r *Actionlint) Version(ws *Workspace) *Generator { // actionlint (../../ma
 
 // WithCtr returns a Actionlint running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:106:1)
+func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../main.go:110:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -205,7 +205,7 @@ func (r *Actionlint) WithCtr(ctr *Container) *Actionlint { // actionlint (../../
 // WithDirectory passes dir to actionlint after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Actionlint) WithDirectory(flag string, dir *Directory) *Actionlint { // actionlint (../../main.go:170:1)
+func (r *Actionlint) WithDirectory(flag string, dir *Directory) *Actionlint { // actionlint (../../main.go:174:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -220,7 +220,7 @@ func (r *Actionlint) WithDirectory(flag string, dir *Directory) *Actionlint { //
 // WithFile passes file to actionlint after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Actionlint) WithFile(flag string, file *File) *Actionlint { // actionlint (../../main.go:150:1)
+func (r *Actionlint) WithFile(flag string, file *File) *Actionlint { // actionlint (../../main.go:154:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -235,7 +235,7 @@ func (r *Actionlint) WithFile(flag string, file *File) *Actionlint { // actionli
 // WithSecretFile passes secret to actionlint as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Actionlint) WithSecretFile(flag string, secret *Secret) *Actionlint { // actionlint (../../main.go:122:1)
+func (r *Actionlint) WithSecretFile(flag string, secret *Secret) *Actionlint { // actionlint (../../main.go:126:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -249,11 +249,25 @@ func (r *Actionlint) WithSecretFile(flag string, secret *Secret) *Actionlint { /
 
 // WithSecretVariable passes secret to actionlint in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Actionlint) WithSecretVariable(name string, secret *Secret) *Actionlint { // actionlint (../../main.go:138:1)
+func (r *Actionlint) WithSecretVariable(name string, secret *Secret) *Actionlint { // actionlint (../../main.go:142:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
 	q = q.Arg("secret", secret)
+
+	return &Actionlint{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithStdin passes file to actionlint as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (r *Actionlint) WithStdin(file *File) *Actionlint { // actionlint (../../main.go:188:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withStdin")
+	q = q.Arg("file", file)
 
 	return &Actionlint{
 		query:     q,
@@ -289,22 +303,22 @@ type ActionlintOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // actionlint (../../main.go:72:2)
+	Source *Directory // actionlint (../../main.go:76:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // actionlint (../../main.go:76:2)
+	Path string // actionlint (../../main.go:80:2)
 	//
 	// Arguments to actionlint.
 	//
-	Args []string // actionlint (../../main.go:79:2)
+	Args []string // actionlint (../../main.go:83:2)
 }
 
 // New installs actionlint at the version pinned in env.yaml and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Actionlint(opts ...ActionlintOpts) *Actionlint { // actionlint (../../main.go:69:1)
+func (r *Query) Actionlint(opts ...ActionlintOpts) *Actionlint { // actionlint (../../main.go:73:1)
 	q := r.query.Select("actionlint")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

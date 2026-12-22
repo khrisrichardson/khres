@@ -51,12 +51,14 @@ func (r Deadcode) MarshalJSON() ([]byte, error) {
 		Path      string
 		Args      []string
 		Arguments *dagger.Directory
+		Stdin     string
 	}
 	concrete.Ctr = r.Ctr
 	concrete.Source = r.Source
 	concrete.Path = r.Path
 	concrete.Args = r.Args
 	concrete.Arguments = r.Arguments
+	concrete.Stdin = r.Stdin
 	return json.Marshal(&concrete)
 }
 
@@ -67,6 +69,7 @@ func (r *Deadcode) UnmarshalJSON(bs []byte) error {
 		Path      string
 		Args      []string
 		Arguments *dagger.Directory
+		Stdin     string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -77,6 +80,7 @@ func (r *Deadcode) UnmarshalJSON(bs []byte) error {
 	r.Path = concrete.Path
 	r.Args = concrete.Args
 	r.Arguments = concrete.Arguments
+	r.Stdin = concrete.Stdin
 	return nil
 }
 
@@ -250,6 +254,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Deadcode).WithSecretVariable(&parent, name, secret), nil
+		case "WithStdin":
+			var parent Deadcode
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*Deadcode).WithStdin(&parent, ctx, file)
 		case "":
 			var parent Deadcode
 			err = json.Unmarshal(parentJSON, &parent)
