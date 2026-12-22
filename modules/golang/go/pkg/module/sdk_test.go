@@ -22,7 +22,16 @@ func TestGoSDKRegistered(t *testing.T) {
 	}
 
 	want := declarations.SDK{Generator: model.Files(GoSDK), Code: PackageFiles}
-	if got, ok := declarations.Builtins()[sdk]; !ok || !reflect.DeepEqual(got, want) {
+
+	got, ok := declarations.Builtins()[sdk]
+	if got.Outside == nil {
+		t.Errorf("Builtins()[%s] does not say what is outside a module", sdk)
+	}
+
+	// Two functions do not compare equal.
+	got.Outside = nil
+
+	if !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("Builtins()[%s] = %v, %v, want GoSDK and PackageFiles", sdk, got, ok)
 	}
 
