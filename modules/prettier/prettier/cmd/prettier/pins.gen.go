@@ -7,7 +7,7 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://www.npmjs.com/package/prettier": "3.10.2",
+	"https://www.npmjs.com/package/prettier": "3.10.3",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins

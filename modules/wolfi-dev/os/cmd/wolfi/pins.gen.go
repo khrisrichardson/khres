@@ -7,7 +7,7 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"cgr.dev/chainguard/wolfi-base":                 "latest@sha256:349d1adbd25aa286f696c7b98fecf82e61949dffb6bc10f408958125ef678464",
+	"cgr.dev/chainguard/wolfi-base":                 "latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200",
 	"https://packages.wolfi.dev/os?name=build-base": "1-r11",
 }
 
@@ -25,7 +25,7 @@ func pinned(setter string) (string, error) {
 // pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
 // of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
 var pinnedDigests = map[string]struct{ tag, digest string }{
-	"cgr.dev/chainguard/wolfi-base": {tag: "latest", digest: "sha256:349d1adbd25aa286f696c7b98fecf82e61949dffb6bc10f408958125ef678464"},
+	"cgr.dev/chainguard/wolfi-base": {tag: "latest", digest: "sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200"},
 }
 
 // pinnedDigest returns the tag and the digest that setter pins in env.yaml as

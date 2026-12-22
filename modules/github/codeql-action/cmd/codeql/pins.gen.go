@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst": "codeql-bundle-v2.27.6@sha256:3cbe676d1ed731d0befbdc9fb6637c8957e8e3ac389adbc3d75a6cb9f2cc20cc",
-	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-go-linux64.tar.zst":      "codeql-bundle-v2.27.6@sha256:518c5c2797288c133f5f55126f5f456b9f5ad059ba326413171c7bf139ad23d5",
+	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst": "codeql-bundle-v2.27.7@sha256:c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e",
+	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-go-linux64.tar.zst":      "codeql-bundle-v2.27.7@sha256:2061b1a25d8584518de74adc79b5e37c60a68da2c428428596fd8c2784bcb168",
 	"https://packages.wolfi.dev/os?name=zstd":                                                                "1.6.0-r0",
 }
 
@@ -26,8 +26,8 @@ func pinned(setter string) (string, error) {
 // pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
 // of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
 var pinnedDigests = map[string]struct{ tag, digest string }{
-	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst": {tag: "codeql-bundle-v2.27.6", digest: "sha256:3cbe676d1ed731d0befbdc9fb6637c8957e8e3ac389adbc3d75a6cb9f2cc20cc"},
-	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-go-linux64.tar.zst":      {tag: "codeql-bundle-v2.27.6", digest: "sha256:518c5c2797288c133f5f55126f5f456b9f5ad059ba326413171c7bf139ad23d5"},
+	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-actions-linux64.tar.zst": {tag: "codeql-bundle-v2.27.7", digest: "sha256:c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e"},
+	"https://github.com/github/codeql-action/releases/latest/download/codeql-bundle-go-linux64.tar.zst":      {tag: "codeql-bundle-v2.27.7", digest: "sha256:2061b1a25d8584518de74adc79b5e37c60a68da2c428428596fd8c2784bcb168"},
 }
 
 // pinnedDigest returns the tag and the digest that setter pins in env.yaml as

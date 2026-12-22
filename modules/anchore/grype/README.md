@@ -33,6 +33,6 @@ covers every pin transformer the
 
 | Pin                                        | Pinned by               | Verified by                                    | Value        |
 | :----------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=grype` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.122.1-r2` |
+| `https://packages.wolfi.dev/os?name=grype` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.124.0-r0` |
 
 <!-- END running -->

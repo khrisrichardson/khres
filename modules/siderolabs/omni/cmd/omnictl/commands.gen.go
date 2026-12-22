@@ -52,17 +52,17 @@ func (n *Cluster) Import(
 	// +optional
 	backupOutput string,
 	// --dry-run: skip the actual import and show the import plan instead
-	// One of: --nodes, -n.
+	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
 	dryRun string,
 	// --force: force import even if validations fail
-	// One of: --nodes, -n.
+	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
 	force string,
 	// --initial-kubernetes-version: initial kubernetes version used on cluster creation, if not set current kubernetes version will be used
 	// +optional
 	initialKubernetesVersion string,
-	// --initial-talos-version: initial talos version used on cluster creation, if not set current talos version will be used
+	// --initial-talos-version: talos version the cluster was created with, not the version it runs now if it was upgraded since
 	// +optional
 	initialTalosVersion string,
 	// --kubernetes-version: kubernetes version of the cluster, if not set, will be detected from the nodes
@@ -72,7 +72,7 @@ func (n *Cluster) Import(
 	// +optional
 	nodes []string,
 	// --skip-health-check: skip performing cluster health check before import
-	// One of: --nodes, -n.
+	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
 	skipHealthCheck string,
 	// --talos-context: the context to be used for accessing talos. defaults to the selected context in the Talos configuration file
@@ -256,20 +256,20 @@ func (n *Cluster) Secret(
 // Rotate cluster secrets, wait for the rotation to complete.
 func (n *Cluster) SecretRotate(
 	// --wait: wait for the secret rotation to complete
-	// One of: kubernetes-ca, status, talos-ca, --name, -n.
+	// One of: etcd-ca, kubernetes-ca, status, talos-ca, --name, -n.
 	// +optional
 	// +default="true"
 	wait string,
 	// --wait-timeout: wait timeout for secret rotation, if zero, wait indefinitely
 	// +optional
-	// +default="5m0s"
+	// +default="15m0s"
 	waitTimeout string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"secret", "rotate"})
 	if wait != "true" {
 		cmd = cmd.WithExec([]string{"--wait=" + wait})
 	}
-	if waitTimeout != "5m0s" {
+	if waitTimeout != "15m0s" {
 		cmd = cmd.WithExec([]string{"--wait-timeout=" + waitTimeout})
 	}
 
@@ -1257,17 +1257,13 @@ func (m *Omnictl) Serviceaccount() *Serviceaccount {
 // Create prepares the "omnictl serviceaccount create" command.
 // Create a service account
 func (n *Serviceaccount) Create(
-	// --role: role of the service account. only used when --use-user-role=false
+	// --role: role of the service account
 	// +optional
 	role string,
 	// --ttl: TTL for the service account key
 	// +optional
 	// +default="8760h0m0s"
 	ttl string,
-	// --use-user-role: use the role of the creating user. if true, --role is ignored
-	// +optional
-	// +default="true"
-	useUserRole string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "serviceaccount").WithExec([]string{"create"})
 	if role != "" {
@@ -1275,9 +1271,6 @@ func (n *Serviceaccount) Create(
 	}
 	if ttl != "8760h0m0s" {
 		cmd = cmd.WithExec([]string{"--ttl=" + ttl})
-	}
-	if useUserRole != "true" {
-		cmd = cmd.WithExec([]string{"--use-user-role=" + useUserRole})
 	}
 
 	return cmd

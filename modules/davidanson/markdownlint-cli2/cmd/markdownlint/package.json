@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "markdownlint-cli2": "0.24.2",
+    "markdownlint-cli2": "0.25.0",
     "markdownlint-rule-relative-links": "5.1.4"
   },
   "description": "the npm packages its module's env.yaml pins",

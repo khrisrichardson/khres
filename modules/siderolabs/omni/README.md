@@ -112,7 +112,7 @@ unified client bindings alias.
 
 | Pin                                      | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.2@sha256:aac37fed053b1a99646b90c355bea3b8c623ea314477d3e44033ccbd2ca7bdad` |
-| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.14.2@sha1:2ffc7193a5bcd69c345f0247207e0d9c4296e329`                           |
+| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.1@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d` |
+| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.1@sha1:c70797c53c3f95b091c8395a2908693ac79c6b4c`                           |
 
 <!-- END running -->
