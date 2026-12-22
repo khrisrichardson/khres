@@ -87,8 +87,6 @@ func TestRenderNpm(t *testing.T) {
 				`setter = "https://www.npmjs.com/package/@example/widget"`,
 				"ran := m.container().WithExec(m.Args,",
 				"func (m *Widget) Version(", "m.probe(ctx, run, version)",
-				// Version installs from what Lock writes, so it runs after Lock.
-				`Inputs: []string{"**/package.json", "**/package-lock.json"},`,
 			},
 			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", `"slices"`},
 		},

@@ -476,18 +476,9 @@ var findingsExitCodes = []int{ {{- range $i, $c := .FindingsExitCodes}}{{if $i}}
 // with, as JSON, which Check reads.
 const versionFile = "version.json"
 
-{{if eq .Install "npm" -}}
-// versionFiles is what Version writes, versionFile, and what it reads: the
-// package.json and package-lock.json Lock writes, which it installs {{.Bin}}
-// from. So when a pin moves, Version runs after Lock, and again if it failed
-// on the lock of the release before.
-var versionFiles = declaration.Files{
-	Inputs: []string{"**/package.json", "**/package-lock.json"},
-{{- else -}}
 // versionFiles is what Version writes, versionFile, which it derives from the
 // pinned {{.Bin}} rather than from the workspace.
 var versionFiles = declaration.Files{
-{{- end}}
 	Outputs: []declaration.Output{ { {{- /* not {{, which opens an action; gofmt joins them */}}
 		Kind: declaration.Exclusive, InModule: true, Paths: []string{versionFile},
 	}},

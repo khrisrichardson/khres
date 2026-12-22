@@ -43,7 +43,7 @@ func (r *Markdownlint) WithGraphQLQuery(q *querybuilder.Selection) *Markdownlint
 // Changes runs markdownlint-cli2 with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:505:1)
+func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:502:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -184,7 +184,7 @@ func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlin
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.
-func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:514:1)
+func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:511:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -198,7 +198,7 @@ func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:51
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:415:1)
+func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:412:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

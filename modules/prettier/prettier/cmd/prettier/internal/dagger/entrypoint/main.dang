@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs prettier with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 505, 1))
+            .withSourceMap(sourceMap("main.go", 502, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -83,14 +83,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where prettier would run.")
-            .withSourceMap(sourceMap("main.go", 514, 1))
+            .withSourceMap(sourceMap("main.go", 511, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("Changeset"))
             .withDescription("Version writes version.json: the first of --version, -version and version\nwhose output names the release of prettier env.yaml pins, which Check runs\nfirst, so a prettier that cannot start could not run before it examines\nanything. When none names it, it writes none, and Check notes that the\nversion went unprobed.\n\nIts stale check fails when a pin moved and the release no longer prints its\nversion the same way.")
-            .withSourceMap(sourceMap("main.go", 415, 1))
+            .withSourceMap(sourceMap("main.go", 412, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 416, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 413, 23))
         )
         .withFunction(
           function("WithDirectory", typeDef.withObject("Prettier"))
