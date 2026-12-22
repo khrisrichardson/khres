@@ -48,3 +48,18 @@ func TestSourceSettersOrder(t *testing.T) {
 		t.Error("Order of a setter with no registered order succeeded")
 	}
 }
+
+// A generator that writes a setter's value owns nothing else of its line, so
+// a change to another comment there shows in the masked text.
+func TestSourceSettersKeepComments(t *testing.T) {
+	const setter = " # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"
+
+	masked, err := maskSetters("- G: 1.0-r0 # held back"+setter, NamesSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "- G: " + declaration.Owned + " # held back" + setter; masked.Text != want {
+		t.Errorf("masked text = %q, want %q", masked.Text, want)
+	}
+}

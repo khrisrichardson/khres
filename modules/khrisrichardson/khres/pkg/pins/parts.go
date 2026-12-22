@@ -145,7 +145,9 @@ func maskSetters(contents string, mine func(setter string) bool) (declaration.Ma
 		}
 
 		prefix, _, _ := strings.Cut(line, p.Key+":")
-		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, setters.Default.Comment(p.Template))
+		// Whoever owns the value owns none of the line's comments.
+		_, _, comment, _ := pinNode(line)
+		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, comment)
 	}
 
 	return declaration.Masked{Text: b.String(), Values: names}, nil
