@@ -71,6 +71,11 @@ var PackageFiles = []string{GoSources, GoMods, GoSums, Embeds}
 // from are the patterns of the files finding either collection's items reads.
 var from = []string{GoMods, GoSources, declaration.Config}
 
+// holds are the patterns of the files an item of either collection may read:
+// what loading packages reads, and what finding the items reads, dagger.toml
+// among it, since each check finds its item again in these files alone.
+var holds = slices.Concat(PackageFiles, from)
+
 //nolint:gochecknoinits // an owner registers its discoveries in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
@@ -87,13 +92,13 @@ func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Packages,
 		From:     from,
-		Within:   PackageFiles,
+		Within:   holds,
 		Items:    packages,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Tests,
 		From:     from,
-		Within:   slices.Concat(PackageFiles, []string{Files}),
+		Within:   slices.Concat(holds, []string{Files}),
 		Items:    tests,
 	})
 }
