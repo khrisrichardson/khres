@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -63,6 +64,18 @@ func Latest(
 	ctx context.Context, client *http.Client, repo, token string,
 ) (r Release, found bool, err error) {
 	address := api + "/repos/" + repo + "/releases/latest"
+	found, _, err = get(ctx, client, address, token, &r)
+
+	return r, found, err
+}
+
+// ByTag returns the release of repo, owner/name, that tag names, whether or not
+// a later one is out, with found false when repo publishes none at tag. token,
+// when set, authenticates the read, as Latest says.
+func ByTag(
+	ctx context.Context, client *http.Client, repo, tag, token string,
+) (r Release, found bool, err error) {
+	address := api + "/repos/" + repo + "/releases/tags/" + url.PathEscape(tag)
 	found, _, err = get(ctx, client, address, token, &r)
 
 	return r, found, err

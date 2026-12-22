@@ -48,7 +48,12 @@ type asset struct {
 // from source. A form asked for by name must qualify, or Tool fails, saying why.
 // token authenticates the release lookup.
 func choose(ctx context.Context, t *tool, install string, token *dagger.Secret) error {
-	forms := installForms(token)
+	forms := map[string]func(context.Context, *tool) error{
+		installWolfi: fromWolfi,
+		installRelease: func(ctx context.Context, t *tool) error {
+			return fromRelease(ctx, t, token, latestRelease)
+		},
+	}
 
 	switch install {
 	case installSource:
@@ -202,37 +207,101 @@ func wolfiPackage(ctx context.Context, t *tool, name string) (string, error) {
 
 	binPath := files[i]
 
-	goVersion, err := gotool.New().BuildVersion(ctx, apk.File(binPath))
+	reason, err := olderGo(ctx, t, apk.File(binPath))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", binPath, err)
 	}
 
-	if !version.IsValid(goVersion) || version.Compare(goVersion, "go"+t.Go) < 0 {
-		return fmt.Sprintf("it was built with %s, older than the workspace's go%s", goVersion, t.Go), nil
+	if reason == "" {
+		t.Apk, t.ApkVersion, t.BinPath = name, pkgVersion, binPath
 	}
 
-	t.Apk, t.ApkVersion, t.BinPath = name, pkgVersion, binPath
+	return reason, nil
+}
+
+// olderGo returns "" when bin, t's binary, was built with a Go no older than
+// the workspace's, or says which it was built with.
+func olderGo(ctx context.Context, t *tool, bin *dagger.File) (string, error) {
+	built, err := gotool.New().BuildVersion(ctx, bin)
+	if err != nil {
+		return "", err
+	}
+
+	if !version.IsValid(built) || version.Compare(built, "go"+t.Go) < 0 {
+		return fmt.Sprintf("it was built with %s, older than the workspace's go%s", built, t.Go), nil
+	}
 
 	return "", nil
 }
 
-// installForms returns each prebuilt form's qualifier, by form, with the release
-// lookup authenticated by token.
-func installForms(token *dagger.Secret) map[string]func(context.Context, *tool) error {
-	return map[string]func(context.Context, *tool) error{
-		installWolfi: fromWolfi,
-		installRelease: func(ctx context.Context, t *tool) error {
-			return fromRelease(ctx, t, token)
-		},
+// pinnedWolfi qualifies the Wolfi package t is installed from at the version
+// env.yaml pins, whether or not Wolfi ships a later one, as pinnedRelease does
+// a release.
+func pinnedWolfi(ctx context.Context, t *tool) error {
+	reason, err := olderGo(ctx, t, wolfiBinary(t))
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", t.Apk, t.ApkVersion, err)
 	}
+
+	if reason != "" {
+		return unqualified("%s: %s", t.Apk, reason)
+	}
+
+	return nil
 }
 
-// fromRelease qualifies the GitHub release of t's pinned tag when it is the latest,
+// wolfiBinary returns the binary of t's Wolfi package at its pinned version.
+func wolfiBinary(t *tool) *dagger.File {
+	return wolfi.New().Container(wolfi.WolfiContainerOpts{
+		Packages: []string{t.Apk + "=" + t.ApkVersion},
+	}).File(t.BinPath)
+}
+
+// lookup finds the GitHub release of repo, owner/name, that a module may pin at
+// tag, or says why none qualifies. token, when set, authenticates the read.
+type lookup func(ctx context.Context, repo, tag, token string) (releases.Release, error)
+
+// latestRelease finds repo's latest release when it is tag: a module Tool
+// writes starts at what the project currently ships.
+func latestRelease(ctx context.Context, repo, tag, token string) (releases.Release, error) {
+	latest, found, err := releases.Latest(ctx, nil, repo, token)
+
+	switch {
+	case err != nil:
+		return latest, fmt.Errorf("read the latest release: %w", err)
+	case !found:
+		return latest, unqualified("%s publishes no release", repo)
+	case latest.TagName != tag:
+		return latest, unqualified("the latest release is %q, not %s", latest.TagName, tag)
+	}
+
+	return latest, nil
+}
+
+// pinnedRelease finds repo's release at tag, whether or not a later one is out:
+// the release-age floor holds a pin behind the latest on purpose, so that a
+// later release is out says nothing about the pinned one.
+func pinnedRelease(ctx context.Context, repo, tag, token string) (releases.Release, error) {
+	r, found, err := releases.ByTag(ctx, nil, repo, tag, token)
+
+	switch {
+	case err != nil:
+		return r, fmt.Errorf("read the release %s: %w", tag, err)
+	case !found:
+		return r, unqualified("%s publishes no release %s", repo, tag)
+	case r.Prerelease:
+		return r, unqualified("%s is a prerelease", tag)
+	}
+
+	return r, nil
+}
+
+// fromRelease qualifies the GitHub release find finds at t's pinned tag,
 // with <bin>-linux-amd64 and <bin>-linux-arm64 assets and a Sigstore bundle for each,
 // all with sha256 digests, and the amd64 bundle signed keyless by a GitHub Actions
 // workflow of the repository at that tag. The module pins each asset's digest;
 // who must sign it is not the module's to declare.
-func fromRelease(ctx context.Context, t *tool, token *dagger.Secret) error {
+func fromRelease(ctx context.Context, t *tool, token *dagger.Secret, find lookup) error {
 	u, err := url.Parse(t.Repo)
 	if err != nil || u.Host != "github.com" {
 		return unqualified("%s is not on github.com", t.Repo)
@@ -240,7 +309,7 @@ func fromRelease(ctx context.Context, t *tool, token *dagger.Secret) error {
 
 	repo := strings.TrimPrefix(u.Path, "/")
 
-	digests, err := latestDigests(ctx, repo, t.Ref, token)
+	digests, err := releaseDigests(ctx, repo, t.Ref, token, find)
 	if err != nil {
 		return err
 	}
@@ -265,13 +334,12 @@ func fromRelease(ctx context.Context, t *tool, token *dagger.Secret) error {
 	return nil
 }
 
-// latestDigests returns the sha256 digest of each asset of repo's latest GitHub
-// release, by file name, when that release is tag: only the latest qualifies, so
-// the module pins what the project currently ships. token, when set,
-// authenticates the read; it is resolved only here, so a run that looks up no
-// release never reads it.
-func latestDigests(
-	ctx context.Context, repo, tag string, token *dagger.Secret,
+// releaseDigests returns the sha256 digest of each asset of the GitHub release
+// of repo that find finds at tag, by file name. token, when set, authenticates
+// the read; it is resolved only here, so a run that looks up no release never
+// reads it.
+func releaseDigests(
+	ctx context.Context, repo, tag string, token *dagger.Secret, find lookup,
 ) (map[string]string, error) {
 	var plain string
 
@@ -282,20 +350,12 @@ func latestDigests(
 		}
 	}
 
-	latest, found, err := releases.Latest(ctx, nil, repo, plain)
+	r, err := find(ctx, repo, tag, plain)
 	if err != nil {
-		return nil, fmt.Errorf("read the latest release: %w", err)
+		return nil, err
 	}
 
-	if !found {
-		return nil, unqualified("%s publishes no release", repo)
-	}
-
-	if latest.TagName != tag {
-		return nil, unqualified("the latest release is %q, not %s", latest.TagName, tag)
-	}
-
-	return latest.Digests(), nil
+	return r.Digests(), nil
 }
 
 // bundleSuffix returns the first of sigstore.BundleSuffixes that names a Sigstore bundle of the
