@@ -84,8 +84,6 @@ about commits on every forge.
 ## Evidence
 
 - `.github/workflows/`: the workflows the generator will render.
-- `.dagger/modules/transform/triggers.go`: the paths each workflow runs on,
-  derived from the code rather than written by hand.
 - [git notes](https://git-scm.com/docs/git-notes): notes attach data to a commit
   without changing it, in refs of their own.
 

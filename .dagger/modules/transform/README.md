@@ -6,7 +6,7 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>13 generators</summary>
+<details><summary>12 generators</summary>
 
 | Generator                                         | What it does                                                             |
 | :------------------------------------------------ | :----------------------------------------------------------------------- |
@@ -21,7 +21,6 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/registrations`](registrations.go#L82) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)           | writes each go.mod's replaces of the workspace's own modules             |
 | [`transform/tidy`](main.go#L460)                  | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/triggers`](triggers.go#L56)           | writes the pull_request paths of each workflow that filters on them      |
 | [`transform/update`](main.go#L367)                | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
