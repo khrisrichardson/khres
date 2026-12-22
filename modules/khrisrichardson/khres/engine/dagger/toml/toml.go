@@ -32,7 +32,7 @@ func Modules(contents string) (map[string]string, error) {
 
 	dirs := make(map[string]string, len(config.Modules))
 	for name, m := range config.Modules {
-		if local(m.Source) {
+		if Local(m.Source) {
 			dirs[name] = path.Clean(m.Source)
 		}
 	}
@@ -57,7 +57,7 @@ func Elsewhere(contents string) (map[string]string, error) {
 	sources := map[string]string{}
 
 	for name, m := range config.Modules {
-		if m.Source != "" && !local(m.Source) {
+		if m.Source != "" && !Local(m.Source) {
 			sources[name] = m.Source
 		}
 	}
@@ -65,10 +65,10 @@ func Elsewhere(contents string) (map[string]string, error) {
 	return sources, nil
 }
 
-// local reports whether a module source names a directory of the workspace,
+// Local reports whether a module source names a directory of the workspace,
 // not a module elsewhere: a path whose first element holds no dot, as a host
 // does, or starts with one, as ./ and .dagger do.
-func local(source string) bool {
+func Local(source string) bool {
 	first, _, _ := strings.Cut(source, "/")
 
 	return !strings.Contains(first, ".") || strings.HasPrefix(first, ".")

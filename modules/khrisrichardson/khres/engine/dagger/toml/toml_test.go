@@ -147,8 +147,8 @@ func TestLocal(t *testing.T) {
 		"../m":                     true,
 		"github.com/dagger/go-sdk": false,
 	} {
-		if got := local(source); got != want {
-			t.Errorf("local(%q) = %v, want %v", source, got, want)
+		if got := Local(source); got != want {
+			t.Errorf("Local(%q) = %v, want %v", source, got, want)
 		}
 	}
 }

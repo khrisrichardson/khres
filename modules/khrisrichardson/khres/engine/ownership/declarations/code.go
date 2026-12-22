@@ -31,7 +31,38 @@ const manifest = "dagger-module.toml"
 // built from nothing here. A module from elsewhere is built from what its pin
 // in dagger.toml names, so it is built from dagger.toml: a change to the pin
 // is a change to it.
+//
+// It leaves out the modules a generator's own uses as clients, which
+// CheckCode adds: generators run in an order in which each follows what it is
+// built from, and through their clients some are built from each other. So a
+// change inside a client does not wake a generator.
+// pending: https://github.com/khrisrichardson/khres/issues/691
 func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]string, error) {
+	return codeOfNames(ctx, source, names, func(dir string, _ map[string][]string) []string {
+		return []string{dir}
+	})
+}
+
+// CheckCode returns the patterns of the files each of the checks names is
+// built from, by its name, as Code does for a generator, and the same of each
+// module its own uses as a client, and of theirs: their code does part of what
+// the check does, and a change inside a client can leave the bindings
+// generated for it as they were. A client from elsewhere is built from
+// dagger.toml, which pins it. A generator's Code does not follow clients yet.
+// pending: https://github.com/khrisrichardson/khres/issues/691
+func CheckCode(
+	ctx context.Context, source tree.Tree, names []string,
+) (map[string][]string, error) {
+	return codeOfNames(ctx, source, names, withClients)
+}
+
+// codeOfNames returns the patterns of the code of each of names, by its name:
+// that of each module used returns for its module's directory, given each
+// module's clients.
+func codeOfNames(
+	ctx context.Context, source tree.Tree, names []string,
+	used func(dir string, clients map[string][]string) []string,
+) (map[string][]string, error) {
 	config, err := readConfig(ctx, source)
 	if err != nil {
 		return nil, err
@@ -42,14 +73,36 @@ func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]s
 		return nil, err
 	}
 
-	byDir, err := codeOf(ctx, source, slices.Collect(maps.Values(p.inSource)))
+	clients, err := daggertoml.Clients(config)
+	if err != nil {
+		return nil, err
+	}
+
+	uses := map[string][]string{}
+
+	var here []string
+
+	for _, dir := range p.inSource {
+		uses[dir] = used(dir, clients)
+		here = append(here, slices.DeleteFunc(slices.Clone(uses[dir]), elsewhere)...)
+	}
+
+	byDir, err := codeOf(ctx, source, here)
 	if err != nil {
 		return nil, err
 	}
 
 	out := make(map[string][]string, len(p.inSource)+len(p.pinned))
 	for name, dir := range p.inSource {
-		out[name] = byDir[dir]
+		for _, m := range uses[dir] {
+			if elsewhere(m) {
+				out[name] = append(out[name], model.Config)
+
+				continue
+			}
+
+			out[name] = append(out[name], byDir[m]...)
+		}
 	}
 
 	for name := range p.pinned {
@@ -57,6 +110,26 @@ func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]s
 	}
 
 	return out, nil
+}
+
+// elsewhere reports whether source names a module of another repository, not a
+// directory of the workspace.
+func elsewhere(source string) bool { return !daggertoml.Local(source) }
+
+// withClients returns dir, a module's directory, and that of each module it
+// uses as a client, directly or through another, once each: dir, then the
+// others as they are met. clients gives each module's own, by its directory.
+func withClients(dir string, clients map[string][]string) []string {
+	out := []string{dir}
+	for i := 0; i < len(out); i++ {
+		for _, c := range clients[out[i]] {
+			if !slices.Contains(out, c) {
+				out = append(out, c)
+			}
+		}
+	}
+
+	return out
 }
 
 // ModuleCode returns the patterns of the files each module of the workspace is
