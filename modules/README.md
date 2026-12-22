@@ -184,7 +184,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>98 checks</summary>
+<details><summary>99 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -212,15 +212,15 @@ taplo, needs no module beyond its tool's own.
 | [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L41)                                | a kpt-set setter names neither its source nor a file                            |
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L43)                                  | a kpt-set setter writes two values                                              |
 | `kustomize-validate/basePatches`                                                                                                    | a base's patch changes no build that reaches it                                 |
-| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L51)                                             | a KRM function image does not build reproducibly                                |
+| [`kustomize-validate/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L66)                                             | a KRM function image does not build reproducibly                                |
 | [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L98)                        | a shell block in the Markdown file has a line past Prettier's width             |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L35)                                          | markdownlint reports a problem in the Markdown, or there is none                |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | an Omni cluster template breaks Omni's rules                                    |
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L85)                                                  | ShellCheck finds a problem in the script or cannot check it                     |
 | [`talos-validate/boot`](siderolabs/talos/cmd/validate/boot.go#L76)                                                                  | an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`talos-validate/clusters`](siderolabs/talos/cmd/validate/main.go#L87)                                                              | an Omni cluster template's Talos configuration is invalid                       |
-| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L321)                                                               | a fleet's node has an invalid configuration, or a kustomization nothing builds  |
-| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L581)                                                                 | a cluster would not survive the next Talos release                              |
+| [`talos-validate/fleets`](siderolabs/talos/cmd/validate/main.go#L322)                                                               | a fleet's node has an invalid configuration, or a kustomization nothing builds  |
+| [`talos-validate/next`](siderolabs/talos/cmd/validate/main.go#L582)                                                                 | a cluster would not survive the next Talos release                              |
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L215)                                                              | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L45)                                                                | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L47)                                                          | talosctl or the boot image is not the clusters' newest Talos                    |
@@ -240,7 +240,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>56 generators</summary>
+<details><summary>57 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,6 +280,7 @@ taplo, needs no module beyond its tool's own.
 | [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L369)                                                | writes version.json: the first of --version, -version and version                                                                    |
 | `shfmt/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `syft/wolfi-lock`                                                                                 | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
+| [`talos-transform/built-elsewhere`](siderolabs/talos/cmd/transform/elsewhere.go#L54)              | writes the Talos fleets' directories into kustomize-validate's setting                                                               |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L89)                  | caps each Kubernetes Transformer, and the images following it, at what Talos supports                                                |
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L62)                              | holds each module that ports Talos code at the versions Talos builds with                                                            |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L67)                            | writes each node's configuration for every Talos fleet in the workspace                                                              |

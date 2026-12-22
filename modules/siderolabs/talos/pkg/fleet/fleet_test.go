@@ -4,15 +4,13 @@
 package fleet
 
 import (
-	"maps"
+	"path"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 const (
@@ -120,40 +118,57 @@ func TestFindUnbuilt(t *testing.T) {
 	}
 }
 
-// Each fleet is contributed to kustomization.BuiltElsewhere, so kustomize's
-// roots hold none at or under a fleet's root, a node or one built by nothing,
-// and every root beside it.
+// Each fleet's root is a fleet's to build, but one at the workspace's root,
+// which would name every kustomization, is named by its nodes, and kustomize
+// builds what else is there, so nothing there is unbuilt.
 func TestBuiltElsewhere(t *testing.T) {
-	if err := discovery.Unregistered([]string{kustomization.BuiltElsewhere}); err != nil {
-		t.Fatal(err)
-	}
+	const (
+		web  = "apps/web"
+		node = "nodes/worker/w1"
+	)
 
-	files := tree.Files{
-		"fleets/a/kustomization.yaml":                 kustomizationOf("web.yaml"),
-		"fleets/a/web.yaml":                           deployment,
-		"fleets/a/nodes/worker/w1/kustomization.yaml": kustomizationOf("role.yaml"),
-		"fleets/a/nodes/worker/w1/role.yaml":          worker,
-		"fleets/a/extra/kustomization.yaml":           kustomizationOf("web.yaml"),
-		"fleets/a/extra/web.yaml":                     deployment,
-		"fleets/a-two/kustomization.yaml":             kustomizationOf("web.yaml"),
-		"fleets/a-two/web.yaml":                       deployment,
-		"apps/web/kustomization.yaml":                 kustomizationOf("web.yaml"),
-		"apps/web/web.yaml":                           deployment,
-	}
+	for _, c := range []struct {
+		name    string
+		roots   []string
+		want    []string
+		unbuilt []string
+	}{
+		{"below the root", []string{"two", "one"}, []string{"one", "two"}, nil},
+		{"at the root", []string{"."}, []string{node}, nil},
+		{
+			"at the root and below it",
+			[]string{".", "apps"},
+			[]string{"apps", node},
+			[]string{web},
+		},
+		{"none", nil, nil, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := tree.Files{
+				web + "/kustomization.yaml": kustomizationOf("web.yaml"),
+				web + "/web.yaml":           deployment,
+			}
 
-	roots, err := discovery.Collection(kustomization.Roots)
-	if err != nil {
-		t.Fatal(err)
-	}
+			for _, root := range c.roots {
+				dir := path.Join(root, node)
+				files[dir+"/kustomization.yaml"] = kustomizationOf("role.yaml")
+				files[dir+"/role.yaml"] = worker
+			}
 
-	found, err := roots.Items(t.Context(), files)
-	if err != nil {
-		t.Fatal(err)
-	}
+			found := fleets(t, files)
+			if got := BuiltElsewhere(found); !slices.Equal(got, c.want) {
+				t.Errorf("BuiltElsewhere = %q, want %q", got, c.want)
+			}
 
-	got := slices.Sorted(maps.Keys(found))
-	if want := []string{"apps/web", "fleets/a-two"}; !slices.Equal(got, want) {
-		t.Errorf("Roots = %q, want %q", got, want)
+			var unbuilt []string
+			for _, f := range found {
+				unbuilt = append(unbuilt, f.Unbuilt...)
+			}
+
+			if !slices.Equal(unbuilt, c.unbuilt) {
+				t.Errorf("Unbuilt = %q, want %q", unbuilt, c.unbuilt)
+			}
+		})
 	}
 }
 

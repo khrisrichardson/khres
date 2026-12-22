@@ -142,12 +142,11 @@ Package kustomization reads what a kustomization names of other files and
 directories, as kustomize reads it, so whatever follows a kustomization's
 references, a check or a transformer, finds the same ones. It registers
 References with the engine's discovery, so a Files that reads it reads what the
-workspace's kustomizations build from, and BuiltElsewhere, an open stand-in to
-which a tool that builds kustomizations kustomize cannot build alone contributes
-them.
+workspace's kustomizations build from, and BuiltElsewhere, the kustomizations
+another tool builds, which kustomize-validate's setting in dagger.toml names.
 
-It rests on the engine's discovery and tree packages, and reads a tree.Tree,
-with no Dagger in it.
+It rests on the engine's discovery and tree packages, and its reader of
+dagger.toml, and reads a tree.Tree, with no Dagger in it.
 
 </details>
 
@@ -271,9 +270,9 @@ mounted with its mode set, with no command run, so it works without a shell.
 
 ## Building every kustomization
 
-`kustomize-validate/build` builds every kustomization in the workspace, through
-each one no other builds on, so none is left that nothing builds. It finds them;
-no list names them.
+`kustomize-validate/roots/build` builds every kustomization in the workspace,
+through each one no other builds on, so none is left that nothing builds. It
+finds them; no list names them.
 
 A KRM function the build would run from one of this workspace's images runs from
 its source instead, as an executable with the Wolfi packages its image has. So a
@@ -285,8 +284,18 @@ kustomization of its own: this is for a repository that has one.
 
 A Talos fleet, which kustomize alone does not build, is the exception: its
 documents are not Kubernetes resources, so each of its nodes is built by
-rendering it. A kustomization inside a fleet that no node builds on would then
-be built by nothing, so it fails the check.
+rendering it. The `builtElsewhere` setting in `dagger.toml` names what to leave
+out, and `talos-transform/built-elsewhere` writes it from the fleets it finds:
+
+```toml
+[modules.kustomize-validate.settings]
+builtElsewhere = ["fleets/a"]
+```
+
+Each check prints which root kustomizations the setting leaves out, and fails
+for a directory that holds none. Without the setting, a workspace with a fleet
+fails at the fleet's nodes. A kustomization inside a fleet that no node builds
+on would be built by nothing, so `talos-validate/fleets` fails for it.
 
 ## Reproducible images
 
@@ -384,7 +393,7 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
 | `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it             |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L51)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L66)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
