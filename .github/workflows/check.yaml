@@ -213,7 +213,7 @@ jobs:
         fetch-depth: 0
     - uses: ./.github/actions/dagger
       with:
-        cache: "true"
+        cache: "false"
         skip: ${{ toJSON(matrix.skip) }}
         restore: ${{ toJSON(matrix.restore) }}
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
