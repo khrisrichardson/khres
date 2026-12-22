@@ -1,4 +1,6 @@
-/dagger.gen.go linguist-generated
-/internal/dagger/** linguist-generated
-/internal/querybuilder/** linguist-generated
-/internal/telemetry/** linguist-generated
+# generate/tools writes these files, from its templates and
+# tool.yaml; its stale check fails when one drifts. Edit the templates.
+/.gitattributes linguist-generated=true merge=generated
+/.gitignore linguist-generated=true merge=generated
+/main.go linguist-generated=true merge=generated
+/tool.yaml linguist-generated=true merge=generated

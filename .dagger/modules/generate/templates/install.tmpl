@@ -158,12 +158,12 @@ main.go.tmpl and flag.go.tmpl:
 {{- end}}
 		},
 {{- end}}
-{{- if .Floors}}
+{{- with .Raised}}
 		// The least version of each Go module the build takes, from tool.yaml:
-		// such as the release that fixes a known vulnerability the pinned go.mod
-		// still requires.
+		// one it does not build without, or the release that fixes a known
+		// vulnerability the pinned go.mod still requires.
 		Floors: map[string]string{
-{{- range $mod, $version := .Floors}}
+{{- range $mod, $version := .}}
 			{{printf "%q" $mod}}: {{printf "%q" $version}},
 {{- end}}
 		},

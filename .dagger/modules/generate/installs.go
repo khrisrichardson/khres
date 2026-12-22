@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"path"
 	"slices"
 	"strings"
 
+	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
 
 	"dagger.io/dagger/core"
@@ -79,7 +81,9 @@ var installsFiles = declaration.Files{
 // Installs scans the binary, and raises each module its findings name to the
 // version that fixes it, as the record's floors. It scans every build from
 // source, so a CLI with no prebuilt binary gets floors too, and one whose build
-// was asked for by name or follows a branch, which keeps its form.
+// was asked for by name or follows a branch, which keeps its form. A module the
+// record says the build requires stays raised to that version until the pinned
+// source requires it itself; Installs then drops it, and says so.
 //
 // It writes the record's install form, which Tools writes the module from, and
 // the CLI's pins in env.yaml, which the pin transformers keep current from then
@@ -186,6 +190,10 @@ func reinstall(
 		return nil, err
 	}
 
+	if now.Install == installSource {
+		_, _ = fmt.Fprint(os.Stderr, caughtUp(file, was, now))
+	}
+
 	installed := recordOf(now, r.CLI.Pkg, r.CLI.Name, r.Install.Named).Install
 
 	if !sameInstall(&r.Install, &installed) {
@@ -254,6 +262,9 @@ type forms struct {
 	qualify map[string]func(context.Context, *tool) error
 	// fixes finds what a tool's binary in a form reaches that a release fixes.
 	fixes func(ctx context.Context, t *tool, form string) ([]fix, error)
+	// required finds the version of each Go module a tool's pinned source
+	// requires.
+	required func(ctx context.Context, t *tool) (map[string]string, error)
 }
 
 // pinnedForms returns the forms of was, a module's tool as it stands, each
@@ -271,7 +282,8 @@ func pinnedForms(was *tool, token *dagger.Secret) forms {
 				return fromRelease(ctx, t, token, pinnedRelease)
 			},
 		},
-		fixes: binaryFixes,
+		fixes:    binaryFixes,
+		required: sourceRequires,
 	}
 }
 
@@ -382,9 +394,15 @@ const sourceScans = 5
 // has none, and a floor from an earlier release may be below what this one
 // uses. What a scan still finds with every floor in place, such as a
 // vulnerability in Go's standard library, no floor fixes, and is not
-// raiseSource's to refuse. It returns what the first scan finds, of the build
-// with no floor. A scan that fails gives t no floors to write, but an error.
+// raiseSource's to refuse. Each build has what t's record says it requires, but
+// for what the pinned source has come to require itself. It returns what the
+// first scan finds, of the build with no floor. A scan that fails gives t no
+// floors to write, but an error.
 func raiseSource(ctx context.Context, t *tool, f forms) (unraised []fix, err error) {
+	if t.Requires, err = stillRequired(ctx, t, f); err != nil {
+		return nil, err
+	}
+
 	floors := map[string]string{}
 
 	for i := range sourceScans {
@@ -411,6 +429,81 @@ func raiseSource(ctx context.Context, t *tool, f forms) (unraised []fix, err err
 
 	return nil, fmt.Errorf("its build from source still needs higher floors after %d scans: %v",
 		sourceScans, floors)
+}
+
+// stillRequired returns what t's record says its build requires, less each Go
+// module its pinned source requires at that version or a later one: raising it
+// would do nothing, or lower it.
+func stillRequired(ctx context.Context, t *tool, f forms) (map[string]string, error) {
+	if len(t.Requires) == 0 {
+		return t.Requires, nil
+	}
+
+	required, err := f.required(ctx, t)
+	if err != nil {
+		return nil, fmt.Errorf("read what the source requires: %w", err)
+	}
+
+	still := maps.Clone(t.Requires)
+	maps.DeleteFunc(still, func(module, version string) bool {
+		return semver.Compare(required[module], version) >= 0
+	})
+
+	return still, nil
+}
+
+// caughtUp says, one line for each, which Go modules the record at file no
+// longer requires, given what its tool required and what it does now, both
+// built from source.
+func caughtUp(file string, was, now *tool) string {
+	var b strings.Builder
+
+	for _, module := range slices.Sorted(maps.Keys(was.Requires)) {
+		if _, ok := now.Requires[module]; !ok {
+			fmt.Fprintf(&b, "%s: dropped requires %s %s: the source pinned at %s requires that "+
+				"or later itself\n", file, module, was.Requires[module], now.Ref)
+		}
+	}
+
+	return b.String()
+}
+
+// sourceRequires returns the version of each Go module the go.mod t is built
+// in requires, at the commit t pins.
+func sourceRequires(ctx context.Context, t *tool) (map[string]string, error) {
+	file := path.Join(t.Module, "go.mod")
+
+	contents, err := core.Git(t.Repo).Commit(t.Commit).Tree().File(file).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	mod, err := modfile.ParseLax(file, []byte(contents), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	required := make(map[string]string, len(mod.Require))
+	for _, r := range mod.Require {
+		required[r.Mod.Path] = r.Mod.Version
+	}
+
+	return required, nil
+}
+
+// Raised returns the version t's build raises each Go module to: the later of
+// what it requires and its floor.
+func (t *tool) Raised() map[string]string {
+	raised := map[string]string{}
+	maps.Copy(raised, t.Requires)
+
+	for module, version := range t.Floors {
+		if semver.Compare(version, raised[module]) > 0 {
+			raised[module] = version
+		}
+	}
+
+	return raised
 }
 
 // fix is a vulnerability a binary reaches that a tagged release fixes, with
@@ -461,7 +554,7 @@ func binaryFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
 	return fixes, nil
 }
 
-// sourceBinary returns t's CLI built from source, with its floors, as the
+// sourceBinary returns t's CLI built from source, with what it raises, as the
 // module generate/tools writes for it builds it, but for its symbols. Keep that
 // one difference: govulncheck reads which functions a binary holds from its
 // symbol table, and of the binary the module installs, which has none, it
@@ -475,7 +568,7 @@ func sourceBinary(t *tool) *dagger.File {
 
 	command := build.Command{
 		Repo: t.Repo, Commit: t.Commit, Module: t.Module, Package: t.Pkg,
-		Files: files, Floors: t.Floors, Symbols: true,
+		Files: files, Floors: t.Raised(), Symbols: true,
 	}
 
 	return command.Binary(func(tree *core.Directory) *core.Container {

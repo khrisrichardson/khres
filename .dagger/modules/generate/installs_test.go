@@ -405,3 +405,71 @@ func TestPinnedRelease(t *testing.T) {
 		t.Errorf("latestRelease of a release behind it = %v, want it not to qualify", err)
 	}
 }
+
+// TestRequires checks that a build keeps what its record requires of a Go
+// module, through the scans, until the pinned source requires that or later
+// itself, which is said, and that a later floor wins over it.
+func TestRequires(t *testing.T) {
+	const pastFix = "v0.70.0"
+
+	fixed := map[string]string{xnet: xnetFix}
+
+	for name, c := range map[string]struct {
+		source string            // what the pinned source requires
+		still  bool              // whether the record's entry stays
+		floors map[string]string // what a vulnerability needs, if any
+		raised string            // what the build raises the module to
+	}{
+		"source below":       {"v0.17.0", true, nil, xnetHalfway},
+		"source without it":  {"", true, nil, xnetHalfway},
+		"source reaches it":  {xnetHalfway, false, nil, ""},
+		"source is past it":  {pastFix, false, nil, ""},
+		"vulnerable at that": {"v0.17.0", true, fixed, xnetFix},
+	} {
+		f := forms{
+			fixes: func(_ context.Context, t *tool, _ string) ([]fix, error) {
+				if c.floors == nil || semver.Compare(t.Raised()[xnet], xnetFix) >= 0 {
+					return nil, nil
+				}
+
+				return []fix{{xnetID, xnet, xnetFix}}, nil
+			},
+			required: func(context.Context, *tool) (map[string]string, error) {
+				return map[string]string{xnet: c.source}, nil
+			},
+		}
+
+		was := talosSource
+		was.Requires = map[string]string{xnet: xnetHalfway}
+		now := was
+
+		if _, err := raiseSource(t.Context(), &now, f); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		if _, ok := now.Requires[xnet]; ok != c.still {
+			t.Errorf("%s: requires = %v, want it kept: %v", name, now.Requires, c.still)
+		}
+
+		if !maps.Equal(now.Floors, c.floors) || now.Raised()[xnet] != c.raised {
+			t.Errorf("%s: floors = %v and raised = %v, want %v and %s",
+				name, now.Floors, now.Raised(), c.floors, c.raised)
+		}
+
+		said := caughtUp("tool.yaml", &was, &now)
+		if (said == "") != c.still || !c.still && !strings.Contains(said, xnet+" "+xnetHalfway) {
+			t.Errorf("%s: Installs says %q", name, said)
+		}
+	}
+
+	broken := errors.New("no network")
+	b := talosSource
+	b.Requires = fixed
+
+	_, err := raiseSource(t.Context(), &b, forms{
+		required: func(context.Context, *tool) (map[string]string, error) { return nil, broken },
+	})
+	if !errors.Is(err, broken) {
+		t.Errorf("raiseSource = %v, want %v", err, broken)
+	}
+}

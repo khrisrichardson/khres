@@ -135,9 +135,11 @@ type tool struct {
 	Commit string            // the commit Ref names, which a source build checks out
 	Module string            // directory of the go.mod the CLI belongs to, e.g. "."
 	Pkg    string            // main package relative to Module, e.g. "./cmd/widget"
-	Floors map[string]string // a source build's least version of each Go module
-	Files  map[string]string // the files a source build writes first, by path
-	Dir    string            // where the module goes in this repository
+	// Requires and Floors are a source build's least version of each Go module:
+	// those it does not build without, and those that fix a vulnerability.
+	Requires, Floors map[string]string
+	Files            map[string]string // the files a source build writes first, by path
+	Dir              string            // where the module goes in this repository
 	// Project is the directory of the CLI's project in this repository,
 	// which holds its README and Transformers, and the module at cmd/<name>.
 	Project string

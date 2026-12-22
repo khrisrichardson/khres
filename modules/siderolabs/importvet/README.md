@@ -53,11 +53,10 @@ lies in no module, since that file would govern nothing.
 ## Building it
 
 importvet v0.2.0 requires `golang.org/x/tools` v0.17.0, which does not compile
-with this workspace's Go. The module raises it to the tag
-[`golang/tools`](../../golang/tools) pins for deadcode, which it reads from the
-`deadcode` module's `Pinned` function, so the workspace pins x/tools once. Once
-a release requires a version that compiles, the raise changes nothing and can
-go.
+with this workspace's Go. [`tool.yaml`](cmd/importvet/tool.yaml) raises it to
+v0.26.0, under `requires`: it is a minimum, not a pin, so nothing moves it, and
+importvet reports the same imports with it as with a later one.
+`generate/installs` drops it once a release requires that version itself.
 
 With the raised x/tools, importvet's own tests fail: it records each package's
 imports as analysis facts that hold `*types.Package` pointers, which cannot be
@@ -76,6 +75,7 @@ transitive chains included, so the module runs the command directly.
 | [`dagger call importvet-validate --help`](cmd/validate)                                  | lists the functions of `importvet-validate`                        |
 | [`dagger check importvet-validate/imports`](cmd/validate/main.go#L50)                    | fails when a package imports a path an .importvet.yaml rule denies |
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L70) | writes the import rules of the KRM functions and their library     |
+| [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L441)         | writes version.json: the first of --version, -version and version  |
 
 | Pin                                           | Pinned by            | Verified by                                   | Value                                                  |
 | :-------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |

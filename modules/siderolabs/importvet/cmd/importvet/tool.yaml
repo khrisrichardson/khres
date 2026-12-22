@@ -1,0 +1,21 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/siderolabs/importvet
+  pkg: cmd/importvet
+  about: Sidero Labs' linter for the import paths a Go package may depend on, directly or transitively
+framework:
+  flag:
+    args:
+    - ./...
+    goRuntime: true
+    exitCodes:
+      findings:
+      - 3
+      documentation: https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go
+install:
+  source:
+    module: .
+    main: ./cmd/importvet
+    requires:
+      golang.org/x/tools: v0.26.0

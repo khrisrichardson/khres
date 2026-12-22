@@ -185,6 +185,14 @@ type SourceInstall struct {
 	Module string `yaml:"module"`
 	Main   string `yaml:"main"`
 	Branch string `yaml:"branch,omitempty"`
+	// Requires raises Go modules as Floors does, and is a field of its own
+	// because the two are written and dropped for different reasons. A person
+	// writes an entry here because the source does not build with the version
+	// its go.mod requires, which no scan can tell; generate/installs writes
+	// Floors, all of them again each time, because a vulnerability needs one.
+	// It drops an entry here only once the pinned source requires that
+	// version or a later one itself.
+	Requires map[string]string `yaml:"requires,omitempty"`
 	// Floors raises each Go module the build requires, by its path, to at
 	// least the version given, as go get does: the release that fixes each
 	// known vulnerability the release binary reaches, as generate/installs

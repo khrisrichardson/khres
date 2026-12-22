@@ -22,6 +22,7 @@ const sdkVersion = "v1.0.0"
 // The templates the tests render by name.
 const (
 	envTmpl     = "env.yaml.tmpl"
+	mainTmpl    = "main.go.tmpl"
 	goModTmpl   = "go.mod.tmpl"
 	readmeTmpl  = "README.md.tmpl"
 	flagTmpl    = "flag.go.tmpl"
@@ -185,6 +186,26 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// A CLI built from source raises each Go module to the later of what its record
+// says it requires and its floor.
+func TestRenderRaised(t *testing.T) {
+	for framework, name := range map[string]string{
+		frameworkCobra: mainTmpl, frameworkFlag: flagTmpl,
+	} {
+		src, err := render(name, renderable(t, framework, false, installSource))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := "Floors: map[string]string{\n" +
+			"\t\t\t\"example.com/both\":  \"v0.3.0\",\n" +
+			"\t\t\t\"example.com/built\": \"v0.5.0\",\n\t\t},"
+		if !strings.Contains(src, want) {
+			t.Errorf("%s: %s lacks %q", framework, name, want)
+		}
+	}
+}
+
 // A command of a CLI with subcommands takes the exit statuses its exec accepts,
 // so a check that judges the exit status itself runs the command as generated,
 // and every other way to run it keeps the default, status 0.
@@ -261,7 +282,7 @@ func checkRendered(t *testing.T, label, name string, tc *tool) {
 		t.Errorf("%s: unresolved template field:\n%s", label, src)
 	}
 
-	if (name == "main.go.tmpl" || name == flagTmpl) &&
+	if (name == mainTmpl || name == flagTmpl) &&
 		!strings.Contains(src, `ctr.WithEnvVariable("`+widgetEnv+`", "false")`) {
 		t.Errorf("%s sets no %s", label, widgetEnv)
 	}
@@ -301,7 +322,7 @@ func TestRenderBranch(t *testing.T) {
 		rendered[name] = src
 	}
 
-	main := rendered["main.go.tmpl"]
+	main := rendered[mainTmpl]
 	for _, want := range []string{
 		"branch pinned in env.yaml", "branch@sha1:<hex>", "return commit, nil",
 	} {
@@ -346,6 +367,11 @@ func renderable(t *testing.T, framework string, silent bool, install string) *to
 	tc.Npm, tc.NpmVersion = "@example/widget", "1.14.7"
 	tc.Env = map[string]string{widgetEnv: "false"}
 
+	if install == installSource {
+		tc.Requires = map[string]string{"example.com/built": "v0.5.0", "example.com/both": "v0.2.0"}
+		tc.Floors = map[string]string{"example.com/built": "v0.4.0", "example.com/both": "v0.3.0"}
+	}
+
 	return tc
 }
 
@@ -389,7 +415,7 @@ func templateNames(framework string) []string {
 		return append(names, flagTmpl)
 	}
 
-	return append(names, "main.go.tmpl", commandTmpl, "bindings.go.tmpl")
+	return append(names, mainTmpl, commandTmpl, "bindings.go.tmpl")
 }
 
 // Every key env.yaml.tmpl writes mirrors its setter, as krm-functions-catalog-validate/keys

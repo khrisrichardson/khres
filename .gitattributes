@@ -273,6 +273,9 @@ modules/anchore/grype/cmd/grype/apk.lock.json linguist-generated=true merge=gene
 # importvet-transform/rules
 **/.importvet.yaml linguist-generated=true merge=generated
 
+# importvet/version
+modules/siderolabs/importvet/cmd/importvet/version.json linguist-generated=true merge=generated
+
 # kustomize/bindings
 modules/kubernetes-sigs/kustomize/cmd/kustomize/commands.gen.go linguist-generated=true merge=generated
 
