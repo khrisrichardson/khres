@@ -4,6 +4,7 @@
 package transform
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/Masterminds/semver/v3"
@@ -76,6 +77,65 @@ func TestApplySetters_SemVerParts(t *testing.T) {
 	}
 	for k, v := range want {
 		assert.Equal(t, v, dataField(t, node, k), "field %s", k)
+	}
+}
+
+// A value moves with its setter whichever side of it another comment stands,
+// and the line's comments stay as written.
+func TestApplySetters_BesideOtherComments(t *testing.T) {
+	for _, comment := range []string{
+		"# kpt-set: ${r}",
+		"# pin: pkg:npm/r # kpt-set: ${r}",
+		"# kpt-set: ${r} # pin: pkg:npm/r",
+	} {
+		node := yaml.MustParse("data:\n  a: v1.0.0 " + comment + "\n")
+		e := &BaseEngine[string]{
+			Name:   "r",
+			Status: &version.Status[string]{Resolved: sv(t, "v1.2.0")},
+		}
+
+		changed, err := e.ApplySetters([]*yaml.RNode{node}, nil)
+		require.NoError(t, err)
+		assert.Len(t, changed, 1, comment)
+		assert.Equal(t, "data:\n  a: v1.2.0 "+comment+"\n", node.MustString())
+	}
+}
+
+// The comments of a line come back as they were whatever the value becomes, and
+// also when the setters cannot be applied, on every line of the node.
+func TestApplySetters_RestoresComments(t *testing.T) {
+	const (
+		first = "# why  it is #1 # pin: pkg:npm/r # kpt-set: ${r}"
+		last  = "# kpt-set: ${r}-${other}\t# pin: pkg:npm/r #end"
+	)
+
+	for name, tt := range map[string]struct {
+		winner, second, want string
+		fails                bool
+	}{
+		"a longer value": {
+			winner: "v1.2.0-rc.1+a.long.build", second: "v1-b", want: "v1.2.0-rc.1+a.long.build",
+		},
+		"a value that takes quotes": {winner: "v1 #2", second: "v1-b", want: "'v1 #2'"},
+		"a line apply-setters fails on": {
+			winner: "v2", second: "no match", want: "v2", fails: true,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			node := yaml.MustParse("a: v1 " + first + "\nb: " + tt.second + " " + last + "\n")
+			e := &BaseEngine[string]{
+				Name:    "r",
+				Status:  &version.Status[string]{Resolved: sv(t, "v1.2.0")},
+				ValueFn: func(string) string { return tt.winner },
+			}
+
+			_, err := e.ApplySetters([]*yaml.RNode{node}, nil)
+			assert.Equal(t, tt.fails, err != nil, "%v", err)
+
+			lines := strings.Split(node.MustString(), "\n")
+			assert.Equal(t, "a: "+tt.want+" "+first, lines[0])
+			assert.True(t, strings.HasSuffix(lines[1], " "+last), lines[1])
+		})
 	}
 }
 

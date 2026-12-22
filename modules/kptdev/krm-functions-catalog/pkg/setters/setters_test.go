@@ -67,6 +67,9 @@ untouched: v1
 // version is a value the tests write.
 const version = "v1"
 
+// single is a template of one setter.
+const single = "${a}"
+
 // next is the value a test writes in place of the one it reads.
 const next = "v2"
 
@@ -123,12 +126,60 @@ func TestNames(t *testing.T) {
 
 // Only a setter comment holds a template.
 func TestTemplate(t *testing.T) {
-	if got, ok := Default.Template(" #  kpt-set: ${a}  "); !ok || got != "${a}" {
+	if got, ok := Default.Template(" #  kpt-set: ${a}  "); !ok || got != single {
 		t.Errorf("Template = %q, %v; want ${a}", got, ok)
 	}
 
 	if _, ok := Default.Template("# a comment"); ok {
 		t.Error("Template read a template from a plain comment")
+	}
+}
+
+// A line may hold other comments beside the setter's, on either side.
+func TestTemplateBesideOtherComments(t *testing.T) {
+	for comment, want := range map[string]string{
+		"# pin: pkg:npm/x # kpt-set: ${a}":            single,
+		"# kpt-set: ${a} # pin: pkg:npm/x":            single,
+		"# why # kpt-set: ${a} # pin: pkg:npm/x":      single,
+		"# kpt-set: ${a}#b":                           "${a}#b",
+		"# kpt-set: ${https://example.com/a#b} # why": "${https://example.com/a#b}",
+		"# pin: pkg:npm/x#sub/path # kpt-set: ${a}":   single,
+		"# pin: pkg:npm/x\t#kpt-set:\t${a}":           single,
+		"# kpt-set: ${a} #":                           single,
+		"# kpt-set: ${a} why":                         "",
+		"# kpt-set: ${a} # kpt-set: ${b}":             "",
+		"# see kpt-set: ${a}":                         "",
+		"xkpt-set: ${a}":                              "",
+		"# why# kpt-set: ${a}":                        "",
+		"# pin: pkg:npm/x # my-kpt-set: ${a}":         "",
+	} {
+		if got, ok := Default.Template(comment); got != want || ok != (want != "") {
+			t.Errorf("Template(%q) = %q, %v; want %q", comment, got, ok, want)
+		}
+	}
+}
+
+// Write moves a value whose line holds other comments, and keeps each as it is.
+func TestWriteKeepsOtherComments(t *testing.T) {
+	values := map[string]string{"x": next}
+
+	for in, want := range map[string]string{
+		"a: v1 # pin: pkg:npm/x # kpt-set: ${x}\n":     "a: v2 # pin: pkg:npm/x # kpt-set: ${x}\n",
+		"a: v1   #pin: x\t #  kpt-set:  ${x} \n":       "a: v2   #pin: x\t #  kpt-set:  ${x} \n",
+		"a: v1 # kpt-set: ${x} # pin: pkg:npm/x\n":     "a: v2 # kpt-set: ${x} # pin: pkg:npm/x\n",
+		"a: 'b #c v1' # pin: x # kpt-set: b #c ${x}\n": "a: 'b #c v1' # pin: x # kpt-set: b #c ${x}\n",
+		"a: 'b#c v1' # kpt-set: b#c ${x}\n":            "",
+		"a: 'b#c:v1' # why # kpt-set: b#c:${x}\n":      "a: 'b#c:v2' # why # kpt-set: b#c:${x}\n",
+		"a: '# kpt-set: ${x}' # pin: pkg:npm/x\n":      "a: '# kpt-set: ${x}' # pin: pkg:npm/x\n",
+		"a: v1 # kpt-set: ${x} and why\n":              "",
+		"a: v1 # kpt-set: ${x} # kpt-set: ${y}\n":      "",
+		"a: v1 # kpt-set: ${y} and why\n":              "a: v1 # kpt-set: ${y} and why\n",
+		"a: v1 # kpt-set: see the README\n":            "a: v1 # kpt-set: see the README\n",
+	} {
+		got, _, err := Default.Write(in, values)
+		if got != want || (err != nil) != (want == "") {
+			t.Errorf("Write(%q) = %q, %v; want %q", in, got, err, want)
+		}
 	}
 }
 

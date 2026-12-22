@@ -58,6 +58,7 @@ func FuzzWrite(f *testing.F) {
 			"ghcr.io/siderolabs/installer:${" + talos + "}\n",
 		"a:\n  - b: 'v1' # kpt-set: ${" + talos + "}\n  - c: d\n",
 		"a: # kpt-set: ${" + talos + "}\n",
+		"a: v1 # pin: pkg:github/siderolabs/talos # kpt-set: ${" + talos + "}\n",
 		"version: v1.37.4 # kpt-set: ${https://github.com/kubernetes/kubernetes.git}\n" +
 			"---\nx: 1 # kpt-set: ${" + talos + "}\n",
 	} {
@@ -124,27 +125,44 @@ func holds(t *testing.T, out, value string) {
 }
 
 // FuzzTemplate checks that Default reads a comment as kpt's own pattern for a
-// setter comment does, so a key read without a pattern reads the same comments.
+// setter comment does, once each comment of the line is taken on its own, so a
+// key read without a pattern reads the same comments.
 func FuzzTemplate(f *testing.F) {
+	next := regexp.MustCompile(`\s#`)
+	marks := regexp.MustCompile(`^#\s*kpt-set:`)
 	kpt := regexp.MustCompile(`^#\s*kpt-set:\s*(\S+)\s*$`)
 
 	for _, seed := range []string{
 		"# kpt-set: ${a}", " #\tkpt-set:${a}\f", "# kpt-set: a b", "#kpt-set:", "# kpt-set: \u00a0x",
+		"# pin: pkg:npm/x # kpt-set: ${a}", "# kpt-set: ${a}#b # why", "# kpt-set: ${a} # kpt-set: ${b}",
+		"# kpt-set: #a",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, comment string) {
+		var marked []string
+
+		line := strings.TrimSpace(comment)
+		if rest, ok := strings.CutPrefix(line, "#"); ok {
+			for _, part := range next.Split(rest, -1) {
+				if marks.MatchString("#" + part) {
+					marked = append(marked, "#"+part)
+				}
+			}
+		}
+
 		var want string
 
-		m := kpt.FindStringSubmatch(strings.TrimSpace(comment))
-		if m != nil {
-			want = m[1]
+		if len(marked) == 1 {
+			if m := kpt.FindStringSubmatch(marked[0]); m != nil {
+				want = m[1]
+			}
 		}
 
 		got, ok := Default.Template(comment)
-		if ok != (m != nil) || got != want {
-			t.Errorf("Template(%q) = %q, %v; the pattern reads %q, %v", comment, got, ok, want, m != nil)
+		if ok != (want != "") || got != want {
+			t.Errorf("Template(%q) = %q, %v; the pattern reads %q", comment, got, ok, want)
 		}
 	})
 }
