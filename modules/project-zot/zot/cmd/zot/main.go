@@ -20,6 +20,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/certificate"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 
 	"dagger/zot/internal/dagger"
 	gotool "dagger/zot/internal/dagger/clients/golang"
@@ -48,6 +49,13 @@ const (
 	// lifetime is how long the registry's certificate lasts.
 	lifetime = 24 * time.Hour
 )
+
+// floors is the least version of each Go module zot is built with: v2.1.24
+// requires a golang.org/x/net that reaches GO-2026-7051, which v0.64.0 fixes.
+// Nothing raises or drops one yet, as generate/installs does those of a
+// tool.yaml, so drop it once zot requires that version itself: go get sets the
+// version as given, and would lower a later one.
+var floors = map[string]string{"golang.org/x/net": "v0.64.0"}
 
 // Zot runs zot, an OCI registry.
 type Zot struct {
@@ -96,11 +104,10 @@ func (m *Zot) Service(ctx context.Context) (*dagger.Service, error) {
 	}
 	// The commit, not the tag: a tag can be moved, and the git transformer
 	// writes the commit a moved tag names, so the move shows in review.
-	file := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
-		Build().
-		WithExec([]string{"-o", "/out/zot", pkg}).
-		Container().
-		File("/out/zot")
+	command := build.Command{Repo: repo, Commit: commit, Module: ".", Package: pkg, Floors: floors}
+	file := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 	// Build zot now, inside this call: built when the service starts, its
 	// build would call the go module through this call's session, which has
 	// closed by then.
