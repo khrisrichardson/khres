@@ -187,8 +187,8 @@ jobs:
     # items it reaches; a shard's job runs its share of a check that
     # transform shards spreads. Each job builds what its module needs from its
     # pinned sources, starting from the cache volumes main last kept of the
-    # modules it uses, the job's own where it kept some, or else the
-    # reconcile's, and the jobs run side by side. A cold job takes
+    # modules it uses, the job's own where it kept some, or else, on main,
+    # the reconcile's, and the jobs run side by side. A cold job takes
     # minutes, so a timeout of several times the slowest stops a hang early.
     needs: plan
     if: needs.plan.outputs.modules != '[]'
@@ -216,6 +216,10 @@ jobs:
         cache: "true"
         skip: ${{ toJSON(matrix.skip) }}
         restore: ${{ toJSON(matrix.restore) }}
+        # Without caches of its own, a job checks less than the reconcile's
+        # take to restore. Main still restores them, so a job whose checks
+        # come to fill a namespace shows it and keeps its own.
+        own: ${{ github.event_name == 'pull_request' }}
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         version: v1.0.0 # kpt-set: ${dagger.toml}
         sha256: c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # kpt-set: ${dagger.toml@linux/amd64}
