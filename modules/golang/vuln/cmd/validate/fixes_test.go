@@ -14,6 +14,7 @@ func TestFixesIn(t *testing.T) {
 	const xnet = "golang.org/x/net"
 
 	stream := strings.Join([]string{
+		`{"config":{"protocol_version":"v1.0.0"}}`,
 		`{"finding":{"osv":"GO-2","fixed_version":"v0.63.0","trace":[{"module":"` + xnet +
 			`","function":"F"}]}}`,
 		`{"finding":{"osv":"GO-2","fixed_version":"v0.64.0","trace":[{"module":"` + xnet +

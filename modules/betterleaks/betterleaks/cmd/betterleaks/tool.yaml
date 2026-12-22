@@ -12,3 +12,5 @@ install:
   source:
     module: .
     main: .
+    floors:
+      github.com/klauspost/compress: v1.20.2

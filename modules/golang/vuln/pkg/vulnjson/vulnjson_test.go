@@ -36,6 +36,20 @@ func TestFindings(t *testing.T) {
 	}
 }
 
+// A scan that found nothing is told from one that never ran.
+func TestFindingsUnscanned(t *testing.T) {
+	got, err := Findings(strings.NewReader(`{"config":{"protocol_version":"v1.0.0"}}`))
+	if err != nil || len(got) != 0 {
+		t.Errorf("Findings of a scan that found nothing = %+v, %v", got, err)
+	}
+
+	for _, unscanned := range []string{"", `{"osv":{"id":"GO-1"}}`} {
+		if _, err := Findings(strings.NewReader(unscanned)); err == nil {
+			t.Errorf("Findings took %q for a scan", unscanned)
+		}
+	}
+}
+
 // A fix is tagged when its version is a release, not a pseudo-version.
 func TestTagged(t *testing.T) {
 	for version, want := range map[string]bool{

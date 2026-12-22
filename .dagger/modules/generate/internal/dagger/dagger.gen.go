@@ -16,6 +16,7 @@ import (
 )
 
 type Changeset = core.Changeset
+type Container = core.Container
 type Directory = core.Directory
 type File = core.File
 type GitRepository = core.GitRepository

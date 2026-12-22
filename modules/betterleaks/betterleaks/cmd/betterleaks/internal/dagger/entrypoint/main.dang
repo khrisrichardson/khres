@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns betterleaks itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 89, 1))
+            .withSourceMap(sourceMap("main.go", 95, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -125,7 +125,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of betterleaks pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withSourceMap(sourceMap("main.go", 101, 1))
         )
         .withFunction(
           function("S3", typeDef.withObject("BetterleaksCommand"))
@@ -148,7 +148,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 117, 1))
+            .withSourceMap(sourceMap("main.go", 123, 1))
         )
         .withFunction(
           function("Validate", typeDef.withObject("BetterleaksCommand"))
@@ -168,14 +168,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Betterleaks"))
             .withDescription("WithCtr returns a Betterleaks running in ctr.")
-            .withSourceMap(sourceMap("main.go", 105, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 105, 29))
+            .withSourceMap(sourceMap("main.go", 111, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 111, 29))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Betterleaks"))
             .withDescription("WithExec runs betterleaks with args and returns the Betterleaks left after it.")
-            .withSourceMap(sourceMap("main.go", 110, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 110, 32))
+            .withSourceMap(sourceMap("main.go", 116, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 116, 32))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))

@@ -33,9 +33,11 @@ type Frame struct {
 	Function string `json:"function"`
 }
 
-// message is one object of the stream, of which only a finding is read.
+// message is one object of the stream, of which only a finding is read, and
+// whether it is the config every scan starts with.
 type message struct {
-	Finding *Finding `json:"finding"`
+	Config  *struct{} `json:"config"`
+	Finding *Finding  `json:"finding"`
 }
 
 // Reached reports whether the code reaches f's vulnerable function, not only
@@ -51,9 +53,14 @@ func (f *Finding) Tagged() bool {
 }
 
 // Findings returns the findings of stream, a govulncheck JSON stream, in its
-// order, skipping every other message.
+// order, skipping every other message. A stream with no config message, such as
+// an empty one, is an error: govulncheck writes one before it scans, so nothing
+// was scanned, which is not the same as nothing found.
 func Findings(stream io.Reader) ([]Finding, error) {
-	var found []Finding
+	var (
+		found   []Finding
+		scanned bool
+	)
 
 	dec := json.NewDecoder(stream)
 
@@ -61,6 +68,11 @@ func Findings(stream io.Reader) ([]Finding, error) {
 		var m message
 
 		err := dec.Decode(&m)
+		if errors.Is(err, io.EOF) && !scanned {
+			return nil, errors.New("read the govulncheck JSON stream: it has no config message, " +
+				"so nothing was scanned")
+		}
+
 		if errors.Is(err, io.EOF) {
 			return found, nil
 		}
@@ -68,6 +80,8 @@ func Findings(stream io.Reader) ([]Finding, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read the govulncheck JSON stream: %w", err)
 		}
+
+		scanned = scanned || m.Config != nil
 
 		if m.Finding != nil {
 			found = append(found, *m.Finding)
