@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 )
 
 // Rules of the results Signatures finds.
@@ -91,13 +92,17 @@ func judge(run *sarif.Run, examined []string, found []finding) {
 }
 
 // unreachable reports whether err is a host that could not be reached, a
-// registry, a release's host or Sigstore's trusted root: a verification that
-// could not run, not one that failed. A host that answers, even with an
-// error, is a finding.
+// registry, a release's host or Sigstore's trusted root, or a release's host
+// that failed to answer, with a server error: a verification that could not
+// run, not one that failed. A host that answers, even refusing, is a finding.
 func unreachable(err error) bool {
-	var unanswered *url.Error
+	var (
+		unanswered *url.Error
+		status     *fetch.StatusError
+	)
 
-	return errors.Is(err, errTrustedRoot) || errors.As(err, &unanswered)
+	return errors.Is(err, errTrustedRoot) || errors.As(err, &unanswered) ||
+		errors.As(err, &status) && status.ServerError()
 }
 
 // sorted returns what verifying something at uri returned as a finding at
