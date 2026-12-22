@@ -297,10 +297,11 @@ func (m *Generate) Tool(
 	// +optional
 	transformerFile string,
 	// The Dagger types of flags whose type the CLI does not declare, or
-	// declares wrong, each "[verbs ]--flag=Type[:ENV]", Type one of String,
-	// File, Directory or Secret, and ENV the variable a Secret is set in, such
-	// as "sign --key=Secret" for a private key, which is mounted as a file.
-	// Read only for a Cobra CLI so far.
+	// declares wrong, each "[verbs ]--flag=Type[:ENV SOURCE]", Type one of
+	// String, File, Directory or Secret, ENV the variable a Secret is set in,
+	// and SOURCE the http(s) URL that documents it, such as "sign --key=Secret"
+	// for a private key, which is mounted as a file. Read only for a Cobra CLI
+	// so far.
 	// +optional
 	flagTypes []string,
 ) (*dagger.Changeset, error) {

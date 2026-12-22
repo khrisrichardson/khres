@@ -22,7 +22,7 @@ func FuzzParse(f *testing.F) {
 		cli + "framework:\n  flag: {}\ninstall:\n  wolfi: {apk: widget, binPath: /usr/bin/widget}\n",
 		cli + "framework:\n  flag: {}\ninstall:\n  npm: {package: '@scope/widget'}\n",
 		cli + "  flags:\n  - {command: sign, name: key, type: Secret}\n" +
-			"  - {name: token, type: Secret, env: WIDGET_TOKEN}\n" +
+			"  - {name: token, type: Secret, env: WIDGET_TOKEN, source: https://example.com/widget/env}\n" +
 			"framework:\n  cobra: {depth: 2}\ninstall:\n  release: {}\n",
 		"repo: github.com/example/widget\nframework: cobra\n",
 		Header + cli,

@@ -15,7 +15,14 @@ const (
 	flagKey   = "key"
 	flagToken = "token"
 	envToken  = "GITHUB_TOKEN" //nolint:gosec // G101: an environment variable name, not a credential
+	source    = "https://example.com/widget/docs/environment"
+	notURL    = "http(s) URL"
 )
+
+// token returns a token flag set in envToken, as src documents.
+func token(src string) FlagType {
+	return FlagType{Name: flagToken, Type: TypeSecret, Env: envToken, Source: src}
+}
 
 // A flag is bound as its command's verbs, then --name=Type, and :Env for a
 // Secret set in a variable.
@@ -46,14 +53,19 @@ func TestFlagTypeValid(t *testing.T) {
 		want string // a part of the error, or "" for none
 	}{
 		{FlagType{Command: verbSign, Name: flagKey, Type: TypeSecret}, ""},
-		{FlagType{Name: flagToken, Type: TypeSecret, Env: envToken}, ""},
+		{token(source), ""},
+		{FlagType{Name: flagKey, Type: TypeSecret, Source: source}, ""},
+		{token(""), "want the source"},
+		{token("ftp://example.com/env"), notURL},
+		{token("example.com/env"), notURL},
+		{token("https:///env"), notURL},
 		{FlagType{Name: "dir", Type: TypeDirectory}, ""},
 		{FlagType{Name: "--key", Type: TypeSecret}, "without dashes"},
 		{FlagType{Command: "image  cache-serve", Name: flagKey, Type: TypeSecret}, "single spaces"},
 		{FlagType{Command: " sign", Name: flagKey, Type: TypeSecret}, "single spaces"},
 		{FlagType{Name: flagKey, Type: "secret"}, "want one of"},
 		{FlagType{Name: flagKey, Type: TypeFile, Env: "KEY"}, "only a Secret"},
-		{FlagType{Name: flagKey, Type: TypeSecret, Env: "KEY=1"}, "environment variable's name"},
+		{FlagType{Name: flagKey, Type: TypeSecret, Env: "KEY=1", Source: source}, "variable's name"},
 	} {
 		err := c.flag.Valid()
 		if (c.want == "") != (err == nil) || (err != nil && !strings.Contains(err.Error(), c.want)) {
@@ -90,13 +102,18 @@ func TestValidFlagTypes(t *testing.T) {
 func TestParseFlagTypes(t *testing.T) {
 	want := []FlagType{
 		{Command: "image cache-serve", Name: "tls-key-file", Type: TypeSecret},
-		{Name: flagToken, Type: TypeSecret, Env: envToken},
+		{Name: flagToken, Type: TypeSecret, Env: envToken, Source: source},
 		{Command: "configure machine", Name: "reset-node-unique-token", Type: TypeString},
 	}
 
 	bindings := make([]string, 0, len(want))
 	for _, f := range want {
-		bindings = append(bindings, f.Binding())
+		b := f.Binding()
+		if f.Source != "" {
+			b += " " + f.Source
+		}
+
+		bindings = append(bindings, b)
 	}
 
 	got, err := ParseFlagTypes(bindings)
@@ -104,7 +121,10 @@ func TestParseFlagTypes(t *testing.T) {
 		t.Errorf("ParseFlagTypes(%q) = %+v, %v, want %+v", bindings, got, err, want)
 	}
 
-	for _, bad := range []string{"sign key=Secret", "--key=secret", "--key=File:KEY", "--key"} {
+	for _, bad := range []string{
+		"sign key=Secret", "--key=secret", "--key=File:KEY " + source, "--key",
+		"--token=Secret:" + envToken, "--token=Secret:" + envToken + " ftp://example.com",
+	} {
 		if _, err := ParseFlagTypes([]string{bad}); err == nil {
 			t.Errorf("ParseFlagTypes(%q) gave no error", bad)
 		}

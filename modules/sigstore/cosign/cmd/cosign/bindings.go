@@ -28,6 +28,7 @@ const bindingsDepth = 3
 var bindingsTypes = []string{
 	"import-key-pair --key=Secret",
 	"--timestamp-client-key=Secret",
+	"--identity-token=Secret:SIGSTORE_ID_TOKEN",
 }
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from

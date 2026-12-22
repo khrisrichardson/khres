@@ -492,7 +492,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
 				}
 			}
-			var identityToken string
+			var identityToken *core.Secret
 			if inputArgs["identityToken"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
 				if err != nil {
@@ -730,7 +730,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hash", err))
 				}
 			}
-			var identityToken string
+			var identityToken *core.Secret
 			if inputArgs["identityToken"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
 				if err != nil {
@@ -1388,7 +1388,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
 				}
 			}
-			var identityToken string
+			var identityToken *core.Secret
 			if inputArgs["identityToken"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
 				if err != nil {
@@ -1612,7 +1612,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fulcioAuthFlow", err))
 				}
 			}
-			var identityToken string
+			var identityToken *core.Secret
 			if inputArgs["identityToken"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["identityToken"]), &identityToken)
 				if err != nil {

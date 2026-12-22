@@ -65,10 +65,10 @@ type CosignAttestOpts struct {
 	//
 	FulcioAuthFlow string // cosign (../../commands.gen.go:741:2)
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken string // cosign (../../commands.gen.go:745:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:745:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
@@ -361,10 +361,10 @@ type CosignAttestBlobOpts struct {
 	//
 	Hash string // cosign (../../commands.gen.go:976:2)
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken string // cosign (../../commands.gen.go:980:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:980:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
@@ -567,7 +567,7 @@ func (r *Cosign) Binary() *File { // cosign (../../main.go:58:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Cosign) Bindings(ws *Workspace) *Generator { // cosign (../../bindings.go:46:1)
+func (r *Cosign) Bindings(ws *Workspace) *Generator { // cosign (../../bindings.go:47:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
@@ -1294,10 +1294,10 @@ type CosignSignOpts struct {
 	//
 	FulcioAuthFlow string // cosign (../../commands.gen.go:1587:2)
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken string // cosign (../../commands.gen.go:1591:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:1591:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
@@ -1582,10 +1582,10 @@ type CosignSignBlobOpts struct {
 	//
 	FulcioAuthFlow string // cosign (../../commands.gen.go:1822:2)
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken string // cosign (../../commands.gen.go:1826:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:1826:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret

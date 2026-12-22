@@ -60,12 +60,13 @@ func applyTypes(bin string, cmds []command, sets []typeSet) error {
 		found := false
 
 		for i := range cmds {
-			if s.Command != "" && strings.Join(cmds[i].Path, " ") != s.Command {
+			c := &cmds[i]
+			if s.Command != "" && strings.Join(c.Path, " ") != s.Command {
 				continue
 			}
 
-			for j := range cmds[i].Flags {
-				f := &cmds[i].Flags[j]
+			for j := range c.Flags {
+				f := &c.Flags[j]
 				if f.Name != s.Name {
 					continue
 				}
@@ -73,7 +74,7 @@ func applyTypes(bin string, cmds []command, sets []typeSet) error {
 				found = true
 
 				if err := setType(f, s); err != nil {
-					errs = append(errs, fmt.Errorf("%s %s: %w", bin, cmds[i].Path, err))
+					errs = append(errs, fmt.Errorf("%s %s: %w", bin, c.Path, err))
 				}
 			}
 		}

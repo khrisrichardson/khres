@@ -18,6 +18,7 @@ const (
 	flagKeys      = "keys"
 	flagClientKey = "registry-client-key"
 	flagToken     = "token"
+	flagIDToken   = "identity-token"
 )
 
 // mountsKey is the statement that passes a --key mounted as a secret file.
@@ -143,5 +144,37 @@ func TestRenderSourceMountedSecret(t *testing.T) {
 
 	if strings.Contains(src, `"--key="`) {
 		t.Errorf("generated code passes --key on the command line:\n%s", src)
+	}
+}
+
+// A Secret the record sets in a variable is set there alone: the flag is left
+// off the command entirely, not passed empty, since a tool such as cosign reads
+// the variable only when the flag is unset.
+func TestRenderSourceVariableSecret(t *testing.T) {
+	cmds := []command{{Path: []string{verbSign}, Flags: []flag{
+		{Name: flagIDToken, Kind: kindString, Param: "identityToken"},
+	}}}
+
+	sets := []typeSet{{Name: flagIDToken, Type: typeSecretSet, Env: "SIGSTORE_ID_TOKEN"}}
+	if err := applyTypes("cosign", cmds, sets); err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := renderSource("cosign", "Cosign", "cosign", cobraGenerator, cmds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"identityToken *dagger.Secret,",
+		`cmd = cmd.WithSecretVariable("SIGSTORE_ID_TOKEN", identityToken)`,
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("generated code lacks %q:\n%s", want, src)
+		}
+	}
+
+	if strings.Contains(src, `"--identity-token`) {
+		t.Errorf("generated code passes --identity-token:\n%s", src)
 	}
 }
