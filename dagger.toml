@@ -720,3 +720,11 @@ source = "modules/golang/go/cmd/generate"
 is-module = true
 name = "go-generate"
 clients = ["./modules/golang/go/cmd/golang"]
+
+[modules.commitlint]
+source = "modules/conventional-changelog/commitlint/cmd/commitlint"
+
+[sdks.go.scopes."modules/conventional-changelog/commitlint/cmd/commitlint"]
+is-module = true
+name = "commitlint"
+clients = ["./modules/npm/cli/cmd/npm"]

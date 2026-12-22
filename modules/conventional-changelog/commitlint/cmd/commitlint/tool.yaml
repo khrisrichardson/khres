@@ -1,0 +1,18 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/conventional-changelog/commitlint
+  pkg: .
+  name: commitlint
+  about: the commit message linter
+framework:
+  flag:
+    exitCodes:
+      findings:
+      - 2
+      - 3
+      documentation: https://commitlint.js.org/reference/cli.html
+install:
+  npm:
+    package: commitlint
+  named: true

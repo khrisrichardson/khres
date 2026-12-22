@@ -54,6 +54,16 @@ modules/github/codeql-action/cmd/codeql/apk.lock.json linguist-generated=true me
 # coderabbit/wolfi-lock
 modules/coderabbitai/coderabbit/cmd/coderabbit/apk.lock.json linguist-generated=true merge=generated
 
+# commitlint/lock
+modules/conventional-changelog/commitlint/cmd/commitlint/package.json linguist-generated=true merge=generated
+modules/conventional-changelog/commitlint/cmd/commitlint/package-lock.json linguist-generated=true merge=generated
+
+# commitlint/overrides
+modules/conventional-changelog/commitlint/cmd/commitlint/overrides.json linguist-generated=true merge=generated
+
+# commitlint/version
+modules/conventional-changelog/commitlint/cmd/commitlint/version.json linguist-generated=true merge=generated
+
 # conform/bindings
 modules/siderolabs/conform/cmd/conform/commands.gen.go linguist-generated=true merge=generated
 
@@ -82,6 +92,7 @@ modules/betterleaks/betterleaks/cmd/betterleaks/sources.lock.yaml linguist-gener
 modules/bufbuild/buf/cmd/buf/sources.lock.yaml linguist-generated=true merge=generated
 modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/sources.lock.yaml linguist-generated=true merge=generated
 modules/coderabbitai/coderabbit/cmd/coderabbit/sources.lock.yaml linguist-generated=true merge=generated
+modules/conventional-changelog/commitlint/cmd/commitlint/sources.lock.yaml linguist-generated=true merge=generated
 modules/conventional-commits/conventionalcommits.org/cmd/validate/sources.lock.yaml linguist-generated=true merge=generated
 modules/davidanson/markdownlint-cli2/cmd/markdownlint/sources.lock.yaml linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/sources.lock.yaml linguist-generated=true merge=generated
@@ -128,6 +139,8 @@ modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/pins.gen.go linguist-generated=t
 modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/lock.gen.go linguist-generated=true merge=generated
 modules/coderabbitai/coderabbit/cmd/coderabbit/pins.gen.go linguist-generated=true merge=generated
 modules/coderabbitai/coderabbit/cmd/coderabbit/lock.gen.go linguist-generated=true merge=generated
+modules/conventional-changelog/commitlint/cmd/commitlint/pins.gen.go linguist-generated=true merge=generated
+modules/conventional-changelog/commitlint/cmd/commitlint/lock.gen.go linguist-generated=true merge=generated
 modules/conventional-commits/conventionalcommits.org/cmd/validate/pins.gen.go linguist-generated=true merge=generated
 modules/conventional-commits/conventionalcommits.org/cmd/validate/lock.gen.go linguist-generated=true merge=generated
 modules/davidanson/markdownlint-cli2/cmd/markdownlint/pins.gen.go linguist-generated=true merge=generated
@@ -200,6 +213,7 @@ modules/betterleaks/betterleaks/cmd/betterleaks/sources.yaml linguist-generated=
 modules/bufbuild/buf/cmd/buf/sources.yaml linguist-generated=true merge=generated
 modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/sources.yaml linguist-generated=true merge=generated
 modules/coderabbitai/coderabbit/cmd/coderabbit/sources.yaml linguist-generated=true merge=generated
+modules/conventional-changelog/commitlint/cmd/commitlint/sources.yaml linguist-generated=true merge=generated
 modules/conventional-commits/conventionalcommits.org/cmd/validate/sources.yaml linguist-generated=true merge=generated
 modules/davidanson/markdownlint-cli2/cmd/markdownlint/sources.yaml linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/sources.yaml linguist-generated=true merge=generated
