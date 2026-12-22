@@ -5,8 +5,11 @@ package main
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 )
 
 // testdata/linters.json is what the pinned golangci-lint, 2.16.0, printed for
@@ -37,21 +40,51 @@ func TestUnconfiguredReportsEnabledWithoutSettings(t *testing.T) {
     grouper: {}
 `
 
-	err := unconfigured(capturedLinters(t), []byte(config))
-	if err == nil {
-		t.Fatal("unconfigured() = nil, want decorder, gomodguard_v2 and grouper reported")
+	found, err := unconfigured(capturedLinters(t), []byte(config))
+	if err != nil {
+		t.Fatalf("unconfigured() = %v", err)
 	}
 
-	for _, name := range []string{"decorder", "gomodguard_v2", "grouper"} {
-		if !strings.Contains(err.Error(), "\n"+name+": on with no settings") {
-			t.Errorf("unconfigured() = %v, want %s reported", err, name)
-		}
+	names := make([]string, 0, len(found))
+
+	for _, message := range found {
+		name, _, _ := strings.Cut(message, " ")
+		names = append(names, name)
 	}
 
-	for _, name := range []string{"goheader", "importas", "gomodguard:"} {
-		if strings.Contains(err.Error(), "\n"+name) {
-			t.Errorf("unconfigured() = %v, want %s left alone", err, name)
+	if want := []string{"decorder", "gomodguard_v2", "grouper"}; !slices.Equal(names, want) {
+		t.Errorf("unconfigured() found %q, want %v", found, want)
+	}
+
+	run := outcome.NewRun("golangci-lint-validate configured", "test")
+	judgeConfiguration(run, found)
+
+	if len(run.Results) != len(found) {
+		t.Errorf("run holds %d results, want %d", len(run.Results), len(found))
+	}
+
+	if got := outcome.Of(run); got != outcome.Findings {
+		t.Errorf("outcome = %v, want findings", got)
+	}
+
+	for _, r := range run.Results {
+		if *r.RuleID != ruleNeedsSettings ||
+			*r.Locations[0].PhysicalLocation.ArtifactLocation.URI != configFile {
+			t.Errorf("result %s at %s, want %s at %s", *r.RuleID,
+				*r.Locations[0].PhysicalLocation.ArtifactLocation.URI, ruleNeedsSettings, configFile)
 		}
+	}
+}
+
+// What is found comes in order of name, whatever order golangci-lint lists the
+// linters in.
+func TestUnconfiguredSortsWhatItFinds(t *testing.T) {
+	linters := `{"Enabled":[{"name":"grouper"},{"name":"decorder"}],"Disabled":[` +
+		`{"name":"goheader"},{"name":"gomodguard"},{"name":"gomodguard_v2"},{"name":"importas"}]}`
+
+	found, err := unconfigured([]byte(linters), nil)
+	if err != nil || len(found) != 2 || !strings.HasPrefix(found[0], "decorder ") {
+		t.Errorf("unconfigured() = %q, %v, want decorder before grouper", found, err)
 	}
 }
 
@@ -72,19 +105,30 @@ func TestUnconfiguredPassesConfigured(t *testing.T) {
       no-unaliased: true
 `
 
-	if err := unconfigured(capturedLinters(t), []byte(config)); err != nil {
-		t.Errorf("unconfigured() = %v, want nil", err)
+	found, err := unconfigured(capturedLinters(t), []byte(config))
+	if err != nil || len(found) != 0 {
+		t.Fatalf("unconfigured() = %q, %v, want nothing", found, err)
+	}
+
+	run := outcome.NewRun("golangci-lint-validate configured", "test")
+	judgeConfiguration(run, found)
+
+	if got := outcome.Of(run); got != outcome.Clean {
+		t.Errorf("outcome = %v, want clean", got)
 	}
 }
 
 // Output that turns no linter on reads nothing, and a listed linter that
 // golangci-lint does not have is a list measured at another version.
 func TestUnconfiguredRefusesWhatItCannotJudge(t *testing.T) {
-	if err := unconfigured([]byte(`{"Enabled":[],"Disabled":[]}`), nil); err == nil {
+	// Every listed linter is known, and off, so only the lack of any on is wrong.
+	off := `{"Enabled":[],"Disabled":[{"name":"decorder"},{"name":"goheader"},` +
+		`{"name":"gomodguard"},{"name":"gomodguard_v2"},{"name":"grouper"},{"name":"importas"}]}`
+	if _, err := unconfigured([]byte(off), nil); err == nil {
 		t.Error("unconfigured() with no linter on = nil, want an error")
 	}
 
-	err := unconfigured([]byte(`{"Enabled":[{"name":"errcheck"}],"Disabled":[]}`), nil)
+	_, err := unconfigured([]byte(`{"Enabled":[{"name":"errcheck"}],"Disabled":[]}`), nil)
 	if err == nil || !strings.Contains(err.Error(), "goheader: golangci-lint has no such linter") {
 		t.Errorf("unconfigured() with goheader unknown = %v, want it reported", err)
 	}
