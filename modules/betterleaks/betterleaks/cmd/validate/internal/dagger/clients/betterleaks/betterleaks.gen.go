@@ -196,13 +196,14 @@ type BetterleaksGitHubOpts struct {
 	//
 	Since string // betterleaks (../../commands.gen.go:124:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: GitHub personal access token (or set GITHUB_TOKEN)
 	//
-	Token string // betterleaks (../../commands.gen.go:127:2)
+	Token string // betterleaks (../../commands.gen.go:128:2)
 	//
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
 	//
-	Until string // betterleaks (../../commands.gen.go:130:2)
+	Until string // betterleaks (../../commands.gen.go:131:2)
 }
 
 // Github prepares the "betterleaks github" command.
@@ -259,54 +260,55 @@ type BetterleaksGitLabOpts struct {
 	//
 	// --all-groups: enumerate every group visible to the token (instance-wide)
 	//
-	AllGroups bool // betterleaks (../../commands.gen.go:169:2)
+	AllGroups bool // betterleaks (../../commands.gen.go:170:2)
 	//
 	// --base-url: site base URL for self-hosted instances (e.g. https://gitlab.example.com/)
 	//
-	BaseURL string // betterleaks (../../commands.gen.go:172:2)
+	BaseURL string // betterleaks (../../commands.gen.go:173:2)
 	//
 	// --exclude: resource types to skip: repos, forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
 	//
-	Exclude []string // betterleaks (../../commands.gen.go:175:2)
+	Exclude []string // betterleaks (../../commands.gen.go:176:2)
 	//
 	// --exclude-repo: glob patterns to exclude projects by full path (e.g. 'group/test-*')
 	//
-	ExcludeRepo []string // betterleaks (../../commands.gen.go:178:2)
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:179:2)
 	//
 	// --git-workers: parallel git workers per project (0 = single process)
 	//
-	GitWorkers int // betterleaks (../../commands.gen.go:181:2)
+	GitWorkers int // betterleaks (../../commands.gen.go:182:2)
 	//
 	// --include: resource types to scan: repos (default), forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
 	//
-	Include []string // betterleaks (../../commands.gen.go:184:2)
+	Include []string // betterleaks (../../commands.gen.go:185:2)
 	//
 	// --include-subgroups: when scanning a group, recurse into subgroups
 	//
 	//
 	// Default: true
-	IncludeSubgroups bool // betterleaks (../../commands.gen.go:188:2)
+	IncludeSubgroups bool // betterleaks (../../commands.gen.go:189:2)
 	//
 	// --log-opts: git log options passed to each project scan
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:191:2)
+	LogOpts string // betterleaks (../../commands.gen.go:192:2)
 	//
 	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
 	//
-	Since string // betterleaks (../../commands.gen.go:194:2)
+	Since string // betterleaks (../../commands.gen.go:195:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: GitLab personal access token (or set GITLAB_TOKEN)
 	//
-	Token string // betterleaks (../../commands.gen.go:197:2)
+	Token string // betterleaks (../../commands.gen.go:199:2)
 	//
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
 	//
-	Until string // betterleaks (../../commands.gen.go:200:2)
+	Until string // betterleaks (../../commands.gen.go:202:2)
 }
 
 // Gitlab prepares the "betterleaks gitlab" command.
 // scan GitLab projects and resources for secrets
-func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:166:1)
+func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:167:1)
 	q := r.query.Select("gitlab")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allGroups` optional argument
@@ -366,36 +368,37 @@ type BetterleaksHuggingfaceOpts struct {
 	//
 	// --exclude: resource types to skip: repos, discussions, prs, buckets
 	//
-	Exclude []string // betterleaks (../../commands.gen.go:245:2)
+	Exclude []string // betterleaks (../../commands.gen.go:247:2)
 	//
 	// --exclude-repo: glob patterns to exclude repos by owner/name
 	//
-	ExcludeRepo []string // betterleaks (../../commands.gen.go:248:2)
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:250:2)
 	//
 	// --git-workers: parallel git workers per repo (0 = single process)
 	//
-	GitWorkers int // betterleaks (../../commands.gen.go:251:2)
+	GitWorkers int // betterleaks (../../commands.gen.go:253:2)
 	//
 	// --include: resource types to scan: repos (default), discussions, prs, buckets
 	//
-	Include []string // betterleaks (../../commands.gen.go:254:2)
+	Include []string // betterleaks (../../commands.gen.go:256:2)
 	//
 	// --log-opts: git log options passed to each repo scan
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:257:2)
+	LogOpts string // betterleaks (../../commands.gen.go:259:2)
 	//
 	// --max-bucket-object-size: bucket objects larger than this many bytes are skipped (0 = 250 MiB default)
 	//
-	MaxBucketObjectSize int // betterleaks (../../commands.gen.go:260:2)
+	MaxBucketObjectSize int // betterleaks (../../commands.gen.go:262:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
 	//
-	Token string // betterleaks (../../commands.gen.go:263:2)
+	Token string // betterleaks (../../commands.gen.go:266:2)
 }
 
 // Huggingface prepares the "betterleaks huggingface" command.
 // scan Hugging Face repositories and community resources for secrets
-func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:242:1)
+func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:244:1)
 	q := r.query.Select("huggingface")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `exclude` optional argument
@@ -508,36 +511,38 @@ type BetterleaksS3Opts struct {
 	//
 	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID)
 	//
-	AccessKey string // betterleaks (../../commands.gen.go:296:2)
+	AccessKey string // betterleaks (../../commands.gen.go:299:2)
 	//
 	// --anonymous: do not sign requests; ignore AWS_* env vars and --access-key/--secret-key
 	//
-	Anonymous bool // betterleaks (../../commands.gen.go:299:2)
+	Anonymous bool // betterleaks (../../commands.gen.go:302:2)
 	//
 	// --max-object-size: objects larger than this many bytes are skipped (0 = 250 MiB default)
 	//
-	MaxObjectSize int // betterleaks (../../commands.gen.go:302:2)
+	MaxObjectSize int // betterleaks (../../commands.gen.go:305:2)
 	//
 	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS)
 	//
-	Region string // betterleaks (../../commands.gen.go:305:2)
+	Region string // betterleaks (../../commands.gen.go:308:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
 	//
-	SecretKey string // betterleaks (../../commands.gen.go:308:2)
+	SecretKey string // betterleaks (../../commands.gen.go:312:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
 	//
-	SessionToken string // betterleaks (../../commands.gen.go:311:2)
+	SessionToken string // betterleaks (../../commands.gen.go:316:2)
 	//
 	// --workers: concurrent object fetches (0 = 16 default)
 	//
-	Workers int // betterleaks (../../commands.gen.go:314:2)
+	Workers int // betterleaks (../../commands.gen.go:319:2)
 }
 
 // S3 prepares the "betterleaks s3" command.
 // scan an S3 (or S3-compatible) bucket for secrets
-func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:293:1)
+func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:296:1)
 	q := r.query.Select("s3")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `accessKey` optional argument
@@ -581,12 +586,12 @@ type BetterleaksStdinOpts struct {
 	//
 	// --set-attr: set source attribute for stdin content, key=value (repeatable)
 	//
-	SetAttr []string // betterleaks (../../commands.gen.go:347:2)
+	SetAttr []string // betterleaks (../../commands.gen.go:352:2)
 }
 
 // Stdin prepares the "betterleaks stdin" command.
 // detect secrets from stdin
-func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:344:1)
+func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:349:1)
 	q := r.query.Select("stdin")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `setAttr` optional argument
@@ -613,28 +618,30 @@ type BetterleaksValidateOpts struct {
 	//
 	// --capture: validation capture as name=value; use rule-id:name=value for a component (repeatable)
 	//
-	Capture []string // betterleaks (../../commands.gen.go:362:2)
+	Capture []string // betterleaks (../../commands.gen.go:367:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --component: credential component as rule-id=secret (repeatable)
 	//
-	Component []string // betterleaks (../../commands.gen.go:365:2)
+	Component []string // betterleaks (../../commands.gen.go:371:2)
 	//
 	// --list: list rules that support direct validation
 	//
-	List bool // betterleaks (../../commands.gen.go:368:2)
+	List bool // betterleaks (../../commands.gen.go:374:2)
 	//
+	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --rule-id: rule whose validation expression should validate the secret
 	//
-	RuleID string // betterleaks (../../commands.gen.go:371:2)
+	RuleID string // betterleaks (../../commands.gen.go:378:2)
 	//
 	// --simple: print only the validation status
 	//
-	Simple bool // betterleaks (../../commands.gen.go:374:2)
+	Simple bool // betterleaks (../../commands.gen.go:381:2)
 }
 
 // Validate prepares the "betterleaks validate" command.
 // validate a known secret without running detection
-func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:359:1)
+func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:364:1)
 	q := r.query.Select("validate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `capture` optional argument
@@ -667,7 +674,7 @@ func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksComm
 
 // Version prepares the "betterleaks version" command.
 // display betterleaks version
-func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:398:1)
+func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:405:1)
 	q := r.query.Select("version")
 
 	return &BetterleaksCommand{

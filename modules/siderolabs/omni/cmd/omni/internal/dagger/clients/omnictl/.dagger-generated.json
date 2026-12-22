@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "b9290c5bc876868a3f33baf25e2b0e2f5f361151a8f8eff0653e57d07469752b",
-    "omnictl.gen.go": "d8e01259c4e61643fdfe1c98654fe722a2d0bb14692f517ba3cbe9e67f33c194"
+    "omnictl.gen.go": "3283c2a453dcae8b6722608a590d8202979c2f8cad49f2bb4c202649bf87d517"
   }
 }

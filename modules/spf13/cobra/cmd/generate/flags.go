@@ -25,6 +25,9 @@ const (
 	kindStrings   = "strings"
 	kindFile      = "file"
 	kindDirectory = "directory"
+	// A file that holds secret material, such as a private key: never a
+	// command-line value or a cached File.
+	kindSecret = "secret"
 )
 
 // Cobra's completion directives, ShellCompDirectiveFilterFileExt and
@@ -70,6 +73,23 @@ var defaultValue = regexp.MustCompile(` \(default (.*)\)$`)
 // cosign and other CLIs use: an optional shorthand, the long name and its
 // default, with the usage on the next line, indented by a tab.
 var templateLine = regexp.MustCompile(`^\s+(?:-\w, )?--(\w[\w.-]*)=(.*):$`)
+
+// secretPhrase matches, as whole words and case aside, what a usage says a
+// flag's value is, when that is secret material, or "public key", which names
+// material that is not.
+var secretPhrase = regexp.MustCompile(
+	`(?i)\b(public key|private key|password|passphrase|token|secret|credential)s?\b`)
+
+// namesSecret reports whether text, a flag's usage or its name with dashes as
+// spaces, names secret material: a private key, password, passphrase, token,
+// secret or credential. The phrase it names first decides, so "path to the
+// public key file, KMS URI or Kubernetes Secret" names a public key, not a
+// secret.
+func namesSecret(text string) bool {
+	m := secretPhrase.FindStringSubmatch(text)
+
+	return len(m) > 1 && !strings.EqualFold(m[1], "public key")
+}
 
 // parseHelp returns the flags in the "Flags:" section of a subcommand's --help,
 // without --help itself, as pflag prints them or kubectl's help template does.
@@ -227,8 +247,8 @@ func goDefault(kind string, many bool, printed string) string {
 
 // applyCompletion types f from what `__complete <path> --<flag> ""` printed: a
 // file or directory flag by its directive, and the values it offers, if any.
-// The default directive, 0, says nothing about a flag, so it is never read as
-// a file.
+// A file whose usage names secret material is a secret. The default directive,
+// 0, says nothing about a flag, so it is never read as a file.
 func applyCompletion(f *flag, stdout string) {
 	var values []string
 
@@ -254,6 +274,8 @@ func applyCompletion(f *flag, stdout string) {
 	switch {
 	case directive&directiveFilterDirs != 0:
 		f.Kind, f.Default = kindDirectory, ""
+	case directive&directiveFilterFileExt != 0 && namesSecret(f.Usage):
+		f.Kind, f.Default = kindSecret, ""
 	case directive&directiveFilterFileExt != 0:
 		// Here what it printed is the file extensions, not values.
 		f.Kind, f.Default = kindFile, ""
