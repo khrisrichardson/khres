@@ -151,12 +151,14 @@ func declaringList(dir string) ([]string, error) {
 var declaringMods = []string{"cmd/x/go.mod", path.Join(path.Dir(libraryDir), "go.mod")}
 
 // declared reads each generator's Files from source: constants, variables of
-// its package and of others, joined, and its outputs in its module placed.
+// its package and of others, joined, and its outputs in its module placed. The
+// check of a collection's items reads its collection's Files.
 func TestDeclared(t *testing.T) {
 	got, err := declared(declaringRead, declaringList, declaringMods, map[string]string{
-		xPins:                 xDir,
-		"x/empty-directories": xDir,
-		"x/undeclared":        xDir,
+		xPins:                   xDir,
+		"x/empty-directories":   xDir,
+		"x/empty-directories/a": xDir,
+		"x/undeclared":          xDir,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +179,8 @@ func TestDeclared(t *testing.T) {
 				Kind: model.Shared, Paths: []string{"lock.json"}, Part: Owned("c", "d"),
 			}},
 		},
-		"x/empty-directories": {Inputs: model.AllFiles},
+		"x/empty-directories":   {Inputs: model.AllFiles},
+		"x/empty-directories/a": {Inputs: model.AllFiles},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("declared =\n%#v\nwant\n%#v", got, want)
@@ -307,13 +310,15 @@ func TestSelf(t *testing.T) {
 	}
 }
 
-// filesVar names a function's Files from Dagger's name for it.
+// filesVar names a function's Files from Dagger's name for it, and a
+// collection item's check by its collection's.
 func TestFilesVar(t *testing.T) {
 	for fn, want := range map[string]string{
 		"pins":              "pinsFiles",
 		"empty-directories": "emptyDirectoriesFiles",
 		"a-b-c":             "aBCFiles",
-		"modules/lint":      "modulesLintFiles",
+		"modules/lint":      "modulesFiles",
+		"documents/a-b":     "documentsFiles",
 	} {
 		if got := filesVar(fn); got != want {
 			t.Errorf("filesVar(%q) = %q, want %q", fn, got, want)

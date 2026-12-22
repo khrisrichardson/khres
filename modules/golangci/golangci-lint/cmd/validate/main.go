@@ -20,10 +20,10 @@ import (
 // GolangciLintValidate lints the workspace's Go modules.
 type GolangciLintValidate struct{}
 
-// modulesLintFiles is what the lint of each Go module reads: golangci-lint's
+// modulesFiles is what the lint of each Go module reads: golangci-lint's
 // configuration, and the module's Go packages and those of the modules it
 // replaces, which module.Packages finds.
-var modulesLintFiles = declaration.Files{
+var modulesFiles = declaration.Files{
 	Inputs:     []string{".golangci.yml"},
 	Collection: module.Packages,
 }
@@ -31,7 +31,7 @@ var modulesLintFiles = declaration.Files{
 // Modules returns the workspace's Go modules, each linted by a check of its
 // own that holds the files it lints.
 func (*GolangciLintValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := collection.Root(ctx, ws, modulesLintFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := collection.Source(ctx, m.Root, modulesLintFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesFiles, path)
 	if err != nil {
 		return nil, err
 	}

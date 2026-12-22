@@ -30,16 +30,16 @@ import (
 // GoValidate checks the workspace's Go modules with the Go toolchain.
 type GoValidate struct{}
 
-// modulesTestFiles is what the tests of each Go module read: the module's Go
+// modulesFiles is what the tests of each Go module read: the module's Go
 // packages, those of the modules it replaces, and every file of its own
 // module, which its tests may open as they run, as module.Tests finds them. A
 // test that opens a file outside its own module finds nothing there.
-var modulesTestFiles = declaration.Files{Collection: module.Tests}
+var modulesFiles = declaration.Files{Collection: module.Tests}
 
 // Modules returns the workspace's Go modules, each tested by a check of its
 // own that holds the files its tests read.
 func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
-	paths, root, err := collection.Root(ctx, ws, modulesTestFiles)
+	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ type Modules struct {
 // Module returns the Go module at path.
 // +get
 func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
-	source, err := collection.Source(ctx, m.Root, modulesTestFiles, path)
+	source, err := collection.Source(ctx, m.Root, modulesFiles, path)
 	if err != nil {
 		return nil, err
 	}
