@@ -46,7 +46,8 @@ type Planned struct {
 
 // Checks returns the checks of ws that change reaches, sorted, as a change
 // wakes a generator: through what each declares it reads, or the files it is
-// built from. What a Discovery finds counts as read at both ends of change, and
+// built from, to which a check adds those of the modules it uses as clients.
+// What a Discovery finds counts as read at both ends of change, and
 // a change to what it reads to find them reaches a check only when it finds
 // something different: a YAML file that is not a cluster template reaches no
 // check of the templates, though finding them reads every one. Of the files a
@@ -97,7 +98,7 @@ func (l *live) planned(
 	now := l.source()
 	names := slices.Sorted(maps.Keys(checks))
 
-	code, err := directory.Code(ctx, now, names)
+	code, err := directory.CheckCode(ctx, now, names)
 	if err != nil {
 		return nil, err
 	}

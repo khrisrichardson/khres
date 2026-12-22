@@ -25,6 +25,9 @@ func init() {
 	})
 }
 
+// goName is the name of the Go SDK.
+const goName = "go"
+
 // withBuiltins registers registered until t ends, in place of what is.
 func withBuiltins(t *testing.T, registered map[string]SDK) {
 	t.Helper()
@@ -67,12 +70,77 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 	}
 }
 
+// A check's code is that of its module, and of each module it uses as a client,
+// directly or through another, once each and though two use each other; not of
+// one it does not use. A client from another repository is its pin. A
+// generator's code, and what a module's SDK code is generated from, is its
+// own.
+func TestCheckCode(t *testing.T) {
+	withBuiltins(t, map[string]SDK{goName: {Generator: goSDK, Code: []string{"*.go"}}})
+
+	source := tree.Files{model.Config: `[modules.check]
+source = "cmd/check"
+[modules.service]
+source = "cmd/service"
+[modules.registry]
+source = "cmd/registry"
+[modules.other]
+source = "cmd/other"
+[sdks.go]
+module = "go-sdk"
+[sdks.go.scopes."cmd/check"]
+clients = ["./cmd/service", "./cmd/registry"]
+[sdks.go.scopes."cmd/service"]
+clients = ["./cmd/registry"]
+[sdks.go.scopes."cmd/registry"]
+clients = ["./cmd/service", "github.com/example/remote"]
+`}
+	for _, m := range []string{"check", "service", "registry", "other"} {
+		source["cmd/"+m+"/"+manifest] = "name = \"" + m + "\"\ninclude = [\"../../pkg/" + m + ".go\"]\n"
+	}
+
+	const name = "check/starts"
+
+	got, err := CheckCode(t.Context(), source, []string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := make([]string, 0, 10)
+	for _, m := range []string{"check", "service", "registry"} {
+		want = append(want, "cmd/"+m+"/*.go", "cmd/"+m+"/**/"+manifest, "pkg/"+m+".go")
+	}
+
+	want = append(want, model.Config)
+	if !slices.Equal(got[name], want) {
+		t.Errorf("CheckCode = %q, want %q", got[name], want)
+	}
+
+	generator, err := Code(t.Context(), source, []string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(generator[name], want[:3]) {
+		t.Errorf("Code = %q, want %q", generator[name], want[:3])
+	}
+
+	own, err := ModuleCode(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(own["cmd/check"], want[:3]) {
+		t.Errorf("ModuleCode = %q, want %q", own["cmd/check"], want[:3])
+	}
+}
+
 // What a module is built from may name only stand-ins a package this process
 // imports registers.
 func TestCodeUnregistered(t *testing.T) {
 	const unregistered = "test:unregistered"
 
-	withBuiltins(t, map[string]SDK{"go": {Generator: goSDK, Code: []string{unregistered}}})
+	withBuiltins(t, map[string]SDK{goName: {Generator: goSDK, Code: []string{unregistered}}})
 
 	source := tree.Files{xDir + "/" + manifest: `name = "x"`}
 

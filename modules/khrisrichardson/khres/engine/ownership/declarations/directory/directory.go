@@ -39,6 +39,13 @@ func Code(
 	return declarations.Code(ctx, directory.Tree{Directory: source}, names)
 }
 
+// CheckCode is declarations.CheckCode of source.
+func CheckCode(
+	ctx context.Context, source *core.Directory, names []string,
+) (map[string][]string, error) {
+	return declarations.CheckCode(ctx, directory.Tree{Directory: source}, names)
+}
+
 // ModuleCode returns the patterns of the files each module of the workspace is
 // built from, by its directory, as declarations.ModuleCode finds them in
 // source.

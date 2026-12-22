@@ -68,7 +68,7 @@ var goRegistered = SDK{
 }
 
 // registered holds goRegistered as the Go SDK, and none for Python.
-var registered = map[string]SDK{"go": goRegistered}
+var registered = map[string]SDK{goName: goRegistered}
 
 // A workspace module's generator is read from its source, and an SDK's is what
 // is registered for the SDK.
