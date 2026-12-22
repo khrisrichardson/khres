@@ -143,7 +143,7 @@ jobs:
       if: github.event_name != 'pull_request'
       run: |
         network=$(bash .github/retry.sh dagger call reconcile plan --network)
-        echo "modules=$(jq -c '[.[].module]' <<<"$network")" >>"$GITHUB_OUTPUT"
+        echo "modules=$(jq -c '[.[].daggerModule]' <<<"$network")" >>"$GITHUB_OUTPUT"
     # On the nightly run, whether a fix the databases list since main's
     # advisories were written raises a pin: transform/advisories writes the
     # advisories from the network, and transform/floors, which reads only

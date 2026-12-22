@@ -66,7 +66,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 48, 52))
         )
         .withFunction(
-          function("Modules", typeDef.withObject("Modules"))
+          function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each tested by a check of its\nown that holds the files its tests read.")
             .withSourceMap(sourceMap("main.go", 40, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 40, 49))
@@ -79,13 +79,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 34, 50))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 51, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 51, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
             .withSourceMap(sourceMap("main.go", 61, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 61, 47))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 61, 49))
         )
         .withCollectionGet("Module")
         .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 54, 2))

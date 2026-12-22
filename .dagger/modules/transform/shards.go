@@ -152,7 +152,7 @@ type planModule struct {
 
 // readModule reads the module m of the plan.
 func readModule(m map[string]any) (planModule, error) {
-	name, ok := m["module"].(string)
+	name, ok := m["daggerModule"].(string)
 	if !ok {
 		return planModule{}, fmt.Errorf("a module of the plan has no name: %v", m)
 	}

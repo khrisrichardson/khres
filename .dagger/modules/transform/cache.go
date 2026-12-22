@@ -47,7 +47,7 @@ func withCaches(plan, config string) (string, error) {
 	}
 
 	for _, m := range modules {
-		name, ok := m["module"].(string)
+		name, ok := m["daggerModule"].(string)
 		if !ok {
 			return "", fmt.Errorf("a module of the plan has no name: %v", m)
 		}

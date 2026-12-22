@@ -9,17 +9,18 @@ workspace's checks name, so the engine imports none of them. A repository that
 uses the engine writes the same small module, importing the concepts its own
 checks name.
 
-`reconcile workspace` regenerates what a change leaves out of date. The change
-is the checkout's uncommitted changes, or, with `--base`, everything since that
-commit; it runs the generators the change reaches and writes what they generate:
+`reconcile dagger-workspace` regenerates what a change leaves out of date. The
+change is the checkout's uncommitted changes, or, with `--base`, everything
+since that commit; it runs the generators the change reaches and writes what
+they generate:
 
 ```bash
 # what the changes reach
-dagger call reconcile workspace -y
+dagger call reconcile dagger-workspace -y
 # every generator
-dagger call reconcile workspace --all -y
+dagger call reconcile dagger-workspace --all -y
 # and those that read the network, such as the pins
-dagger call reconcile workspace --network -y
+dagger call reconcile dagger-workspace --network -y
 ```
 
 The changes wake each generator that reads what they changed, or whose code they

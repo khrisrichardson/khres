@@ -136,7 +136,7 @@ jobs:
         state() { git add -A && git write-tree; }
         for pass in 1 2 3; do
           before=$(state)
-          bash .github/retry.sh dagger call --progress=plain reconcile workspace --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile-$pass.log"
+          bash .github/retry.sh dagger call --progress=plain reconcile dagger-workspace --network -y 2>&1 | tee "$RUNNER_TEMP/reconcile-$pass.log"
           if [ "$(state)" = "$before" ]; then
             echo "Pass $pass moved nothing"
             exit 0

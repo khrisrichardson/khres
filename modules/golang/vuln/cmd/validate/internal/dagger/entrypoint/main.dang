@@ -81,7 +81,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 35, 49))
         )
         .withFunction(
-          function("Modules", typeDef.withObject("Modules"))
+          function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each checked by a check of its\nown that holds the packages its code reaches.")
             .withSourceMap(sourceMap("main.go", 35, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 35, 51))
@@ -113,13 +113,13 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 25, 2))
         .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 26, 2))
         .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2)),
-      typeDef.withObject("Modules", description: "Modules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 46, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 46, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
             .withSourceMap(sourceMap("main.go", 56, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 56, 47))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 56, 49))
         )
         .withCollectionGet("Module")
         .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 49, 2))

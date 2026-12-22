@@ -35,9 +35,10 @@ Config also removes every client directory no recorded client generates, so a
 client dropped from `dagger.toml` by hand is caught by the same stale check.
 
 A new client follows from its import, too: write the import,
-`dagger/<module>/internal/dagger/clients/<client>`, and `reconcile workspace`
-records the client in `dagger.toml`, then `go-sdk/generate` writes its package.
-Config reads only a file's imports, so it needs no package to exist yet.
+`dagger/<module>/internal/dagger/clients/<client>`, and
+`reconcile dagger-workspace` records the client in `dagger.toml`, then
+`go-sdk/generate` writes its package. Config reads only a file's imports, so it
+needs no package to exist yet.
 
 ## Library
 
