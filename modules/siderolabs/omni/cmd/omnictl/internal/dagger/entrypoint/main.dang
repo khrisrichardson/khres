@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/build/*.go", "golang/go/pkg/build/*.h", "golang/go/pkg/build/*.s", "golang/go/pkg/build/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Omnictl", description: "Omnictl runs omnictl in a container.", sourceMap: sourceMap("main.go", 43, 6))
+      typeDef.withObject("Omnictl", description: "Omnictl runs omnictl in a container.", sourceMap: sourceMap("main.go", 45, 6))
         .withFunction(
           function("Apply", typeDef.withObject("OmnictlCommand"))
             .withDescription("Apply prepares the \"omnictl apply\" command.\nCreate or update resource using YAML file or directory as an input")
@@ -73,7 +73,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns omnictl itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withSourceMap(sourceMap("main.go", 88, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -173,7 +173,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of omnictl pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 89, 1))
+            .withSourceMap(sourceMap("main.go", 94, 1))
         )
         .withFunction(
           function("Security", typeDef.withObject("Security"))
@@ -208,7 +208,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 111, 1))
+            .withSourceMap(sourceMap("main.go", 116, 1))
         )
         .withFunction(
           function("User", typeDef.withObject("User"))
@@ -218,21 +218,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Omnictl"))
             .withDescription("WithCtr returns a Omnictl running in ctr.")
-            .withSourceMap(sourceMap("main.go", 99, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 99, 25))
+            .withSourceMap(sourceMap("main.go", 104, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 104, 25))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Omnictl"))
             .withDescription("WithExec runs omnictl with args and returns the Omnictl left after it.")
-            .withSourceMap(sourceMap("main.go", 104, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 104, 28))
+            .withSourceMap(sourceMap("main.go", 109, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 109, 28))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with omnictl as its entrypoint.", sourceMap: sourceMap("main.go", 45, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with omnictl as its entrypoint.", sourceMap: sourceMap("main.go", 47, 2))
         .withConstructor(
           function("", typeDef.withObject("Omnictl"))
             .withDescription("New builds omnictl at the tag pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 50, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in.", sourceMap: sourceMap("main.go", 53, 2))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in.", sourceMap: sourceMap("main.go", 55, 2))
         ),
       typeDef.withObject("OmnictlCommand", description: "OmnictlCommand is one omnictl subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 20, 6))
         .withFunction(

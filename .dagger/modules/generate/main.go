@@ -73,6 +73,7 @@ const goModFile = "go.mod"
 // with them. Tidying its go.mod drops those it doesn't.
 var workspaceModules = []string{
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg",
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg",
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine",
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome",
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg",

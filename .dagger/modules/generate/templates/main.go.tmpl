@@ -15,8 +15,11 @@ import (
 	"fmt"
 	"strings"
 {{end}}
-{{- if and (eq .Install "source") .Files}}
+{{- if eq .Install "source"}}
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
+{{- if .Files}}
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+{{- end}}
 {{end}}
 {{- if ne .Install "wolfi"}}
 	"dagger.io/dagger/core"

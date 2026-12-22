@@ -14,12 +14,12 @@ type TalosctlOpts struct {
 	//
 	// A directory for talosctl to work in.
 	//
-	Source *Directory // talosctl (../../main.go:56:2)
+	Source *Directory // talosctl (../../main.go:57:2)
 }
 
 // New builds talosctl at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:53:1)
+func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:54:1)
 	q := r.query.Select("talosctl")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...TalosctlOpts) *Talosctl {
 }
 
 // Talosctl runs talosctl in a container.
-type Talosctl struct { // talosctl (../../main.go:46:6)
+type Talosctl struct { // talosctl (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -189,7 +189,7 @@ func (r *Talosctl) ApplyConfig(opts ...TalosctlApplyConfigOpts) *TalosctlCommand
 
 // Binary returns talosctl itself, for another module to install in its own
 // container.
-func (r *Talosctl) Binary() *File { // talosctl (../../main.go:100:1)
+func (r *Talosctl) Binary() *File { // talosctl (../../main.go:103:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -549,7 +549,7 @@ func (r *Talosctl) Copy(opts ...TalosctlCopyOpts) *TalosctlCommand { // talosctl
 }
 
 // The container with talosctl as its entrypoint.
-func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:48:2)
+func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:49:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2210,7 +2210,7 @@ func (r *Talosctl) Pcap(opts ...TalosctlPcapOpts) *TalosctlCommand { // talosctl
 
 // Pinned returns the tag of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:106:1)
+func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:109:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -3343,7 +3343,7 @@ func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // ta
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:128:1)
+func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:131:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -4062,7 +4062,7 @@ func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:197
 }
 
 // WithCtr returns a Talosctl running in ctr.
-func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:116:1)
+func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:119:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -4074,7 +4074,7 @@ func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.g
 }
 
 // WithExec runs talosctl with args and returns the Talosctl left after it.
-func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:121:1)
+func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:124:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

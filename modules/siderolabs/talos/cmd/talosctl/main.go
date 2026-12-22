@@ -17,6 +17,7 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger.io/dagger/core"
@@ -60,28 +61,30 @@ func New(
 		return nil, err
 	}
 
-	// The commit, not the tag: a tag can be moved, and the git pin transformer
-	// writes the commit a moved tag names, so the move shows in review.
-	src := core.Git(repo).Commit(commit).Tree()
-	// What the project's own build writes for its code to embed, from
-	// tool.yaml.
-	src = src.WithNewFile("pkg/machinery/gendata/data/sha",
-		cli.SourceFile("{commit:8}", tag, commit))
-	src = src.WithNewFile("pkg/machinery/gendata/data/tag",
-		cli.SourceFile("{tag}", tag, commit))
-	src = src.WithNewFile("pkg/machinery/gendata/data/username",
-		cli.SourceFile("siderolabs", tag, commit))
-	build := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(module).Ctr()
-	// The least version of each Go module the build takes, from tool.yaml:
-	// such as the release that fixes a known vulnerability the pinned go.mod
-	// still requires.
-	build = build.WithExec([]string{
-		"go", "get",
-		"golang.org/x/net@v0.64.0",
+	command := build.Command{
+		Repo: repo,
+		// Not the tag, which can be moved: the git pin transformer writes the
+		// commit a moved tag names, so the move shows in review.
+		Commit:  commit,
+		Module:  module,
+		Package: pkg,
+		// What the project's own build writes for its code to embed, from
+		// tool.yaml.
+		Files: map[string]string{
+			"pkg/machinery/gendata/data/sha":      cli.SourceFile("{commit:8}", tag, commit),
+			"pkg/machinery/gendata/data/tag":      cli.SourceFile("{tag}", tag, commit),
+			"pkg/machinery/gendata/data/username": cli.SourceFile("siderolabs", tag, commit),
+		},
+		// The least version of each Go module the build takes, from tool.yaml:
+		// such as the release that fixes a known vulnerability the pinned go.mod
+		// still requires.
+		Floors: map[string]string{
+			"golang.org/x/net": "v0.64.0",
+		},
+	}
+	file := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
 	})
-	file := build.
-		WithExec([]string{"go", "build", "-o", "/out/talosctl", pkg}).
-		File("/out/talosctl")
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),

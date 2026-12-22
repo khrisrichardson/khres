@@ -28,6 +28,7 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 
 | Package                                  | What it does                                                                                                                                                                                                                                                                                                                                                                         | Plain Go |
 | :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/build`](pkg/build)                 | Builds a Go command from another project's source                                                                                                                                                                                                                                                                                                                                    | no       |
 | [`pkg/cbom`](pkg/cbom)                   | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                                                                                                         | yes      |
 | [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                                              | yes      |
@@ -35,6 +36,16 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 | [`pkg/module`](pkg/module)               | Holds Go's concepts of a workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                             | no       |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
+
+<details><summary>pkg/build</summary>
+
+Package build builds a Go command from another project's source.
+
+It is a Go package, not a function of the golang module, so the modules that
+call it hold the one build between them and no other module's bindings change
+with it.
+
+</details>
 
 <details><summary>pkg/cbom</summary>
 

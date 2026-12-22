@@ -17,6 +17,8 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
+
 	"dagger.io/dagger/core"
 
 	"dagger/betterleaks/internal/dagger"
@@ -58,14 +60,17 @@ func New(
 		return nil, err
 	}
 
-	// The commit, not the tag: a tag can be moved, and the git pin transformer
-	// writes the commit a moved tag names, so the move shows in review.
-	file := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
-		WithWorkDir(module).
-		Build().
-		WithExec([]string{"-o", "/out/betterleaks", pkg}).
-		Container().
-		File("/out/betterleaks")
+	command := build.Command{
+		Repo: repo,
+		// Not the tag, which can be moved: the git pin transformer writes the
+		// commit a moved tag names, so the move shows in review.
+		Commit:  commit,
+		Module:  module,
+		Package: pkg,
+	}
+	file := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),

@@ -14,12 +14,12 @@ type TalemuOpts struct {
 	//
 	// A directory for talemu to work in.
 	//
-	Source *Directory // talemu (../../main.go:54:2)
+	Source *Directory // talemu (../../main.go:56:2)
 }
 
 // New builds talemu at the branch pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Talemu(opts ...TalemuOpts) *Talemu { // talemu (../../main.go:51:1)
+func (r *Query) Talemu(opts ...TalemuOpts) *Talemu { // talemu (../../main.go:53:1)
 	q := r.query.Select("talemu")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...TalemuOpts) *Talemu {
 }
 
 // Talemu runs talemu in a container.
-type Talemu struct { // talemu (../../main.go:44:6)
+type Talemu struct { // talemu (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -74,7 +74,7 @@ func (r *Talemu) WithGraphQLQuery(q *querybuilder.Selection) *Talemu {
 
 // Binary returns talemu itself, for another module to install in its own
 // container.
-func (r *Talemu) Binary() *File { // talemu (../../main.go:84:1)
+func (r *Talemu) Binary() *File { // talemu (../../main.go:89:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -93,7 +93,7 @@ func (r *Talemu) Bindings(ws *Workspace) *Generator { // talemu (../../bindings.
 }
 
 // The container with talemu as its entrypoint.
-func (r *Talemu) Ctr() *Container { // talemu (../../main.go:46:2)
+func (r *Talemu) Ctr() *Container { // talemu (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -157,7 +157,7 @@ func (r *Talemu) UnmarshalJSON(bs []byte) error {
 // Pinned returns the commit talemu is built from, the head of the branch
 // pinned in env.yaml when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
-func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:91:1)
+func (r *Talemu) Pinned(ctx context.Context) (string, error) { // talemu (../../main.go:96:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -274,14 +274,14 @@ func (r *Talemu) Root(opts ...TalemuRootOpts) *TalemuCommand { // talemu (../../
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talemu) Terminal() *Container { // talemu (../../main.go:113:1)
+func (r *Talemu) Terminal() *Container { // talemu (../../main.go:118:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Talemu running in ctr.
-func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:101:1)
+func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:106:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -293,7 +293,7 @@ func (r *Talemu) WithCtr(ctr *Container) *Talemu { // talemu (../../main.go:101:
 }
 
 // WithExec runs talemu with args and returns the Talemu left after it.
-func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:106:1)
+func (r *Talemu) WithExec(args []string) *Talemu { // talemu (../../main.go:111:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
