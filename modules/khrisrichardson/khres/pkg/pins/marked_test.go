@@ -25,8 +25,10 @@ const (
 
 	assetSource = "https://github.com/koalaman/shellcheck/releases/latest/download/" +
 		"shellcheck-*.x86_64.tar.gz"
-	assetPin  = "A: v0.12.0" + digestPart + " # pin: pkg:github/koalaman/shellcheck?file_name="
-	assetName = "N: shellcheck-v0.12.0.x86_64.tar.gz"
+	assetPin    = "A: v0.12.0" + digestPart + " # pin: pkg:github/koalaman/shellcheck?file_name="
+	cacheCommit = "https://github.com/actions/cache.git?ref/hash/string"
+	actionPin   = "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+	assetName   = "N: shellcheck-v0.12.0.x86_64.tar.gz"
 )
 
 // A line's marker and setter name one package, an env.yaml's pin has both, and
@@ -68,7 +70,24 @@ func TestWrongMarks(t *testing.T) {
 			file: envPins, contents: "G: 2.56.1-r4" + gitComment,
 			want: "has no marker beside it: want # pin: pkg:apk/wolfi/git",
 		},
-		"no marker in another file": {file: "m/install.yaml", contents: "G: 2.56.1-r4" + gitComment},
+		"no marker in another file": {
+			file: "m/install.yaml", contents: "G: 2.56.1-r4" + gitComment, want: "has no marker",
+		},
+		"no marker on an Action": {
+			file:     ".github/workflows/a.yaml",
+			contents: "- uses: " + actionPin + " # kpt-set: actions/cache/save@${" + cacheCommit + "}\n",
+			want:     "want # pin: pkg:github/actions/cache",
+		},
+		"an Action": {
+			file: ".github/workflows/a.yaml",
+			contents: "- uses: " + actionPin + " # pin: pkg:github/actions/cache" +
+				" # kpt-set: actions/cache/save@${" + cacheCommit + "}\n",
+		},
+		"an image by name": {
+			file: "compose.yaml",
+			contents: "image: cgr.dev/o/x:latest" + digestPart +
+				" # pin: pkg:oci/x?repository_url=cgr.dev/o/x # kpt-set: ${cgr.dev/o/x?name:tag@digest}\n",
+		},
 		"another package in another file": {
 			file: "m/install.yaml", contents: strings.Replace(markedGit, "wolfi/git", "wolfi/curl", 1),
 			want: otherPackage,

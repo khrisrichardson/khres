@@ -286,3 +286,67 @@ func TestReadLineBreaks(t *testing.T) {
 		t.Errorf("Read of Windows lines = %+v, %v; want the pin of line 2", got, err)
 	}
 }
+
+// A value another tool reads starts with its own name, which is the purl's.
+func TestReadNamed(t *testing.T) {
+	const (
+		image = "pkg:oci/x?repository_url=localhost:5000/o/x"
+		cache = "pkg:github/actions/cache"
+		tag   = "1.2"
+		// slashed is a tag, which may hold a slash, and no name.
+		slashed = "kustomize/v5.0.0"
+	)
+
+	for _, tt := range []struct{ value, purl, version, algorithm, digest string }{
+		{"localhost:5000/o/x:" + tag + "@sha256:" + sha256Hex, image, tag, sha256, sha256Hex},
+		{"localhost:5000/o/x:" + tag, image, tag, "", ""},
+		{"x:" + tag, "pkg:oci/x?repository_url=x", tag, "", ""},
+		{tag + "@sha256:" + sha256Hex, image, tag, sha256, sha256Hex},
+		{"actions/cache@" + sha1Hex, cache, sha1Hex, sha1, sha1Hex},
+		{"actions/cache/restore@" + sha1Hex, cache, sha1Hex, sha1, sha1Hex},
+		{"Actions/Cache@" + sha1Hex, cache, sha1Hex, sha1, sha1Hex},
+		{slashed + "@sha1:" + sha1Hex, cache, slashed, sha1, sha1Hex},
+		{slashed, cache, slashed, "", ""},
+	} {
+		got, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
+		if err != nil || len(got) != 1 || got[0].Version != tt.version ||
+			got[0].Algorithm != tt.algorithm || got[0].Digest != tt.digest {
+			t.Errorf("Read of %s = %+v, %v; want %+v", tt.value, got, err, tt)
+		}
+	}
+}
+
+// A name that is not the purl's is refused, and so is an Action at anything but
+// a full commit.
+func TestReadRefusesNamed(t *testing.T) {
+	const (
+		image  = "pkg:oci/x?repository_url=ghcr.io/o/x"
+		cache  = "pkg:github/actions/cache"
+		digest = "@sha256:" + sha256Hex
+	)
+
+	for _, tt := range []struct{ value, purl string }{
+		{"ghcr.io/o/y:1.2" + digest, image},
+		{"ghcr.io/o/x-y:1.2" + digest, image},
+		{"ghcr.io/o/x/y:1.2" + digest, image},
+		{"ghcr.io/o/x" + digest, image},
+		{"ghcr.io/o/x:" + digest, image},
+		{"ghcr.io:1/o/x" + digest, "pkg:oci/x?repository_url=ghcr.io"},
+		{"ghcr.io/o/x:1.2" + digest, "pkg:oci/x"},
+		{":1.2" + digest, "pkg:oci/x"},
+		{"actions/checkout@" + sha1Hex, cache},
+		{"actions/cache-x@" + sha1Hex, cache},
+		{"actions/cache-x/save@" + sha1Hex, cache},
+		{"cache@" + sha1Hex, cache},
+		{"actions/cache@" + sha1Hex[:12], cache},
+		{"actions/cache@v4", cache},
+		{"actions/cache@", cache},
+		{"actions/cache", cache},
+		{"actions/cache/save", cache},
+		{"actions/cache@sha1:" + sha1Hex, cache},
+	} {
+		if got, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n"); err == nil {
+			t.Errorf("Read of %s beside %s = %+v; want an error", tt.value, tt.purl, got)
+		}
+	}
+}

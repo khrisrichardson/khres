@@ -401,7 +401,10 @@ const goVersion = "1.27.5" // pin: pkg:golang/go
 
 The value is the version alone, or the version with what fixes its content:
 version@sha256:digest for a file or an image, version@sha1:commit for a Git tag.
-A marker that cannot be read, or that stands beside no value or several, is an
+Where another tool reads the value, it may start with a name, which must be the
+one the purl has: repository:tag@sha256:digest for an image, and
+owner/repository/path@commit for a GitHub Action, whose version is its commit. A
+marker that cannot be read, or that stands beside no value or several, is an
 error, never skipped, since a pin nobody reads goes stale unseen. A Go comment
 alone on its line that says something before the marker, as the examples above
 do, is text.

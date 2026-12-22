@@ -137,9 +137,18 @@ GITHUB_COM_EXAMPLE_TOOL_GIT: v1.14.1 # pin: pkg:github/example/tool # kpt-set: $
 
 The purl comes first, since kpt's own `apply-setters` would write a comment
 after the setter into the value. One of several files of a release names itself
-with `?file_name=`, with `*` where the version goes. `validate/pins` fails on a
-line whose two comments name different packages, and says what the purl should
-be.
+with `?file_name=`, with `*` where the version goes.
+
+A pin that another tool reads where it stands, such as an image in a compose
+file or a GitHub Action in a workflow, has the same two comments there. Its
+value starts with a name, which must be the purl's:
+
+```yaml
+uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+```
+
+`validate/pins` fails on a pin with no purl, and on one whose purl is not its
+setter's or not the name in its value, and says what the purl should be.
 
 The pin transformers and the Dagger modules read setters with one library,
 [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog), so they agree on

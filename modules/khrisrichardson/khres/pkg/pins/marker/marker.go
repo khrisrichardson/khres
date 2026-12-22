@@ -13,7 +13,10 @@
 //
 // The value is the version alone, or the version with what fixes its content:
 // version@sha256:digest for a file or an image, version@sha1:commit for a Git
-// tag. A marker that cannot be read, or that stands beside no value or several,
+// tag. Where another tool reads the value, it may start with a name, which must
+// be the one the purl has: repository:tag@sha256:digest for an image, and
+// owner/repository/path@commit for a GitHub Action, whose version is its commit.
+// A marker that cannot be read, or that stands beside no value or several,
 // is an error, never skipped, since a pin nobody reads goes stale unseen. A Go
 // comment alone on its line that says something before the marker, as the
 // examples above do, is text.
@@ -46,7 +49,7 @@ type Pin struct {
 	Written, Purl string
 	// Version is the version the value pins, and Algorithm and Digest what
 	// fixes its content: sha256, or sha1 for a commit. Both are empty when
-	// the value is a version alone.
+	// the value is a version alone. A GitHub Action's version is its commit.
 	Version, Algorithm, Digest string
 }
 
@@ -124,43 +127,108 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 			Key.Comment("<purl>"))
 	}
 
-	purl, err := Canonical(written)
+	p, err := parse(written)
 	if err != nil {
 		return Pin{}, false, err
 	}
 
-	pin = Pin{Written: written, Purl: purl}
+	pin = Pin{Written: written, Purl: p.ToString()}
+
+	switch p.Type {
+	case packageurl.TypeGithub:
+		var isAction bool
+
+		pin.Digest, isAction, err = actionCommit(p.Namespace+"/"+p.Name, value)
+		if err != nil || isAction {
+			pin.Version, pin.Algorithm = pin.Digest, sha1
+
+			return pin, true, err
+		}
+	case packageurl.TypeOCI:
+		if value, err = imageVersion(p.Qualifiers.Map()["repository_url"], value); err != nil {
+			return Pin{}, false, err
+		}
+	}
 
 	pin.Version, pin.Algorithm, pin.Digest, err = split(value)
 
 	return pin, true, err
 }
 
+// actionCommit returns the commit of value, a GitHub Action as a workflow uses
+// it, owner/repository/path@commit, and false when value is a version, which
+// may hold a slash too, as kustomize/v5.0.0@sha1:commit does. It fails for an
+// Action of another repository than repository, and for one at a tag or a
+// short commit, which do not fix its content.
+func actionCommit(repository, value string) (commit string, ok bool, err error) {
+	name, commit, isAt := strings.Cut(value, "@")
+	within := strings.HasPrefix(strings.ToLower(name)+"/", strings.ToLower(repository)+"/")
+
+	switch {
+	case !within && (!isAt || strings.Contains(commit, ":")):
+		return "", false, nil
+	case !within:
+		return "", false, fmt.Errorf("%q is not of %s, which its purl names", value, repository)
+	case !digests[sha1].MatchString(commit):
+		return "", false, fmt.Errorf("%q does not end in @ and a full commit", value)
+	}
+
+	return commit, true, nil
+}
+
+// imageVersion returns value without the repository an image reference starts
+// with, repository:tag@digest, and value itself when it is a version alone.
+// It fails for an image of another repository than repository.
+func imageVersion(repository, value string) (string, error) {
+	name, _, _ := strings.Cut(value, "@")
+	if !strings.ContainsAny(name, ":/") {
+		return value, nil
+	}
+
+	version, ok := strings.CutPrefix(value, repository+":")
+	if tag, _, _ := strings.Cut(version, "@"); !ok || repository == "" ||
+		strings.Contains(tag, "/") {
+		return "", fmt.Errorf("%q is not a tag of the repository its purl names, %q", value, repository)
+	}
+
+	return version, nil
+}
+
 // Canonical returns the canonical form of written, a purl whose separators may
 // be escaped or not, which names a package of a type the specification has and
 // no version of it.
 func Canonical(written string) (string, error) {
+	p, err := parse(written)
+	if err != nil {
+		return "", err
+	}
+
+	return p.ToString(), nil
+}
+
+// parse reads written as Canonical does.
+func parse(written string) (packageurl.PackageURL, error) {
 	p, err := packageurl.FromString(written)
 	if err != nil {
-		return "", fmt.Errorf("%q: %w", written, err)
+		return p, fmt.Errorf("%q: %w", written, err)
 	}
 
 	if _, known := packageurl.KnownTypes[p.Type]; !known {
-		return "", fmt.Errorf("%q: purl has no type %q", written, p.Type)
+		return p, fmt.Errorf("%q: purl has no type %q", written, p.Type)
 	}
 
 	if p.Version != "" {
-		return "", fmt.Errorf("%q names version %q, which its value says", written, p.Version)
+		return p, fmt.Errorf("%q names version %q, which its value says", written, p.Version)
 	}
 
 	qualifiers := p.Qualifiers.Map()
 	for _, key := range versioned {
 		if _, ok := qualifiers[key]; ok {
-			return "", fmt.Errorf("%q has the qualifier %s, which its value says", written, key)
+			return p, fmt.Errorf("%q has the qualifier %s, which its value says", written, key)
 		}
 	}
 
-	return p.ToString(), nil
+	return p, nil
 }
 
 // split returns the version value pins and what fixes its content, if

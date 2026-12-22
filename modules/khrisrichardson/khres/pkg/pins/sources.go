@@ -91,7 +91,8 @@ func Purl(setter string) (string, error) {
 		return canonical, nil //nolint:nilerr // the escaped form is as right
 	}
 
-	if again, err := marker.Canonical(readable); err != nil || again != canonical {
+	if again, err := marker.Canonical(readable); err != nil || again != canonical ||
+		strings.ContainsAny(readable, " \t") {
 		return canonical, nil //nolint:nilerr // the readable form is another purl
 	}
 
@@ -102,6 +103,8 @@ func Purl(setter string) (string, error) {
 // scheme and names its registry's host first: ref without a tag or digest,
 // which are versions of it, as docker.io/alpine for docker.io/alpine:3.
 func imageRepository(ref string) string {
+	// A ? starts the part of the image a setter writes, as ?name:tag@digest.
+	ref, _, _ = strings.Cut(ref, "?")
 	ref, _, _ = strings.Cut(ref, "@")
 
 	slash := strings.LastIndex(ref, "/")
@@ -120,12 +123,7 @@ func sourceOfURL(u *url.URL) (string, error) {
 
 	switch u.Host {
 	case "packages.wolfi.dev":
-		name := u.Query().Get("name")
-		if u.Path != "/os" || name == "" {
-			return "", errors.New("want https://packages.wolfi.dev/os?name=<package>")
-		}
-
-		return sources.Wolfi(name), nil
+		return wolfiSource(u)
 	case "github.com":
 		repository := len(segments) == 2 && strings.HasSuffix(segments[1], ".git")
 		release := len(segments) > 3 && segments[2] == "releases"
@@ -151,4 +149,20 @@ func sourceOfURL(u *url.URL) (string, error) {
 	default:
 		return sources.Download(u.String()), nil
 	}
+}
+
+// wolfiSource returns the purl of the Wolfi package at u.
+func wolfiSource(u *url.URL) (string, error) {
+	// A + is itself, as in libstdc++, not a space as in a form's query.
+	query, err := url.ParseQuery(strings.ReplaceAll(u.RawQuery, "+", "%2B"))
+	if err != nil {
+		return "", err
+	}
+
+	name := query.Get("name")
+	if u.Path != "/os" || name == "" {
+		return "", errors.New("want https://packages.wolfi.dev/os?name=<package>")
+	}
+
+	return sources.Wolfi(name), nil
 }

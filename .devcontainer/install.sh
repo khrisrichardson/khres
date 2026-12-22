@@ -6,10 +6,11 @@ set -eu
 pins=$(dirname "$0")/install.yaml
 
 # setters prints each pin of install.yaml as its setter and its value, from
-# each line KEY: VALUE # kpt-set: ${SETTER}, the form pins.Pinned reads.
+# each line KEY: VALUE # kpt-set: ${SETTER}, the form pins.Pinned reads, with
+# any other comment, such as # pin: PURL, before the setter's.
 setters() {
-	awk 'NF == 5 && $3 == "#" && $4 == "kpt-set:" && $5 ~ /^\$\{.*\}$/ {
-		print substr($5, 3, length($5) - 3), $2
+	awk 'NF >= 5 && $3 == "#" && $(NF - 2) == "#" && $(NF - 1) == "kpt-set:" && $NF ~ /^\$\{.*\}$/ {
+		print substr($NF, 3, length($NF) - 3), $2
 	}' "$pins"
 }
 

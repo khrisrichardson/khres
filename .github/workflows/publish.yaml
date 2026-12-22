@@ -52,7 +52,7 @@ jobs:
     outputs:
       images: ${{ steps.images.outputs.images }}
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
         persist-credentials: false
     - uses: ./.github/actions/dagger
@@ -138,7 +138,7 @@ jobs:
           echo "found=true" >>"$GITHUB_OUTPUT"
         fi
     - if: steps.attested.outputs.found != 'true'
-      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # pin: pkg:github/actions/attest # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
       with:
         subject-name: ${{ matrix.image.name }}
         subject-digest: ${{ matrix.image.digest }}
