@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/pkg/cli/*.go", "khrisrichardson/khres/pkg/cli/*.h", "khrisrichardson/khres/pkg/cli/*.s", "khrisrichardson/khres/pkg/cli/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/build/*.go", "golang/go/pkg/build/*.h", "golang/go/pkg/build/*.s", "golang/go/pkg/build/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/pkg/cli/*.go", "khrisrichardson/khres/pkg/cli/*.h", "khrisrichardson/khres/pkg/cli/*.s", "khrisrichardson/khres/pkg/cli/*.syso", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Talosctl", description: "Talosctl runs talosctl in a container.", sourceMap: sourceMap("main.go", 46, 6))
+      typeDef.withObject("Talosctl", description: "Talosctl runs talosctl in a container.", sourceMap: sourceMap("main.go", 47, 6))
         .withFunction(
           function("ApplyConfig", typeDef.withObject("TalosctlCommand"))
             .withDescription("ApplyConfig prepares the \"talosctl apply-config\" command.\nApply a new configuration to a node")
@@ -66,7 +66,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns talosctl itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 100, 1))
+            .withSourceMap(sourceMap("main.go", 103, 1))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -408,7 +408,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of talosctl pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 106, 1))
+            .withSourceMap(sourceMap("main.go", 109, 1))
         )
         .withFunction(
           function("Processes", typeDef.withObject("TalosctlCommand"))
@@ -582,7 +582,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 131, 1))
         )
         .withFunction(
           function("Time", typeDef.withObject("TalosctlCommand"))
@@ -692,21 +692,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Talosctl"))
             .withDescription("WithCtr returns a Talosctl running in ctr.")
-            .withSourceMap(sourceMap("main.go", 116, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 116, 26))
+            .withSourceMap(sourceMap("main.go", 119, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 119, 26))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Talosctl"))
             .withDescription("WithExec runs talosctl with args and returns the Talosctl left after it.")
-            .withSourceMap(sourceMap("main.go", 121, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 121, 29))
+            .withSourceMap(sourceMap("main.go", 124, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 124, 29))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with talosctl as its entrypoint.", sourceMap: sourceMap("main.go", 48, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with talosctl as its entrypoint.", sourceMap: sourceMap("main.go", 49, 2))
         .withConstructor(
           function("", typeDef.withObject("Talosctl"))
             .withDescription("New builds talosctl at the tag pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 53, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for talosctl to work in.", sourceMap: sourceMap("main.go", 56, 2))
+            .withSourceMap(sourceMap("main.go", 54, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for talosctl to work in.", sourceMap: sourceMap("main.go", 57, 2))
         ),
       typeDef.withObject("TalosctlCommand", description: "TalosctlCommand is one talosctl subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 20, 6))
         .withFunction(

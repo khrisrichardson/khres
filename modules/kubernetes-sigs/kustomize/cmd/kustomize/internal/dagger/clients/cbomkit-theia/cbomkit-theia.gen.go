@@ -10,7 +10,7 @@ import (
 )
 
 // CbomkitTheia runs cbomkit-theia in a container.
-type CbomkitTheia struct { // cbomkit-theia (../../main.go:45:6)
+type CbomkitTheia struct { // cbomkit-theia (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -40,7 +40,7 @@ func (r *CbomkitTheia) WithGraphQLQuery(q *querybuilder.Selection) *CbomkitTheia
 
 // Binary returns cbomkit-theia itself, for another module to install in its own
 // container.
-func (r *CbomkitTheia) Binary() *File { // cbomkit-theia (../../main.go:85:1)
+func (r *CbomkitTheia) Binary() *File { // cbomkit-theia (../../main.go:90:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -59,7 +59,7 @@ func (r *CbomkitTheia) Bindings(ws *Workspace) *Generator { // cbomkit-theia (..
 }
 
 // The container with cbomkit-theia as its entrypoint.
-func (r *CbomkitTheia) Ctr() *Container { // cbomkit-theia (../../main.go:47:2)
+func (r *CbomkitTheia) Ctr() *Container { // cbomkit-theia (../../main.go:49:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -158,7 +158,7 @@ func (r *CbomkitTheia) Image(opts ...CbomkitTheiaImageOpts) *CbomkitTheiaCommand
 
 // Pinned returns the tag of cbomkit-theia pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:91:1)
+func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:96:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -171,14 +171,14 @@ func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:113:1)
+func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:118:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a CbomkitTheia running in ctr.
-func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:101:1)
+func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:106:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -190,7 +190,7 @@ func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia 
 }
 
 // WithExec runs cbomkit-theia with args and returns the CbomkitTheia left after it.
-func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:106:1)
+func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:111:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -464,12 +464,12 @@ type CbomkitTheiaOpts struct {
 	//
 	// A directory for cbomkit-theia to work in.
 	//
-	Source *Directory // cbomkit-theia (../../main.go:55:2)
+	Source *Directory // cbomkit-theia (../../main.go:57:2)
 }
 
 // New builds cbomkit-theia at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) CbomkitTheia(opts ...CbomkitTheiaOpts) *CbomkitTheia { // cbomkit-theia (../../main.go:52:1)
+func (r *Query) CbomkitTheia(opts ...CbomkitTheiaOpts) *CbomkitTheia { // cbomkit-theia (../../main.go:54:1)
 	q := r.query.Select("cbomkitTheia")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

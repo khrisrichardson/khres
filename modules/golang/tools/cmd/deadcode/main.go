@@ -26,6 +26,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -92,14 +93,17 @@ func New(
 		return nil, err
 	}
 
-	// The commit, not the tag: a tag can be moved, and the git pin transformer
-	// writes the commit a moved tag names, so the move shows in review.
-	file := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
-		WithWorkDir(module).
-		Build().
-		WithExec([]string{"-o", "/out/deadcode", pkg}).
-		Container().
-		File("/out/deadcode")
+	command := build.Command{
+		Repo: repo,
+		// Not the tag, which can be moved: the git pin transformer writes the
+		// commit a moved tag names, so the move shows in review.
+		Commit:  commit,
+		Module:  module,
+		Package: pkg,
+	}
+	file := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),

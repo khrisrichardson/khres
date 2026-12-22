@@ -17,6 +17,8 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
+
 	"dagger.io/dagger/core"
 
 	"dagger/talemu/internal/dagger"
@@ -58,14 +60,17 @@ func New(
 		return nil, err
 	}
 
-	// The commit, not the branch: a branch moves, and the git pin transformer
-	// writes the commit at its head, so each move shows in review.
-	file := gotool.New(gotool.GolangOpts{Source: core.Git(repo).Commit(commit).Tree()}).
-		WithWorkDir(module).
-		Build().
-		WithExec([]string{"-o", "/out/talemu", pkg}).
-		Container().
-		File("/out/talemu")
+	command := build.Command{
+		Repo: repo,
+		// Not the branch, which moves: the git pin transformer writes the commit at
+		// its head, so each move shows in review.
+		Commit:  commit,
+		Module:  module,
+		Package: pkg,
+	}
+	file := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),

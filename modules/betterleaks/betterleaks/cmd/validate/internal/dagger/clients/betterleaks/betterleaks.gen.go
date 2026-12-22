@@ -10,7 +10,7 @@ import (
 )
 
 // Betterleaks runs betterleaks in a container.
-type Betterleaks struct { // betterleaks (../../main.go:44:6)
+type Betterleaks struct { // betterleaks (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -40,7 +40,7 @@ func (r *Betterleaks) WithGraphQLQuery(q *querybuilder.Selection) *Betterleaks {
 
 // Binary returns betterleaks itself, for another module to install in its own
 // container.
-func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:84:1)
+func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:89:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -69,7 +69,7 @@ func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../comman
 }
 
 // The container with betterleaks as its entrypoint.
-func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:46:2)
+func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -494,7 +494,7 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of betterleaks pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:90:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:95:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -608,7 +608,7 @@ func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:112:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:117:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -683,7 +683,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:100:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:105:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -695,7 +695,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:105:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:110:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -1109,12 +1109,12 @@ type BetterleaksOpts struct {
 	//
 	// A directory for betterleaks to work in.
 	//
-	Source *Directory // betterleaks (../../main.go:54:2)
+	Source *Directory // betterleaks (../../main.go:56:2)
 }
 
 // New builds betterleaks at the tag pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Betterleaks(opts ...BetterleaksOpts) *Betterleaks { // betterleaks (../../main.go:51:1)
+func (r *Query) Betterleaks(opts ...BetterleaksOpts) *Betterleaks { // betterleaks (../../main.go:53:1)
 	q := r.query.Select("betterleaks")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
