@@ -25,8 +25,8 @@ var pinsFiles = declaration.Files{Inputs: pins.MarkedPatterns}
 // and its setter, # kpt-set: ${<source>}, where that version is looked up. A
 // line that holds both must name one source in both, or the inventory read
 // from the markers would list another package than the one the setter moves.
-// Every pin of an env.yaml has both, but the name of a release's file, which
-// follows from its version. A marker that names no package, or that stands
+// Every pin whose setter names a source has both, but the name of a release's
+// file, which follows from its version. A marker that names no package, or that stands
 // beside no value, is refused wherever it is, since a pin nobody can read
 // goes stale unseen.
 //

@@ -6,7 +6,6 @@ package pins
 import (
 	"context"
 	"fmt"
-	"path"
 	"slices"
 	"strings"
 
@@ -27,7 +26,7 @@ type Mismark struct {
 // Mismarked returns the files of source that hold a pin's marker or setter, but
 // those .krmignore lists and Go's tests, and what is wrong with the markers
 // of each: one that cannot be read, one that names another package than its
-// line's setter, and a pin of an env.yaml that has none.
+// line's setter, and a pin whose setter names a source that has none.
 func Mismarked(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
@@ -96,12 +95,7 @@ func wrongMarks(file, contents string) []string {
 			continue
 		}
 
-		purl, isMarked := purls[line]
-		if !isMarked && path.Base(file) != EnvFile {
-			continue
-		}
-
-		if message := disagreement(set, purl); message != "" {
+		if message := disagreement(set, purls[line]); message != "" {
 			wrong = append(wrong, fmt.Sprintf("%s: line %d: %s", file, line, message))
 		}
 	}

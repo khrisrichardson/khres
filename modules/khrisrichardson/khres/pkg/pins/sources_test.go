@@ -18,7 +18,8 @@ func TestSourceOf(t *testing.T) {
 	)
 
 	for setter, want := range map[string]Source{
-		"https://packages.wolfi.dev/os?name=cosign-3": {Purl: "pkg:apk/wolfi/cosign-3"},
+		"https://packages.wolfi.dev/os?name=libstdc++": {Purl: "pkg:apk/wolfi/libstdc%2B%2B"},
+		"https://packages.wolfi.dev/os?name=cosign-3":  {Purl: "pkg:apk/wolfi/cosign-3"},
 		talosSetter:                                 {Purl: talosSource},
 		talosSetter + commitSuffix:                  {Purl: talosSource},
 		talosSetter + "?next":                       {Purl: talosSource, Policy: "next"},
@@ -29,6 +30,9 @@ func TestSourceOf(t *testing.T) {
 		"https://crates.io/crates/serde":            {Purl: "pkg:cargo/serde"},
 		"ghcr.io/siderolabs/talos": {
 			Purl: "pkg:oci/talos?repository_url=ghcr.io%2Fsiderolabs%2Ftalos",
+		},
+		"docker.io/alpine?name:tag@digest": {
+			Purl: "pkg:oci/alpine?repository_url=docker.io%2Falpine",
 		},
 		"docker.io/alpine:3": {Purl: "pkg:oci/alpine?repository_url=docker.io%2Falpine"},
 		"localhost:5000/app@sha256:0": {
@@ -73,7 +77,9 @@ func TestPurl(t *testing.T) {
 		"shellcheck-*.linux.x86_64.tar.gz"
 
 	for setter, want := range map[string]string{
-		"https://packages.wolfi.dev/os?name=cosign-3": "pkg:apk/wolfi/cosign-3",
+		"https://packages.wolfi.dev/os?name=libstdc++": "pkg:apk/wolfi/libstdc++",
+		"https://crates.io/crates/a%20b":               "pkg:cargo/a%20b",
+		"https://packages.wolfi.dev/os?name=cosign-3":  "pkg:apk/wolfi/cosign-3",
 		talosSetter:           talosSource,
 		talosSetter + "?next": talosSource,
 		"https://www.npmjs.com/package/@scope/rule": "pkg:npm/@scope/rule",

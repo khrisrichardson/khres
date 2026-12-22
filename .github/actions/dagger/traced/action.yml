@@ -33,7 +33,7 @@ runs:
       go run ./cmd/traced -job "$JOB" "$RUNNER_TEMP/dagger-spans/spans.jsonl" >"$RUNNER_TEMP/traced/$slug.json"
       echo "slug=$slug" >>"$GITHUB_OUTPUT"
   - if: steps.summary.outputs.slug != ''
-    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
+    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pin: pkg:github/actions/upload-artifact # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
     with:
       name: traced-${{ steps.summary.outputs.slug }}
       path: ${{ runner.temp }}/traced/${{ steps.summary.outputs.slug }}.json

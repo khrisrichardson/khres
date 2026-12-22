@@ -15,6 +15,8 @@ func FuzzRead(f *testing.F) {
 	for _, seed := range []string{
 		"a: v1 # pin: pkg:npm/x\n",
 		"a:\n- b: 'v1' # pin: pkg:oci/x?repository_url=ghcr.io/o/x # kpt-set: ${y}\n",
+		"- uses: a/b/c@39d5bdcf34db54e944facac5cf6e8b03db5e2b99 # pin: pkg:github/a/b\n",
+		"image: g.io/o/x:1 # pin: pkg:oci/x?repository_url=g.io/o/x\n",
 		"a: [ # pin: pkg:npm/x\n  v1]\n--- # pin: pkg:npm/x\n",
 		"package a\nconst a = \"v1\" // pin: pkg:golang/go\n",
 		"package a\nvar a = map[string]string{\n\t\"x\": `v1`, // pin: pkg:npm/x\n}\n",
