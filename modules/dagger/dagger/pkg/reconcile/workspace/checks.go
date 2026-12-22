@@ -54,14 +54,18 @@ type Planned struct {
 // what the check holds of them: an edit to a YAML file that leaves its pins
 // alone reaches no check of the pins. Every change reaches a check that reads
 // the Git history, since a change is a commit, or one to come. A change to what
-// every item of a collection reads, or to the code of its module, reaches
-// each item; otherwise one reaches an item that is new, gone, reads other
-// files than before, or reads a file it changes. With all, change is ignored
-// and every check is returned. The checks, and the code each is built from,
-// are those ws declares now; what the discoveries find after change is found
-// in change's own After, so a change the workspace has moved on from, such as
-// a commit of its history, is judged by what it changed, not by what changed
-// since.
+// every item of a collection reads, or to the code of its module, reaches each
+// item; otherwise one reaches an item that is new, reads other files than
+// before, or reads a file it changes. An item it removes has nothing left to
+// check, so a change that only removes items reaches none of the others, and
+// one that reaches every item left reaches the check whole. One that removes
+// the last item fails here, as the checks are listed: a collection refuses to
+// have none, and says to leave its check out of what the workspace runs. With
+// all, change is ignored and every check is returned. The checks, and the code
+// each is built from, are those ws declares now; what the discoveries find
+// after change is found in change's own After, so a change the workspace has
+// moved on from, such as a commit of its history, is judged by what it changed,
+// not by what changed since.
 func Checks(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset, all bool,
 ) ([]Planned, error) {
@@ -304,7 +308,7 @@ func (m *collections) planned(ctx context.Context, name, kind string) (Planned, 
 
 // reached returns the keys of the items of the collection kind names that
 // the change reaches, sorted, what those read at either end of it, and
-// whether that is every item.
+// whether that is every item there is after it.
 func (m *collections) reached(
 	ctx context.Context, kind string,
 ) (keys, patterns []string, every bool, err error) {
@@ -321,29 +325,35 @@ func (m *collections) reached(
 		m.found[kind] = ends
 	}
 
-	before, after := ends[0], ends[1]
+	return reachedItems(ctx, ends[0], ends[1],
+		func(ctx context.Context, patterns []string) (bool, error) {
+			return m.l.Reaches(ctx, m.change, patterns)
+		})
+}
 
-	keys = slices.Sorted(maps.Keys(after))
-	for key := range before {
-		if _, ok := after[key]; !ok {
-			keys = append(keys, key)
-		}
-	}
-
-	slices.Sort(keys)
-	hit := make([]bool, len(keys))
+// reachedItems returns what reached does, given the items of a collection
+// before a change and after it, each by its key with the patterns of what it
+// reads, and reaches, which reports whether the change touches any file
+// patterns match. Only an item there is after the change is among the keys:
+// dagger check fails for a key no item has.
+func reachedItems(
+	ctx context.Context, before, after map[string][]string,
+	reaches func(ctx context.Context, patterns []string) (bool, error),
+) (keys, patterns []string, every bool, err error) {
+	items := slices.Sorted(maps.Keys(after))
+	hit := make([]bool, len(items))
 
 	g, gctx := errgroup.WithContext(ctx)
-	for i, key := range keys {
+	for i, key := range items {
 		g.Go(func() error {
-			was, is := before[key], after[key]
-			if was == nil || is == nil || !slices.Equal(was, is) {
+			was, ok := before[key]
+			if !ok || !slices.Equal(was, after[key]) {
 				hit[i] = true
 
 				return nil
 			}
 
-			reached, rerr := m.l.Reaches(gctx, m.change, is)
+			reached, rerr := reaches(gctx, after[key])
 			hit[i] = reached
 
 			return rerr
@@ -354,15 +364,13 @@ func (m *collections) reached(
 		return nil, nil, false, werr
 	}
 
-	var out []string
-
-	for i, key := range keys {
+	for i, key := range items {
 		if hit[i] {
-			out = append(out, key)
+			keys = append(keys, key)
 			patterns = append(patterns, before[key]...)
 			patterns = append(patterns, after[key]...)
 		}
 	}
 
-	return out, patterns, len(keys) > 0 && len(out) == len(keys), nil
+	return keys, patterns, len(items) > 0 && len(keys) == len(items), nil
 }
