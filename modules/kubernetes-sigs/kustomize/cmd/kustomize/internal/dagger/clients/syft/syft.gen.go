@@ -351,7 +351,7 @@ func (r *Syft) UnmarshalJSON(bs []byte) error {
 // SyftLoginOpts contains options for Syft.Login
 type SyftLoginOpts struct {
 	//
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --password: Password
 	//
 	Password string // syft (../../commands.gen.go:209:2)

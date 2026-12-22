@@ -203,7 +203,7 @@ func (m *Syft) Convert(
 // Login prepares the "syft login" command.
 // Log in to a registry
 func (m *Syft) Login(
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --password: Password
 	// +optional
 	password string,

@@ -25,8 +25,9 @@ const (
 	kindStrings   = "strings"
 	kindFile      = "file"
 	kindDirectory = "directory"
-	// A file that holds secret material, such as a private key: never a
-	// command-line value or a cached File.
+	// Secret material, never a command-line value or a cached File: set in the
+	// environment variable the flag's Env names, or, with none, a file such as
+	// a private key, mounted for the flag to take its path.
 	kindSecret = "secret"
 )
 
@@ -52,6 +53,11 @@ type flag struct {
 	Default string   // the default --help prints, as Go source for its kind
 	Values  []string // the values __complete offers, if any
 	Param   string   // Go parameter name
+	// Env is the environment variable a secret flag is set in, "" when it is
+	// mounted as a file.
+	Env string
+	// Unresolved is whether it may take a secret only on the command line.
+	Unresolved bool
 }
 
 // numberTypes are pflag's type words for whole numbers.
@@ -80,13 +86,12 @@ var templateLine = regexp.MustCompile(`^\s+(?:-\w, )?--(\w[\w.-]*)=(.*):$`)
 var secretPhrase = regexp.MustCompile(
 	`(?i)\b(public key|private key|password|passphrase|token|secret|credential)s?\b`)
 
-// namesSecret reports whether text, a flag's usage or its name with dashes as
-// spaces, names secret material: a private key, password, passphrase, token,
-// secret or credential. The phrase it names first decides, so "path to the
-// public key file, KMS URI or Kubernetes Secret" names a public key, not a
-// secret.
-func namesSecret(text string) bool {
-	m := secretPhrase.FindStringSubmatch(text)
+// namesSecret reports whether usage, a file flag's, names secret material: a
+// private key, password, passphrase, token, secret or credential. The phrase it
+// names first decides, so "path to the public key file, KMS URI or Kubernetes
+// Secret" names a public key, not a secret.
+func namesSecret(usage string) bool {
+	m := secretPhrase.FindStringSubmatch(usage)
 
 	return len(m) > 1 && !strings.EqualFold(m[1], "public key")
 }

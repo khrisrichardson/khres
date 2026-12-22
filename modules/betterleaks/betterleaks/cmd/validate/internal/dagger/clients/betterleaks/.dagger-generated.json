@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "betterleaks.gen.go": "1825fa1af176384b75e1b0059567392128fb769753209dc3f70bbc2b6add788a",
+    "betterleaks.gen.go": "99291c869b93aa3cbb59a17bba56fbd739cacb45fd044982eb569304c2be40fc",
     "dagger.gen.go": "6514ad257646aed89e8d922976a7db209caaa35a2d25c8e34aa23cc7a8a16056"
   }
 }

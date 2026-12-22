@@ -280,7 +280,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
 				}
 			}
-			var token string
+			var token *core.Secret
 			if inputArgs["token"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
 				if err != nil {
@@ -364,7 +364,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
 				}
 			}
-			var token string
+			var token *core.Secret
 			if inputArgs["token"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
 				if err != nil {
@@ -427,7 +427,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxBucketObjectSize", err))
 				}
 			}
-			var token string
+			var token *core.Secret
 			if inputArgs["token"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
 				if err != nil {
@@ -448,7 +448,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var accessKey string
+			var accessKey *core.Secret
 			if inputArgs["accessKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["accessKey"]), &accessKey)
 				if err != nil {
@@ -476,14 +476,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg region", err))
 				}
 			}
-			var secretKey string
+			var secretKey *core.Secret
 			if inputArgs["secretKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["secretKey"]), &secretKey)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secretKey", err))
 				}
 			}
-			var sessionToken string
+			var sessionToken *core.Secret
 			if inputArgs["sessionToken"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["sessionToken"]), &sessionToken)
 				if err != nil {

@@ -216,7 +216,6 @@ func (n *Cluster) CreateDev(
 	// --no-masquerade-cidrs: list of CIDRs to exclude from NAT
 	// +optional
 	noMasqueradeCidrs []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
 	// +optional
 	omniApiEndpoint string,
@@ -252,7 +251,6 @@ func (n *Cluster) CreateDev(
 	// +optional
 	// +default="v1.14.8"
 	talosVersion string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
 	talosconfig string,
@@ -713,7 +711,6 @@ func (n *Cluster) CreateDocker(
 	// +optional
 	// +default="10.5.0.0/24"
 	subnet string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
 	talosconfigDestination string,
@@ -804,7 +801,7 @@ func (n *Cluster) CreateQemu(
 	// +optional
 	// +default="virtio:10GiB,virtio:6GiB"
 	disks string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --image-factory-auth: username:password for authenticating with the Image Factory
 	// +optional
 	imageFactoryAuth string,
@@ -824,7 +821,6 @@ func (n *Cluster) CreateQemu(
 	// +optional
 	// +default="2.0GiB"
 	memoryWorkers string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
 	// +optional
 	omniApiEndpoint string,
@@ -838,7 +834,6 @@ func (n *Cluster) CreateQemu(
 	// +optional
 	// +default="v1.14.8"
 	talosVersion string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
 	talosconfigDestination string,
@@ -1340,7 +1335,6 @@ func (n *Gen) Config(
 	// --with-kubespan: enable KubeSpan feature
 	// +optional
 	withKubespan bool,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --with-secrets: use a secrets file generated using 'gen secrets'
 	// +optional
 	withSecrets string,
@@ -1444,7 +1438,6 @@ func (n *Gen) Csr(
 	// --ip: generate the certificate for this IP address
 	// +optional
 	ip string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
 	// +optional
 	key string,
@@ -1511,7 +1504,7 @@ func (n *Gen) Secrets(
 	// --from-kubernetes-pki: use a Kubernetes PKI directory (e.g. /etc/kubernetes/pki) as input
 	// +optional
 	fromKubernetesPki string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --kubernetes-bootstrap-token: use the provided bootstrap token as input
 	// +optional
 	kubernetesBootstrapToken string,
@@ -1519,7 +1512,6 @@ func (n *Gen) Secrets(
 	// +optional
 	// +default="secrets.yaml"
 	outputFile string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talos-version: the desired Talos version to generate secrets bundle for (backwards compatibility, e.g. v0.8)
 	// +optional
 	talosVersion string,
@@ -2132,7 +2124,6 @@ func (m *Talosctl) ApplyConfig(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2206,7 +2197,6 @@ func (m *Talosctl) Bootstrap(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2268,7 +2258,6 @@ func (m *Talosctl) Cgroups(
 	// --skip-cri-resolve: do not resolve cgroup names via a request to CRI
 	// +optional
 	skipCriResolve bool,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2327,7 +2316,6 @@ func (m *Talosctl) Containers(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2376,7 +2364,6 @@ func (m *Talosctl) Copy(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2422,7 +2409,6 @@ func (m *Talosctl) Dashboard(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2482,7 +2468,6 @@ func (m *Talosctl) Debug(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2546,7 +2531,6 @@ func (m *Talosctl) Dmesg(
 	// --tail: specify if only new messages should be sent (makes sense only when combined with --follow)
 	// +optional
 	tail bool,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2611,7 +2595,6 @@ func (m *Talosctl) Edit(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2684,7 +2667,6 @@ func (m *Talosctl) Events(
 	// --tail: show specified number of past events (use -1 to show full history, default is to show no history)
 	// +optional
 	tail int,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2757,7 +2739,6 @@ func (m *Talosctl) Get(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2837,7 +2818,6 @@ func (m *Talosctl) Health(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2921,7 +2901,6 @@ func (m *Talosctl) Kubeconfig(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -2989,7 +2968,6 @@ func (m *Talosctl) List(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3069,7 +3047,6 @@ func (m *Talosctl) Logs(
 	// --tail: lines of log file to display
 	// +optional
 	tail int,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3136,7 +3113,6 @@ func (m *Talosctl) Memory(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3194,7 +3170,6 @@ func (m *Talosctl) Mounts(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3264,7 +3239,6 @@ func (m *Talosctl) Netstat(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3377,7 +3351,6 @@ func (m *Talosctl) Patch(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3458,7 +3431,6 @@ func (m *Talosctl) Pcap(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3523,7 +3495,6 @@ func (m *Talosctl) Processes(
 	// +optional
 	// +default="rss"
 	sortFlag string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3572,7 +3543,6 @@ func (m *Talosctl) Read(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3636,7 +3606,6 @@ func (m *Talosctl) Reboot(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3747,7 +3716,6 @@ func (m *Talosctl) Reset(
 	// --system-labels-to-wipe: if set, just wipe selected system disk partitions by label but keep other partitions intact
 	// +optional
 	systemLabelsToWipe []string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3829,7 +3797,6 @@ func (m *Talosctl) Restart(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3878,7 +3845,6 @@ func (m *Talosctl) Rollback(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -3949,7 +3915,6 @@ func (m *Talosctl) RotateCa(
 	// +optional
 	// +default=true
 	talos bool,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4042,7 +4007,6 @@ func (m *Talosctl) Service(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4100,7 +4064,6 @@ func (m *Talosctl) Shutdown(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4170,7 +4133,6 @@ func (m *Talosctl) Stats(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4241,7 +4203,6 @@ func (m *Talosctl) Support(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4317,7 +4278,6 @@ func (m *Talosctl) Time(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4399,7 +4359,6 @@ func (m *Talosctl) Upgrade(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4533,7 +4492,6 @@ func (m *Talosctl) UpgradeK8S(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4655,7 +4613,6 @@ func (m *Talosctl) Usage(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4755,7 +4712,6 @@ func (m *Talosctl) Version(
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,

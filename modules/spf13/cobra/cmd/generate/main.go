@@ -262,8 +262,9 @@ func walk(ctx context.Context, ctr *dagger.Container, bin string, depth int) ([]
 
 // discoverFlags reads each command's flags from its --help, in one exec, then
 // types each flag that takes a value from `__complete <path> --<flag> ""`, in
-// another. A CLI with no subcommands is bound by its root, whose flags are
-// read instead, into a command with no path that render binds as Root.
+// another, and each that takes a secret from its usage. A CLI with no
+// subcommands is bound by its root, whose flags are read instead, into a
+// command with no path that render binds as Root.
 func discoverFlags(ctx context.Context, ctr *dagger.Container, bin string, cmds []command) error {
 	if len(cmds) == 0 {
 		return nil
@@ -292,7 +293,8 @@ func discoverFlags(ctx context.Context, ctr *dagger.Container, bin string, cmds 
 			return fmt.Errorf("%s %s: %w", bin, strings.Join(cmds[i].Path, " "), err)
 		}
 
-		for j, f := range cmds[i].Flags {
+		for j := range cmds[i].Flags {
+			f := &cmds[i].Flags[j]
 			if f.Kind == kindBool {
 				continue
 			}
@@ -310,6 +312,12 @@ func discoverFlags(ctx context.Context, ctr *dagger.Container, bin string, cmds 
 
 	for k, w := range where {
 		applyCompletion(&cmds[w.cmd].Flags[w.flag], outs[k])
+	}
+
+	for i := range cmds {
+		for j := range cmds[i].Flags {
+			typeSecret(&cmds[i].Flags[j])
+		}
 	}
 
 	return nil
