@@ -57,6 +57,7 @@ func FuzzWrite(f *testing.F) {
 		"image: ghcr.io/siderolabs/installer:v1.0.0 # kpt-set: " +
 			"ghcr.io/siderolabs/installer:${" + talos + "}\n",
 		"a:\n  - b: 'v1' # kpt-set: ${" + talos + "}\n  - c: d\n",
+		"a: # kpt-set: ${" + talos + "}\n",
 		"version: v1.37.4 # kpt-set: ${https://github.com/kubernetes/kubernetes.git}\n" +
 			"---\nx: 1 # kpt-set: ${" + talos + "}\n",
 	} {
