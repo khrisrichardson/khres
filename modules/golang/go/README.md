@@ -146,7 +146,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger call go-generate --help`](cmd/generate)                                 | lists the functions of `go-generate`                                    |
 | [`dagger call go-validate --help`](cmd/validate)                                 | lists the functions of `go-validate`                                    |
 | [`dagger call golang --help`](cmd/golang)                                        | lists the functions of `golang`                                         |
-| [`dagger check go-validate/changes`](cmd/validate/changes.go#L34)                | fails when go fmt's changes hold more or less than it wrote             |
+| [`dagger check go-validate/changes`](cmd/validate/changes.go#L43)                | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L48)          | fails when a Go module's go directive is not the one its kind calls for |
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L94)              | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L34)              | fails when a replace directive in any go.mod has no reason              |
