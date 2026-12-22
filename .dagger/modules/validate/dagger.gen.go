@@ -58,17 +58,112 @@ func (r *Validate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r SourceBuilds) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *SourceBuilds) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r SourceBuild) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *SourceBuild) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "SourceBuild", "sourceBuild":
+			parentName = "SourceBuild"
+			fnName = ""
+		case "SourceBuilds", "sourceBuilds":
+			parentName = "SourceBuilds"
+			fnName = ""
 		case "Validate", "validate":
 			parentName = "Validate"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "SourceBuild":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &SourceBuild{}, nil
+		case "Vulnerabilities":
+			var parent SourceBuild
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*SourceBuild).Vulnerabilities(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "SourceBuilds":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &SourceBuilds{}, nil
+		case "SourceBuild":
+			var parent SourceBuilds
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var dir string
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			return (*SourceBuilds).SourceBuild(&parent, ctx, dir)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "Validate":
 		if fnName == "New" {
 			fnName = ""
@@ -104,6 +199,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*Validate).Pins(&parent, ctx, ws)
+		case "SourceBuilds":
+			var parent Validate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*Validate).SourceBuilds(&parent, ctx, ws)
 		case "ToolModulesGenerated":
 			var parent Validate
 			err = json.Unmarshal(parentJSON, &parent)

@@ -292,6 +292,19 @@ func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
+// Unfixed returns the IDs of the vulnerabilities binary, a Go executable,
+// reaches that no tagged release fixes, sorted: those Fixes leaves out.
+func (r *VulnValidate) Unfixed(ctx context.Context, binary *File) ([]string, error) { // vuln-validate (../../fixes.go:46:1)
+	assertNotNil("binary", binary)
+	q := r.query.Select("unfixed")
+	q = q.Arg("binary", binary)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AsNode returns this VulnValidate as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *VulnValidate) AsNode() Node {

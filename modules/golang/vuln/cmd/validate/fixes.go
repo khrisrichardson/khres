@@ -33,15 +33,55 @@ type Fix struct {
 // binary built with that version of each module, and of Go, reaches none of
 // them.
 func (*VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, error) {
+	out, err := scanBinary(ctx, binary)
+	if err != nil {
+		return nil, err
+	}
+
+	return fixesIn(strings.NewReader(out))
+}
+
+// Unfixed returns the IDs of the vulnerabilities binary, a Go executable,
+// reaches that no tagged release fixes, sorted: those Fixes leaves out.
+func (*VulnValidate) Unfixed(ctx context.Context, binary *dagger.File) ([]string, error) {
+	out, err := scanBinary(ctx, binary)
+	if err != nil {
+		return nil, err
+	}
+
+	return unfixedIn(strings.NewReader(out))
+}
+
+// scanBinary returns the JSON stream govulncheck writes of binary.
+func scanBinary(ctx context.Context, binary *dagger.File) (string, error) {
 	out, err := govulncheck.New().Ctr().
 		WithMountedFile("/target/bin", binary).
 		WithExec([]string{"sh", "-c", "govulncheck -mode binary -format json /target/bin"}).
 		Stdout(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("scan: %w", err)
+		return "", fmt.Errorf("scan: %w", err)
 	}
 
-	return fixesIn(strings.NewReader(out))
+	return out, nil
+}
+
+// unfixedIn returns the IDs of the reached findings in govulncheck's JSON
+// stream that none of its findings names a tagged fix for, sorted.
+func unfixedIn(stream io.Reader) ([]string, error) {
+	found, err := findings("", stream)
+	if err != nil {
+		return nil, err
+	}
+
+	ids := []string{}
+
+	for _, f := range found {
+		if !f.fixed {
+			ids = append(ids, f.id)
+		}
+	}
+
+	return ids, nil
 }
 
 // fixesIn returns the fixes of the reached, tagged findings in govulncheck's

@@ -32,6 +32,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                     | yes      |
 | [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                 | yes      |
 | [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                 | no       |
+| [`pkg/builds`](pkg/builds)                                                           | Registers with the engine's discovery the tool modules that build their CLI from source, as a collection, each an item a check runs for on its own                                                                                                                                                                        | yes      |
 | [`pkg/checks/ratchet`](pkg/checks/ratchet)                                           | Holds a count that may only fall                                                                                                                                                                                                                                                                                          | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                | yes      |
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                             | yes      |
@@ -295,6 +296,14 @@ pin below a fix to the fix. The package that knows an ecosystem registers its
 source in init, as a part's owner registers the part, so a consumer that writes
 or applies the file names no ecosystem: it reads one section of the file for
 each registered source, keyed by the source's name.
+
+</details>
+
+<details><summary>pkg/builds</summary>
+
+Package builds registers with the engine's discovery the tool modules that build
+their CLI from source, as a collection, each an item a check runs for on its
+own. It is not part of cli, which reads one record and depends on no module.
 
 </details>
 
