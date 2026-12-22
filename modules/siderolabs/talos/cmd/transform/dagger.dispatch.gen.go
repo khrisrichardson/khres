@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "talosTransform", Receiver: "TalosTransform", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "builtElsewhere", Receiver: "TalosTransform", FnName: "BuiltElsewhere", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "kubernetes", Receiver: "TalosTransform", FnName: "Kubernetes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "port", Receiver: "TalosTransform", FnName: "Port", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "render", Receiver: "TalosTransform", FnName: "Render", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

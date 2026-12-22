@@ -5,12 +5,12 @@
 // directories, as kustomize reads it, so whatever follows a kustomization's
 // references, a check or a transformer, finds the same ones. It registers
 // References with the engine's discovery, so a Files that reads it reads what
-// the workspace's kustomizations build from, and BuiltElsewhere, an open
-// stand-in to which a tool that builds kustomizations kustomize cannot build
-// alone contributes them.
+// the workspace's kustomizations build from, and BuiltElsewhere, the
+// kustomizations another tool builds, which kustomize-validate's setting in
+// dagger.toml names.
 //
-// It rests on the engine's discovery and tree packages, and reads a
-// tree.Tree, with no Dagger in it.
+// It rests on the engine's discovery and tree packages, and its reader of
+// dagger.toml, and reads a tree.Tree, with no Dagger in it.
 package kustomization
 
 import (

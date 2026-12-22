@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "kustomizeValidate", Receiver: "KustomizeValidate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "kustomizeValidate", Receiver: "KustomizeValidate", FnName: "", Args: map[string]argumentSpec{"builtElsewhere": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "basePatches", Receiver: "KustomizeValidate", FnName: "BasePatches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "reproducible", Receiver: "KustomizeValidate", FnName: "Reproducible", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "roots", Receiver: "KustomizeValidate", FnName: "Roots", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

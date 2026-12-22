@@ -133,6 +133,45 @@ func TargetVersion(config string) (string, error) {
 	return v, nil
 }
 
+// ListSetting returns the strings of the list the module named module sets
+// setting to, in the dagger.toml text in contents, an empty list as it is, or
+// nil when it does not set it.
+func ListSetting(contents, module, setting string) ([]string, error) {
+	var config struct {
+		Modules map[string]struct {
+			Settings map[string]any `toml:"settings"`
+		} `toml:"modules"`
+	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return nil, fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	value, ok := config.Modules[module].Settings[setting]
+	if !ok {
+		return nil, nil
+	}
+
+	list, ok := value.([]any)
+	if !ok {
+		return nil, fmt.Errorf("dagger.toml: %s's setting %s is no list", module, setting)
+	}
+
+	out := make([]string, 0, len(list))
+
+	for _, element := range list {
+		s, ok := element.(string)
+		if !ok {
+			return nil, fmt.Errorf("dagger.toml: %s's setting %s holds %v, which is no string",
+				module, setting, element)
+		}
+
+		out = append(out, s)
+	}
+
+	return out, nil
+}
+
 // SDKModules returns the module each SDK the dagger.toml text in contents
 // records is, by the SDK's name: go-sdk for [sdks.go] module = "go-sdk".
 func SDKModules(contents string) (map[string]string, error) {

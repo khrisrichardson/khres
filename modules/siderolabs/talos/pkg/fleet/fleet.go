@@ -10,8 +10,8 @@
 // a node's rendered configuration is a file that carries the renderer's
 // header and holds Talos documents. The transformer that renders fleets and
 // the checks that validate and verify them all find fleets here, so the rules
-// are stated once. It contributes each fleet to kustomization's
-// BuiltElsewhere, so kustomize builds none of a fleet's kustomizations alone.
+// are stated once. BuiltElsewhere names the directories of the kustomizations
+// that are the fleets' to build, which kustomize alone cannot.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
 // modules/dagger/dagger/pkg. Its types are the core API's, which every
@@ -61,6 +61,10 @@ const (
 // the consumer's to declare.
 const renderedFromNode = "../../../" + Rendered
 
+// workspaceRoot is the root of a fleet whose nodes render into rendered at the
+// workspace's own root.
+const workspaceRoot = "."
+
 // Files stands, among the patterns a Files reads, for every file of the
 // workspace's Talos fleets: everything below each fleet's root.
 const Files = "talos:fleets"
@@ -76,15 +80,6 @@ func init() {
 		From:     yamlFiles,
 		Find:     files,
 	})
-
-	// A fleet's documents are Talos's, not Kubernetes resources, so kustomize
-	// builds none of its kustomizations alone: its nodes are rendered, and
-	// its other roots built by nothing.
-	discovery.Contribute(&discovery.Discovery{
-		StandsIn: kustomization.BuiltElsewhere,
-		From:     yamlFiles,
-		Find:     roots,
-	})
 }
 
 // files returns the patterns of every file of the Talos fleets of source:
@@ -98,25 +93,6 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 	out := make([]string, 0, len(fleets))
 	for _, f := range fleets {
 		out = append(out, path.Join(f.Root, "**"))
-	}
-
-	slices.Sort(out)
-
-	return out, nil
-}
-
-// roots returns the patterns of each fleet's root of source, as itself and as
-// everything below it, so a kustomization at the root lies at one, as one
-// below it does.
-func roots(ctx context.Context, source tree.Tree) ([]string, error) {
-	fleets, err := fleetsOf(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	out := make([]string, 0, 2*len(fleets))
-	for _, f := range fleets {
-		out = append(out, f.Root, path.Join(f.Root, "**"))
 	}
 
 	slices.Sort(out)
@@ -161,7 +137,9 @@ func IsSchematic(contents string) bool {
 // Fleet is one Talos fleet: the directory its nodes render into, rendered
 // below Root, its nodes, and Unbuilt, the directories of the kustomizations
 // below Root that no other includes and that are no node: kustomize alone does
-// not build a fleet, and no node builds on them, so nothing builds them.
+// not build a fleet, and no node builds on them, so nothing builds them. A
+// fleet at the workspace's root has none, since kustomize builds all there but
+// its nodes, as BuiltElsewhere says.
 type Fleet struct {
 	Root    string
 	Nodes   []Node
@@ -180,6 +158,31 @@ type Node struct {
 // fleet's rendered directory.
 func (n Node) RenderedFile() string {
 	return path.Join(n.Role, n.Name+".yaml")
+}
+
+// BuiltElsewhere returns the directories whose kustomizations are fleets' to
+// build, not kustomize's alone, sorted: each fleet's root, whose documents are
+// Talos's, not Kubernetes resources. A fleet at the workspace's root would
+// name the whole workspace, every ordinary kustomization in it, so its nodes'
+// directories stand for it.
+func BuiltElsewhere(fleets []Fleet) []string {
+	var out []string
+
+	for _, f := range fleets {
+		if f.Root != workspaceRoot {
+			out = append(out, f.Root)
+
+			continue
+		}
+
+		for _, n := range f.Nodes {
+			out = append(out, n.Path)
+		}
+	}
+
+	slices.Sort(out)
+
+	return out
 }
 
 // RenderedDir returns the fleet's rendered directory.
@@ -360,12 +363,13 @@ func sorted(byRoot map[string]*Fleet, unreached []string) []Fleet {
 }
 
 // within returns the fleet of byRoot, by its root, that dir lies below, the
-// nearest when fleets nest, or nil when it lies below none.
+// nearest when fleets nest, or nil when it lies below none, or only below one
+// at the workspace's root.
 func within(byRoot map[string]*Fleet, dir string) *Fleet {
 	var nearest *Fleet
 
 	for root, f := range byRoot {
-		if root != "." && !strings.HasPrefix(dir, root+"/") {
+		if root == workspaceRoot || !strings.HasPrefix(dir, root+"/") {
 			continue
 		}
 

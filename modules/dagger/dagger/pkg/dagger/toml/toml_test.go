@@ -15,8 +15,11 @@ const (
 	toolModule = "tool"
 )
 
-// modDir is the directory of the tests' workspace module, named mod.
-const modDir = ".dagger/modules/mod"
+// modDir is the directory of the tests' workspace module, named modModule.
+const (
+	modDir    = ".dagger/modules/mod"
+	modModule = "mod"
+)
 
 func TestModules(t *testing.T) {
 	got, err := Modules(`
@@ -33,7 +36,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 
 	want := map[string]string{
 		toolModule: toolDir,
-		"mod":      modDir,
+		modModule:  modDir,
 	}
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("Modules = %v, %v, want %v", got, err, want)
@@ -164,7 +167,7 @@ up.skip = ["server"]
 `)
 
 	want := []Skip{
-		{Module: "mod", Action: "up", Pattern: "server"},
+		{Module: modModule, Action: "up", Pattern: "server"},
 		{Module: toolModule, Action: "check", Pattern: "boot"},
 		{Module: toolModule, Action: "check", Pattern: "clusters"},
 		{Module: toolModule, Action: "generate", Pattern: "render"},
@@ -175,5 +178,46 @@ up.skip = ["server"]
 
 	if _, err := Skips("[modules"); err == nil {
 		t.Error("Skips parsed a malformed dagger.toml")
+	}
+}
+
+// ListSetting reads the list a module sets, by the module's own name, and
+// refuses a value that is no list of strings, which it would otherwise read as
+// nothing set.
+func TestListSetting(t *testing.T) {
+	const (
+		list   = "paths"
+		config = `
+[modules.tool.settings]
+paths = ["a", "b/c"]
+one = "a"
+mixed = ["a", 1]
+
+[modules.mod.settings]
+paths = ["d"]
+`
+	)
+
+	for _, c := range []struct {
+		module, setting string
+		want            []string
+		fails           bool
+	}{
+		{toolModule, list, []string{"a", "b/c"}, false},
+		{modModule, list, []string{"d"}, false},
+		{modModule, "one", nil, false},
+		{"absent", list, nil, false},
+		{toolModule, "one", nil, true},
+		{toolModule, "mixed", nil, true},
+	} {
+		got, err := ListSetting(config, c.module, c.setting)
+		if (err != nil) != c.fails || !slices.Equal(got, c.want) {
+			t.Errorf("ListSetting(%s, %s) = %q, %v, want %q, an error %v",
+				c.module, c.setting, got, err, c.want, c.fails)
+		}
+	}
+
+	if _, err := ListSetting("[modules", toolModule, list); err == nil {
+		t.Error("ListSetting parsed a malformed dagger.toml")
 	}
 }

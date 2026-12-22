@@ -7,6 +7,9 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -15,22 +18,34 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
-
-	// Talos's fleet package contributes each fleet to
-	// kustomization.BuiltElsewhere, which Roots excludes; it is imported for
-	// that contribution alone, since a contribution reaches only a program
-	// that imports its package.
-	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"dagger/kustomize-validate/internal/dagger"
 )
 
 // KustomizeValidate checks the workspace's kustomizations and KRM functions.
-type KustomizeValidate struct{}
+type KustomizeValidate struct {
+	// BuiltElsewhere are the directories whose kustomizations another tool
+	// builds.
+	BuiltElsewhere []string
+}
+
+// New returns the checks, leaving out the kustomizations another tool builds.
+func New(
+	// The directories whose kustomizations a tool other than kustomize builds,
+	// relative to the workspace. A generator of that tool's module writes them
+	// into dagger.toml, as talos-transform/built-elsewhere writes each Talos
+	// fleet's.
+	// +optional
+	builtElsewhere []string,
+) *KustomizeValidate {
+	return &KustomizeValidate{BuiltElsewhere: builtElsewhere}
+}
 
 // reproducibleFiles is what Reproducible reads: every KRM function's sources.
 var reproducibleFiles = declaration.Files{Inputs: []string{pins.Transformers}}
@@ -65,18 +80,34 @@ var rootsFiles = declaration.Files{
 // Roots returns the workspace's root kustomizations, those no other builds on,
 // each built by a check of its own that holds only what its build reaches.
 //
-// A root another tool builds, which the package that owns the tool contributes
-// to kustomization.BuiltElsewhere, is none of them. A Talos fleet's are such:
-// its documents are not Kubernetes resources, so each of its nodes is
-// rendered, and talos-validate's fleets check finds a fleet's kustomization
-// that no node builds on.
-func (*KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*Roots, error) {
+// A root at or under a directory of the builtElsewhere setting is another
+// tool's to build, and none of them; each root's check prints which roots the
+// setting leaves out, and under which directory. A Talos fleet's are such: its
+// documents are not Kubernetes resources, so each of its nodes is rendered,
+// and talos-validate's fleets check finds a fleet's kustomization that no node
+// builds on.
+func (k *KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*Roots, error) {
 	paths, root, err := collection.Root(ctx, ws, rootsFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Roots{Paths: paths, Root: root}, nil
+	left, err := kustomization.LeaveOut(ctx, treedirectory.Tree{Directory: root}, k.BuiltElsewhere)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &Roots{Paths: kustomization.Kept(paths, left), Root: root}
+	for _, l := range left {
+		out.LeftOut = append(out.LeftOut, l.String())
+	}
+
+	if len(out.Paths) == 0 {
+		return nil, fmt.Errorf("%s: %w", strings.Join(out.LeftOut, "; "),
+			&discovery.ExaminedNothingError{StandIns: []string{kustomization.Roots}})
+	}
+
+	return out, nil
 }
 
 // Roots are the workspace's root kustomizations, keyed by directory.
@@ -87,6 +118,9 @@ type Roots struct {
 	Paths []string
 	// Root holds what any root's check may read.
 	Root *dagger.Directory
+	// LeftOut says, for each directory of the builtElsewhere setting, which
+	// roots it leaves out.
+	LeftOut []string
 }
 
 // Kustomization returns the root kustomization in path.
@@ -97,7 +131,7 @@ func (r *Roots) Kustomization(ctx context.Context, path string) (*Kustomization,
 		return nil, err
 	}
 
-	return &Kustomization{Path: path, Source: source}, nil
+	return &Kustomization{Path: path, Source: source, LeftOut: r.LeftOut}, nil
 }
 
 // Kustomization is one root kustomization.
@@ -107,6 +141,9 @@ type Kustomization struct {
 	// Source holds what the root's build reaches, and the KRM functions'
 	// sources.
 	Source *dagger.Directory
+	// LeftOut says, for each directory of the builtElsewhere setting, which
+	// roots it leaves out, so a check of any root names those with none.
+	LeftOut []string
 }
 
 // Build fails when the kustomization fails to build or its own patch does nothing.
@@ -132,6 +169,8 @@ type Kustomization struct {
 // nothing.
 // +check
 func (k *Kustomization) Build(ctx context.Context) error {
+	printLines(k.LeftOut)
+
 	return checkReceipt(ctx, build, k.Source, nil,
 		func(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 			return rootBuild(ctx, src, k.Path, run)
@@ -162,10 +201,22 @@ var basePatchesFiles = declaration.Files{
 // base's patch that changes nothing in any of them and that no rejected root
 // reaches.
 // +check
-func (*KustomizeValidate) BasePatches(ctx context.Context, ws *dagger.Workspace) error {
+func (k *KustomizeValidate) BasePatches(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, basePatchesFiles)
 
-	return checkReceipt(ctx, basePatches, src, err, baseBuilds)
+	return checkReceipt(ctx, basePatches, src, err,
+		func(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+			return baseBuilds(ctx, src, k.BuiltElsewhere, run)
+		})
+}
+
+// printLines prints each of lines to standard output, where the receipt's line
+// goes.
+func printLines(lines []string) {
+	for _, l := range lines {
+		// A line that cannot be written changes nothing about how a check ends.
+		_, _ = fmt.Fprintln(os.Stdout, l)
+	}
 }
 
 // checkReceipt returns the error of a check that keeps a receipt, the run of

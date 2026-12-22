@@ -16,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 
 	"dagger/kustomize-validate/internal/dagger/clients/kustomize"
@@ -59,11 +60,24 @@ func rootBuild(ctx context.Context, src *core.Directory, root string, run *sarif
 // src: the targeted patches of each base, a kustomization another builds on,
 // against every root build that reaches it. A root kustomize rejects leaves
 // the bases it reaches unjudged, so the run could not run. It returns why it
-// could not run, if nothing could be judged at all.
-func baseBuilds(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+// could not run, if nothing could be judged at all. A root under one of
+// elsewhere, the directories another tool builds, is none of them, and it
+// prints which those are.
+func baseBuilds(
+	ctx context.Context, src *core.Directory, elsewhere []string, run *sarif.Run,
+) error {
 	found, err := collection.Find(ctx, src, kustomization.Roots)
 	if err != nil {
 		return err
+	}
+
+	left, err := kustomization.LeaveOut(ctx, treedirectory.Tree{Directory: src}, elsewhere)
+	if err != nil {
+		return err
+	}
+
+	for _, l := range left {
+		printLines([]string{l.String()})
 	}
 
 	k := kustomize.New()
@@ -72,7 +86,7 @@ func baseBuilds(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 
 	var judged []string
 
-	for _, root := range slices.Sorted(maps.Keys(found)) {
+	for _, root := range kustomization.Kept(slices.Sorted(maps.Keys(found)), left) {
 		output, err := k.BuildKustomization(ctx, src, root)
 		if said, ok := rejection(err); ok {
 			rejected[root] = said
