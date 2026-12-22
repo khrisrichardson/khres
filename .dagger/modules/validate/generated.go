@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 
@@ -38,10 +40,22 @@ var toolModulesGeneratedFiles = declaration.Files{
 // outside its internal directory must carry Go's generated header, read with
 // go/ast.IsGenerated. What a caller needs beyond the generated surface lives
 // with the caller, or in a library or module of its own.
+//
+// Its receipt examines each of those files, and finds each that was not
+// generated.
 // +check
 func (*Validate) ToolModulesGenerated(ctx context.Context, ws *dagger.Workspace) error {
 	src := toolModulesGeneratedFiles.Source(ws)
 
+	return keep(ctx, "validate tool-modules-generated", func(run *sarif.Run) error {
+		return toolModulesGenerated(ctx, src, run)
+	})
+}
+
+// toolModulesGenerated fills run with the Go files of each tool module of src,
+// and each that was not generated, and returns why it could not run, if it
+// could not.
+func toolModulesGenerated(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	records, err := src.Glob(ctx, "**/"+record.File)
 	if err != nil {
 		return fmt.Errorf("find %s files: %w", record.File, err)
@@ -52,29 +66,28 @@ func (*Validate) ToolModulesGenerated(ctx context.Context, ws *dagger.Workspace)
 		return fmt.Errorf("find Go files: %w", err)
 	}
 
-	var written []string
+	files := toolModuleSources(records, sources)
 
-	for _, file := range toolModuleSources(records, sources) {
-		contents, cerr := src.File(file).Contents(ctx)
-		if cerr != nil {
-			return cerr
+	var found []finding
+
+	for _, file := range files {
+		contents, err := src.File(file).Contents(ctx)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", file, err)
 		}
 
-		isGenerated, gerr := generated(file, contents)
-		if gerr != nil {
-			return gerr
+		isGenerated, err := generated(file, contents)
+		if err != nil {
+			return err
 		}
 
 		if !isGenerated {
-			written = append(written, file)
+			found = append(found, finding{file: file, message: "written by hand in a tool " +
+				"module: move what it does to its caller, or to a library or module of its own"})
 		}
 	}
 
-	if len(written) > 0 {
-		return fmt.Errorf("these Go files of tool modules were not generated; move what "+
-			"each does to its caller, or to a library or module of its own:\n%s",
-			strings.Join(written, "\n"))
-	}
+	judge(run, "tool-module-not-generated", files, found)
 
 	return nil
 }
