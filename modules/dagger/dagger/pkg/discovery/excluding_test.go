@@ -16,8 +16,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 )
 
-// elsewhereBuilt is the open stand-in the tests register, for files something
-// other than its owner builds; roots is a Discovery that excludes it, finding
+// elsewhereBuilt is the stand-in the tests exclude, for files something other
+// than roots' owner builds; roots is a Discovery that excludes it, finding
 // each directory with a root file; rootItems is a collection that excludes it,
 // with an item for each such directory.
 const (
@@ -26,7 +26,7 @@ const (
 	rootItems      = "test:root-items"
 )
 
-// The files the tests' contributions and roots read.
+// The files elsewhereBuilt and roots read.
 const (
 	nodeFiles  = "**/node.yaml"
 	fleetFiles = "**/fleet.yaml"
@@ -52,125 +52,28 @@ func dirsOf(patterns ...string) func(context.Context, tree.Tree) ([]string, erro
 	}
 }
 
-// withOpen registers elsewhereBuilt open, with a contribution for each of
-// contributions, until t ends.
-func withOpen(t *testing.T, contributions ...Discovery) {
+// withElsewhere registers elsewhereBuilt, which finds the directories of nodes
+// and fleets, until t ends.
+func withElsewhere(t *testing.T) {
 	t.Helper()
 
-	if err := add(registry, &Discovery{StandsIn: elsewhereBuilt, Open: true}); err != nil {
+	if err := add(registry, &Discovery{
+		StandsIn: elsewhereBuilt, From: []string{nodeFiles, fleetFiles}, Within: []string{nodeNear},
+		Find: dirsOf(nodeFiles, fleetFiles), Optional: true,
+	}); err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { delete(registry, elsewhereBuilt) })
-
-	for i := range contributions {
-		if err := addContribution(registry, &contributions[i]); err != nil {
-			t.Fatal(err)
-		}
-	}
 }
 
-// nodes and fleets are two packages' contributions to elsewhereBuilt.
-var (
-	nodes = Discovery{
-		StandsIn: elsewhereBuilt, From: []string{nodeFiles}, Within: []string{nodeNear},
-		Find: dirsOf(nodeFiles),
-	}
-	fleets = Discovery{
-		StandsIn: elsewhereBuilt, From: []string{fleetFiles}, Find: dirsOf(fleetFiles),
-	}
-)
-
-// openFiles is a workspace with a node, a fleet and two roots, one of them in
+// rootsTree is a workspace with a node, a fleet and two roots, one of them in
 // the node's directory.
-var openFiles = tree.Files{
+var rootsTree = tree.Files{
 	"a/node.yaml":  "",
 	"b/fleet.yaml": "",
 	"a/root.yaml":  "",
 	"c/root.yaml":  "",
-}
-
-// An open stand-in reads what every contribution reads and finds what any of
-// them finds.
-func TestOpenComposes(t *testing.T) {
-	withOpen(t, nodes, fleets)
-
-	d := registry[elsewhereBuilt]
-	if want := []string{fleetFiles, nodeFiles}; !slices.Equal(d.From, want) {
-		t.Errorf("From = %q, want %q", d.From, want)
-	}
-
-	if want := []string{nodeNear}; !slices.Equal(d.Within, want) {
-		t.Errorf("Within = %q, want %q", d.Within, want)
-	}
-
-	got, err := d.Find(t.Context(), openFiles)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if want := []string{"a", "b"}; !slices.Equal(got, want) {
-		t.Errorf("Find = %q, want %q", got, want)
-	}
-}
-
-// A contribution to a stand-in no package registers, or to one that is not
-// open, is refused; so is an open registration that sets what contributions
-// give it, and a contribution that sets more than they may.
-func TestContributeRefuses(t *testing.T) {
-	r := map[string]Discovery{}
-	if err := add(r, &Discovery{StandsIn: elsewhereBuilt, Open: true}); err != nil {
-		t.Fatal(err)
-	}
-
-	closed := Discovery{StandsIn: standIn, From: []string{read}, Find: dirsOf(read)}
-	if err := add(r, &closed); err != nil {
-		t.Fatal(err)
-	}
-
-	for name, c := range map[string]Discovery{
-		"unregistered": {StandsIn: other, From: nodes.From, Find: nodes.Find},
-		"not open":     {StandsIn: standIn, From: nodes.From, Find: nodes.Find},
-		"without find": {StandsIn: elsewhereBuilt, From: nodes.From},
-		"without from": {StandsIn: elsewhereBuilt, Find: nodes.Find},
-		"optional":     {StandsIn: elsewhereBuilt, From: nodes.From, Find: nodes.Find, Optional: true},
-	} {
-		if err := addContribution(r, &c); err == nil {
-			t.Errorf("%s: addContribution refused nothing", name)
-		}
-	}
-
-	if err := add(map[string]Discovery{}, &Discovery{
-		StandsIn: elsewhereBuilt, Open: true, Find: nodes.Find,
-	}); err == nil {
-		t.Error("add accepted an open stand-in that sets its own Find")
-	}
-
-	invalid = nil
-
-	t.Cleanup(func() { invalid = nil })
-
-	Contribute(&Discovery{StandsIn: other, From: nodes.From, Find: nodes.Find})
-
-	if err := Unregistered(nil); err == nil || !strings.Contains(err.Error(), other) {
-		t.Errorf("Unregistered = %v, want the refused contribution to %s", err, other)
-	}
-}
-
-// An open stand-in no package contributes to finds nothing, and Resolve does
-// not refuse what reads it.
-func TestOpenWithoutContributions(t *testing.T) {
-	withOpen(t)
-
-	whole, _, err := Resolve(t.Context(), model.Files{Inputs: []string{elsewhereBuilt, goMods}},
-		func(model.Files) tree.Tree { return openFiles })
-	if err != nil {
-		t.Fatalf("Resolve = %v, want nothing refused", err)
-	}
-
-	if want := []string{goMods}; !slices.Equal(whole.Inputs, want) {
-		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
-	}
 }
 
 // withRoots registers roots and rootItems, both excluding elsewhereBuilt,
@@ -222,7 +125,7 @@ func withRoots(t *testing.T, seen *[]string) {
 // one finds, reads its files to find it, and is handed them; a collection
 // drops each item whose key lies there.
 func TestExcluding(t *testing.T) {
-	withOpen(t, nodes, fleets)
+	withElsewhere(t)
 
 	var seen []string
 
@@ -234,7 +137,7 @@ func TestExcluding(t *testing.T) {
 		func(f model.Files) tree.Tree {
 			asked = f.Inputs
 
-			return openFiles
+			return rootsTree
 		})
 	if err != nil {
 		t.Fatal(err)
@@ -259,7 +162,7 @@ func TestExcluding(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := c.Items(t.Context(), openFiles)
+	got, err := c.Items(t.Context(), rootsTree)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -275,7 +178,7 @@ func TestExcludingUnregistered(t *testing.T) {
 
 	withRoots(t, &seen)
 
-	_, err := Discover(t.Context(), openFiles, []string{roots})
+	_, err := Discover(t.Context(), rootsTree, []string{roots})
 	if err == nil || !strings.Contains(err.Error(), elsewhereBuilt) {
 		t.Errorf("Discover = %v, want an error naming %s", err, elsewhereBuilt)
 	}
@@ -288,14 +191,14 @@ func TestExcludingUnregistered(t *testing.T) {
 // WithDiscovered adds what the excluded stand-ins read, since a change to it
 // changes what is found.
 func TestWithDiscoveredExcluding(t *testing.T) {
-	withOpen(t, nodes)
+	withElsewhere(t)
 
 	var seen []string
 
 	withRoots(t, &seen)
 
 	f := WithDiscovered(model.Files{Inputs: []string{roots}}, map[string][]string{roots: {"c"}})
-	if want := []string{nodeFiles, rootFiles, "c"}; !slices.Equal(f.Inputs, want) {
+	if want := []string{fleetFiles, nodeFiles, rootFiles, "c"}; !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}
 }

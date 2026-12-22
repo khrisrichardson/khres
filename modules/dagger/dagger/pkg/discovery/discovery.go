@@ -6,8 +6,7 @@
 // registers none. Resolve finds what a Files reads in place of each stand-in
 // it reads. A collection, whose items are each a check of their own, is a
 // Discovery too, registered the same way by the package that owns it, and
-// Collection returns it by its name. A stand-in may be open, so that several
-// packages contribute what it finds, and a Discovery may exclude what other
+// Collection returns it by its name. A Discovery may exclude what other
 // stand-ins find.
 //
 // It is the engine's model of discovery, with no Dagger in it: each Discovery
@@ -74,23 +73,13 @@ type Discovery struct {
 	// so Resolve does not refuse a reader for it. A collection is never
 	// optional, since its items are what each of its checks examines.
 	Optional bool
-	// Open makes the stand-in one that several packages contribute to, as
-	// database/sql drivers register with one package: its owner registers it
-	// with Open and nothing else, each contributor adds its From, Within and
-	// Find with Contribute, and the stand-in finds what any contribution finds.
-	// An open stand-in is Optional, since one no package contributes to finds
-	// nothing and that is no refusal.
-	Open bool
 	// Excluding are stand-ins whose finds are taken out of what this one
 	// finds: each pattern it finds, and each item of a collection by its key,
 	// that lies at or under one of theirs is dropped. Their From and Within
 	// are read with this one's, since a change to them changes what it finds.
-	// They are read when this one is, not when it registers, so a stand-in
-	// contributed to after it registers is excluded whole.
+	// They are looked up when this one is read, not when it registers, so
+	// packages may register in any order.
 	Excluding []string
-
-	// contributions are what packages contributed to an open stand-in.
-	contributions []Discovery
 }
 
 // standInPattern is the form of a stand-in, scheme:name, which no pattern of
@@ -129,10 +118,6 @@ func add(r map[string]Discovery, d *Discovery) error {
 		return fmt.Errorf("discovery: %s is registered twice", d.StandsIn)
 	}
 
-	if d.Open {
-		return addOpen(r, d)
-	}
-
 	if d.Items != nil && d.Find != nil {
 		return fmt.Errorf("discovery: collection %s sets Find, which its Items make", d.StandsIn)
 	}
@@ -154,95 +139,6 @@ func add(r map[string]Discovery, d *Discovery) error {
 	r[d.StandsIn] = added
 
 	return nil
-}
-
-// addOpen adds to r the open stand-in d, which reads and finds nothing until
-// a package contributes to it.
-func addOpen(r map[string]Discovery, d *Discovery) error {
-	if d.Find != nil || d.Items != nil || d.Holds != nil || len(d.From) > 0 ||
-		len(d.Within) > 0 || len(d.Excluding) > 0 {
-		return fmt.Errorf("discovery: open stand-in %s sets what its contributions give it",
-			d.StandsIn)
-	}
-
-	open := Discovery{StandsIn: d.StandsIn, Open: true, Optional: true}
-	compose(&open)
-	r[d.StandsIn] = open
-
-	return nil
-}
-
-// Contribute adds what d reads and finds to the open stand-in d.StandsIn. The
-// package that contributes calls it from its init, and imports the owner for
-// the stand-in's constant, so the owner has registered it by then. It refuses
-// a stand-in no package registered or that is not open, and a contribution
-// that reads or finds nothing or sets more than From, Within and Find; an init
-// returns no error, so Unregistered reports each it refused.
-func Contribute(d *Discovery) {
-	if err := addContribution(registry, d); err != nil {
-		invalid = append(invalid, err)
-	}
-}
-
-// addContribution adds d to the open stand-in of r it names, or returns why
-// Contribute refuses it.
-func addContribution(r map[string]Discovery, d *Discovery) error {
-	open, ok := r[d.StandsIn]
-
-	switch {
-	case !ok:
-		return fmt.Errorf("discovery: %s is contributed to, but no package registers it",
-			d.StandsIn)
-	case !open.Open:
-		return fmt.Errorf("discovery: %s is contributed to, but it is not open", d.StandsIn)
-	case d.Find == nil || len(d.From) == 0:
-		return fmt.Errorf("discovery: a contribution to %s reads nothing or finds nothing",
-			d.StandsIn)
-	case d.Items != nil || d.Holds != nil || d.Open || d.Optional || len(d.Excluding) > 0:
-		return fmt.Errorf("discovery: a contribution to %s sets more than From, Within and Find",
-			d.StandsIn)
-	}
-
-	open.contributions = append(slices.Clone(open.contributions), *d)
-	compose(&open)
-	r[d.StandsIn] = open
-
-	return nil
-}
-
-// compose gives the open stand-in d what its contributions read and
-// find: the union of their From and of their Within, and a Find that returns
-// every pattern any of them finds, sorted.
-func compose(d *Discovery) {
-	d.From, d.Within = nil, nil
-
-	for i := range d.contributions {
-		c := &d.contributions[i]
-		d.From = append(d.From, c.From...)
-		d.Within = append(d.Within, c.Within...)
-	}
-
-	slices.Sort(d.From)
-	slices.Sort(d.Within)
-	d.From, d.Within = slices.Compact(d.From), slices.Compact(d.Within)
-
-	contributions := d.contributions
-	d.Find = func(ctx context.Context, source tree.Tree) ([]string, error) {
-		var out []string
-
-		for i := range contributions {
-			found, err := contributions[i].Find(ctx, source)
-			if err != nil {
-				return nil, err
-			}
-
-			out = append(out, found...)
-		}
-
-		slices.Sort(out)
-
-		return slices.Compact(out), nil
-	}
 }
 
 // every returns the Find of the collection whose item finder is items: the

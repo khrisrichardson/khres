@@ -202,8 +202,7 @@ stand-in is registered by the package that owns its concept, and the engine
 registers none. Resolve finds what a Files reads in place of each stand-in it
 reads. A collection, whose items are each a check of their own, is a Discovery
 too, registered the same way by the package that owns it, and Collection returns
-it by its name. A stand-in may be open, so that several packages contribute what
-it finds, and a Discovery may exclude what other stand-ins find.
+it by its name. A Discovery may exclude what other stand-ins find.
 
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
