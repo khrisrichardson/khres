@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/certificate/*.go", "dagger/dagger/pkg/certificate/*.h", "dagger/dagger/pkg/certificate/*.s", "dagger/dagger/pkg/certificate/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/secret/*.go", "dagger/dagger/pkg/secret/*.h", "dagger/dagger/pkg/secret/*.s", "dagger/dagger/pkg/secret/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/*.go", "dagger/dagger/pkg/certificate/*.h", "dagger/dagger/pkg/certificate/*.s", "dagger/dagger/pkg/certificate/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/secret/*.go", "dagger/dagger/pkg/secret/*.h", "dagger/dagger/pkg/secret/*.s", "dagger/dagger/pkg/secret/*.syso", "golang/go/pkg/build/*.go", "golang/go/pkg/build/*.h", "golang/go/pkg/build/*.s", "golang/go/pkg/build/*.syso", "golang/go/pkg/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Zot", description: "Zot runs zot, an OCI registry.", sourceMap: sourceMap("main.go", 53, 6))
+      typeDef.withObject("Zot", description: "Zot runs zot, an OCI registry.", sourceMap: sourceMap("main.go", 61, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns zot serving the OCI distribution API 1.1, referrers\nincluded, at URL, over TLS with Cert, without authentication. Bind it under\nHost.")
-            .withSourceMap(sourceMap("main.go", 87, 1))
+            .withSourceMap(sourceMap("main.go", 95, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under, which its certificate names.", sourceMap: sourceMap("main.go", 55, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the registry at, https://<host>:5000.", sourceMap: sourceMap("main.go", 57, 2))
-        .withField("Cert", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The registry's TLS certificate, PEM encoded, which a client trusts.", sourceMap: sourceMap("main.go", 59, 2))
-        .withField("CertKey", typeDef.withObject("Secret"), description: "The certificate's private key.", sourceMap: sourceMap("main.go", 61, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under, which its certificate names.", sourceMap: sourceMap("main.go", 63, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the registry at, https://<host>:5000.", sourceMap: sourceMap("main.go", 65, 2))
+        .withField("Cert", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The registry's TLS certificate, PEM encoded, which a client trusts.", sourceMap: sourceMap("main.go", 67, 2))
+        .withField("CertKey", typeDef.withObject("Secret"), description: "The certificate's private key.", sourceMap: sourceMap("main.go", 69, 2))
         .withConstructor(
           function("", typeDef.withObject("Zot"))
             .withDescription("New returns a zot bound under host, with a certificate made for it.")
-            .withSourceMap(sourceMap("main.go", 65, 1))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"zot\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 69, 2))
+            .withSourceMap(sourceMap("main.go", 73, 1))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"zot\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 77, 2))
         )
     ]
   }

@@ -16,11 +16,11 @@ type ZotOpts struct {
 	//
 	//
 	// Default: "zot"
-	Host string // zot (../../main.go:69:2)
+	Host string // zot (../../main.go:77:2)
 }
 
 // New returns a zot bound under host, with a certificate made for it.
-func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:65:1)
+func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:73:1)
 	q := r.query.Select("zot")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `host` optional argument
@@ -44,7 +44,7 @@ func New(opts ...ZotOpts) *Zot {
 }
 
 // Zot runs zot, an OCI registry.
-type Zot struct { // zot (../../main.go:53:6)
+type Zot struct { // zot (../../main.go:61:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -67,7 +67,7 @@ func (r *Zot) WithGraphQLQuery(q *querybuilder.Selection) *Zot {
 }
 
 // The registry's TLS certificate, PEM encoded, which a client trusts.
-func (r *Zot) Cert(ctx context.Context) (string, error) { // zot (../../main.go:59:2)
+func (r *Zot) Cert(ctx context.Context) (string, error) { // zot (../../main.go:67:2)
 	if r.cert != nil {
 		return *r.cert, nil
 	}
@@ -80,14 +80,14 @@ func (r *Zot) Cert(ctx context.Context) (string, error) { // zot (../../main.go:
 }
 
 // The certificate's private key.
-func (r *Zot) CertKey() *Secret { // zot (../../main.go:61:2)
+func (r *Zot) CertKey() *Secret { // zot (../../main.go:69:2)
 	q := r.query.Select("certKey")
 
 	return new(Secret).WithGraphQLQuery(q)
 }
 
 // The name the service is bound under, which its certificate names.
-func (r *Zot) Host(ctx context.Context) (string, error) { // zot (../../main.go:55:2)
+func (r *Zot) Host(ctx context.Context) (string, error) { // zot (../../main.go:63:2)
 	if r.host != nil {
 		return *r.host, nil
 	}
@@ -157,14 +157,14 @@ func (r *Zot) UnmarshalJSON(bs []byte) error {
 // Service returns zot serving the OCI distribution API 1.1, referrers
 // included, at URL, over TLS with Cert, without authentication. Bind it under
 // Host.
-func (r *Zot) Service() *Service { // zot (../../main.go:87:1)
+func (r *Zot) Service() *Service { // zot (../../main.go:95:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)
 }
 
 // The URL clients reach the registry at, https://<host>:5000.
-func (r *Zot) URL(ctx context.Context) (string, error) { // zot (../../main.go:57:2)
+func (r *Zot) URL(ctx context.Context) (string, error) { // zot (../../main.go:65:2)
 	if r.url != nil {
 		return *r.url, nil
 	}

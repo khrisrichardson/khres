@@ -17,10 +17,11 @@ address from its `URL`.
 
 zot publishes no signed binary or image, so the module builds zot from the
 source pinned in [`cmd/zot/env.yaml`](cmd/zot/env.yaml), by tag and the commit
-it names, which the git transformer keeps current, with this workspace's Go. A
-default build, without zot's extensions, serves everything a run here needs. zot
-is a static Go binary, so its container holds it alone, with its configuration
-and a `/tmp`: no shell and no package manager.
+it names, which the git transformer keeps current, with this workspace's Go, and
+raises the modules `floors` in [`cmd/zot/main.go`](cmd/zot/main.go) names past
+known vulnerabilities. A default build, without zot's extensions, serves
+everything a run here needs. zot is a static Go binary, so its container holds
+it alone, with its configuration and a `/tmp`: no shell and no package manager.
 
 ## Running it
 
@@ -29,7 +30,7 @@ and a `/tmp`: no shell and no package manager.
 | Command                                             | What it does                                                           |
 | :-------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call zot --help`](cmd/zot)                 | lists the functions of `zot`                                           |
-| [`dagger call zot service up`](cmd/zot/main.go#L87) | runs `zot` on its own, reachable from the host on the ports it exposes |
+| [`dagger call zot service up`](cmd/zot/main.go#L95) | runs `zot` on its own, reachable from the host on the ports it exposes |
 
 | Pin                                      | Pinned by            | Verified by                                   | Value                                                   |
 | :--------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
