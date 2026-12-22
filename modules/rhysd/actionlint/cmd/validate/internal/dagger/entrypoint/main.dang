@@ -54,32 +54,32 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows with\nactionlint.", sourceMap: sourceMap("main.go", 22, 6))
         .withFunction(
           function("Workflows", typeDef.withObject("Workflows"))
-            .withDescription("Workflows returns the workspace's GitHub Actions workflows, each checked by\na check of its own that holds only the workflow and the local actions.")
-            .withSourceMap(sourceMap("main.go", 34, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 35, 23))
+            .withDescription("Workflows returns the workspace's GitHub Actions workflows, each checked by\na check of its own that holds only the workflow, the local ones it calls,\nthe local actions and actionlint's configuration.")
+            .withSourceMap(sourceMap("main.go", 35, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 36, 23))
         )
         .withConstructor(function("", typeDef.withObject("ActionlintValidate"))),
-      typeDef.withObject("Workflows", description: "Workflows are the workspace's GitHub Actions workflows, keyed by path.", sourceMap: sourceMap("main.go", 47, 6))
+      typeDef.withObject("Workflows", description: "Workflows are the workspace's GitHub Actions workflows, keyed by path.", sourceMap: sourceMap("main.go", 48, 6))
         .withCollection
         .withFunction(
           function("Workflow", typeDef.withObject("Workflow"))
             .withDescription("Workflow returns the workflow at path.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 57, 51))
+            .withSourceMap(sourceMap("main.go", 58, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 58, 51))
         )
         .withCollectionGet("Workflow")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the workflows' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 50, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the workflows' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 51, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any workflow's check may read.", sourceMap: sourceMap("main.go", 52, 2)),
-      typeDef.withObject("Workflow", description: "Workflow is one GitHub Actions workflow.", sourceMap: sourceMap("main.go", 67, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any workflow's check may read.", sourceMap: sourceMap("main.go", 53, 2)),
+      typeDef.withObject("Workflow", description: "Workflow is one GitHub Actions workflow.", sourceMap: sourceMap("main.go", 74, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when actionlint finds a problem in the workflow or cannot check it.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone. Its source holds only the workflow and the local actions, so a change\nto any other file of the workspace leaves the check as it was.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withDescription("Lint fails when actionlint finds a problem in the workflow or cannot check it.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone. A local action a step uses, or a local workflow a job calls, must\nexist and take the inputs it is passed, and the workspace's actionlint.yaml,\nwhen it has one, is obeyed; one actionlint cannot read is why it could not\nrun. Its source holds only the workflow, the local ones it calls, the local\nactions and that configuration, so a change to any other file of the\nworkspace leaves the check as it was.")
+            .withSourceMap(sourceMap("main.go", 95, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the workflow's path, relative to the workspace.", sourceMap: sourceMap("main.go", 69, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the workflow and the local actions.", sourceMap: sourceMap("main.go", 71, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the workflow's path, relative to the workspace.", sourceMap: sourceMap("main.go", 76, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the workflow, the local ones it calls, the local actions\nand actionlint's configuration.", sourceMap: sourceMap("main.go", 79, 2))
     ]
   }
 
