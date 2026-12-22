@@ -7,7 +7,7 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://www.npmjs.com/package/markdownlint-cli2":                "0.24.2",
+	"https://www.npmjs.com/package/markdownlint-cli2":                "0.25.0",
 	"https://www.npmjs.com/package/markdownlint-rule-relative-links": "5.1.4",
 }
 

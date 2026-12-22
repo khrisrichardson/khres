@@ -2,20 +2,8 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/khrisrichardson/khres/blob/main/vex/accepted.openvex.json",
   "author": "Khris Richardson",
-  "version": 1,
+  "version": 2,
   "statements": [
-    {
-      "vulnerability": {
-        "name": "GO-2026-6905"
-      },
-      "products": [
-        {
-          "@id": "pkg:generic/grype"
-        }
-      ],
-      "status": "not_affected",
-      "impact_statement": "In github.com/blakesmith/ar, the reader of Debian .deb archives, which has no fixed version: a malformed archive makes it panic. The images grype scans here are built on Wolfi and hold no .deb archives."
-    },
     {
       "vulnerability": {
         "name": "GHSA-434x-w66g-qw3r"
@@ -677,5 +665,6 @@
       "impact_statement": "taplo-cli 0.10.0 is the newest release, and the dependencies its Cargo.lock locks have these fixes only in later versions, so no move of the pin clears them. Most are in TLS, HTTP/2 and URL handling (openssl, rustls, rustls-webpki, h2, tokio, idna, url), which taplo uses only to fetch schemas, for taplo lint and its language server. This workspace runs only taplo fmt, on its own TOML files, and fmt reads only the local .taplo.toml: it fetches nothing."
     }
   ],
-  "timestamp": "2026-12-19T00:00:00Z"
+  "timestamp": "2026-12-19T00:00:00Z",
+  "last_updated": "2026-12-22T04:33:22Z"
 }

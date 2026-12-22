@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/yoheimuta/protolint.git":                 "v0.59.1",
-	"https://github.com/yoheimuta/protolint.git?ref/hash/string": "16197ccc0462ba1fb4084435d788bdf05f52b5b5",
+	"https://github.com/yoheimuta/protolint.git":                 "v0.60.0",
+	"https://github.com/yoheimuta/protolint.git?ref/hash/string": "337e451903e1ee13dc20858bb10422627dd452b3",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -25,7 +25,7 @@ func pinned(setter string) (string, error) {
 // pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
 // setter.
 var pinnedCommits = map[string]struct{ tag, commit string }{
-	"https://github.com/yoheimuta/protolint.git": {tag: "v0.59.1", commit: "16197ccc0462ba1fb4084435d788bdf05f52b5b5"},
+	"https://github.com/yoheimuta/protolint.git": {tag: "v0.60.0", commit: "337e451903e1ee13dc20858bb10422627dd452b3"},
 }
 
 // pinnedCommit returns the tag and the commit that setter, a Git setter, pins

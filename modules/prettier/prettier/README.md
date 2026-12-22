@@ -35,6 +35,6 @@ dagger call prettier --source=. --args=--check,README.md check
 
 | Pin                                      | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
-| `https://www.npmjs.com/package/prettier` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `3.10.2` |
+| `https://www.npmjs.com/package/prettier` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `3.10.3` |
 
 <!-- END running -->

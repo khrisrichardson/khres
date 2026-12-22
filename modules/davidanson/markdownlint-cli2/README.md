@@ -68,7 +68,7 @@ a tree.Tree, with no Dagger in it.
 
 | Pin                                                              | Pinned by | Verified by                                                     | Value    |
 | :--------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
-| `https://www.npmjs.com/package/markdownlint-cli2`                | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.24.2` |
+| `https://www.npmjs.com/package/markdownlint-cli2`                | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.25.0` |
 | `https://www.npmjs.com/package/markdownlint-rule-relative-links` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `5.1.4`  |
 
 <!-- END running -->

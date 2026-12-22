@@ -9,8 +9,8 @@ require (
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
-	github.com/owenrumney/go-sarif/v3 v3.3.1
-	github.com/vektah/gqlparser/v2 v2.5.66
+	github.com/owenrumney/go-sarif/v3 v3.3.2
+	github.com/vektah/gqlparser/v2 v2.5.67
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0

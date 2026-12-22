@@ -100,7 +100,7 @@ packages reads them the same way.
 
 | Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L18) | `latest@sha256:349d1adbd25aa286f696c7b98fecf82e61949dffb6bc10f408958125ef678464` |
+| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L18) | `latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200` |
 | `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
 
 <!-- END running -->

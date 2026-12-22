@@ -7,7 +7,7 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"ghcr.io/siderolabs/image-factory": "v1.8.0@sha256:f281a1e56195c0fb5bac8e8fd584613f9693796324691d64ce6df1861593454c",
+	"ghcr.io/siderolabs/image-factory": "v1.9.0@sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -24,7 +24,7 @@ func pinned(setter string) (string, error) {
 // pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
 // of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
 var pinnedDigests = map[string]struct{ tag, digest string }{
-	"ghcr.io/siderolabs/image-factory": {tag: "v1.8.0", digest: "sha256:f281a1e56195c0fb5bac8e8fd584613f9693796324691d64ce6df1861593454c"},
+	"ghcr.io/siderolabs/image-factory": {tag: "v1.9.0", digest: "sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7"},
 }
 
 // pinnedDigest returns the tag and the digest that setter pins in env.yaml as

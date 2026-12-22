@@ -19,6 +19,6 @@
 
 | Pin                                          | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/yoheimuta/protolint.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.59.1@sha1:16197ccc0462ba1fb4084435d788bdf05f52b5b5` |
+| `https://github.com/yoheimuta/protolint.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.60.0@sha1:337e451903e1ee13dc20858bb10422627dd452b3` |
 
 <!-- END running -->

@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/siderolabs/omni.git":                 "v1.14.2",
-	"https://github.com/siderolabs/omni.git?ref/hash/string": "2ffc7193a5bcd69c345f0247207e0d9c4296e329",
+	"https://github.com/siderolabs/omni.git":                 "v1.15.1",
+	"https://github.com/siderolabs/omni.git?ref/hash/string": "c70797c53c3f95b091c8395a2908693ac79c6b4c",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -25,7 +25,7 @@ func pinned(setter string) (string, error) {
 // pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
 // setter.
 var pinnedCommits = map[string]struct{ tag, commit string }{
-	"https://github.com/siderolabs/omni.git": {tag: "v1.14.2", commit: "2ffc7193a5bcd69c345f0247207e0d9c4296e329"},
+	"https://github.com/siderolabs/omni.git": {tag: "v1.15.1", commit: "c70797c53c3f95b091c8395a2908693ac79c6b4c"},
 }
 
 // pinnedCommit returns the tag and the commit that setter, a Git setter, pins
