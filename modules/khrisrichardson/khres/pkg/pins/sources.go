@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources"
 )
 
@@ -57,6 +59,43 @@ func SourceOf(setter string) (Source, error) {
 	}
 
 	return Source{Purl: purl, Policy: policy}, nil
+}
+
+// Purl returns the purl that marks a pin setter writes, as marker reads it: its
+// source's, and for a file of a GitHub release the file's name too, since a
+// release's files differ in content. It is as readable as purl allows, with
+// escapes only where the purl would not read the same without them. It is
+// empty for an asset's ?asset, which is the file's name and not a pin.
+func Purl(setter string) (string, error) {
+	if strings.HasSuffix(setter, assetSuffix) {
+		return "", nil
+	}
+
+	source, err := SourceOf(setter)
+	if err != nil {
+		return "", err
+	}
+
+	purl := source.Purl
+	if strings.HasPrefix(purl, "pkg:github/") && strings.Contains(setter, "/releases/") {
+		purl += "?file_name=" + path.Base(setter)
+	}
+
+	canonical, err := marker.Canonical(purl)
+	if err != nil {
+		return "", fmt.Errorf("${%s}: %w", setter, err)
+	}
+
+	readable, err := url.PathUnescape(canonical)
+	if err != nil {
+		return canonical, nil //nolint:nilerr // the escaped form is as right
+	}
+
+	if again, err := marker.Canonical(readable); err != nil || again != canonical {
+		return canonical, nil //nolint:nilerr // the readable form is another purl
+	}
+
+	return readable, nil
 }
 
 // imageRepository returns the repository of the image ref names, which has no

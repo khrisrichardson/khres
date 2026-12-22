@@ -1,0 +1,129 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package pins
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+)
+
+const (
+	envPins    = "m/env.yaml"
+	otherFile  = "m/other.yml"
+	markedGo   = "m/a.go"
+	digestPart = "@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
+
+	// otherPackage is what a line whose comments disagree is told.
+	otherPackage = "another package"
+
+	gitComment = " # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"
+	markedGit  = "G: 2.56.1-r4 # pin: pkg:apk/wolfi/git" + gitComment
+
+	assetSource = "https://github.com/koalaman/shellcheck/releases/latest/download/" +
+		"shellcheck-*.x86_64.tar.gz"
+	assetPin  = "A: v0.12.0" + digestPart + " # pin: pkg:github/koalaman/shellcheck?file_name="
+	assetName = "N: shellcheck-v0.12.0.x86_64.tar.gz"
+)
+
+// A line's marker and setter name one package, an env.yaml's pin has both, and
+// a marker that cannot be read is refused in any file.
+func TestWrongMarks(t *testing.T) {
+	for name, tt := range map[string]struct {
+		file, contents string
+		// want is part of the one thing wrong, or empty when nothing is.
+		want string
+	}{
+		"one package": {file: envPins, contents: markedGit},
+		"an escaped purl": {
+			file: envPins,
+			contents: "P: 1.0.0 # pin: pkg:npm/%40a/b # kpt-set: " +
+				"${https://www.npmjs.com/package/@a/b}\n",
+		},
+		"a release's file": {
+			file: envPins,
+			contents: assetPin + "shellcheck-*.x86_64.tar.gz # kpt-set: ${" + assetSource + "}\n" +
+				assetName + " # kpt-set: ${" + assetSource + "?asset}\n",
+		},
+		"another file of the release": {
+			file:     envPins,
+			contents: assetPin + "shellcheck-*.aarch64.tar.gz # kpt-set: ${" + assetSource + "}\n",
+			want:     otherPackage,
+		},
+		"a marked file name": {
+			file: envPins,
+			contents: assetName + " # pin: pkg:github/koalaman/shellcheck # kpt-set: ${" +
+				assetSource + "?asset}\n",
+			want: "no pin",
+		},
+		"another package": {
+			file:     envPins,
+			contents: "# why\n" + strings.Replace(markedGit, "wolfi/git", "wolfi/curl", 1),
+			want:     "m/env.yaml: line 2: ",
+		},
+		"no marker in an env.yaml": {
+			file: envPins, contents: "G: 2.56.1-r4" + gitComment,
+			want: "has no marker beside it: want # pin: pkg:apk/wolfi/git",
+		},
+		"no marker in another file": {file: "m/install.yaml", contents: "G: 2.56.1-r4" + gitComment},
+		"another package in another file": {
+			file: "m/install.yaml", contents: strings.Replace(markedGit, "wolfi/git", "wolfi/curl", 1),
+			want: otherPackage,
+		},
+		"a fact of a file": {file: envPins, contents: "D: v1.0.0 # kpt-set: ${dagger.toml}\n"},
+		"a marked fact of a file": {
+			file:     envPins,
+			contents: "D: v1.0.0 # pin: pkg:github/dagger/dagger # kpt-set: ${dagger.toml}\n",
+			want:     "names no package",
+		},
+		"an unreadable marker": {
+			file: "m/pins.go", contents: "package m\n\nconst v = \"1.0.0\" // pin: npm/x\n",
+			want: "m/pins.go: line 3: ",
+		},
+	} {
+		got := wrongMarks(tt.file, tt.contents)
+
+		switch {
+		case tt.want == "" && len(got) > 0:
+			t.Errorf("%s: wrongMarks = %q, want none", name, got)
+		case tt.want != "" && (len(got) != 1 || !strings.Contains(got[0], tt.want)):
+			t.Errorf("%s: wrongMarks = %q, want one that says %q", name, got, tt.want)
+		}
+	}
+}
+
+// Every YAML and Go file with a marker or a setter is read, but those
+// .krmignore lists and Go's tests.
+func TestMismarkedFiles(t *testing.T) {
+	const wrong = "G: 1 # pin: git\n"
+
+	examined, found, err := Mismarked(t.Context(), tree.Files{
+		".krmignore":         "testdata/\n",
+		envPins:              markedGit + markedGit,
+		otherFile:            wrong,
+		"m/plain.yaml":       "a: 1\n",
+		"m/testdata/in.yaml": wrong,
+		markedGo:             "package m\n\nconst v = \"1\" // pin: x\n",
+		"m/a_test.go":        "package m\n\nconst w = \"1\" // pin: x\n",
+		"m/README.md":        wrong,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{markedGo, envPins, otherFile}; !slices.Equal(examined, want) {
+		t.Errorf("examined %q, want %q", examined, want)
+	}
+
+	files := make([]string, 0, len(found))
+	for _, f := range found {
+		files = append(files, f.File)
+	}
+
+	if want := []string{markedGo, otherFile}; !slices.Equal(files, want) {
+		t.Errorf("found something wrong in %q, want %q", files, want)
+	}
+}

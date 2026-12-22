@@ -12,7 +12,6 @@ const talosSource = "pkg:github/siderolabs/talos"
 // the same source as the pin.
 func TestSourceOf(t *testing.T) {
 	const (
-		talos      = "https://github.com/siderolabs/talos.git"
 		shellcheck = "https://github.com/koalaman/shellcheck/releases/latest/download/" +
 			"shellcheck-*.linux.x86_64.tar.gz"
 		download = "https://cli.example.dev/releases/latest/tool-linux-x64.zip"
@@ -20,12 +19,12 @@ func TestSourceOf(t *testing.T) {
 
 	for setter, want := range map[string]Source{
 		"https://packages.wolfi.dev/os?name=cosign-3": {Purl: "pkg:apk/wolfi/cosign-3"},
-		talos:                                    {Purl: talosSource},
-		talos + commitSuffix:                     {Purl: talosSource},
-		talos + "?next":                          {Purl: talosSource, Policy: "next"},
-		shellcheck:                               {Purl: "pkg:github/koalaman/shellcheck"},
-		shellcheck + assetSuffix:                 {Purl: "pkg:github/koalaman/shellcheck"},
-		"https://www.npmjs.com/package/prettier": {Purl: "pkg:npm/prettier"},
+		talosSetter:                                 {Purl: talosSource},
+		talosSetter + commitSuffix:                  {Purl: talosSource},
+		talosSetter + "?next":                       {Purl: talosSource, Policy: "next"},
+		shellcheck:                                  {Purl: "pkg:github/koalaman/shellcheck"},
+		shellcheck + assetSuffix:                    {Purl: "pkg:github/koalaman/shellcheck"},
+		"https://www.npmjs.com/package/prettier":    {Purl: "pkg:npm/prettier"},
 		"https://www.npmjs.com/package/@scope/rule": {Purl: "pkg:npm/%40scope/rule"},
 		"https://crates.io/crates/serde":            {Purl: "pkg:cargo/serde"},
 		"ghcr.io/siderolabs/talos": {
@@ -64,5 +63,41 @@ func TestSourceOfRefuses(t *testing.T) {
 		if got, err := SourceOf(setter); err == nil {
 			t.Errorf("SourceOf(%q) = %+v; want an error", setter, got)
 		}
+	}
+}
+
+// Each form of setter has the purl that marks it, as readable as purl allows,
+// a release's file by its name, and the name of an asset none.
+func TestPurl(t *testing.T) {
+	const asset = "https://github.com/koalaman/shellcheck/releases/latest/download/" +
+		"shellcheck-*.linux.x86_64.tar.gz"
+
+	for setter, want := range map[string]string{
+		"https://packages.wolfi.dev/os?name=cosign-3": "pkg:apk/wolfi/cosign-3",
+		talosSetter:           talosSource,
+		talosSetter + "?next": talosSource,
+		"https://www.npmjs.com/package/@scope/rule": "pkg:npm/@scope/rule",
+		taploSetter: "pkg:cargo/taplo-cli",
+		"ghcr.io/siderolabs/talos": "pkg:oci/talos?repository_url=" +
+			"ghcr.io/siderolabs/talos",
+		asset: "pkg:github/koalaman/shellcheck?file_name=" +
+			"shellcheck-*.linux.x86_64.tar.gz",
+		asset + assetSuffix: "",
+		"https://example.dev/latest/a.zip": "pkg:generic/a.zip?download_url=" +
+			"https://example.dev/latest/a.zip",
+		// Unescaped, the & would start another qualifier.
+		"https://example.dev/a&y=2": "pkg:generic/a%26y%3D2?download_url=" +
+			"https:%2F%2Fexample.dev%2Fa%26y%3D2",
+		"https://example.dev/a.zip?x=1&y=2": "pkg:generic/a.zip%3Fx%3D1%26y%3D2?download_url=" +
+			"https:%2F%2Fexample.dev%2Fa.zip%3Fx%3D1%26y%3D2",
+	} {
+		got, err := Purl(setter)
+		if err != nil || got != want {
+			t.Errorf("Purl(%q) = %q, %v; want %q", setter, got, err, want)
+		}
+	}
+
+	if got, err := Purl(daggerTOML); err == nil {
+		t.Errorf("Purl(%q) = %q; want an error", daggerTOML, got)
 	}
 }

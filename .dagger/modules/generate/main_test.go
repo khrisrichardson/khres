@@ -357,15 +357,19 @@ const testCommit = "0123456789abcdef0123456789abcdef01234567"
 
 func TestEnvYAML(t *testing.T) {
 	want := map[string]string{
-		installWolfi: "PACKAGES_WOLFI_DEV_OS_NAME_WIDGET: 1.14.7-r0 # kpt-set: " +
+		installWolfi: "PACKAGES_WOLFI_DEV_OS_NAME_WIDGET: 1.14.7-r0 " +
+			"# pin: pkg:apk/wolfi/widget # kpt-set: " +
 			"${https://packages.wolfi.dev/os?name=widget}\n",
 		installRelease: "GITHUB_COM_EXAMPLE_WIDGET_RELEASES_LATEST_DOWNLOAD_WIDGET_LINUX_AMD64: " +
-			"v1.14.7@sha256:aa # kpt-set: " +
+			"v1.14.7@sha256:aa # pin: pkg:github/example/widget?file_name=widget-linux-amd64" +
+			" # kpt-set: " +
 			"${https://github.com/example/widget/releases/latest/download/widget-linux-amd64}\n",
-		installSource: "GITHUB_COM_EXAMPLE_WIDGET_GIT: v1.14.7@sha1:" + testCommit + " # kpt-set: " +
+		installSource: "GITHUB_COM_EXAMPLE_WIDGET_GIT: v1.14.7@sha1:" + testCommit +
+			" # pin: pkg:github/example/widget # kpt-set: " +
 			"${https://github.com/example/widget.git}@sha1:" +
 			"${https://github.com/example/widget.git?ref/hash/string}\n",
-		installNpm: "WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 # kpt-set: " +
+		installNpm: "WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 " +
+			"# pin: pkg:npm/@example/widget # kpt-set: " +
 			"${https://www.npmjs.com/package/@example/widget}\n",
 	}
 	for install, w := range want {
@@ -426,7 +430,7 @@ func TestComment(t *testing.T) {
 // A runtime package's pin follows the CLI's in env.yaml, whatever installs the
 // CLI, and is one wolfios reads as an apk add argument, as the module installs it.
 func TestEnvYAMLRuntime(t *testing.T) {
-	const git = "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.52.0-r0 # kpt-set: " +
+	const git = "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.52.0-r0 # pin: pkg:apk/wolfi/git # kpt-set: " +
 		"${https://packages.wolfi.dev/os?name=git}\n"
 
 	for _, install := range []string{installWolfi, installRelease, installSource} {

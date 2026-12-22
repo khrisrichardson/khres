@@ -61,7 +61,7 @@ func (m Marker) Comment(template string) string {
 // and after it, each starting with a # that follows a space, as YAML's do. It
 // is false when the line holds two of m's, since a value has one template.
 func (m Marker) Template(lineComment string) (string, bool) {
-	marked := m.marked(lineComment)
+	marked := m.Marked(lineComment)
 	if len(marked) != 1 || marked[0] == "" || strings.ContainsAny(marked[0], space) {
 		return "", false
 	}
@@ -69,9 +69,10 @@ func (m Marker) Template(lineComment string) (string, bool) {
 	return marked[0], true
 }
 
-// marked returns what follows the key in each of m's comments that lineComment
-// holds, whether or not it is a template.
-func (m Marker) marked(lineComment string) []string {
+// Marked returns what follows the key in each of m's comments that lineComment
+// holds, whether or not it is a template, so a caller can refuse what Template
+// does not read.
+func (m Marker) Marked(lineComment string) []string {
 	lineComment = strings.TrimSpace(lineComment)
 	if !strings.HasPrefix(lineComment, "#") {
 		return nil
@@ -259,7 +260,7 @@ func (m Marker) replacement(
 		return inplace.Replacement{}, false, nil
 	}
 
-	marked := m.marked(node.LineComment)
+	marked := m.Marked(node.LineComment)
 	if !namesAny(strings.Join(marked, " "), values) {
 		return inplace.Replacement{}, false, nil
 	}

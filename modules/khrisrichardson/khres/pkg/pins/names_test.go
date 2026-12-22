@@ -31,8 +31,8 @@ func TestSetterFile(t *testing.T) {
 
 func TestNamesSource(t *testing.T) {
 	for setter, want := range map[string]bool{
-		"https://github.com/siderolabs/talos.git":                 true,
-		"https://github.com/siderolabs/talos.git?next":            true,
+		talosSetter:           true,
+		talosSetter + "?next": true,
 		"https://github.com/siderolabs/talos.git?ref/hash/string": true,
 		"https://packages.wolfi.dev/os?name=git":                  true,
 		"registry.k8s.io/kube-apiserver":                          true,

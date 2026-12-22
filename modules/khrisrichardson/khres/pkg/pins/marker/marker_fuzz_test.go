@@ -1,0 +1,44 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package marker
+
+import (
+	"strings"
+	"testing"
+)
+
+// FuzzRead checks that every pin Read returns stands on a line that holds its
+// marker as written, in YAML and in Go, and that reading the same
+// text again returns as many.
+func FuzzRead(f *testing.F) {
+	for _, seed := range []string{
+		"a: v1 # pin: pkg:npm/x\n",
+		"a:\n- b: 'v1' # pin: pkg:oci/x?repository_url=ghcr.io/o/x # kpt-set: ${y}\n",
+		"a: [ # pin: pkg:npm/x\n  v1]\n--- # pin: pkg:npm/x\n",
+		"package a\nconst a = \"v1\" // pin: pkg:golang/go\n",
+		"package a\nvar a = map[string]string{\n\t\"x\": `v1`, // pin: pkg:npm/x\n}\n",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, contents string) {
+		for _, file := range []string{yamlFile, goFile} {
+			pins, err := Read(file, contents)
+			if err != nil {
+				continue
+			}
+
+			lines := strings.Split(contents, "\n")
+			for _, p := range pins {
+				if p.Line < 1 || p.Line > len(lines) || !strings.Contains(lines[p.Line-1], p.Written) {
+					t.Errorf("Read(%s, %q) = %+v, which its line does not hold", file, contents, p)
+				}
+			}
+
+			if again, err := Read(file, contents); err != nil || len(again) != len(pins) {
+				t.Errorf("Read(%s, %q) again = %+v, %v; want %+v", file, contents, again, err, pins)
+			}
+		}
+	})
+}
