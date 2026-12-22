@@ -312,7 +312,8 @@ var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files, kustomization.
 // kustomize alone does not build a fleet: each of its nodes is built by
 // rendering it. A kustomization below a fleet's root that no other includes
 // and that is no node is then built by nothing, and what it says reaches no
-// machine, so it fails.
+// machine, so it fails. Below a fleet at the workspace's root none is, since
+// kustomize-validate builds every kustomization there but the fleet's nodes.
 //
 // Its receipt examines each source document, each node's configuration and
 // each kustomization nothing builds, and finds at each what is wrong with it.

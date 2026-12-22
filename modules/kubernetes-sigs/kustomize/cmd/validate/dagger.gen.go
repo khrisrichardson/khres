@@ -45,33 +45,42 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r KustomizeValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		BuiltElsewhere []string
+	}
+	concrete.BuiltElsewhere = r.BuiltElsewhere
 	return json.Marshal(&concrete)
 }
 
 func (r *KustomizeValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		BuiltElsewhere []string
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.BuiltElsewhere = concrete.BuiltElsewhere
 	return nil
 }
 
 func (r Roots) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths   []string
+		Root    *dagger.Directory
+		LeftOut []string
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
+	concrete.LeftOut = r.LeftOut
 	return json.Marshal(&concrete)
 }
 
 func (r *Roots) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths   []string
+		Root    *dagger.Directory
+		LeftOut []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -79,23 +88,27 @@ func (r *Roots) UnmarshalJSON(bs []byte) error {
 	}
 	r.Paths = concrete.Paths
 	r.Root = concrete.Root
+	r.LeftOut = concrete.LeftOut
 	return nil
 }
 
 func (r Kustomization) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path    string
+		Source  *dagger.Directory
+		LeftOut []string
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
+	concrete.LeftOut = r.LeftOut
 	return json.Marshal(&concrete)
 }
 
 func (r *Kustomization) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path    string
+		Source  *dagger.Directory
+		LeftOut []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -103,6 +116,7 @@ func (r *Kustomization) UnmarshalJSON(bs []byte) error {
 	}
 	r.Path = concrete.Path
 	r.Source = concrete.Source
+	r.LeftOut = concrete.LeftOut
 	return nil
 }
 
@@ -145,8 +159,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &KustomizeValidate{}, nil
 		case "BasePatches":
 			var parent KustomizeValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -189,6 +201,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*KustomizeValidate).Roots(&parent, ctx, ws)
+		case "":
+			var parent KustomizeValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var builtElsewhere []string
+			if inputArgs["builtElsewhere"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["builtElsewhere"]), &builtElsewhere)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg builtElsewhere", err))
+				}
+			}
+			return New(builtElsewhere), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

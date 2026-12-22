@@ -33,6 +33,7 @@ name, never its number.
 - [22. A library module meets the bar it ships](0022-a-library-module-meets-the-bar-it-ships.md)
 - [23. Every path has one storage class](0023-every-path-has-one-storage-class.md)
 - [24. Apache-2.0, with a DCO sign-off on every commit](0024-apache-2-with-a-dco-sign-off.md)
+- [25. A module hears from another through its setting](0025-a-module-hears-from-another-through-its-setting.md)
 
 <!-- END decisions -->
 
