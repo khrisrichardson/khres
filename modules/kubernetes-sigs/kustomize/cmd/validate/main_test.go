@@ -10,14 +10,14 @@ import (
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 )
 
-// A fleet's nodes are rendered, any other root inside it is built by
-// nothing, and every root outside a fleet is kustomize's.
-func TestByBuilder(t *testing.T) {
+// Only the roots inside no Talos fleet are kustomize's: a fleet's nodes are
+// rendered, and its other roots built by nothing.
+func TestOutsideFleets(t *testing.T) {
 	a := fleet.Fleet{Root: "fleets/a", Nodes: []fleet.Node{{
 		Role: "worker", Name: "worker-1", Path: "fleets/a/nodes/worker/worker-1",
 	}}}
 
-	build, orphans := byBuilder([]string{
+	got := outsideFleets([]string{
 		"fleets/a/nodes/worker/worker-1",
 		"fleets/a/extra",
 		"fleets/patches/controlplane",
@@ -26,11 +26,7 @@ func TestByBuilder(t *testing.T) {
 	}, []fleet.Fleet{a})
 	if want := []string{
 		"fleets/patches/controlplane", "fleets/a-two", "deploy/app",
-	}; !slices.Equal(build, want) {
-		t.Errorf("build = %q, want %q", build, want)
-	}
-
-	if want := []string{"fleets/a/extra"}; !slices.Equal(orphans, want) {
-		t.Errorf("orphans = %q, want %q", orphans, want)
+	}; !slices.Equal(got, want) {
+		t.Errorf("outsideFleets = %q, want %q", got, want)
 	}
 }

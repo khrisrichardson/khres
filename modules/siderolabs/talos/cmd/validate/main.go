@@ -23,6 +23,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -67,6 +68,7 @@ const (
 	ruleConfigInvalid         = "config-invalid"
 	ruleNodePinsNoVersions    = "node-pins-no-versions"
 	ruleDocumentNotTyped      = "document-is-not-one-typed-document"
+	ruleUnbuiltKustomization  = "unbuilt-kustomization"
 )
 
 // Clusters fails when an Omni cluster template's Talos configuration is invalid.
@@ -292,10 +294,12 @@ func typedPatches(
 	return examined, found, nil
 }
 
-// fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes.
-var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files}}
+// fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes,
+// and every kustomization and what it builds from, since a kustomization
+// anywhere may build on one below a fleet's root.
+var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files, kustomization.References}}
 
-// Fleets fails when a node of a Talos fleet has an invalid configuration.
+// Fleets fails when a fleet's node has an invalid configuration, or a kustomization nothing builds.
 //
 // Each source document must be one typed document, as Patches requires of a
 // cluster template's patches; its kustomizations and Image Factory schematics
@@ -304,9 +308,15 @@ var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files}}
 // Kubernetes version, read from its installer and kubelet images. And talosctl
 // gen config, for the node's role with that configuration as the patch, must
 // give a machine config that talosctl validate --strict passes for bare metal.
-// Its receipt examines each source document and each node's configuration,
-// and finds at each what is wrong with it. A workspace with no fleet examined
-// nothing, which could not run.
+//
+// kustomize alone does not build a fleet: each of its nodes is built by
+// rendering it. A kustomization below a fleet's root that no other includes
+// and that is no node is then built by nothing, and what it says reaches no
+// machine, so it fails.
+//
+// Its receipt examines each source document, each node's configuration and
+// each kustomization nothing builds, and finds at each what is wrong with it.
+// A workspace with no fleet examined nothing, which could not run.
 // +check
 func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 	return keep(ctx, "talos-validate fleets", func(run *sarif.Run) error {
@@ -340,6 +350,14 @@ func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 
 		examined = append(examined, documents...)
 		found = append(found, typed...)
+
+		for _, dir := range f.Unbuilt {
+			examined = append(examined, dir)
+			found = append(found, finding{
+				dir, ruleUnbuiltKustomization,
+				"no node of its Talos fleet builds on it, so nothing builds it",
+			})
+		}
 
 		for _, role := range fleet.Roles {
 			nodes, err := f.RenderedFiles(ctx, src, role)

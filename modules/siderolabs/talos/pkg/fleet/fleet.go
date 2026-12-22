@@ -130,10 +130,13 @@ func IsSchematic(contents string) bool {
 }
 
 // Fleet is one Talos fleet: the directory its nodes render into, rendered
-// below Root, and its nodes.
+// below Root, its nodes, and Unbuilt, the directories of the kustomizations
+// below Root that no other includes and that are no node: kustomize alone does
+// not build a fleet, and no node builds on them, so nothing builds them.
 type Fleet struct {
-	Root  string
-	Nodes []Node
+	Root    string
+	Nodes   []Node
+	Unbuilt []string
 }
 
 // Node is one node of a fleet: its role, its name, and its kustomization's
@@ -251,6 +254,8 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 
 	byRoot := map[string]*Fleet{}
 
+	var unreached []string
+
 	for _, dir := range slices.Sorted(maps.Keys(ks)) {
 		// A kustomization nothing includes is a node when it reaches Talos
 		// documents. So a base whose last includer is gone, such as a shared
@@ -267,6 +272,8 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 		}
 
 		if !reached {
+			unreached = append(unreached, dir)
+
 			continue
 		}
 
@@ -297,6 +304,19 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 		f.Nodes = append(f.Nodes, n)
 	}
 
+	return sorted(byRoot, unreached), nil
+}
+
+// sorted returns the fleets of byRoot, by root, each with its nodes by role
+// and name, and with each of unreached, the kustomizations no other includes
+// and that are no node, that lies below it as unbuilt.
+func sorted(byRoot map[string]*Fleet, unreached []string) []Fleet {
+	for _, dir := range unreached {
+		if f := within(byRoot, dir); f != nil {
+			f.Unbuilt = append(f.Unbuilt, dir)
+		}
+	}
+
 	fleets := make([]Fleet, 0, len(byRoot))
 	for _, f := range byRoot {
 		slices.SortFunc(f.Nodes, func(a, b Node) int {
@@ -307,7 +327,25 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 
 	slices.SortFunc(fleets, func(a, b Fleet) int { return strings.Compare(a.Root, b.Root) })
 
-	return fleets, nil
+	return fleets
+}
+
+// within returns the fleet of byRoot, by its root, that dir lies below, the
+// nearest when fleets nest, or nil when it lies below none.
+func within(byRoot map[string]*Fleet, dir string) *Fleet {
+	var nearest *Fleet
+
+	for root, f := range byRoot {
+		if root != "." && !strings.HasPrefix(dir, root+"/") {
+			continue
+		}
+
+		if nearest == nil || len(root) > len(nearest.Root) {
+			nearest = f
+		}
+	}
+
+	return nearest
 }
 
 // node returns the node whose kustomization is in dir, of the one role its

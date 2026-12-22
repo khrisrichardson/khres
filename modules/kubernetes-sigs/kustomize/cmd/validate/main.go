@@ -57,18 +57,18 @@ var buildFiles = declaration.Files{
 	Inputs: []string{pins.Transformers, kustomization.References},
 }
 
-// Build fails when a kustomization fails to build, nothing builds it, or a patch changes nothing.
+// Build fails when a kustomization fails to build, or a patch changes nothing.
 //
 // It fails too when a build cannot be run, which tells nothing of the
 // kustomization.
 //
 // Every kustomization is built, through each one no other builds on. A Talos
 // fleet, which kustomize alone does not build, is the exception: its documents
-// are not Kubernetes resources, so each of its nodes is built by rendering it.
-// A fleet's kustomization that no node builds on would then be built by
-// nothing, so it fails here. A KRM function the workspace builds
-// runs from its source, not from its published image, so a kustomization that
-// runs one checks the function as it is.
+// are not Kubernetes resources, so each of its nodes is built by rendering it,
+// and talos-validate's fleets check finds a fleet's kustomization that no node
+// builds on. A KRM function the workspace builds runs from its source, not
+// from its published image, so a kustomization that runs one checks the
+// function as it is.
 //
 // A patch whose target selects nothing builds without an error, so it can
 // change nothing and say nothing. Each patch that names a target, in any
@@ -76,9 +76,9 @@ var buildFiles = declaration.Files{
 // build reaching it fails, whether its target selects no resource or what it
 // sets is already so.
 //
-// Its receipt examines each kustomization it builds or finds unbuilt, and
-// finds each that kustomize rejects, with what kustomize said, each that
-// nothing builds, and each patch that changes nothing.
+// Its receipt examines each kustomization it builds, and finds each that
+// kustomize rejects, with what kustomize said, and each patch that changes
+// nothing.
 // +check
 func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, buildFiles)
@@ -86,28 +86,17 @@ func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error
 	return checkReceipt(ctx, build, src, err, kustomizationBuilds)
 }
 
-// byBuilder splits roots, the kustomizations no other builds on, into those
-// kustomize builds and those inside a Talos fleet that are not its nodes, which
-// nothing builds. A fleet's nodes are rendered, not built by kustomize, and are in
-// neither.
-func byBuilder(roots []string, fleets []fleet.Fleet) (built, orphans []string) {
-	for _, dir := range roots {
-		i := slices.IndexFunc(fleets, func(f fleet.Fleet) bool {
+// outsideFleets returns the roots, the kustomizations no other builds on,
+// that lie inside no Talos fleet: those kustomize builds. A fleet's nodes are
+// rendered, not built by kustomize, and its other roots are built by nothing.
+func outsideFleets(roots []string, fleets []fleet.Fleet) []string {
+	return slices.DeleteFunc(slices.Clone(roots), func(dir string) bool {
+		return slices.ContainsFunc(fleets, func(f fleet.Fleet) bool {
 			rel, err := filepath.Rel(f.Root, dir)
 
 			return err == nil && filepath.IsLocal(rel)
 		})
-		switch {
-		case i < 0:
-			built = append(built, dir)
-		case !slices.ContainsFunc(fleets[i].Nodes, func(n fleet.Node) bool {
-			return dir == n.Path
-		}):
-			orphans = append(orphans, dir)
-		}
-	}
-
-	return built, orphans
+	})
 }
 
 // checkReceipt returns the error of a check that keeps a receipt, the run of

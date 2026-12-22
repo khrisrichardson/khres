@@ -26,24 +26,23 @@ var unmatched = patchAt{
 	patch: kustomization.Patch{Field: kustomization.PatchesField, Index: 1, Line: 7},
 }
 
-// Build is clean when every kustomization builds and none is orphaned, and
-// findings for a rejected build or an orphan; it examines every one.
+// Build is clean when every kustomization builds and every targeted patch
+// changes something, and findings for a rejected build or a patch that changes
+// nothing; it examines every kustomization it builds.
 func TestJudgeBuilds(t *testing.T) {
 	for _, c := range []struct {
 		name      string
 		built     []string
-		orphans   []string
 		rejected  map[string]string
 		unchanged []patchAt
 		want      outcome.Outcome
 		rules     []string
 		artifacts int
 	}{
-		{"all build", []string{app}, nil, nil, nil, outcome.Clean, nil, 1},
+		{"all build", []string{app}, nil, nil, outcome.Clean, nil, 1},
 		{
 			"rejected",
 			[]string{app},
-			nil,
 			map[string]string{app: "bad"},
 			nil,
 			outcome.Findings,
@@ -51,30 +50,19 @@ func TestJudgeBuilds(t *testing.T) {
 			1,
 		},
 		{
-			"orphan",
-			[]string{app},
-			[]string{node},
-			nil,
-			nil,
-			outcome.Findings,
-			[]string{"unbuilt-kustomization"},
-			2,
-		},
-		{
 			"a patch changes nothing",
 			[]string{app},
-			nil,
 			nil,
 			[]patchAt{unmatched},
 			outcome.Findings,
 			[]string{"patch-changes-nothing"},
 			1,
 		},
-		{"nothing", nil, nil, nil, nil, outcome.CouldNotRun, nil, 0},
+		{"nothing", nil, nil, nil, outcome.CouldNotRun, nil, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun(build, "xxh3:0000000000000000")
-			judgeBuilds(run, c.built, c.orphans, c.rejected, c.unchanged)
+			judgeBuilds(run, c.built, c.rejected, c.unchanged)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
@@ -116,7 +104,7 @@ func TestRejection(t *testing.T) {
 // An unchanged patch's result is at its line in its kustomization file.
 func TestJudgeBuildsLocatesThePatch(t *testing.T) {
 	run := outcome.NewRun(build, "xxh3:0000000000000000")
-	judgeBuilds(run, []string{app}, nil, nil, []patchAt{unmatched})
+	judgeBuilds(run, []string{app}, nil, []patchAt{unmatched})
 
 	location := run.Results[0].Locations[0].PhysicalLocation
 	if *location.ArtifactLocation.URI != unmatched.file || *location.Region.StartLine != 7 {

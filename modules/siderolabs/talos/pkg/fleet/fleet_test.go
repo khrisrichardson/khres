@@ -69,11 +69,47 @@ func TestFind(t *testing.T) {
 		{Root: "fleets/b", Nodes: []Node{
 			{roleControlplane, "cp1", "fleets/b/nodes/controlplane/cp1"},
 			{roleWorker, "w1", "fleets/b/nodes/worker/w1"},
-		}},
+		}, Unbuilt: []string{"fleets/b/nodes/worker/w1/notes"}},
 		{Root: "site", Nodes: []Node{
 			{roleControlplane, "alpha", "site/machines/all/alpha"},
 			{roleControlplane, "beta", "site/machines/all/beta"},
 		}},
+	}
+	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
+		t.Errorf("fleetsOf = %+v, want %+v", got, want)
+	}
+}
+
+// A kustomization below a fleet's root that no other includes and that is no
+// node is unbuilt, in the nearest fleet when fleets nest; one below no fleet
+// is not.
+func TestFindUnbuilt(t *testing.T) {
+	node := kustomizationOf("role.yaml")
+	files := tree.Files{
+		"a/nodes/worker/x1/kustomization.yaml":   node,
+		"a/nodes/worker/x1/role.yaml":            worker,
+		"a/extra/kustomization.yaml":             kustomizationOf("web.yaml"),
+		"a/extra/web.yaml":                       deployment,
+		"a/b/nodes/worker/x2/kustomization.yaml": node,
+		"a/b/nodes/worker/x2/role.yaml":          worker,
+		"a/b/stray/kustomization.yaml":           kustomizationOf("web.yaml"),
+		"a/b/stray/web.yaml":                     deployment,
+		"a/included/kustomization.yaml":          kustomizationOf("web.yaml"),
+		"a/included/web.yaml":                    deployment,
+		"apps/kustomization.yaml":                kustomizationOf("../a/included"),
+		"web/kustomization.yaml":                 kustomizationOf("web.yaml"),
+		"web/web.yaml":                           deployment,
+	}
+
+	want := []Fleet{
+		{
+			Root: "a", Nodes: []Node{{roleWorker, "x1", "a/nodes/worker/x1"}},
+			Unbuilt: []string{"a/extra"},
+		},
+		{
+			Root: "a/b", Nodes: []Node{{roleWorker, "x2", "a/b/nodes/worker/x2"}},
+			Unbuilt: []string{"a/b/stray"},
+		},
 	}
 	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
 		t.Errorf("fleetsOf = %+v, want %+v", got, want)
