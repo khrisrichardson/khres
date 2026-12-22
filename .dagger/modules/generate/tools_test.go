@@ -74,7 +74,10 @@ func TestRecordRoundTrip(t *testing.T) {
 // command, and a token in a variable, for every command.
 var signingKeys = []record.FlagType{
 	{Command: "sign", Name: "key", Type: record.TypeSecret},
-	{Name: "token", Type: record.TypeSecret, Env: "WIDGET_TOKEN"},
+	{
+		Name: "token", Type: record.TypeSecret, Env: "WIDGET_TOKEN",
+		Source: "https://example.com/widget/env",
+	},
 }
 
 // A Cobra module's bindings pass the types its record sets, and a record that

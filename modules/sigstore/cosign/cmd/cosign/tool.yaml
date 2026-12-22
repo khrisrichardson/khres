@@ -10,6 +10,10 @@ cli:
     type: Secret
   - name: timestamp-client-key
     type: Secret
+  - name: identity-token
+    type: Secret
+    env: SIGSTORE_ID_TOKEN
+    source: https://github.com/sigstore/cosign/blob/v3.1.7/pkg/providers/envvar/env.go
 framework:
   cobra:
     depth: 3

@@ -739,10 +739,10 @@ func (m *Cosign) Attest(
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
-	identityToken string,
+	identityToken *dagger.Secret,
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	// +optional
 	k8SKeychain bool,
@@ -861,8 +861,8 @@ func (m *Cosign) Attest(
 	if fulcioAuthFlow != "" {
 		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
 	}
-	if identityToken != "" {
-		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	if identityToken != nil {
+		cmd = cmd.WithSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
 	}
 	if k8SKeychain {
 		cmd = cmd.WithExec([]string{"--k8s-keychain"})
@@ -974,10 +974,10 @@ func (m *Cosign) AttestBlob(
 	// --hash: hash of blob in hexadecimal (base16). Used if you want to sign an artifact stored elsewhere and have the hash
 	// +optional
 	hash string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
-	identityToken string,
+	identityToken *dagger.Secret,
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
@@ -1063,8 +1063,8 @@ func (m *Cosign) AttestBlob(
 	if hash != "" {
 		cmd = cmd.WithExec([]string{"--hash=" + hash})
 	}
-	if identityToken != "" {
-		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	if identityToken != nil {
+		cmd = cmd.WithSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
 	}
 	if key != nil {
 		cmd = cmd.WithSecretFile("--key", key)
@@ -1585,10 +1585,10 @@ func (m *Cosign) Sign(
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
-	identityToken string,
+	identityToken *dagger.Secret,
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	// +optional
 	k8SKeychain bool,
@@ -1707,8 +1707,8 @@ func (m *Cosign) Sign(
 	if fulcioAuthFlow != "" {
 		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
 	}
-	if identityToken != "" {
-		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	if identityToken != nil {
+		cmd = cmd.WithSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
 	}
 	if k8SKeychain {
 		cmd = cmd.WithExec([]string{"--k8s-keychain"})
@@ -1820,10 +1820,10 @@ func (m *Cosign) SignBlob(
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	// +optional
 	fulcioAuthFlow string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
+	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	// +optional
-	identityToken string,
+	identityToken *dagger.Secret,
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	// +optional
@@ -1900,8 +1900,8 @@ func (m *Cosign) SignBlob(
 	if fulcioAuthFlow != "" {
 		cmd = cmd.WithExec([]string{"--fulcio-auth-flow=" + fulcioAuthFlow})
 	}
-	if identityToken != "" {
-		cmd = cmd.WithExec([]string{"--identity-token=" + identityToken})
+	if identityToken != nil {
+		cmd = cmd.WithSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
 	}
 	if key != nil {
 		cmd = cmd.WithSecretFile("--key", key)

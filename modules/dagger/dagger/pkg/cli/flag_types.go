@@ -6,6 +6,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -38,6 +39,10 @@ type FlagType struct {
 	// it from; a Secret with none is mounted as a file, whose path the flag
 	// takes.
 	Env string `yaml:"env,omitempty"`
+	// Source is the URL of the tool's documentation, or its source, that says
+	// it reads the flag's value from Env. A record sets Env only where the
+	// CLI's usage does not name the variable, so its Env always needs one.
+	Source string `yaml:"source,omitempty"`
 }
 
 // variable matches the name of an environment variable.
@@ -48,7 +53,8 @@ var flagName = regexp.MustCompile(`^\w[\w.-]*$`)
 
 // Valid fails unless f names a flag, by a name with no dashes before it, in a
 // command of verbs separated by single spaces, typed as one of the Dagger
-// types, with an environment variable only for a Secret.
+// types, with an environment variable only for a Secret and only with the
+// http(s) URL of the source that documents it.
 func (f *FlagType) Valid() error {
 	switch {
 	case !flagName.MatchString(f.Name):
@@ -61,6 +67,22 @@ func (f *FlagType) Valid() error {
 		return fmt.Errorf("flag %s: only a Secret is set in an environment variable", f.Name)
 	case f.Env != "" && !variable.MatchString(f.Env):
 		return fmt.Errorf("flag %s: env %q: want an environment variable's name", f.Name, f.Env)
+	case f.Env != "" && f.Source == "":
+		return fmt.Errorf("flag %s: env %s: want the source that documents it", f.Name, f.Env)
+	}
+
+	return validSource(f)
+}
+
+// validSource fails unless f's source, if any, is an http(s) URL.
+func validSource(f *FlagType) error {
+	if f.Source == "" {
+		return nil
+	}
+
+	u, err := url.Parse(f.Source)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return fmt.Errorf("flag %s: source %q: want an http(s) URL", f.Name, f.Source)
 	}
 
 	return nil
@@ -68,8 +90,9 @@ func (f *FlagType) Valid() error {
 
 // Binding returns f as a generator of bindings takes it, the command's verbs,
 // then --name=Type, and :Env for a Secret set in a variable, such as "sign
-// --key=Secret" or "--token=Secret:GITHUB_TOKEN".
-func (f FlagType) Binding() string {
+// --key=Secret" or "--token=Secret:GITHUB_TOKEN". The generator needs no
+// source, so a binding has none.
+func (f *FlagType) Binding() string {
 	b := "--" + f.Name + "=" + f.Type
 	if f.Env != "" {
 		b += ":" + f.Env
@@ -83,21 +106,23 @@ func (f FlagType) Binding() string {
 }
 
 // binding matches a flag type as Binding writes it: the command's verbs, if
-// any, then --name=Type, and :Env.
-var binding = regexp.MustCompile(`^(?:(\S+(?: \S+)*) )?--(\S+?)=([A-Za-z]+)(?::(\S+))?$`)
+// any, then --name=Type, and :Env, then, after a space, the source's URL.
+var binding = regexp.MustCompile(
+	`^(?:(\S+(?: \S+)*) )?--(\S+?)=([A-Za-z]+)(?::(\S+))?(?: (https?://\S+))?$`)
 
 // ParseFlagTypes returns the flag types bindings write as Binding does, such as
-// "sign --key=Secret", and fails unless they are valid together.
+// "sign --key=Secret", each followed by the URL of its source when it sets an
+// environment variable, and fails unless they are valid together.
 func ParseFlagTypes(bindings []string) ([]FlagType, error) {
 	out := make([]FlagType, 0, len(bindings))
 
 	for _, b := range bindings {
 		m := binding.FindStringSubmatch(b)
 		if m == nil {
-			return nil, fmt.Errorf("flag type %q: want [verbs ]--flag=Type[:ENV]", b)
+			return nil, fmt.Errorf("flag type %q: want [verbs ]--flag=Type[:ENV SOURCE]", b)
 		}
 
-		out = append(out, FlagType{Command: m[1], Name: m[2], Type: m[3], Env: m[4]})
+		out = append(out, FlagType{Command: m[1], Name: m[2], Type: m[3], Env: m[4], Source: m[5]})
 	}
 
 	return out, ValidFlagTypes(out)
