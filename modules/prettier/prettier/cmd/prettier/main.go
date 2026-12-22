@@ -381,9 +381,12 @@ var findingsExitCodes = []int{1}
 // with, as JSON, which Check reads.
 const versionFile = "version.json"
 
-// versionFiles is what Version writes, versionFile, which it derives from the
-// pinned prettier rather than from the workspace.
+// versionFiles is what Version writes, versionFile, and what it reads: the
+// package.json and package-lock.json Lock writes, which it installs prettier
+// from. So when a pin moves, Version runs after Lock, and again if it failed
+// on the lock of the release before.
 var versionFiles = declaration.Files{
+	Inputs: []string{"**/package.json", "**/package-lock.json"},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, InModule: true, Paths: []string{versionFile},
 	}},

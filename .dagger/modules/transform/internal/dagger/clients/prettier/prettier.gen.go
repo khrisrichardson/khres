@@ -43,7 +43,7 @@ func (r *Prettier) WithGraphQLQuery(q *querybuilder.Selection) *Prettier {
 // Changes runs prettier with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:502:1)
+func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:505:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -184,7 +184,7 @@ func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../..
 }
 
 // Terminal opens an interactive shell where prettier would run.
-func (r *Prettier) Terminal() *Container { // prettier (../../main.go:511:1)
+func (r *Prettier) Terminal() *Container { // prettier (../../main.go:514:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -198,7 +198,7 @@ func (r *Prettier) Terminal() *Container { // prettier (../../main.go:511:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Prettier) Version(ws *Workspace) *Generator { // prettier (../../main.go:412:1)
+func (r *Prettier) Version(ws *Workspace) *Generator { // prettier (../../main.go:415:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
