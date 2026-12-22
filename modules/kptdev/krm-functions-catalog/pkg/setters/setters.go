@@ -6,6 +6,12 @@
 // writes as ${setter}, as kpt's apply-setters function reads them. A Marker is
 // the key; Default is kpt's, kpt-set. One library reads and writes them, so
 // every caller agrees on what a value's setters hold.
+//
+// A line may hold other comments beside a setter's, as in # why # <key>:
+// <template>. apply-setters itself, by its source at v0.3.2, reads only a
+// setter comment that comes first, and takes the rest of the line as its
+// template, so it would write a comment that follows into the value. Put other
+// comments before the setter's: apply-setters then leaves the line alone.
 package setters
 
 import (
@@ -50,25 +56,46 @@ func (m Marker) Comment(template string) string {
 }
 
 // Template returns the setter template a scalar's line comment holds, and false
-// when the comment is not one of m's: #, the key and a colon, then the template,
-// one run of characters that are not spaces.
+// when it holds none of m's: #, the key and a colon, then the template, one run
+// of characters that are not spaces. The line may hold other comments before
+// and after it, each starting with a # that follows a space, as YAML's do. It
+// is false when the line holds two of m's, since a value has one template.
 func (m Marker) Template(lineComment string) (string, bool) {
-	rest, ok := strings.CutPrefix(strings.TrimSpace(lineComment), "#")
-	if !ok {
+	marked := m.marked(lineComment)
+	if len(marked) != 1 || marked[0] == "" || strings.ContainsAny(marked[0], space) {
 		return "", false
 	}
 
-	rest, ok = strings.CutPrefix(strings.TrimLeft(rest, space), m.Search())
-	if !ok {
-		return "", false
+	return marked[0], true
+}
+
+// marked returns what follows the key in each of m's comments that lineComment
+// holds, whether or not it is a template.
+func (m Marker) marked(lineComment string) []string {
+	lineComment = strings.TrimSpace(lineComment)
+	if !strings.HasPrefix(lineComment, "#") {
+		return nil
 	}
 
-	template := strings.Trim(rest, space)
-	if template == "" || strings.ContainsAny(template, space) {
-		return "", false
+	var marked []string
+
+	start := 1
+
+	for i := 1; i <= len(lineComment); i++ {
+		if i < len(lineComment) &&
+			(lineComment[i] != '#' || !strings.ContainsRune(space, rune(lineComment[i-1]))) {
+			continue
+		}
+
+		comment := strings.Trim(lineComment[start:i], space)
+		if rest, ok := strings.CutPrefix(comment, m.Search()); ok {
+			marked = append(marked, strings.TrimLeft(rest, space))
+		}
+
+		start = i + 1
 	}
 
-	return template, true
+	return marked
 }
 
 // Names returns the setters template names, each once, in the order it first
@@ -157,8 +184,10 @@ func Render(template string, values map[string]string) (string, bool) {
 // fact is used, and nowhere else.
 //
 // It fails on a scalar its template does not match, since that value was not
-// written by its setters, on one that does not fit on its line, and on a key
-// with no scalar beside it, whose line's comment YAML gives to the key.
+// written by its setters, on one that does not fit on its line, on a key with
+// no scalar beside it, whose line's comment YAML gives to the key, and on a
+// setter comment that names a setter of values and is not one Template reads,
+// which would otherwise keep its value with nothing said.
 func (m Marker) Write(
 	contents string, values map[string]string,
 ) (written string, lines []int, err error) {
@@ -230,9 +259,16 @@ func (m Marker) replacement(
 		return inplace.Replacement{}, false, nil
 	}
 
-	template, ok := m.Template(node.LineComment)
-	if !ok || !namesAny(template, values) {
+	marked := m.marked(node.LineComment)
+	if !namesAny(strings.Join(marked, " "), values) {
 		return inplace.Replacement{}, false, nil
+	}
+
+	template, ok := m.Template(node.LineComment)
+	if !ok {
+		return inplace.Replacement{}, false, fmt.Errorf("line %d: %q is not one setter comment: "+
+			"want %s, with no space in the template", node.Line, node.LineComment,
+			m.Comment("<template>"))
 	}
 
 	if key {

@@ -14,6 +14,7 @@ import (
 	"github.com/kptdev/krm-functions-catalog/functions/go/apply-setters/applysetters"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
@@ -31,14 +32,14 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 		winner = e.ValueFn(res.Data)
 	}
 
-	var setters []applysetters.Setter
+	var named []applysetters.Setter
 	for _, name := range e.setterNames() {
-		setters = append(setters, settersFor(name, winner, res)...)
+		named = append(named, settersFor(name, winner, res)...)
 	}
 
 	var changed []*yaml.RNode
 
-	as := applysetters.ApplySetters{Setters: setters}
+	as := applysetters.ApplySetters{Setters: named}
 
 	for _, node := range targets {
 		// Compare the serialized YAML before and after to detect a change.
@@ -49,7 +50,11 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 			continue
 		}
 
+		restore := setterAlone(pinned)
 		_, err := as.Filter([]*yaml.RNode{node})
+
+		restore()
+
 		if err != nil {
 			return nil, fmt.Errorf("failed to apply setter to node: %w", err)
 		}
@@ -66,16 +71,35 @@ func (e *BaseEngine[T]) ApplySetters(targets, _ []*yaml.RNode) ([]*yaml.RNode, e
 	return changed, nil
 }
 
+// setterAlone leaves the setter comment of each scalar of pinned alone on its
+// line until restore puts back the comments beside it. apply-setters reads only
+// a setter comment that comes first, and takes the rest of the line, other
+// comments included, as its template.
+func setterAlone(pinned map[*yaml.Node][2]string) (restore func()) {
+	comments := make(map[*yaml.Node]string, len(pinned))
+
+	for n, was := range pinned {
+		comments[n] = n.LineComment
+		n.LineComment = setters.Default.Comment(was[0])
+	}
+
+	return func() {
+		for n, comment := range comments {
+			n.LineComment = comment
+		}
+	}
+}
+
 // settersFor returns the setters named name: the value itself, the SemVer parts of res when it
 // parsed as SemVer, and the protocol metadata of its Data.
 func settersFor[T any](name, value string, res *version.Version[T]) []applysetters.Setter {
-	setters := []applysetters.Setter{{Name: name, Value: value}}
+	named := []applysetters.Setter{{Name: name, Value: value}}
 
 	if sv := res.SemVer; sv != nil {
 		major := strconv.FormatUint(sv.Major(), 10)
 		minor := strconv.FormatUint(sv.Minor(), 10)
 		patch := strconv.FormatUint(sv.Patch(), 10)
-		setters = append(setters,
+		named = append(named,
 			applysetters.Setter{Name: name + "?semver/major", Value: major},
 			applysetters.Setter{Name: name + "?semver/major.minor", Value: major + "." + minor},
 			applysetters.Setter{
@@ -94,9 +118,9 @@ func settersFor[T any](name, value string, res *version.Version[T]) []applysette
 	// separator ("?ref/hash/short", ":tag", "@digest"), so it is appended to the name as is.
 	if provider, ok := any(res.Data).(version.MetadataProvider); ok {
 		for suffix, val := range provider.GetMetadata() {
-			setters = append(setters, applysetters.Setter{Name: name + suffix, Value: val})
+			named = append(named, applysetters.Setter{Name: name + suffix, Value: val})
 		}
 	}
 
-	return setters
+	return named
 }

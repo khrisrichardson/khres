@@ -46,6 +46,12 @@ as ${setter}, as kpt's apply-setters function reads them. A Marker is the key;
 Default is kpt's, kpt-set. One library reads and writes them, so every caller
 agrees on what a value's setters hold.
 
+A line may hold other comments beside a setter's, as in # why # \<key>:
+\<template>. apply-setters itself, by its source at v0.3.2, reads only a setter
+comment that comes first, and takes the rest of the line as its template, so it
+would write a comment that follows into the value. Put other comments before the
+setter's: apply-setters then leaves the line alone.
+
 </details>
 
 <!-- END library -->
