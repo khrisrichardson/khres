@@ -1505,9 +1505,10 @@ func (m *Buf) Curl(
 	// +optional
 	// +default="60"
 	keepaliveTime string,
+	// Mounted as a file, whose path it takes.
 	// --key: Path to a PEM-encoded X509 private key file, for using client certificates with TLS. This
 	// +optional
-	key string,
+	key *dagger.Secret,
 	// --list-methods: When set, the command lists supported methods and then exits. If server reflection is used
 	// +optional
 	listMethods string,
@@ -1592,8 +1593,8 @@ func (m *Buf) Curl(
 	if keepaliveTime != "60" {
 		cmd = cmd.WithExec([]string{"--keepalive-time=" + keepaliveTime})
 	}
-	if key != "" {
-		cmd = cmd.WithExec([]string{"--key=" + key})
+	if key != nil {
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if listMethods != "" {
 		cmd = cmd.WithExec([]string{"--list-methods=" + listMethods})

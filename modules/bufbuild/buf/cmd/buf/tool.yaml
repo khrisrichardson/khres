@@ -4,6 +4,10 @@ cli:
   repo: github.com/bufbuild/buf
   pkg: cmd/buf
   about: which lints, formats and generates Protocol Buffers and detects breaking changes
+  flags:
+  - command: curl
+    name: key
+    type: Secret
 framework:
   cobra:
     depth: 3

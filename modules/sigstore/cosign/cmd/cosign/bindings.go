@@ -23,6 +23,13 @@ const bindingsFile = "commands.gen.go"
 // bindingsDepth is how many verbs deep Bindings walks the subcommands.
 const bindingsDepth = 3
 
+// bindingsTypes are the Dagger types tool.yaml sets for flags whose type
+// cosign does not declare, or declares wrong.
+var bindingsTypes = []string{
+	"import-key-pair --key=Secret",
+	"--timestamp-client-key=Secret",
+}
+
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned cosign rather than from the workspace.
 var bindingsFiles = declaration.Files{
@@ -42,7 +49,9 @@ func (m *Cosign) Bindings(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Cosign",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "cosign"})
+		cobragenerate.CobraGenerateCommandsOpts{
+			Depth: bindingsDepth, Module: "cosign", Types: bindingsTypes,
+		})
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

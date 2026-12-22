@@ -4,6 +4,12 @@ cli:
   repo: github.com/sigstore/cosign
   pkg: cmd/cosign
   about: which signs and verifies container images
+  flags:
+  - command: import-key-pair
+    name: key
+    type: Secret
+  - name: timestamp-client-key
+    type: Secret
 framework:
   cobra:
     depth: 3

@@ -8,6 +8,19 @@ cli:
     pkg/machinery/gendata/data/sha: '{commit:8}'
     pkg/machinery/gendata/data/tag: '{tag}'
     pkg/machinery/gendata/data/username: siderolabs
+  flags:
+  - command: cluster create dev
+    name: image-cache-tls-key-file
+    type: Secret
+  - command: config add
+    name: key
+    type: Secret
+  - command: gen csr
+    name: key
+    type: Secret
+  - command: image cache-serve
+    name: tls-key-file
+    type: Secret
 framework:
   cobra:
     depth: 3

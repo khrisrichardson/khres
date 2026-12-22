@@ -21,6 +21,9 @@ func FuzzParse(f *testing.F) {
 			"    floors:\n      golang.org/x/net: v0.38.0\n  named: true\n",
 		cli + "framework:\n  flag: {}\ninstall:\n  wolfi: {apk: widget, binPath: /usr/bin/widget}\n",
 		cli + "framework:\n  flag: {}\ninstall:\n  npm: {package: '@scope/widget'}\n",
+		cli + "  flags:\n  - {command: sign, name: key, type: Secret}\n" +
+			"  - {name: token, type: Secret, env: WIDGET_TOKEN}\n" +
+			"framework:\n  cobra: {depth: 2}\ninstall:\n  release: {}\n",
 		"repo: github.com/example/widget\nframework: cobra\n",
 		Header + cli,
 	} {

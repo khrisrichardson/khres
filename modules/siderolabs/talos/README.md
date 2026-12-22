@@ -319,7 +319,7 @@ with what those files hold at a newer release.
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L62)             | holds each module that ports Talos code at the versions Talos builds with                  |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L67)           | writes each node's configuration for every Talos fleet in the workspace                    |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)   | writes each Image Factory schematic's ID into its images' setters                          |
-| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L39)             | regenerates commands.gen.go from the pinned talosctl                                       |
+| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)             | regenerates commands.gen.go from the pinned talosctl                                       |
 
 | Pin                                            | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :--------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |

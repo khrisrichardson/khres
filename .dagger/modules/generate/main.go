@@ -141,6 +141,10 @@ type tool struct {
 	Generator string // module that walks the CLI's subcommands; "" for "flag"
 	Depth     int    // how many verbs deep Generator walks
 
+	// FlagTypes set the Dagger type of each flag whose type the CLI does not
+	// declare, or declares wrong, for its bindings.
+	FlagTypes []record.FlagType
+
 	SilentWhenClean bool // a "flag" CLI prints nothing when it has no findings
 	// FindingsExitCodes are the statuses a "flag" CLI exits with when it found
 	// something, such as [1]; any other but 0 means it could not run.
@@ -292,6 +296,13 @@ func (m *Generate) Tool(
 	// as "transformers.yaml". Where one does, the Transformer is added to it.
 	// +optional
 	transformerFile string,
+	// The Dagger types of flags whose type the CLI does not declare, or
+	// declares wrong, each "[verbs ]--flag=Type[:ENV]", Type one of String,
+	// File, Directory or Secret, and ENV the variable a Secret is set in, such
+	// as "sign --key=Secret" for a private key, which is mounted as a file.
+	// Read only for a Cobra CLI so far.
+	// +optional
+	flagTypes []string,
 ) (*dagger.Changeset, error) {
 	install, err := refInstall(tag, branch, install)
 	if err != nil {
@@ -324,7 +335,11 @@ func (m *Generate) Tool(
 		},
 	}
 
-	err = flag.Valid()
+	var typesErr error
+
+	t.FlagTypes, typesErr = record.ParseFlagTypes(flagTypes)
+
+	err = errors.Join(flag.Valid(), typesErr)
 	if err != nil {
 		return nil, err
 	}
@@ -420,7 +435,8 @@ func refInstall(tag, branch, install string) (string, error) {
 }
 
 // withFramework sets t's framework, the one its CLI's packages import unless
-// framework names one, and the generator that writes its bindings.
+// framework names one, and the generator that writes its bindings, which must
+// read t's flags' types.
 func withFramework(ctx context.Context, t *tool, framework string) error {
 	var err error
 	if framework == "" {
@@ -435,7 +451,7 @@ func withFramework(ctx context.Context, t *tool, framework string) error {
 
 	t.Framework = framework
 
-	return nil
+	return flagTypesRead(framework, t.FlagTypes)
 }
 
 // withReadme returns src with a README in t's project directory, when it has
