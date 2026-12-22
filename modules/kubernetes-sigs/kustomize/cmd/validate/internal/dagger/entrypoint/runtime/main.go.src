@@ -157,10 +157,12 @@ var basePatchesFiles = declaration.Files{
 // selects no resource or what it sets is already so: a base shared by several
 // roots may hold a patch for a resource only some of them have. So bases are
 // judged here, across every root, not by each root's Build. A root kustomize
-// rejects is left to its Build, and judges no patch here.
+// rejects judges no patch, so with one the check could not run, naming the
+// root and what kustomize said.
 //
-// Its receipt examines each root kustomization, and finds each base's patch
-// that changes nothing.
+// Its receipt examines each root kustomization that builds, and finds each
+// base's patch that changes nothing in any of them and that no rejected root
+// reaches.
 // +check
 func (*KustomizeValidate) BasePatches(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, basePatchesFiles)
