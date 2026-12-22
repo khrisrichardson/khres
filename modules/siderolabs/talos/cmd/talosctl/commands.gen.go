@@ -217,7 +217,6 @@ func (n *Cluster) CreateDev(
 	// +optional
 	noMasqueradeCidrs []string,
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	omniApiEndpoint string,
 	// --primary-disks: number of primary disks to create for each VM (each sized by --disk)
@@ -253,7 +252,6 @@ func (n *Cluster) CreateDev(
 	// +default="v1.14.8"
 	talosVersion string,
 	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --uki-path: the UKI image path to use for the initial boot
@@ -714,7 +712,6 @@ func (n *Cluster) CreateDocker(
 	// +default="10.5.0.0/24"
 	subnet string,
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfigDestination string,
 	// --workers: the number of workers to create
@@ -805,7 +802,7 @@ func (n *Cluster) CreateQemu(
 	// +default="virtio:10GiB,virtio:6GiB"
 	disks string,
 	// --image-factory-auth: username:password for authenticating with the Image Factory
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// +optional
 	imageFactoryAuth string,
 	// --image-factory-url: Image Factory url
@@ -825,7 +822,6 @@ func (n *Cluster) CreateQemu(
 	// +default="2.0GiB"
 	memoryWorkers string,
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	omniApiEndpoint string,
 	// --presets: list of presets to apply
@@ -839,7 +835,6 @@ func (n *Cluster) CreateQemu(
 	// +default="v1.14.8"
 	talosVersion string,
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfigDestination string,
 	// --workers: the number of workers to create
@@ -1341,7 +1336,6 @@ func (n *Gen) Config(
 	// +optional
 	withKubespan bool,
 	// --with-secrets: use a secrets file generated using 'gen secrets'
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	withSecrets string,
 ) *TalosctlCommand {
@@ -1445,7 +1439,6 @@ func (n *Gen) Csr(
 	// +optional
 	ip string,
 	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	key string,
 	// --roles: roles
@@ -1512,7 +1505,7 @@ func (n *Gen) Secrets(
 	// +optional
 	fromKubernetesPki string,
 	// --kubernetes-bootstrap-token: use the provided bootstrap token as input
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// +optional
 	kubernetesBootstrapToken string,
 	// --output-file: path of the output file, or "-" for stdout
@@ -1520,7 +1513,6 @@ func (n *Gen) Secrets(
 	// +default="secrets.yaml"
 	outputFile string,
 	// --talos-version: the desired Talos version to generate secrets bundle for (backwards compatibility, e.g. v0.8)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosVersion string,
 ) *TalosctlCommand {
@@ -2133,7 +2125,6 @@ func (m *Talosctl) ApplyConfig(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
@@ -2207,7 +2198,6 @@ func (m *Talosctl) Bootstrap(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2269,7 +2259,6 @@ func (m *Talosctl) Cgroups(
 	// +optional
 	skipCriResolve bool,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2328,7 +2317,6 @@ func (m *Talosctl) Containers(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2377,7 +2365,6 @@ func (m *Talosctl) Copy(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2423,7 +2410,6 @@ func (m *Talosctl) Dashboard(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --update-interval: interval between updates
@@ -2483,7 +2469,6 @@ func (m *Talosctl) Debug(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2547,7 +2532,6 @@ func (m *Talosctl) Dmesg(
 	// +optional
 	tail bool,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2612,7 +2596,6 @@ func (m *Talosctl) Edit(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
@@ -2685,7 +2668,6 @@ func (m *Talosctl) Events(
 	// +optional
 	tail int,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2758,7 +2740,6 @@ func (m *Talosctl) Get(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --watch: watch resource changes
@@ -2838,7 +2819,6 @@ func (m *Talosctl) Health(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --wait-timeout: timeout to wait for the cluster to be ready
@@ -2922,7 +2902,6 @@ func (m *Talosctl) Kubeconfig(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -2990,7 +2969,6 @@ func (m *Talosctl) List(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --type: filter by specified types:
@@ -3070,7 +3048,6 @@ func (m *Talosctl) Logs(
 	// +optional
 	tail int,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3137,7 +3114,6 @@ func (m *Talosctl) Memory(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --verbose: display extended memory statistics
@@ -3195,7 +3171,6 @@ func (m *Talosctl) Mounts(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3265,7 +3240,6 @@ func (m *Talosctl) Netstat(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --tcp: display only TCP sockets
@@ -3378,7 +3352,6 @@ func (m *Talosctl) Patch(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
@@ -3459,7 +3432,6 @@ func (m *Talosctl) Pcap(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3524,7 +3496,6 @@ func (m *Talosctl) Processes(
 	// +default="rss"
 	sortFlag string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3573,7 +3544,6 @@ func (m *Talosctl) Read(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3637,7 +3607,6 @@ func (m *Talosctl) Reboot(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
@@ -3748,7 +3717,6 @@ func (m *Talosctl) Reset(
 	// +optional
 	systemLabelsToWipe []string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
@@ -3830,7 +3798,6 @@ func (m *Talosctl) Restart(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3879,7 +3846,6 @@ func (m *Talosctl) Rollback(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -3950,7 +3916,6 @@ func (m *Talosctl) RotateCa(
 	// +default=true
 	talos bool,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --with-docs: patch all machine configs adding the documentation for each field
@@ -4043,7 +4008,6 @@ func (m *Talosctl) Service(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -4101,7 +4065,6 @@ func (m *Talosctl) Shutdown(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
@@ -4171,7 +4134,6 @@ func (m *Talosctl) Stats(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -4242,7 +4204,6 @@ func (m *Talosctl) Support(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --verbose: verbose output
@@ -4318,7 +4279,6 @@ func (m *Talosctl) Time(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {
@@ -4400,7 +4360,6 @@ func (m *Talosctl) Upgrade(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
@@ -4534,7 +4493,6 @@ func (m *Talosctl) UpgradeK8S(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --to: the Kubernetes control plane version to upgrade to
@@ -4656,7 +4614,6 @@ func (m *Talosctl) Usage(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 	// --threshold: threshold exclude entries smaller than SIZE if positive, or entries greater than SIZE if negative
@@ -4756,7 +4713,6 @@ func (m *Talosctl) Version(
 	// +optional
 	siderov1KeysDir string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	talosconfig string,
 ) *TalosctlCommand {

@@ -99,7 +99,7 @@ type Entrypoint implements ModuleEntrypoint {
           function("Login", typeDef.withObject("SyftCommand"))
             .withDescription("Login prepares the \"syft login\" command.\nLog in to a registry")
             .withSourceMap(sourceMap("commands.gen.go", 205, 1))
-            .withArg("password", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--password: Password\nUnresolved: this flag takes a secret on the command line; see #439.", sourceMap: sourceMap("commands.gen.go", 209, 2))
+            .withArg("password", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--password: Password\nUnresolved: this flag may take a secret on the command line; see #439.", sourceMap: sourceMap("commands.gen.go", 209, 2))
             .withArg("passwordStdin", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--password-stdin: Take the password from stdin", sourceMap: sourceMap("commands.gen.go", 212, 2))
             .withArg("username", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--username: Username", sourceMap: sourceMap("commands.gen.go", 215, 2))
         )

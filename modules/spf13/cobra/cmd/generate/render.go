@@ -77,8 +77,13 @@ func parameters(c *command) string {
 			fmt.Fprintf(&b, "\t// One of: %s.\n", strings.Join(f.Values, ", "))
 		}
 
-		if secretOnCommandLine(f) {
-			b.WriteString("\t// Unresolved: this flag takes a secret on the command line; see #439.\n")
+		switch {
+		case f.Kind == kindSecret && f.Env != "":
+			fmt.Fprintf(&b, "\t// Set in %s, never on the command line.\n", f.Env)
+		case f.Kind == kindSecret:
+			b.WriteString("\t// Mounted as a file, whose path it takes.\n")
+		case f.Unresolved:
+			b.WriteString("\t// Unresolved: this flag may take a secret on the command line; see #439.\n")
 		}
 
 		b.WriteString("\t// +optional\n")
@@ -93,15 +98,6 @@ func parameters(c *command) string {
 	return b.String()
 }
 
-// secretOnCommandLine reports whether f takes secret material, by its name or
-// usage, as a text value on the command line, such as a --password. Such a
-// flag stays text, marked unresolved, for the tool's record to decide.
-func secretOnCommandLine(f *flag) bool {
-	text := f.Kind == kindString || f.Kind == kindStrings
-
-	return text && (namesSecret(strings.ReplaceAll(f.Name, "-", " ")) || namesSecret(f.Usage))
-}
-
 // results returns what c's method returns: the command, and an error when
 // passing a file can fail.
 func results(typeName string, c *command) string {
@@ -113,10 +109,12 @@ func results(typeName string, c *command) string {
 }
 
 // passing returns the statements that pass each flag given to c's method to
-// the command c, as --<flag>=<value>, or, for a file, directory or secret,
-// through WithFile, WithDirectory or WithSecretFile, which mount it. A flag is
-// passed only when its argument differs from the default the tool prints, so
-// the tool's own default holds when it is left out.
+// the command c, as --<flag>=<value>, or, for a file, directory or secret
+// file, through WithFile, WithDirectory or WithSecretFile, which mount it. A
+// secret the tool reads from an environment variable is set there through
+// WithSecretVariable instead, and its flag is left off. A flag is passed only
+// when its argument differs from the default the tool prints, so the tool's
+// own default holds when it is left out.
 func passing(c *command) string {
 	var b strings.Builder
 
@@ -131,6 +129,9 @@ func passing(c *command) string {
 				"if cmd, err = cmd.WithFile(ctx, %[2]s, %[1]s); err != nil {\nreturn nil, err\n}\n}\n")
 		case f.Kind == kindDirectory:
 			mounting(&b, f, "if %[1]s != nil {\ncmd = cmd.WithDirectory(%[2]s, %[1]s)\n}\n")
+		case f.Kind == kindSecret && f.Env != "":
+			fmt.Fprintf(&b, "if %[1]s != nil {\ncmd = cmd.WithSecretVariable(%[2]q, %[1]s)\n}\n",
+				f.Param, f.Env)
 		case f.Kind == kindSecret:
 			mounting(&b, f, "if %[1]s != nil {\ncmd = cmd.WithSecretFile(%[2]s, %[1]s)\n}\n")
 		case f.Many:
@@ -186,7 +187,10 @@ func imports(module string, cmds []command) ([]string, error) {
 	var ctx, number, objects bool
 
 	for _, c := range cmds {
-		for _, f := range c.Flags {
+		for i := range c.Flags {
+			f := &c.Flags[i]
+			// Neither a mounted secret nor one set in a variable needs a context:
+			// only a file keeps its name.
 			ctx = ctx || f.Kind == kindFile
 			number = number || (f.Kind == kindInt && !f.Many)
 			objects = objects || f.Kind == kindFile || f.Kind == kindDirectory ||

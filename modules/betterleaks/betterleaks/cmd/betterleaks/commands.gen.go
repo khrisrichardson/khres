@@ -4,6 +4,8 @@ package main
 
 import (
 	"strconv"
+
+	"dagger/betterleaks/internal/dagger"
 )
 
 // --- Namespaces ---
@@ -123,9 +125,9 @@ func (m *Betterleaks) Github(
 	// +optional
 	since string,
 	// --token: GitHub personal access token (or set GITHUB_TOKEN)
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Set in GITHUB_TOKEN, never on the command line.
 	// +optional
-	token string,
+	token *dagger.Secret,
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
 	// +optional
 	until string,
@@ -152,8 +154,8 @@ func (m *Betterleaks) Github(
 	if since != "" {
 		cmd = cmd.WithExec([]string{"--since=" + since})
 	}
-	if token != "" {
-		cmd = cmd.WithExec([]string{"--token=" + token})
+	if token != nil {
+		cmd = cmd.WithSecretVariable("GITHUB_TOKEN", token)
 	}
 	if until != "" {
 		cmd = cmd.WithExec([]string{"--until=" + until})
@@ -194,9 +196,9 @@ func (m *Betterleaks) Gitlab(
 	// +optional
 	since string,
 	// --token: GitLab personal access token (or set GITLAB_TOKEN)
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Set in GITLAB_TOKEN, never on the command line.
 	// +optional
-	token string,
+	token *dagger.Secret,
 	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
 	// +optional
 	until string,
@@ -229,8 +231,8 @@ func (m *Betterleaks) Gitlab(
 	if since != "" {
 		cmd = cmd.WithExec([]string{"--since=" + since})
 	}
-	if token != "" {
-		cmd = cmd.WithExec([]string{"--token=" + token})
+	if token != nil {
+		cmd = cmd.WithSecretVariable("GITLAB_TOKEN", token)
 	}
 	if until != "" {
 		cmd = cmd.WithExec([]string{"--until=" + until})
@@ -261,9 +263,9 @@ func (m *Betterleaks) Huggingface(
 	// +optional
 	maxBucketObjectSize int,
 	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Set in HUGGINGFACE_TOKEN, never on the command line.
 	// +optional
-	token string,
+	token *dagger.Secret,
 ) *BetterleaksCommand {
 	cmd := NewBetterleaksCommand(m, "huggingface")
 	for _, v := range exclude {
@@ -284,8 +286,8 @@ func (m *Betterleaks) Huggingface(
 	if maxBucketObjectSize != 0 {
 		cmd = cmd.WithExec([]string{"--max-bucket-object-size=" + strconv.Itoa(maxBucketObjectSize)})
 	}
-	if token != "" {
-		cmd = cmd.WithExec([]string{"--token=" + token})
+	if token != nil {
+		cmd = cmd.WithSecretVariable("HUGGINGFACE_TOKEN", token)
 	}
 
 	return cmd
@@ -295,8 +297,9 @@ func (m *Betterleaks) Huggingface(
 // scan an S3 (or S3-compatible) bucket for secrets
 func (m *Betterleaks) S3(
 	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID)
+	// Set in AWS_ACCESS_KEY_ID, never on the command line.
 	// +optional
-	accessKey string,
+	accessKey *dagger.Secret,
 	// --anonymous: do not sign requests; ignore AWS_* env vars and --access-key/--secret-key
 	// +optional
 	anonymous bool,
@@ -307,20 +310,20 @@ func (m *Betterleaks) S3(
 	// +optional
 	region string,
 	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Set in AWS_SECRET_ACCESS_KEY, never on the command line.
 	// +optional
-	secretKey string,
+	secretKey *dagger.Secret,
 	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Set in AWS_SESSION_TOKEN, never on the command line.
 	// +optional
-	sessionToken string,
+	sessionToken *dagger.Secret,
 	// --workers: concurrent object fetches (0 = 16 default)
 	// +optional
 	workers int,
 ) *BetterleaksCommand {
 	cmd := NewBetterleaksCommand(m, "s3")
-	if accessKey != "" {
-		cmd = cmd.WithExec([]string{"--access-key=" + accessKey})
+	if accessKey != nil {
+		cmd = cmd.WithSecretVariable("AWS_ACCESS_KEY_ID", accessKey)
 	}
 	if anonymous {
 		cmd = cmd.WithExec([]string{"--anonymous"})
@@ -331,11 +334,11 @@ func (m *Betterleaks) S3(
 	if region != "" {
 		cmd = cmd.WithExec([]string{"--region=" + region})
 	}
-	if secretKey != "" {
-		cmd = cmd.WithExec([]string{"--secret-key=" + secretKey})
+	if secretKey != nil {
+		cmd = cmd.WithSecretVariable("AWS_SECRET_ACCESS_KEY", secretKey)
 	}
-	if sessionToken != "" {
-		cmd = cmd.WithExec([]string{"--session-token=" + sessionToken})
+	if sessionToken != nil {
+		cmd = cmd.WithSecretVariable("AWS_SESSION_TOKEN", sessionToken)
 	}
 	if workers != 0 {
 		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
@@ -366,14 +369,12 @@ func (m *Betterleaks) Validate(
 	// +optional
 	capture []string,
 	// --component: credential component as rule-id=secret (repeatable)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	component []string,
 	// --list: list rules that support direct validation
 	// +optional
 	list bool,
 	// --rule-id: rule whose validation expression should validate the secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	ruleId string,
 	// --simple: print only the validation status

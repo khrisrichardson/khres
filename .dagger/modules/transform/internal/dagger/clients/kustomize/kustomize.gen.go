@@ -56,71 +56,71 @@ type KustomizeBuildOpts struct {
 	//
 	// --as-current-user: use the uid and gid of the command executor to run the function in the container
 	//
-	AsCurrentUser bool // kustomize (../../commands.gen.go:892:2)
+	AsCurrentUser bool // kustomize (../../commands.gen.go:883:2)
 	//
 	// --enable-alpha-plugins: enable kustomize plugins
 	//
-	EnableAlphaPlugins bool // kustomize (../../commands.gen.go:895:2)
+	EnableAlphaPlugins bool // kustomize (../../commands.gen.go:886:2)
 	//
 	// --enable-exec: enable support for exec functions (raw executables); do not use for untrusted configs! (Alpha)
 	//
-	EnableExec bool // kustomize (../../commands.gen.go:898:2)
+	EnableExec bool // kustomize (../../commands.gen.go:889:2)
 	//
 	// --enable-helm: Enable use of the Helm chart inflator generator.
 	//
-	EnableHelm bool // kustomize (../../commands.gen.go:901:2)
+	EnableHelm bool // kustomize (../../commands.gen.go:892:2)
 	//
 	// --env: a list of environment variables to be used by functions
 	//
-	Env []string // kustomize (../../commands.gen.go:904:2)
+	Env []string // kustomize (../../commands.gen.go:895:2)
 	//
 	// --helm-api-versions: Kubernetes api versions used by Helm for Capabilities.APIVersions
 	//
-	HelmAPIVersions []string // kustomize (../../commands.gen.go:907:2)
+	HelmAPIVersions []string // kustomize (../../commands.gen.go:898:2)
 	//
 	// --helm-command: helm command (path to executable)
 	//
 	//
 	// Default: "helm"
-	HelmCommand string // kustomize (../../commands.gen.go:911:2)
+	HelmCommand string // kustomize (../../commands.gen.go:902:2)
 	//
 	// --helm-debug: Enable debug output from the Helm chart inflator generator.
 	//
-	HelmDebug bool // kustomize (../../commands.gen.go:914:2)
+	HelmDebug bool // kustomize (../../commands.gen.go:905:2)
 	//
 	// --helm-kube-version: Kubernetes version used by Helm for Capabilities.KubeVersion
 	//
-	HelmKubeVersion string // kustomize (../../commands.gen.go:917:2)
+	HelmKubeVersion string // kustomize (../../commands.gen.go:908:2)
 	//
 	// --load-restrictor: if set to 'LoadRestrictionsNone', local kustomizations may load files from outside their root. This does, however, break the relocatability of the kustomization.
 	// One of: LoadRestrictionsNone, LoadRestrictionsRootOnly.
 	//
 	//
 	// Default: "LoadRestrictionsRootOnly"
-	LoadRestrictor string // kustomize (../../commands.gen.go:922:2)
+	LoadRestrictor string // kustomize (../../commands.gen.go:913:2)
 	//
 	// --mount: a list of storage options read from the filesystem
 	//
-	Mount []string // kustomize (../../commands.gen.go:925:2)
+	Mount []string // kustomize (../../commands.gen.go:916:2)
 	//
 	// --network: enable network access for functions that declare it
 	//
-	Network bool // kustomize (../../commands.gen.go:928:2)
+	Network bool // kustomize (../../commands.gen.go:919:2)
 	//
 	// --network-name: the docker network to run the container in
 	//
 	//
 	// Default: "bridge"
-	NetworkName string // kustomize (../../commands.gen.go:932:2)
+	NetworkName string // kustomize (../../commands.gen.go:923:2)
 	//
 	// --output: If specified, write output to this path.
 	//
-	Output string // kustomize (../../commands.gen.go:935:2)
+	Output string // kustomize (../../commands.gen.go:926:2)
 }
 
 // Build prepares the "kustomize build" command.
 // Build a kustomization target from a directory or URL
-func (r *Kustomize) Build(opts ...KustomizeBuildOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:889:1)
+func (r *Kustomize) Build(opts ...KustomizeBuildOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:880:1)
 	q := r.query.Select("build")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `asCurrentUser` optional argument
@@ -225,40 +225,40 @@ type KustomizeCreateOpts struct {
 	//
 	// --annotations: Add one or more common annotations.
 	//
-	Annotations string // kustomize (../../commands.gen.go:989:2)
+	Annotations string // kustomize (../../commands.gen.go:980:2)
 	//
 	// --autodetect: Search for kubernetes resources in the current directory to be added to the kustomization file.
 	//
-	Autodetect bool // kustomize (../../commands.gen.go:992:2)
+	Autodetect bool // kustomize (../../commands.gen.go:983:2)
 	//
 	// --labels: Add one or more common labels.
 	//
-	Labels string // kustomize (../../commands.gen.go:995:2)
+	Labels string // kustomize (../../commands.gen.go:986:2)
 	//
 	// --nameprefix: Sets the value of the namePrefix field in the kustomization file.
 	//
-	Nameprefix string // kustomize (../../commands.gen.go:998:2)
+	Nameprefix string // kustomize (../../commands.gen.go:989:2)
 	//
 	// --namespace: Set the value of the namespace field in the kustomization file.
 	//
-	Namespace string // kustomize (../../commands.gen.go:1001:2)
+	Namespace string // kustomize (../../commands.gen.go:992:2)
 	//
 	// --namesuffix: Sets the value of the nameSuffix field in the kustomization file.
 	//
-	Namesuffix string // kustomize (../../commands.gen.go:1004:2)
+	Namesuffix string // kustomize (../../commands.gen.go:995:2)
 	//
 	// --recursive: Enable recursive directory searching for resource auto-detection.
 	//
-	Recursive bool // kustomize (../../commands.gen.go:1007:2)
+	Recursive bool // kustomize (../../commands.gen.go:998:2)
 	//
 	// --resources: Name of a file containing a file to add to the kustomization file.
 	//
-	Resources string // kustomize (../../commands.gen.go:1010:2)
+	Resources string // kustomize (../../commands.gen.go:1001:2)
 }
 
 // Create prepares the "kustomize create" command.
 // Create a new kustomization in the current directory
-func (r *Kustomize) Create(opts ...KustomizeCreateOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:986:1)
+func (r *Kustomize) Create(opts ...KustomizeCreateOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:977:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `annotations` optional argument
@@ -319,7 +319,7 @@ func (r *Kustomize) Edit() *KustomizeEdit { // kustomize (../../commands.gen.go:
 }
 
 // Fn returns the "kustomize fn" subcommands.
-func (r *Kustomize) Fn() *KustomizeFn { // kustomize (../../commands.gen.go:793:1)
+func (r *Kustomize) Fn() *KustomizeFn { // kustomize (../../commands.gen.go:784:1)
 	q := r.query.Select("fn")
 
 	return &KustomizeFn{
@@ -460,16 +460,16 @@ type KustomizeLocalizeOpts struct {
 	//
 	// --no-verify: Does not verify that the outputs of kustomize build for target and newDir are the same after localization.
 	//
-	NoVerify bool // kustomize (../../commands.gen.go:1046:2)
+	NoVerify bool // kustomize (../../commands.gen.go:1037:2)
 	//
 	// --scope: Path to directory inside of which localize is limited to running.
 	//
-	Scope string // kustomize (../../commands.gen.go:1049:2)
+	Scope string // kustomize (../../commands.gen.go:1040:2)
 }
 
 // Localize prepares the "kustomize localize" command.
 // [Alpha] Creates localized copy of target kustomization root at destination
-func (r *Kustomize) Localize(opts ...KustomizeLocalizeOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1043:1)
+func (r *Kustomize) Localize(opts ...KustomizeLocalizeOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1034:1)
 	q := r.query.Select("localize")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `noVerify` optional argument
@@ -623,12 +623,12 @@ type KustomizeVersionOpts struct {
 	//
 	// --output: One of 'yaml' or 'json'.
 	//
-	Output string // kustomize (../../commands.gen.go:1067:2)
+	Output string // kustomize (../../commands.gen.go:1058:2)
 }
 
 // Version prepares the "kustomize version" command.
 // Prints the kustomize version
-func (r *Kustomize) Version(opts ...KustomizeVersionOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1064:1)
+func (r *Kustomize) Version(opts ...KustomizeVersionOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1055:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `output` optional argument
@@ -1748,31 +1748,26 @@ type KustomizeEditAddSecretOpts struct {
 	DisableNameSuffixHash bool // kustomize (../../commands.gen.go:449:2)
 	//
 	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a secret (i.e. a Docker .env file).
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	FromEnvFile string // kustomize (../../commands.gen.go:453:2)
+	FromEnvFile string // kustomize (../../commands.gen.go:452:2)
 	//
 	// --from-file: Key file can be specified using its file path, in which case file basename will be used as secret key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid secret key.
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	FromFile []string // kustomize (../../commands.gen.go:457:2)
+	FromFile []string // kustomize (../../commands.gen.go:455:2)
 	//
 	// --from-literal: Specify a key and literal value to insert in secret (i.e. mykey=somevalue)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	FromLiteral []string // kustomize (../../commands.gen.go:461:2)
+	FromLiteral []string // kustomize (../../commands.gen.go:458:2)
 	//
 	// --namespace: Specify the namespace of the secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	Namespace string // kustomize (../../commands.gen.go:465:2)
+	Namespace string // kustomize (../../commands.gen.go:461:2)
 	//
 	// --type: Specify the secret type this can be 'Opaque' (default), or 'kubernetes.io/tls'
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
 	//
 	// Default: "Opaque"
-	TypeFlag string // kustomize (../../commands.gen.go:470:2)
+	TypeFlag string // kustomize (../../commands.gen.go:465:2)
 }
 
 // AddSecret prepares the "kustomize edit add secret" command.
@@ -1814,7 +1809,7 @@ func (r *KustomizeEdit) AddSecret(opts ...KustomizeEditAddSecretOpts) *Kustomize
 
 // AddTransformer prepares the "kustomize edit add transformer" command.
 // Add the name of a file containing a transformer configuration to the kustomization file
-func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:497:1)
+func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:492:1)
 	q := r.query.Select("addTransformer")
 
 	return &KustomizeCommand{
@@ -1825,7 +1820,7 @@ func (r *KustomizeEdit) AddTransformer() *KustomizeCommand { // kustomize (../..
 
 // AlphaListBuiltinPlugin prepares the "kustomize edit alpha-list-builtin-plugin" command.
 // [Alpha] List the builtin plugins
-func (r *KustomizeEdit) AlphaListBuiltinPlugin() *KustomizeCommand { // kustomize (../../commands.gen.go:503:1)
+func (r *KustomizeEdit) AlphaListBuiltinPlugin() *KustomizeCommand { // kustomize (../../commands.gen.go:498:1)
 	q := r.query.Select("alphaListBuiltinPlugin")
 
 	return &KustomizeCommand{
@@ -1839,12 +1834,12 @@ type KustomizeEditFixOpts struct {
 	//
 	// --vars: If specified, kustomize will attempt to convert vars to replacements.
 	//
-	Vars bool // kustomize (../../commands.gen.go:512:2)
+	Vars bool // kustomize (../../commands.gen.go:507:2)
 }
 
 // Fix prepares the "kustomize edit fix" command.
 // Fix the missing fields in kustomization file
-func (r *KustomizeEdit) Fix(opts ...KustomizeEditFixOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:509:1)
+func (r *KustomizeEdit) Fix(opts ...KustomizeEditFixOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:504:1)
 	q := r.query.Select("fix")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `vars` optional argument
@@ -1925,7 +1920,7 @@ func (r *KustomizeEdit) M() *Kustomize { // kustomize (../../commands.gen.go:235
 
 // Remove prepares the "kustomize edit remove" command.
 // Removes items from the kustomization file
-func (r *KustomizeEdit) Remove() *KustomizeCommand { // kustomize (../../commands.gen.go:524:1)
+func (r *KustomizeEdit) Remove() *KustomizeCommand { // kustomize (../../commands.gen.go:519:1)
 	q := r.query.Select("remove")
 
 	return &KustomizeCommand{
@@ -1939,12 +1934,12 @@ type KustomizeEditRemoveAnnotationOpts struct {
 	//
 	// --ignore-non-existence: ignore error if the given label doesn't exist
 	//
-	IgnoreNonExistence bool // kustomize (../../commands.gen.go:533:2)
+	IgnoreNonExistence bool // kustomize (../../commands.gen.go:528:2)
 }
 
 // RemoveAnnotation prepares the "kustomize edit remove annotation" command.
 // Removes one or more commonAnnotations from kustomization.yaml
-func (r *KustomizeEdit) RemoveAnnotation(opts ...KustomizeEditRemoveAnnotationOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:530:1)
+func (r *KustomizeEdit) RemoveAnnotation(opts ...KustomizeEditRemoveAnnotationOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:525:1)
 	q := r.query.Select("removeAnnotation")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ignoreNonExistence` optional argument
@@ -1961,7 +1956,7 @@ func (r *KustomizeEdit) RemoveAnnotation(opts ...KustomizeEditRemoveAnnotationOp
 
 // RemoveBuildmetadata prepares the "kustomize edit remove buildmetadata" command.
 // Removes one or more buildMetadata options to the kustomization.yaml in the current directory
-func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:545:1)
+func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:540:1)
 	q := r.query.Select("removeBuildmetadata")
 
 	return &KustomizeCommand{
@@ -1972,7 +1967,7 @@ func (r *KustomizeEdit) RemoveBuildmetadata() *KustomizeCommand { // kustomize (
 
 // RemoveComponent prepares the "kustomize edit remove component" command.
 // Removes one or more components from kustomization.yaml
-func (r *KustomizeEdit) RemoveComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:551:1)
+func (r *KustomizeEdit) RemoveComponent() *KustomizeCommand { // kustomize (../../commands.gen.go:546:1)
 	q := r.query.Select("removeComponent")
 
 	return &KustomizeCommand{
@@ -1986,12 +1981,12 @@ type KustomizeEditRemoveConfigmapOpts struct {
 	//
 	// --namespace: Namespace to remove ConfigMap(s) from
 	//
-	Namespace string // kustomize (../../commands.gen.go:560:2)
+	Namespace string // kustomize (../../commands.gen.go:555:2)
 }
 
 // RemoveConfigmap prepares the "kustomize edit remove configmap" command.
 // Removes the specified configmap(s) from kustomization.yaml
-func (r *KustomizeEdit) RemoveConfigmap(opts ...KustomizeEditRemoveConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:557:1)
+func (r *KustomizeEdit) RemoveConfigmap(opts ...KustomizeEditRemoveConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:552:1)
 	q := r.query.Select("removeConfigmap")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `namespace` optional argument
@@ -2011,12 +2006,12 @@ type KustomizeEditRemoveLabelOpts struct {
 	//
 	// --ignore-non-existence: ignore error if the given label doesn't exist
 	//
-	IgnoreNonExistence bool // kustomize (../../commands.gen.go:575:2)
+	IgnoreNonExistence bool // kustomize (../../commands.gen.go:570:2)
 }
 
 // RemoveLabel prepares the "kustomize edit remove label" command.
 // Removes one or more commonLabels from kustomization.yaml
-func (r *KustomizeEdit) RemoveLabel(opts ...KustomizeEditRemoveLabelOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:572:1)
+func (r *KustomizeEdit) RemoveLabel(opts ...KustomizeEditRemoveLabelOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:567:1)
 	q := r.query.Select("removeLabel")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ignoreNonExistence` optional argument
@@ -2036,44 +2031,44 @@ type KustomizeEditRemovePatchOpts struct {
 	//
 	// --annotation-selector: annotationSelector in patch target
 	//
-	AnnotationSelector string // kustomize (../../commands.gen.go:590:2)
+	AnnotationSelector string // kustomize (../../commands.gen.go:585:2)
 	//
 	// --group: API group in patch target
 	//
-	Group string // kustomize (../../commands.gen.go:593:2)
+	Group string // kustomize (../../commands.gen.go:588:2)
 	//
 	// --kind: Resource kind in patch target
 	//
-	Kind string // kustomize (../../commands.gen.go:596:2)
+	Kind string // kustomize (../../commands.gen.go:591:2)
 	//
 	// --label-selector: labelSelector in patch target
 	//
-	LabelSelector string // kustomize (../../commands.gen.go:599:2)
+	LabelSelector string // kustomize (../../commands.gen.go:594:2)
 	//
 	// --name: Resource name in patch target
 	//
-	Name string // kustomize (../../commands.gen.go:602:2)
+	Name string // kustomize (../../commands.gen.go:597:2)
 	//
 	// --namespace: Resource namespace in patch target
 	//
-	Namespace string // kustomize (../../commands.gen.go:605:2)
+	Namespace string // kustomize (../../commands.gen.go:600:2)
 	//
 	// --patch: Literal string of patch content. Cannot be used with --path at the same time.
 	//
-	Patch string // kustomize (../../commands.gen.go:608:2)
+	Patch string // kustomize (../../commands.gen.go:603:2)
 	//
 	// --path: Path to the patch file. Cannot be used with --patch at the same time.
 	//
-	Path string // kustomize (../../commands.gen.go:611:2)
+	Path string // kustomize (../../commands.gen.go:606:2)
 	//
 	// --version: API version in patch target
 	//
-	Version string // kustomize (../../commands.gen.go:614:2)
+	Version string // kustomize (../../commands.gen.go:609:2)
 }
 
 // RemovePatch prepares the "kustomize edit remove patch" command.
 // Removes a patch from kustomization.yaml
-func (r *KustomizeEdit) RemovePatch(opts ...KustomizeEditRemovePatchOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:587:1)
+func (r *KustomizeEdit) RemovePatch(opts ...KustomizeEditRemovePatchOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:582:1)
 	q := r.query.Select("removePatch")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `annotationSelector` optional argument
@@ -2122,7 +2117,7 @@ func (r *KustomizeEdit) RemovePatch(opts ...KustomizeEditRemovePatchOpts) *Kusto
 
 // RemoveResource prepares the "kustomize edit remove resource" command.
 // Removes one or more resource file paths from kustomization.yaml
-func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../../commands.gen.go:650:1)
+func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../../commands.gen.go:645:1)
 	q := r.query.Select("removeResource")
 
 	return &KustomizeCommand{
@@ -2135,14 +2130,13 @@ func (r *KustomizeEdit) RemoveResource() *KustomizeCommand { // kustomize (../..
 type KustomizeEditRemoveSecretOpts struct {
 	//
 	// --namespace: Namespace to remove Secret(s) from
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	Namespace string // kustomize (../../commands.gen.go:660:2)
+	Namespace string // kustomize (../../commands.gen.go:654:2)
 }
 
 // RemoveSecret prepares the "kustomize edit remove secret" command.
 // Removes the specified secret(s) from kustomization.yaml
-func (r *KustomizeEdit) RemoveSecret(opts ...KustomizeEditRemoveSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:656:1)
+func (r *KustomizeEdit) RemoveSecret(opts ...KustomizeEditRemoveSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:651:1)
 	q := r.query.Select("removeSecret")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `namespace` optional argument
@@ -2159,7 +2153,7 @@ func (r *KustomizeEdit) RemoveSecret(opts ...KustomizeEditRemoveSecretOpts) *Kus
 
 // RemoveTransformer prepares the "kustomize edit remove transformer" command.
 // Removes one or more transformers from kustomization.yaml
-func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:672:1)
+func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (../../commands.gen.go:666:1)
 	q := r.query.Select("removeTransformer")
 
 	return &KustomizeCommand{
@@ -2170,7 +2164,7 @@ func (r *KustomizeEdit) RemoveTransformer() *KustomizeCommand { // kustomize (..
 
 // Set prepares the "kustomize edit set" command.
 // Sets the value of different fields in kustomization file
-func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.gen.go:678:1)
+func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.gen.go:672:1)
 	q := r.query.Select("set")
 
 	return &KustomizeCommand{
@@ -2181,7 +2175,7 @@ func (r *KustomizeEdit) Set() *KustomizeCommand { // kustomize (../../commands.g
 
 // SetAnnotation prepares the "kustomize edit set annotation" command.
 // Sets one or more commonAnnotations in kustomization.yaml
-func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:684:1)
+func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../commands.gen.go:678:1)
 	q := r.query.Select("setAnnotation")
 
 	return &KustomizeCommand{
@@ -2192,7 +2186,7 @@ func (r *KustomizeEdit) SetAnnotation() *KustomizeCommand { // kustomize (../../
 
 // SetBuildmetadata prepares the "kustomize edit set buildmetadata" command.
 // Sets one or more buildMetadata options to the kustomization.yaml in the current directory
-func (r *KustomizeEdit) SetBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:690:1)
+func (r *KustomizeEdit) SetBuildmetadata() *KustomizeCommand { // kustomize (../../commands.gen.go:684:1)
 	q := r.query.Select("setBuildmetadata")
 
 	return &KustomizeCommand{
@@ -2206,20 +2200,20 @@ type KustomizeEditSetConfigmapOpts struct {
 	//
 	// --from-literal: Specify an existing key and a new value to update a ConfigMap (i.e. mykey=newvalue)
 	//
-	FromLiteral []string // kustomize (../../commands.gen.go:699:2)
+	FromLiteral []string // kustomize (../../commands.gen.go:693:2)
 	//
 	// --namespace: Current namespace of the target ConfigMap
 	//
-	Namespace string // kustomize (../../commands.gen.go:702:2)
+	Namespace string // kustomize (../../commands.gen.go:696:2)
 	//
 	// --new-namespace: New namespace value for the target ConfigMap
 	//
-	NewNamespace string // kustomize (../../commands.gen.go:705:2)
+	NewNamespace string // kustomize (../../commands.gen.go:699:2)
 }
 
 // SetConfigmap prepares the "kustomize edit set configmap" command.
 // Edits the value for an existing key for a ConfigMap in the kustomization.yaml file
-func (r *KustomizeEdit) SetConfigmap(opts ...KustomizeEditSetConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:696:1)
+func (r *KustomizeEdit) SetConfigmap(opts ...KustomizeEditSetConfigmapOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:690:1)
 	q := r.query.Select("setConfigmap")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `fromLiteral` optional argument
@@ -2244,7 +2238,7 @@ func (r *KustomizeEdit) SetConfigmap(opts ...KustomizeEditSetConfigmapOpts) *Kus
 
 // SetImage prepares the "kustomize edit set image" command.
 // Sets images and their new names, new tags or digests in the kustomization file
-func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../commands.gen.go:723:1)
+func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../commands.gen.go:717:1)
 	q := r.query.Select("setImage")
 
 	return &KustomizeCommand{
@@ -2255,7 +2249,7 @@ func (r *KustomizeEdit) SetImage() *KustomizeCommand { // kustomize (../../comma
 
 // SetLabel prepares the "kustomize edit set label" command.
 // Sets one or more commonLabels in kustomization.yaml
-func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:729:1)
+func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../commands.gen.go:723:1)
 	q := r.query.Select("setLabel")
 
 	return &KustomizeCommand{
@@ -2266,7 +2260,7 @@ func (r *KustomizeEdit) SetLabel() *KustomizeCommand { // kustomize (../../comma
 
 // SetNameprefix prepares the "kustomize edit set nameprefix" command.
 // Sets the value of the namePrefix field in the kustomization file
-func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../commands.gen.go:735:1)
+func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../commands.gen.go:729:1)
 	q := r.query.Select("setNameprefix")
 
 	return &KustomizeCommand{
@@ -2277,7 +2271,7 @@ func (r *KustomizeEdit) SetNameprefix() *KustomizeCommand { // kustomize (../../
 
 // SetNamespace prepares the "kustomize edit set namespace" command.
 // Sets the value of the namespace field in the kustomization file
-func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../commands.gen.go:741:1)
+func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../commands.gen.go:735:1)
 	q := r.query.Select("setNamespace")
 
 	return &KustomizeCommand{
@@ -2288,7 +2282,7 @@ func (r *KustomizeEdit) SetNamespace() *KustomizeCommand { // kustomize (../../c
 
 // SetNamesuffix prepares the "kustomize edit set namesuffix" command.
 // Sets the value of the nameSuffix field in the kustomization file
-func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../commands.gen.go:747:1)
+func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../commands.gen.go:741:1)
 	q := r.query.Select("setNamesuffix")
 
 	return &KustomizeCommand{
@@ -2299,7 +2293,7 @@ func (r *KustomizeEdit) SetNamesuffix() *KustomizeCommand { // kustomize (../../
 
 // SetReplicas prepares the "kustomize edit set replicas" command.
 // Sets replicas count for resources in the kustomization file
-func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../commands.gen.go:753:1)
+func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../commands.gen.go:747:1)
 	q := r.query.Select("setReplicas")
 
 	return &KustomizeCommand{
@@ -2312,24 +2306,21 @@ func (r *KustomizeEdit) SetReplicas() *KustomizeCommand { // kustomize (../../co
 type KustomizeEditSetSecretOpts struct {
 	//
 	// --from-literal: Specify an existing key and a new value to update a Secret (i.e. mykey=newvalue)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	FromLiteral []string // kustomize (../../commands.gen.go:763:2)
+	FromLiteral []string // kustomize (../../commands.gen.go:756:2)
 	//
 	// --namespace: Current namespace of the target Secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	Namespace string // kustomize (../../commands.gen.go:767:2)
+	Namespace string // kustomize (../../commands.gen.go:759:2)
 	//
 	// --new-namespace: New namespace value for the target Secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	//
-	NewNamespace string // kustomize (../../commands.gen.go:771:2)
+	NewNamespace string // kustomize (../../commands.gen.go:762:2)
 }
 
 // SetSecret prepares the "kustomize edit set secret" command.
 // Edits the value for an existing key for a Secret in the kustomization.yaml file
-func (r *KustomizeEdit) SetSecret(opts ...KustomizeEditSetSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:759:1)
+func (r *KustomizeEdit) SetSecret(opts ...KustomizeEditSetSecretOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:753:1)
 	q := r.query.Select("setSecret")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `fromLiteral` optional argument
@@ -2359,7 +2350,7 @@ func (r *KustomizeEdit) AsNode() Node {
 }
 
 // Fn groups the "kustomize fn" subcommands.
-type KustomizeFn struct { // kustomize (../../commands.gen.go:788:6)
+type KustomizeFn struct { // kustomize (../../commands.gen.go:779:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -2433,7 +2424,7 @@ func (r *KustomizeFn) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *KustomizeFn) M() *Kustomize { // kustomize (../../commands.gen.go:789:2)
+func (r *KustomizeFn) M() *Kustomize { // kustomize (../../commands.gen.go:780:2)
 	q := r.query.Select("m")
 
 	return &Kustomize{
@@ -2447,62 +2438,62 @@ type KustomizeFnRunOpts struct {
 	//
 	// --as-current-user: use the uid and gid of the command executor to run the function in the container
 	//
-	AsCurrentUser bool // kustomize (../../commands.gen.go:802:2)
+	AsCurrentUser bool // kustomize (../../commands.gen.go:793:2)
 	//
 	// --dry-run: print results to stdout
 	//
-	DryRun bool // kustomize (../../commands.gen.go:805:2)
+	DryRun bool // kustomize (../../commands.gen.go:796:2)
 	//
 	// --enable-exec: enable support for exec functions -- note: exec functions run arbitrary code -- do not use for untrusted configs!!! (Alpha)
 	//
-	EnableExec bool // kustomize (../../commands.gen.go:808:2)
+	EnableExec bool // kustomize (../../commands.gen.go:799:2)
 	//
 	// --env: a list of environment variables to be used by functions
 	//
-	Env []string // kustomize (../../commands.gen.go:811:2)
+	Env []string // kustomize (../../commands.gen.go:802:2)
 	//
 	// --exec-path: run an executable as a function. (Alpha)
 	//
-	ExecPath string // kustomize (../../commands.gen.go:814:2)
+	ExecPath string // kustomize (../../commands.gen.go:805:2)
 	//
 	// --fn-path: read functions from these directories instead of the configuration directory.
 	//
-	FnPath []string // kustomize (../../commands.gen.go:817:2)
+	FnPath []string // kustomize (../../commands.gen.go:808:2)
 	//
 	// --global-scope: set global scope for functions.
 	//
-	GlobalScope bool // kustomize (../../commands.gen.go:820:2)
+	GlobalScope bool // kustomize (../../commands.gen.go:811:2)
 	//
 	// --image: run this image as a function instead of discovering them.
 	//
-	Image string // kustomize (../../commands.gen.go:823:2)
+	Image string // kustomize (../../commands.gen.go:814:2)
 	//
 	// --include-subpackages: also print resources from subpackages.
 	//
 	//
 	// Default: true
-	IncludeSubpackages bool // kustomize (../../commands.gen.go:827:2)
+	IncludeSubpackages bool // kustomize (../../commands.gen.go:818:2)
 	//
 	// --log-steps: log steps to stderr
 	//
-	LogSteps bool // kustomize (../../commands.gen.go:830:2)
+	LogSteps bool // kustomize (../../commands.gen.go:821:2)
 	//
 	// --mount: a list of storage options read from the filesystem
 	//
-	Mount []string // kustomize (../../commands.gen.go:833:2)
+	Mount []string // kustomize (../../commands.gen.go:824:2)
 	//
 	// --network: enable network access for functions that declare it
 	//
-	Network bool // kustomize (../../commands.gen.go:836:2)
+	Network bool // kustomize (../../commands.gen.go:827:2)
 	//
 	// --results-dir: write function results to this dir
 	//
-	ResultsDir string // kustomize (../../commands.gen.go:839:2)
+	ResultsDir string // kustomize (../../commands.gen.go:830:2)
 }
 
 // Run prepares the "kustomize fn run" command.
 // [Alpha] Reoncile config functions to Resources.
-func (r *KustomizeFn) Run(opts ...KustomizeFnRunOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:799:1)
+func (r *KustomizeFn) Run(opts ...KustomizeFnRunOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:790:1)
 	q := r.query.Select("run")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `asCurrentUser` optional argument

@@ -303,7 +303,8 @@ func TestApplyCompletionSecret(t *testing.T) {
 }
 
 // A secret file is mounted with WithSecretFile, never passed as text; a text
-// flag that names a secret stays text, marked unresolved, and a boolean never is.
+// flag named like a secret stays text, marked unresolved, while a boolean, or a
+// flag whose usage alone names a secret, is not marked.
 func TestRenderSourceSecrets(t *testing.T) {
 	flags := []flag{
 		{Name: "key", Usage: usagePrivateKey, Kind: kindSecret},
@@ -311,10 +312,14 @@ func TestRenderSourceSecrets(t *testing.T) {
 		{Name: "registry-password", Usage: "registry basic auth password", Kind: kindString},
 		{Name: "token", Kind: kindString},
 		{Name: "password-stdin", Usage: "read the password from stdin", Kind: kindBool},
-		{Name: "format", Usage: "output format", Kind: kindString},
+		{Name: "namespace", Usage: "namespace of the secret", Kind: kindString},
 	}
 	if err := params(flags); err != nil {
 		t.Fatal(err)
+	}
+
+	for i := range flags {
+		typeSecret(&flags[i])
 	}
 
 	cmds := []command{{Path: []string{"sign"}, Flags: flags}}
@@ -332,12 +337,13 @@ func TestRenderSourceSecrets(t *testing.T) {
 		t.Fatalf("generated code does not parse: %v\n%s", err, src)
 	}
 
-	const unresolved = "\t// Unresolved: this flag takes a secret on the command line; see #439.\n"
+	const unresolved = "\t// Unresolved: this flag may take a secret on the command line; see #439.\n"
 
 	for _, want := range []string{
 		`"dagger/tool/internal/dagger"`,
 		// Mounting a secret cannot fail, so it needs no context and no error.
-		"func (m *Tool) Sign(\n\t// --key: " + usagePrivateKey + "\n",
+		"func (m *Tool) Sign(\n\t// --key: " + usagePrivateKey + "\n" +
+			"\t// Mounted as a file, whose path it takes.\n",
 		"\t// +optional\n\tkey *dagger.Secret,",
 		"\tkeys []*dagger.Secret,",
 		") *ToolCommand {",
@@ -354,7 +360,7 @@ func TestRenderSourceSecrets(t *testing.T) {
 
 	for _, unwanted := range []string{
 		"--key=", "\n" + unresolved + "\t// +optional\n\tpasswordStdin bool,",
-		"\n" + unresolved + "\t// +optional\n\tformat string,",
+		"\n" + unresolved + "\t// +optional\n\tnamespace string,",
 	} {
 		if strings.Contains(src, unwanted) {
 			t.Errorf("generated code has %q:\n%s", unwanted, src)

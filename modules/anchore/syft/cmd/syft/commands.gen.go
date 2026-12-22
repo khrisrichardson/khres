@@ -204,7 +204,7 @@ func (m *Syft) Convert(
 // Log in to a registry
 func (m *Syft) Login(
 	// --password: Password
-	// Unresolved: this flag takes a secret on the command line; see #439.
+	// Unresolved: this flag may take a secret on the command line; see #439.
 	// +optional
 	password string,
 	// --password-stdin: Take the password from stdin

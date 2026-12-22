@@ -448,23 +448,18 @@ func (n *Edit) AddSecret(
 	// +optional
 	disableNameSuffixHash bool,
 	// --from-env-file: Specify the path to a file to read lines of key=val pairs to create a secret (i.e. a Docker .env file).
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	fromEnvFile string,
 	// --from-file: Key file can be specified using its file path, in which case file basename will be used as secret key, or optionally with a key and file path, in which case the given key will be used.  Specifying a directory will iterate each named file in the directory whose basename is a valid secret key.
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	fromFile []string,
 	// --from-literal: Specify a key and literal value to insert in secret (i.e. mykey=somevalue)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	fromLiteral []string,
 	// --namespace: Specify the namespace of the secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	namespace string,
 	// --type: Specify the secret type this can be 'Opaque' (default), or 'kubernetes.io/tls'
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	// +default="Opaque"
 	typeFlag string,
@@ -655,7 +650,6 @@ func (n *Edit) RemoveResource() *KustomizeCommand {
 // Removes the specified secret(s) from kustomization.yaml
 func (n *Edit) RemoveSecret(
 	// --namespace: Namespace to remove Secret(s) from
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	namespace string,
 ) *KustomizeCommand {
@@ -758,15 +752,12 @@ func (n *Edit) SetReplicas() *KustomizeCommand {
 // Edits the value for an existing key for a Secret in the kustomization.yaml file
 func (n *Edit) SetSecret(
 	// --from-literal: Specify an existing key and a new value to update a Secret (i.e. mykey=newvalue)
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	fromLiteral []string,
 	// --namespace: Current namespace of the target Secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	namespace string,
 	// --new-namespace: New namespace value for the target Secret
-	// Unresolved: this flag takes a secret on the command line; see #439.
 	// +optional
 	newNamespace string,
 ) *KustomizeCommand {
