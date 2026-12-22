@@ -52,7 +52,7 @@ What the module gets:
 
 ```bash
 dagger call generate tool --repo=github.com/example/tool \
-	--pkg=cmd/tool -y
+	--pkg=cmd/tool --project=modules/example/tool -y
 ```
 
 `tool` writes two files: the module's `tool.yaml`, what it was asked for and
@@ -65,23 +65,28 @@ the `dagger-module.toml`, `go.mod` and README a new module starts from;
 its SDK code; and its own generator writes its bindings, or for an npm CLI, its
 lockfile.
 
-| Argument              | Meaning                                                                                                                                            |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--repo`              | The CLI's Git repository, e.g. `github.com/example/tool`                                                                                           |
-| `--pkg`               | Its main package, relative to the repository root. The nearest `go.mod` above it is the module it is built in, so `replace` directives are honored |
-| `--tag`               | The tag to pin; by default the newest release, SemVer without a pre-release                                                                        |
-| `--branch`            | A branch to pin in place of a tag: the commit at its head, built from source                                                                       |
-| `--name`              | The binary and module name; by default the last element of `--pkg`                                                                                 |
-| `--about`             | What the CLI is, as a phrase after its name in the module's description, e.g. `the example CLI`                                                    |
-| `--framework`         | `cobra`, `kingpin` or `flag`; by default the one the CLI's own packages import, or `flag` when they import neither                                 |
-| `--depth`             | How many subcommand levels the bindings cover; 3 by default                                                                                        |
-| `--silent-when-clean` | For a flag CLI that exits zero when it has findings: `check` fails when the CLI prints anything                                                    |
-| `--install`           | `auto` (the default), or `wolfi`, `release` or `source`, which must qualify, or `npm`                                                              |
-| `--npm-package`       | For `--install=npm`, the npm package that publishes the CLI                                                                                        |
-| `--args`              | A flag CLI's default arguments, such as `./...`, when it is called with none                                                                       |
-| `--go-runtime`        | For a flag CLI that reads Go code, such as a linter: it runs in the Go toolchain, with the source mounted, which it needs to load packages         |
-| `--packages`          | Packages the CLI runs with besides itself, such as `git`: Wolfi packages, or npm packages for an npm CLI, each pinned in `env.yaml`                |
-| `--environment`       | Environment variables the CLI runs with, each `KEY=VALUE`, such as one that turns off its check for a newer release                                |
+| Argument                              | Meaning                                                                                                                                                  |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--repo`                              | The CLI's Git repository, e.g. `github.com/example/tool`                                                                                                 |
+| `--pkg`                               | Its main package, relative to the repository root. The nearest `go.mod` above it is the module it is built in, so `replace` directives are honored       |
+| `--tag`                               | The tag to pin; by default the newest release, SemVer without a pre-release                                                                              |
+| `--branch`                            | A branch to pin in place of a tag: the commit at its head, built from source                                                                             |
+| `--project`                           | Required: the directory of the CLI's project here, e.g. `modules/example/tool`, which holds its README and Transformers, with the module in `cmd/<name>` |
+| `--name`                              | The binary and module name; by default the last element of `--pkg`                                                                                       |
+| `--about`                             | What the CLI is, as a phrase after its name in the module's description, e.g. `the example CLI`                                                          |
+| `--framework`                         | `cobra`, `kingpin` or `flag`; by default the one the CLI's own packages import, or `flag` when they import neither                                       |
+| `--depth`                             | How many subcommand levels the bindings cover; 3 by default                                                                                              |
+| `--silent-when-clean`                 | For a flag CLI that exits zero when it has findings: `check` fails when the CLI prints anything                                                          |
+| `--findings-exit-codes`               | The statuses a flag CLI exits with when it ran and found something, such as `1`; `check` takes any other but 0 to mean it could not run                  |
+| `--findings-exit-codes-documentation` | Required with `--findings-exit-codes`: the https URL of the CLI's own documentation of them                                                              |
+| `--install`                           | `auto` (the default), or `wolfi`, `release` or `source`, which must qualify, or `npm`                                                                    |
+| `--npm-package`                       | For `--install=npm`, the npm package that publishes the CLI                                                                                              |
+| `--args`                              | A flag CLI's default arguments, such as `./...`, when it is called with none                                                                             |
+| `--go-runtime`                        | For a flag CLI that reads Go code, such as a linter: it runs in the Go toolchain, with the source mounted, which it needs to load packages               |
+| `--packages`                          | Packages the CLI runs with besides itself, such as `git`: Wolfi packages, or npm packages for an npm CLI, each pinned in `env.yaml`                      |
+| `--environment`                       | Environment variables the CLI runs with, each `KEY=VALUE`, such as one that turns off its check for a newer release                                      |
+| `--transformer-file`                  | For `--branch`, the YAML file, relative to `--project`, its Transformer is written to when no file of the project holds one of its kind yet              |
+| `--flag-types`                        | The Dagger types of flags whose type a Cobra CLI does not declare, or declares wrong, each `[verbs ]--flag=Type[:ENV SOURCE]`, e.g. `sign --key=Secret`  |
 
 ## Writing a module from its record
 
