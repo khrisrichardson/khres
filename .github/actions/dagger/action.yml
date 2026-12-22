@@ -57,6 +57,9 @@ inputs:
   restore:
     description: The jobs whose own caches to restore, as a JSON array of the names dagger/save gives them, in place of saver
     default: "[]"
+  own:
+    description: Restore nothing, when true, for a job none of whose savers kept caches of its own
+    default: "false"
   trim:
     description: Make each of the job's own Go build working sets only what its builds use, when true, for a run that builds all of main
     default: "false"
@@ -74,13 +77,14 @@ runs:
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
       RESTORE: ${{ inputs.restore }}
+      OWN: ${{ inputs.own }}
       SLOTS: "24"
     run: |
       # One line, as an output must be: the matrix's toJSON spreads an array
       # over several.
       RESTORE=$(jq -c --arg saver "$SAVER" 'if length == 0 then [$saver] else . end' <<<"$RESTORE")
       echo "restore=$RESTORE" >>"$GITHUB_OUTPUT"
-      bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$RESTORE" "$SLOTS" >>"$GITHUB_OUTPUT"
+      bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$RESTORE" "$SLOTS" "$OWN" >>"$GITHUB_OUTPUT"
   - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
     uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
     with:

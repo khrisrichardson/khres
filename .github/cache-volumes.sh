@@ -50,7 +50,7 @@
 #     is used only when the job runs, so without this a run of pushes that
 #     reach other jobs would evict it before the superseded copies.
 #
-#   cache-volumes.sh keys <skip> <savers> <slots>
+#   cache-volumes.sh keys <skip> <savers> <slots> [<own>]
 #     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
 #     newest caches main kept of each namespace, but those of skip, a JSON
 #     array of namespaces, as two JSON arrays in the same order: the
@@ -60,7 +60,10 @@
 #     unpacks the reconcile's first and lays its own over them, as a job that
 #     runs some items of several shards lays each shard's; of a Go build
 #     cache, a job with a working set of its own restores that alone, not the
-#     reconcile's. It fails when there are more than slots.
+#     reconcile's. It fails when there are more than slots. With own true, it
+#     prints none when no saver, nor another shard of its job, kept a cache of
+#     its own: such a job builds less than the reconcile's caches take to
+#     restore.
 set -euo pipefail
 
 # The cache keys: dagger-cache-volumes-2/<slug>/<saver>/<run>-<attempt>. A
@@ -274,13 +277,14 @@ keys() {
 	local skip=${1:?gives the namespaces to skip, as a JSON array}
 	local savers=${2:?names the jobs whose own caches to restore, as a JSON array}
 	local slots=${3:?gives how many caches a job can restore}
+	local own=${4:-false}
 	local skipped=() newest out n
 	while IFS= read -r namespace; do
 		skipped+=("$(slug "$namespace")")
 	done < <(jq -r '.[]' <<<"$skip")
 	newest=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
 		--sort created_at --order desc --json key --jq '[.[].key]')
-	out=$(jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --args '
+	out=$(jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --argjson only "$own" --args '
 		($ARGS.positional) as $skip
 		# Newest first, so the first key of each slug and saver is its newest.
 		| reduce (.[] | split("/") | select(length == 3 or length == 4)) as $k ({};
@@ -293,6 +297,8 @@ keys() {
 		| ([$savers[] | select(. != $reconcile)]) as $own
 		| with_entries(if (.key | endswith(".go-build")) and (.value | keys | any(. as $by | $own | index($by)))
 			then .value |= with_entries(select(.key != $reconcile)) else . end)
+		| def job: sub("\\.shard-[0-9]+$"; "");
+		  if $only and (any(.[] | keys[] | job; . as $by | $own | map(job) | index($by)) | not) then {} else . end
 		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar.zst", key: .value[$reconcile]}),
 			(($savers[] | select(. != $reconcile)) as $saver
 				| to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]})]
@@ -347,6 +353,6 @@ prune)
 	prune
 	;;
 *)
-	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <saver> <slots> | prune" >&2; exit 2
+	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune" >&2; exit 2
 	;;
 esac
