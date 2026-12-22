@@ -16,8 +16,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
 // GoModule is a directory holding a go.mod.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // The template and what omnictl says of it in the tests.

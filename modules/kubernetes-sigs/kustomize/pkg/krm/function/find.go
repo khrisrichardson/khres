@@ -16,8 +16,8 @@ import (
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/modfile"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // Framework is the import path of kyaml's function framework, which a

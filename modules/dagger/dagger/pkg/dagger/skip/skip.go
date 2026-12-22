@@ -29,7 +29,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 )
 
 // globCharacters are the characters a glob is written with, which a pattern

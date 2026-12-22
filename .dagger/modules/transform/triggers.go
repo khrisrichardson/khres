@@ -15,10 +15,10 @@ import (
 
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 
 	"dagger/transform/internal/dagger"
 )

@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // glob counts the files that match its pattern.

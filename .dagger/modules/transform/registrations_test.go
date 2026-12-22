@@ -9,16 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // engineModule is the engine's Go module, whose registries and readers the
 // fixtures call.
-const engineModule = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg"
+const engineModule = "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine"
 
 const (
 	// engineDir is the engine module's directory in the fixtures.
-	engineDir = "modules/dagger/dagger/pkg/"
+	engineDir = "modules/khrisrichardson/khres/engine/"
 	// mainPackage is a Dagger module's main package that reads nothing.
 	mainPackage = "package main\n"
 	// readsDeclarations is a Dagger module's main package that reads the

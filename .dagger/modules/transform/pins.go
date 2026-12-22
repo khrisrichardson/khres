@@ -14,9 +14,9 @@ import (
 
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gitapi "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"

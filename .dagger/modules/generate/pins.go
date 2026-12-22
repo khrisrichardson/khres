@@ -14,10 +14,10 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 

@@ -20,11 +20,11 @@ change when the framework does.
 The code is three layers, and each depends only on the layers below it.
 
 - **The engine.** It plans and runs checks and generators.
-  - **It depends on no Dagger module.** A depguard rule denies the engine, its
-    own Dagger modules included, every module's packages but its own (#108,
-    #451). depguard sees only direct imports, and that is enough: what the
-    engine imports is its own code or a third-party package, and no third-party
-    package imports a module of this workspace.
+  - **It depends on no module of this workspace.** A depguard rule denies the
+    engine every module's packages but its own (#108, #451). depguard sees only
+    direct imports, and that is enough: what the engine imports is its own code
+    or a third-party package, and no third-party package imports a module of
+    this workspace.
   - **It finds modules by discovery and registration.** It reads `dagger.toml`
     and the repository's `go.mod` files, never a path layout (#110). A module
     registers what the engine needs from it, such as the kinds of file it owns,
@@ -37,13 +37,18 @@ The code is three layers, and each depends only on the layers below it.
     no Dagger SDK. Thin adapters translate between them and Dagger. A depguard
     rule denies those packages the SDK and the generated clients, and leaves out
     only the adapters (#158).
-  - **It is its own Go module** (#146).
+  - **It is its own Go module**, `modules/khrisrichardson/khres/engine` (#146),
+    and holds only what planning and running use. What reads Dagger's own files,
+    names and values is Dagger's library, `modules/dagger/dagger/pkg`.
 - **The library.** Dagger modules any repository can import, each owning one
   subject. A module that wraps a tool lives under the project that publishes the
   tool, `modules/<owner>/<project>/`; a concept this repository owns lives under
   its own project, `modules/khrisrichardson/khres/pkg`, as the citation grammar
-  `reference` and the forge model `forge` do. A module holds no consumer's data
-  or policy (#148). It may use the engine; the engine never uses it.
+  `reference` and the forge model `forge` do. How a check ended,
+  `modules/khrisrichardson/khres/outcome`, is a Go module of its own, since
+  almost every check imports it and would otherwise take on what the other
+  concepts require. A module holds no consumer's data or policy (#148). It may
+  use the engine; the engine never uses it.
 - **The admission bar.** The checks a repository adopts, in
   `modules/khrisrichardson/khres/pkg/checks`. Each proves it can fail (the
   decision
@@ -52,8 +57,8 @@ The code is three layers, and each depends only on the layers below it.
 
 A part names what it rests on, never what rests on it: no engine or library code
 names a consumer's path (#111). A depguard rule per directory holds each layer
-to the ones below it: the engine, `reference`, `forge` and `checks` each have
-one, so an import upward fails lint.
+to the ones below it: the engine, `outcome`, `reference`, `forge` and `checks`
+each have one, so an import upward fails lint.
 
 ## Alternatives
 

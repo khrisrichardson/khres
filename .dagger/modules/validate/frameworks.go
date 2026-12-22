@@ -12,9 +12,9 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 

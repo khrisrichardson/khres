@@ -6,7 +6,7 @@ package main
 import (
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // The project the branch Transformer tests write to, and a git Transformer of

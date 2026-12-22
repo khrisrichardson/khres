@@ -13,8 +13,8 @@ import (
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
 
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/vuln-validate/internal/dagger"
 )

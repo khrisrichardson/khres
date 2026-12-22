@@ -5,7 +5,7 @@ package main
 import (
 	"dagger/kustomize-transform/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
 var examplesFiles = declaration.Files{}

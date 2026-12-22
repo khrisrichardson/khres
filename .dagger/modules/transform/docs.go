@@ -15,10 +15,10 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
@@ -55,9 +55,9 @@ var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 // A project's README holds a modules table: each module, with what the
 // summary of its package doc says it is; a running table: the commands that
 // run the project, and the pins it installs from, with where each comes from,
-// read from the form of its setter; and, for a project with Go packages under
-// pkg, a library table: each package, with what the summary of its package doc
-// says it does. Docs writes only between the markers a README holds, and adds
+// read from the form of its setter; and, for a project with Go packages others
+// import, a library table: each package, with what the summary of its package
+// doc says it does. Docs writes only between the markers a README holds, and adds
 // none: transform/layout fails when a project's README lacks a section it can
 // fill.
 //
@@ -749,7 +749,7 @@ func plainParts(
 		}
 	}
 
-	parts := libraryDirs(files)
+	parts := libraryDirs(project, files)
 	modules := slices.Collect(maps.Values(moduleDirs))
 
 	var commands []string

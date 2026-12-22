@@ -14,7 +14,7 @@
 // that are the fleets' to build, which kustomize alone cannot.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
-// modules/dagger/dagger/pkg. Its types are the core API's, which every
+// modules/khrisrichardson/khres/engine. Its types are the core API's, which every
 // module's unified client bindings alias.
 package fleet
 
@@ -32,9 +32,9 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/types/v1alpha1"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 

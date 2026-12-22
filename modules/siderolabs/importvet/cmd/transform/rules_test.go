@@ -21,7 +21,7 @@ const (
 	apk        = "modules/alpinelinux/apk-tools"
 	krmLibrary = "modules/kubernetes-sigs/kustomize"
 	setters    = "modules/kptdev/krm-functions-catalog/pkg"
-	engine     = "modules/dagger/dagger/pkg"
+	engine     = "modules/khrisrichardson/khres/engine"
 
 	// kustomization is a package of the KRM library's module that imports
 	// the engine, which depends on Dagger.

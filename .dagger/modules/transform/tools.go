@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/transform/internal/dagger"

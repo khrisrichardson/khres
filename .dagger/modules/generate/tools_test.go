@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
 // Every stand-in Tools reads is registered by a package this module imports,

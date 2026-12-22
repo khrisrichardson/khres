@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // claimedFile is the file the tests' generators claim.

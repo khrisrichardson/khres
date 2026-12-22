@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration/model"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
 )
 
 // Importing the package registers GoSDK as the declaration of the Go SDK's

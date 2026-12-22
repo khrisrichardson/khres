@@ -80,10 +80,10 @@ require (
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/git/git => ../../git/git
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../kubernetes-sigs/kustomize

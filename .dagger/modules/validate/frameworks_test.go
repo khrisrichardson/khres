@@ -6,7 +6,7 @@ package main
 import (
 	"testing"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
 func TestPinnedRef(t *testing.T) {

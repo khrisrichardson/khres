@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // Embeds stands, among the patterns a Files reads, for the files the

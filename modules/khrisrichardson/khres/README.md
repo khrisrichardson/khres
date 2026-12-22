@@ -5,16 +5,282 @@ named for what it does, in established words, and depends only on the packages
 below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 `forge`, `reference` and the engine.
 
+[`engine`](engine) plans which checks and generators a change affects and runs
+the generators, and [`outcome`](outcome) holds how a check ended. Each is a Go
+module of its own, so importing one brings in nothing the other packages need.
+
 <!-- BEGIN library -->
 
-| Package                                        | What it does                                                                                                                                                                                                                                    | Plain Go |
-| :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/advisories`](pkg/advisories)             | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                       | no       |
-| [`pkg/checks/ratchet`](pkg/checks/ratchet)     | Holds a count that may only fall                                                                                                                                                                                                                | yes      |
-| [`pkg/checks/stability`](pkg/checks/stability) | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                      | yes      |
-| [`pkg/forge`](pkg/forge)                       | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                   | yes      |
-| [`pkg/pins`](pkg/pins)                         | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them | no       |
-| [`pkg/reference`](pkg/reference)               | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                | yes      |
+| Package                                                                              | What it does                                                                                                                                                                                                                                                                                                              | Plain Go |
+| :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`engine/collection`](engine/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                      | no       |
+| [`engine/dagger/toml`](engine/dagger/toml)                                           | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                              | yes      |
+| [`engine/declaration`](engine/declaration)                                           | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                          | no       |
+| [`engine/declaration/model`](engine/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                   | yes      |
+| [`engine/discovery`](engine/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                         | yes      |
+| [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory          | no       |
+| [`engine/git/attributes`](engine/git/attributes)                                     | Reads which files a workspace's .gitattributes marks linguist-generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                        | yes      |
+| [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes marks linguist-generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                  | no       |
+| [`engine/ownership`](engine/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                        | yes      |
+| [`engine/ownership/declarations`](engine/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                      | yes      |
+| [`engine/ownership/declarations/directory`](engine/ownership/declarations/directory) | Adapts the declarations package to Dagger, so the engine's reading of what each generator and check declares reads Dagger's trees without importing Dagger itself: each function lists what Dagger finds in the workspace's artifacts, reads a Dagger Directory through tree/directory, and asks the declarations package | no       |
+| [`engine/ownership/hold`](engine/ownership/hold)                                     | Holds a generator to what it declares it writes, as it runs: a generator defers Changes first, so it refuses a change outside its declarations however it runs, under a reconcile or a plain dagger generate                                                                                                              | no       |
+| [`engine/reconcile`](engine/reconcile)                                               | Brings what generators write up to date with a change to the workspace, as COSI's controllers reconcile resources: a change wakes each generator that reads what it changed, or whose code it changed; the changes those make wake the next, until no generator changes anything                                          | yes      |
+| [`engine/reconcile/workspace`](engine/reconcile/workspace)                           | Runs a reconcile on a Dagger workspace: it implements the planner's State over the workspace, its generators and their changesets, and plans the checks a change reaches, what it reaches of a reconcile, and what the changes of the Git history woke                                                                    | no       |
+| [`engine/tree`](engine/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                             | yes      |
+| [`engine/tree/directory`](engine/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                           | no       |
+| [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                     | yes      |
+| [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                 | yes      |
+| [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                 | no       |
+| [`pkg/checks/ratchet`](pkg/checks/ratchet)                                           | Holds a count that may only fall                                                                                                                                                                                                                                                                                          | yes      |
+| [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                | yes      |
+| [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                             | yes      |
+| [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                             | yes      |
+| [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                           | no       |
+| [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                                                          | yes      |
+| [`pkg/sources`](pkg/sources)                                                         | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                  | yes      |
+
+<details><summary>engine/collection</summary>
+
+Package collection finds the items of a collection a declaration.Files declares
+a check for each item of, such as the Go modules of the workspace or their
+tests, and resolves the sources of the root and of each item. Each collection is
+a discovery.Discovery with Items, which the package that owns it registers; this
+package looks it up by its name.
+
+It rests on workspace, discovery, discovery/directory and tree/directory.
+
+</details>
+
+<details><summary>engine/declaration</summary>
+
+Package declaration declares what a check or generator of this workspace's
+Dagger modules reads and writes: its Files, the outputs it writes whole or
+shares, and the parts of a shared file it owns. It is the model package's
+declaration with the methods that read the workspace through Dagger: the Files a
+module declares are the model's, and each name of the model a declaration calls
+is here too, so a module declares its files through this package alone.
+
+It imports no other package of this workspace but the model, so a module that
+declares its files builds against nothing of the engine's reading of the
+workspace.
+
+</details>
+
+<details><summary>engine/declaration/model</summary>
+
+Package model declares, with no Dagger in it, what a check or generator of this
+workspace's Dagger modules reads and writes: its Files, the outputs it writes
+whole or shares, and the parts of a shared file it owns. It holds the registry
+of those kinds of part, in which the package that owns a format registers its
+own, with RegisterPart.
+
+It imports no Dagger SDK and no other package of this workspace, so what reads a
+declaration, such as the model of ownership and the planner, runs and is tested
+without Dagger.
+
+</details>
+
+<details><summary>engine/discovery</summary>
+
+Package discovery finds what each stand-in a Files reads stands for. Each
+stand-in is registered by the package that owns its concept, and the engine
+registers none. Resolve finds what a Files reads in place of each stand-in it
+reads. A collection, whose items are each a check of their own, is a Discovery
+too, registered the same way by the package that owns it, and Collection returns
+it by its name. A Discovery may exclude what other stand-ins find.
+
+It is the engine's model of discovery, with no Dagger in it: each Discovery
+reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
+
+It rests on tree and workspace alone.
+
+</details>
+
+<details><summary>engine/discovery/directory</summary>
+
+Package directory adapts the discovery package to Dagger, so the engine's model
+of discovery reads Dagger's trees without importing Dagger itself: Resolved
+reads the workspace through a Files with what each Discovery it reads finds in
+place of its stand-in, each Discovery reading Dagger's Directory through
+tree/directory.
+
+It rests on discovery, tree, tree/directory and workspace.
+
+</details>
+
+<details><summary>engine/git/attributes</summary>
+
+Package attributes reads which files a workspace's .gitattributes marks
+linguist-generated: the ones a generator writes, whose stale check, not a
+formatter or linter, decides whether they are right. The same list tells GitHub
+to collapse them in reviews, so there is one list.
+
+It rests on tree and the declaration model; its directory package reads a Dagger
+Directory the same way.
+
+</details>
+
+<details><summary>engine/git/attributes/directory</summary>
+
+Package directory reads which files of a Dagger Directory its .gitattributes
+marks linguist-generated, as the attributes package reads a tree.Tree, so a
+Dagger function can filter them out of the Directory it passes on.
+
+It rests on attributes and the declaration model.
+
+</details>
+
+<details><summary>engine/ownership</summary>
+
+Package ownership holds the generators of a workspace to what each declares it
+writes: what a generator changes beyond its declared outputs, and which files,
+or parts of files, two generators both own: a conflict.
+
+It rests on declaration and tree, and imports no Dagger: tree/directory adapts
+Dagger's Changeset for a caller that has one.
+
+</details>
+
+<details><summary>engine/ownership/declarations</summary>
+
+Package declarations finds what each generator of the workspace declares it
+reads and writes: the Files each module's source declares, and, for the
+generator of an SDK, which is Dagger's and so has no source to declare it, what
+RegisterBuiltin registers for the SDK. It finds too what each module is built
+from, as the SDKs RegisterBuiltin registers say. It reads the workspace through
+a tree.Tree, with no Dagger in it; its directory package reads a Dagger
+Directory, and the functions Dagger lists, through it.
+
+It calls a Part constructor a declaration names by the registration the
+declaration model holds, takes an SDK from its own registry, and finds each
+stand-in an SDK's code names through the discovery package's, so it rests on no
+package that owns a kind of part, a stand-in or an SDK's language: a process
+that reads declarations imports each such package, which registers its own, the
+declaration package that a module declares its files through among them.
+
+</details>
+
+<details><summary>engine/ownership/declarations/directory</summary>
+
+Package directory adapts the declarations package to Dagger, so the engine's
+reading of what each generator and check declares reads Dagger's trees without
+importing Dagger itself: each function lists what Dagger finds in the
+workspace's artifacts, reads a Dagger Directory through tree/directory, and asks
+the declarations package.
+
+It imports the declaration package, whose init registers the Part constructors a
+module's declaration calls, so a process that reads the declarations through it
+has them.
+
+It rests on declaration, declarations, ownership, tree and tree/directory.
+
+</details>
+
+<details><summary>engine/reconcile</summary>
+
+Package reconcile brings what generators write up to date with a change to the
+workspace, as COSI's controllers reconcile resources: a change wakes each
+generator that reads what it changed, or whose code it changed; the changes
+those make wake the next, until no generator changes anything.
+
+The generators declare what they read and write, in their model.Files, so the
+order they run in follows from the declarations rather than from a list: a
+generator that writes a file another reads, or is built from, runs first, since
+the other's output depends on it. Generators of which none writes for another
+run at once, each against the workspace as it stands, and their changes apply in
+turn; should two change the same file, the later runs again on the result, so a
+reconcile settles where running them one at a time would.
+
+It imports no Dagger SDK: it runs generators through a State, which an adapter
+implements over a workspace that runs them.
+
+A generator that fails, as one may on a workspace another has yet to bring up to
+date, runs again when a change wakes it, as a controller is queued again; the
+reconcile fails only for a generator whose last run failed. A change a
+generator's declaration does not allow fails it at once.
+
+</details>
+
+<details><summary>engine/tree</summary>
+
+Package tree defines what the engine's model reads of a file tree and of a
+change to one, with no Dagger in it: the model is plain Go over these ports, and
+tree/directory adapts Dagger's Directory and Changeset to them.
+
+FS and Diff implement the ports once, over io/fs: os.DirFS reads the host's
+files, and Files holds a tree in memory, for tests and for any caller with the
+files at hand. They match paths with moby/patternmatcher, which Dagger's own
+matcher is forked from, matching each path as Dagger's Directory.glob does.
+treetest holds every implementation to the same results.
+
+</details>
+
+<details><summary>engine/tree/directory</summary>
+
+Package directory adapts Dagger's Directory and Changeset to the tree package's
+ports, so the engine's model reads Dagger's trees without importing Dagger
+itself.
+
+It rests on tree.
+
+</details>
+
+<details><summary>engine/tree/treetest</summary>
+
+Package treetest holds every implementation of the tree package's ports to the
+same results, so a tree held in memory can stand in for Dagger's in a test only
+as far as the two agree. Run it against each implementation.
+
+It rests on tree.
+
+</details>
+
+<details><summary>outcome</summary>
+
+Package outcome judges how a check ended from its receipt, a SARIF 2.1.0 run,
+and carries the receipt to whoever reads the check's result.
+
+A check ends in one of three outcomes, and the run alone decides which: clean, a
+successful execution that examined at least one input and found nothing;
+findings, a successful execution with results; and could not run, anything else.
+A run that examined nothing, or whose tool names no version, could not run,
+since a pass from it would say nothing. Both findings and could not run block;
+only the run tells them apart.
+
+Results follow SARIF's own distinction (§3.14.23): an empty list says the tool
+found nothing, and none at all, null, says what it found could not be
+determined. So a clean run's results are an empty list, and a run without them
+could not run, unless Unparsed says its tool reported findings in output no
+parser reads: that run is findings whose count is unknown, never a count of
+lines, which is not one of findings.
+
+The receipt is SARIF's own run object, with one invocation: its tool's driver
+names the tool and its version, its invocation says whether it executed
+successfully, with what exit code and, when it did not, why, as a tool execution
+notification; its artifacts are the inputs it examined; and its results are what
+it found. A tool that cannot say what it read lists the inputs its check
+declared.
+
+A first-party check, one that runs no tool but its own module's code, names
+itself as the driver, its module and function, and gives as its version the
+digest of its module's source as Dagger loaded it, which changes whenever the
+code that judges does. Its version is never waived, and never a build's
+"(devel)", which names nothing. Dagger tells a module pinned by a Git commit
+from a local load only by reading the whole checkout, so the digest serves both.
+
+A check returns Err, whose error carries the run for both blocking outcomes, and
+calls Record, which leaves its small form in the trace, and prints it as one
+line, for a clean one too. Two rules hold for every check that keeps a receipt:
+
+- A guard's error path is never a pass. A check that cannot read what it judges,
+  as when its tool fails to start or its output does not parse, ends could not
+  run, never clean.
+- The judge does not come from the judged change. What decides a check, its
+  permissions, allow lists and switches, is read from the protected base, never
+  from the tree it judges, which could grant itself.
+
+</details>
 
 <details><summary>pkg/advisories</summary>
 
@@ -67,6 +333,16 @@ abstract and depended on by nothing.
 
 Only the repository's own packages count: a dependency outside it is neither an
 efferent coupling nor measured.
+
+</details>
+
+<details><summary>pkg/cli</summary>
+
+Package cli reads and writes the record a tool module is written from, its
+tool.yaml, and says which command-line framework a CLI reads its commands with.
+The tool generators write a module from its record, which keeps what they
+resolved, so that whether it still holds at the version env.yaml pins can be
+checked again.
 
 </details>
 
@@ -150,6 +426,23 @@ stale. An evidence reference ("measured at Y") carries the time and commit it
 was made at, in the form of a Go pseudo-version's suffix, and is frozen. A
 reference with no stamp names its target alone; tooling writes the stamp, never
 a person.
+
+</details>
+
+<details><summary>pkg/sources</summary>
+
+Package sources reads and writes a module's sources.yaml: the sources of what
+the module runs with, each named by its Package URL (purl, ECMA-427) and no
+version, and the upgrade policy it follows for a source where that is not the
+source's default. A version is what a lock holds, and a policy's constraint is
+what its Transformer holds, so neither is here.
+
+A generated tool module's own CLI is not among them: its tool.yaml names that
+source by how it installs the CLI, as Record.Source returns it.
+
+It also reads and writes the lock beside them, sources.lock.yaml: the version of
+every source the module runs with, its own CLI included, and the digest that
+fixes what each version is.
 
 </details>
 

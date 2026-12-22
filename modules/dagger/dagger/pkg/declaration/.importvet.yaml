@@ -1,9 +1,0 @@
-# modules/dagger/dagger/pkg/declaration:
-# what a check or generator declares it reads and writes, which every Dagger
-# module of this workspace imports, so a change to it regenerates every
-# module's code. It depends on no other code of this workspace than its model.
-rules:
-- action: deny
-  regexp: ^github\.com/khrisrichardson/khres/
-- action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration(/model)?$

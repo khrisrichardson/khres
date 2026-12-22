@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/declaration/*.go", "dagger/dagger/pkg/declaration/*.h", "dagger/dagger/pkg/declaration/*.s", "dagger/dagger/pkg/declaration/*.syso", "dagger/dagger/pkg/declaration/model/*.go", "dagger/dagger/pkg/declaration/model/*.h", "dagger/dagger/pkg/declaration/model/*.s", "dagger/dagger/pkg/declaration/model/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/outcome/*.go", "dagger/dagger/pkg/outcome/*.h", "dagger/dagger/pkg/outcome/*.s", "dagger/dagger/pkg/outcome/*.syso"],
+        include: ["khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))

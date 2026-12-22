@@ -6,7 +6,7 @@
 // holds, is stated once, here, for every check of a template.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
-// modules/dagger/dagger/pkg. Its types are the core API's, which every
+// modules/khrisrichardson/khres/engine. Its types are the core API's, which every
 // module's unified client bindings alias.
 package template
 
@@ -23,11 +23,11 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
 // Files stands, among the patterns a Files reads, for the workspace's Omni

@@ -7,7 +7,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // Counter counts something in a tree, such as unknown values or oversized

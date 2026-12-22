@@ -6,7 +6,7 @@ package main
 import (
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // The files a check read are what it examined, and each finding is a result of

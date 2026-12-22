@@ -18,12 +18,12 @@ import (
 	"strings"
 	"sync"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/mod/modfile"
@@ -51,7 +51,7 @@ var unreachableFiles = declaration.Files{
 // them all, so a function another library calls counts as reached; libraries
 // that share no requirement are analyzed apart, since their build lists need
 // not agree. Dagger modules, built on their own, are analyzed one by one. A
-// library a Dagger module requires, such as modules/dagger/dagger/pkg, is
+// library a Dagger module requires, such as modules/khrisrichardson/khres/engine, is
 // reached from those modules too, so its function is reported only when the
 // libraries' run and every run of a module that loads its package all find it
 // unreachable. Its receipt examines each Go module and finds each function

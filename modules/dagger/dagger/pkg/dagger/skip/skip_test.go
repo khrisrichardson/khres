@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 )
 
 // The tests' two modules, their functions, and the action most skips name.

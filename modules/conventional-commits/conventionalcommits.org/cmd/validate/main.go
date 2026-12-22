@@ -20,8 +20,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
 	"dagger/conventionalcommits-org-validate/internal/dagger/clients/wolfi"

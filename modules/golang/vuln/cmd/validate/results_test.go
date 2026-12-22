@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // described returns nil for no result, and otherwise an error listing each, as

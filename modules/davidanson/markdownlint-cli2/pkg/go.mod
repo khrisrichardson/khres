@@ -2,7 +2,7 @@ module github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg
 
 go 1.27
 
-require github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
+require github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 
 require (
 	dagger.io/dagger v1.0.0 // indirect
@@ -36,4 +36,4 @@ require (
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.
-replace github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../dagger/dagger/pkg
+replace github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../khrisrichardson/khres/engine

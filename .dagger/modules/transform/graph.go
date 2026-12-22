@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 )
 
 // dependenciesName is the name of the graph of the projects' dependencies.

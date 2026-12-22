@@ -72,9 +72,9 @@ one item per unit.
 ## Costs
 
 - **A change to a shared module still reaches most items.** An item holds the
-  modules it replaces, so a change to `modules/dagger/dagger/pkg` reaches every
-  module that builds on it, three in four of them. The narrowing helps most
-  where it is least needed, an edit in one leaf module.
+  modules it replaces, so a change to `modules/khrisrichardson/khres/engine`
+  reaches every module that builds on it, three in four of them. The narrowing
+  helps most where it is least needed, an edit in one leaf module.
 - **An item is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
   nightly run, as a declaration that misses a read does under the decision

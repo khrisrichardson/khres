@@ -134,17 +134,48 @@ linters:
         # names the engine's own packages, since a longer allow beats the deny
         # in lax mode; any other allow would be a dependency still to be
         # inverted. Direct imports only: the engine imports nothing that could
-        # reach a library module. The engine's own Dagger modules are held to
-        # the same line.
+        # reach a library module.
         engine:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/engine/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres/modules
+            desc: "the engine depends on no library module; a library module registers what the engine needs from it"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
+        # Dagger's own library and modules rest on the engine and on how a
+        # check ended, and on no other module.
+        dagger:
           list-mode: lax
           files:
           - "**/modules/dagger/dagger/**"
           deny:
           - pkg: github.com/khrisrichardson/khres/modules
-            desc: "the engine depends on no library module; a library module registers what the engine needs from it"
+            desc: "Dagger's modules depend only on the engine and the outcomes"
           allow:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome
+        # How a check ended is what almost every check imports, so it depends
+        # on nothing here.
+        outcome:
+          files:
+          - "**/modules/khrisrichardson/khres/outcome/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "the outcomes depend on nothing in this repository"
+        # What a tool.yaml and a sources.yaml hold depends on no module.
+        records:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/cli/**"
+          - "**/modules/khrisrichardson/khres/pkg/sources/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "a record's reader depends on no module"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources
         # The engine's model is plain Go: what a change reaches, who owns
         # which path, and the fixed point of generators import no Dagger SDK
         # and no generated client, so they run and are tested without Dagger.
@@ -153,18 +184,22 @@ linters:
         model:
           files:
           - "**/modules/dagger/dagger/pkg/**"
+          - "**/modules/khrisrichardson/khres/engine/**"
+          - "**/modules/khrisrichardson/khres/outcome/**"
+          - "**/modules/khrisrichardson/khres/pkg/cli/**"
+          - "**/modules/khrisrichardson/khres/pkg/sources/**"
           - "!**/modules/dagger/dagger/pkg/certificate/**"
-          - "!**/modules/dagger/dagger/pkg/collection/**"
+          - "!**/modules/khrisrichardson/khres/engine/collection/**"
           - "!**/modules/dagger/dagger/pkg/dagger/module/**"
           - "!**/modules/dagger/dagger/pkg/dagger/skip/**"
-          - "!**/modules/dagger/dagger/pkg/declaration/*.go"
-          - "!**/modules/dagger/dagger/pkg/discovery/directory/**"
-          - "!**/modules/dagger/dagger/pkg/git/attributes/directory/**"
-          - "!**/modules/dagger/dagger/pkg/ownership/declarations/directory/**"
-          - "!**/modules/dagger/dagger/pkg/ownership/hold/**"
-          - "!**/modules/dagger/dagger/pkg/reconcile/workspace/**"
+          - "!**/modules/khrisrichardson/khres/engine/declaration/*.go"
+          - "!**/modules/khrisrichardson/khres/engine/discovery/directory/**"
+          - "!**/modules/khrisrichardson/khres/engine/git/attributes/directory/**"
+          - "!**/modules/khrisrichardson/khres/engine/ownership/declarations/directory/**"
+          - "!**/modules/khrisrichardson/khres/engine/ownership/hold/**"
+          - "!**/modules/khrisrichardson/khres/engine/reconcile/workspace/**"
           - "!**/modules/dagger/dagger/pkg/secret/**"
-          - "!**/modules/dagger/dagger/pkg/tree/directory/**"
+          - "!**/modules/khrisrichardson/khres/engine/tree/directory/**"
           deny:
           - pkg: dagger.io/dagger
             desc: "the engine's model imports no Dagger SDK; an adapter beside it does"
@@ -180,7 +215,11 @@ linters:
         go-modules:
           files:
           - "**/modules/dagger/dagger/pkg/**"
-          - "!**/modules/dagger/dagger/pkg/ownership/declarations/read.go"
+          - "**/modules/khrisrichardson/khres/engine/**"
+          - "**/modules/khrisrichardson/khres/outcome/**"
+          - "**/modules/khrisrichardson/khres/pkg/cli/**"
+          - "**/modules/khrisrichardson/khres/pkg/sources/**"
+          - "!**/modules/khrisrichardson/khres/engine/ownership/declarations/read.go"
           deny:
           - pkg: golang.org/x/mod/modfile
             desc: "the engine discovers no Go module; Go's module package registers what the engine needs"
@@ -213,7 +252,7 @@ linters:
           - pkg: github.com/khrisrichardson/khres
             desc: "the checks depend only on the engine, the forge model and the citation grammar"
           allow:
-          - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/checks
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/forge
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference
@@ -225,9 +264,10 @@ linters:
           - pkg: github.com/khrisrichardson/khres
             desc: "the pins depend only on the engine, Go's module package and the upstream code they read"
           allow:
-          - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           - github.com/khrisrichardson/khres/modules/golang/go/pkg/module
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document
@@ -280,9 +320,10 @@ linters:
         msg: "return an error instead"
       # Consumer code reaches the library's domains through the engine's
       # registries: it uses a library package's identifiers only if the
-      # package is the engine's, under modules/dagger/dagger/pkg, or this
-      # repository's pins, modules/khrisrichardson/khres/pkg/pins, which is
-      # the repository's own convention and no library domain; it
+      # package is the engine's, under modules/khrisrichardson/khres/engine,
+      # Dagger's, under modules/dagger/dagger/pkg, or one of this repository's
+      # own conventions and no library domain: khres/outcome, and cli, pins and
+      # sources under khres/pkg; it
       # blank-imports a domain package, which registers itself. A blank import
       # uses no identifiers, and a named one that uses none doesn't compile, so
       # a use of a domain identifier is exactly a named import of its package.
@@ -290,7 +331,7 @@ linters:
       # prefix one character at a time. The exclusions below say which files
       # are consumer code.
       - pattern: .*
-        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^dk]|d(?:[^a]|a[^g]|ag[^g]|agg[^e]|agge[^r]|agger[^/]|agger/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^p]|p[^k]|pk[^g]|pkg[^/])))|k(?:[^h]|h[^r]|hr[^i]|hri[^s]|hris[^r]|hrisr[^i]|hrisri[^c]|hrisric[^h]|hrisrich[^a]|hrisricha[^r]|hrisrichar[^d]|hrisrichard[^s]|hrisrichards[^o]|hrisrichardso[^n]|hrisrichardson[^/]|hrisrichardson/(?:[^k]|k[^h]|kh[^r]|khr[^e]|khre[^s]|khres[^/]|khres/(?:[^p]|p[^k]|pk[^g]|pkg[^/]|pkg/(?:[^p]|p[^i]|pi[^n]|pin[^s]|pins[^/])))))"
+        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^dk]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^d]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^p]|p(?:[^k]|k(?:[^g]|g[^/]))))))))))))))))|k(?:[^h]|h(?:[^r]|r(?:[^i]|i(?:[^s]|s(?:[^r]|r(?:[^i]|i(?:[^c]|c(?:[^h]|h(?:[^a]|a(?:[^r]|r(?:[^d]|d(?:[^s]|s(?:[^o]|o(?:[^n]|n(?:[^/]|/(?:[^k]|k(?:[^h]|h(?:[^r]|r(?:[^e]|e(?:[^s]|s(?:[^/]|/(?:[^eop]|e(?:[^n]|n(?:[^g]|g(?:[^i]|i(?:[^n]|n(?:[^e]|e[^/])))))|o(?:[^u]|u(?:[^t]|t(?:[^c]|c(?:[^o]|o(?:[^m]|m[^e])))))|p(?:[^k]|k(?:[^g]|g(?:[^/]|/(?:[^cps]|c(?:[^l]|l[^i])|p(?:[^i]|i(?:[^n]|n[^s]))|s(?:[^o]|o(?:[^u]|u(?:[^r]|r(?:[^c]|c(?:[^e]|e[^s]))))))))))))))))))))))))))))))))"
         msg: "blank-import a domain package and reach it through the engine's registries"
     funlen:
       lines: -1

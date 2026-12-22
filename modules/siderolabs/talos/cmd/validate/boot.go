@@ -17,8 +17,8 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
 	clustercfg "github.com/siderolabs/talos/pkg/machinery/config/types/cluster"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/talos-validate/internal/dagger"

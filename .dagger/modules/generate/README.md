@@ -116,7 +116,8 @@ without `tool` writing it again. `validate/frameworks`, one of this repository's
 own checks in [`.dagger/modules/validate`](../validate), reads the CLI's imports
 again at the version `env.yaml` pins, as `tool` did, and fails on a record that
 names another framework. The record model and that rule live in
-[`pkg/cli`](../../../modules/dagger/dagger/pkg/cli), which both modules import.
+[`pkg/cli`](../../../modules/khrisrichardson/khres/pkg/cli), which both modules
+import.
 
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form

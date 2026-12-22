@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	// Registers goPackages, which toolsFiles reads.
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
