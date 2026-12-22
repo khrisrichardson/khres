@@ -89,7 +89,10 @@ jobs:
     # skipped too, unless its condition says otherwise.
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.conflicts.outputs.stale == 'true') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The reconcile took 73 minutes on Dagger v1.0.0-beta.33 and outran 90 on
+    # v1.0.0, whose bump regenerated every module, so the bound leaves room for
+    # a release that regenerates everything; the App token is made after it.
+    timeout-minutes: 180
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
