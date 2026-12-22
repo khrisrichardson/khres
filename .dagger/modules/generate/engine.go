@@ -15,11 +15,11 @@ import (
 	"go.yaml.in/yaml/v3"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 

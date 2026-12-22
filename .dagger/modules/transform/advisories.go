@@ -6,10 +6,10 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 
 	"dagger.io/dagger/core"

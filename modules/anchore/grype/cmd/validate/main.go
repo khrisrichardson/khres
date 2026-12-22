@@ -12,9 +12,9 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/grype-validate/internal/dagger"

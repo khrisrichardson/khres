@@ -11,13 +11,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	gitattributes "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	gitattributes "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/transform/internal/dagger"
 )

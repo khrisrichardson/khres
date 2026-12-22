@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	modulesources "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/sources"
+	modulesources "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources"
 )
 
 // The pins the Lock tests read, beside installs_test.go's and

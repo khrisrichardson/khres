@@ -12,7 +12,7 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 
 	"dagger/transform/internal/dagger"
 )
@@ -60,8 +60,8 @@ var layoutFiles = declaration.Files{
 // transform/docs fills its sections only between their BEGIN and END markers,
 // so a project's README holds the markers of every section it can fill:
 // running, for a project with modules or a KRM function, modules, for one with
-// modules, and library, for one with Go packages under pkg. Where a module lies
-// says nothing about it, so its place is not checked. The library modules
+// modules, and library, for one with Go packages others import. Where a module
+// lies says nothing about it, so its place is not checked. The library modules
 // assume none of this; it is this repository's own. Its receipt examines each
 // project, and finds each missing README, at the project, and each missing
 // section, at its README.
@@ -149,7 +149,7 @@ func (t *tables) projectFindings(ctx context.Context, dir string) ([]finding, er
 
 // sectionsOf returns the sections a project's README holds: running for a
 // project with modules or a KRM function, modules for one with modules, and
-// library for one with Go packages under pkg.
+// library for one with Go packages others import.
 func sectionsOf(modules, function, library bool) []string {
 	var out []string
 	if modules {

@@ -11,6 +11,7 @@ require (
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/npm/cli v0.0.0-00010101000000-000000000000
@@ -137,6 +138,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../modules/golang/go/pkg
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry => ../../../modules/google/go-containerregistry
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../modules/google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../modules/khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../modules/khrisrichardson/khres/pkg
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize

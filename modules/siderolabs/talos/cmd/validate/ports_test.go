@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"

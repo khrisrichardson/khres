@@ -13,13 +13,13 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations"
-	declarationsdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/declarations/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
+	declarationsdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/reconcile/internal/dagger"
 )

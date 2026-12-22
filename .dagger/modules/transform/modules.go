@@ -16,7 +16,7 @@ import (
 	"unicode/utf8"
 
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
 // describedAs opens the summary of every module's package doc, so the rest

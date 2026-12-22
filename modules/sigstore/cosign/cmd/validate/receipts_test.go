@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 

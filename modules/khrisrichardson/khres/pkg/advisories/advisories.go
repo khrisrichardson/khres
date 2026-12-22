@@ -24,8 +24,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // A Source is the advisories of one ecosystem's packages.

@@ -25,9 +25,9 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger.io/dagger/core"
 

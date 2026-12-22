@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
 // Each part is registered by this package's import path and its name.

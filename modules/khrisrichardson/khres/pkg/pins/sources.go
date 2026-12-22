@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/sources"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources"
 )
 
 // assetSuffix extends a release asset's setter to the setter of the asset's

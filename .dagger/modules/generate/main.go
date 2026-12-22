@@ -27,12 +27,12 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -68,9 +68,15 @@ const sdkModule = "dagger.io/dagger"
 // goModFile is the name of a Go module's manifest.
 const goModFile = "go.mod"
 
-// workspaceModule is the module of the engine, whose packages a written module
-// declares its files and runs its CLI with.
-const workspaceModule = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg"
+// workspaceModules are the modules whose packages a written module may import:
+// it declares its files, names its arguments, runs its CLI and ends its checks
+// with them. Tidying its go.mod drops those it doesn't.
+var workspaceModules = []string{
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg",
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine",
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome",
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg",
+}
 
 // wolfiModule is the module of the library a module reads its Wolfi package
 // pins with.
@@ -88,13 +94,13 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 	// comment writes text as a Go comment, wrapped at commentWidth.
 	"comment": comment,
 	// The setters a module's env.yaml pins its CLI by, and the key of each.
-	"wolfiSetter":     wolfios.Setter,
-	"assetSetter":     assetSetter,
-	"sourceSetter":    sourceSetter,
-	"npmSetter":       record.NpmSetter,
-	"key":             khrespins.Key,
-	"workspaceModule": func() string { return workspaceModule },
-	"wolfiModule":     func() string { return wolfiModule },
+	"wolfiSetter":      wolfios.Setter,
+	"assetSetter":      assetSetter,
+	"sourceSetter":     sourceSetter,
+	"npmSetter":        record.NpmSetter,
+	"key":              khrespins.Key,
+	"workspaceModules": func() []string { return workspaceModules },
+	"wolfiModule":      func() string { return wolfiModule },
 }).ParseFS(templates, "templates/*.tmpl"))
 
 // Generate writes Dagger modules for this repository.

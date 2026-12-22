@@ -8,8 +8,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // deadName and deadFile name the unreachable function the tests plant.

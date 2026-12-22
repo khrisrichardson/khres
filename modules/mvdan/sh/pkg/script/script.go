@@ -17,10 +17,10 @@ import (
 	"context"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // Patterns stands, among the patterns a Files reads, for the workspace's shell

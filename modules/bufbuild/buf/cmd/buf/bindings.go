@@ -10,8 +10,8 @@ import (
 	"context"
 	"path"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 
 	"dagger/buf/internal/dagger"
 	cobragenerate "dagger/buf/internal/dagger/clients/cobra-generate"

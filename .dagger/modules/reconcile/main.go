@@ -21,8 +21,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/reconcile/workspace"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/reconcile"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/reconcile/workspace"
 
 	"dagger/reconcile/internal/dagger"
 )

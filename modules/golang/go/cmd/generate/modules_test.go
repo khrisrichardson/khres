@@ -11,7 +11,7 @@ import (
 
 // workspaceDir and workspaceModule are the engine's directory and module path.
 const (
-	workspaceDir    = "modules/dagger/dagger/pkg"
+	workspaceDir    = "modules/khrisrichardson/khres/engine"
 	workspaceModule = "github.com/khrisrichardson/khres/" + workspaceDir
 )
 
@@ -34,7 +34,7 @@ func TestRequired(t *testing.T) {
 		workspaceModule + "/discovery/directory",
 		kustomizeModule + "/pkg/x/y",
 		kustomizeModule + "/pkg/krm",
-		"github.com/khrisrichardson/khres/modules/dagger/dagger/pkgs",
+		"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engines",
 	}, paths)
 
 	want := []string{

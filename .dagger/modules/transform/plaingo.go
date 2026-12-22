@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	gotool "dagger/transform/internal/dagger/clients/golang"
 )

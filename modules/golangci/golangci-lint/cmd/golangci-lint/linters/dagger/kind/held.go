@@ -14,7 +14,7 @@ import (
 
 // holdPackage is the library whose Changes holds a generator to the
 // declaration.Files it declares.
-const holdPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+const holdPackage = enginePackages + "/ownership/hold"
 
 // reportUnheld reports a generator fn that returns a change and an error, and
 // declares own, its declaration.Files, unless its first statement defers

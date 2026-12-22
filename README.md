@@ -39,7 +39,8 @@ The code is three layers, each depending only on those below it, as the decision
 [the engine, the library and the admission bar](docs/decisions/0016-engine-library-and-bar.md)
 sets out:
 
-- **The engine**, [`modules/dagger/dagger/pkg`](modules/dagger/dagger/pkg),
+- **The engine**,
+  [`modules/khrisrichardson/khres/engine`](modules/khrisrichardson/khres/engine),
   plans which checks and generators a change affects and runs generators until
   nothing changes. It is plain Go, and imports no library module.
 - **The library**, the Dagger modules any repository can import, each wrapping a
@@ -67,7 +68,7 @@ flowchart TD
     concepts["concepts this repository owns<br/>khrisrichardson/khres/pkg"]
     setters["setters library<br/>kptdev/krm-functions-catalog/pkg"]
     wolfi["Wolfi containers<br/>wolfi-dev/os"]
-    engine["engine<br/>dagger/dagger/pkg"]
+    engine["engine<br/>khrisrichardson/khres/engine"]
     ci -->|runs| reconcile
     ci -->|runs| transform
     reconcile --> concepts
@@ -147,6 +148,7 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 | [`modules/golangci/golangci-lint/cmd/golangci-lint/linters`](modules/golangci/golangci-lint/cmd/golangci-lint/linters) |
 | [`modules/google/go-containerregistry`](modules/google/go-containerregistry)                                           |
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
+| [`modules/khrisrichardson/khres/outcome`](modules/khrisrichardson/khres/outcome)                                       |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
 | [`modules/kubernetes-sigs/kustomize/cmd/transform`](modules/kubernetes-sigs/kustomize/cmd/transform)                   |
 | [`modules/npm/cli`](modules/npm/cli)                                                                                   |

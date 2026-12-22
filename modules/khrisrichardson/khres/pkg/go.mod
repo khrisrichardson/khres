@@ -3,10 +3,11 @@ module github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg
 go 1.27.0
 
 require (
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
+	github.com/package-url/packageurl-go v0.1.7
 	go.yaml.in/yaml/v3 v3.0.6
 )
 
@@ -28,7 +29,6 @@ require (
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
-	github.com/package-url/packageurl-go v0.1.7 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/sosodev/duration v1.4.0 // indirect
 	github.com/vektah/gqlparser/v2 v2.5.67 // indirect
@@ -54,9 +54,9 @@ require (
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
-	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../engine
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../yaml/go-yaml/pkg

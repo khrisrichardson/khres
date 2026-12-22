@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"

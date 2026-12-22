@@ -8,10 +8,10 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/golangci-lint-validate/internal/dagger"
 	golangcilint "dagger/golangci-lint-validate/internal/dagger/clients/golangci-lint"

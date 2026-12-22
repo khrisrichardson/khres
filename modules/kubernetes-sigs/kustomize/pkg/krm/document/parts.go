@@ -15,7 +15,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
 //nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does

@@ -5,7 +5,7 @@ package main
 import (
 	_ "dagger/importvet-validate/internal/dagger"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
 var importsFiles, rulesFiles = declaration.Files{}, declaration.Files{}

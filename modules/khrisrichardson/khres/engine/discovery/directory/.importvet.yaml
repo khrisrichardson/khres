@@ -1,0 +1,10 @@
+# modules/khrisrichardson/khres/engine/discovery/directory:
+# the Dagger adapter of discovery, which every Dagger module that reads the
+# workspace through a Files imports. It may depend on no other code of this
+# workspace than discovery, the tree port and its Dagger adapter, and the
+# declarations. importvet applies the last rule that matches.
+rules:
+- action: deny
+  regexp: ^github\.com/khrisrichardson/khres/
+- action: allow
+  regexp: ^github\.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/(discovery|tree(/directory)?|declaration(/model)?)$

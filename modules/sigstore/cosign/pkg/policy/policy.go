@@ -27,10 +27,10 @@ import (
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
-	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 

@@ -1,0 +1,2 @@
+go test fuzz v1
+string("package main\n\nimport \"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration\"\n\nvar pinsFiles = declaration.Files{Outputs: []declaration.Output{\n\t{Paths: []string{\"b\"}, Part: declaration.Field(true)},\n}}\n")

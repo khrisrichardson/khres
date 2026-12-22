@@ -90,8 +90,8 @@ that what makes a YAML file a template, and what a template holds, is stated
 once, here, for every check of a template.
 
 It is a Go package, not a Dagger module, like the workspace package of
-modules/dagger/dagger/pkg. Its types are the core API's, which every module's
-unified client bindings alias.
+modules/khrisrichardson/khres/engine. Its types are the core API's, which every
+module's unified client bindings alias.
 
 </details>
 

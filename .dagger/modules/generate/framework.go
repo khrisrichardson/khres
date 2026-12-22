@@ -7,8 +7,8 @@ import (
 	"context"
 	"fmt"
 
-	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger.io/dagger/core"
 

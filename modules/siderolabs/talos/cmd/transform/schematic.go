@@ -15,9 +15,9 @@ import (
 	"github.com/google/go-containerregistry/pkg/crane"
 	"github.com/siderolabs/image-factory/pkg/schematic"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/git/attributes/directory"
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"

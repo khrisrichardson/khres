@@ -2,9 +2,9 @@
 
 The workspace's planner: it runs the generators of every Dagger module of the
 workspace to a fixed point, and plans the checks a change reaches, through the
-engine's [`reconcile`](../../../modules/dagger/dagger/pkg/reconcile) package. It
-is the workspace's own module, beside [`transform`](../transform), not the
-engine's, because it imports each package that registers a concept the
+engine's [`reconcile`](../../../modules/khrisrichardson/khres/engine/reconcile)
+package. It is the workspace's own module, beside [`transform`](../transform),
+not the engine's, because it imports each package that registers a concept the
 workspace's checks name, so the engine imports none of them. A repository that
 uses the engine writes the same small module, importing the concepts its own
 checks name.

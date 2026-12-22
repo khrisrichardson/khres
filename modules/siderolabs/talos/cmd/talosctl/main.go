@@ -17,7 +17,7 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger.io/dagger/core"
 

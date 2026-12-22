@@ -41,4 +41,7 @@ require (
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.
-replace github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
+replace (
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../../khrisrichardson/khres/engine
+)

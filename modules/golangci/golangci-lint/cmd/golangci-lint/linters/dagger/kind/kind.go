@@ -83,7 +83,9 @@ const (
 	sdkCore = "dagger.io/dagger/core"
 	// declarationPackage is the library whose Files a module writes its own
 	// directory with.
-	declarationPackage = "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/declaration"
+	declarationPackage = enginePackages + "/declaration"
+	// enginePackages begins the import path of every package of the engine.
+	enginePackages = "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine"
 )
 
 var (

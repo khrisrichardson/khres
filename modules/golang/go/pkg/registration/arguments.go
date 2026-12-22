@@ -16,7 +16,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // A Reference is a package-level variable a registrant names in its

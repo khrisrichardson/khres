@@ -15,7 +15,7 @@ import (
 	"strings"
 
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
-	daggertoml "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/toml"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 )
 
 // functionLocation is where a module's function is declared: its file, from the

@@ -17,15 +17,15 @@ import (
 	"unicode/utf8"
 )
 
-// libraryTable returns a Markdown table of the Go packages under dir's pkg
-// directory, each linked from the README in dir, with the summary of its
+// libraryTable returns a Markdown table of the Go packages of the library of the
+// project in dir, each linked from the README in dir, with the summary of its
 // package doc: what each package does, as its own doc says, so a README
 // cannot list a package it does not describe, nor miss one, and whether it is
 // plain Go, depending on none of Dagger's code. Below the table,
 // each package doc that says more than its summary is folded whole in a
 // <details> element, as go doc shows it, so the README explains a package only
 // in its own words.
-// A package of an internal or testdata directory is left out. A package with
+// libraryDirs says which packages those are. A package with
 // no package doc, or one that does not open with "Package <name> " and a verb,
 // fails.
 func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
@@ -36,7 +36,7 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 
 	var pkgs []libraryPackage
 
-	for _, pkg := range libraryDirs(files) {
+	for _, pkg := range libraryDirs(dir, files) {
 		p, err := t.packageSummary(ctx, pkg, files)
 		if err != nil {
 			return "", err
@@ -50,25 +50,25 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 	}
 
 	if len(pkgs) == 0 {
-		return "", fmt.Errorf("%s/pkg holds no Go package", dir)
+		return "", fmt.Errorf("%s holds no Go package of a library", dir)
 	}
 
 	return libraryRows(dir, pkgs)
 }
 
-// hasLibrary reports whether the project in dir has Go packages under pkg,
-// but those of tests, of internal directories and of testdata.
+// hasLibrary reports whether the project in dir has Go packages of a library.
 func (t *tables) hasLibrary(ctx context.Context, dir string) (bool, error) {
 	files, err := t.source.Glob(ctx, path.Join(dir, libraryGlob))
 	if err != nil {
 		return false, fmt.Errorf("find the library of %s: %w", dir, err)
 	}
 
-	return len(libraryDirs(files)) > 0, nil
+	return len(libraryDirs(dir, files)) > 0, nil
 }
 
-// libraryGlob is the pattern of a project's library files, from its directory.
-const libraryGlob = "pkg/**/*.go"
+// libraryGlob is the pattern of a project's Go files, from its directory, among
+// which libraryDirs finds its library's.
+const libraryGlob = "**/*.go"
 
 // A libraryPackage is a Go package of a project's library: its directory, from
 // the workspace's root, the summary of its package doc, the whole doc, in
@@ -79,14 +79,22 @@ type libraryPackage struct {
 	plainGo            bool
 }
 
-// libraryDirs returns the directories of the Go packages files hold, sorted,
-// but those of tests, of internal directories and of testdata.
-func libraryDirs(files []string) []string {
+// libraryDirs returns the directories of the Go packages of the library of the
+// project in dir, sorted, found among files: every package but its commands, in
+// cmd, its KRM function's types, in api, and those of tests, of internal
+// directories and of testdata. A project keeps its library where it likes, in
+// pkg or in a Go module of its own.
+func libraryDirs(dir string, files []string) []string {
 	var dirs []string
 
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") || slices.ContainsFunc(strings.Split(f, "/"),
 			func(part string) bool { return part == "internal" || part == "testdata" }) {
+			continue
+		}
+
+		top, _, _ := strings.Cut(strings.TrimPrefix(f, dir+"/"), "/")
+		if top == "cmd" || top == "api" {
 			continue
 		}
 
