@@ -157,7 +157,8 @@ func Render(template string, values map[string]string) (string, bool) {
 // fact is used, and nowhere else.
 //
 // It fails on a scalar its template does not match, since that value was not
-// written by its setters, and on one that does not fit on its line.
+// written by its setters, on one that does not fit on its line, and on a key
+// with no scalar beside it, whose line's comment YAML gives to the key.
 func (m Marker) Write(
 	contents string, values map[string]string,
 ) (written string, lines []int, err error) {
@@ -179,12 +180,20 @@ func (m Marker) Write(
 
 		var walkErr error
 
+		keys := map[*yaml.Node]bool{}
+
 		Walk(&doc, func(node *yaml.Node) {
 			if walkErr != nil {
 				return
 			}
 
-			r, ok, err := m.replacement(node, values)
+			if node.Kind == yaml.MappingNode {
+				for i := 0; i < len(node.Content); i += 2 {
+					keys[node.Content[i]] = true
+				}
+			}
+
+			r, ok, err := m.replacement(node, keys[node], values)
 			if err != nil {
 				walkErr = err
 			} else if ok {
@@ -213,9 +222,9 @@ func (m Marker) Write(
 }
 
 // replacement returns how Write rewrites node, a scalar whose template names a
-// setter of values, and false for any other node.
+// setter of values, and false for any other node. It fails for a key.
 func (m Marker) replacement(
-	node *yaml.Node, values map[string]string,
+	node *yaml.Node, key bool, values map[string]string,
 ) (r inplace.Replacement, ok bool, err error) {
 	if node.Kind != yaml.ScalarNode {
 		return inplace.Replacement{}, false, nil
@@ -224,6 +233,11 @@ func (m Marker) replacement(
 	template, ok := m.Template(node.LineComment)
 	if !ok || !namesAny(template, values) {
 		return inplace.Replacement{}, false, nil
+	}
+
+	if key {
+		return inplace.Replacement{}, false, fmt.Errorf("line %d: %s has no value on its line "+
+			"for %s to write", node.Line, node.Value, template)
 	}
 
 	current, ok := Values(template, node.Value)

@@ -54,6 +54,9 @@ untouched: v1
 	for name, bad := range map[string]string{
 		"a value its template does not match": "a: other # kpt-set: img:${dagger.toml}\n",
 		"a block scalar":                      "a: | # kpt-set: ${dagger.toml}\n  v1\n",
+		"a key with no value":                 "a: # kpt-set: ${dagger.toml}\n",
+		"a key of a list":                     "a: # kpt-set: ${dagger.toml}\n- v1\n",
+		"a key of a mapping":                  "- a: # kpt-set: ${dagger.toml}\n    b: v1\n",
 	} {
 		if _, _, err := Default.Write(bad, map[string]string{"dagger.toml": next}); err == nil {
 			t.Errorf("Write accepted %s", name)
