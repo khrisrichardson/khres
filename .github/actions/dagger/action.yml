@@ -22,8 +22,8 @@
 # than an hour old, marks exactly those its builds use, which dagger/save
 # keeps. A volume is named by the module that
 # mounts it, by its name and path, and its own key, so a later engine finds
-# it. Only check.yaml sets it: publish.yaml builds what it publishes from
-# nothing a run before it left. A composite action cannot repeat a step, so
+# it. check.yaml and upgrade.yaml set it, and publish.yaml doesn't: it builds
+# what it publishes from nothing a run before it left. A composite action cannot repeat a step, so
 # each cache restores in a slot of its own, and the step before them fails
 # when there are more caches than slots.
 #
