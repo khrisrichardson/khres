@@ -7,26 +7,30 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
-// Only the roots inside no Talos fleet are kustomize's: a fleet's nodes are
-// rendered, and its other roots built by nothing.
-func TestOutsideFleets(t *testing.T) {
-	a := fleet.Fleet{Root: "fleets/a", Nodes: []fleet.Node{{
-		Role: "worker", Name: "worker-1", Path: "fleets/a/nodes/worker/worker-1",
-	}}}
+// The module imports each package that contributes to
+// kustomization.BuiltElsewhere, so Build leaves a Talos fleet's nodes to
+// Talos and builds every other root.
+func TestBuiltElsewhere(t *testing.T) {
+	// fleetNode is a node in today's layout, its fleet three above it.
+	const fleetNode = "fleets/a/nodes/worker/w1"
 
-	got := outsideFleets([]string{
-		"fleets/a/nodes/worker/worker-1",
-		"fleets/a/extra",
-		"fleets/patches/controlplane",
-		"fleets/a-two",
-		"deploy/app",
-	}, []fleet.Fleet{a})
-	if want := []string{
-		"fleets/patches/controlplane", "fleets/a-two", "deploy/app",
-	}; !slices.Equal(got, want) {
-		t.Errorf("outsideFleets = %q, want %q", got, want)
+	files := tree.Files{
+		fleetNode + "/kustomization.yaml": "resources:\n- role.yaml\n",
+		fleetNode + "/role.yaml":          "version: v1alpha1\nmachine:\n  type: worker\n",
+		app + "/kustomization.yaml":       "resources:\n- web.yaml\n",
+		app + "/web.yaml":                 "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: web\n",
+	}
+
+	got, err := kustomization.Kustomizes(t.Context(), files, []string{fleetNode, app})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{app}; !slices.Equal(got, want) {
+		t.Errorf("Kustomizes = %q, want %q", got, want)
 	}
 }

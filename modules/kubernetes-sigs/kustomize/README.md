@@ -142,7 +142,9 @@ Package kustomization reads what a kustomization names of other files and
 directories, as kustomize reads it, so whatever follows a kustomization's
 references, a check or a transformer, finds the same ones. It registers
 References with the engine's discovery, so a Files that reads it reads what the
-workspace's kustomizations build from.
+workspace's kustomizations build from, and BuiltElsewhere, an open stand-in to
+which a tool that builds kustomizations kustomize cannot build alone contributes
+them.
 
 It rests on the engine's discovery and tree packages, and reads a tree.Tree,
 with no Dagger in it.
@@ -381,8 +383,8 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                     |
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
-| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L83)                                    | fails when a kustomization fails to build, or a patch changes nothing  |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L47)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger check kustomize-validate/build`](cmd/validate/main.go#L89)                                    | fails when a kustomization fails to build, or a patch changes nothing  |
+| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L50)                             | fails when a KRM function image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |

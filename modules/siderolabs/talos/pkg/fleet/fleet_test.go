@@ -5,10 +5,13 @@ package fleet
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/discovery"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 const (
@@ -113,6 +116,39 @@ func TestFindUnbuilt(t *testing.T) {
 	}
 	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
 		t.Errorf("fleetsOf = %+v, want %+v", got, want)
+	}
+}
+
+// Each fleet is contributed to kustomization.BuiltElsewhere, so kustomize
+// builds no root at or under a fleet's root, a node or one built by nothing,
+// and every root beside it.
+func TestBuiltElsewhere(t *testing.T) {
+	if err := discovery.Unregistered([]string{kustomization.BuiltElsewhere}); err != nil {
+		t.Fatal(err)
+	}
+
+	files := tree.Files{
+		"fleets/a/kustomization.yaml":                 kustomizationOf("web.yaml"),
+		"fleets/a/web.yaml":                           deployment,
+		"fleets/a/nodes/worker/w1/kustomization.yaml": kustomizationOf("role.yaml"),
+		"fleets/a/nodes/worker/w1/role.yaml":          worker,
+		"fleets/a/extra/kustomization.yaml":           kustomizationOf("web.yaml"),
+		"fleets/a/extra/web.yaml":                     deployment,
+		"fleets/a-two/kustomization.yaml":             kustomizationOf("web.yaml"),
+		"fleets/a-two/web.yaml":                       deployment,
+		"apps/web/kustomization.yaml":                 kustomizationOf("web.yaml"),
+		"apps/web/web.yaml":                           deployment,
+	}
+
+	got, err := kustomization.Kustomizes(t.Context(), files, []string{
+		"fleets/a", "fleets/a/nodes/worker/w1", "fleets/a/extra", "fleets/a-two", "apps/web",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"fleets/a-two", "apps/web"}; !slices.Equal(got, want) {
+		t.Errorf("Kustomizes = %q, want %q", got, want)
 	}
 }
 

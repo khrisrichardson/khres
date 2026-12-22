@@ -10,7 +10,8 @@
 // a node's rendered configuration is a file that carries the renderer's
 // header and holds Talos documents. The transformer that renders fleets and
 // the checks that validate and verify them all find fleets here, so the rules
-// are stated once.
+// are stated once. It contributes each fleet to kustomization's
+// BuiltElsewhere, so kustomize builds none of a fleet's kustomizations alone.
 //
 // It is a Go package, not a Dagger module, like the workspace package of
 // modules/dagger/dagger/pkg. Its types are the core API's, which every
@@ -68,12 +69,21 @@ const Files = "talos:fleets"
 // configuration may be.
 var yamlFiles = []string{"**/*.yaml", "**/*.yml"}
 
-//nolint:gochecknoinits // an owner registers its stand-in in init
+//nolint:gochecknoinits // an owner registers its stand-in, and a contributor contributes, in init
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
 		From:     yamlFiles,
 		Find:     files,
+	})
+
+	// A fleet's documents are Talos's, not Kubernetes resources, so kustomize
+	// builds none of its kustomizations alone: its nodes are rendered, and
+	// its other roots built by nothing.
+	discovery.Contribute(&discovery.Discovery{
+		StandsIn: kustomization.BuiltElsewhere,
+		From:     yamlFiles,
+		Find:     roots,
 	})
 }
 
@@ -88,6 +98,25 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 	out := make([]string, 0, len(fleets))
 	for _, f := range fleets {
 		out = append(out, path.Join(f.Root, "**"))
+	}
+
+	slices.Sort(out)
+
+	return out, nil
+}
+
+// roots returns the patterns of each fleet's root of source, as itself and as
+// everything below it, so a kustomization at the root lies at one, as one
+// below it does.
+func roots(ctx context.Context, source tree.Tree) ([]string, error) {
+	fleets, err := fleetsOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]string, 0, 2*len(fleets))
+	for _, f := range fleets {
+		out = append(out, f.Root, path.Join(f.Root, "**"))
 	}
 
 	slices.Sort(out)

@@ -12,7 +12,8 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
+	treedirectory "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/tree/directory"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 
 	"dagger/kustomize-validate/internal/dagger/clients/kustomize"
 )
@@ -31,12 +32,10 @@ func kustomizationBuilds(ctx context.Context, src *core.Directory, run *sarif.Ru
 		return err
 	}
 
-	fleets, err := fleet.Find(ctx, src)
+	built, err := kustomization.Kustomizes(ctx, treedirectory.Tree{Directory: src}, roots)
 	if err != nil {
 		return err
 	}
-
-	built := outsideFleets(roots, fleets)
 
 	rejected := map[string]string{}
 	patches := &patchChanges{changed: map[patchAt]bool{}}

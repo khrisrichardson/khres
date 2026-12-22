@@ -7,8 +7,6 @@ package main
 
 import (
 	"context"
-	"path/filepath"
-	"slices"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -20,7 +18,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
-	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
+
+	// Talos's fleet package contributes each fleet to
+	// kustomization.BuiltElsewhere, which Build reads; it is imported for that
+	// contribution alone, since a contribution reaches only a program that
+	// imports its package.
+	_ "github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
 	"dagger/kustomize-validate/internal/dagger"
 )
@@ -51,10 +54,12 @@ func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace
 }
 
 // buildFiles is what Build reads: what the workspace's kustomizations build
-// from, and the KRM functions' sources, from which a kustomization's
-// functions run.
+// from, the KRM functions' sources, from which a kustomization's functions
+// run, and the kustomizations another tool builds, which Build leaves to it.
 var buildFiles = declaration.Files{
-	Inputs: []string{pins.Transformers, kustomization.References},
+	Inputs: []string{
+		pins.Transformers, kustomization.References, kustomization.BuiltElsewhere,
+	},
 }
 
 // Build fails when a kustomization fails to build, or a patch changes nothing.
@@ -62,10 +67,11 @@ var buildFiles = declaration.Files{
 // It fails too when a build cannot be run, which tells nothing of the
 // kustomization.
 //
-// Every kustomization is built, through each one no other builds on. A Talos
-// fleet, which kustomize alone does not build, is the exception: its documents
-// are not Kubernetes resources, so each of its nodes is built by rendering it,
-// and talos-validate's fleets check finds a fleet's kustomization that no node
+// Every kustomization is built, through each one no other builds on, but for
+// those another tool builds, which the package that owns the tool contributes
+// to kustomization.BuiltElsewhere. A Talos fleet's are such: its documents are
+// not Kubernetes resources, so each of its nodes is rendered, and
+// talos-validate's fleets check finds a fleet's kustomization that no node
 // builds on. A KRM function the workspace builds runs from its source, not
 // from its published image, so a kustomization that runs one checks the
 // function as it is.
@@ -84,19 +90,6 @@ func (*KustomizeValidate) Build(ctx context.Context, ws *dagger.Workspace) error
 	src, err := directory.Resolved(ctx, ws, buildFiles)
 
 	return checkReceipt(ctx, build, src, err, kustomizationBuilds)
-}
-
-// outsideFleets returns the roots, the kustomizations no other builds on,
-// that lie inside no Talos fleet: those kustomize builds. A fleet's nodes are
-// rendered, not built by kustomize, and its other roots are built by nothing.
-func outsideFleets(roots []string, fleets []fleet.Fleet) []string {
-	return slices.DeleteFunc(slices.Clone(roots), func(dir string) bool {
-		return slices.ContainsFunc(fleets, func(f fleet.Fleet) bool {
-			rel, err := filepath.Rel(f.Root, dir)
-
-			return err == nil && filepath.IsLocal(rel)
-		})
-	})
 }
 
 // checkReceipt returns the error of a check that keeps a receipt, the run of
