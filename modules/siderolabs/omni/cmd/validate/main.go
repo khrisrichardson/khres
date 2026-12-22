@@ -107,7 +107,7 @@ func templates(ctx context.Context, run *sarif.Run, src *core.Directory) error {
 func validate(
 	ctx context.Context, tool *omnictl.Omnictl, path string,
 ) (said string, rejects bool, err error) {
-	ran := tool.Cluster().TemplateValidate().WithExec([]string{"--file", path}).
+	ran := tool.Cluster().TemplateValidate(omnictl.OmnictlClusterTemplateValidateOpts{File: path}).
 		Container(omnictl.OmnictlCommandContainerOpts{Expect: core.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)
