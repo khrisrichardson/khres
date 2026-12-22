@@ -4,6 +4,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,25 +40,49 @@ const (
 
 func at(form, tag string) string { return strings.Replace(form, "%s", tag, 1) }
 
+// rules returns the rule and message of each finding.
+func rules(found []finding) []string {
+	all := make([]string, 0, len(found))
+	for _, f := range found {
+		all = append(all, f.rule+": "+f.message)
+	}
+
+	return all
+}
+
+// newestPinned ends the message of a pin behind or ahead of the newest.
+const newestPinned = ", the newest the clusters pin"
+
 func TestBehind(t *testing.T) {
 	// Two clusters on two releases: talosctl and the image follow the newer, and
 	// The next release's pin is no cluster's.
-	if err := behind(pins(t, at(cluster, "v1.13.9"), at(cluster, "v1.14.7"),
-		at(image, "v1.14.7"), at(ctlAsset, "v1.14.7"), next)); err != nil {
-		t.Errorf("behind = %v", err)
+	examined, found, err := behind(pins(t, at(cluster, "v1.13.9"), at(cluster, "v1.14.7"),
+		at(image, "v1.14.7"), at(ctlAsset, "v1.14.7"), next))
+	if err != nil || len(found) != 0 || len(examined) != 4 {
+		t.Errorf("behind = %v, %v, %v; want 4 examined, nothing found", examined, rules(found), err)
 	}
 
-	err := behind(pins(t, at(cluster, "v1.14.7"), at(image, "v1.14.6"), at(ctlAsset, "v1.15.0")))
-	for _, want := range []string{
-		"GHCR_IO_SIDEROLABS_TALOS pins Talos v1.14.6, not v1.14.7",
-		"TALOSCTL pins Talos v1.15.0, not v1.14.7",
-	} {
-		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("behind = %v, want %q", err, want)
-		}
+	_, found, err = behind(pins(t, at(cluster, "v1.14.7"), at(cluster, "main"),
+		at(image, "v1.14.6"), at(ctlAsset, "v1.15.0")))
+	if err != nil {
+		t.Fatalf("behind: %v", err)
 	}
 
-	if err := behind(pins(t, at(image, "v1.14.7"))); err == nil {
+	want := []string{
+		`pin-is-not-a-release: version pins "main", not a Talos release`,
+		"release-behind: GHCR_IO_SIDEROLABS_TALOS pins Talos v1.14.6, not v1.14.7" + newestPinned,
+		"release-behind: TALOSCTL pins Talos v1.15.0, not v1.14.7" + newestPinned,
+	}
+	if got := rules(found); !slices.Equal(got, want) {
+		t.Errorf("behind found %q, want %q", got, want)
+	}
+
+	// With no cluster release there is nothing to compare with.
+	if _, _, err := behind(pins(t, at(image, "v1.14.7"))); err == nil {
 		t.Error("behind with no cluster release: no error")
+	}
+
+	if _, _, err := behind(pins(t, at(cluster, "main"))); err == nil {
+		t.Error("behind with no cluster release but a branch: no error")
 	}
 }
