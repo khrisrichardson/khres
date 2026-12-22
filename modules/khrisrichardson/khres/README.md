@@ -37,6 +37,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                             | yes      |
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                             | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                           | no       |
+| [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                 | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                                                          | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                  | yes      |
 
@@ -379,6 +380,31 @@ It rests on the engine's discovery, tree and workspace packages, on Go's module
 package, for the files a KRM function's Go packages embed, on kpt's setters and
 krmignore packages, and on kustomize's krm/function package, which finds the KRM
 functions. It reads a tree.Tree, with no Dagger in it.
+
+</details>
+
+<details><summary>pkg/pins/marker</summary>
+
+Package marker reads the pins of a file by their marker: a string value with a
+comment on its line that names the value's package by its Package URL (purl,
+ECMA-427), without a version. In YAML the value is a scalar:
+
+```text
+PRETTIER: 3.10.3 # pin: pkg:npm/prettier
+```
+
+and in Go a string literal:
+
+```text
+const goVersion = "1.27.5" // pin: pkg:golang/go
+```
+
+The value is the version alone, or the version with what fixes its content:
+version@sha256:digest for a file or an image, version@sha1:commit for a Git tag.
+A marker that cannot be read, or that stands beside no value or several, is an
+error, never skipped, since a pin nobody reads goes stale unseen. A Go comment
+alone on its line that says something before the marker, as the examples above
+do, is text.
 
 </details>
 

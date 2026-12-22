@@ -24,7 +24,7 @@ func TestParse(t *testing.T) {
 	tests := map[string][]Pin{
 		"KEY: 1.2.3 # kpt-set: ${https://crates.io/crates/taplo-cli}": {{
 			Key: "KEY", Value: pinnedVersion, Template: "${https://crates.io/crates/taplo-cli}",
-			Setter: "https://crates.io/crates/taplo-cli", pinned: pinnedVersion,
+			Setter: taploSetter, pinned: pinnedVersion,
 		}},
 		"    - uses: actions/checkout@abc # kpt-set: actions/checkout@${" + checkout + "}": {{
 			Key: "uses", Value: "actions/checkout@abc", Template: "actions/checkout@${" + checkout + "}",
@@ -36,7 +36,7 @@ func TestParse(t *testing.T) {
 		// A quoted value is read as YAML reads it, as setters.Write reads it.
 		`KEY: "1.2.3" # kpt-set: ${https://crates.io/crates/taplo-cli}`: {{
 			Key: "KEY", Value: pinnedVersion, Template: "${https://crates.io/crates/taplo-cli}",
-			Setter: "https://crates.io/crates/taplo-cli", pinned: pinnedVersion,
+			Setter: taploSetter, pinned: pinnedVersion,
 		}},
 		// Two setters, each read from the value as apply-setters reads the one it is
 		// not given.

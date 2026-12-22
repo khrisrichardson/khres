@@ -93,12 +93,14 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 	"base": path.Base,
 	// comment writes text as a Go comment, wrapped at commentWidth.
 	"comment": comment,
-	// The setters a module's env.yaml pins its CLI by, and the key of each.
+	// The setters a module's env.yaml pins its CLI by, and the key and purl of
+	// each.
 	"wolfiSetter":      wolfios.Setter,
 	"assetSetter":      assetSetter,
 	"sourceSetter":     sourceSetter,
 	"npmSetter":        record.NpmSetter,
 	"key":              khrespins.Key,
+	"purl":             khrespins.Purl,
 	"workspaceModules": func() []string { return workspaceModules },
 	"wolfiModule":      func() string { return wolfiModule },
 }).ParseFS(templates, "templates/*.tmpl"))

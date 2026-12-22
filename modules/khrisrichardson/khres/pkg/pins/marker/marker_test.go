@@ -1,0 +1,288 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package marker
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+const (
+	sha1Hex   = "39d5bdcf34db54e944facac5cf6e8b03db5e2b99"
+	sha256Hex = "3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
+
+	yamlFile = "a/env.yaml"
+	goFile   = "a/pins.go"
+
+	npm = "pkg:npm/x"
+	v1  = "v1"
+)
+
+// Each form in use is read with its package, its version, what fixes its
+// content, and where it stands.
+func TestReadForms(t *testing.T) {
+	for _, tt := range []struct {
+		written, purl, value       string
+		version, algorithm, digest string
+	}{
+		{"pkg:apk/wolfi/git", "", "2.56.1-r4", "2.56.1-r4", "", ""},
+		{"pkg:npm/prettier", "", "3.10.3", "3.10.3", "", ""},
+		{"pkg:npm/@scope/name", "pkg:npm/%40scope/name", "1.0.0", "1.0.0", "", ""},
+		{"pkg:cargo/taplo-cli", "", "0.10.0", "0.10.0", "", ""},
+		{
+			"pkg:github/betterleaks/betterleaks", "", "v1.10.1@sha1:" + sha1Hex,
+			"v1.10.1", sha1, sha1Hex,
+		},
+		{
+			"pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos",
+			"pkg:oci/talos?repository_url=ghcr.io%2Fsiderolabs%2Ftalos",
+			"v1.14.8@sha256:" + sha256Hex, "v1.14.8", sha256, sha256Hex,
+		},
+		{
+			"pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.x86_64.tar.gz",
+			"pkg:github/koalaman/shellcheck?file_name=shellcheck-%2A.linux.x86_64.tar.gz",
+			"v0.12.0@sha256:" + sha256Hex, "v0.12.0", sha256, sha256Hex,
+		},
+		{
+			"pkg:generic/cli.zip?download_url=https://example.com/latest/cli.zip",
+			"pkg:generic/cli.zip?download_url=https:%2F%2Fexample.com%2Flatest%2Fcli.zip",
+			"0.9.9@sha256:" + sha256Hex, "0.9.9", sha256, sha256Hex,
+		},
+	} {
+		want := Pin{
+			Line: 2, Symbol: "tool", Written: tt.written, Purl: tt.purl,
+			Version: tt.version, Algorithm: tt.algorithm, Digest: tt.digest,
+		}
+		if want.Purl == "" {
+			want.Purl = tt.written
+		}
+
+		for file, contents := range map[string]string{
+			yamlFile: "# why\ntool: " + tt.value + " # pin: " + tt.written + "\n",
+			goFile:   "package a\nconst tool = \"" + tt.value + "\" // pin: " + tt.written + "\n",
+		} {
+			want.File = file
+
+			got, err := Read(file, contents)
+			if err != nil || !slices.Equal(got, []Pin{want}) {
+				t.Errorf("Read(%q) = %+v, %v; want %+v", contents, got, err, want)
+			}
+		}
+	}
+}
+
+// An escaped and a readable purl name one package, and each stays as written.
+func TestReadEscaped(t *testing.T) {
+	got, err := Read(yamlFile, "a: v1 # pin: pkg:oci/x?repository_url=ghcr.io/o/x\n"+
+		"b: v1 # pin: pkg:oci/x?repository_url=ghcr.io%2Fo%2Fx\n")
+	if err != nil || len(got) != 2 || got[0].Purl != got[1].Purl ||
+		got[0].Written == got[1].Written {
+		t.Errorf("Read = %+v, %v; want one package written two ways", got, err)
+	}
+}
+
+// A value is named by its place in the file, whatever comments stand beside it.
+func TestReadSymbols(t *testing.T) {
+	const mark = " # pin: " + npm
+
+	for contents, want := range map[string]string{
+		"a: v1" + mark + "\n":                                 "a",
+		"a: v1" + mark:                                        "a",
+		"a: v1" + mark + "\r\n":                               "a",
+		"a: 'v1'" + mark + " # kpt-set: ${x}\n":               "a",
+		"a: v1 # kpt-set: ${x}" + mark + "\n":                 "a",
+		"a:\n  b:\n  - c: v1" + mark + "\n    d: v2\n":        "a.b[0].c",
+		"a: v0\n---\nb: v1" + mark + "\n":                     "b",
+		"a: {\n  b: v1," + mark + "\n  c: v2\n}\n":            "a.b",
+		"t: |\n  # pin: " + npm + "\na: v1" + mark + "\n":     "a",
+		"t: 'x # pin: " + npm + "'\na: v1" + mark + "\n":      "a",
+		"# a pin: a value to keep current\na: v1" + mark + "": "a",
+	} {
+		got, err := Read(yamlFile, contents)
+		if err != nil || len(got) != 1 || got[0].Symbol != want || got[0].Version != v1 {
+			t.Errorf("Read(%q) = %+v, %v; want %s", contents, got, err, want)
+		}
+	}
+
+	const goMark = " // pin: " + npm + "\n"
+
+	for contents, want := range map[string]string{
+		"const (\n\ta = `v1`" + goMark + ")\n":                                      "a",
+		"var a, b = \"v0\",\n\t\"v1\"" + goMark:                                     "b",
+		"var a = map[string]string{\n\t\"x\": \"v1\"," + goMark + "}\n":             "a.x",
+		"var a = T{\n\tB: U{\n\t\tC: \"v1\"," + goMark + "\t},\n}\n":                "a.B.C",
+		"func f() string {\n\treturn \"v1\"" + goMark + "}\n":                       "f",
+		"// a pin: a value to keep current\nconst a = \"v1\"" + goMark:              "a",
+		"type T struct {\n\tA string `json:\"a\"` // a\n}\nvar a = \"v1\"" + goMark: "a",
+	} {
+		got, err := Read(goFile, "package a\n"+contents)
+		if err != nil || len(got) != 1 || got[0].Symbol != want || got[0].Version != v1 {
+			t.Errorf("Read(%q) = %+v, %v; want %s", contents, got, err, want)
+		}
+	}
+}
+
+// A marker that names no package, or names its version, is refused, and so is
+// a value that does not say what the marker's package is pinned to.
+func TestReadRefusesMarker(t *testing.T) {
+	for _, tt := range []struct{ marker, value string }{
+		{"pgk:npm/x", v1},
+		{"pkg:nmp/x", v1},
+		{"pkg:npm", v1},
+		{"npm/x", v1},
+		{"", v1},
+		{npm + "@1.0.0", v1},
+		{npm + "?checksum=sha256:" + sha256Hex, v1},
+		{"pkg:oci/x?tag=v1", v1},
+		{npm + "?vers=vers:npm/>1", v1},
+		{npm + " and why", v1},
+		{npm, ""},
+		{npm, "ghcr.io/o/x:v1@sha256:" + sha256Hex},
+		{npm, "v1 or later"},
+		{npm, sha1Hex},
+		{npm, sha256Hex},
+		{npm, strings.ToUpper(sha256Hex)},
+		{npm, sha256Hex + "@sha256:" + sha256Hex},
+		{npm, "@sha256:" + sha256Hex},
+		{npm, "v1@sha256:" + sha1Hex},
+		{npm, "v1@sha256:" + strings.ToUpper(sha256Hex)},
+		{npm, "v1@md5:" + sha1Hex},
+		{npm, "v1@" + sha1Hex},
+	} {
+		for file, contents := range map[string]string{
+			yamlFile: "a: v0\nb: \"" + tt.value + "\" # pin: " + tt.marker + "\n",
+			goFile:   "package a\nconst b = \"" + tt.value + "\" // pin: " + tt.marker + "\n",
+		} {
+			got, err := Read(file, contents)
+			if err == nil || !strings.HasPrefix(err.Error(), file+": line 2: ") {
+				t.Errorf("Read(%q) = %+v, %v; want it refused by file and line", contents, got, err)
+			}
+		}
+	}
+}
+
+// A marker that stands beside no value of its own is refused, never skipped,
+// wherever a parser would drop its comment.
+func TestReadRefusesPlace(t *testing.T) {
+	const mark = "# pin: " + npm
+
+	for _, contents := range []string{
+		mark + "\n",
+		mark + "\na: v1\n",
+		"a: v1\n" + mark + "\n",
+		"a: v1\n" + mark + "\nb: v1\n",
+		"a: " + mark + "\n",
+		"a: " + mark + "\n  b: v1\n",
+		"a: | " + mark + "\n  v1\n",
+		"a: |- " + mark + "\n  v1\n",
+		"a: [v1] " + mark + "\n",
+		"a: {b: v1, c: v1} " + mark + "\n",
+		"a: [ " + mark + "\n  v1]\n",
+		"a: { " + mark + "\n  b: v1}\n",
+		"a: [v0, v1, " + mark + "\n  v2]\n",
+		"a: &x v1\nb: *x " + mark + "\n",
+		"a: v1\n... " + mark + "\n",
+		"--- " + mark + "\na: v1\n",
+		"a: v1 " + mark + " " + mark + "\n",
+		"a: \"v\\\n  1\" " + mark + "\n",
+		"a: [v1 # pin:\n",
+	} {
+		if got, err := Read(yamlFile, contents); err == nil {
+			t.Errorf("Read(%q) = %+v, want it refused", contents, got)
+		}
+	}
+
+	const goMark = "// pin: " + npm + "\n"
+
+	for _, contents := range []string{
+		goMark + "const a = \"v1\"\n",
+		"const a = 1 " + goMark,
+		"const a, b = \"v1\", \"v1\" " + goMark,
+		"const a = \"v\" + \"1\" " + goMark,
+		"const a = `v1\n` " + goMark,
+		"import \"fmt\" " + goMark,
+		"const a = \"v1\" /* pin: " + npm + " */\n",
+		"/*\npin: x\n# pin: " + npm + "\n*/\nconst a = \"v1\"\n",
+		"const a = \n" + goMark,
+	} {
+		if got, err := Read(goFile, "package a\n"+contents); err == nil {
+			t.Errorf("Read(%q) = %+v, want it refused", contents, got)
+		}
+	}
+}
+
+// The error for a marker the parser drops names its line, and no line of a pin.
+func TestReadNamesUnreadLine(t *testing.T) {
+	const mark = " # pin: " + npm + "\n"
+
+	_, err := Read(yamlFile, "a: v1"+mark+"b: ["+mark+"  v1]\nc: v1"+mark)
+	if err == nil || !strings.HasPrefix(err.Error(), yamlFile+": line 2: ") {
+		t.Errorf("Read = %v, want line 2 named", err)
+	}
+}
+
+// Only YAML and Go hold pins, and a file without a marker is not parsed.
+func TestReadOtherFiles(t *testing.T) {
+	for file, contents := range map[string]string{
+		"README.md":   "a: v1 # pin: " + npm + "\n",
+		"a.yaml.tmpl": "a: v1 # pin: " + npm + "\n",
+		yamlFile:      "a: {{ .Template }}\n",
+		goFile:        "not Go",
+	} {
+		if got, err := Read(file, contents); err != nil || got != nil {
+			t.Errorf("Read(%s) = %+v, %v; want none", file, got, err)
+		}
+	}
+
+	if got, err := Read("a.yml", "a: v1 # pin: "+npm+"\n"); err != nil || len(got) != 1 {
+		t.Errorf("Read(a.yml) = %+v, %v; want its pin", got, err)
+	}
+}
+
+// A Go comment alone on its line that says something before a marker is text,
+// and one that starts with the marker is a marker beside no value.
+func TestReadGoProse(t *testing.T) {
+	const pinned = "const v = \"1.0.0\" // pin: " + npm + "\n"
+
+	got, err := Read(goFile, "// Package a pins:\n//\n//\t"+pinned+"package a\n\n"+pinned)
+	if err != nil || len(got) != 1 || got[0].Line != 6 {
+		t.Errorf("Read = %+v, %v; want the pin of line 6", got, err)
+	}
+
+	for _, alone := range []string{"// pin: " + npm, "//pin: " + npm, "\t// pin: " + npm + " // why"} {
+		if pins, readErr := Read(goFile, "package a\n\n"+alone+"\n"+pinned); readErr == nil {
+			t.Errorf("Read of %q = %+v; want an error", alone, pins)
+		}
+	}
+
+	// Beside a value, what comes before the marker does not hide it.
+	for _, before := range []string{"// why # pin: ", "// why // pin: ", "//nolint:x // pin: "} {
+		got, err = Read(goFile, "package a\n\nconst v = \"1.0.0\" "+before+npm+" // more\n")
+		if err != nil || len(got) != 1 || got[0].Purl != npm {
+			t.Errorf("Read with %q = %+v, %v; want one pin", before, got, err)
+		}
+	}
+}
+
+// YAML ends a line at characters an editor does not, so a file with one is
+// refused, and one whose lines end as Windows writes them is read.
+func TestReadLineBreaks(t *testing.T) {
+	const pinned = "a: v1 # pin: " + npm
+
+	for _, end := range []string{"\r", "\u0085", "\u2028", "\u2029"} {
+		if got, err := Read(yamlFile, end+pinned+"\n"); err == nil {
+			t.Errorf("Read after %q = %+v; want an error", end, got)
+		}
+	}
+
+	if got, err := Read(goFile, "package a\n\nconst v = \"1\" // pin: pkg:n\rpm/x\n"); err == nil {
+		t.Errorf("Read of a purl with a carriage return = %+v; want an error", got)
+	}
+
+	got, err := Read(yamlFile, "b: 1\r\n"+pinned+"\r\n")
+	if err != nil || len(got) != 1 || got[0].Line != 2 {
+		t.Errorf("Read of Windows lines = %+v, %v; want the pin of line 2", got, err)
+	}
+}

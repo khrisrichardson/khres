@@ -33,13 +33,16 @@ var (
 
 const (
 	sourcePin = "GITHUB_COM_SIDEROLABS_TALOS_GIT: " + talosRef + "@sha1:" + talosCommit +
+		" # pin: pkg:github/siderolabs/talos" +
 		" # kpt-set: ${https://github.com/siderolabs/talos.git}@sha1:" +
 		"${https://github.com/siderolabs/talos.git?ref/hash/string}"
 	releasePins = "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_AMD64: " +
-		talosRef + "@sha256:aa # kpt-set: " +
+		talosRef + "@sha256:aa # pin: pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64" +
+		" # kpt-set: " +
 		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64}\n" +
 		"GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_ARM64: " +
-		talosRef + "@sha256:bb # kpt-set: " +
+		talosRef + "@sha256:bb # pin: pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64" +
+		" # kpt-set: " +
 		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64}"
 	gitPin     = "GIT: 2.52.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
 	vulnReason = "its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes"

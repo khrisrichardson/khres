@@ -1,0 +1,201 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package marker reads the pins of a file by their marker: a string value with
+// a comment on its line that names the value's package by its Package URL
+// (purl, ECMA-427), without a version. In YAML the value is a scalar:
+//
+//	PRETTIER: 3.10.3 # pin: pkg:npm/prettier
+//
+// and in Go a string literal:
+//
+//	const goVersion = "1.27.5" // pin: pkg:golang/go
+//
+// The value is the version alone, or the version with what fixes its content:
+// version@sha256:digest for a file or an image, version@sha1:commit for a Git
+// tag. A marker that cannot be read, or that stands beside no value or several,
+// is an error, never skipped, since a pin nobody reads goes stale unseen. A Go
+// comment alone on its line that says something before the marker, as the
+// examples above do, is text.
+package marker
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+
+	packageurl "github.com/package-url/packageurl-go"
+
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
+)
+
+// Key is the key of a pin's comment: the pin of # pin: <purl>.
+const Key setters.Marker = "pin"
+
+// Pin is one marked value.
+type Pin struct {
+	// File is the file that holds the value, and Line its line, from 1.
+	File string
+	Line int
+	// Symbol names the value in File: the path of a YAML value's keys, as
+	// spec.version, or the name of the Go declaration and field it is given to.
+	Symbol string
+	// Written is the purl as the marker writes it, and Purl its canonical
+	// form, which two markers of one package share.
+	Written, Purl string
+	// Version is the version the value pins, and Algorithm and Digest what
+	// fixes its content: sha256, or sha1 for a commit. Both are empty when
+	// the value is a version alone.
+	Version, Algorithm, Digest string
+}
+
+// The algorithms a value may fix its content by.
+const (
+	sha1   = "sha1"
+	sha256 = "sha256"
+)
+
+// digests match what a value may fix its content by, for each algorithm.
+var digests = map[string]*regexp.Regexp{
+	sha1:   regexp.MustCompile(`^[0-9a-f]{40}$`),
+	sha256: regexp.MustCompile(`^[0-9a-f]{64}$`),
+}
+
+// bare matches a digest or a commit with no version before it.
+var bare = regexp.MustCompile(`^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$`)
+
+// versioned are the qualifiers that say which version a purl is of, or what
+// its content is, which the value beside a marker says.
+var versioned = []string{"checksum", "tag", "vers"}
+
+// breaks finds what ends a line in YAML and not in an editor: a carriage return
+// alone, which Go drops from a comment, and Unicode's next line, line separator
+// and paragraph separator.
+var breaks = regexp.MustCompile(`\r(?:[^\n]|$)|[\x{85}\x{2028}\x{2029}]`)
+
+// errBreaks is why a file with one of breaks is refused.
+var errBreaks = errors.New("a line ends in a character other than a newline, so no line number " +
+	"would name a pin's line")
+
+// Read returns the pins of file, whose text is contents, in the order it holds
+// them. A file that is neither YAML nor Go, by its name, has none.
+func Read(file, contents string) ([]Pin, error) {
+	var read func(string) ([]Pin, error)
+
+	switch {
+	case !strings.Contains(contents, Key.Search()):
+		return nil, nil
+	case strings.HasSuffix(file, ".yaml"), strings.HasSuffix(file, ".yml"):
+		read = readYAML
+	case strings.HasSuffix(file, ".go"):
+		read = readGo
+	default:
+		return nil, nil
+	}
+
+	if breaks.MatchString(contents) {
+		return nil, fmt.Errorf("%s: %w", file, errBreaks)
+	}
+
+	pins, err := read(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	for i := range pins {
+		pins[i].File = file
+	}
+
+	return pins, nil
+}
+
+// pinOf returns the pin that comment, the comment of a line in YAML's form,
+// makes of value, and false when the comment holds no marker.
+func pinOf(comment, value string) (pin Pin, ok bool, err error) {
+	marked := Key.Marked(comment)
+	if len(marked) == 0 {
+		return Pin{}, false, nil
+	}
+
+	written, ok := Key.Template(comment)
+	if !ok {
+		return Pin{}, false, fmt.Errorf("%q is not one marker: want %s", comment,
+			Key.Comment("<purl>"))
+	}
+
+	purl, err := Canonical(written)
+	if err != nil {
+		return Pin{}, false, err
+	}
+
+	pin = Pin{Written: written, Purl: purl}
+
+	pin.Version, pin.Algorithm, pin.Digest, err = split(value)
+
+	return pin, true, err
+}
+
+// Canonical returns the canonical form of written, a purl whose separators may
+// be escaped or not, which names a package of a type the specification has and
+// no version of it.
+func Canonical(written string) (string, error) {
+	p, err := packageurl.FromString(written)
+	if err != nil {
+		return "", fmt.Errorf("%q: %w", written, err)
+	}
+
+	if _, known := packageurl.KnownTypes[p.Type]; !known {
+		return "", fmt.Errorf("%q: purl has no type %q", written, p.Type)
+	}
+
+	if p.Version != "" {
+		return "", fmt.Errorf("%q names version %q, which its value says", written, p.Version)
+	}
+
+	qualifiers := p.Qualifiers.Map()
+	for _, key := range versioned {
+		if _, ok := qualifiers[key]; ok {
+			return "", fmt.Errorf("%q has the qualifier %s, which its value says", written, key)
+		}
+	}
+
+	return p.ToString(), nil
+}
+
+// split returns the version value pins and what fixes its content, if
+// anything does.
+func split(value string) (version, algorithm, digest string, err error) {
+	version, fixed, isFixed := strings.Cut(value, "@")
+
+	if version == "" || strings.ContainsAny(version, ": \t\n") {
+		return "", "", "", fmt.Errorf("%q does not start with a version", value)
+	}
+
+	if bare.MatchString(version) {
+		return "", "", "", fmt.Errorf("%q is a digest or a commit and no version: write "+
+			"version@sha256:digest or version@sha1:commit", version)
+	}
+
+	if !isFixed {
+		return version, "", "", nil
+	}
+
+	algorithm, digest, _ = strings.Cut(fixed, ":")
+
+	if want, ok := digests[algorithm]; !ok || !want.MatchString(digest) {
+		return "", "", "", fmt.Errorf("%q does not fix its version by a sha1 or sha256 in lower-case "+
+			"hex", value)
+	}
+
+	return version, algorithm, digest, nil
+}
+
+// errBeside is why a marker that stands beside no one value is refused.
+var errBeside = errors.New("a pin's marker stands beside no string value of its own: write it at " +
+	"the end of the line of the one value it pins")
+
+// at returns err with the line it is of.
+func at(line int, err error) error {
+	return fmt.Errorf("line %d: %w", line, err)
+}

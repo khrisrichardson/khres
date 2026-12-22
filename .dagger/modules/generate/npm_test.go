@@ -94,9 +94,9 @@ func TestRenderNpm(t *testing.T) {
 		},
 		goModTmpl: {lacks: []string{wolfiModule}},
 		envTmpl: {has: []string{
-			"WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 # kpt-set: " +
+			"WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 # pin: pkg:npm/@example/widget # kpt-set: " +
 				"${https://www.npmjs.com/package/@example/widget}\n" +
-				"WWW_NPMJS_COM_PACKAGE_WIDGET_RULES: 5.1.4 # kpt-set: " +
+				"WWW_NPMJS_COM_PACKAGE_WIDGET_RULES: 5.1.4 # pin: pkg:npm/widget-rules # kpt-set: " +
 				"${https://www.npmjs.com/package/widget-rules}",
 		}},
 		readmeTmpl: {has: []string{

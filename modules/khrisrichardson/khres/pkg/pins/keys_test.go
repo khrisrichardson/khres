@@ -5,13 +5,18 @@ package pins
 
 import "testing"
 
-// gitSetter is the setter of Wolfi's git package.
-const gitSetter = "https://packages.wolfi.dev/os?name=git"
+// The setters the tests use of Wolfi's git package, Talos's repository and
+// taplo's crate.
+const (
+	gitSetter   = "https://packages.wolfi.dev/os?name=git"
+	talosSetter = "https://github.com/siderolabs/talos.git"
+	taploSetter = "https://crates.io/crates/taplo-cli"
+)
 
 func TestKey(t *testing.T) {
 	for _, tc := range []struct{ setter, want string }{
 		{gitSetter, "PACKAGES_WOLFI_DEV_OS_NAME_GIT"},
-		{"https://github.com/siderolabs/talos.git", "GITHUB_COM_SIDEROLABS_TALOS_GIT"},
+		{talosSetter, "GITHUB_COM_SIDEROLABS_TALOS_GIT"},
 		{"cgr.dev/chainguard/wolfi-base", "CGR_DEV_CHAINGUARD_WOLFI_BASE"},
 		{
 			"https://www.npmjs.com/package/@commitlint/cli?semver/major",
@@ -21,7 +26,7 @@ func TestKey(t *testing.T) {
 			"https://github.com/o/x/releases/latest/download/x-*.linux.tar.gz?asset",
 			"GITHUB_COM_O_X_RELEASES_LATEST_DOWNLOAD_X_LINUX_TAR_GZ_ASSET",
 		},
-		{"https://github.com/siderolabs/talos.git?next", "GITHUB_COM_SIDEROLABS_TALOS_GIT_NEXT"},
+		{talosSetter + "?next", "GITHUB_COM_SIDEROLABS_TALOS_GIT_NEXT"},
 	} {
 		if got := Key(tc.setter); got != tc.want {
 			t.Errorf("Key(%q) = %s, want %s", tc.setter, got, tc.want)
