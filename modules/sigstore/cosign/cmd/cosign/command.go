@@ -113,34 +113,41 @@ func (c *CosignCommand) passed(
 	}
 }
 
-// Container returns the container with the subcommand queued to run.
-func (c *CosignCommand) Container() *dagger.Container {
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (c *CosignCommand) Container(
+	// The exit statuses the exec accepts.
+	// +optional
+	expect dagger.ReturnType,
+) *dagger.Container {
 	args := slices.Clone(c.Args)
 	if c.Verb != "" {
 		args = append([]string{c.Verb}, args...)
 	}
 
-	return c.M.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true})
+	return c.M.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: expect})
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
 func (c *CosignCommand) Stdout(ctx context.Context) (string, error) {
-	return c.Container().Stdout(ctx)
+	return c.Container("").Stdout(ctx)
 }
 
 // Sync runs the subcommand and returns the resulting container.
 func (c *CosignCommand) Sync(ctx context.Context) (*dagger.Container, error) {
-	return c.Container().Sync(ctx)
+	return c.Container("").Sync(ctx)
 }
 
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
 func (c *CosignCommand) Changes() *dagger.Changeset {
-	return c.Container().Directory(mount).Changes(c.M.Ctr.Directory(mount))
+	return c.Container("").Directory(mount).Changes(c.M.Ctr.Directory(mount))
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
 func (c *CosignCommand) Terminal() *dagger.Container {
-	return c.Container().WithShell([]string{"/bin/sh"})
+	return c.Container("").WithShell([]string{"/bin/sh"})
 }

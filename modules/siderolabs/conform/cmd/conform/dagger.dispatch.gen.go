@@ -54,7 +54,7 @@ var functions = []functionSpec{
 	{Name: "withExec", Receiver: "Conform", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "conformCommand", Receiver: "ConformCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "ConformCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "ConformCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "ConformCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "ConformCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "ConformCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "ConformCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

@@ -1488,7 +1488,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*BufCommand).Container(&parent), nil
+			var expect core.ReturnType
+			if inputArgs["expect"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["expect"]), &expect)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg expect", err))
+				}
+			}
+			return (*BufCommand).Container(&parent, expect), nil
 		case "Stdout":
 			var parent BufCommand
 			err = json.Unmarshal(parentJSON, &parent)

@@ -1736,15 +1736,32 @@ func (r *OmnictlCommand) Args(ctx context.Context) ([]string, error) { // omnict
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *OmnictlCommand) Changes() *Changeset { // omnictl (../../command.go:139:1)
+func (r *OmnictlCommand) Changes() *Changeset { // omnictl (../../command.go:146:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container returns the container with the subcommand queued to run.
-func (r *OmnictlCommand) Container() *Container { // omnictl (../../command.go:117:1)
+// OmnictlCommandContainerOpts contains options for OmnictlCommand.Container
+type OmnictlCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // omnictl (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *OmnictlCommand) Container(opts ...OmnictlCommandContainerOpts) *Container { // omnictl (../../command.go:120:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -1814,7 +1831,7 @@ func (r *OmnictlCommand) M() *Omnictl { // omnictl (../../command.go:21:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnictl (../../command.go:127:1)
+func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnictl (../../command.go:134:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -1827,14 +1844,14 @@ func (r *OmnictlCommand) Stdout(ctx context.Context) (string, error) { // omnict
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *OmnictlCommand) Sync() *Container { // omnictl (../../command.go:132:1)
+func (r *OmnictlCommand) Sync() *Container { // omnictl (../../command.go:139:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:144:1)
+func (r *OmnictlCommand) Terminal() *Container { // omnictl (../../command.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

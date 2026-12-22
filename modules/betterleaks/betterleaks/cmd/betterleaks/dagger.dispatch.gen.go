@@ -66,7 +66,7 @@ var functions = []functionSpec{
 	{Name: "show", Receiver: "Config", FnName: "Show", Args: map[string]argumentSpec{}},
 	{Name: "betterleaksCommand", Receiver: "BetterleaksCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "BetterleaksCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "BetterleaksCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "BetterleaksCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "BetterleaksCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "BetterleaksCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "BetterleaksCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

@@ -59,7 +59,7 @@ var functions = []functionSpec{
 	{Name: "wolfiLock", Receiver: "Syft", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "syftCommand", Receiver: "SyftCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "SyftCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "SyftCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "SyftCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "SyftCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "SyftCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "SyftCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

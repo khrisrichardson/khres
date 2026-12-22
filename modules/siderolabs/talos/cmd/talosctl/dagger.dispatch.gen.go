@@ -100,7 +100,7 @@ var functions = []functionSpec{
 	{Name: "withExec", Receiver: "Talosctl", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "talosctlCommand", Receiver: "TalosctlCommand", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "changes", Receiver: "TalosctlCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
-	{Name: "container", Receiver: "TalosctlCommand", FnName: "Container", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "TalosctlCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "stdout", Receiver: "TalosctlCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
 	{Name: "sync", Receiver: "TalosctlCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "TalosctlCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},

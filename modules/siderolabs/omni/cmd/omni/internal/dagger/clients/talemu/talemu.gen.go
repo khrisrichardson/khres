@@ -352,15 +352,32 @@ func (r *TalemuCommand) Args(ctx context.Context) ([]string, error) { // talemu 
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *TalemuCommand) Changes() *Changeset { // talemu (../../command.go:139:1)
+func (r *TalemuCommand) Changes() *Changeset { // talemu (../../command.go:146:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container returns the container with the subcommand queued to run.
-func (r *TalemuCommand) Container() *Container { // talemu (../../command.go:117:1)
+// TalemuCommandContainerOpts contains options for TalemuCommand.Container
+type TalemuCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // talemu (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *TalemuCommand) Container(opts ...TalemuCommandContainerOpts) *Container { // talemu (../../command.go:120:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -430,7 +447,7 @@ func (r *TalemuCommand) M() *Talemu { // talemu (../../command.go:21:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu (../../command.go:127:1)
+func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu (../../command.go:134:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -443,14 +460,14 @@ func (r *TalemuCommand) Stdout(ctx context.Context) (string, error) { // talemu 
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *TalemuCommand) Sync() *Container { // talemu (../../command.go:132:1)
+func (r *TalemuCommand) Sync() *Container { // talemu (../../command.go:139:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *TalemuCommand) Terminal() *Container { // talemu (../../command.go:144:1)
+func (r *TalemuCommand) Terminal() *Container { // talemu (../../command.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

@@ -497,27 +497,28 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs the subcommand and returns what it changed in the source\nmounted at /mnt: the files it wrote, added or removed, and no other, so\napplying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("command.go", 139, 1))
+            .withSourceMap(sourceMap("command.go", 146, 1))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
-            .withDescription("Container returns the container with the subcommand queued to run.")
-            .withSourceMap(sourceMap("command.go", 117, 1))
+            .withDescription("Container returns the container with the subcommand queued to run. The exec\nfails unless the subcommand exits as expect says, by default with status 0;\na caller that judges the exit status itself, as a check's receipt does, asks\nfor any.")
+            .withSourceMap(sourceMap("command.go", 120, 1))
+            .withArg("expect", typeDef.withEnum("ReturnType").withOptional(true), description: "The exit statuses the exec accepts.", sourceMap: sourceMap("command.go", 123, 2))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the subcommand and returns its output; it fails when the command does.")
-            .withSourceMap(sourceMap("command.go", 127, 1))
+            .withSourceMap(sourceMap("command.go", 134, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 132, 1))
+            .withSourceMap(sourceMap("command.go", 139, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where the subcommand would run.")
-            .withSourceMap(sourceMap("command.go", 144, 1))
+            .withSourceMap(sourceMap("command.go", 151, 1))
         )
         .withFunction(
           function("WithDirectory", typeDef.withObject("CosignCommand"))

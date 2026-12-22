@@ -302,15 +302,32 @@ func (r *ConformCommand) Args(ctx context.Context) ([]string, error) { // confor
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *ConformCommand) Changes() *Changeset { // conform (../../command.go:139:1)
+func (r *ConformCommand) Changes() *Changeset { // conform (../../command.go:146:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container returns the container with the subcommand queued to run.
-func (r *ConformCommand) Container() *Container { // conform (../../command.go:117:1)
+// ConformCommandContainerOpts contains options for ConformCommand.Container
+type ConformCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // conform (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *ConformCommand) Container(opts ...ConformCommandContainerOpts) *Container { // conform (../../command.go:120:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -380,7 +397,7 @@ func (r *ConformCommand) M() *Conform { // conform (../../command.go:21:2)
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // conform (../../command.go:127:1)
+func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // conform (../../command.go:134:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -393,14 +410,14 @@ func (r *ConformCommand) Stdout(ctx context.Context) (string, error) { // confor
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *ConformCommand) Sync() *Container { // conform (../../command.go:132:1)
+func (r *ConformCommand) Sync() *Container { // conform (../../command.go:139:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *ConformCommand) Terminal() *Container { // conform (../../command.go:144:1)
+func (r *ConformCommand) Terminal() *Container { // conform (../../command.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

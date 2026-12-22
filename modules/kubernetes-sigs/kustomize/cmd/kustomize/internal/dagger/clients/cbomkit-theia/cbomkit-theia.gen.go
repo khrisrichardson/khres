@@ -249,15 +249,32 @@ func (r *CbomkitTheiaCommand) Args(ctx context.Context) ([]string, error) { // c
 // Changes runs the subcommand and returns what it changed in the source
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was.
-func (r *CbomkitTheiaCommand) Changes() *Changeset { // cbomkit-theia (../../command.go:139:1)
+func (r *CbomkitTheiaCommand) Changes() *Changeset { // cbomkit-theia (../../command.go:146:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
-// Container returns the container with the subcommand queued to run.
-func (r *CbomkitTheiaCommand) Container() *Container { // cbomkit-theia (../../command.go:117:1)
+// CbomkitTheiaCommandContainerOpts contains options for CbomkitTheiaCommand.Container
+type CbomkitTheiaCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // cbomkit-theia (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *CbomkitTheiaCommand) Container(opts ...CbomkitTheiaCommandContainerOpts) *Container { // cbomkit-theia (../../command.go:120:1)
 	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
 
 	return new(Container).WithGraphQLQuery(q)
 }
@@ -327,7 +344,7 @@ func (r *CbomkitTheiaCommand) M() *CbomkitTheia { // cbomkit-theia (../../comman
 }
 
 // Stdout runs the subcommand and returns its output; it fails when the command does.
-func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // cbomkit-theia (../../command.go:127:1)
+func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // cbomkit-theia (../../command.go:134:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -340,14 +357,14 @@ func (r *CbomkitTheiaCommand) Stdout(ctx context.Context) (string, error) { // c
 }
 
 // Sync runs the subcommand and returns the resulting container.
-func (r *CbomkitTheiaCommand) Sync() *Container { // cbomkit-theia (../../command.go:132:1)
+func (r *CbomkitTheiaCommand) Sync() *Container { // cbomkit-theia (../../command.go:139:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell where the subcommand would run.
-func (r *CbomkitTheiaCommand) Terminal() *Container { // cbomkit-theia (../../command.go:144:1)
+func (r *CbomkitTheiaCommand) Terminal() *Container { // cbomkit-theia (../../command.go:151:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
