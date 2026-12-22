@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"go/version"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -258,13 +259,18 @@ func wolfiBinary(t *tool) *dagger.File {
 }
 
 // lookup finds the GitHub release of repo, owner/name, that a module may pin at
-// tag, or says why none qualifies. token, when set, authenticates the read.
-type lookup func(ctx context.Context, repo, tag, token string) (releases.Release, error)
+// tag, or says why none qualifies. token, when set, authenticates the read, and
+// client, when set, makes it.
+type lookup func(
+	ctx context.Context, client *http.Client, repo, tag, token string,
+) (releases.Release, error)
 
 // latestRelease finds repo's latest release when it is tag: a module Tool
 // writes starts at what the project currently ships.
-func latestRelease(ctx context.Context, repo, tag, token string) (releases.Release, error) {
-	latest, found, err := releases.Latest(ctx, nil, repo, token)
+func latestRelease(
+	ctx context.Context, client *http.Client, repo, tag, token string,
+) (releases.Release, error) {
+	latest, found, err := releases.Latest(ctx, client, repo, token)
 
 	switch {
 	case err != nil:
@@ -281,8 +287,10 @@ func latestRelease(ctx context.Context, repo, tag, token string) (releases.Relea
 // pinnedRelease finds repo's release at tag, whether or not a later one is out:
 // the release-age floor holds a pin behind the latest on purpose, so that a
 // later release is out says nothing about the pinned one.
-func pinnedRelease(ctx context.Context, repo, tag, token string) (releases.Release, error) {
-	r, found, err := releases.ByTag(ctx, nil, repo, tag, token)
+func pinnedRelease(
+	ctx context.Context, client *http.Client, repo, tag, token string,
+) (releases.Release, error) {
+	r, found, err := releases.ByTag(ctx, client, repo, tag, token)
 
 	switch {
 	case err != nil:
@@ -350,7 +358,7 @@ func releaseDigests(
 		}
 	}
 
-	r, err := find(ctx, repo, tag, plain)
+	r, err := find(ctx, nil, repo, tag, plain)
 	if err != nil {
 		return nil, err
 	}

@@ -17,6 +17,7 @@ import (
 	"dagger.io/dagger/core"
 
 	clirelease "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
@@ -67,18 +68,22 @@ var installsFiles = declaration.Files{
 // pins, for each module whose form was chosen rather than asked for by name,
 // and adds a test: a Wolfi package or release asset whose binary reaches a
 // vulnerability that a tagged release fixes does not qualify, as
-// vuln-validate's fixes finds them. A build from source then raises each
-// module that fix names to its fixed version, as the record's floors, and
+// vuln-validate's fixes finds them. The module then builds from source, and
 // env.yaml says why above its pin. A form is judged at the pinned release, not
 // at a later one: a pin waits for the release-age floor, and until it moves, a
-// later release changes nothing about the one the module installs. A floor
-// stays for as long as the module builds from source and the pinned release's
-// own build would use less, whether or not a prebuilt binary could be scanned.
-// Once the prebuilt form qualifies again it
-// comes first, so the module goes back to it, and the floors and the reason
-// go with the source pin. It writes the record's install form, which
-// Tools writes the module from, and the CLI's pins in env.yaml, which
-// the pin transformers keep current from then on.
+// later release changes nothing about the one the module installs. Once the
+// prebuilt form qualifies again it comes first, so the module goes back to it,
+// and the floors and the reason go with the source pin.
+//
+// A build from source is held to the same test, and passes it by its floors:
+// Installs scans the binary, and raises each module its findings name to the
+// version that fixes it, as the record's floors. It scans every build from
+// source, so a CLI with no prebuilt binary gets floors too, and one whose build
+// was asked for by name or follows a branch, which keeps its form.
+//
+// It writes the record's install form, which Tools writes the module from, and
+// the CLI's pins in env.yaml, which the pin transformers keep current from then
+// on.
 // +generate
 func (m *Generate) Installs(
 	ctx context.Context, ws *dagger.Workspace,
@@ -107,14 +112,15 @@ func (m *Generate) Installs(
 	return out.Changes(src), nil
 }
 
-// reinstall returns src with the tool module recorded at file installing
-// its CLI the way rechoose finds, when its form was chosen. token authenticates
-// the release lookup.
+// reinstall returns src with the tool module recorded at file installing its CLI
+// the way rechoose finds, when its form was chosen, and a build from source that
+// was not chosen with the floors raiseSource finds. token authenticates the release
+// lookup.
 func reinstall(
 	ctx context.Context, src *dagger.Directory, file string, token *dagger.Secret,
 ) (*dagger.Directory, error) {
 	r, err := readRecord(ctx, src, file)
-	if err != nil || !r.Install.Chosen() {
+	if err != nil || (!r.Install.Chosen() && r.Install.Source == nil) {
 		return src, err
 	}
 
@@ -135,17 +141,12 @@ func reinstall(
 		return nil, err
 	}
 
-	now, why, err := rechoose(ctx, was, r.CLI.Pkg, pinnedForms(was, token))
+	now, newEnv, err := installedNow(ctx, r, was, env, pinnedForms(was, token))
 	if err != nil {
 		return nil, err
 	}
 
-	installed := recordOf(now, r.CLI.Pkg, r.CLI.Name, false).Install
-
-	newEnv, err := withPins(env, was, now, why)
-	if err != nil {
-		return nil, err
-	}
+	installed := recordOf(now, r.CLI.Pkg, r.CLI.Name, r.Install.Named).Install
 
 	if !sameInstall(&r.Install, &installed) {
 		r.Install = installed
@@ -165,6 +166,32 @@ func reinstall(
 	return src, nil
 }
 
+// installedNow returns how was, the tool r records, installs its CLI now, and env,
+// its env.yaml, with the pins that takes. A form that was not chosen stays, and
+// so do its pins.
+func installedNow(
+	ctx context.Context, r *record.Record, was *tool, env string, f forms,
+) (*tool, string, error) {
+	if !r.Install.Chosen() {
+		now := *was
+
+		if _, err := raiseSource(ctx, &now, f); err != nil {
+			return nil, "", err
+		}
+
+		return &now, env, nil
+	}
+
+	now, why, err := rechoose(ctx, was, r.CLI.Pkg, f)
+	if err != nil {
+		return nil, "", err
+	}
+
+	env, err = withPins(env, was, now, why)
+
+	return now, env, err
+}
+
 // sameInstall reports whether a and b install the same way.
 func sameInstall(a, b *record.Install) bool {
 	x, errA := record.Marshal(&record.Record{Install: *a})
@@ -175,12 +202,9 @@ func sameInstall(a, b *record.Install) bool {
 
 // reason is why a CLI is built from source: the vulnerabilities its prebuilt
 // binaries reach, or, when they reach none, why no prebuilt form qualifies.
-// kept is set when no binary could be scanned and floors stay from an earlier
-// one, whose reason still holds.
 type reason struct {
 	text       string
 	vulnerable bool
-	kept       bool
 }
 
 // forms is what rechoose asks of the prebuilt forms and of the pinned source.
@@ -190,8 +214,6 @@ type forms struct {
 	qualify map[string]func(context.Context, *tool) error
 	// fixes finds what a tool's binary in a form reaches that a release fixes.
 	fixes func(ctx context.Context, t *tool, form string) ([]fix, error)
-	// selects finds the version of each Go module a tool's build from source uses.
-	selects func(ctx context.Context, t *tool) (map[string]string, error)
 }
 
 // pinnedForms returns the forms of was, a module's tool as it stands, each
@@ -209,20 +231,20 @@ func pinnedForms(was *tool, token *dagger.Secret) forms {
 				return fromRelease(ctx, t, token, pinnedRelease)
 			},
 		},
-		fixes:   prebuiltFixes,
-		selects: sourceSelects,
+		fixes: binaryFixes,
 	}
 }
 
 // rechoose returns how t, at its pinned release, installs its CLI now: the
 // first of a Wolfi package and a release asset that qualifies and whose binary
 // reaches no vulnerability a tagged release fixes, else a build from source,
-// with the floors those vulnerabilities call for and those keptFloors keeps, and
-// why. pkg is the CLI's main package, as its record has it.
+// with the floors raiseSource finds, and why. pkg is the CLI's main package, as
+// its record has it.
 func rechoose(ctx context.Context, t *tool, pkg string, f forms) (*tool, reason, error) {
-	var reached, unqualifiedBy []string
-
-	floors := map[string]string{}
+	var (
+		reached       []reachedBy
+		unqualifiedBy []string
+	)
 
 	for _, form := range []string{installWolfi, installRelease} {
 		c := *t
@@ -251,105 +273,104 @@ func rechoose(ctx context.Context, t *tool, pkg string, f forms) (*tool, reason,
 			return &c, reason{}, nil
 		}
 
-		reached = append(reached, reachedReason(&c, form, fixes))
-		raise(floors, fixes)
+		reached = append(reached, reachedBy{&c, form, fixes})
 	}
-
-	kept, err := keptFloors(ctx, t, f)
-	if err != nil {
-		return nil, reason{}, err
-	}
-
-	for _, k := range kept {
-		if _, ok := floors[k.module]; !ok && len(reached) > 0 {
-			reached = append(reached, "an earlier scan raised "+k.module+" to "+k.version)
-		}
-	}
-
-	raise(floors, kept)
 
 	c := *t
-
-	c.Install, c.Floors = installSource, nil
-	if len(floors) > 0 {
-		c.Floors = floors
-	}
+	c.Install = installSource
 
 	if t.Install != installSource {
+		var err error
 		if c.Ref, c.Commit, c.Module, c.Pkg, err = resolve(ctx, t.Repo, t.Ref, "", pkg); err != nil {
 			return nil, reason{}, err
 		}
 	}
 
+	unraised, err := raiseSource(ctx, &c, f)
+	if err != nil {
+		return nil, reason{}, err
+	}
+
 	if len(reached) > 0 {
-		return &c, reason{text: strings.Join(reached, "; "), vulnerable: true}, nil
+		texts := make([]string, len(reached))
+		for i, r := range reached {
+			texts[i] = reachedReason(r.tool, r.form, confirmed(r.fixes, unraised))
+		}
+
+		return &c, reason{text: strings.Join(texts, "; "), vulnerable: true}, nil
 	}
 
-	return &c, reason{
-		text: "no prebuilt form qualifies: " + strings.Join(unqualifiedBy, "; "),
-		kept: len(kept) > 0,
-	}, nil
+	return &c, reason{text: "no prebuilt form qualifies: " + strings.Join(unqualifiedBy, "; ")}, nil
 }
 
-// keptFloors returns the floors of t, a module's tool as it stands, that its
-// source still needs, each as the fix it came from: those whose module the
-// pinned release's build uses at a lower version. The rest go: go get sets the
-// version it is given, so a floor below what the build uses would lower it.
-func keptFloors(ctx context.Context, t *tool, f forms) ([]fix, error) {
-	if len(t.Floors) == 0 {
-		return nil, nil
-	}
+// reachedBy is what the binary of tool, installed in form, was found reaching.
+type reachedBy struct {
+	tool  *tool
+	form  string
+	fixes []fix
+}
 
-	versions, err := f.selects(ctx, t)
-	if err != nil {
-		return nil, err
-	}
+// confirmed returns those of found, what a prebuilt binary was found reaching,
+// that unraised, what the build from source reaches with no floor, has too, or
+// found when none is. A prebuilt binary often has no symbol table, and then a
+// scan finds more than it reaches, so what the source confirms is what to say.
+func confirmed(found, unraised []fix) []fix {
+	var both []fix
 
-	var kept []fix
-
-	for _, module := range slices.Sorted(maps.Keys(t.Floors)) {
-		floor := t.Floors[module]
-		if v, ok := versions[module]; ok && semver.Compare(v, floor) < 0 {
-			kept = append(kept, fix{module: module, version: floor})
+	for _, f := range found {
+		if slices.ContainsFunc(unraised, func(u fix) bool { return u.id == f.id }) {
+			both = append(both, f)
 		}
 	}
 
-	return kept, nil
-}
-
-// listModules prints the path and version of each module of a build, one to a
-// line. The go command answers for every go.mod: before go 1.17 one need not
-// list what it requires indirectly, so reading the file would miss a module the
-// build uses. It reads the module graph, not a vendor directory, which names no
-// module the graph dropped.
-var listModules = []string{
-	"go", "list", "-mod=readonly", "-m", "-f", "{{.Path}} {{.Version}}", "all",
-}
-
-// sourceSelects returns the version of each Go module the go command selects for
-// t's build, at its pinned tag, before any floor.
-func sourceSelects(ctx context.Context, t *tool) (map[string]string, error) {
-	listed, err := gotool.New(gotool.GolangOpts{Source: core.Git(t.Repo).Tag(t.Ref).Tree()}).
-		WithWorkDir(t.Module).Ctr().WithExec(listModules).Stdout(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list the modules of %s %s: %w", t.Repo, t.Ref, err)
+	if len(both) == 0 {
+		return found
 	}
 
-	return selected(listed), nil
+	return both
 }
 
-// selected reads what listModules prints: each module's version, by path, but
-// the main module, which has none.
-func selected(listed string) map[string]string {
-	versions := map[string]string{}
+// sourceScans bounds how often raiseSource builds and scans a CLI. A floor
+// brings in what its release requires, which may reach a vulnerability in turn,
+// so a second scan is common, and a fifth means something else is wrong.
+const sourceScans = 5
 
-	for line := range strings.Lines(listed) {
-		if module, v, _ := strings.Cut(strings.TrimSpace(line), " "); v != "" {
-			versions[module] = v
+// raiseSource gives t, built from source, the floors that build needs, from
+// none: it scans the binary and raises what its findings name, until a scan
+// names no more. The build itself says what it needs. A prebuilt binary may be
+// built with other dependencies, a CLI none of whose prebuilt forms qualifies
+// has none, and a floor from an earlier release may be below what this one
+// uses. What a scan still finds with every floor in place, such as a
+// vulnerability in Go's standard library, no floor fixes, and is not
+// raiseSource's to refuse. It returns what the first scan finds, of the build
+// with no floor. A scan that fails gives t no floors to write, but an error.
+func raiseSource(ctx context.Context, t *tool, f forms) (unraised []fix, err error) {
+	floors := map[string]string{}
+
+	for i := range sourceScans {
+		t.Floors = nil
+		if len(floors) > 0 {
+			t.Floors = maps.Clone(floors)
+		}
+
+		fixes, err := f.fixes(ctx, t, installSource)
+		if err != nil {
+			return nil, fmt.Errorf("scan the build from source: %w", err)
+		}
+
+		if i == 0 {
+			unraised = fixes
+		}
+
+		raise(floors, fixes)
+
+		if maps.Equal(floors, t.Floors) {
+			return unraised, nil
 		}
 	}
 
-	return versions
+	return nil, fmt.Errorf("its build from source still needs higher floors after %d scans: %v",
+		sourceScans, floors)
 }
 
 // fix is a vulnerability a binary reaches that a tagged release fixes, with
@@ -358,13 +379,17 @@ type fix struct {
 	id, module, version string
 }
 
-// prebuiltFixes returns what vuln-validate finds the linux/amd64 binary of t,
+// binaryFixes returns what vuln-validate finds the linux/amd64 binary of t,
 // installed in form, reaching that a tagged release fixes.
-func prebuiltFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
+func binaryFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
 	var bin *dagger.File
-	if form == installWolfi {
+
+	switch form {
+	case installWolfi:
 		bin = wolfiBinary(t)
-	} else {
+	case installSource:
+		bin = sourceBinary(t)
+	default:
 		a := t.Assets[0]
 		tag, digest, _ := strings.Cut(a.Value, "@")
 		owner, repo, _ := strings.Cut(t.Release, "/")
@@ -394,6 +419,28 @@ func prebuiltFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
 	}
 
 	return fixes, nil
+}
+
+// sourceBinary returns t's CLI built from source, with its floors, as the
+// module generate/tools writes for it builds it, but for its symbols. Keep that
+// one difference: govulncheck reads which functions a binary holds from its
+// symbol table, and of the binary the module installs, which has none, it
+// reports vulnerabilities that binary does not reach. The code of the two is
+// the same.
+func sourceBinary(t *tool) *dagger.File {
+	files := make(map[string]string, len(t.Files))
+	for name, contents := range t.Files {
+		files[name] = record.SourceFile(contents, t.Ref, t.Commit)
+	}
+
+	command := build.Command{
+		Repo: t.Repo, Commit: t.Commit, Module: t.Module, Package: t.Pkg,
+		Files: files, Floors: t.Floors, Symbols: true,
+	}
+
+	return command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 }
 
 // raise raises floors, by module, to each fix's version: the least each module
@@ -478,10 +525,18 @@ func cliSetters(t *tool) []string {
 }
 
 // readPin fills in the release env, a module's env.yaml, pins t's CLI at: the
-// tag of its source or release asset pin, or its Wolfi package's version and
-// the release that ships.
+// tag of its source or release asset pin, with the commit of a source pin, or
+// its Wolfi package's version and the release that ships.
 func readPin(t *tool, env string) error {
 	setters := cliSetters(t)
+
+	if t.Install == installSource {
+		var err error
+
+		t.Ref, t.Commit, err = khrespins.PinnedCommit([]byte(env), setters[0])
+
+		return err
+	}
 
 	for line := range strings.SplitSeq(env, "\n") {
 		pins, ok := khrespins.Parse(line)
@@ -517,8 +572,7 @@ func readPin(t *tool, env string) error {
 // was's: the lines of was's pins, and the comments right above them, give way
 // to now's pins, under why for a build from source. A module that was and is
 // built from source, reaching no vulnerability, keeps the comment someone
-// wrote, unless it names vulnerabilities, which hold only while the floors they
-// call for are kept. Every other
+// wrote, unless it names vulnerabilities, which no longer hold. Every other
 // line, such as a package the CLI runs with, stays as it was.
 func withPins(env string, was, now *tool, why reason) (string, error) {
 	lines := strings.Split(strings.TrimSuffix(env, "\n"), "\n")
@@ -548,9 +602,9 @@ func withPins(env string, was, now *tool, why reason) (string, error) {
 		end++
 	}
 
-	written := len(comments) > 0 && (why.kept || !slices.ContainsFunc(comments, func(c string) bool {
+	written := len(comments) > 0 && !slices.ContainsFunc(comments, func(c string) bool {
 		return strings.Contains(c, " reaches GO-")
-	}))
+	})
 
 	var head []string
 

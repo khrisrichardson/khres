@@ -141,16 +141,21 @@ release `env.yaml` pins, for each module whose record doesn't mark the form
 `named`. `tool` marks it so when it is asked for a form by `--install`. Installs
 holds a prebuilt form to one more test: a Wolfi package or release asset whose
 binary reaches a vulnerability that a tagged release fixes doesn't qualify, as
-`vuln-validate`'s `fixes` finds them. The module then builds from source, with
-`floors` raising each module those fixes name, and `env.yaml` says why above its
-pin. Once the prebuilt form qualifies again it comes first, so the module goes
-back to it, and the floors and the reason go with the source pin.
+`vuln-validate`'s `fixes` finds them. The module then builds from source, and
+`env.yaml` says why above its pin. Once the prebuilt form qualifies again it
+comes first, so the module goes back to it, and the floors and the reason go
+with the source pin. A form is judged at the pinned release even when a later
+one is out, since the release-age floor holds a pin behind the latest on
+purpose.
 
-Installs judges a form at the pinned release even when a later one is out, since
-the release-age floor holds a pin behind the latest on purpose. While a module
-stays built from source, a floor goes only when the pinned release's build would
-use at least its version anyway, as `go list -m all` says. A release with no
-binary to scan leaves the floors as they were.
+A build from source passes the same test by its `floors`. Installs scans its
+binary and raises each module the findings name to the version that fixes it,
+until a scan names no more. It starts from no floors each time, so one the
+pinned release no longer needs goes. It scans every build from source: a CLI
+with no prebuilt binary gets floors, and so does one whose build was asked for
+by name or follows a branch, which keeps its form. The build it scans is the one
+the module runs, since both call golang/go's
+[`build`](../../../modules/golang/go/pkg/build) package.
 
 Installs owns the record's `install` field and which pins `env.yaml` holds, as
 `pins.PinLines` grants: it may add or drop a pin, but the pin transformers own
