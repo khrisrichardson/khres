@@ -60,6 +60,15 @@ var clustersFiles = declaration.Files{
 	Inputs: []string{template.Files, declaration.Attributes},
 }
 
+// Rules of the receipts of the checks that render and validate machine configs.
+const (
+	ruleKubernetesUnsupported = "kubernetes-unsupported"
+	ruleConfigDoesNotRender   = "config-does-not-render"
+	ruleConfigInvalid         = "config-invalid"
+	ruleNodePinsNoVersions    = "node-pins-no-versions"
+	ruleDocumentNotTyped      = "document-is-not-one-typed-document"
+)
+
 // Clusters fails when an Omni cluster template's Talos configuration is invalid.
 //
 // For each template, the template's Talos version must support its Kubernetes
@@ -68,38 +77,75 @@ var clustersFiles = declaration.Files{
 // renders a control plane and a worker config at those versions, with the
 // cluster, control plane and worker patches applied as Omni applies them, and
 // talosctl validate checks both for bare metal, warnings treated as errors.
+// Its receipt examines each template, and finds at it each Kubernetes version
+// its Talos does not support, each config that does not render, and each that
+// talosctl validate refuses. A workspace with no template examined nothing,
+// which could not run.
 // +check
 func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, clustersFiles)
-	if err != nil {
-		return err
-	}
-
-	templates, err := clusterTemplates(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	var errs []error
-
-	for path, t := range templates {
-		if err := supported(ctx, t.Talos, t.Kubernetes); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, declaration.Explain(err)))
+	return keep(ctx, "talos-validate clusters", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, clustersFiles)
+		if err != nil {
+			return err
 		}
 
-		if err := validate(ctx, stable(src), path, t); err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, declaration.Explain(err)))
+		templates, err := clusterTemplates(ctx, src)
+		if err != nil {
+			return err
 		}
-	}
 
-	return errors.Join(errs...)
+		var (
+			examined []string
+			found    []finding
+		)
+
+		for path, t := range templates {
+			examined = append(examined, path)
+
+			judged, err := checkTemplate(ctx, stable(src), path, t)
+			if err != nil {
+				return fmt.Errorf("%s: %w", path, err)
+			}
+
+			found = append(found, judged...)
+		}
+
+		judge(run, examined, found)
+
+		return nil
+	})
 }
 
-// supported fails when Talos version talos does not support Kubernetes version
-// kubernetes. talosctl validate cannot tell: it checks compatibility
-// only on a running node, against that node's Talos. This asks the
-// compatibility package of the template's own Talos version instead.
-func supported(ctx context.Context, talos, kubernetes string) error {
+// checkTemplate returns, at the template at path, whether its Talos supports
+// its Kubernetes, and what talosctl container ctl says of its configs, and why
+// it could not tell.
+func checkTemplate(
+	ctx context.Context, ctl *dagger.Container, path string, t *template.Template,
+) ([]finding, error) {
+	refusal, err := supported(ctx, t.Talos, t.Kubernetes)
+	if err != nil {
+		return nil, err
+	}
+
+	var found []finding
+	if refusal != "" {
+		found = append(found, finding{path, ruleKubernetesUnsupported, refusal})
+	}
+
+	rendered, err := validate(ctx, ctl, path, t)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(found, rendered...), nil
+}
+
+// supported returns why Talos version talos does not support Kubernetes
+// version kubernetes, or "" when it does, and why it could not tell.
+// talosctl validate cannot tell: it checks compatibility only on a running
+// node, against that node's Talos. This asks the compatibility package of the
+// template's own Talos version instead.
+func supported(ctx context.Context, talos, kubernetes string) (refusal string, err error) {
 	tree := core.Git(compat.Repo).Tag(talos).Tree().
 		WithNewFile(pathpkg.Join(compat.Machinery, compat.Dir, "main.go"), compat.CheckProgram)
 	bin := pathpkg.Join("/out", pathpkg.Base(compat.Dir))
@@ -109,12 +155,38 @@ func supported(ctx context.Context, talos, kubernetes string) error {
 		WithExec([]string{"-o", bin, "./" + compat.Dir}).
 		Container().
 		File(bin)
-	_, err := wolfi.New().Container().
+	checked := wolfi.New().Container().
 		WithFile("/usr/local/bin/kubernetes-compat", file).
-		WithExec([]string{"kubernetes-compat", talos, kubernetes}).
-		Sync(ctx)
+		WithExec([]string{"kubernetes-compat", talos, kubernetes},
+			dagger.ContainerWithExecOpts{Expect: core.ReturnTypeAny})
 
-	return err
+	return refused(ctx, checked)
+}
+
+// refused runs the exec ctr queues, and returns what it said when it exited
+// with any status but 0, or "", and why it could not run.
+func refused(ctx context.Context, ctr *dagger.Container) (said string, err error) {
+	code, err := ctr.ExitCode(ctx)
+	if err != nil || code == 0 {
+		return "", err
+	}
+
+	stderr, err := ctr.Stderr(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	return saying(code, stderr), nil
+}
+
+// saying returns what a step that exited with code said on stderr, or its
+// status when it said nothing.
+func saying(code int, stderr string) string {
+	if said := strings.TrimSpace(stderr); said != "" {
+		return said
+	}
+
+	return fmt.Sprintf("exited %d", code)
 }
 
 // patchesFiles is what Patches reads: the YAML, the cluster templates
@@ -232,44 +304,42 @@ var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files}}
 // Kubernetes version, read from its installer and kubelet images. And talosctl
 // gen config, for the node's role with that configuration as the patch, must
 // give a machine config that talosctl validate --strict passes for bare metal.
+// Its receipt examines each source document and each node's configuration,
+// and finds at each what is wrong with it. A workspace with no fleet examined
+// nothing, which could not run.
 // +check
 func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, fleetsFiles)
-	if err != nil {
-		return err
-	}
-
-	fleets, err := fleet.Find(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	var errs []error
-
-	for _, f := range fleets {
-		root := f.Root
-
-		sources, err := src.Directory(root).WithoutDirectory(fleet.Rendered).Glob(ctx, "**/*.yaml")
+	return keep(ctx, "talos-validate fleets", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, fleetsFiles)
 		if err != nil {
-			return fmt.Errorf("%s: find documents: %w", root, err)
+			return err
 		}
 
-		for _, doc := range sources {
-			file := pathpkg.Join(root, doc)
+		return fleets(ctx, src, run)
+	})
+}
 
-			contents, err := src.File(file).Contents(ctx)
-			if err != nil {
-				return fmt.Errorf("read %s: %w", file, err)
-			}
+// fleets fills run with each fleet of src's source documents and nodes, and
+// what is wrong with each, and returns why it could not run, if it could not.
+func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
+	all, err := fleet.Find(ctx, src)
+	if err != nil {
+		return err
+	}
 
-			if !fleet.Document(file, contents) {
-				continue
-			}
+	var (
+		examined []string
+		found    []finding
+	)
 
-			if err := typedDocument(contents); err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", file, err))
-			}
+	for _, f := range all {
+		documents, typed, err := fleetDocuments(ctx, src, f.Root)
+		if err != nil {
+			return err
 		}
+
+		examined = append(examined, documents...)
+		found = append(found, typed...)
 
 		for _, role := range fleet.Roles {
 			nodes, err := f.RenderedFiles(ctx, src, role)
@@ -278,63 +348,120 @@ func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
 			}
 
 			for _, file := range nodes {
-				verr := validateNode(ctx, src, stable(src), "", pathpkg.Base(root), role, file)
-				if verr != nil {
-					errs = append(errs, fmt.Errorf("%s: %w", file, declaration.Explain(verr)))
+				examined = append(examined, file)
+
+				judged, err := validateNode(ctx, src, stable(src), "", pathpkg.Base(f.Root), role, file)
+				if err != nil {
+					return fmt.Errorf("%s: %w", file, err)
 				}
+
+				found = append(found, judged...)
 			}
 		}
 	}
 
-	return errors.Join(errs...)
+	judge(run, examined, found)
+
+	return nil
 }
 
-// validateNode checks the rendered configuration of one node of a fleet with
-// talosctl container ctl, at the Talos version the node pins or, when it is
-// set, at talos instead.
+// fleetDocuments returns the Talos documents of the fleet at root, and a
+// finding for each that is not one typed document.
+func fleetDocuments(
+	ctx context.Context, src *dagger.Directory, root string,
+) (examined []string, found []finding, err error) {
+	sources, err := src.Directory(root).WithoutDirectory(fleet.Rendered).Glob(ctx, "**/*.yaml")
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s: find documents: %w", root, err)
+	}
+
+	for _, doc := range sources {
+		file := pathpkg.Join(root, doc)
+
+		contents, err := src.File(file).Contents(ctx)
+		if err != nil {
+			return nil, nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		if !fleet.Document(file, contents) {
+			continue
+		}
+
+		examined = append(examined, file)
+
+		if terr := typedDocument(contents); terr != nil {
+			found = append(found, finding{file, ruleDocumentNotTyped, terr.Error()})
+		}
+	}
+
+	return examined, found, nil
+}
+
+// validateNode returns what is wrong with the rendered configuration of one
+// node of a fleet, as talosctl container ctl sees it at the Talos version the
+// node pins or, when it is set, at talos instead, and why it could not tell.
 func validateNode(
 	ctx context.Context, src *dagger.Directory, ctl *dagger.Container,
 	talos, cluster, role, file string,
-) error {
+) ([]finding, error) {
 	contents, err := src.File(file).Contents(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	pinned, kubernetes, err := versions(contents)
-	if err != nil {
-		return err
+	pinned, kubernetes, unpinned := nodeVersions(file, contents)
+	if unpinned != nil {
+		return unpinned, nil
 	}
 
 	talos = cmp.Or(talos, pinned)
 
-	err = supported(ctx, talos, kubernetes)
+	var found []finding
+
+	refusal, err := supported(ctx, talos, kubernetes)
 	if err != nil {
-		return err
+		return nil, err
+	}
+
+	if refusal != "" {
+		found = append(found, finding{file, ruleKubernetesUnsupported, refusal})
 	}
 
 	endpoint, err := clusterEndpoint(ctx, cluster+".invalid")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	_, err = ctl.
-		WithExec([]string{
-			"gen", "config", cluster, endpoint,
-			"--talos-version", talos,
-			"--kubernetes-version", strings.TrimPrefix(kubernetes, "v"),
-			"--output-types", role,
-			"--output", pathpkg.Join(out, role+".yaml"),
-			"--with-docs=false",
-			"--with-examples=false",
-			"--config-patch", "@" + file,
-		}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		WithExec([]string{
-			"validate", "--config", pathpkg.Join(out, role+".yaml"), "--mode", "metal", "--strict",
-		}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Sync(ctx)
+	config := pathpkg.Join(out, role+".yaml")
+	rendered := ctl.WithExec([]string{
+		"gen", "config", cluster, endpoint,
+		"--talos-version", talos,
+		"--kubernetes-version", strings.TrimPrefix(kubernetes, "v"),
+		"--output-types", role,
+		"--output", config,
+		"--with-docs=false",
+		"--with-examples=false",
+		"--config-patch", "@" + file,
+	}, dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny})
 
-	return err
+	judged, err := renderedValid(ctx, rendered, file, config)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(found, judged...), nil
+}
+
+// nodeVersions returns the Talos and Kubernetes versions the rendered
+// configuration of the node at file pins, or a finding there when it pins
+// either not.
+func nodeVersions(file, contents string) (talos, kubernetes string, unpinned []finding) {
+	talos, kubernetes, err := versions(contents)
+	if err != nil {
+		return "", "", []finding{{file, ruleNodePinsNoVersions, err.Error()}}
+	}
+
+	return talos, kubernetes, nil
 }
 
 // versions returns the Talos and Kubernetes versions a node's rendered
@@ -429,14 +556,25 @@ var nextFiles = declaration.Files{
 // Clusters and Fleets validate them with the pinned release, at that version:
 // its Kubernetes support, and its machine configs, warnings treated as errors.
 // So a deprecation or a Kubernetes cap in a coming release fails here before
-// the release ships.
+// the release ships. Its receipt examines each template and each fleet node,
+// and finds at each what the next release says is wrong with it. A workspace
+// with neither examined nothing, which could not run.
 // +check
 func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, nextFiles)
-	if err != nil {
-		return err
-	}
+	return keep(ctx, "talos-validate next", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, nextFiles)
+		if err != nil {
+			return err
+		}
 
+		return nextRelease(ctx, src, run)
+	})
+}
+
+// nextRelease fills run with each template and fleet node of src, and what the
+// next Talos release says is wrong with each, and returns why it could not
+// run, if it could not.
+func nextRelease(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	next, err := pinned(nextSetter)
 	if err != nil {
 		return err
@@ -449,27 +587,31 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 		return err
 	}
 
-	var errs []error
+	var (
+		examined []string
+		found    []finding
+	)
 
 	for path, t := range templates {
+		examined = append(examined, path)
+
 		at := *t
-
 		at.Talos = next
-		if serr := supported(ctx, next, at.Kubernetes); serr != nil {
-			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, declaration.Explain(serr)))
+
+		judged, templateErr := checkTemplate(ctx, ctl, path, &at)
+		if templateErr != nil {
+			return fmt.Errorf("%s at %s: %w", path, next, templateErr)
 		}
 
-		if verr := validate(ctx, ctl, path, &at); verr != nil {
-			errs = append(errs, fmt.Errorf("%s at %s: %w", path, next, declaration.Explain(verr)))
-		}
+		found = append(found, judged...)
 	}
 
-	fleets, err := fleet.Find(ctx, src)
+	all, err := fleet.Find(ctx, src)
 	if err != nil {
 		return err
 	}
 
-	for _, f := range fleets {
+	for _, f := range all {
 		for _, role := range fleet.Roles {
 			nodes, err := f.RenderedFiles(ctx, src, role)
 			if err != nil {
@@ -477,15 +619,25 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 			}
 
 			for _, file := range nodes {
-				verr := validateNode(ctx, src, ctl, next, pathpkg.Base(f.Root), role, file)
-				if verr != nil {
-					errs = append(errs, fmt.Errorf("%s at %s: %w", file, next, declaration.Explain(verr)))
+				examined = append(examined, file)
+
+				judged, err := validateNode(ctx, src, ctl, next, pathpkg.Base(f.Root), role, file)
+				if err != nil {
+					return fmt.Errorf("%s at %s: %w", file, next, err)
 				}
+
+				found = append(found, judged...)
 			}
 		}
 	}
 
-	return errors.Join(errs...)
+	for i := range found {
+		found[i].message = "at " + next + ": " + found[i].message
+	}
+
+	judge(run, examined, found)
+
+	return nil
 }
 
 // nextTalosctl builds talosctl at tag, as the talosctl module builds the pinned
@@ -506,32 +658,60 @@ func nextTalosctl(tag string, src *dagger.Directory) *dagger.Container {
 		WithWorkdir("/mnt")
 }
 
-// validate renders and validates the machine configs of one template.
+// validate returns, at the template at path, whether its control plane and
+// worker configs render with talosctl container ctl, and what talosctl
+// validate says of each, and why it could not tell.
 func validate(
 	ctx context.Context, ctl *dagger.Container, path string, t *template.Template,
-) error {
+) ([]finding, error) {
 	endpoint, err := clusterEndpoint(ctx, t.Name+".invalid")
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	ctr, err := render(ctl, path, t, endpoint)
+	rendered, err := render(ctl, path, t, endpoint, core.ReturnTypeAny)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	for _, config := range []string{"controlplane.yaml", "worker.yaml"} {
-		ctr = ctr.WithExec([]string{
-			"validate",
-			"--config", pathpkg.Join(out, config),
-			"--mode", "metal",
-			"--strict",
-		}, dagger.ContainerWithExecOpts{UseEntrypoint: true})
+	return renderedValid(ctx, rendered, path,
+		pathpkg.Join(out, "controlplane.yaml"), pathpkg.Join(out, "worker.yaml"))
+}
+
+// renderedValid returns, at file, a finding when the talosctl gen config that
+// rendered queues did not render, or one for each of configs that talosctl
+// validate refuses, and why it could not tell.
+func renderedValid(
+	ctx context.Context, rendered *dagger.Container, file string, configs ...string,
+) ([]finding, error) {
+	refusal, err := refused(ctx, rendered)
+	if err != nil {
+		return nil, err
 	}
 
-	_, err = ctr.Sync(ctx)
+	if refusal != "" {
+		return []finding{{file, ruleConfigDoesNotRender, refusal}}, nil
+	}
 
-	return err
+	var found []finding
+
+	for _, config := range configs {
+		refusal, err := refused(ctx, rendered.WithExec([]string{
+			"validate", "--config", config, "--mode", "metal", "--strict",
+		}, dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny}))
+		if err != nil {
+			return nil, err
+		}
+
+		if refusal != "" {
+			found = append(found, finding{
+				file, ruleConfigInvalid,
+				pathpkg.Base(config) + ": " + refusal,
+			})
+		}
+	}
+
+	return found, nil
 }
 
 // render renders a template's control plane and worker configs, and its
@@ -541,7 +721,7 @@ func validate(
 // every node.
 func render(
 	ctl *dagger.Container, path string, t *template.Template, endpoint string,
-	extra ...string,
+	expect core.ReturnType, extra ...string,
 ) (*dagger.Container, error) {
 	if t.MachinePatches {
 		return nil, errors.New("a Machine document has patches, which this check does not render")
@@ -592,7 +772,7 @@ func render(
 		args = append(args, "--config-patch", "@"+file)
 	}
 
-	return ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}), nil
+	return ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: expect}), nil
 }
 
 // clusterTemplates returns the Omni cluster templates in src, as
