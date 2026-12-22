@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -116,6 +118,65 @@ func TestSmallUnparsed(t *testing.T) {
 
 	if r := Small(run); r.Outcome != Findings.String() || r.Results != nil {
 		t.Errorf("Small() of unparsed findings = %+v, want findings with no count", r)
+	}
+}
+
+// A receipt's line names the tool, the outcome, what it examined and found,
+// and stays one line whatever its paths hold; a count that is unknown is said
+// to be, never given as zero.
+func TestReceiptString(t *testing.T) {
+	const tool, version = "shfmt", "3.12.0"
+
+	none, two := 0, 2
+
+	for want, r := range map[string]Receipt{
+		`shfmt 3.12.0: clean: examined 1 ["a.sh"], found 0`: {
+			Tool: tool, Version: version, Outcome: Clean.String(), Examined: 1,
+			Artifacts: []string{"a.sh"}, Results: &none,
+		},
+		`shfmt 3.12.0: findings: examined 90, found 2`: {
+			Tool: tool, Version: version, Outcome: Findings.String(), Examined: 90, Results: &two,
+		},
+		`shfmt: could not run: examined 0, found an unknown number`: {
+			Tool: tool, Outcome: CouldNotRun.String(),
+		},
+		`shfmt 3.12.0: clean: examined 1 ["a\nb"], found 0, notes ["version-unprobed"]`: {
+			Tool: tool, Version: version, Outcome: Clean.String(), Examined: 1,
+			Artifacts: []string{"a\nb"}, Results: &none, Notes: []string{unprobedID},
+		},
+	} {
+		if got := r.String(); got != want {
+			t.Errorf("String() = %s, want %s", got, want)
+		}
+	}
+}
+
+// Record prints the run's small form as one line, clean runs included.
+func TestRecordPrints(t *testing.T) {
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	previous := os.Stdout
+
+	t.Cleanup(func() { os.Stdout = previous })
+
+	os.Stdout = write
+
+	Record(t.Context(), clean())
+
+	if err = write.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := io.ReadAll(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "receipt: " + Small(clean()).String() + "\n"; string(got) != want {
+		t.Errorf("Record printed %q, want %q", got, want)
 	}
 }
 
