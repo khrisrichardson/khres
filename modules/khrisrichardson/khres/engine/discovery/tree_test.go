@@ -244,6 +244,45 @@ func TestResolveRefusesWhatExaminesNothing(t *testing.T) {
 	}
 }
 
+// Resolve refuses an AnyInput Files only when every Discovery it reads finds
+// nothing, an Optional one aside, and keeps what the others find.
+func TestResolveAnyInput(t *testing.T) {
+	withMarked(t)
+	withModules(t)
+	withOptional(t)
+
+	reads := model.Files{Inputs: []string{modules, marked, optional}, AnyInput: true}
+
+	for _, c := range []struct {
+		name    string
+		files   tree.Files
+		refused []string
+	}{
+		{name: "neither", files: tree.Files{}, refused: []string{marked, modules}},
+		{
+			name:    "only the optional one",
+			files:   tree.Files{"embed.go": ""},
+			refused: []string{marked, modules},
+		},
+		{name: "no module", files: tree.Files{elsewhere: markedLine}},
+		{name: "no mark", files: tree.Files{goModFile: moduleContents}},
+	} {
+		whole, _, err := Resolve(t.Context(), reads, func(model.Files) tree.Tree { return c.files })
+
+		var refused *ExaminedNothingError
+		if errors.As(err, &refused) != (c.refused != nil) ||
+			refused != nil && !slices.Equal(refused.StandIns, c.refused) {
+			t.Errorf("%s: Resolve = %v; want a refusal naming %q", c.name, err, c.refused)
+		}
+
+		if slices.ContainsFunc(whole.Inputs, func(p string) bool {
+			return slices.Contains(reads.Inputs, p)
+		}) {
+			t.Errorf("%s: Inputs = %q, which still holds a stand-in", c.name, whole.Inputs)
+		}
+	}
+}
+
 // Resolve does not refuse a Files for an Optional Discovery that finds
 // nothing, and still refuses it for one that is not.
 func TestResolveOptional(t *testing.T) {

@@ -562,9 +562,11 @@ func stable(src *dagger.Directory) *dagger.Container {
 }
 
 // nextFiles is what Next reads: the cluster templates, their patches and the
-// fleets, and .gitattributes, which says which is generated.
+// fleets, of which a workspace may hold only one kind, and .gitattributes,
+// which says which is generated.
 var nextFiles = declaration.Files{
-	Inputs: []string{template.Files, fleet.Files, declaration.Attributes},
+	AnyInput: true,
+	Inputs:   []string{template.Files, fleet.Files, declaration.Attributes},
 }
 
 // Next fails when a cluster would not survive the next Talos release.
