@@ -21,7 +21,7 @@ const (
 
 // testJob is a job of the plan as withShards returns it.
 type testJob struct {
-	Module      string           `json:"module"`
+	Module      string           `json:"daggerModule"`
 	Job         string           `json:"job"`
 	Saver       string           `json:"saver"`
 	Restore     []string         `json:"restore"`
@@ -76,7 +76,7 @@ func shardJobs(t *testing.T, plan string) []testJob {
 // which together hold every item once, each job keeping its own caches, and
 // the module's other checks run in the first.
 func TestShardsWhole(t *testing.T) {
-	jobs := shardJobs(t, `[{"module":"lint","checks":["lint/modules/check","lint/other"],`+
+	jobs := shardJobs(t, `[{"daggerModule":"lint","checks":["lint/modules/check","lint/other"],`+
 		`"collections":[],"skip":["s"]}]`)
 
 	if len(jobs) != 4 {
@@ -121,7 +121,7 @@ func TestShardsWhole(t *testing.T) {
 func TestShardsWholePlaced(t *testing.T) {
 	of := shardsOf(testKeys, 4)
 
-	for i, j := range shardJobs(t, `[{"module":"lint","checks":["lint/modules/check"]}]`) {
+	for i, j := range shardJobs(t, `[{"daggerModule":"lint","checks":["lint/modules/check"]}]`) {
 		for _, key := range j.Collections[len(j.Collections)-1].Keys {
 			if of[key] != i {
 				t.Errorf("job %d runs %s, of shard %d", i, key, of[key]+1)
@@ -136,7 +136,7 @@ func TestShardsSome(t *testing.T) {
 	keys := []string{testKeys[0], testKeys[len(testKeys)-1]}
 
 	plan, err := json.Marshal([]map[string]any{{
-		"module": testModule, "checks": []string{},
+		"daggerModule": testModule, "checks": []string{},
 		"collections": []planCollection{{Check: testSpread, Dimension: testDimension, Keys: keys}},
 	}})
 	if err != nil {
@@ -162,7 +162,7 @@ func TestShardsSome(t *testing.T) {
 func TestShardsNone(t *testing.T) {
 	const module = "vet"
 
-	jobs := shardJobs(t, `[{"module":"vet","checks":["vet/test"],"collections":[]}]`)
+	jobs := shardJobs(t, `[{"daggerModule":"vet","checks":["vet/test"],"collections":[]}]`)
 
 	if len(jobs) != 1 {
 		t.Fatalf("got %d jobs, want 1", len(jobs))
@@ -208,7 +208,7 @@ func TestShardsOf(t *testing.T) {
 // with no name, or items that fail, fail.
 func TestShardsRefused(t *testing.T) {
 	two := map[string]int{testSpread: 4, "lint/modules/other": 2}
-	if _, err := withShards(`[{"module":"lint","checks":[]}]`, two, testItems); err == nil {
+	if _, err := withShards(`[{"daggerModule":"lint","checks":[]}]`, two, testItems); err == nil {
 		t.Error("a module spreading two checks: want an error")
 	}
 
@@ -224,7 +224,7 @@ func TestShardsRefused(t *testing.T) {
 		return "", nil, errors.New("no items")
 	}
 
-	whole := `[{"module":"lint","checks":["lint/modules/check"]}]`
+	whole := `[{"daggerModule":"lint","checks":["lint/modules/check"]}]`
 	if _, err := withShards(whole, testCounts, failing); err == nil {
 		t.Error("items failing: want an error")
 	}

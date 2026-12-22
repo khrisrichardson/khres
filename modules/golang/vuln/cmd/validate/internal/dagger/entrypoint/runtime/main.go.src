@@ -33,18 +33,18 @@ var modulesFiles = declaration.Files{
 
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
-func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*Modules, error) {
+func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
 	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Modules{Paths: paths, Root: root}, nil
+	return &GoModules{Paths: paths, Root: root}, nil
 }
 
-// Modules are the workspace's Go modules, keyed by directory.
+// GoModules are the workspace's Go modules, keyed by directory.
 // +collection
-type Modules struct {
+type GoModules struct {
 	// Paths are the modules' directories, relative to the workspace.
 	// +keys
 	Paths []string
@@ -55,7 +55,7 @@ type Modules struct {
 
 // Module returns the Go module at path.
 // +get
-func (m *Modules) Module(ctx context.Context, path string) (*GoModule, error) {
+func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) {
 	source, err := collection.Source(ctx, m.Root, modulesFiles, path)
 	if err != nil {
 		return nil, err

@@ -42,12 +42,12 @@ anything is built. Two checks hold them:
 - **`reconcile/conflicts`** fails when two generators own the same of a file, or
   a floor bounds a value none owns, as the files stand, before any runs.
 
-`reconcile workspace` runs what a change reaches: the checkout's uncommitted
-changes wake each generator that reads what they changed, or whose code they
-changed, and what those write wakes the next, until no generator changes
-anything. The order follows from the declarations. A generator that writes a
-file another reads, or is built from, runs first, so each runs once its inputs
-have settled. Generators that read what each other write, as the update
+`reconcile dagger-workspace` runs what a change reaches: the checkout's
+uncommitted changes wake each generator that reads what they changed, or whose
+code they changed, and what those write wakes the next, until no generator
+changes anything. The order follows from the declarations. A generator that
+writes a file another reads, or is built from, runs first, so each runs once its
+inputs have settled. Generators that read what each other write, as the update
 generator and Talos's port do, run together until they settle; a formatter's
 claim, which yields to every other, orders nothing. A change to the modules
 finds their generators again, so a new module's generators run in the same
@@ -126,7 +126,7 @@ such checks lives in a module others pin.
 
 ## Evidence
 
-- `reconcile workspace --all` runs every generator that does not read the
+- `reconcile dagger-workspace --all` runs every generator that does not read the
   network, each held to its declaration, and leaves a generated workspace
   unchanged.
 - The reconciler's model test checks it against every schedule of every system

@@ -189,10 +189,10 @@ A service also keeps its secrets and its state to these rules:
    `# kpt-set` setter, as [Pins](#pins) shows. A service's image is pinned by
    digest, with a rule for its signer in
    [`policy.yaml`](sigstore/cosign/policy.yaml).
-3. Run `dagger call reconcile workspace -y`, which writes the rest of a tool's
-   module from its record, records the module and the clients it imports in
-   `dagger.toml`, writes its generated code, and runs its own generators, such
-   as `<tool>/bindings`.
+3. Run `dagger call reconcile dagger-workspace -y`, which writes the rest of a
+   tool's module from its record, records the module and the clients it imports
+   in `dagger.toml`, writes its generated code, and runs its own generators,
+   such as `<tool>/bindings`.
 4. Run `dagger check`.
 
 A tool that only formats or fixes files, such as gofumpt, Prettier, shfmt or
@@ -222,7 +222,7 @@ taplo, needs no module beyond its tool's own.
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L94)                                                                    | a test fails in the Go module, or its tests could not run                       |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L34)                                                                    | a replace directive in any go.mod has no reason                                 |
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L62)                                        | a linter that needs settings is on without them                                 |
-| [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L83)                                            | golangci-lint reports anything in the module, or cannot run                     |
+| [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L85)                                            | golangci-lint reports anything in the module, or cannot run                     |
 | [`grype-validate/images`](anchore/grype/cmd/validate/main.go#L47)                                                                   | a published KRM function image has a vulnerability with a fix                   |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L47)                                             | the factory does not start and store a schematic                                |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L50)                                                       | a package imports a path an .importvet.yaml rule denies                         |

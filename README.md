@@ -120,10 +120,10 @@ nothing else is needed on the host. It builds on:
 From a clone:
 
 ```bash
-dagger check -l                    # list every check
-dagger check                       # run them all
-dagger generate -l                 # list every generator
-dagger call reconcile workspace -y # regenerate what local changes reach
+dagger check -l                           # list every check
+dagger check                              # run them all
+dagger generate -l                        # list every generator
+dagger call reconcile dagger-workspace -y # regenerate what local changes reach
 ```
 
 The first run downloads and builds every pinned tool; later runs redo only what

@@ -31,9 +31,9 @@ import (
 // its checks, by what a change reaches.
 type Reconcile struct{}
 
-// Workspace reconciles the workspace: it returns the change that regenerates
-// what a change leaves out of date, the checkout's uncommitted changes or
-// everything changed since base.
+// DaggerWorkspace reconciles the Dagger workspace: it returns the change that
+// regenerates what a change leaves out of date, the checkout's uncommitted
+// changes or everything changed since base.
 //
 // The changes wake each generator that reads what they change, or whose code
 // they change, and what those write wakes the next, until no generator changes
@@ -43,7 +43,7 @@ type Reconcile struct{}
 // such as the pins, whose sources publish new versions. With reverse, every
 // tie of the order goes the other way. It logs each generator it runs, what it
 // did and how long it took.
-func (*Reconcile) Workspace(
+func (*Reconcile) DaggerWorkspace(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base, to
@@ -65,8 +65,8 @@ func (*Reconcile) Workspace(
 	})
 }
 
-// reconcileLogged runs the reconcile Workspace describes, from the uncommitted
-// changes or from what changed since base, with opts.
+// reconcileLogged runs the reconcile DaggerWorkspace describes, from the
+// uncommitted changes or from what changed since base, with opts.
 func reconcileLogged(
 	ctx context.Context, ws *dagger.Workspace, base string, opts reconcile.Options,
 ) (*dagger.Changeset, error) {
@@ -83,7 +83,7 @@ func reconcileLogged(
 	return workspace.Reconcile(ctx, ws, start, opts)
 }
 
-// Reconciled fails when Workspace, with the same arguments, would change
+// Reconciled fails when DaggerWorkspace, with the same arguments, would change
 // anything: when a generated file is not what its generator writes from the
 // workspace. The error holds the change, as a patch, and the reconcile's log.
 // Otherwise it returns the log, in Markdown, for a pull request's summary: each
@@ -125,7 +125,8 @@ func (*Reconcile) Reconciled(
 		}
 
 		return "", errors.New("these generated files are not what their generators write; " +
-			"run dagger call reconcile workspace -y:\n" + patch + "\nThe reconcile's log:\n" + log.String())
+			"run dagger call reconcile dagger-workspace -y:\n" + patch +
+			"\nThe reconcile's log:\n" + log.String())
 	}
 
 	return reconciledSummary(time.Since(began), log.String()), nil
@@ -226,17 +227,17 @@ func (*Reconcile) Plan(
 	}
 
 	type module struct {
-		Module      string       `json:"module"`
-		Checks      []string     `json:"checks"`
-		Collections []collection `json:"collections"`
+		DaggerModule string       `json:"daggerModule"`
+		Checks       []string     `json:"checks"`
+		Collections  []collection `json:"collections"`
 	}
 
 	out := []module{}
 
 	for _, p := range planned {
 		m, _, _ := strings.Cut(p.Name, "/")
-		if len(out) == 0 || out[len(out)-1].Module != m {
-			out = append(out, module{Module: m, Checks: []string{}, Collections: []collection{}})
+		if len(out) == 0 || out[len(out)-1].DaggerModule != m {
+			out = append(out, module{DaggerModule: m, Checks: []string{}, Collections: []collection{}})
 		}
 
 		last := &out[len(out)-1]

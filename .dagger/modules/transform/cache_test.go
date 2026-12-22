@@ -84,7 +84,7 @@ func TestKept(t *testing.T) {
 // Caches adds each module's skip and keep to the plan, and keeps the rest of
 // each module as the plan has it.
 func TestWithCaches(t *testing.T) {
-	plan := `[{"module":"check","checks":["check/lint"],"collections":[]}]`
+	plan := `[{"daggerModule":"check","checks":["check/lint"],"collections":[]}]`
 
 	got, err := withCaches(plan, testConfig)
 	if err != nil {
@@ -92,7 +92,7 @@ func TestWithCaches(t *testing.T) {
 	}
 
 	var modules []struct {
-		Module string   `json:"module"`
+		Module string   `json:"daggerModule"`
 		Checks []string `json:"checks"`
 		Skip   []string `json:"skip"`
 		Keep   []string `json:"keep"`
@@ -110,7 +110,7 @@ func TestWithCaches(t *testing.T) {
 		t.Errorf("withCaches = %s", got)
 	}
 
-	if _, err := withCaches(`[{"module":"absent"}]`, testConfig); err == nil {
+	if _, err := withCaches(`[{"daggerModule":"absent"}]`, testConfig); err == nil {
 		t.Error("withCaches of a module dagger.toml does not record: want an error")
 	}
 }

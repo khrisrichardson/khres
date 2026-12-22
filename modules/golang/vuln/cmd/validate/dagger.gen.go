@@ -86,7 +86,7 @@ func (r *Fix) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r Modules) MarshalJSON() ([]byte, error) {
+func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Paths []string
 		Root  *dagger.Directory
@@ -96,7 +96,7 @@ func (r Modules) MarshalJSON() ([]byte, error) {
 	return json.Marshal(&concrete)
 }
 
-func (r *Modules) UnmarshalJSON(bs []byte) error {
+func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Paths []string
 		Root  *dagger.Directory
@@ -145,8 +145,8 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		case "GoModule", "goModule":
 			parentName = "GoModule"
 			fnName = ""
-		case "Modules", "modules":
-			parentName = "Modules"
+		case "GoModules", "goModules":
+			parentName = "GoModules"
 			fnName = ""
 		case "VulnValidate", "vulnValidate":
 			parentName = "VulnValidate"
@@ -181,15 +181,15 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
-	case "Modules":
+	case "GoModules":
 		if fnName == "New" {
 			fnName = ""
 		}
 		switch fnName {
 		case "":
-			return &Modules{}, nil
+			return &GoModules{}, nil
 		case "Module":
-			var parent Modules
+			var parent GoModules
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
@@ -201,7 +201,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
 				}
 			}
-			return (*Modules).Module(&parent, ctx, path)
+			return (*GoModules).Module(&parent, ctx, path)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

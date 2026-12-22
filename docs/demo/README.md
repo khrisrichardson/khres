@@ -34,7 +34,7 @@ its bindings generator writes one method per subcommand:
 ```bash
 dagger call generate tool --repo=github.com/example/widget \
 	--pkg=cmd/widget --project=modules/example/widget -y
-dagger call reconcile workspace -y
+dagger call reconcile dagger-workspace -y
 ```
 
 [`dagger/dagger`](../../modules/dagger/dagger#writing-a-module-from-its-record)
@@ -50,7 +50,7 @@ wakes; `reconciled` fails when a reconcile would change a committed file:
 ```bash
 base=$(git merge-base HEAD origin/main)
 dagger call reconcile reach --base="$base"
-dagger call reconcile workspace --base="$base" -y
+dagger call reconcile dagger-workspace --base="$base" -y
 dagger call reconcile reconciled --base="$base"
 ```
 
@@ -78,7 +78,7 @@ The pins read the network, so a reconcile runs them only when asked. Without
 it:
 
 ```bash
-dagger call reconcile workspace --network
+dagger call reconcile dagger-workspace --network
 ```
 
 One pin transformer over [`examples/setters`](../../examples/setters), a package
