@@ -2,11 +2,11 @@
 # to what its generator writes. A pull request runs the checks what it changed
 # reaches, and reconciles from its base; a push to main does the same from
 # main's last commit that passed, unless a pull request's run that passed
-# already checked its tree from that commit. The nightly run runs every check
-# and every generator, in both orders, so a check a declaration misses, or a
-# result the order decides, shows within a day, as does a vulnerability
-# published since; when a check that reads the network fails, or a fix the
-# advisories list since raises a pin, it starts upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
+# already checked each commit since from the one before. The nightly run runs
+# every check and every generator, in both orders, so a check a declaration
+# misses, or a result the order decides, shows within a day, as does a
+# vulnerability published since; when a check that reads the network fails, or
+# a fix the advisories list since raises a pin, it starts upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
 # comment is written, never edited: the comment names where it comes from.
 # Actions are pinned to commits, which transform/pins keeps at their newest
 # release; ${dagger.toml} is the engine release targetVersion in dagger.toml
@@ -42,9 +42,9 @@ jobs:
     # for a push to main, the commit of main's last successful run, as
     # checks-base.sh finds it. Empty, for every check and every generator, on
     # the nightly run and when main has no commit that passed to start from.
-    # On a push to main, also the pull request's run that checked the same tree
-    # from the same commit, as checks-reuse.sh finds it: the run then stands
-    # on that run's checks and reconcile, and checks nothing again.
+    # On a push to main, also the pull requests' runs that checked each commit
+    # since from the one before, as checks-reuse.sh finds them: the run then
+    # stands on those runs' checks and reconciles, and checks nothing again.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -80,7 +80,7 @@ jobs:
         reused=$(sh .github/checks-reuse.sh)
         echo "reused=$reused" >>"$GITHUB_OUTPUT"
         if [ -n "$reused" ]; then
-          echo "Checks nothing again: $reused checked this tree from $BASE." >>"$GITHUB_STEP_SUMMARY"
+          echo "Checks nothing again: $reused checked each commit since $BASE." >>"$GITHUB_STEP_SUMMARY"
         fi
   plan:
     # The checks the change reaches, by module, from what each declares it
@@ -453,15 +453,18 @@ jobs:
         fi
       env:
         FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-    # A pull request's run that passed names what it checked, the commit it
-    # checked from and the tree, for main's run to find by checks-reuse.sh.
+    # A pull request's run that passed names what it checked, the tree of the
+    # commit it checked from and its own, for main's run to find by
+    # checks-reuse.sh.
     - name: checked
       if: github.event_name == 'pull_request' && needs.base.outputs.base != ''
       env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         BASE: ${{ needs.base.outputs.base }}
       run: |
+        from=$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$BASE" --jq .tree.sha)
         tree=$(git rev-parse 'HEAD^{tree}')
-        echo "CHECKED=checked-$BASE-$tree" >>"$GITHUB_ENV"
+        echo "CHECKED=checked-$from-$tree" >>"$GITHUB_ENV"
         echo "$tree" >"$RUNNER_TEMP/checked"
     - if: github.event_name == 'pull_request' && needs.base.outputs.base != ''
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
