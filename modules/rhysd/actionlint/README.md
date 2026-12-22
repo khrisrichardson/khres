@@ -48,7 +48,7 @@ Package workflow registers GitHub Actions workflows with the engine's discovery.
 
 It registers them as actionlint finds them: Files, the workflows as a
 collection, each workflow an item a check runs for on its own, and Actions, the
-local actions any workflow may use.
+local actions any workflow may use. It names actionlint's configuration too.
 
 It rests on the engine's discovery and tree packages, and reads a tree.Tree,
 with no Dagger in it.
@@ -65,7 +65,7 @@ with no Dagger in it.
 | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                      |
 | [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                             |
-| [`dagger check actionlint-validate/workflows/lint`](cmd/validate/main.go#L83)      | fails when actionlint finds a problem in the workflow or cannot check it |
+| [`dagger check actionlint-validate/workflows/lint`](cmd/validate/main.go#L95)      | fails when actionlint finds a problem in the workflow or cannot check it |
 | [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L369) | writes version.json: the first of --version, -version and version        |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,      |
 

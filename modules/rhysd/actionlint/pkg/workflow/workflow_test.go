@@ -54,6 +54,68 @@ func TestItems(t *testing.T) {
 	}
 }
 
+// A workflow reads each workflow of the repository its jobs call, once, and no
+// more: not what those call in turn, nor one that is missing, of another
+// repository, or a step's action. One that does not parse reads itself alone.
+func TestItemsCalled(t *testing.T) {
+	const caller, middle, last, broken = ".github/workflows/z.yaml", ".github/workflows/b.yaml",
+		".github/workflows/c.yml", ".github/workflows/broken.yaml"
+
+	got, err := items(t.Context(), tree.Files{
+		caller: `on: push
+jobs:
+  first: {uses: ./.github/workflows/b.yaml}
+  again: {uses: ./.github/workflows/b.yaml}
+  gone: {uses: ./.github/workflows/gone.yaml}
+  other: {uses: octo/repo/.github/workflows/c.yml@v1}
+  steps:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: ./.github/workflows/c.yml
+`,
+		middle: "jobs:\n  odd: [uses]\n  next:\n    uses: ./.github/workflows/c.yml\n",
+		last:   workflowBody,
+		broken: "jobs: [\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{
+		caller: {middle, caller},
+		middle: {middle, last},
+		last:   {last},
+		broken: {broken},
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("items = %q, want %q", got, want)
+	}
+}
+
+// Configuration finds either file actionlint reads, directly in .github alone,
+// and names no path a workspace must have.
+func TestConfiguration(t *testing.T) {
+	const yamlConfig, ymlConfig = ".github/actionlint.yaml", ".github/actionlint.yml"
+
+	got, err := tree.Files{
+		yamlConfig: "", ymlConfig: "", "actionlint.yaml": "",
+		".github/workflows/actionlint.yaml": "", ".github/actionlint.md": "",
+	}.Matching(t.Context(), []string{Configuration})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	slices.Sort(got)
+
+	if want := []string{yamlConfig, ymlConfig}; !slices.Equal(got, want) {
+		t.Errorf("Configuration matches %q, want %q", got, want)
+	}
+
+	if discovery.Literal(Configuration) {
+		t.Errorf("%s is a literal path, so a workspace with no configuration fails", Configuration)
+	}
+}
+
 // Importing the package registers the collection, which the engine then
 // finds by its name.
 func TestRegistered(t *testing.T) {
