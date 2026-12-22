@@ -310,7 +310,7 @@ func TestRenderSourceSecrets(t *testing.T) {
 		{Name: "key", Usage: usagePrivateKey, Kind: kindSecret},
 		{Name: "keys", Kind: kindSecret, Many: true},
 		{Name: "registry-password", Usage: "registry basic auth password", Kind: kindString},
-		{Name: "token", Kind: kindString},
+		{Name: flagToken, Kind: kindString},
 		{Name: "password-stdin", Usage: "read the password from stdin", Kind: kindBool},
 		{Name: "namespace", Usage: "namespace of the secret", Kind: kindString},
 	}
@@ -347,7 +347,7 @@ func TestRenderSourceSecrets(t *testing.T) {
 		"\t// +optional\n\tkey *dagger.Secret,",
 		"\tkeys []*dagger.Secret,",
 		") *ToolCommand {",
-		`cmd = cmd.WithSecretFile("--key", key)`,
+		mountsKey,
 		"for _, v := range keys {\n\t\tif v != nil {\n\t\t\tcmd = cmd.WithSecretFile(\"--keys\", v)",
 		// The mark comes before the usage, which a secret scanner would else
 		// read it as the value of.

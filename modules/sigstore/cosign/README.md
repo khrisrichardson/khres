@@ -191,7 +191,7 @@ shares one reading of it.
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
 | [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L61)                   | fails when a pin or a node's image is not signed by whom it must be |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L54) | drops from the workspace's policy every rule that governs nothing   |
-| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L39)          | regenerates commands.gen.go from the pinned cosign                  |
+| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L46)          | regenerates commands.gen.go from the pinned cosign                  |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Pin                                           | Pinned by               | Verified by                                    | Value      |

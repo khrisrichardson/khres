@@ -653,7 +653,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
 				}
 			}
-			var timestampClientKey string
+			var timestampClientKey *core.Secret
 			if inputArgs["timestampClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
 				if err != nil {
@@ -828,7 +828,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timestampClientCert", err))
 				}
 			}
-			var timestampClientKey string
+			var timestampClientKey *core.Secret
 			if inputArgs["timestampClientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["timestampClientKey"]), &timestampClientKey)
 				if err != nil {
@@ -1038,7 +1038,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var key *core.File
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -1059,7 +1059,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
 				}
 			}
-			return (*Cosign).ImportKeyPair(&parent, ctx, key, outputKeyPrefix, yes)
+			return (*Cosign).ImportKeyPair(&parent, key, outputKeyPrefix, yes), nil
 		case "Initialize":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)

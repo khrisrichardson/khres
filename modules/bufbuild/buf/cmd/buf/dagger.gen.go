@@ -827,7 +827,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg keepaliveTime", err))
 				}
 			}
-			var key string
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {

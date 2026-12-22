@@ -68,7 +68,19 @@ func (*CobraGenerate) Commands(
 	// its generated dagger package by when a flag takes a file or directory.
 	// +optional
 	module string,
+	// The types the tool's record sets for flags whose type the CLI does not
+	// declare, or declares wrong, each "[verbs ]--flag=Type[:ENV]", Type one
+	// of String, File, Directory or Secret, and ENV the variable a Secret is
+	// set in, such as "sign --key=Secret": a Secret with none is mounted as a
+	// file whose path the flag takes.
+	// +optional
+	types []string,
 ) (*dagger.File, error) {
+	sets, err := parseTypes(types)
+	if err != nil {
+		return nil, err
+	}
+
 	cmds, err := walk(ctx, ctr, bin, depth)
 	if err != nil {
 		return nil, err
@@ -81,6 +93,10 @@ func (*CobraGenerate) Commands(
 	}
 
 	if err := discoverFlags(ctx, ctr, bin, cmds); err != nil {
+		return nil, err
+	}
+
+	if err := applyTypes(bin, cmds, sets); err != nil {
 		return nil, err
 	}
 

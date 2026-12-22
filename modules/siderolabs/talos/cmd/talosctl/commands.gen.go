@@ -4,6 +4,8 @@ package main
 
 import (
 	"strconv"
+
+	"dagger/talosctl/internal/dagger"
 )
 
 // --- Namespaces ---
@@ -163,9 +165,10 @@ func (n *Cluster) CreateDev(
 	// --image-cache-tls-cert-file: path to image cache TLS cert
 	// +optional
 	imageCacheTlsCertFile string,
+	// Mounted as a file, whose path it takes.
 	// --image-cache-tls-key-file: path to image cache TLS key
 	// +optional
-	imageCacheTlsKeyFile string,
+	imageCacheTlsKeyFile *dagger.Secret,
 	// --init-node-as-endpoint: use init node as endpoint instead of any load balancer endpoint
 	// +optional
 	initNodeAsEndpoint bool,
@@ -480,8 +483,8 @@ func (n *Cluster) CreateDev(
 	if imageCacheTlsCertFile != "" {
 		cmd = cmd.WithExec([]string{"--image-cache-tls-cert-file=" + imageCacheTlsCertFile})
 	}
-	if imageCacheTlsKeyFile != "" {
-		cmd = cmd.WithExec([]string{"--image-cache-tls-key-file=" + imageCacheTlsKeyFile})
+	if imageCacheTlsKeyFile != nil {
+		cmd = cmd.WithSecretFile("--image-cache-tls-key-file", imageCacheTlsKeyFile)
 	}
 	if initNodeAsEndpoint {
 		cmd = cmd.WithExec([]string{"--init-node-as-endpoint"})
@@ -1002,9 +1005,10 @@ func (n *Config) Add(
 	// --crt: the path to the certificate
 	// +optional
 	crt string,
+	// Mounted as a file, whose path it takes.
 	// --key: the path to the key
 	// +optional
-	key string,
+	key *dagger.Secret,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"add"})
 	if ca != "" {
@@ -1013,8 +1017,8 @@ func (n *Config) Add(
 	if crt != "" {
 		cmd = cmd.WithExec([]string{"--crt=" + crt})
 	}
-	if key != "" {
-		cmd = cmd.WithExec([]string{"--key=" + key})
+	if key != nil {
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 
 	return cmd
@@ -1438,9 +1442,10 @@ func (n *Gen) Csr(
 	// --ip: generate the certificate for this IP address
 	// +optional
 	ip string,
+	// Mounted as a file, whose path it takes.
 	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
 	// +optional
-	key string,
+	key *dagger.Secret,
 	// --roles: roles
 	// +optional
 	roles []string,
@@ -1449,8 +1454,8 @@ func (n *Gen) Csr(
 	if ip != "" {
 		cmd = cmd.WithExec([]string{"--ip=" + ip})
 	}
-	if key != "" {
-		cmd = cmd.WithExec([]string{"--key=" + key})
+	if key != nil {
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	for _, v := range roles {
 		cmd = cmd.WithExec([]string{"--roles=" + v})
@@ -1737,9 +1742,10 @@ func (n *Image) CacheServe(
 	// --tls-cert-file: TLS certificate file to use for serving
 	// +optional
 	tlsCertFile string,
+	// Mounted as a file, whose path it takes.
 	// --tls-key-file: TLS key file to use for serving
 	// +optional
-	tlsKeyFile string,
+	tlsKeyFile *dagger.Secret,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"cache-serve"})
 	if address != "127.0.0.1:3172" {
@@ -1754,8 +1760,8 @@ func (n *Image) CacheServe(
 	if tlsCertFile != "" {
 		cmd = cmd.WithExec([]string{"--tls-cert-file=" + tlsCertFile})
 	}
-	if tlsKeyFile != "" {
-		cmd = cmd.WithExec([]string{"--tls-key-file=" + tlsKeyFile})
+	if tlsKeyFile != nil {
+		cmd = cmd.WithSecretFile("--tls-key-file", tlsKeyFile)
 	}
 
 	return cmd

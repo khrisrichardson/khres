@@ -4,6 +4,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	record "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/cli"
@@ -35,6 +36,10 @@ func TestRecordRoundTrip(t *testing.T) {
 				first = renderable(t, framework, framework == frameworkFlag, install)
 			}
 
+			if framework == frameworkCobra {
+				first.FlagTypes = signingKeys
+			}
+
 			out, err := record.Marshal(recordOf(first, pkg, name, true))
 			if err != nil {
 				t.Fatal(err)
@@ -61,6 +66,56 @@ func TestRecordRoundTrip(t *testing.T) {
 						install, framework, name, werr, gerr)
 				}
 			}
+		}
+	}
+}
+
+// signingKeys are flag types a Cobra CLI's record sets: a private key, by
+// command, and a token in a variable, for every command.
+var signingKeys = []record.FlagType{
+	{Command: "sign", Name: "key", Type: record.TypeSecret},
+	{Name: "token", Type: record.TypeSecret, Env: "WIDGET_TOKEN"},
+}
+
+// A Cobra module's bindings pass the types its record sets, and a record that
+// sets them for another framework, or sets one invalid, is refused.
+func TestFlagTypes(t *testing.T) {
+	cobra := renderable(t, frameworkCobra, false, installRelease)
+	cobra.FlagTypes = signingKeys
+
+	got, err := render("bindings.go.tmpl", cobra)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"Types: bindingsTypes,\n\t\t})",
+		"var bindingsTypes = []string{\n\t\"sign --key=Secret\",\n\t\"--token=Secret:WIDGET_TOKEN\",\n}",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("bindings.go lacks %q:\n%s", want, got)
+		}
+	}
+
+	plain := renderable(t, frameworkCobra, false, installRelease)
+	if got, err := render("bindings.go.tmpl", plain); err != nil || strings.Contains(got, "Types") {
+		t.Errorf("bindings.go of a record setting no types = %v, mentions Types:\n%s", err, got)
+	}
+
+	for name, flags := range map[string][]record.FlagType{
+		"kingpin": signingKeys,
+		"invalid": {{Name: "key", Type: "secret"}},
+	} {
+		framework := frameworkCobra
+		if name == "kingpin" {
+			framework = frameworkKingpin
+		}
+
+		r := recordOf(renderable(t, framework, false, installRelease), widgetPkg, "", true)
+		r.CLI.Flags = flags
+
+		if _, err := fromRecord(r, "modules/example/widget"); err == nil {
+			t.Errorf("%s: fromRecord accepted flag types %+v", name, flags)
 		}
 	}
 }

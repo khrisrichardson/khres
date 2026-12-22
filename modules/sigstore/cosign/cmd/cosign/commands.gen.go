@@ -815,9 +815,10 @@ func (m *Cosign) Attest(
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	// +optional
 	timestampClientCert string,
+	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
-	timestampClientKey string,
+	timestampClientKey *dagger.Secret,
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	// +optional
 	timestampServerName string,
@@ -935,8 +936,8 @@ func (m *Cosign) Attest(
 	if timestampClientCert != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-client-cert=" + timestampClientCert})
 	}
-	if timestampClientKey != "" {
-		cmd = cmd.WithExec([]string{"--timestamp-client-key=" + timestampClientKey})
+	if timestampClientKey != nil {
+		cmd = cmd.WithSecretFile("--timestamp-client-key", timestampClientKey)
 	}
 	if timestampServerName != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
@@ -1019,9 +1020,10 @@ func (m *Cosign) AttestBlob(
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	// +optional
 	timestampClientCert string,
+	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	// +optional
-	timestampClientKey string,
+	timestampClientKey *dagger.Secret,
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	// +optional
 	timestampServerName string,
@@ -1103,8 +1105,8 @@ func (m *Cosign) AttestBlob(
 	if timestampClientCert != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-client-cert=" + timestampClientCert})
 	}
-	if timestampClientKey != "" {
-		cmd = cmd.WithExec([]string{"--timestamp-client-key=" + timestampClientKey})
+	if timestampClientKey != nil {
+		cmd = cmd.WithSecretFile("--timestamp-client-key", timestampClientKey)
 	}
 	if timestampServerName != "" {
 		cmd = cmd.WithExec([]string{"--timestamp-server-name=" + timestampServerName})
@@ -1261,10 +1263,10 @@ func (m *Cosign) GenerateKeyPair(
 // ImportKeyPair prepares the "cosign import-key-pair" command.
 // Imports a PEM-encoded RSA or EC private key
 func (m *Cosign) ImportKeyPair(
-	ctx context.Context,
+	// Mounted as a file, whose path it takes.
 	// --key: import key pair to use for signing
 	// +optional
-	key *dagger.File,
+	key *dagger.Secret,
 	// --output-key-prefix: name used for outputted key pairs
 	// +optional
 	// +default="import-cosign"
@@ -1272,13 +1274,10 @@ func (m *Cosign) ImportKeyPair(
 	// --yes: skip confirmation prompts for overwriting existing key
 	// +optional
 	yes bool,
-) (*CosignCommand, error) {
+) *CosignCommand {
 	cmd := NewCosignCommand(m, "import-key-pair")
 	if key != nil {
-		var err error
-		if cmd, err = cmd.WithFile(ctx, "--key", key); err != nil {
-			return nil, err
-		}
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	if outputKeyPrefix != "import-cosign" {
 		cmd = cmd.WithExec([]string{"--output-key-prefix=" + outputKeyPrefix})
@@ -1287,7 +1286,7 @@ func (m *Cosign) ImportKeyPair(
 		cmd = cmd.WithExec([]string{"--yes"})
 	}
 
-	return cmd, nil
+	return cmd
 }
 
 // Initialize prepares the "cosign initialize" command.

@@ -117,7 +117,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg module", err))
 				}
 			}
-			return (*CobraGenerate).Commands(&parent, ctx, ctr, bin, typeName, depth, module)
+			var types []string
+			if inputArgs["types"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["types"]), &types)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg types", err))
+				}
+			}
+			return (*CobraGenerate).Commands(&parent, ctx, ctr, bin, typeName, depth, module, types)
 		case "Render":
 			var parent CobraGenerate
 			err = json.Unmarshal(parentJSON, &parent)

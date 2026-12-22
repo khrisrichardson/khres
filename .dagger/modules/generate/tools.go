@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"path"
@@ -27,7 +28,7 @@ import (
 func recordOf(t *tool, pkg, name string, named bool) *record.Record {
 	r := &record.Record{CLI: record.CLI{
 		Repo: strings.TrimPrefix(t.Repo, "https://"), Pkg: pkg, Name: name, About: t.About,
-		Env: t.Env, Files: t.Files,
+		Env: t.Env, Files: t.Files, Flags: t.FlagTypes,
 	}}
 	r.Install.Named = named
 
@@ -61,6 +62,16 @@ func recordOf(t *tool, pkg, name string, named bool) *record.Record {
 	return r
 }
 
+// flagTypesRead fails when flags set types for a CLI of framework whose
+// generator does not read them yet, only Cobra's: they would be ignored.
+func flagTypesRead(framework string, flags []record.FlagType) error {
+	if len(flags) > 0 && framework != frameworkCobra {
+		return fmt.Errorf("flags' types are read only for a Cobra CLI so far, not %s", framework)
+	}
+
+	return nil
+}
+
 // recordProject returns the directory of the project whose module records
 // itself in file: Tool writes a module at cmd/<name> of its project's
 // directory.
@@ -88,6 +99,13 @@ func fromRecord(r *record.Record, project string) (*tool, error) {
 	}
 
 	t.About, t.Env, t.Files = r.CLI.About, r.CLI.Env, r.CLI.Files
+
+	err = errors.Join(record.ValidFlagTypes(r.CLI.Flags), flagTypesRead(framework, r.CLI.Flags))
+	if err != nil {
+		return nil, err
+	}
+
+	t.FlagTypes = r.CLI.Flags
 
 	t.Framework, t.Install = framework, install
 	switch {

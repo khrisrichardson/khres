@@ -51,7 +51,8 @@ type Record struct {
 
 // CLI is the command a module wraps: its repository, the package of its main,
 // the module's name where it is not the package's, what the CLI is, the
-// environment it runs with, and the files a build of it from source writes.
+// environment it runs with, the files a build of it from source writes, and
+// the types of the flags whose types it does not declare.
 type CLI struct {
 	Repo  string            `yaml:"repo"`
 	Pkg   string            `yaml:"pkg"`
@@ -64,6 +65,9 @@ type CLI struct {
 	// SourceFile. They belong to the CLI, not to a form, so they stay while
 	// it installs from a release, for when it is built from source again.
 	Files map[string]string `yaml:"files,omitempty"`
+	// Flags set the Dagger type of each flag whose type what the CLI declares
+	// does not say, or says wrong, for its bindings.
+	Flags []FlagType `yaml:"flags,omitempty"`
 }
 
 // Framework is the framework a CLI reads its commands with: exactly one of its

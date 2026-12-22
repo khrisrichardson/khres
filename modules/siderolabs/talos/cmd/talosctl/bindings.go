@@ -23,6 +23,15 @@ const bindingsFile = "commands.gen.go"
 // bindingsDepth is how many verbs deep Bindings walks the subcommands.
 const bindingsDepth = 3
 
+// bindingsTypes are the Dagger types tool.yaml sets for flags whose type
+// talosctl does not declare, or declares wrong.
+var bindingsTypes = []string{
+	"cluster create dev --image-cache-tls-key-file=Secret",
+	"config add --key=Secret",
+	"gen csr --key=Secret",
+	"image cache-serve --tls-key-file=Secret",
+}
+
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned talosctl rather than from the workspace.
 var bindingsFiles = declaration.Files{
@@ -42,7 +51,9 @@ func (m *Talosctl) Bindings(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Talosctl",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "talosctl"})
+		cobragenerate.CobraGenerateCommandsOpts{
+			Depth: bindingsDepth, Module: "talosctl", Types: bindingsTypes,
+		})
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

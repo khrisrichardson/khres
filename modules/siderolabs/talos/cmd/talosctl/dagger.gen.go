@@ -659,7 +659,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg imageCacheTlsCertFile", err))
 				}
 			}
-			var imageCacheTlsKeyFile string
+			var imageCacheTlsKeyFile *core.Secret
 			if inputArgs["imageCacheTlsKeyFile"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["imageCacheTlsKeyFile"]), &imageCacheTlsKeyFile)
 				if err != nil {
@@ -1432,7 +1432,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg crt", err))
 				}
 			}
-			var key string
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -1889,7 +1889,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ip", err))
 				}
 			}
-			var key string
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -2200,7 +2200,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tlsCertFile", err))
 				}
 			}
-			var tlsKeyFile string
+			var tlsKeyFile *core.Secret
 			if inputArgs["tlsKeyFile"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["tlsKeyFile"]), &tlsKeyFile)
 				if err != nil {

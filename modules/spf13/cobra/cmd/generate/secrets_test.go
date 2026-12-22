@@ -73,7 +73,7 @@ func TestTypeSecret(t *testing.T) {
 		"access-key":    "AWS_ACCESS_KEY_ID",
 		"secret-key":    "AWS_SECRET_ACCESS_KEY",
 		"session-token": "AWS_SESSION_TOKEN",
-		"token":         "HUGGINGFACE_TOKEN",
+		flagToken:       "HUGGINGFACE_TOKEN",
 	} {
 		if f := got[name]; f.Kind != kindSecret || f.Env != env || f.Unresolved {
 			t.Errorf("--%s = %+v, want a secret set in %s", name, f, env)
@@ -173,7 +173,7 @@ func TestRenderSourceBothSecrets(t *testing.T) {
 			"\t// +optional\n\tkey *dagger.Secret,",
 		"\t// Set in TOOL_TOKEN, never on the command line.\n" +
 			"\t// --token: access token (or set TOOL_TOKEN)\n\t// +optional\n\ttoken *dagger.Secret,",
-		`cmd = cmd.WithSecretFile("--key", key)`,
+		mountsKey,
 		`cmd = cmd.WithSecretVariable("TOOL_TOKEN", token)`,
 		") *ToolCommand {",
 	} {
