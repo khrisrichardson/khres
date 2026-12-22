@@ -14,15 +14,15 @@ rebuild the image and compare.
 
 ## Decision
 
-- **Reproducible, and checked.** `kustomize-validate/reproducible` builds each
-  function from scratch and fails unless the binary is byte for byte the one its
-  ordinary build gives, and the two images, on the same runtime, have the same
-  digest. "From scratch" is enforced, not hoped for: that build has a salt that
-  gives it a cache key of its own, so Dagger cannot reuse another build's
-  result, and compiles with `go build -a`, so Go's build cache cannot either.
-  The ordinary build may come from either cache, built at another time and in
-  another run, so a match also shows that the caches give what the source gives.
-  File and image timestamps are fixed to a source date epoch.
+- **Reproducible, and checked.** `kustomize-validate/functions/reproducible`
+  builds each function from scratch and fails unless the binary is byte for byte
+  the one its ordinary build gives, and the two images, on the same runtime,
+  have the same digest. "From scratch" is enforced, not hoped for: that build
+  has a salt that gives it a cache key of its own, so Dagger cannot reuse
+  another build's result, and compiles with `go build -a`, so Go's build cache
+  cannot either. The ordinary build may come from either cache, built at another
+  time and in another run, so a match also shows that the caches give what the
+  source gives. File and image timestamps are fixed to a source date epoch.
 - **Images in a canonical form.** An image is published as go-containerregistry
   writes it from the files of its layers and its configuration, with no history,
   not as Dagger exports it: Dagger's history names each layer by what its cache

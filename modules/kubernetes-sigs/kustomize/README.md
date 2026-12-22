@@ -299,12 +299,14 @@ on would be built by nothing, so `talos-validate/fleets` fails for it.
 
 ## Reproducible images
 
-`kustomize-validate/reproducible` builds each function image from scratch,
-sharing no cached result with Dagger or with Go's build cache, and fails unless
-its binary is byte for byte the one the ordinary, possibly cached, build gives
-and the two images have the same digest. The binary's mtime and the image's
-creation time are fixed at `sourceDateEpoch`, so a published image can be
-rebuilt from source and compared with the one that was signed.
+`kustomize-validate/functions/reproducible` builds each function image from
+scratch, sharing no cached result with Dagger or with Go's build cache, and
+fails unless its binary is byte for byte the one the ordinary, possibly cached,
+build gives and the two images have the same digest. The binary's mtime and the
+image's creation time are fixed at `sourceDateEpoch`, so a published image can
+be rebuilt from source and compared with the one that was signed. Each function
+is a check of its own, keyed by its Go module's directory, and holds only what
+that function is built from, so a change to one function builds no other again.
 
 An image is compared, pinned and pushed in a canonical form, which
 [go-containerregistry](https://github.com/google/go-containerregistry) writes
@@ -393,7 +395,7 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
 | `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it             |
-| [`dagger check kustomize-validate/reproducible`](cmd/validate/main.go#L66)                             | fails when a KRM function image does not build reproducibly            |
+| [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L115)                  | fails when the function's image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |

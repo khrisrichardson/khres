@@ -55,22 +55,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("BasePatches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("BasePatches fails when a base's patch changes no build that reaches it.\n\nA base is a kustomization another builds on. It fails too when a build\ncannot be run, which tells nothing of the kustomizations.\n\nEach root kustomization is built, and built again without each patch that\nnames a target in each base its build reaches. A base's patch fails only\nwhen no root build that reaches it changes without it, whether its target\nselects no resource or what it sets is already so: a base shared by several\nroots may hold a patch for a resource only some of them have. So bases are\njudged here, across every root, not by each root's Build. A root kustomize\nrejects judges no patch, so with one the check could not run, naming the\nroot and what kustomize said.\n\nIts receipt examines each root kustomization that builds, and finds each\nbase's patch that changes nothing in any of them and that no rejected root\nreaches.")
-            .withSourceMap(sourceMap("main.go", 204, 1))
+            .withSourceMap(sourceMap("main.go", 254, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 204, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 254, 62))
         )
         .withFunction(
-          function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Reproducible fails when a KRM function image does not build reproducibly.\n\nIt fails too when a build fails, which leaves nothing to compare.\n\nEvery KRM function the workspace has, a formatter as much as a pin\ntransformer, is built twice: as it is ordinarily built, which may come from\nDagger's or Go's build cache, and from scratch, sharing no cached result with\neither. The two binaries must be byte for byte the same, and the two images,\nwith the same runtime, must have the same digest. So anyone with the source\ncan rebuild a published image and check it is the one that was signed. Its\nreceipt examines each function's module and finds each binary or image\nwhose two builds differ.")
-            .withSourceMap(sourceMap("main.go", 66, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 66, 61))
+          function("Functions", typeDef.withObject("KrmFunctions"))
+            .withDescription("Functions returns the workspace's KRM functions, each image checked by a\ncheck of its own that holds only what that function is built from.\n\nThey are every KRM function the workspace has, a formatter as much as a pin\ntransformer.")
+            .withSourceMap(sourceMap("main.go", 59, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 60, 23))
         )
         .withFunction(
           function("Roots", typeDef.withObject("Roots"))
             .withDescription("Roots returns the workspace's root kustomizations, those no other builds on,\neach built by a check of its own that holds only what its build reaches.\n\nA root at or under a directory of the builtElsewhere setting is another\ntool's to build, and none of them; each root's check prints which roots the\nsetting leaves out, and under which directory. A Talos fleet's are such: its\ndocuments are not Kubernetes resources, so each of its nodes is rendered,\nand talos-validate's fleets check finds a fleet's kustomization that no node\nbuilds on.")
-            .withSourceMap(sourceMap("main.go", 89, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 89, 56))
+            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 139, 56))
         )
         .withField("BuiltElsewhere", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "BuiltElsewhere are the directories whose kustomizations another tool\nbuilds.", sourceMap: sourceMap("main.go", 35, 2))
         .withConstructor(
@@ -79,29 +78,50 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 39, 1))
             .withArg("builtElsewhere", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories whose kustomizations a tool other than kustomize builds,\nrelative to the workspace. A generator of that tool's module writes them\ninto dagger.toml, as talos-transform/built-elsewhere writes each Talos\nfleet's.", sourceMap: sourceMap("main.go", 45, 2))
         ),
-      typeDef.withObject("Roots", description: "Roots are the workspace's root kustomizations, keyed by directory.", sourceMap: sourceMap("main.go", 115, 6))
+      typeDef.withObject("KrmFunctions", description: "KrmFunctions are the workspace's KRM functions, keyed by the directory of\ntheir Go module.", sourceMap: sourceMap("main.go", 73, 6))
+        .withCollection
+        .withFunction(
+          function("KrmFunction", typeDef.withObject("KrmFunction"))
+            .withDescription("KrmFunction returns the KRM function whose Go module is in path.")
+            .withSourceMap(sourceMap("main.go", 84, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 84, 57))
+        )
+        .withCollectionGet("KrmFunction")
+        .withField("Modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Modules are the directories of the functions' Go modules, relative to\nthe workspace.", sourceMap: sourceMap("main.go", 77, 2))
+        .withCollectionKeys("Modules")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any function's check may read.", sourceMap: sourceMap("main.go", 79, 2)),
+      typeDef.withObject("Roots", description: "Roots are the workspace's root kustomizations, keyed by directory.", sourceMap: sourceMap("main.go", 165, 6))
         .withCollection
         .withFunction(
           function("Kustomization", typeDef.withObject("Kustomization"))
             .withDescription("Kustomization returns the root kustomization in path.")
-            .withSourceMap(sourceMap("main.go", 128, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 128, 52))
+            .withSourceMap(sourceMap("main.go", 178, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 178, 52))
         )
         .withCollectionGet("Kustomization")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the roots' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 118, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the roots' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 168, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any root's check may read.", sourceMap: sourceMap("main.go", 120, 2))
-        .withField("LeftOut", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "LeftOut says, for each directory of the builtElsewhere setting, which\nroots it leaves out.", sourceMap: sourceMap("main.go", 123, 2)),
-      typeDef.withObject("Kustomization", description: "Kustomization is one root kustomization.", sourceMap: sourceMap("main.go", 138, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any root's check may read.", sourceMap: sourceMap("main.go", 170, 2))
+        .withField("LeftOut", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "LeftOut says, for each directory of the builtElsewhere setting, which\nroots it leaves out.", sourceMap: sourceMap("main.go", 173, 2)),
+      typeDef.withObject("KrmFunction", description: "KrmFunction is one KRM function. (Not \"Function\": that name is taken by the\nDagger core API.)", sourceMap: sourceMap("main.go", 95, 6))
+        .withFunction(
+          function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Reproducible fails when the function's image does not build reproducibly.\n\nIt fails too when a build fails, which leaves nothing to compare.\n\nThe function is built twice: as it is ordinarily built, which may come from\nDagger's or Go's build cache, and from scratch, sharing no cached result with\neither. The two binaries must be byte for byte the same, and the two images,\nwith the same runtime, must have the same digest. So anyone with the source\ncan rebuild a published image and check it is the one that was signed. Its\nreceipt examines the function's module and finds its binary or its image\nwhen the two builds of it differ.")
+            .withSourceMap(sourceMap("main.go", 115, 1))
+            .withCheck
+        )
+        .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Module is the directory of the function's Go module, relative to the\nworkspace.", sourceMap: sourceMap("main.go", 98, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the function is built from.", sourceMap: sourceMap("main.go", 100, 2)),
+      typeDef.withObject("Kustomization", description: "Kustomization is one root kustomization.", sourceMap: sourceMap("main.go", 188, 6))
         .withFunction(
           function("Build", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Build fails when the kustomization fails to build or its own patch does nothing.\n\nIt fails too when its build cannot be run, which tells nothing of the\nkustomization.\n\nA KRM function the workspace builds runs from its source, not from its\npublished image, so a kustomization that runs one checks the function as it\nis.\n\nA patch whose target selects nothing builds without an error, so it can\nchange nothing and say nothing. Each patch of the root's own kustomization\nfile that names a target is built without as well: one that changes nothing\nfails, whether its target selects no resource or what it sets is already\nso. No other build reaches the root's own file, so its patches are judged\nhere; a base's are base-patches', since a base's patch need change only one\nof the builds that reach it, which this check, holding only its own root's,\ncannot see.\n\nIts receipt examines the kustomization, and finds it when kustomize rejects\nit, with what kustomize said, and each patch of its own that changes\nnothing.")
-            .withSourceMap(sourceMap("main.go", 171, 1))
+            .withSourceMap(sourceMap("main.go", 221, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the root's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 140, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the root's build reaches, and the KRM functions'\nsources.", sourceMap: sourceMap("main.go", 143, 2))
-        .withField("LeftOut", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "LeftOut says, for each directory of the builtElsewhere setting, which\nroots it leaves out, so a check of any root names those with none.", sourceMap: sourceMap("main.go", 146, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the root's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 190, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the root's build reaches, and the KRM functions'\nsources.", sourceMap: sourceMap("main.go", 193, 2))
+        .withField("LeftOut", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "LeftOut says, for each directory of the builtElsewhere setting, which\nroots it leaves out, so a check of any root names those with none.", sourceMap: sourceMap("main.go", 196, 2))
     ]
   }
 

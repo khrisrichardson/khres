@@ -5,14 +5,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"sync"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"dagger.io/dagger/core"
-
-	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 
 	"dagger/kustomize-validate/internal/dagger/clients/kustomize"
 )
@@ -20,6 +18,10 @@ import (
 // reproducible is the name Reproducible's receipt gives the check that
 // judged, which runs no tool but this module's own code.
 const reproducible = "kustomize-validate reproducible"
+
+// errNoFunction is why Reproducible could not run for a module that holds no
+// KRM function.
+var errNoFunction = errors.New("holds no KRM function")
 
 // builds is what one function's two builds gave: the digests of its
 // binaries and of its images, the ordinary build's first.
@@ -30,99 +32,79 @@ type builds struct {
 	images   []string
 }
 
-// reproducibility fills run, Reproducible's receipt, from the KRM functions
-// of src, each built twice, and returns why it could not run, if it could not.
-func reproducibility(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+// reproducibility fills run, Reproducible's receipt, from the KRM function of
+// src whose Go module is in module, built twice, and returns why it could not
+// run, if it could not.
+func reproducibility(
+	ctx context.Context, src *core.Directory, module string, run *sarif.Run,
+) error {
 	found, err := kustomize.New().Functions(ctx, src)
 	if err != nil {
 		return err
 	}
 
-	built, err := buildAll(ctx, found)
-	if err != nil {
-		return err
-	}
-
-	return judge(run, built)
-}
-
-// buildAll builds each function twice, all at once, and returns what each
-// build gave, in the order of found. Each function builds from the Go module
-// at its root, so the functions are built as their modules are.
-func buildAll(ctx context.Context, found []kustomize.KustomizeKrmFunction) ([]builds, error) {
-	byRoot := map[string]*kustomize.KustomizeKrmFunction{}
-	roots := make([]string, 0, len(found))
-	mods := make([]gomodule.GoModule, 0, len(found))
-
+	// src holds the modules this one is built with, which may hold functions
+	// of their own.
 	for i := range found {
 		root, err := found[i].Root(ctx)
 		if err != nil {
-			return nil, err
+			return err
 		}
 
-		byRoot[root] = &found[i]
-		roots = append(roots, root)
-		mods = append(mods, gomodule.GoModule{Path: root})
-	}
+		if root != module {
+			continue
+		}
 
-	var mu sync.Mutex
-
-	got := map[string]builds{}
-
-	err := gomodule.Each(ctx, mods, func(ctx context.Context, m gomodule.GoModule) error {
-		b := byRoot[m.Path].Builds()
-
-		binaries, err := b.Binaries(ctx)
+		built, err := buildTwice(ctx, &found[i], module)
 		if err != nil {
 			return err
 		}
 
-		images, err := b.Images(ctx)
-		if err != nil {
-			return err
-		}
-
-		mu.Lock()
-		defer mu.Unlock()
-
-		got[m.Path] = builds{root: m.Path, binaries: binaries, images: images}
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		return judge(run, built)
 	}
 
-	out := make([]builds, len(roots))
-	for i, root := range roots {
-		out[i] = got[root]
-	}
-
-	return out, nil
+	return fmt.Errorf("%s: %w", module, errNoFunction)
 }
 
-// judge fills run from built, each function's two builds, and returns why it
-// could not run, if it could not. What it examined is each function's module;
-// what it found is each binary or image whose two builds differ. A function
-// without two of each was not built twice, which leaves nothing to compare.
-func judge(run *sarif.Run, built []builds) error {
+// buildTwice builds f, whose module is in root, twice and returns what each
+// build gave.
+func buildTwice(
+	ctx context.Context, f *kustomize.KustomizeKrmFunction, root string,
+) (builds, error) {
+	b := f.Builds()
+
+	binaries, err := b.Binaries(ctx)
+	if err != nil {
+		return builds{}, err
+	}
+
+	images, err := b.Images(ctx)
+	if err != nil {
+		return builds{}, err
+	}
+
+	return builds{root: root, binaries: binaries, images: images}, nil
+}
+
+// judge fills run from b, a function's two builds, and returns why it could
+// not run, if it could not. What it examined is the function's module; what it
+// found is its binary or image, when its two builds differ. A function without
+// two of each was not built twice, which leaves nothing to compare.
+func judge(run *sarif.Run, b builds) error {
 	run.Results = []*sarif.Result{}
+	run.AddDistinctArtifact(b.root)
 
-	for _, b := range built {
-		run.AddDistinctArtifact(b.root)
+	if len(b.binaries) != 2 || len(b.images) != 2 {
+		return fmt.Errorf("%s: %d binaries and %d images, not two of each",
+			b.root, len(b.binaries), len(b.images))
+	}
 
-		if len(b.binaries) != 2 || len(b.images) != 2 {
-			return fmt.Errorf("%s: %d binaries and %d images, not two of each",
-				b.root, len(b.binaries), len(b.images))
-		}
+	if b.binaries[0] != b.binaries[1] {
+		run.Results = append(run.Results, differs(b.root, "binary", b.binaries))
+	}
 
-		if b.binaries[0] != b.binaries[1] {
-			run.Results = append(run.Results, differs(b.root, "binary", b.binaries))
-		}
-
-		if b.images[0] != b.images[1] {
-			run.Results = append(run.Results, differs(b.root, "image", b.images))
-		}
+	if b.images[0] != b.images[1] {
+		run.Results = append(run.Results, differs(b.root, "image", b.images))
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)

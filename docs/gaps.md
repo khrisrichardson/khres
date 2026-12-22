@@ -54,8 +54,8 @@ check covers, each with the reason and what stands in for it.
   builds with, as `(devel)`: Go reads a main module's version from version
   control, and the function is built from the workspace, which holds no `.git`.
   Stamping the commit into the build would make the checkout, not only its
-  files, an input that `kustomize-validate/reproducible` compares. The SBOM and
-  CBOM that `publish.yaml` attests name those modules at the commit's
+  files, an input that `kustomize-validate/functions/reproducible` compares. The
+  SBOM and CBOM that `publish.yaml` attests name those modules at the commit's
   pseudo-version instead, given as `--version`; without it, syft writes
   `UNKNOWN` and the CBOM `(devel)`.
 - The SBOM names no supplier for any package, as syft reads none from a Go
