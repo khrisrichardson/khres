@@ -6,7 +6,10 @@ package outcome
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"os"
 	"slices"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -24,6 +27,9 @@ const (
 // tracer names the instrumentation that starts a receipt's span, by the
 // package's own domain.
 const tracer = "outcome"
+
+// linePrefix starts the line Record prints.
+const linePrefix = "receipt: "
 
 // fewArtifacts is how many examined inputs a Receipt still lists by path.
 // Exporters and trace stores cap an attribute's size, so a receipt of more
@@ -93,14 +99,56 @@ func Small(run *sarif.Run) Receipt {
 	return r
 }
 
+// String returns r on one line, for a log: the tool and its version, how the
+// run ended, how many inputs it examined, with their paths when r lists them,
+// and how many results it found, or that their count is unknown. Paths are
+// quoted, so one that holds a newline can't start a line of its own.
+func (r Receipt) String() string {
+	var b strings.Builder
+
+	b.WriteString(r.Tool)
+
+	if r.Version != "" {
+		b.WriteString(" " + r.Version)
+	}
+
+	fmt.Fprintf(&b, ": %s: examined %d", r.Outcome, r.Examined)
+
+	if len(r.Artifacts) > 0 {
+		fmt.Fprintf(&b, " %q", r.Artifacts)
+	}
+
+	if r.Results != nil {
+		fmt.Fprintf(&b, ", found %d", *r.Results)
+	} else {
+		b.WriteString(", found an unknown number")
+	}
+
+	if len(r.Notes) > 0 {
+		fmt.Fprintf(&b, ", notes %q", r.Notes)
+	}
+
+	return b.String()
+}
+
 // Record sets run's small form on a span of its own under the span ctx
 // carries, so a clean run, whose check returns no error to carry it, still
 // leaves its receipt in the trace. A function's ctx carries the span of the
 // call that runs it as a remote parent, whose attributes no process but the
 // one that started it may set, so the receipt goes on a child named for the
 // tool.
+//
+// It prints the small form too, as one line that starts with linePrefix, so a
+// clean run says what it examined wherever the check runs, with no trace store
+// to read the span from. It prints to standard output, since the dispatcher of
+// a Dagger function reports the function's error on standard error.
 func Record(ctx context.Context, run *sarif.Run) {
-	receipt, err := json.Marshal(Small(run))
+	small := Small(run)
+
+	// A line that cannot be written changes nothing about how the run ended.
+	_, _ = fmt.Fprintln(os.Stdout, linePrefix+small.String())
+
+	receipt, err := json.Marshal(small)
 	if err != nil {
 		return
 	}

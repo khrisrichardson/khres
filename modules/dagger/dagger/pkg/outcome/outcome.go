@@ -34,8 +34,8 @@
 // both.
 //
 // A check returns Err, whose error carries the run for both blocking
-// outcomes, and calls Record, which leaves its small form in the trace for a
-// clean one too. Two rules hold for every check that keeps a receipt:
+// outcomes, and calls Record, which leaves its small form in the trace, and
+// prints it as one line, for a clean one too. Two rules hold for every check that keeps a receipt:
 //
 //   - A guard's error path is never a pass. A check that cannot read what it
 //     judges, as when its tool fails to start or its output does not parse,
