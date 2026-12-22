@@ -6,6 +6,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"dagger.io/dagger/core"
@@ -131,5 +132,76 @@ func TestPatchChangesUnchanged(t *testing.T) {
 	got := c.unchanged()
 	if len(got) != 2 || got[0] != other || got[1] != unmatched {
 		t.Errorf("unchanged = %+v, want other then unmatched", got)
+	}
+}
+
+// BasePatches is clean or findings only when every root built. A root
+// kustomize rejects could not be judged: the run could not run, names the root
+// and what kustomize said, does not examine it, and keeps what others found.
+func TestJudgeBases(t *testing.T) {
+	const said = "missing Resource metadata"
+
+	for _, c := range []struct {
+		name      string
+		judged    []string
+		rejected  map[string]string
+		unchanged []patchAt
+		want      outcome.Outcome
+		results   int
+	}{
+		{"all build", []string{app}, nil, nil, outcome.Clean, 0},
+		{"a patch changes nothing", []string{app}, nil, []patchAt{unmatched}, outcome.Findings, 1},
+		{"one rejected", []string{app}, map[string]string{node: said}, nil, outcome.CouldNotRun, 0},
+		{"every one rejected", nil, map[string]string{node: said}, nil, outcome.CouldNotRun, 0},
+		{
+			"one rejected beside a finding",
+			[]string{app},
+			map[string]string{node: said},
+			[]patchAt{unmatched},
+			outcome.CouldNotRun,
+			1,
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			run := outcome.NewRun(basePatches, "xxh3:0000000000000000")
+			judgeBases(run, c.judged, c.rejected, c.unchanged)
+
+			if got := outcome.Of(run); got != c.want {
+				t.Errorf("outcome = %v, want %v", got, c.want)
+			}
+
+			if len(run.Artifacts) != len(c.judged) {
+				t.Errorf("artifacts = %d, want %d", len(run.Artifacts), len(c.judged))
+			}
+
+			if len(run.Results) != c.results {
+				t.Errorf("results = %d, want %d", len(run.Results), c.results)
+			}
+
+			if len(c.rejected) == 0 {
+				return
+			}
+
+			err := outcome.Err(run)
+			for _, want := range []string{node, said} {
+				if !strings.Contains(fmt.Sprint(err), want) {
+					t.Errorf("Err = %v, want it to say %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+// A patch a rejected root reaches may change that root's build, so it is not
+// unchanged though every other build is the same without it.
+func TestPatchChangesLeft(t *testing.T) {
+	c := &patchChanges{order: []patchAt{unmatched}, changed: map[patchAt]bool{unmatched: false}}
+	if got := c.unchanged(); len(got) != 1 {
+		t.Fatalf("unchanged = %v, want the patch", got)
+	}
+
+	c.left = []patchAt{unmatched}
+	if got := c.unchanged(); len(got) != 0 {
+		t.Errorf("unchanged = %v, want none: a rejected root reaches it", got)
 	}
 }

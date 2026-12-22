@@ -15,6 +15,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/collection"
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/outcome"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 
 	"dagger/kustomize-validate/internal/dagger/clients/kustomize"
@@ -56,22 +57,31 @@ func rootBuild(ctx context.Context, src *core.Directory, root string, run *sarif
 
 // baseBuilds fills run, BasePatches' receipt, from the root kustomizations of
 // src: the targeted patches of each base, a kustomization another builds on,
-// against every root build that reaches it. A root kustomize rejects is
-// Build's to report, and changes nothing here. It returns why it could not
-// run, if it could not.
+// against every root build that reaches it. A root kustomize rejects leaves
+// the bases it reaches unjudged, so the run could not run. It returns why it
+// could not run, if nothing could be judged at all.
 func baseBuilds(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	found, err := collection.Find(ctx, src, kustomization.Roots)
 	if err != nil {
 		return err
 	}
 
-	roots := slices.Sorted(maps.Keys(found))
 	k := kustomize.New()
 	patches := &patchChanges{changed: map[patchAt]bool{}}
+	rejected := map[string]string{}
 
-	for _, root := range roots {
+	var judged []string
+
+	for _, root := range slices.Sorted(maps.Keys(found)) {
 		output, err := k.BuildKustomization(ctx, src, root)
-		if _, ok := rejection(err); ok {
+		if said, ok := rejection(err); ok {
+			rejected[root] = said
+
+			err = leaveReached(ctx, src, root, patches)
+			if err != nil {
+				return err
+			}
+
 			continue
 		}
 
@@ -83,17 +93,63 @@ func baseBuilds(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 		if err != nil {
 			return err
 		}
+
+		judged = append(judged, root)
 	}
 
-	judgeBuilds(run, roots, nil, patches.unchanged())
+	judgeBases(run, judged, rejected, patches.unchanged())
 
 	return nil
+}
+
+// judgeBases fills run with what BasePatches examined, the roots judged, and
+// each base's patch unchanged. A root in rejected, with what kustomize said of
+// it, was not judged, so it is not examined and the run could not run, naming
+// it; what the judged roots found stays in the run beside that.
+func judgeBases(run *sarif.Run, judged []string, rejected map[string]string, unchanged []patchAt) {
+	judgeBuilds(run, judged, nil, unchanged)
+
+	if len(rejected) == 0 {
+		return
+	}
+
+	errs := make([]error, 0, len(rejected))
+	for _, root := range slices.Sorted(maps.Keys(rejected)) {
+		errs = append(errs, fmt.Errorf("kustomize rejects %s, so the patches of the bases it "+
+			"reaches cannot be judged: %s", root, rejected[root]))
+	}
+
+	// Failed drops the results of a run that cannot vouch for them; these are
+	// of roots that built.
+	results := run.Results
+
+	outcome.Failed(run, errors.Join(errs...))
+
+	run.Results = results
 }
 
 // own and bases pick, of the kustomization files a build reaches, root's own
 // first, the root's own and the bases'.
 func own(files []string) []string   { return files[:1] }
 func bases(files []string) []string { return files[1:] }
+
+// leaveReached leaves out of what patches finds unchanged each targeted patch
+// of the bases a build of root reaches, since kustomize rejects root and the
+// patch may be there for it.
+func leaveReached(
+	ctx context.Context, src *core.Directory, root string, patches *patchChanges,
+) error {
+	files, err := reached(ctx, src, root)
+	if err != nil {
+		return err
+	}
+
+	if len(files) == 0 {
+		return fmt.Errorf("%s holds no kustomization", root)
+	}
+
+	return patches.leave(ctx, src, bases(files))
+}
 
 // judgeReached records in patches which targeted patches of the kustomization
 // files a build of root reaches that pick picks, own or bases, change the

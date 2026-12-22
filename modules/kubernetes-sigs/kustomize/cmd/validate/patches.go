@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"slices"
 
 	"dagger.io/dagger/core"
 
@@ -31,6 +32,10 @@ type patchChanges struct {
 	// changed is whether a build without the patch differs, for each patch
 	// reached.
 	changed map[patchAt]bool
+	// left is each patch a root kustomize rejects reaches, which may change
+	// that root's build, so nothing is known of one no other build changes
+	// without.
+	left []patchAt
 }
 
 // compare builds root, whose build gave output, without each targeted patch of
@@ -43,14 +48,9 @@ func (c *patchChanges) compare(
 	files []string,
 ) error {
 	for _, file := range files {
-		contents, err := src.File(file).Contents(ctx)
+		contents, patches, err := targeted(ctx, src, file)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", file, err)
-		}
-
-		patches, err := kustomization.TargetedPatches(contents)
-		if err != nil {
-			return fmt.Errorf("%s: %w", file, err)
+			return err
 		}
 
 		for _, p := range patches {
@@ -75,13 +75,48 @@ func (c *patchChanges) compare(
 	return nil
 }
 
+// leave records each targeted patch of files, kustomization files a root that
+// kustomize rejects reaches, as one whose effect there is unknown.
+func (c *patchChanges) leave(ctx context.Context, src *core.Directory, files []string) error {
+	for _, file := range files {
+		_, patches, err := targeted(ctx, src, file)
+		if err != nil {
+			return err
+		}
+
+		for _, p := range patches {
+			c.left = append(c.left, patchAt{file: file, patch: p})
+		}
+	}
+
+	return nil
+}
+
+// targeted returns the contents of src's kustomization file file, and its
+// targeted patches.
+func targeted(
+	ctx context.Context, src *core.Directory, file string,
+) (contents string, patches []kustomization.Patch, err error) {
+	contents, err = src.File(file).Contents(ctx)
+	if err != nil {
+		return "", nil, fmt.Errorf("read %s: %w", file, err)
+	}
+
+	patches, err = kustomization.TargetedPatches(contents)
+	if err != nil {
+		return "", nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	return contents, patches, nil
+}
+
 // unchanged returns each patch reached that changes no build reaching it, in
-// the order builds first reached them.
+// the order builds first reached them, but those left.
 func (c *patchChanges) unchanged() []patchAt {
 	var out []patchAt
 
 	for _, at := range c.order {
-		if !c.changed[at] {
+		if !c.changed[at] && !slices.Contains(c.left, at) {
 			out = append(out, at)
 		}
 	}

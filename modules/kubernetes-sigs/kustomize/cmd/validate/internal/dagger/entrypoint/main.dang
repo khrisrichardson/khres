@@ -54,10 +54,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("KustomizeValidate", description: "KustomizeValidate checks the workspace's kustomizations and KRM functions.", sourceMap: sourceMap("main.go", 33, 6))
         .withFunction(
           function("BasePatches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("BasePatches fails when a base's patch changes no build that reaches it.\n\nA base is a kustomization another builds on. It fails too when a build\ncannot be run, which tells nothing of the kustomizations.\n\nEach root kustomization is built, and built again without each patch that\nnames a target in each base its build reaches. A base's patch fails only\nwhen no root build that reaches it changes without it, whether its target\nselects no resource or what it sets is already so: a base shared by several\nroots may hold a patch for a resource only some of them have. So bases are\njudged here, across every root, not by each root's Build. A root kustomize\nrejects is left to its Build, and judges no patch here.\n\nIts receipt examines each root kustomization, and finds each base's patch\nthat changes nothing.")
-            .withSourceMap(sourceMap("main.go", 163, 1))
+            .withDescription("BasePatches fails when a base's patch changes no build that reaches it.\n\nA base is a kustomization another builds on. It fails too when a build\ncannot be run, which tells nothing of the kustomizations.\n\nEach root kustomization is built, and built again without each patch that\nnames a target in each base its build reaches. A base's patch fails only\nwhen no root build that reaches it changes without it, whether its target\nselects no resource or what it sets is already so: a base shared by several\nroots may hold a patch for a resource only some of them have. So bases are\njudged here, across every root, not by each root's Build. A root kustomize\nrejects judges no patch, so with one the check could not run, naming the\nroot and what kustomize said.\n\nIts receipt examines each root kustomization that builds, and finds each\nbase's patch that changes nothing in any of them and that no rejected root\nreaches.")
+            .withSourceMap(sourceMap("main.go", 165, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 163, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 165, 60))
         )
         .withFunction(
           function("Reproducible", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
