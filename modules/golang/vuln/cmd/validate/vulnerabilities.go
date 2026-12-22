@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -48,22 +49,19 @@ func (*GoModule) scan(
 		return err
 	}
 
-	ran := scanner.Ctr().WithExec([]string{"-format", "sarif", "./..."},
-		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny})
+	// Any status but 0 is an error here, since Dagger caches a run it accepts:
+	// a run the network cut short would be replayed to a retry.
+	report, err := scanner.Ctr().WithExec([]string{"-format", "sarif", "./..."},
+		core.ContainerWithExecOpts{UseEntrypoint: true}).Stdout(ctx)
 
-	code, err := ran.ExitCode(ctx)
-	if err != nil {
-		return err
-	}
+	var (
+		code   int
+		stderr string
+	)
 
-	var report, stderr string
-	if code == 0 {
-		report, err = ran.Stdout(ctx)
-	} else {
-		stderr, err = ran.Stderr(ctx)
-	}
-
-	if err != nil {
+	if exited, ok := errors.AsType[*core.ExecError](err); ok {
+		code, stderr = exited.ExitCode, exited.Stderr
+	} else if err != nil {
 		return err
 	}
 

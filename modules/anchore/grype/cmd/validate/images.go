@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -43,24 +44,20 @@ func scanImages(
 			return nil, err
 		}
 
-		ran := scanner.
+		scan := imageScan{image: image}
+
+		// Any status but 0 is an error here, since Dagger caches a run it
+		// accepts: a run the network cut short would be replayed to a retry.
+		scan.report, err = scanner.
 			WithMountedFile(sbomPath, found[i].Sbom()).
 			WithExec([]string{"sbom:" + sbomPath, "--only-fixed", "--output", "sarif"},
-				core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny})
+				core.ContainerWithExecOpts{UseEntrypoint: true}).
+			Stdout(ctx)
 
-		scan := imageScan{image: image}
-		if scan.code, err = ran.ExitCode(ctx); err != nil {
+		if exited, ok := errors.AsType[*core.ExecError](err); ok {
+			scan.code, scan.stderr = exited.ExitCode, exited.Stderr
+		} else if err != nil {
 			return nil, fmt.Errorf("%s: run grype: %w", image, err)
-		}
-
-		if scan.code == 0 {
-			scan.report, err = ran.Stdout(ctx)
-		} else {
-			scan.stderr, err = ran.Stderr(ctx)
-		}
-
-		if err != nil {
-			return nil, fmt.Errorf("%s: read grype's output: %w", image, err)
 		}
 
 		scans = append(scans, scan)
