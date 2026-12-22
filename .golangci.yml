@@ -280,15 +280,17 @@ linters:
         msg: "return an error instead"
       # Consumer code reaches the library's domains through the engine's
       # registries: it uses a library package's identifiers only if the
-      # package is the engine's, under modules/dagger/dagger/pkg, and
+      # package is the engine's, under modules/dagger/dagger/pkg, or this
+      # repository's pins, modules/khrisrichardson/khres/pkg/pins, which is
+      # the repository's own convention and no library domain; it
       # blank-imports a domain package, which registers itself. A blank import
       # uses no identifiers, and a named one that uses none doesn't compile, so
       # a use of a domain identifier is exactly a named import of its package.
-      # Go's regexp has no negative lookahead, so the pattern leaves out the
-      # engine's prefix one character at a time. The exclusions below say which
-      # files are consumer code.
+      # Go's regexp has no negative lookahead, so the pattern leaves out each
+      # prefix one character at a time. The exclusions below say which files
+      # are consumer code.
       - pattern: .*
-        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^p]|p[^k]|pk[^g]|pkg[^/])))"
+        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^dk]|d(?:[^a]|a[^g]|ag[^g]|agg[^e]|agge[^r]|agger[^/]|agger/(?:[^d]|d[^a]|da[^g]|dag[^g]|dagg[^e]|dagge[^r]|dagger[^/]|dagger/(?:[^p]|p[^k]|pk[^g]|pkg[^/])))|k(?:[^h]|h[^r]|hr[^i]|hri[^s]|hris[^r]|hrisr[^i]|hrisri[^c]|hrisric[^h]|hrisrich[^a]|hrisricha[^r]|hrisrichar[^d]|hrisrichard[^s]|hrisrichards[^o]|hrisrichardso[^n]|hrisrichardson[^/]|hrisrichardson/(?:[^k]|k[^h]|kh[^r]|khr[^e]|khre[^s]|khres[^/]|khres/(?:[^p]|p[^k]|pk[^g]|pkg[^/]|pkg/(?:[^p]|p[^i]|pi[^n]|pin[^s]|pins[^/])))))"
         msg: "blank-import a domain package and reach it through the engine's registries"
     funlen:
       lines: -1
@@ -462,18 +464,23 @@ linters:
       text: reach it through the engine's registries
       linters:
       - forbidigo
+    # This repository's own generators for its own conventions, tool.yaml
+    # and pins, use toolchain packages as data no registry offers: Wolfi's
+    # packages, Sigstore bundles, release assets, kustomize documents, npm and
+    # Go facts. Moving one into the toolchain's module would have that module
+    # name this repository's conventions, so this entry is a standing
+    # exception, not pending an issue; it grows only for such convention
+    # generators.
+    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|main|npm|pins|sources|transformer)\.go$
+      text: reach it through the engine's registries
+      linters:
+      - forbidigo
     # Consumer files that still use domain packages, each until the issue that
     # frees it closes; the list only shrinks. forbidigo reports a use, not an
     # import, so a file is named, not a package.
     # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
     # each generator out of transform to the module that owns it
     - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|replaces|shell|tools)\.go$
-      text: reach it through the engine's registries
-      linters:
-      - forbidigo
-    # pending: https://github.com/khrisrichardson/khres/issues/451, which moves
-    # each generator to the module that owns its toolchain
-    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|lock|main|npm|pins|sources|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
