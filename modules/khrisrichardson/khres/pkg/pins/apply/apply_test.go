@@ -742,3 +742,88 @@ func TestRunRenamesBesideThePin(t *testing.T) {
 		t.Errorf("Run = %+v, %v; want the pin and the name moved", got, err)
 	}
 }
+
+// Each value that holds a file's name moves with the pin whose file it names, so
+// of one file pinned at two versions the name of the pin that stays does too. Where
+// a name can't be told to be of a pin, or one setter would write two, the pins of
+// that file could not be judged, and stay.
+func TestRunPairsNamesWithPins(t *testing.T) {
+	const (
+		setter = "https://github.com/o/r/releases/latest/download/r-*.zip"
+		one    = "one/env.yaml"
+		two    = "two/env.yaml"
+	)
+
+	pin := func(tag, hex string) string {
+		return "R: " + tag + "@sha256:" + hex + " # pin: pkg:github/o/r?file_name=r-*.zip # kpt-set: ${" +
+			setter + "}\n"
+	}
+	name := func(tag string) string {
+		return "R_NAME: r-" + tag + ".zip # kpt-set: ${" + setter + "?asset}\n"
+	}
+	again := func(tag string) string { return "AGAIN: " + strings.TrimPrefix(name(tag), "R_NAME: ") }
+
+	// byTag returns text with another setter that names the same file.
+	byTag := func(text string) string {
+		return strings.ReplaceAll(text, "latest/download", "download")
+	}
+
+	for title, tt := range map[string]struct {
+		source, want tree.Files
+		says         string
+	}{
+		"two versions, one moves": {
+			source: tree.Files{
+				one: pin(first, imageOld) + name(first), two: pin(older, imageOld) + name(older),
+			},
+			want: tree.Files{one: pin(newer, imageNew) + name(newer)},
+		},
+		"a name of no pin": {
+			source: tree.Files{one: pin(first, imageOld), two: name(missing)},
+			says:   "R_NAME of two/env.yaml names r-" + missing + ".zip, which is the file of no pin",
+		},
+		"a name of another repository's pin": {
+			source: tree.Files{
+				one: pin(first, imageOld),
+				two: strings.ReplaceAll(pin(missing, imageOld), "/o/r", "/o/other") + name(missing),
+			},
+			says: "R_NAME of two/env.yaml names r-" + missing + ".zip, which is the file of no pin",
+		},
+		"two setters, two names": {
+			source: tree.Files{
+				one: pin(first, imageOld) + name(first) + byTag(again(older)), two: pin(older, imageOld),
+			},
+			want: tree.Files{one: pin(newer, imageNew) + name(newer) + byTag(again(older))},
+		},
+		"one setter, two names": {
+			source: tree.Files{
+				one: pin(first, imageOld) + name(first) + again(older), two: pin(older, imageOld),
+			},
+			says: "one/env.yaml names the file at two versions by one setter",
+		},
+		"one setter, one name twice": {
+			source: tree.Files{one: pin(first, imageOld) + name(first) + again(first)},
+			want:   tree.Files{one: pin(newer, imageNew) + name(newer) + again(newer)},
+		},
+	} {
+		t.Run(title, func(t *testing.T) {
+			deps := []string{
+				dep(t, "pkg:github/o/r?file_name=r-"+first+".zip", first, imageOld, offer{newer, imageNew}),
+			}
+			if strings.Contains(tt.source[one]+tt.source[two], pin(older, imageOld)) {
+				deps = append(deps, dep(t, "pkg:github/o/r?file_name=r-"+older+".zip", older, imageOld))
+			}
+
+			got, err := Run(t.Context(), tt.source, reportOf(deps...), lookups(""))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !maps.Equal(got.Written, tt.want) {
+				t.Errorf("Written = %v; want %v", got.Written, tt.want)
+			}
+
+			ended(t, got, tt.says == "", "", tt.says)
+		})
+	}
+}
