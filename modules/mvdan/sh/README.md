@@ -49,7 +49,7 @@ packages, and its finders read a tree.Tree, with no Dagger in it.
 | Command                                                                  | What it does                                                        |
 | :----------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call shfmt --help`](cmd/shfmt)                                  | lists the functions of `shfmt`                                      |
-| [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L398) | writes version.json: the first of --version, -version and version   |
+| [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L400) | writes version.json: the first of --version, -version and version   |
 | `dagger generate --generator=shfmt/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Package               | Pinned by               | Verified by                                    | Value       |

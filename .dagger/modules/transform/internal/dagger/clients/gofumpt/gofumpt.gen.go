@@ -51,7 +51,7 @@ func (r *Gofumpt) Binary() *File { // gofumpt (../../main.go:97:1)
 // Changes runs gofumpt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:482:1)
+func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:484:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,12 +61,14 @@ func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:482:1)
 // receipt, a SARIF run, names the release of gofumpt env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. gofumpt reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // gofumpt exits 0 even when it has findings, so printing anything is findings.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:254:1)
+func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:256:1)
 	if r.check != nil {
 		return nil
 	}
@@ -166,7 +168,7 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:494:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:496:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -180,7 +182,7 @@ func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:494:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:392:1)
+func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:394:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

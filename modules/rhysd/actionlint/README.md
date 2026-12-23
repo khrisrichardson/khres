@@ -66,7 +66,7 @@ with no Dagger in it.
 | [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                      |
 | [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                             |
 | [`dagger check actionlint-validate/workflows/lint`](cmd/validate/main.go#L98)      | fails when actionlint finds a problem in the workflow or cannot check it |
-| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L398) | writes version.json: the first of --version, -version and version        |
+| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L400) | writes version.json: the first of --version, -version and version        |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,      |
 
 | Package                    | Pinned by               | Verified by                                    | Value        |

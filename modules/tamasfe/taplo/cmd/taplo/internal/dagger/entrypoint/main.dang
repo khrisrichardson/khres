@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod"],
+        include: ["khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,46 +45,46 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Taplo", description: "Taplo runs taplo against a source directory.", sourceMap: sourceMap("main.go", 46, 6))
+      typeDef.withObject("Taplo", description: "Taplo runs taplo against a source directory.", sourceMap: sourceMap("main.go", 43, 6))
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs taplo with the configured arguments and returns what it changed\nin the source: the files it wrote, added or removed, and no other.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withSourceMap(sourceMap("main.go", 204, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs taplo with the configured arguments, usually fmt --check and a\nlist of files, and fails when it exits non-zero. taplo's own diff output is\nalways colored, so the error lists the files fmt --check would reformat\ninstead.")
-            .withSourceMap(sourceMap("main.go", 108, 1))
+            .withDescription("Check runs taplo with the configured arguments, usually fmt --check and a\nlist of files, on the source and fails unless it ran clean. Its receipt, a\nSARIF run, names the version of taplo env.yaml pins, the files of the source\nit examined and its exit status, on the error when it fails and in the trace\neither way. taplo reports in text, which no parser reads, so findings carry\nwhat it printed and no count of them: the arguments decide its form, so a\ncaller that needs each finding sets them and reads what they print.\n\ntaplo exits 1 for a file to format and for one that is not TOML, so either is\nfindings, and what it printed says which. Any other status but 0 means it could\nnot run, as does a source with no files, which examined nothing. taplo itself\nuses its defaults in place of a configuration it cannot read, and exits 0.")
+            .withSourceMap(sourceMap("main.go", 119, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of taplo pinned in env.yaml, for a module that\nmust build against the same one.")
-            .withSourceMap(sourceMap("main.go", 87, 1))
+            .withSourceMap(sourceMap("main.go", 90, 1))
         )
         .withFunction(
           function("Run", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Run runs taplo with the configured arguments and returns its output; it\nfails when taplo exits non-zero.")
-            .withSourceMap(sourceMap("main.go", 98, 1))
+            .withSourceMap(sourceMap("main.go", 101, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where taplo would run.")
-            .withSourceMap(sourceMap("main.go", 143, 1))
+            .withSourceMap(sourceMap("main.go", 212, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Taplo"))
             .withDescription("WithCtr returns a Taplo running in ctr with the same arguments.")
-            .withSourceMap(sourceMap("main.go", 92, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 92, 25))
+            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 95, 25))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with taplo as its entrypoint.", sourceMap: sourceMap("main.go", 48, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with taplo as its entrypoint.", sourceMap: sourceMap("main.go", 45, 2))
         .withConstructor(
           function("", typeDef.withObject("Taplo"))
             .withDescription("New installs taplo at the version pinned in env.yaml and, when source is\ngiven, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 56, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 59, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 63, 2))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to taplo.", sourceMap: sourceMap("main.go", 66, 2))
+            .withSourceMap(sourceMap("main.go", 59, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 62, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 66, 2))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "Arguments to taplo.", sourceMap: sourceMap("main.go", 69, 2))
         )
     ]
   }

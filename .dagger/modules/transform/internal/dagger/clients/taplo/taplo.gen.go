@@ -14,22 +14,22 @@ type TaploOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // taplo (../../main.go:59:2)
+	Source *Directory // taplo (../../main.go:62:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // taplo (../../main.go:63:2)
+	Path string // taplo (../../main.go:66:2)
 	//
 	// Arguments to taplo.
 	//
-	Args []string // taplo (../../main.go:66:2)
+	Args []string // taplo (../../main.go:69:2)
 }
 
 // New installs taplo at the version pinned in env.yaml and, when source is
 // given, mounts it with the working directory set to path inside it.
-func (r *Query) Taplo(opts ...TaploOpts) *Taplo { // taplo (../../main.go:56:1)
+func (r *Query) Taplo(opts ...TaploOpts) *Taplo { // taplo (../../main.go:59:1)
 	q := r.query.Select("taplo")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -62,7 +62,7 @@ func New(opts ...TaploOpts) *Taplo {
 }
 
 // Taplo runs taplo against a source directory.
-type Taplo struct { // taplo (../../main.go:46:6)
+type Taplo struct { // taplo (../../main.go:43:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -94,17 +94,25 @@ func (r *Taplo) WithGraphQLQuery(q *querybuilder.Selection) *Taplo {
 
 // Changes runs taplo with the configured arguments and returns what it changed
 // in the source: the files it wrote, added or removed, and no other.
-func (r *Taplo) Changes() *Changeset { // taplo (../../main.go:135:1)
+func (r *Taplo) Changes() *Changeset { // taplo (../../main.go:204:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Check runs taplo with the configured arguments, usually fmt --check and a
-// list of files, and fails when it exits non-zero. taplo's own diff output is
-// always colored, so the error lists the files fmt --check would reformat
-// instead.
-func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:108:1)
+// list of files, on the source and fails unless it ran clean. Its receipt, a
+// SARIF run, names the version of taplo env.yaml pins, the files of the source
+// it examined and its exit status, on the error when it fails and in the trace
+// either way. taplo reports in text, which no parser reads, so findings carry
+// what it printed and no count of them: the arguments decide its form, so a
+// caller that needs each finding sets them and reads what they print.
+//
+// taplo exits 1 for a file to format and for one that is not TOML, so either is
+// findings, and what it printed says which. Any other status but 0 means it could
+// not run, as does a source with no files, which examined nothing. taplo itself
+// uses its defaults in place of a configuration it cannot read, and exits 0.
+func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:119:1)
 	if r.check != nil {
 		return nil
 	}
@@ -114,7 +122,7 @@ func (r *Taplo) Check(ctx context.Context) error { // taplo (../../main.go:108:1
 }
 
 // The container with taplo as its entrypoint.
-func (r *Taplo) Ctr() *Container { // taplo (../../main.go:48:2)
+func (r *Taplo) Ctr() *Container { // taplo (../../main.go:45:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -177,7 +185,7 @@ func (r *Taplo) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
 // must build against the same one.
-func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:87:1)
+func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../main.go:90:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -191,7 +199,7 @@ func (r *Taplo) Pinned(ctx context.Context) (string, error) { // taplo (../../ma
 
 // Run runs taplo with the configured arguments and returns its output; it
 // fails when taplo exits non-zero.
-func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:98:1)
+func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.go:101:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -204,14 +212,14 @@ func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.
 }
 
 // Terminal opens an interactive shell where taplo would run.
-func (r *Taplo) Terminal() *Container { // taplo (../../main.go:143:1)
+func (r *Taplo) Terminal() *Container { // taplo (../../main.go:212:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Taplo running in ctr with the same arguments.
-func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:92:1)
+func (r *Taplo) WithCtr(ctr *Container) *Taplo { // taplo (../../main.go:95:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

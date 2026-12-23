@@ -43,7 +43,7 @@ func (r *Markdownlint) WithGraphQLQuery(q *querybuilder.Selection) *Markdownlint
 // Changes runs markdownlint-cli2 with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:541:1)
+func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:543:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -53,13 +53,15 @@ func (r *Markdownlint) Changes() *Changeset { // markdownlint (../../main.go:541
 // receipt, a SARIF run, names the release of markdownlint-cli2 env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. markdownlint-cli2 reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // markdownlint-cli2 exits 1 when it found something, which is findings,
 // as https://github.com/DavidAnson/markdownlint-cli2#exit-codes documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:306:1)
+func (r *Markdownlint) Check(ctx context.Context) error { // markdownlint (../../main.go:308:1)
 	if r.check != nil {
 		return nil
 	}
@@ -193,7 +195,7 @@ func (r *Markdownlint) Run(ctx context.Context) (string, error) { // markdownlin
 }
 
 // Terminal opens an interactive shell where markdownlint-cli2 would run.
-func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:553:1)
+func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:555:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -207,7 +209,7 @@ func (r *Markdownlint) Terminal() *Container { // markdownlint (../../main.go:55
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:451:1)
+func (r *Markdownlint) Version(ws *Workspace) *Generator { // markdownlint (../../main.go:453:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

@@ -51,7 +51,7 @@ func (r *Deadcode) Binary() *File { // deadcode (../../main.go:128:1)
 // Changes runs deadcode with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Deadcode) Changes() *Changeset { // deadcode (../../main.go:518:1)
+func (r *Deadcode) Changes() *Changeset { // deadcode (../../main.go:520:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,12 +61,14 @@ func (r *Deadcode) Changes() *Changeset { // deadcode (../../main.go:518:1)
 // receipt, a SARIF run, names the release of deadcode env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. deadcode reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // deadcode exits 0 even when it has findings, so printing anything is findings.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:290:1)
+func (r *Deadcode) Check(ctx context.Context) error { // deadcode (../../main.go:292:1)
 	if r.check != nil {
 		return nil
 	}
@@ -166,7 +168,7 @@ func (r *Deadcode) Run(ctx context.Context) (string, error) { // deadcode (../..
 }
 
 // Terminal opens an interactive shell where deadcode would run.
-func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:530:1)
+func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:532:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -180,7 +182,7 @@ func (r *Deadcode) Terminal() *Container { // deadcode (../../main.go:530:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Deadcode) Version(ws *Workspace) *Generator { // deadcode (../../main.go:428:1)
+func (r *Deadcode) Version(ws *Workspace) *Generator { // deadcode (../../main.go:430:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

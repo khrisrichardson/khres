@@ -10,7 +10,12 @@
 
 `taplo fmt` formats TOML files. Its settings are in the workspace's
 [`.taplo.toml`](../../../.taplo.toml). taplo can sort keys within a table, but
-not the tables themselves.
+not the tables themselves. The module's `check` runs it as it is asked to, and
+fails with what it printed:
+
+```bash
+dagger call taplo --source=. --args=fmt,--check,dagger.toml check
+```
 
 taplo is built from the `taplo-cli` crate with [`cargo`](../../rust-lang/cargo),
 `--locked`, and runs on the pinned Wolfi image. Wolfi has no taplo package, and

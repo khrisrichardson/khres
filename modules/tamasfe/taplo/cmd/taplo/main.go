@@ -13,14 +13,13 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	pathpkg "path"
-	"regexp"
 	"strings"
 
-	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/taplo/internal/dagger"
 	"dagger/taplo/internal/dagger/clients/cargo"
@@ -36,16 +35,20 @@ const (
 	bin = "/usr/local/bin/taplo"
 	// mount is where the source directory is mounted.
 	mount = "/mnt"
+	// findingsExitCode is the status taplo exits with when it found something.
+	findingsExitCode = 1
 )
-
-// unformatted matches the line taplo fmt --check logs for each file it would
-// reformat.
-var unformatted = regexp.MustCompile(`not properly formatted path="` + mount + `/([^"]+)"`)
 
 // Taplo runs taplo against a source directory.
 type Taplo struct {
 	// The container with taplo as its entrypoint.
 	Ctr *dagger.Container
+
+	// +private
+	Source *dagger.Directory
+
+	// +private
+	Path string
 
 	// +private
 	Args []string
@@ -79,7 +82,7 @@ func New(
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
 	}
 
-	return &Taplo{Ctr: ctr, Args: args}, nil
+	return &Taplo{Ctr: ctr, Source: source, Path: path, Args: args}, nil
 }
 
 // Pinned returns the version of taplo pinned in env.yaml, for a module that
@@ -90,7 +93,7 @@ func (*Taplo) Pinned() (string, error) {
 
 // WithCtr returns a Taplo running in ctr with the same arguments.
 func (m *Taplo) WithCtr(ctr *dagger.Container) *Taplo {
-	return &Taplo{Ctr: ctr, Args: m.Args}
+	return &Taplo{Ctr: ctr, Source: m.Source, Path: m.Path, Args: m.Args}
 }
 
 // Run runs taplo with the configured arguments and returns its output; it
@@ -102,32 +105,98 @@ func (m *Taplo) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs taplo with the configured arguments, usually fmt --check and a
-// list of files, and fails when it exits non-zero. taplo's own diff output is
-// always colored, so the error lists the files fmt --check would reformat
-// instead.
+// list of files, on the source and fails unless it ran clean. Its receipt, a
+// SARIF run, names the version of taplo env.yaml pins, the files of the source
+// it examined and its exit status, on the error when it fails and in the trace
+// either way. taplo reports in text, which no parser reads, so findings carry
+// what it printed and no count of them: the arguments decide its form, so a
+// caller that needs each finding sets them and reads what they print.
+//
+// taplo exits 1 for a file to format and for one that is not TOML, so either is
+// findings, and what it printed says which. Any other status but 0 means it could
+// not run, as does a source with no files, which examined nothing. taplo itself
+// uses its defaults in place of a configuration it cannot read, and exits 0.
 func (m *Taplo) Check(ctx context.Context) error {
-	_, err := m.Ctr.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Sync(ctx)
-	if exec, ok := errors.AsType[*core.ExecError](err); ok {
-		matches := unformatted.FindAllStringSubmatch(exec.Stderr, -1)
-
-		paths := make([]string, 0, len(matches))
-		for _, match := range matches {
-			paths = append(paths, match[1])
-		}
-
-		if len(paths) > 0 {
-			return fmt.Errorf("taplo would reformat %d files:\n%s",
-				len(paths), strings.Join(paths, "\n"))
-		}
+	run, err := m.examine(ctx)
+	if err != nil {
+		outcome.Failed(run, declaration.Explain(err))
 	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// examine runs taplo on the source and returns its receipt, and why it could
+// not, if it could not.
+func (m *Taplo) examine(ctx context.Context) (*sarif.Run, error) {
+	version, err := m.Pinned()
+	run := outcome.NewRun("taplo", version)
 
 	if err != nil {
-		return fmt.Errorf("taplo: %w", declaration.Explain(err))
+		return run, err
 	}
 
-	return nil
+	if m.Source != nil {
+		var entries []string
+
+		if entries, err = m.Source.Directory(m.Path).Glob(ctx, "**/*"); err != nil {
+			return run, err
+		}
+
+		for _, entry := range entries {
+			// A directory's entry ends in a slash; only files are examined.
+			if !strings.HasSuffix(entry, "/") {
+				run.AddDistinctArtifact(pathpkg.Join(m.Path, entry))
+			}
+		}
+	}
+
+	invocation := run.Invocations[0]
+	if len(run.Artifacts) == 0 {
+		invocation.WithExecutionSuccessful(true)
+
+		return run, nil
+	}
+
+	ran := m.Ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{
+		UseEntrypoint: true, Expect: dagger.ReturnTypeAny,
+	})
+
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	invocation.WithExitCode(code)
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	switch code {
+	case 0:
+		run.Results = []*sarif.Result{}
+	case findingsExitCode:
+		outcome.Unparsed(run, stdout+"\n"+stderr)
+	default:
+		// The receipt records the status, so the reason is what taplo said.
+		if stderr = strings.TrimSpace(stderr); stderr == "" {
+			stderr = "taplo printed nothing on stderr"
+		}
+
+		return run, errors.New(stderr)
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return run, nil
 }
 
 // Changes runs taplo with the configured arguments and returns what it changed
