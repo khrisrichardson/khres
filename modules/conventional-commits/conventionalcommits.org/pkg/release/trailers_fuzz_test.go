@@ -19,6 +19,8 @@ var parsedSeeds = []string{
 	signed + "\n" + coAuthored + "\n",
 	botSignOff + "\n",
 	reason + "\n" + link + "\n" + signed + "\n",
+	refs + "\n" + signed + "\n",
+	"Closes: #7\n" + signed + "\n",
 	"Closes: issue:#7\n" + signed + "\n",
 	"signed-off-by: A Person <a.person@example.com>\n",
 	"Reviewed-by: A Person <a.person@example.com>\n" + signed + "\n",

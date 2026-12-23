@@ -39,8 +39,8 @@ written. A bug fix or a documentation change can go straight to a pull request.
 - **Decisions kept current.** A change that alters a decision rewrites its
   record in [docs/decisions](docs/decisions), so every record describes the
   workspace as it is. A commit that changes a record's Decision section says why
-  in a `Decision-Reason:` trailer and names the issue that decided it in a
-  `Link:` trailer, such as `Link: issue:#276`.
+  in its body and names the issue that decided it in a trailer, such as
+  `Refs: #276`.
 - **Commits that pass `commitlint-validate/commits`,** which checks them against
   [.commitlintrc.yaml](.commitlintrc.yaml): commitlint's
   [conventional configuration](https://www.npmjs.com/package/@commitlint/config-conventional),
@@ -52,6 +52,7 @@ written. A bug fix or a documentation change can go straight to a pull request.
 - **Commits that pass `conventionalcommits-org-validate/commits`,** which reads
   them with the grammar releases read them by: a header a release can count, and
   trailers, all in the message's last paragraph, of the keys it knows:
-  `Signed-off-by` and `Co-Authored-By` as `Name <address>`, `Decision-Reason`,
-  `Link`, and a closing keyword such as `Closes` naming an issue as an `issue:`
-  reference.
+  `Signed-off-by` and `Co-Authored-By` as `Name <address>`, and `Refs` or a
+  closing keyword such as `Closes`, each naming an issue as `#276`, or as
+  `owner/name#276` for another repository's. The colon after the key is what
+  makes git read the line, so write `Closes: #276`, not `Closes #276`.

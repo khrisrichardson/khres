@@ -17,13 +17,17 @@ const (
 	coAuthored = "Co-Authored-By: Another One 5.5 <another@example.com>"
 	botSignOff = "Signed-off-by: upgrades[bot] <1+upgrades[bot]@users.noreply.github.com>"
 	reason     = "Decision-Reason: the check moved to the release package"
+	refs       = "Refs: #276"
 	link       = "Link: issue:#276"
 	urlLink    = "Link: https://github.com/owner/name/issues/276"
 )
 
+// moved is the body of a message that gives a reason.
+const moved = "It moved."
+
 // CheckTrailers admits a message whose trailers git reads and the grammar
 // knows, and refuses one with an unknown key, a person without an address, a
-// claim or Link that names no issue, or a trailer outside the last paragraph.
+// claim, Refs or Link that names no issue, or a trailer outside the last paragraph.
 func TestCheckTrailers(t *testing.T) {
 	for _, tc := range []struct {
 		name, message, parsed string
@@ -42,6 +46,18 @@ func TestCheckTrailers(t *testing.T) {
 			true,
 		},
 		{
+			"an issue it refers to",
+			"docs: change a decision\n\nThe body.\n\n" + refs + "\n" + signed + "\n",
+			refs + "\n" + signed + "\n",
+			true,
+		},
+		{
+			"another repository's issue",
+			"fix: mend it\n\nThe body.\n\nRefs: owner/name.go#7\n" + signed + "\n",
+			"Refs: owner/name.go#7\n" + signed + "\n",
+			true,
+		},
+		{
 			"a decision's reason and link",
 			"docs: change a decision\n\nThe body.\n\n" + reason + "\n" + link + "\n" + signed + "\n",
 			reason + "\n" + link + "\n" + signed + "\n",
@@ -49,14 +65,20 @@ func TestCheckTrailers(t *testing.T) {
 		},
 		{
 			"a claim",
+			"fix: mend it\n\nThe body.\n\nCloses: #7\n" + signed + "\n",
+			"Closes: #7\n" + signed + "\n",
+			true,
+		},
+		{
+			"a claim as an issue reference",
 			"fix: mend it\n\nThe body.\n\nCloses: issue:#7\n" + signed + "\n",
 			"Closes: issue:#7\n" + signed + "\n",
 			true,
 		},
 		{
 			"two claims, one's issue a prefix of the other's",
-			"fix: mend them\n\nThe body.\n\nCloses: issue:#12\nCloses: issue:#1\n" + signed + "\n",
-			"Closes: issue:#12\nCloses: issue:#1\n" + signed + "\n",
+			"fix: mend them\n\nThe body.\n\nCloses: #12\nCloses: #1\n" + signed + "\n",
+			"Closes: #12\nCloses: #1\n" + signed + "\n",
 			true,
 		},
 		{
@@ -87,6 +109,18 @@ func TestCheckTrailers(t *testing.T) {
 			"a claim naming no issue",
 			"fix: mend it\n\nThe body.\n\nFixes: the bug\n" + signed + "\n",
 			"Fixes: the bug\n" + signed + "\n",
+			false,
+		},
+		{
+			"an issue with no number",
+			"fix: mend it\n\nThe body.\n\nRefs: #0\n" + signed + "\n",
+			"Refs: #0\n" + signed + "\n",
+			false,
+		},
+		{
+			"a decision where an issue belongs",
+			"fix: mend it\n\nThe body.\n\nRefs: decision://a-title\n" + signed + "\n",
+			"Refs: decision://a-title\n" + signed + "\n",
 			false,
 		},
 		{
@@ -158,26 +192,31 @@ func TestParseTrailers(t *testing.T) {
 	}
 }
 
-// CheckDecisionReason admits trailers with a reason and a link, and refuses
-// them without either, or with a link that holds a URL.
+// CheckDecisionReason admits a message with a reason, in its body or a trailer,
+// and an issue of the repository's own, and refuses one without either.
 func TestCheckDecisionReason(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
-		trailers []string
-		ok       bool
+		name, body string
+		trailers   []string
+		ok         bool
 	}{
-		{"both", []string{reason, link, signed}, true},
-		{"neither", []string{signed}, false},
-		{"no link", []string{reason, signed}, false},
-		{"no reason", []string{link, signed}, false},
-		{"a link holding a URL", []string{reason, urlLink}, false},
+		{"a body and an issue", moved, []string{refs, signed}, true},
+		{"a body and a claim", moved, []string{"Closes: #276", signed}, true},
+		{"a body and a link", moved, []string{link, signed}, true},
+		{"a reason trailer and a link", "", []string{reason, link, signed}, true},
+		{"neither", "", []string{signed}, false},
+		{"no issue", moved, []string{signed}, false},
+		{"another repository's issue", moved, []string{"Refs: owner/name#276"}, false},
+		{"no reason", "", []string{refs, signed}, false},
+		{"a link holding a URL", moved, []string{urlLink}, false},
 	} {
 		trailers, err := ParseTrailers(strings.Join(tc.trailers, "\n"))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if err := CheckDecisionReason(trailers); (err == nil) != tc.ok {
+		message := "docs: change it\n\n" + tc.body + "\n\n" + strings.Join(tc.trailers, "\n") + "\n"
+		if err := CheckDecisionReason(message, trailers); (err == nil) != tc.ok {
 			t.Errorf("%s: CheckDecisionReason = %v, want ok %v", tc.name, err, tc.ok)
 		}
 	}

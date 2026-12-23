@@ -29,12 +29,12 @@ merely conventional. The same order applies to the decisions themselves.
   rewritten to match, not amended with a note.
 - **A changed decision is rewritten in place, with its reason.** When a record's
   choice, scope or enforcing check changes, the record is rewritten into the new
-  decision. Its commit carries a `Decision-Reason:` trailer saying why, and a
-  `Link:` trailer naming the issue that decided it, so the record's log leads to
-  the discussion. A check holds this on the commit that lands: a change to a
-  record's Decision section fails without both trailers (#276). A change that
-  only renumbers records or rewrites references to them is recognised from its
-  diff as mechanical and needs neither.
+  decision. Its commit says why in its body, and names the issue that decided it
+  in a trailer, such as `Refs: #276`, so the record's log leads to the
+  discussion. A check holds this on the commit that lands: a change to a
+  record's Decision section fails without both (#276). A change that only
+  renumbers records or rewrites references to them is recognised from its diff
+  as mechanical and needs neither.
 - **A decision that leaves, moves.** A record whose decision belongs to another
   repository moves there, and the records after it are renumbered with no gap. A
   reference names a record by its name, `decision:<repo>//<name>`, never by its
@@ -67,8 +67,8 @@ merely conventional. The same order applies to the decisions themselves.
 - **A record moves with the code.** A change that alters what a record says
   rewrites the record in the same change.
 - **A Decision edit needs a reason and an issue.** Even a wording fix in the
-  Decision section carries the `Decision-Reason:` and `Link:` trailers, since
-  the check can't tell wording from substance.
+  Decision section says why and names an issue, since the check can't tell
+  wording from substance.
 - **History is in git, not in the records.** A reader who wants to know how a
   decision changed reads the record's log.
 

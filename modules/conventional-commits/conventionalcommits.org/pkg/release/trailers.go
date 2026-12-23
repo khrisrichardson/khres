@@ -27,22 +27,29 @@ const (
 	SignedOffBy = "Signed-off-by"
 	// CoAuthoredBy names another author of a commit.
 	CoAuthoredBy = "Co-Authored-By"
-	// DecisionReason says, in prose, why a commit changes a decision.
+	// Refs names an issue a commit refers to, as GitHub writes one: #276, or
+	// owner/name#276 for another repository's. It is the key the Conventional
+	// Commits specification's own example gives.
+	Refs = "Refs"
+	// DecisionReason says, in prose, why a commit changes a decision. The
+	// message's body says it as well; the key is read for the commits that
+	// still carry it.
 	DecisionReason = "Decision-Reason"
-	// Link names an issue of the repository's own tracker where a decision was
-	// made, as an issue reference, such as issue:#276.
+	// Link names an issue of the repository's own tracker, as Refs does, and is
+	// read for the commits that still carry it.
 	Link = "Link"
 )
 
 // claims are the keys that claim an issue, which GitHub documents as closing
-// keywords: a commit carrying one closes the issue it names.
+// keywords: a commit carrying one closes the issue it names, written as Refs
+// writes it.
 var claims = []string{
 	"Close", "Closes", "Closed", "Fix", "Fixes", "Fixed", "Resolve", "Resolves", "Resolved",
 }
 
 // Keys returns every trailer key a commit may carry.
 func Keys() []string {
-	return append([]string{SignedOffBy, CoAuthoredBy, DecisionReason, Link}, claims...)
+	return append([]string{SignedOffBy, CoAuthoredBy, Refs, DecisionReason, Link}, claims...)
 }
 
 // canonical returns the key that key names, compared without regard to case,
@@ -56,6 +63,10 @@ func canonical(key string) (string, bool) {
 
 	return "", false
 }
+
+// githubIssue is an issue as GitHub writes and links one: #276, or
+// owner/name#276 for another repository's.
+var githubIssue = regexp.MustCompile(`^([A-Za-z\d-]+/[\w.-]+)?#[1-9]\d*$`)
 
 // identity is the form git writes a person in: a name, a space and an address
 // in angle brackets, neither holding an angle bracket.
@@ -93,8 +104,8 @@ func ParseTrailers(parsed string) ([]Trailer, error) {
 
 // CheckTrailers returns an error unless the trailers git reads from message
 // meet the grammar: each has one of the Keys; a Signed-off-by or Co-Authored-By
-// names a person as Name <address>; a claim names an issue and a Link an issue
-// of the repository's own tracker, each as an issue reference; and a
+// names a person as Name <address>; a Refs or a claim names an issue as GitHub
+// writes one, and a Link one of the repository's own tracker; and a
 // Decision-Reason says something. A line of message shaped like one of the Keys
 // must be one git reads, since a trailer git does not read is one nothing else
 // reads either: git reads trailers only from a message's last paragraph.
@@ -139,22 +150,27 @@ func checkTrailer(t Trailer) error {
 	return nil
 }
 
-// issueOf returns an error unless t's value is an issue reference, of the
-// repository's own tracker when own is true.
+// issueOf returns an error unless t's value names an issue, of the
+// repository's own tracker when own is true: as GitHub writes one, or as the
+// issue reference older commits carry, such as issue:#276.
 func issueOf(t Trailer, own bool) error {
-	r, err := reference.Parse(t.Value)
-	if err != nil {
-		return fmt.Errorf("trailer %q: %w", t.Key+": "+t.Value, err)
+	var elsewhere bool
+
+	if m := githubIssue.FindStringSubmatch(t.Value); m != nil {
+		elsewhere = m[1] != ""
+	} else {
+		r, err := reference.Parse(t.Value)
+		if err != nil || r.Kind != reference.Issue {
+			return fmt.Errorf("trailer %q names no issue: write it as #276, or as "+
+				"owner/name#276 for another repository's", t.Key+": "+t.Value)
+		}
+
+		elsewhere = r.Repository != ""
 	}
 
-	if r.Kind != reference.Issue {
-		return fmt.Errorf("trailer %q: the value is a %s reference, not an issue one, such "+
-			"as issue:#276", t.Key+": "+t.Value, r.Kind)
-	}
-
-	if own && r.Repository != "" {
-		return fmt.Errorf("trailer %q names another repository's issue: a %s trailer names "+
-			"this repository's, such as issue:#276", t.Key+": "+t.Value, Link)
+	if own && elsewhere {
+		return fmt.Errorf("trailer %q names another repository's issue, not one of this "+
+			"repository's, such as #276", t.Key+": "+t.Value)
 	}
 
 	return nil
@@ -198,7 +214,7 @@ func unread(message string, trailers []Trailer) []error {
 // and a value that starts with value, as git joins a value continued on the
 // lines after it, and marks the last that does. Lines are matched from the
 // last, so the last trailer is the one a line pairs with: matched from the
-// first, a line Closes: issue:#1 would take the trailer Closes: issue:#12 of
+// first, a line Closes: #1 would take the trailer Closes: #12 of
 // a line before it, and leave that line unread.
 func readOnce(key, value string, trailers []Trailer, read []bool) bool {
 	for i, t := range slices.Backward(trailers) {
@@ -212,34 +228,60 @@ func readOnce(key, value string, trailers []Trailer, read []bool) bool {
 	return false
 }
 
-// CheckDecisionReason returns an error unless trailers say why a commit
-// changes a decision: a Decision-Reason, and at least one Link to the issue
-// where it was decided. A record holds a decision as it is, so the commit that
+// CheckDecisionReason returns an error unless message, whose trailers git reads
+// as trailers, says why it changes a decision: a body in prose, and at least one
+// trailer naming the issue of the repository's own tracker where it was decided,
+// a Refs or a claim. A record holds a decision as it is, so the commit that
 // changes it is where its reason is kept.
-func CheckDecisionReason(trailers []Trailer) error {
-	var reason, link bool
+func CheckDecisionReason(message string, trailers []Trailer) error {
+	var decided bool
+
+	reason := prose(message)
 
 	for _, t := range trailers {
-		key, _ := canonical(t.Key)
-
-		switch {
-		case key == DecisionReason && t.Value != "":
-			reason = true
-		case key == Link && issueOf(t, true) == nil:
-			link = true
+		switch key, _ := canonical(t.Key); key {
+		case DecisionReason:
+			reason = reason || t.Value != ""
+		case Refs, Link:
+			decided = decided || issueOf(t, true) == nil
+		default:
+			decided = decided || slices.Contains(claims, key) && issueOf(t, true) == nil
 		}
 	}
 
 	var errs []error
 
 	if !reason {
-		errs = append(errs, fmt.Errorf("no %s trailer says why", DecisionReason))
+		errs = append(errs, errors.New("its message has no body saying why"))
 	}
 
-	if !link {
-		errs = append(errs, fmt.Errorf("no %s trailer names the issue it was decided in, "+
-			"such as %s: issue:#276", Link, Link))
+	if !decided {
+		errs = append(errs, fmt.Errorf("no trailer names the issue it was decided in, such "+
+			"as %s: #276", Refs))
 	}
 
 	return errors.Join(errs...)
+}
+
+// prose reports whether message has a body with a line that is neither blank
+// nor shaped as a trailer with one of the Keys.
+func prose(message string) bool {
+	_, body, _ := strings.Cut(message, "\n")
+
+	for line := range strings.SplitSeq(body, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+
+		m := trailerShaped.FindStringSubmatch(line)
+		if m == nil {
+			return true
+		}
+
+		if _, ok := canonical(m[1]); !ok {
+			return true
+		}
+	}
+
+	return false
 }

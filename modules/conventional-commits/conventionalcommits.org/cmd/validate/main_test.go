@@ -119,14 +119,13 @@ func gitTrailers(t *testing.T, message string) []release.Trailer {
 }
 
 // A commit that changes a record's decision section passes only when git reads
-// a Decision-Reason and a Link from its message, which it does from the last
-// paragraph alone; a commit that adds a record, or changes another section of
-// one, needs neither.
+// the issue it was decided in from its message's trailers, which it does from
+// the last paragraph alone; a commit that adds a record, or changes another
+// section of one, needs none.
 func TestDecisionTrailers(t *testing.T) {
 	const (
 		header = "docs: change a decision\n\nThe body.\n\n"
-		reason = "Decision-Reason: the check moved to the release package\n"
-		link   = "Link: issue:#276\n"
+		refs   = "Refs: #276\n"
 		signed = "Signed-off-by: A Person <a.person@example.com>\n"
 		record = "docs/decisions/0001-a-title.md"
 		before = "# 1. A title\n\n## Context\n\nWhy.\n\n## Decision\n\nWhat.\n"
@@ -149,12 +148,12 @@ func TestDecisionTrailers(t *testing.T) {
 	}{
 		{
 			"trailers in the last paragraph",
-			header + reason + link + signed,
+			header + refs + signed,
 			changed(strings.Replace(before, "What.", "What else.", 1)), true,
 		},
 		{
 			"trailers in a paragraph before the last",
-			header + reason + link + "\n" + signed,
+			header + refs + "\n" + signed,
 			changed(strings.Replace(before, "What.", "What else.", 1)), false,
 		},
 		{
@@ -162,7 +161,7 @@ func TestDecisionTrailers(t *testing.T) {
 			// also holds a trailer git writes, such as Signed-off-by.
 			"trailers after wrapped prose in the last paragraph",
 			header + "BREAKING CHANGE: it is gone, and\nwhat replaces it is named\n" +
-				"over three lines.\n" + reason + link,
+				"over three lines.\n" + refs,
 			changed(strings.Replace(before, "What.", "What else.", 1)), false,
 		},
 		{
