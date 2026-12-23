@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
+
+	"dagger/transform/marked"
 )
 
 // sourcesName is the table of the tools built from source, and why each is.
@@ -66,7 +68,7 @@ func (t *tables) sourcesTable(ctx context.Context, dir string) (string, error) {
 // sourcesIn returns the tools built from source that pins pin: one for each Git
 // tag or branch pinned at a commit, with the reason the comment above it gives.
 // One with no reason fails, so none is built from source unsaid.
-func sourcesIn(pins []markedPin) ([]builtFromSource, error) {
+func sourcesIn(pins []marked.Pin) ([]builtFromSource, error) {
 	var found []builtFromSource
 
 	for i := range pins {
@@ -75,7 +77,7 @@ func sourcesIn(pins []markedPin) ([]builtFromSource, error) {
 			continue
 		}
 
-		reason, ok := reasonOf(p.comment)
+		reason, ok := reasonOf(p.Comment)
 		if !ok {
 			return nil, fmt.Errorf("%s pins %s at a commit, as a tool built from source is, "+
 				"with no comment above it saying why: write %q and the reason", p.File, p.Symbol,

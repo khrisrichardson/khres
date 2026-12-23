@@ -14,7 +14,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L95)                   | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L93)                   | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
@@ -79,6 +79,15 @@ names. A pin that stays is held: by its signature rule, which writes it back, or
 by the floor, when the only newer releases are too new.
 `transform/upgrade-notes` reads the records from a reconcile's log and writes a
 Markdown table for each reason, which `upgrade.yaml` puts in its pull request.
+
+`transform`'s `lookup` says of every marked pin whether it is current, and
+changes nothing. It shares its lookup with `transform/pins`, so it says what
+that would do: `dagger call transform lookup report export --path report.json`.
+The report is Renovate's `report.json`, the form `apply` reads. A pin held for
+its release's age or by its signature rule has the version held back, with
+`pendingChecks` set and the reason in `prBodyNotes`. One whose source could not
+be read has a warning that says why, and never reads as current: the others are
+reported, and the outcome is could not run.
 
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`

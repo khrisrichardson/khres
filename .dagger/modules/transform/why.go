@@ -35,16 +35,34 @@ const (
 	// signature rule rejects it.
 	reasonHeldSignature = "held-signature"
 	reasonHeldFloor     = "held-floor"
+	// reasonCurrent and reasonUnreadable are of pins that stay, which get no
+	// record.
+	reasonCurrent       = "current"
+	reasonUnreadable    = "unreadable"
+	reasonVulnerability = "vulnerability"
+	reasonFollows       = "follows"
+	reasonFloor         = "floor"
+	reasonNewest        = "newest"
 )
 
 // recordPrefix starts each line Pins prints for a pinRecord, after Dagger's
 // prefix in a reconcile's log.
 const recordPrefix = "pin "
 
-// engineResult is what Pins keeps of a result a pin transformer reported about
-// the pins of one source.
+// engineResult is what is kept of a result a pin transformer reported about the
+// pins of one source.
 type engineResult struct {
 	Source, Reason, Detail string
+
+	// Setter is the name the setters of those pins give, and File the file whose
+	// pins moved, which a result about every pin of the source leaves empty.
+	Setter, File string
+	// Version is the version the pins moved to or are at, Young the newest the
+	// release-age floor passed over, and Published when that was published.
+	Version, Young, Published string
+	// Failed is true when the transformer that reported it failed, so what it says
+	// moved did not.
+	Failed bool
 }
 
 // heldPin is a moved setter that hold took back, at its old value, with the
@@ -68,8 +86,10 @@ func pinRecords(results []engineResult, held []heldPin, was, now map[string]stri
 		})
 	}
 
-	for _, r := range results {
-		if r.Reason == "" || seen[r.Source] {
+	for i := range results {
+		r := &results[i]
+		if slices.Contains([]string{"", reasonCurrent, reasonUnreadable}, r.Reason) ||
+			seen[r.Source] {
 			continue
 		}
 
@@ -172,12 +192,12 @@ func parseRecords(log string) ([]pinRecord, error) {
 // with its heading: the moves past the floor and the pins that held first,
 // since they ask the most of a reviewer.
 var reasonSections = []struct{ reason, heading string }{
-	{"vulnerability", "Moved past the release-age floor, to fix a known vulnerability"},
+	{reasonVulnerability, "Moved past the release-age floor, to fix a known vulnerability"},
 	{reasonHeldSignature, "Held, since the new release's signature rule rejects it"},
 	{reasonHeldFloor, "Held, since every newer release is younger than the release-age floor"},
-	{"follows", "Moved to the release another source names"},
-	{"floor", "Moved to the newest release the release-age floor allows"},
-	{"newest", "Moved to the newest release"},
+	{reasonFollows, "Moved to the release another source names"},
+	{reasonFloor, "Moved to the newest release the release-age floor allows"},
+	{reasonNewest, "Moved to the newest release"},
 }
 
 // renderRecords returns records in Markdown, a table for each reason that has

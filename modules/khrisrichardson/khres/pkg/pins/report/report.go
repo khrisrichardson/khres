@@ -1,0 +1,240 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package report writes what a lookup found of a workspace's marked pins as
+// Renovate's report.json, the form pkg/pins/apply reads. Each package at one
+// version is an entry, named by its purl as pins.json names it, that says
+// whether the pin is current, moves, is held or could not be looked up.
+//
+// It uses the fields Renovate has and adds none. Renovate marks a version it
+// holds as too young with pendingChecks. This package marks every held version
+// so, whatever holds it, and says what does in the entry's prBodyNotes.
+package report
+
+import (
+	"cmp"
+	"encoding/json"
+	"fmt"
+	"slices"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+)
+
+// State is what a lookup found of a pin.
+type State int
+
+// The states of a pin. The zero one is Unreadable, so a pin nothing was said of
+// never reads as current.
+const (
+	// Unreadable is a pin whose source could not be read, or that nothing looked
+	// up. Its Why says which.
+	Unreadable State = iota
+	// Current is a pin at the version its lookup picks.
+	Current
+	// Moves is a pin with a newer version that it moves to.
+	Moves
+	// Held is a pin with a newer version that it does not move to yet.
+	Held
+	// Follows is a pin written from a file of the workspace, which no lookup
+	// moves.
+	Follows
+)
+
+// Found is what a lookup found of one pin.
+type Found struct {
+	Pin   marker.Pin
+	State State
+
+	// To is the pin as it is once it Moves, or as a Held one is not yet. Its Digest is
+	// empty where the pin has none or the lookup did not say.
+	To marker.Pin
+	// Published is when To's version was published, as RFC 3339, or empty when the
+	// lookup did not say.
+	Published string
+	// Newer is a version newer than the one the pin moves to, passed over as too
+	// young, or empty.
+	Newer string
+	// Fixes is true of a move made early, to fix a known vulnerability.
+	Fixes bool
+	// Why says more of State, in words.
+	Why string
+}
+
+// The names Renovate gives a workspace it reads where it stands, the manager that
+// reads pins.json, and that file.
+const (
+	repository = "local"
+	manager    = "jsonata"
+	inventory  = "pins.json"
+)
+
+type document struct {
+	Problems     []problem           `json:"problems"`
+	Repositories map[string]checkout `json:"repositories"`
+}
+
+type checkout struct {
+	Problems     []problem                `json:"problems"`
+	Branches     []struct{}               `json:"branches"`
+	PackageFiles map[string][]packageFile `json:"packageFiles"`
+}
+
+type problem struct {
+	Message string `json:"msg"`
+}
+
+type packageFile struct {
+	PackageFile string       `json:"packageFile"`
+	Deps        []dependency `json:"deps"`
+}
+
+type dependency struct {
+	DepName        string    `json:"depName"`
+	CurrentValue   string    `json:"currentValue"`
+	CurrentDigest  string    `json:"currentDigest,omitempty"`
+	CurrentVersion string    `json:"currentVersion,omitempty"`
+	SkipReason     string    `json:"skipReason,omitempty"`
+	Updates        []update  `json:"updates"`
+	Warnings       []warning `json:"warnings"`
+}
+
+type update struct {
+	NewValue             string   `json:"newValue"`
+	NewDigest            string   `json:"newDigest,omitempty"`
+	ReleaseTimestamp     string   `json:"releaseTimestamp,omitempty"`
+	PendingChecks        bool     `json:"pendingChecks,omitempty"`
+	PendingVersions      []string `json:"pendingVersions,omitempty"`
+	IsVulnerabilityAlert bool     `json:"isVulnerabilityAlert,omitempty"`
+	PrBodyNotes          []string `json:"prBodyNotes,omitempty"`
+}
+
+type warning struct {
+	Topic   string `json:"topic"`
+	Message string `json:"message"`
+}
+
+// Write returns the report of found, the pins of a workspace, in their order, and
+// of problems, what went wrong that is about no one pin.
+//
+// Pins of one package at one version are one entry when the lookup found the
+// same of each. When it did not, as of two pins that follow different policies,
+// each finding is an entry, and pkg/pins/apply refuses the report, since it could
+// not tell which entry is about which pin.
+func Write(found []Found, problems []string) (string, error) {
+	var (
+		deps    = []dependency{}
+		written = map[string]bool{}
+	)
+
+	for i := range found {
+		dep := dependencyOf(&found[i])
+
+		text, err := json.Marshal(dep)
+		if err != nil {
+			return "", fmt.Errorf("write %s: %w", dep.DepName, err)
+		}
+
+		if !written[string(text)] {
+			written[string(text)] = true
+
+			deps = append(deps, dep)
+		}
+	}
+
+	logged := make([]problem, len(problems))
+	for i, message := range problems {
+		logged[i] = problem{Message: message}
+	}
+
+	text, err := json.MarshalIndent(document{
+		Problems: logged,
+		Repositories: map[string]checkout{repository: {
+			Problems: []problem{}, Branches: []struct{}{},
+			PackageFiles: map[string][]packageFile{
+				manager: {{PackageFile: inventory, Deps: deps}},
+			},
+		}},
+	}, "", "  ")
+	if err != nil {
+		return "", fmt.Errorf("write the report: %w", err)
+	}
+
+	return string(text) + "\n", nil
+}
+
+// Unread returns the packages of found that could not be looked up, each with
+// why, once each and in their order.
+func Unread(found []Found) []string {
+	var unread []string
+
+	for i := range found {
+		if found[i].State != Unreadable {
+			continue
+		}
+
+		says := fmt.Sprintf("%s at %s: %s", found[i].Pin.Named(), found[i].Pin.Version,
+			why(&found[i]))
+		if !slices.Contains(unread, says) {
+			unread = append(unread, says)
+		}
+	}
+
+	return unread
+}
+
+// dependencyOf returns the entry of f. A state this package does not know is
+// written as one that could not be looked up.
+func dependencyOf(f *Found) dependency {
+	d := dependency{
+		DepName: f.Pin.Named(), CurrentValue: f.Pin.Version, CurrentDigest: hex(&f.Pin),
+		CurrentVersion: f.Pin.Version, Updates: []update{}, Warnings: []warning{},
+	}
+
+	switch f.State {
+	case Current:
+	case Moves, Held:
+		u := update{
+			NewValue: f.To.Version, NewDigest: hex(&f.To), ReleaseTimestamp: f.Published,
+			PendingChecks: f.State == Held, IsVulnerabilityAlert: f.Fixes,
+		}
+
+		if f.Newer != "" {
+			u.PendingVersions = []string{f.Newer}
+		}
+
+		if f.Why != "" {
+			u.PrBodyNotes = []string{f.Why}
+		}
+
+		d.Updates = append(d.Updates, u)
+	case Follows:
+		d.SkipReason = "disabled"
+	case Unreadable:
+		d.unread(why(f))
+	default:
+		d.unread(why(f))
+	}
+
+	return d
+}
+
+// unread makes d the entry of a package that could not be looked up, for why.
+func (d *dependency) unread(why string) {
+	d.CurrentVersion = ""
+	d.Warnings = append(d.Warnings, warning{Topic: d.DepName, Message: why})
+}
+
+// why returns why nothing could be learned of f.
+func why(f *Found) string {
+	return cmp.Or(f.Why, "nothing says why")
+}
+
+// hex returns what fixes the content of p as a report writes it: with its
+// algorithm, but for a commit.
+func hex(p *marker.Pin) string {
+	if p.Digest == "" || p.Algorithm == "sha1" {
+		return p.Digest
+	}
+
+	return p.Algorithm + ":" + p.Digest
+}
