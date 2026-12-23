@@ -5,6 +5,7 @@ package collection
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -100,6 +101,30 @@ func TestReadsFails(t *testing.T) {
 	} {
 		if got, err := reads(t.Context(), root, c.files, c.key); err == nil {
 			t.Errorf("%s: reads = %q, want an error", name, got)
+		}
+	}
+}
+
+// A collection with no items has one that says so and is refused, so its check
+// fails and those of other collections still run. A real item is not refused.
+func TestNothing(t *testing.T) {
+	register()
+
+	if got, want := keys(nil), []string{Nothing}; !slices.Equal(got, want) {
+		t.Errorf("keys of no items = %q, want %q", got, want)
+	}
+
+	items := map[string][]string{"b": nil, "a": nil}
+	if got, want := keys(items), []string{"a", "b"}; !slices.Equal(got, want) {
+		t.Errorf("keys = %q, want %q", got, want)
+	}
+
+	files := declaration.Files{Collection: apps}
+
+	for key, want := range map[string]bool{Nothing: true, "a": false} {
+		_, err := reads(t.Context(), tree.Files{app: ""}, files, key)
+		if _, refused := errors.AsType[*discovery.ExaminedNothingError](err); refused != want {
+			t.Errorf("reads of %q = %v, want refused %t", key, err, want)
 		}
 	}
 }
