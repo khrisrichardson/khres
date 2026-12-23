@@ -83,6 +83,31 @@ type Script struct {
 // trace either way.
 // +check
 func (s *Script) Lint(ctx context.Context) error {
+	run := s.lintRun(ctx)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it
+// ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined.
+//
+// ShellCheck does not say which files it read, so the script is listed as one
+// it was given, never as one it reported.
+func (s *Script) LintReport(ctx context.Context) (*core.File, error) {
+	log, err := outcome.Log(s.lintRun(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("lint.sarif", log), nil
+}
+
+// lintRun returns the receipt of a run of ShellCheck on the script, however it
+// ended.
+func (s *Script) lintRun(ctx context.Context) *sarif.Run {
 	run, err := s.examine(ctx)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
@@ -90,9 +115,7 @@ func (s *Script) Lint(ctx context.Context) error {
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // examine runs ShellCheck on the script and returns its receipt, and why it
@@ -112,9 +135,7 @@ func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
 
 	files := script.Listed(out)
 
-	for _, f := range files {
-		run.AddDistinctArtifact(f)
-	}
+	outcome.Given(run, outcome.KindFile, files...)
 
 	invocation := run.Invocations[0]
 	if len(files) == 0 {

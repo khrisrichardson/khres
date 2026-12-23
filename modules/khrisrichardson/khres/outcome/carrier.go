@@ -213,50 +213,73 @@ func stated(run *sarif.Run) *sarif.Run {
 }
 
 // carrying returns an Error with message whose GraphQL error carries, as its
-// Value, a SARIF log of run as stated gives it, as JSON values: objects, lists,
-// strings and numbers, so the entrypoint can shorten a long one, with the empty
-// fields left out.
+// Value, the log of run, as JSON values: objects, lists, strings and numbers,
+// so the entrypoint can shorten a long one.
 func carrying(run *sarif.Run, message string) *Error {
-	run = stated(run)
-
-	var value any
-
-	encoded, err := json.Marshal(run)
-	if err == nil {
-		err = json.Unmarshal(encoded, &value)
-	}
-
 	extensions := map[string]any{}
 
-	if err == nil {
-		carried := pruned(value)
-
-		// Results keep SARIF's distinction, an empty list from null, which
-		// pruning would erase.
-		fields, isMap := carried.(map[string]any)
-		decoded, wasMap := value.(map[string]any)
-
-		if isMap && wasMap {
-			var found any = []any{}
-			if run.Results == nil {
-				found = nil
-			} else if listed, ok := pruned(decoded["results"]).([]any); ok {
-				found = listed
-			}
-
-			fields["results"] = found
-		}
-
-		log := sarif.NewReport()
-		extensions[Value] = map[string]any{
-			"$schema": log.Schema, "version": log.Version, "runs": []any{carried},
-		}
+	if log, err := logged(run); err == nil {
+		extensions[Value] = log
 	}
 
 	return &Error{
 		message: message,
 		carried: &gqlerror.Error{Message: message, Extensions: extensions},
 	}
+}
+
+// Log returns the SARIF 2.1.0 log of run, however it ended, as JSON: what the
+// error of a blocking outcome carries, and for a clean run the same. A module
+// returns it from a function beside its check, since a check that passes
+// returns nothing.
+func Log(run *sarif.Run) (string, error) {
+	log, err := logged(run)
+	if err != nil {
+		return "", err
+	}
+
+	encoded, err := json.MarshalIndent(log, "", "  ")
+	if err != nil {
+		return "", err
+	}
+
+	return string(encoded) + "\n", nil
+}
+
+// logged returns a SARIF log of run as stated gives it, as JSON values, with
+// the empty fields left out.
+func logged(run *sarif.Run) (map[string]any, error) {
+	run = stated(run)
+
+	encoded, err := json.Marshal(run)
+	if err != nil {
+		return nil, err
+	}
+
+	var decoded map[string]any
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		return nil, err
+	}
+
+	carried, _ := pruned(decoded).(map[string]any)
+	if carried == nil {
+		carried = map[string]any{}
+	}
+
+	// Results keep SARIF's distinction, an empty list from null, which pruning
+	// would erase.
+	switch results := carried["results"]; {
+	case run.Results == nil:
+		carried["results"] = nil
+	case results == nil:
+		carried["results"] = []any{}
+	}
+
+	log := sarif.NewReport()
+
+	return map[string]any{
+		"$schema": log.Schema, "version": log.Version, "runs": []any{carried},
+	}, nil
 }
 
 // pruned returns v, a decoded JSON value, without the nulls, empty strings,

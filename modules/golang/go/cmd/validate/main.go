@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -92,6 +93,28 @@ type GoModule struct {
 // status, or 1 with nothing found, is a run that could not run, never a pass.
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
+	run := m.testRun(ctx)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// TestReport returns the SARIF 2.1.0 log of the run Test judges, however it
+// ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: each package go test
+// reported on, one without tests too, by its import path.
+func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
+	log, err := outcome.Log(m.testRun(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("test.sarif", log), nil
+}
+
+// testRun returns the receipt of a run of the module's tests, however it ended.
+func (m *GoModule) testRun(ctx context.Context) *sarif.Run {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
 
 	version, err := g.Pinned(ctx)
@@ -107,9 +130,7 @@ func (m *GoModule) Test(ctx context.Context) error {
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // tests runs the module's tests, the short run and the long one beside it,
@@ -165,10 +186,7 @@ func gather(run *sarif.Run, reports []report) {
 	run.Results = []*sarif.Result{}
 
 	for _, r := range reports {
-		for _, p := range r.Packages {
-			run.AddDistinctArtifact(p)
-		}
-
+		outcome.Reported(run, outcome.KindGoPackage, r.Packages...)
 		run.Results = append(run.Results, r.Results...)
 	}
 }
