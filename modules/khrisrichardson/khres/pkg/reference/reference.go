@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package reference parses and writes cross-references: a citation in code, a
-// comment or a document of a rule, a decision, an issue or other code, in one
-// grammar a machine can read.
+// comment or a document of a rule, a decision or other code, in one grammar a
+// machine can read. An issue is cited as its tracker writes it, such as #250,
+// which its forge links and package forge reads.
 //
 //	reference = kind ":" [ repository ] [ "//" path ] [ "#" anchor ] [ "@" stamp ]
-//	kind      = "code" | "decision" | "rule" | "issue" | "upstream"
+//	kind      = "code" | "decision" | "rule"
 //	stamp     = "sha256:" 64 hex | 14 digits "-" 12 to 64 hex
 //
 // The repository is named, such as github.com/owner/name, or left out to mean
@@ -22,16 +23,11 @@
 //
 // An anchor is a stable name: a Go identifier such as Type.Method, a heading's
 // explicit id, or a rule's key. A line number or a section number moves when
-// the text around it does, so neither is an anchor. An issue has no path, and
-// its anchor is its tracker's stable id: a forge's number, or the slug of a
-// tracker kept in files, though never one cut short with a trailing dot. An
-// upstream issue is always another repository's, so it names the repository:
+// the text around it does, so neither is an anchor:
 //
 //	code:github.com/owner/name//pkg/tree#Files.Glob
 //	decision://releases-are-cut-weekly-from-the-commits#decision
-//	issue:github.com/owner/name#250
-//	issue:#2026-12-14-cache-split
-//	upstream:github.com/dagger/dagger#11072
+//	rule://.golangci.yml#lll
 //
 // A stamp makes a reference live or evidence. A live reference ("this
 // implements X") carries the digest of the node it cites, and a change to that
@@ -60,25 +56,17 @@ const (
 	Decision Kind = "decision"
 	// Rule is a rule of a checker's configuration, such as a linter's.
 	Rule Kind = "rule"
-	// Issue is an issue of a repository's own tracker.
-	Issue Kind = "issue"
-	// Upstream is an issue of another project's tracker.
-	Upstream Kind = "upstream"
 )
 
 // known reports whether k is one of the kinds above.
 func (k Kind) known() bool {
 	switch k {
-	case Code, Decision, Rule, Issue, Upstream:
+	case Code, Decision, Rule:
 		return true
 	}
 
 	return false
 }
-
-// tracked reports whether k cites an issue, which a number names and no path
-// holds.
-func (k Kind) tracked() bool { return k == Issue || k == Upstream }
 
 // Reference is one cross-reference.
 type Reference struct {
@@ -87,11 +75,9 @@ type Reference struct {
 	// Repository is the repository the target lives in, such as
 	// github.com/owner/name, or "" for the one the reference is written in.
 	Repository string
-	// Path is the slash-separated path of the target inside Repository, or ""
-	// for an issue.
+	// Path is the slash-separated path of the target inside Repository.
 	Path string
-	// Anchor names the node at Path, or the issue's id, or "" for the whole
-	// of Path.
+	// Anchor names the node at Path, or is "" for the whole of Path.
 	Anchor string
 	// Stamp makes the reference live or evidence, or is zero for neither.
 	Stamp Stamp
@@ -127,8 +113,6 @@ var (
 	segment  = regexp.MustCompile(`^[A-Za-z0-9._~+-]+$`)
 	host     = regexp.MustCompile(`^[a-z\d-]+(\.[a-z\d-]+)+(:\d+)?$`)
 	anchor   = regexp.MustCompile(`^[A-Za-z_][\w.-]*$`)
-	number   = regexp.MustCompile(`^[1-9]\d*$`)
-	slug     = regexp.MustCompile(`^[A-Za-z\d][\w.-]*$`)
 	lineLike = regexp.MustCompile(`^L\d+(-L?\d+)?$`)
 	record   = regexp.MustCompile(`^[a-z][a-z\d]*(-[a-z\d]+)*$`)
 	hex      = regexp.MustCompile(`^[\da-f]+$`)
@@ -221,10 +205,6 @@ func (r *Reference) validate() error {
 		}
 	}
 
-	if r.Kind.tracked() {
-		return r.validateIssue()
-	}
-
 	if r.Path == "" {
 		return fmt.Errorf("a %s reference needs a path after //", r.Kind)
 	}
@@ -259,35 +239,6 @@ func checkRepository(name string) error {
 	}
 
 	return nil
-}
-
-// validateIssue reports what of r, a reference to an issue, the grammar
-// refuses: a path, an upstream issue in no named repository, an anchor that is
-// not a stable id, or a digest, since an issue is not a node with content to
-// digest.
-func (r *Reference) validateIssue() error {
-	switch {
-	case r.Path != "":
-		return fmt.Errorf("a %s reference has no path", r.Kind)
-	case r.Kind == Upstream && r.Repository == "":
-		return errors.New("an upstream reference names its repository")
-	case !identifier(r.Anchor):
-		return fmt.Errorf("anchor %q: want the issue's number or whole slug after #", r.Anchor)
-	case r.Live():
-		return fmt.Errorf("a %s reference can't be live: an issue has no digest", r.Kind)
-	}
-
-	return nil
-}
-
-// identifier reports whether id is an issue's stable id: a number with no
-// leading zero, or a slug that a trailing dot doesn't mark as cut short.
-func identifier(id string) bool {
-	if digits.MatchString(id) {
-		return number.MatchString(id)
-	}
-
-	return slug.MatchString(id) && !strings.HasSuffix(id, ".")
 }
 
 // In returns r in the named repository: r itself if it names one, or r with
@@ -348,7 +299,7 @@ const inside = "/.:-@#"
 // candidate is the shape of a reference in running text: a kind, a colon, and
 // what may follow one up to the next space or closing punctuation.
 var candidate = regexp.MustCompile(
-	`\b(?:code|decision|rule|issue|upstream):[^\s()<>\[\]{}"'` + "`" + `,;]+`)
+	`\b(?:code|decision|rule):[^\s()<>\[\]{}"'` + "`" + `,;]+`)
 
 // Found is a reference found in text, and where.
 type Found struct {

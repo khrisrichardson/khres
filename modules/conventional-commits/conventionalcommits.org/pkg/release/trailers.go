@@ -9,8 +9,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference"
 )
 
 // Trailer is one of a commit message's trailers, as git reads it: a key, such
@@ -31,13 +29,6 @@ const (
 	// owner/name#276 for another repository's. It is the key the Conventional
 	// Commits specification's own example gives.
 	Refs = "Refs"
-	// DecisionReason says, in prose, why a commit changes a decision. The
-	// message's body says it as well; the key is read for the commits that
-	// still carry it.
-	DecisionReason = "Decision-Reason"
-	// Link names an issue of the repository's own tracker, as Refs does, and is
-	// read for the commits that still carry it.
-	Link = "Link"
 )
 
 // claims are the keys that claim an issue, which GitHub documents as closing
@@ -49,7 +40,7 @@ var claims = []string{
 
 // Keys returns every trailer key a commit may carry.
 func Keys() []string {
-	return append([]string{SignedOffBy, CoAuthoredBy, Refs, DecisionReason, Link}, claims...)
+	return append([]string{SignedOffBy, CoAuthoredBy, Refs}, claims...)
 }
 
 // canonical returns the key that key names, compared without regard to case,
@@ -104,9 +95,8 @@ func ParseTrailers(parsed string) ([]Trailer, error) {
 
 // CheckTrailers returns an error unless the trailers git reads from message
 // meet the grammar: each has one of the Keys; a Signed-off-by or Co-Authored-By
-// names a person as Name <address>; a Refs or a claim names an issue as GitHub
-// writes one, and a Link one of the repository's own tracker; and a
-// Decision-Reason says something. A line of message shaped like one of the Keys
+// names a person as Name <address>; and a Refs or a claim names an issue as
+// GitHub writes one. A line of message shaped like one of the Keys
 // must be one git reads, since a trailer git does not read is one nothing else
 // reads either: git reads trailers only from a message's last paragraph.
 func CheckTrailers(message string, trailers []Trailer) error {
@@ -137,38 +127,23 @@ func checkTrailer(t Trailer) error {
 		if !identity.MatchString(t.Value) {
 			return fmt.Errorf("trailer %q: the value is not Name <address>", t.Key+": "+t.Value)
 		}
-	case DecisionReason:
-		if t.Value == "" {
-			return fmt.Errorf("trailer %q says no reason", t.Key+":")
-		}
-	case Link:
-		return issueOf(t, true)
+
+		return nil
 	default:
 		return issueOf(t, false)
 	}
-
-	return nil
 }
 
 // issueOf returns an error unless t's value names an issue, of the
-// repository's own tracker when own is true: as GitHub writes one, or as the
-// issue reference older commits carry, such as issue:#276.
+// repository's own tracker when own is true, as GitHub writes one.
 func issueOf(t Trailer, own bool) error {
-	var elsewhere bool
-
-	if m := githubIssue.FindStringSubmatch(t.Value); m != nil {
-		elsewhere = m[1] != ""
-	} else {
-		r, err := reference.Parse(t.Value)
-		if err != nil || r.Kind != reference.Issue {
-			return fmt.Errorf("trailer %q names no issue: write it as #276, or as "+
-				"owner/name#276 for another repository's", t.Key+": "+t.Value)
-		}
-
-		elsewhere = r.Repository != ""
+	m := githubIssue.FindStringSubmatch(t.Value)
+	if m == nil {
+		return fmt.Errorf("trailer %q names no issue: write it as #276, or as "+
+			"owner/name#276 for another repository's", t.Key+": "+t.Value)
 	}
 
-	if own && elsewhere {
+	if own && m[1] != "" {
 		return fmt.Errorf("trailer %q names another repository's issue, not one of this "+
 			"repository's, such as #276", t.Key+": "+t.Value)
 	}
@@ -234,24 +209,15 @@ func readOnce(key, value string, trailers []Trailer, read []bool) bool {
 // a Refs or a claim. A record holds a decision as it is, so the commit that
 // changes it is where its reason is kept.
 func CheckDecisionReason(message string, trailers []Trailer) error {
-	var decided bool
+	decided := slices.ContainsFunc(trailers, func(t Trailer) bool {
+		key, _ := canonical(t.Key)
 
-	reason := prose(message)
-
-	for _, t := range trailers {
-		switch key, _ := canonical(t.Key); key {
-		case DecisionReason:
-			reason = reason || t.Value != ""
-		case Refs, Link:
-			decided = decided || issueOf(t, true) == nil
-		default:
-			decided = decided || slices.Contains(claims, key) && issueOf(t, true) == nil
-		}
-	}
+		return (key == Refs || slices.Contains(claims, key)) && issueOf(t, true) == nil
+	})
 
 	var errs []error
 
-	if !reason {
+	if !prose(message) {
 		errs = append(errs, errors.New("its message has no body saying why"))
 	}
 

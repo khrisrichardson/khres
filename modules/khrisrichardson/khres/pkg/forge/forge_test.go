@@ -7,27 +7,25 @@ import (
 	"errors"
 	"slices"
 	"testing"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference"
 )
 
 // repo is the repository the tests' issues belong to.
 const repo = "github.com/o/r"
 
-// ref parses s, filling in repo, and fails t when s breaks the grammar.
-func ref(t *testing.T, s string) reference.Reference {
+// ref parses s, filling in repo, and fails t when s names no issue.
+func ref(t *testing.T, s string) ID {
 	t.Helper()
 
-	r, err := reference.Parse(s)
+	id, err := ParseID(s, repo)
 	if err != nil {
-		t.Fatalf("Parse(%q): %v", s, err)
+		t.Fatal(err)
 	}
 
-	return r.In(repo)
+	return id
 }
 
 // canonical returns each reference's canonical form.
-func canonical(refs []reference.Reference) []string {
+func canonical(refs []ID) []string {
 	out := make([]string, 0, len(refs))
 	for _, r := range refs {
 		out = append(out, r.String())
@@ -39,8 +37,8 @@ func canonical(refs []reference.Reference) []string {
 func TestBlockedBy(t *testing.T) {
 	t.Parallel()
 
-	body := "Some text.\n\n  blocked-by: issue:#250, issue:github.com/x/y#12," +
-		"upstream:github.com/dagger/dagger#11072\n"
+	body := "Some text.\n\n  blocked-by: #250, x/y#12," +
+		"https://github.com/dagger/dagger/issues/11072, proj-3\n"
 
 	got, err := BlockedBy(body, repo)
 	if err != nil {
@@ -48,7 +46,8 @@ func TestBlockedBy(t *testing.T) {
 	}
 
 	want := []string{
-		"issue:github.com/o/r#250", "issue:github.com/x/y#12", "upstream:github.com/dagger/dagger#11072",
+		"github.com/o/r#250", "github.com/x/y#12", "github.com/dagger/dagger#11072",
+		"github.com/o/r#PROJ-3",
 	}
 	if !slices.Equal(canonical(got), want) {
 		t.Errorf("BlockedBy = %q, want %q", canonical(got), want)
@@ -69,15 +68,15 @@ func TestBlockedByNone(t *testing.T) {
 func TestBlockedByRefuses(t *testing.T) {
 	t.Parallel()
 
-	_, err := BlockedBy("blocked-by: issue:#1\nblocked-by: issue:#2\n", repo)
+	_, err := BlockedBy("blocked-by: #1\nblocked-by: #2\n", repo)
 	if !errors.Is(err, ErrTwoLines) {
 		t.Errorf("two lines: err = %v, want ErrTwoLines", err)
 	}
 
 	for _, body := range []string{
-		"blocked-by: decision://the-build-is-dagger-modules#decision\n",
-		"blocked-by: #250\n",
-		"blocked-by: issue:#01\n",
+		"blocked-by: decision://the-build-is-dagger-modules\n",
+		"blocked-by: 250\n",
+		"blocked-by: #01\n",
 	} {
 		if _, err := BlockedBy(body, repo); err == nil {
 			t.Errorf("BlockedBy(%q) = nil error, want one", body)
@@ -97,21 +96,21 @@ func TestOrder(t *testing.T) {
 		return i
 	}
 
-	closed := open("issue:#5")
+	closed := open("#5")
 	closed.Open = false
 
 	report := Order([]Issue{
-		open("issue:#100"),
-		open("issue:#99", "issue:#5"),
+		open("#100"),
+		open("#99", "#5"),
 		closed,
-		open("issue:#7", "issue:#100", "issue:#5"),
-		open("issue:#8", "issue:github.com/x/y#1"),
-		open("issue:#20", "issue:#21"),
-		open("issue:#21", "issue:#20"),
-		open("issue:#30", "issue:#30"),
+		open("#7", "#100", "#5"),
+		open("#8", "x/y#1"),
+		open("#20", "#21"),
+		open("#21", "#20"),
+		open("#30", "#30"),
 	})
 
-	ready := []string{"issue:github.com/o/r#99", "issue:github.com/o/r#100"}
+	ready := []string{"github.com/o/r#99", "github.com/o/r#100"}
 	if got := canonical(report.Ready); !slices.Equal(got, ready) {
 		t.Errorf("Ready = %q, want %q", got, ready)
 	}
@@ -122,23 +121,23 @@ func TestOrder(t *testing.T) {
 	}
 
 	const (
-		i20 = "issue:github.com/o/r#20"
-		i21 = "issue:github.com/o/r#21"
-		i30 = "issue:github.com/o/r#30"
+		i20 = "github.com/o/r#20"
+		i21 = "github.com/o/r#21"
+		i30 = "github.com/o/r#30"
 	)
 
 	for id, want := range map[string][]string{
-		"issue:github.com/o/r#7": {"issue:github.com/o/r#100"},
-		"issue:github.com/o/r#8": {"issue:github.com/x/y#1"},
-		i20:                      {i21},
-		i30:                      {i30},
+		"github.com/o/r#7": {"github.com/o/r#100"},
+		"github.com/o/r#8": {"github.com/x/y#1"},
+		i20:                {i21},
+		i30:                {i30},
 	} {
 		if !slices.Equal(waits[id], want) {
 			t.Errorf("%s waits on %q, want %q", id, waits[id], want)
 		}
 	}
 
-	unknown := []string{"issue:github.com/x/y#1"}
+	unknown := []string{"github.com/x/y#1"}
 	if got := canonical(report.Unknown); !slices.Equal(got, unknown) {
 		t.Errorf("Unknown = %q, want %q", got, unknown)
 	}
@@ -161,9 +160,9 @@ func TestOrder(t *testing.T) {
 func TestOrderClosingABlocker(t *testing.T) {
 	t.Parallel()
 
-	blocker := Issue{ID: ref(t, "issue:#1"), Open: true}
+	blocker := Issue{ID: ref(t, "#1"), Open: true}
 	blocked := Issue{
-		ID: ref(t, "issue:#2"), Open: true, Blockers: []reference.Reference{ref(t, "issue:#1")},
+		ID: ref(t, "#2"), Open: true, Blockers: []ID{ref(t, "#1")},
 	}
 
 	if r := Order([]Issue{blocker, blocked}); len(r.Waiting) != 1 {
@@ -174,7 +173,7 @@ func TestOrderClosingABlocker(t *testing.T) {
 
 	r := Order([]Issue{blocker, blocked})
 
-	want := []string{"issue:github.com/o/r#2"}
+	want := []string{"github.com/o/r#2"}
 	if got := canonical(r.Ready); !slices.Equal(got, want) || len(r.Waiting) != 0 {
 		t.Errorf("with #1 closed: Ready = %q, Waiting = %v; want %q and none", got, r.Waiting, want)
 	}
