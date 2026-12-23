@@ -12,6 +12,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -25,6 +26,10 @@ import (
 const (
 	// timeout bounds the reads of one release.
 	timeout = 2 * time.Minute
+	// sumTimeout bounds the reading of one archive and of its release's SHA256SUMS.
+	sumTimeout = 15 * time.Minute
+	// maxArchive bounds an archive read to hash it.
+	maxArchive = 2 << 30
 	// maxSize bounds a file the provider reads whole, VERSION or SHA256SUMS.
 	maxSize = 1 << 16
 )
@@ -78,7 +83,7 @@ func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, erro
 	}
 
 	tag := strings.TrimSpace(string(latest))
-	if tag == "" || strings.ContainsAny(tag, "/\\ \t\n") {
+	if !validVersion(tag) {
 		return nil, fmt.Errorf("%s/latest/VERSION names no version: %q", base, latest)
 	}
 
@@ -98,6 +103,51 @@ func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, erro
 	}
 
 	return []*Metadata{{Tag: tag, Digest: digest, Published: published}}, nil
+}
+
+// Sum downloads archive of the release version and returns the digest of the bytes
+// served, sha256:<hex>, and the one the release's SHA256SUMS records of it. found is
+// false when the release, or the archive in it, does not exist. A release whose
+// SHA256SUMS can't be read, or records no digest of the archive, fails.
+func (h *HTTP) Sum(
+	ctx context.Context, version, archive string,
+) (digest, recorded string, found bool, err error) {
+	if !validVersion(version) || !v1alpha1.ValidArchive(archive) {
+		return "", "", false, fmt.Errorf("%q of release %q names no archive", archive, version)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, sumTimeout)
+	defer cancel()
+
+	client := cmp.Or(h.Client, fetch.RetryClient)
+	release := cmp.Or(h.Releases, v1alpha1.Releases) + "/" + version
+
+	digest, err = fetch.SHA256(ctx, client, release+"/"+archive, maxArchive)
+	if errors.Is(err, fetch.ErrNotFound) {
+		return "", "", false, nil
+	}
+
+	if err != nil {
+		return "", "", false, err
+	}
+
+	sums, err := h.read(ctx, client, release+"/SHA256SUMS")
+	if err != nil {
+		return "", "", false, err
+	}
+
+	recorded, err = digestOf(sums, archive)
+	if err != nil {
+		return "", "", false, fmt.Errorf("%s/SHA256SUMS: %w", release, err)
+	}
+
+	return digest, recorded, true, nil
+}
+
+// validVersion reports whether version can name a release: one path element.
+func validVersion(version string) bool {
+	return version != "" && version != "." && version != ".." &&
+		!strings.ContainsAny(version, "/\\?#% \t\n")
 }
 
 // read returns the body of a GET of rawURL, failing on any status but 200 or a

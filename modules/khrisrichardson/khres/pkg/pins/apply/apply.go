@@ -14,7 +14,8 @@
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
 // tool built from source has, and those of an image or of a file of a GitHub
 // release, version@sha256:digest. A file is read and hashed here, and the value
-// that holds its name at that version moves with it.
+// that holds its name at that version moves with it. So is an archive that a host
+// outside GitHub serves, when a package registers how that host is read.
 //
 // It moves a version alone too: a package's, once its source has the version and
 // its publisher has not withdrawn it, and a Git tag's that the repository has. Such

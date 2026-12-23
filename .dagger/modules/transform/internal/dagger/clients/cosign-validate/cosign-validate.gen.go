@@ -17,6 +17,7 @@ type CosignValidate struct { // cosign-validate (../../main.go:27:6)
 	// field again.
 	refetchID bool
 
+	archiveRejection     *string
 	id                   *ID
 	imageRejection       *string
 	releaseFileRejection *string
@@ -29,6 +30,28 @@ func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignVali
 		// must be reevaluated.
 		refetchID: true,
 	}
+}
+
+// ArchiveRejection returns why the first rule of source that governs an archive
+// released outside GitHub rejects it, or nothing when that rule accepts it, as
+// Signatures verifies it: only a rule that skips it does, since its host publishes
+// no Sigstore bundle beside it.
+//
+// It says what ImageRejection says of an image: an archive no rule governs is
+// rejected.
+func (r *CosignValidate) ArchiveRejection(ctx context.Context, source *Directory, address string) (string, error) { // cosign-validate (../../hold.go:162:1)
+	assertNotNil("source", source)
+	if r.archiveRejection != nil {
+		return *r.archiveRejection, nil
+	}
+	q := r.query.Select("archiveRejection")
+	q = q.Arg("source", source)
+	q = q.Arg("address", address)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // A unique identifier for this CosignValidate.
