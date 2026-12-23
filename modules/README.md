@@ -148,7 +148,10 @@ uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:git
 ```
 
 `validate/pins` fails on a pin with no purl, and on one whose purl is not its
-setter's or not the name in its value, and says what the purl should be.
+setter's or not the name in its value, and says what the purl should be. A
+setter that names a file, as the Dagger engine's and CLI's name `dagger.toml`,
+names no package, so there it asks only that a value fixed by a digest has a
+purl, and `generate/engine`, which writes those, fails on a wrong one.
 
 The pin transformers and the Dagger modules read setters with one library,
 [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog), so they agree on

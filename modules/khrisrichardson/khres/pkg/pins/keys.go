@@ -55,7 +55,9 @@ var keyName = regexp.MustCompile(`^[A-Z][A-Z0-9_]*$`)
 // every other setter of the template extends it, as a source build's tag and
 // commit, ${S}@sha1:${S?ref/hash/string}, extend S. A template that composes a
 // value around setters, such as an engine image's, which names the image by its
-// release and digest, pins by none of them, and BareSetter returns false.
+// release and digest, pins by none of them, and BareSetter returns false. So
+// does one of several facts of a file, as ${dagger.toml}@${dagger.toml@digest},
+// since each is a fact of its own.
 func BareSetter(template string) (string, bool) {
 	names := setters.Names(template)
 	if len(names) == 0 {
@@ -64,6 +66,10 @@ func BareSetter(template string) (string, bool) {
 
 	bare := names[0]
 	if len(names) > 1 && !strings.HasPrefix(template, "${"+bare+"}") {
+		return "", false
+	}
+
+	if _, isFile := SetterFile(bare); isFile && len(names) > 1 {
 		return "", false
 	}
 

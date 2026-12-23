@@ -61,10 +61,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pins", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Pins fails when a pin's marker cannot be read or disagrees with its setter.\n\nA pin's marker, # pin: <purl>, names the package its value is a version of,\nand its setter, # kpt-set: ${<source>}, where that version is looked up. A\nline that holds both must name one source in both, or the inventory read\nfrom the markers would list another package than the one the setter moves.\nEvery pin whose setter names a source has both, but the name of a release's\nfile, which follows from its version. A marker that names no package, or that stands\nbeside no value, is refused wherever it is, since a pin nobody can read\ngoes stale unseen.\n\nIts receipt examines each file that holds a marker or a setter, and finds\neach line that breaks this.")
-            .withSourceMap(sourceMap("pins.go", 36, 1))
+            .withDescription("Pins fails when a pin's marker cannot be read or disagrees with its setter.\n\nA pin's marker, # pin: <purl>, names the package its value is a version of,\nand its setter, # kpt-set: ${<source>}, where that version is looked up. A\nline that holds both must name one source in both, or the inventory read\nfrom the markers would list another package than the one the setter moves.\nEvery pin whose setter names a source has both, but the name of a release's\nfile, which follows from its version. So does every value a digest fixes whose\nsetter names a file of the workspace, such as the Dagger engine's image, whose\npurl the generator that writes it holds it to. A marker that names no package, or that stands\nbeside no value, is refused wherever it is, since a pin nobody can read\ngoes stale unseen.\n\nIts receipt examines each file that holds a marker or a setter, and finds\neach line that breaks this.")
+            .withSourceMap(sourceMap("pins.go", 38, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 36, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 38, 44))
         )
         .withFunction(
           function("SourceBuilds", typeDef.withObject("SourceBuilds"))

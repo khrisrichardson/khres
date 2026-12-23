@@ -8,9 +8,21 @@ import (
 	"testing"
 )
 
-// engineSetter is the setter of the engine in engineWorkflow.
-const engineSetter = " # kpt-set: registry.dagger.io/engine:" +
-	"${dagger.toml}@${dagger.toml@digest}"
+const (
+	oldSHA = "0000000000000000000000000000000000000000000000000000000000000000"
+	newSHA = "1111111111111111111111111111111111111111111111111111111111111111"
+
+	// engineComments and cliComments are the comments of the engine and the CLI
+	// in engineWorkflow.
+	engineComments = " # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine" +
+		" # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}"
+	cliMarker  = " # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz"
+	cliComment = " # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}"
+
+	engineLine = "        engine: registry.dagger.io/engine:v0.1.0@sha256:" + oldSHA +
+		engineComments + "\n"
+	cliLine = "        cli: v0.1.0@sha256:" + oldSHA + cliMarker + cliComment + "\n"
+)
 
 const engineWorkflow = `name: check
 jobs:
@@ -18,55 +30,72 @@ jobs:
     steps:
     - uses: actions/checkout@abc # kpt-set: x
       with:
-        version: keep-me
+        cli: keep-me
     - uses: ./.github/actions/dagger
       with:
         # The CLI matches the engine.
-        version: v0.1.0 # kpt-set: ${dagger.toml}
-        sha256: 00 # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v0.1.0@sha256:00` + engineSetter + `
-    - run: dagger check
+` + cliLine + engineLine + `    - run: dagger check
 `
 
 func TestPinEngine(t *testing.T) {
+	const file = ".github/workflows/check.yaml"
+
 	values := map[string]string{
-		versionSetter: "v1.0.0-beta.30", digestSetter: "sha256:e2", cliSetter + "linux/amd64": "e3",
+		versionSetter: "v1.0.0-beta.30", digestSetter: "sha256:" + newSHA,
+		cliSetter + "linux/amd64": "sha256:" + newSHA, cliSetter + "linux/arm64": "sha256:" + newSHA,
 	}
 
-	got, err := pinEngine(engineWorkflow, values)
+	got, err := pinEngine(file, engineWorkflow, values)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := strings.NewReplacer(
-		"engine:v0.1.0@sha256:00 #", "engine:v1.0.0-beta.30@sha256:e2 #",
-		"version: v0.1.0 #", "version: v1.0.0-beta.30 #",
-		"sha256: 00 #", "sha256: e3 #",
-	).Replace(engineWorkflow)
+	want := strings.ReplaceAll(engineWorkflow, "v0.1.0@sha256:"+oldSHA,
+		"v1.0.0-beta.30@sha256:"+newSHA)
 	if got != want {
 		t.Errorf("pinEngine =\n%s\nwant\n%s", got, want)
 	}
 
-	for name, bad := range map[string]string{
-		"no engine": strings.Replace(engineWorkflow,
-			"        engine: registry.dagger.io/engine:v0.1.0@sha256:00"+engineSetter+"\n", "", 1),
-		"a version with no setter": strings.Replace(engineWorkflow,
-			"version: v0.1.0 # kpt-set: ${dagger.toml}", "version: v0.1.0", 1),
-		"an engine with no setter": strings.Replace(engineWorkflow, engineSetter, "", 1),
-		"a checksum with no setter": strings.Replace(engineWorkflow,
-			" # kpt-set: ${dagger.toml@linux/amd64}", "", 1),
-		"no checksum": strings.Replace(engineWorkflow,
-			"        sha256: 00 # kpt-set: ${dagger.toml@linux/amd64}\n", "", 1),
-		"a value its setter does not match": strings.Replace(engineWorkflow,
-			"engine: registry.dagger.io", "engine: elsewhere.example", 1),
+	for name, bad := range map[string]struct{ old, now, want string }{
+		"no engine":                {engineLine, "", "needs with.engine"},
+		"no CLI":                   {cliLine, "", "needs with.cli"},
+		"an engine with no setter": {engineComments, "", "with.engine has the setter"},
+		"a CLI with no setter":     {cliMarker + cliComment, "", "with.cli has the setter"},
+		"a value its setter does not match": {
+			"engine: registry.dagger.io", "engine: elsewhere.example", "its purl names",
+		},
+		"no engine marker": {
+			" # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine", "",
+			"want # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine",
+		},
+		"no marker":                        {cliMarker, "", `names "": want # pin: pkg:github/dagger`},
+		"another platform's marker":        {"linux_amd64", "linux_arm64", "linux_amd64.tar.gz"},
+		"another platform's setter":        {"linux/amd64", "linux/arm64", "linux_arm64.tar.gz"},
+		"a release with no digest":         {"@${dagger.toml@linux/amd64}", "", "is written as"},
+		"a platform with no pinned digest": {"linux/amd64", "plan9/amd64", "is written as"},
 	} {
-		if _, err := pinEngine(bad, values); err == nil {
-			t.Errorf("%s was accepted", name)
+		contents := strings.Replace(engineWorkflow, bad.old, bad.now, 1)
+
+		if _, err := pinEngine(file, contents, values); err == nil ||
+			!strings.Contains(err.Error(), bad.want) {
+			t.Errorf("%s: pinEngine = %v, want an error that says %q", name, err, bad.want)
 		}
 	}
 
+	// Both name one package, but not the runners'.
+	arms := strings.NewReplacer("linux_amd64", "linux_arm64", "linux/amd64", "linux/arm64")
+	if _, err := pinEngine(file, arms.Replace(engineWorkflow), values); err == nil {
+		t.Error("a step that installs another platform's CLI was accepted")
+	}
+
+	// Elsewhere, such as in the dev container, any platform's will do.
+	line := arms.Replace(strings.TrimSpace(cliLine)) + "\n"
+	if _, err := pinEngine("install.yaml", line, values); err != nil {
+		t.Errorf("another platform's CLI outside a workflow: %v", err)
+	}
+
 	const other = "name: other\njobs: {}\n"
-	if got, err := pinEngine(other, values); err != nil || got != other {
+	if got, err := pinEngine(file, other, values); err != nil || got != other {
 		t.Errorf("a workflow without the action changed: %q, %v", got, err)
 	}
 }

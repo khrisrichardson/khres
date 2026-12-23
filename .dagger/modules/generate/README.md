@@ -181,25 +181,25 @@ install:
 The modules target the Dagger release `targetVersion` in `dagger.toml` names,
 and a CLI and engine of another release may not speak to them, so the version
 lives there alone. `generate/engine` writes every value whose setter names
-`dagger.toml`, in any YAML file of the workspace: the release, the release's
-engine image by digest, resolved from the registry, and the SHA-256 of the
-release's CLI archive for each platform, from Dagger's published checksums,
-which CI's and the dev container's installs verify the archive against. Each
-step that runs [`.github/actions/dagger`](../../../.github/actions/dagger) takes
-all three as inputs:
+`dagger.toml`, in any YAML file of the workspace: the release's engine image by
+digest, resolved from the registry, and its CLI archive for each platform by
+SHA-256, from Dagger's published checksums, which CI's and the dev container's
+installs verify the archive against. Each step that runs
+[`.github/actions/dagger`](../../../.github/actions/dagger) takes both as
+inputs:
 
 ```yaml
-version: v1.0.0-beta.32 # kpt-set: ${dagger.toml}
-sha256: ca856b5e… # kpt-set: ${dagger.toml@linux/amd64}
-engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a6… # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+cli: v1.0.0-beta.32@sha256:ca856b5e… # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+engine: registry.dagger.io/engine:v1.0.0-beta.32@sha256:ac2122a6… # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
 ```
 
 A step whose inputs lack those setters fails the generator, since a value
 written by a generator but read as written by hand invites an edit the next run
-reverts. An upgrade is one edit, to `targetVersion`, and CI and the dev
-container follow it. Dagger signs neither the engine image nor the CLI, so the
-digests fix them without proving who built them. Its stale check fails when a
-pin names another release.
+reverts. So does a value whose purl names another package than the generator
+writes there, such as another platform's archive. An upgrade is one edit, to
+`targetVersion`, and CI and the dev container follow it. Dagger signs neither
+the engine image nor the CLI, so the digests fix them without proving who built
+them. Its stale check fails when a pin names another release.
 
 CI and the dev container set `DO_NOT_TRACK=1`, so the CLI sends Dagger no usage
 telemetry; set it in your own shell to do the same. The tool modules turn off

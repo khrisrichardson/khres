@@ -41,6 +41,7 @@ func TestBareSetter(t *testing.T) {
 		"git=${" + gitSetter + "}":                             gitSetter,
 		"${" + repo + "}@sha1:${" + repo + "?ref/hash/string}": repo,
 		"image://e:${dagger.toml}@${dagger.toml@digest}":       "",
+		"${dagger.toml}@${dagger.toml@linux/arm64}":            "",
 		"${" + repo + "}@${" + gitSetter + "}":                 "",
 		"plain":                                                "",
 	} {
@@ -65,6 +66,11 @@ func TestMisnamedKey(t *testing.T) {
 		{
 			"DAGGER_ENGINE: image://e:v1@sha256:aa # kpt-set: " +
 				"image://e:${dagger.toml}@${dagger.toml@digest}",
+			false,
+		},
+		{
+			"DAGGER_TOML_LINUX_ARM64: v1@sha256:aa # kpt-set: " +
+				"${dagger.toml}@${dagger.toml@linux/arm64}",
 			false,
 		},
 		{

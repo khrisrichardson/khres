@@ -57,9 +57,8 @@ jobs:
         persist-credentials: false
     - uses: ./.github/actions/dagger
       with:
-        version: v1.0.0 # kpt-set: ${dagger.toml}
-        sha256: c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # kpt-set: ${dagger.toml@linux/amd64}
-        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     # The Sigstore identity token is minted by the Dagger CLI, through
     # .github/sigstore-id-token.sh, when the signer first reads it, so it is
     # never in the job's environment.

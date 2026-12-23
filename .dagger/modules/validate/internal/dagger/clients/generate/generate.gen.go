@@ -36,19 +36,20 @@ func (r *Generate) WithGraphQLQuery(q *querybuilder.Selection) *Generate {
 // The modules target the engine release that targetVersion in dagger.toml
 // names, and a CLI and engine of another release may not speak to them. A
 // value says it follows that release in its setter, as
-// version: v1 # kpt-set: ${dagger.toml}, or
 // registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest} for the
-// engine image by digest, the one immutable reference, and Engine writes every
-// value whose setter names them, in any YAML file of the workspace. A setter
-// can also name the SHA-256 of the release's CLI archive for a platform, as
-// ${dagger.toml@linux/amd64}, so an install verifies the archive against a
-// checksum committed here rather than one fetched beside it. A workflow step
-// that runs .github/actions/dagger takes the release, that SHA-256 and the
-// engine image as inputs, and Engine fails on such a step whose inputs lack
-// those setters. An upgrade is then one edit, to targetVersion. Dagger does not
+// engine image, or ${dagger.toml}@${dagger.toml@linux/amd64} for the CLI
+// archive of a platform, and Engine writes every such value, in any YAML file
+// of the workspace. Each names its release and its digest, the one immutable
+// reference, so an install verifies the archive against a checksum committed
+// here rather than one fetched beside it. Engine fails on a value whose setter
+// names dagger.toml in another form, and on one whose marker, # pin: <purl>,
+// names another package than the one it writes, such as another platform's
+// archive. A workflow step that runs .github/actions/dagger takes the CLI
+// archive and the engine image as inputs, and Engine fails on such a step whose
+// inputs lack those setters. An upgrade is then one edit, to targetVersion. Dagger does not
 // sign the engine image or the CLI, so the digests fix them without proving who
 // built them. Its stale check fails when a pin names another release.
-func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:90:1)
+func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:128:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("engine")
 	q = q.Arg("ws", ws)

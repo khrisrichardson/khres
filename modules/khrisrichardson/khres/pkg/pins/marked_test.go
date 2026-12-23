@@ -12,10 +12,11 @@ import (
 )
 
 const (
-	envPins    = "m/env.yaml"
-	otherFile  = "m/other.yml"
-	markedGo   = "m/a.go"
-	digestPart = "@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
+	envPins     = "m/env.yaml"
+	otherFile   = "m/other.yml"
+	markedGo    = "m/a.go"
+	composeFile = "compose.yaml"
+	digestPart  = "@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
 
 	// otherPackage is what a line whose comments disagree is told.
 	otherPackage = "another package"
@@ -29,6 +30,9 @@ const (
 	cacheCommit = "https://github.com/actions/cache.git?ref/hash/string"
 	actionPin   = "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
 	assetName   = "N: shellcheck-v0.12.0.x86_64.tar.gz"
+
+	engineImage   = "registry.dagger.io/engine:v1.0.0"
+	engineSetters = " # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n"
 )
 
 // A line's marker and setter name one package, an env.yaml's pin has both, and
@@ -84,7 +88,7 @@ func TestWrongMarks(t *testing.T) {
 				" # kpt-set: actions/cache/save@${" + cacheCommit + "}\n",
 		},
 		"an image by name": {
-			file: "compose.yaml",
+			file: composeFile,
 			contents: "image: cgr.dev/o/x:latest" + digestPart +
 				" # pin: pkg:oci/x?repository_url=cgr.dev/o/x # kpt-set: ${cgr.dev/o/x?name:tag@digest}\n",
 		},
@@ -97,6 +101,26 @@ func TestWrongMarks(t *testing.T) {
 			file:     envPins,
 			contents: "D: v1.0.0 # pin: pkg:github/dagger/dagger # kpt-set: ${dagger.toml}\n",
 			want:     "names no package",
+		},
+		"an image by a file's facts": {
+			file: composeFile,
+			contents: "image: " + engineImage + digestPart + " # pin: pkg:oci/engine?repository_url=" +
+				"registry.dagger.io/engine" + engineSetters,
+		},
+		"an unmarked image by a file's facts": {
+			file: composeFile, contents: "image: " + engineImage + digestPart + engineSetters,
+			want: "no marker beside it",
+		},
+		"another image by a file's facts": {
+			file: composeFile,
+			contents: "image: " + engineImage + digestPart + " # pin: pkg:oci/x?repository_url=" +
+				"cgr.dev/x" + engineSetters,
+			want: "its purl names",
+		},
+		"an unmarked archive by a file's facts": {
+			file:     envPins,
+			contents: "A: v1.0.0" + digestPart + " # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}\n",
+			want:     "no marker beside it",
 		},
 		"an unreadable marker": {
 			file: "m/pins.go", contents: "package m\n\nconst v = \"1.0.0\" // pin: npm/x\n",
