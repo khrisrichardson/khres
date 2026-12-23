@@ -109,7 +109,7 @@ func TestJudge(t *testing.T) {
 		now := compatibility.Compare(base, c.head, moved)
 
 		run := outcome.NewRun(daggerInterfaces, "test")
-		run.AddDistinctArtifact(tool)
+		outcome.Reported(run, outcome.KindDirectory, tool)
 		judge(run, previous, c.message, before, now)
 
 		if got := outcome.Of(run); (got == outcome.Findings) != c.fails ||

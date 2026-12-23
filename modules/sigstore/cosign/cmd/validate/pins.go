@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -27,7 +28,7 @@ import (
 // and archive by its URL, and what it found, a finding each, at its pin.
 func (v *verifier) pins(
 	ctx context.Context, src *dagger.Directory,
-) (examined []string, found []finding, err error) {
+) (examined []input, found []finding, err error) {
 	files, err := policy.Files(ctx, src)
 	if err != nil {
 		return nil, nil, err
@@ -52,8 +53,8 @@ func (v *verifier) pins(
 
 	// add records what verifying uri returned, by otherwise when its rule
 	// rejects it.
-	add := func(uri, otherwise string, verifyErr error) error {
-		examined = append(examined, uri)
+	add := func(kind outcome.Kind, uri, otherwise string, verifyErr error) error {
+		examined = append(examined, input{kind, uri})
 
 		more, sortErr := sorted(uri, otherwise, verifyErr)
 		found = append(found, more...)
@@ -65,13 +66,15 @@ func (v *verifier) pins(
 
 	for _, image := range slices.Sorted(maps.Keys(refs)) {
 		if len(refs[image]) == 0 {
-			errs = append(errs, add(imagePURL(image, ""), ruleNoDigest, noDigest(image)))
+			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ""), ruleNoDigest,
+				noDigest(image)))
 
 			continue
 		}
 
 		for _, ref := range refs[image] {
-			errs = append(errs, add(imagePURL(image, ref), ruleRejects, v.pinnedRef(ctx, rules, image, ref)))
+			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ref), ruleRejects,
+				v.pinnedRef(ctx, rules, image, ref)))
 		}
 	}
 
@@ -81,11 +84,13 @@ func (v *verifier) pins(
 	}
 
 	for i := range assets {
-		errs = append(errs, add(assets[i].URL(), ruleRejects, v.release(ctx, rules, &assets[i])))
+		errs = append(errs, add(outcome.KindDownload, assets[i].URL(), ruleRejects,
+			v.release(ctx, rules, &assets[i])))
 	}
 
 	for _, source := range policy.Archives(all) {
-		errs = append(errs, add("https://"+source, ruleArchiveSkip, archive(rules, source)))
+		errs = append(errs, add(outcome.KindDownload, "https://"+source, ruleArchiveSkip,
+			archive(rules, source)))
 	}
 
 	if err := errors.Join(errs...); err != nil {

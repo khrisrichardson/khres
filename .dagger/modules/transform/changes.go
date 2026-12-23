@@ -14,6 +14,8 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/shfmt"
 )
@@ -86,7 +88,8 @@ func (*Transform) Changes(ctx context.Context) error {
 			return err
 		}
 
-		judge(run, []string{link("Shfmt", "changes")}, slices.Concat(wrong...))
+		outcome.Reported(run, outcome.KindDaggerFunction, link("Shfmt", "changes"))
+		judge(run, slices.Concat(wrong...))
 
 		return nil
 	})

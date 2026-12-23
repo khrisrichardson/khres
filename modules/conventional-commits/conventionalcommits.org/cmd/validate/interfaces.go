@@ -156,7 +156,7 @@ func interfaces(
 	}
 
 	for _, m := range now.modules {
-		run.AddDistinctArtifact(m.Dir)
+		outcome.Reported(run, outcome.KindDirectory, m.Dir)
 	}
 
 	judge(run, previous, message, before, base.breaks(&now))
@@ -179,7 +179,7 @@ func unreleased(run *sarif.Run, tags []string) error {
 
 	// It reads no file: what it examined is the repository's tags, the input it
 	// declares, as the outcome package's rule for such a check says.
-	run.AddDistinctArtifact("refs/tags")
+	outcome.Reported(run, outcome.KindGitRefs, "refs/tags")
 	run.Results = []*sarif.Result{}
 	run.Invocations[0].WithExecutionSuccessful(true).AddToolExecutionNotification(
 		sarif.NewNotification().WithLevel("note").

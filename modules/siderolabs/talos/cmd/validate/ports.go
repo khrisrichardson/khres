@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
@@ -93,7 +94,8 @@ func ports(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 		}
 	}
 
-	judge(run, examined, behind)
+	outcome.Reported(run, outcome.KindFile, examined...)
+	judge(run, behind)
 
 	return nil
 }

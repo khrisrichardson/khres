@@ -106,7 +106,7 @@ func configured(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 // and a result there for each message of found.
 func judgeConfiguration(run *sarif.Run, found []string) {
 	run.Results = []*sarif.Result{}
-	run.AddDistinctArtifact(configFile)
+	outcome.Reported(run, outcome.KindFile, configFile)
 
 	for _, message := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(ruleNeedsSettings).

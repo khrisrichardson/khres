@@ -97,7 +97,9 @@ func templates(ctx context.Context, run *sarif.Run, src *core.Directory) error {
 		}
 	}
 
-	judge(run, examined, rejected)
+	// omnictl does not say which files it read.
+	outcome.Given(run, outcome.KindFile, examined...)
+	judge(run, rejected)
 
 	return nil
 }

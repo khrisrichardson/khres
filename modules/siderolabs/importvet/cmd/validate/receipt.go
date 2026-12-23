@@ -109,15 +109,10 @@ func workspaceFile(t gomodule.GoModule, file string) string {
 	return pathpkg.Join(t.Path, file)
 }
 
-// judge records on run what Imports examined, the rule files and the modules
-// importvet ran in, and what it found: each import a rule denies, in order,
+// judge records on run what Imports found: each import a rule denies, in order,
 // and each rule file that governs nothing.
-func judge(run *sarif.Run, examined []string, denied []denial, ungoverned []string) {
+func judge(run *sarif.Run, denied []denial, ungoverned []string) {
 	run.Results = []*sarif.Result{}
-
-	for _, e := range examined {
-		run.AddDistinctArtifact(e)
-	}
 
 	slices.SortFunc(denied, func(a, b denial) int {
 		return cmp.Or(strings.Compare(a.file, b.file), cmp.Compare(a.line, b.line),

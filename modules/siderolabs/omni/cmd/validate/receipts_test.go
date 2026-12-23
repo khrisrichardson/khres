@@ -22,7 +22,8 @@ func TestJudge(t *testing.T) {
 	examined := []string{templateFile, "clusters/two.yaml"}
 
 	clean := outcome.NewRun("omnictl", "v1.14.2")
-	judge(clean, examined, nil)
+	outcome.Given(clean, outcome.KindFile, examined...)
+	judge(clean, nil)
 
 	if got := outcome.Of(clean); got != outcome.Clean {
 		t.Errorf("clean outcome = %v, want %v", got, outcome.Clean)
@@ -33,7 +34,8 @@ func TestJudge(t *testing.T) {
 	}
 
 	found := outcome.NewRun("omnictl", "v1.14.2")
-	judge(found, examined, []rejection{{templateFile, rejectedSaid}})
+	outcome.Given(found, outcome.KindFile, examined...)
+	judge(found, []rejection{{templateFile, rejectedSaid}})
 
 	if got := outcome.Of(found); got != outcome.Findings {
 		t.Fatalf("found outcome = %v, want %v", got, outcome.Findings)

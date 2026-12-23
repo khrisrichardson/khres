@@ -20,6 +20,7 @@ import (
 	declarationsdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/reconcile/internal/dagger"
 )
@@ -77,7 +78,8 @@ func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 			}
 		}
 
-		judge(run, []string{declaration.Config}, found)
+		outcome.Reported(run, outcome.KindFile, declaration.Config)
+		judge(run, found)
 
 		return nil
 	})

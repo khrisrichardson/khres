@@ -11,6 +11,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger.io/dagger/core"
 
@@ -117,62 +118,74 @@ func (*Transform) Arguments(ctx context.Context) error {
 			return fmt.Errorf("shfmt, from its standard input: %w", err)
 		}
 
-		judge(run, argumentsExamined,
-			argumentsFindings(flagPrinted, scanPrinted, formatted, piped))
+		called, found := argumentsFindings(flagPrinted, scanPrinted, formatted, piped)
+		outcome.Reported(run, outcome.KindDaggerFunction, called...)
+		judge(run, found)
 
 		return nil
 	})
 }
 
-// argumentsExamined is each function Arguments' cases call, by its DAG link.
-var argumentsExamined = []string{
-	link("Shfmt", "withFile"), link("Shfmt", "withDirectory"), link("Shfmt", "withSecretFile"),
-	link("Shfmt", "withSecretVariable"), link("Shfmt", "withStdin"), link("Shfmt", "run"),
-	link("Syft", "scan"), link("SyftCommand", "withFile"), link("SyftCommand", "withDirectory"),
-	link("SyftCommand", "withSecretFile"), link("SyftCommand", "withSecretVariable"),
-	link("SyftCommand", "stdout"),
-}
-
 // The rule of each of Arguments' findings.
 const ruleArguments = "arguments-passed-wrongly"
 
-// argumentsFindings returns a finding for each case whose output differs from
-// what it should be: flag, what shfmt -l was given, scan, what syft scan was
-// given, and formatted and piped, what shfmt printed of the unformatted script
-// passed by its path and as its standard input.
-func argumentsFindings(flag, scan, formatted, piped string) []finding {
-	var found []finding
+// An argumentsCase is one of Arguments' cases: the functions it called, by their
+// DAG links, the one that a wrong output is found at, and what the CLI printed
+// beside what it should have.
+type argumentsCase struct {
+	called    []string
+	at        string
+	got, want string
+	// message is what is wrong when got is not want.
+	message string
+}
 
-	if want := passedArguments("-l"); flag != want {
-		found = append(found, finding{
-			link("Shfmt", "run"), ruleArguments,
-			fmt.Sprintf("shfmt -l was given:\n%s\nwant:\n%s", flag, want),
-		})
-	}
+// argumentsFindings returns each function Arguments' cases called, and a finding
+// for each case whose output differs from what it should be: flag, what shfmt -l
+// was given, scan, what syft scan was given, and formatted and piped, what shfmt
+// printed of the unformatted script passed by its path and as its standard input.
+func argumentsFindings(flag, scan, formatted, piped string) (called []string, found []finding) {
+	const script = "if true; then\n\techo a\nfi\n"
 
+	wantFlag := passedArguments("-l")
 	// The verb is passed before the arguments, but numbers no path.
-	if want := "argument scan\n" + passedArguments(); scan != want {
-		found = append(found, finding{
-			link("Syft", "scan"), ruleArguments,
-			fmt.Sprintf("syft scan was given:\n%s\nwant:\n%s", scan, want),
-		})
+	wantScan := "argument scan\n" + passedArguments()
+
+	for _, c := range []argumentsCase{
+		{
+			called: []string{
+				link("Shfmt", "withFile"), link("Shfmt", "withDirectory"),
+				link("Shfmt", "withSecretFile"), link("Shfmt", "withSecretVariable"), link("Shfmt", "run"),
+			},
+			at: link("Shfmt", "run"), got: flag, want: wantFlag,
+			message: fmt.Sprintf("shfmt -l was given:\n%s\nwant:\n%s", flag, wantFlag),
+		},
+		{
+			called: []string{
+				link("Syft", "scan"), link("SyftCommand", "withFile"),
+				link("SyftCommand", "withDirectory"), link("SyftCommand", "withSecretFile"),
+				link("SyftCommand", "withSecretVariable"), link("SyftCommand", "stdout"),
+			},
+			at: link("Syft", "scan"), got: scan, want: wantScan,
+			message: fmt.Sprintf("syft scan was given:\n%s\nwant:\n%s", scan, wantScan),
+		},
+		{
+			called: []string{link("Shfmt", "withFile"), link("Shfmt", "run")},
+			at:     link("Shfmt", "run"), got: formatted, want: script,
+			message: fmt.Sprintf("shfmt printed %q for %s; want %q", formatted, unformattedScript, script),
+		},
+		{
+			called: []string{link("Shfmt", "withStdin"), link("Shfmt", "run")},
+			at:     link("Shfmt", "withStdin"), got: piped, want: script,
+			message: fmt.Sprintf("shfmt printed %q for its standard input; want %q", piped, script),
+		},
+	} {
+		called = append(called, c.called...)
+
+		if c.got != c.want {
+			found = append(found, finding{c.at, ruleArguments, c.message})
+		}
 	}
 
-	const want = "if true; then\n\techo a\nfi\n"
-
-	if formatted != want {
-		found = append(found, finding{
-			link("Shfmt", "run"), ruleArguments,
-			fmt.Sprintf("shfmt printed %q for %s; want %q", formatted, unformattedScript, want),
-		})
-	}
-
-	if piped != want {
-		found = append(found, finding{
-			link("Shfmt", "withStdin"), ruleArguments,
-			fmt.Sprintf("shfmt printed %q for its standard input; want %q", piped, want),
-		})
-	}
-
-	return found
+	return called, found
 }

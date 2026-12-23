@@ -143,8 +143,8 @@ reads the workspace, though every file matches.
 | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- |
 | [`dagger call dagger-generate --help`](cmd/generate)                                  | lists the functions of `dagger-generate`                                      |
 | [`dagger call dagger-validate --help`](cmd/validate)                                  | lists the functions of `dagger-validate`                                      |
-| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L38)          | fails when the workspace has an empty directory                               |
-| [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L34)                     | fails when a skip in dagger.toml names no function of its module              |
+| [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L39)          | fails when the workspace has an empty directory                               |
+| [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82) | records the workspace's modules, and the clients each imports, in dagger.toml |
 
 <!-- END running -->

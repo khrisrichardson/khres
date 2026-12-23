@@ -30,7 +30,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("krm-functions-catalog-validate keys", "v0.0.0")
-			judge(run, "key-mirrors-no-setter", c.examined, c.found)
+			outcome.Reported(run, outcome.KindFile, c.examined...)
+			judge(run, "key-mirrors-no-setter", c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)

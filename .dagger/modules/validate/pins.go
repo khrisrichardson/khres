@@ -10,6 +10,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/validate/internal/dagger"
@@ -49,7 +50,8 @@ func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {
 			found = append(found, finding{file: w.File, message: w.Message})
 		}
 
-		judge(run, "pin-marker", examined, found)
+		outcome.Reported(run, outcome.KindFile, examined...)
+		judge(run, "pin-marker", found)
 
 		return nil
 	})

@@ -94,7 +94,8 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 			examined = append(examined, cratePURL(c))
 		}
 
-		judgePinned(run, examined,
+		outcome.Reported(run, outcome.KindPackage, examined...)
+		judgePinned(run,
 			lockVerdict(crateKind, found, acc, "move the pin to a release that locks them"))
 
 		return nil
@@ -121,6 +122,7 @@ func pinnedCrateFindings(
 	}
 
 	locked := map[pinnedCrate][]osv.Package{}
+	read := make([]pinnedCrate, 0, len(crates))
 
 	var all []osv.Package
 
@@ -130,6 +132,7 @@ func pinnedCrateFindings(
 			return nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
 
+		read = append(read, c)
 		locked[c] = lock
 		all = append(all, lock...)
 	}
@@ -139,7 +142,7 @@ func pinnedCrateFindings(
 		return nil, nil, err
 	}
 
-	return crates, crateFindings(crates, locked, fixed), nil
+	return read, crateFindings(crates, locked, fixed), nil
 }
 
 // pinnedCrate is a version of a crate a YAML file pins.

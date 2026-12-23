@@ -23,6 +23,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -112,7 +113,9 @@ func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error 
 			found = append(found, judged...)
 		}
 
-		judge(run, examined, found)
+		// talosctl does not say which files it read.
+		outcome.Given(run, outcome.KindFile, examined...)
+		judge(run, found)
 
 		return nil
 	})
@@ -249,7 +252,8 @@ func patches(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 		found = append(found, typed...)
 	}
 
-	judge(run, examined, found)
+	outcome.Reported(run, outcome.KindFile, examined...)
+	judge(run, found)
 
 	return nil
 }
@@ -339,21 +343,21 @@ func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	}
 
 	var (
-		examined []string
-		found    []finding
+		documents, unbuilt, nodes []string
+		found                     []finding
 	)
 
 	for _, f := range all {
-		documents, typed, err := fleetDocuments(ctx, src, f.Root)
+		read, typed, err := fleetDocuments(ctx, src, f.Root)
 		if err != nil {
 			return err
 		}
 
-		examined = append(examined, documents...)
+		documents = append(documents, read...)
 		found = append(found, typed...)
 
 		for _, dir := range f.Unbuilt {
-			examined = append(examined, dir)
+			unbuilt = append(unbuilt, dir)
 			found = append(found, finding{
 				dir, ruleUnbuiltKustomization,
 				"no node of its Talos fleet builds on it, so nothing builds it",
@@ -361,13 +365,13 @@ func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 		}
 
 		for _, role := range fleet.Roles {
-			nodes, err := f.RenderedFiles(ctx, src, role)
+			rendered, err := f.RenderedFiles(ctx, src, role)
 			if err != nil {
 				return err
 			}
 
-			for _, file := range nodes {
-				examined = append(examined, file)
+			for _, file := range rendered {
+				nodes = append(nodes, file)
 
 				judged, err := validateNode(ctx, src, stable(src), "", pathpkg.Base(f.Root), role, file)
 				if err != nil {
@@ -379,7 +383,11 @@ func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 		}
 	}
 
-	judge(run, examined, found)
+	outcome.Reported(run, outcome.KindFile, documents...)
+	outcome.Reported(run, outcome.KindDirectory, unbuilt...)
+	// talosctl does not say which files it read.
+	outcome.Given(run, outcome.KindFile, nodes...)
+	judge(run, found)
 
 	return nil
 }
@@ -656,7 +664,9 @@ func nextRelease(ctx context.Context, src *dagger.Directory, run *sarif.Run) err
 		found[i].message = "at " + next + ": " + found[i].message
 	}
 
-	judge(run, examined, found)
+	// talosctl does not say which files it read.
+	outcome.Given(run, outcome.KindFile, examined...)
+	judge(run, found)
 
 	return nil
 }

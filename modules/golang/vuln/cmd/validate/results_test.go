@@ -40,7 +40,8 @@ func TestJudgePinned(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("vuln-validate packages", "v0.0.0")
-			judgePinned(run, c.examined, c.found)
+			outcome.Reported(run, outcome.KindPackage, c.examined...)
+			judgePinned(run, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)

@@ -59,14 +59,9 @@ func receipt(
 	return outcome.Err(run)
 }
 
-// judgePinned fills run with examined, what a check examined, and found, a result
-// each, at its uri.
-func judgePinned(run *sarif.Run, examined []string, found []result) {
+// judgePinned fills run with found, what a check found, a result each, at its uri.
+func judgePinned(run *sarif.Run, found []result) {
 	run.Results = []*sarif.Result{}
-
-	for _, e := range examined {
-		run.AddDistinctArtifact(e)
-	}
 
 	for _, r := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(r.rule).

@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
@@ -73,7 +74,12 @@ func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) err
 			return err
 		}
 
-		judge(run, slices.Concat(pinned, nodes), slices.Concat(pinFindings, nodeFindings))
+		for _, p := range pinned {
+			outcome.Reported(run, p.kind, p.uri)
+		}
+
+		outcome.Reported(run, outcome.KindFile, nodes...)
+		judge(run, slices.Concat(pinFindings, nodeFindings))
 
 		return nil
 	})
@@ -182,9 +188,11 @@ func (v *verifier) nodes(
 
 			found = append(found, more...)
 		}
+
+		examined = append(examined, n)
 	}
 
-	return nodes, found, nil
+	return examined, found, nil
 }
 
 // applyRule applies rule r to image, as a Talos node does; see talos.go.

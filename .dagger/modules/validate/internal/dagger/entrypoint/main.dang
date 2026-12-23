@@ -55,53 +55,53 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\nIt fails too when it could not read a record or the CLI's imports.\n\ngenerate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin or neither, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this reads the imports again at the\nversion env.yaml pins.")
-            .withSourceMap(sourceMap("frameworks.go", 42, 1))
+            .withSourceMap(sourceMap("frameworks.go", 43, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 42, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("frameworks.go", 43, 50))
         )
         .withFunction(
           function("Pins", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Pins fails when a pin's marker cannot be read or disagrees with its setter.\n\nA pin's marker, # pin: <purl>, names the package its value is a version of,\nand its setter, # kpt-set: ${<source>}, where that version is looked up. A\nline that holds both must name one source in both, or the inventory read\nfrom the markers would list another package than the one the setter moves.\nEvery pin whose setter names a source has both, but the name of a release's\nfile, which follows from its version. So does every value a digest fixes whose\nsetter names a file of the workspace, such as the Dagger engine's image, whose\npurl the generator that writes it holds it to. A marker that names no package, or that stands\nbeside no value, is refused wherever it is, since a pin nobody can read\ngoes stale unseen.\n\nIts receipt examines each file that holds a marker or a setter, and finds\neach line that breaks this.")
-            .withSourceMap(sourceMap("pins.go", 38, 1))
+            .withSourceMap(sourceMap("pins.go", 39, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 38, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 39, 44))
         )
         .withFunction(
           function("SourceBuilds", typeDef.withObject("SourceBuilds"))
             .withDescription("SourceBuilds returns the tool modules that build their CLI from source, each\nchecked by a check of its own that holds only what says how to build it.")
-            .withSourceMap(sourceMap("source_builds.go", 44, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("source_builds.go", 44, 52))
+            .withSourceMap(sourceMap("source_builds.go", 45, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("source_builds.go", 45, 52))
         )
         .withFunction(
           function("ToolModulesGenerated", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("ToolModulesGenerated fails when a tool module holds Go that was not generated.\n\nA tool module is what generate writes from its record, tool.yaml: the\nCLI's commands and flags, its install, its bindings. A method written by\nhand beside them could not be written again with the rest, and its callers\nwould call a surface no record describes. So every Go file of a tool module\noutside its internal directory must carry Go's generated header, read with\ngo/ast.IsGenerated. What a caller needs beyond the generated surface lives\nwith the caller, or in a library or module of its own.\n\nIts receipt examines each of those files, and finds each that was not\ngenerated.")
-            .withSourceMap(sourceMap("generated.go", 47, 1))
+            .withSourceMap(sourceMap("generated.go", 48, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("generated.go", 47, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("generated.go", 48, 60))
         )
         .withConstructor(function("", typeDef.withObject("Validate"))),
-      typeDef.withObject("SourceBuilds", description: "SourceBuilds are the tool modules that build their CLI from source, keyed by\ndirectory.", sourceMap: sourceMap("source_builds.go", 56, 6))
+      typeDef.withObject("SourceBuilds", description: "SourceBuilds are the tool modules that build their CLI from source, keyed by\ndirectory.", sourceMap: sourceMap("source_builds.go", 57, 6))
         .withCollection
         .withFunction(
           function("SourceBuild", typeDef.withObject("SourceBuild"))
             .withDescription("SourceBuild returns the build of the tool module at dir.")
-            .withSourceMap(sourceMap("source_builds.go", 66, 1))
-            .withArg("dir", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("source_builds.go", 66, 57))
+            .withSourceMap(sourceMap("source_builds.go", 67, 1))
+            .withArg("dir", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("source_builds.go", 67, 57))
         )
         .withCollectionGet("SourceBuild")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the tool modules' directories, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 59, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the tool modules' directories, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 60, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any build's check may read.", sourceMap: sourceMap("source_builds.go", 61, 2)),
-      typeDef.withObject("SourceBuild", description: "SourceBuild is one CLI a tool module builds from source.", sourceMap: sourceMap("source_builds.go", 76, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any build's check may read.", sourceMap: sourceMap("source_builds.go", 62, 2)),
+      typeDef.withObject("SourceBuild", description: "SourceBuild is one CLI a tool module builds from source.", sourceMap: sourceMap("source_builds.go", 77, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Vulnerabilities fails when the CLI reaches a vulnerability a tagged release fixes.\n\nIt fails too when the CLI could not be built or scanned.\n\nNo prebuilt binary is pinned for such a CLI, so vuln-validate/binaries does\nnot read it. This builds it as generate/installs does to choose its floors,\nwith the symbol table that tells govulncheck which functions it holds, and\nscans it. A floor fixes a vulnerability in a module the build uses, and\ngenerate/installs finds it; one in Go's standard library is fixed by the Go\nthe workspace pins.\n\nA vulnerability it reaches that no tagged release fixes does not fail it: no\nfloor or pin could make it pass, and no statement can accept one for a build\nfrom source yet. A note on its receipt names each. vuln-validate/binaries is\nstricter, and refuses one until an OpenVEX statement accepts it.\n\nIt finds a CLI by its module's tool.yaml, so it does not cover one that other\ncode builds from source, as talos-validate builds the next release's talosctl.\n\nIts receipt examines the module's record, and finds each fixed vulnerability\nthe CLI reaches.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("source_builds.go", 106, 1))
+            .withSourceMap(sourceMap("source_builds.go", 107, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 78, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's record and its pins.", sourceMap: sourceMap("source_builds.go", 80, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 79, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's record and its pins.", sourceMap: sourceMap("source_builds.go", 81, 2))
     ]
   }
 

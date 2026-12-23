@@ -32,7 +32,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("reconcile conflicts", "v0.0.0")
-			judge(run, c.examined, c.found)
+			outcome.Reported(run, outcome.KindFile, c.examined...)
+			judge(run, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
@@ -68,5 +69,23 @@ func TestFindings(t *testing.T) {
 
 	if want := []finding{{"gone.txt", "path-not-there", missing.Error()}}; !slices.Equal(got, want) {
 		t.Errorf("gone() = %v, want %v", got, want)
+	}
+}
+
+// A literal path is a directory when the workspace holds one there, however the
+// declaration ends it, and a file otherwise, one that is not there included.
+func TestByKind(t *testing.T) {
+	const directory = "docs/"
+
+	files, directories := byKind(
+		[]string{".", claimedFile, "docs", directory, "gone", "documents"},
+		[]string{directory, "docs/a.md", claimedFile})
+
+	if want := []string{claimedFile, "gone", "documents"}; !slices.Equal(files, want) {
+		t.Errorf("files = %v, want %v", files, want)
+	}
+
+	if want := []string{".", "docs", directory}; !slices.Equal(directories, want) {
+		t.Errorf("directories = %v, want %v", directories, want)
 	}
 }

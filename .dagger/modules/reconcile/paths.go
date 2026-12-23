@@ -5,7 +5,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
+	"path"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -13,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/reconcile/internal/dagger"
 )
@@ -54,10 +58,41 @@ func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		judge(run, named, gone(missing))
+		held, err := source.Glob(ctx, "**")
+		if err != nil {
+			return fmt.Errorf("find the directories: %w", err)
+		}
+
+		files, directories := byKind(named, held)
+		outcome.Reported(run, outcome.KindFile, files...)
+		outcome.Reported(run, outcome.KindDirectory, directories...)
+		judge(run, gone(missing))
 
 		return nil
 	})
+}
+
+// byKind returns the files among named, literal paths, and the directories, by
+// held, every path of the workspace as Directory.glob lists them, a directory
+// with a slash at its end. A path that is not there counts as a file.
+func byKind(named, held []string) (files, directories []string) {
+	isDirectory := map[string]bool{".": true}
+
+	for _, p := range held {
+		if dir, ok := strings.CutSuffix(p, "/"); ok {
+			isDirectory[dir] = true
+		}
+	}
+
+	for _, p := range named {
+		if isDirectory[path.Clean(p)] {
+			directories = append(directories, p)
+		} else {
+			files = append(files, p)
+		}
+	}
+
+	return files, directories
 }
 
 // gone returns each missing path as a finding at the path.

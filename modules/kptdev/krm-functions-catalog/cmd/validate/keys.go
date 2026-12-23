@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 
@@ -62,7 +63,8 @@ func (*KrmFunctionsCatalogValidate) Keys(ctx context.Context, ws *dagger.Workspa
 			wrong = append(wrong, misnamed(m.File, m.Lines)...)
 		}
 
-		judge(run, "key-mirrors-no-setter", examined, wrong)
+		outcome.Reported(run, outcome.KindFile, examined...)
+		judge(run, "key-mirrors-no-setter", wrong)
 
 		return nil
 	})

@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -50,7 +51,8 @@ func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Work
 			return err
 		}
 
-		judge(run, "setter-names-no-source", pinFiles(pins), unnamed(pins))
+		outcome.Reported(run, outcome.KindFile, pinFiles(pins)...)
+		judge(run, "setter-names-no-source", unnamed(pins))
 
 		return nil
 	})

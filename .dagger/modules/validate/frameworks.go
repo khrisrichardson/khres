@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -87,7 +88,8 @@ func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 		}
 	}
 
-	judge(run, "framework-differs", files, found)
+	outcome.Reported(run, outcome.KindFile, files...)
+	judge(run, "framework-differs", found)
 
 	return nil
 }

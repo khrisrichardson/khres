@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:26:6)
+type CosignValidate struct { // cosign-validate (../../main.go:27:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -108,7 +108,7 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:61:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:62:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)

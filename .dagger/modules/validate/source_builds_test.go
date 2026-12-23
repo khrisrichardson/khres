@@ -48,6 +48,11 @@ func TestJudgeBuild(t *testing.T) {
 			run := outcome.NewRun("validate source-builds", "test")
 			judgeBuild(run, file, c.fixes, c.unfixed)
 
+			if how := run.Artifacts[0].Properties.Properties[outcome.Examined]; how !=
+				outcome.ExaminedGiven {
+				t.Errorf("the record is %v, want given: what builds it does not say it read it", how)
+			}
+
 			err := outcome.Err(run)
 			if (err != nil) != (len(c.fixes) > 0) || len(run.Results) != len(c.fixes) {
 				t.Fatalf("%d fixes gave %d results and %v", len(c.fixes), len(run.Results), err)

@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // Rules of the results Schematic finds.
@@ -84,7 +86,7 @@ func posted(code int, stderr, answer string) ([]finding, error) {
 // result for each finding, at the service.
 func judge(run *sarif.Run, found []finding) {
 	run.Results = []*sarif.Result{}
-	run.AddDistinctArtifact(service)
+	outcome.Reported(run, outcome.KindDaggerFunction, service)
 
 	for _, f := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).

@@ -39,6 +39,12 @@ type finding struct {
 	uri, rule, message string
 }
 
+// An input is something Signatures verified, by what it is.
+type input struct {
+	kind outcome.Kind
+	uri  string
+}
+
 // A noRuleError says that no rule governs what was verified.
 type noRuleError struct {
 	message string
@@ -71,14 +77,9 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 	return outcome.Err(run)
 }
 
-// judge fills run with examined, what Signatures verified, and found, a result
-// each, at its uri.
-func judge(run *sarif.Run, examined []string, found []finding) {
+// judge fills run with found, what Signatures found, a result each, at its uri.
+func judge(run *sarif.Run, found []finding) {
 	run.Results = []*sarif.Result{}
-
-	for _, e := range examined {
-		run.AddDistinctArtifact(e)
-	}
 
 	for _, f := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).

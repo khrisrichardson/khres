@@ -107,7 +107,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("importvet", "v0.1.0")
-			judge(run, c.examined, c.denied, c.ungoverned)
+			outcome.Given(run, outcome.KindFile, c.examined...)
+			judge(run, c.denied, c.ungoverned)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)

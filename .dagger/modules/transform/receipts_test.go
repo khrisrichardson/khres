@@ -14,6 +14,9 @@ import (
 // projectPath is the project the tests examine.
 const projectPath = "modules/o/r"
 
+// shfmtRun is the DAG link of the function that runs shfmt.
+const shfmtRun = "dag://#Shfmt.run"
+
 // What a check read or ran is what it examined; each finding is a result of
 // its rule at its uri; a check that examined nothing could not run.
 func TestJudge(t *testing.T) {
@@ -31,7 +34,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("transform layout", "v0.0.0")
-			judge(run, c.examined, c.found)
+			outcome.Reported(run, outcome.KindDirectory, c.examined...)
+			judge(run, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
@@ -65,11 +69,24 @@ func TestArgumentsFindings(t *testing.T) {
 	scan := "argument scan\n" + passedArguments()
 	formatted := "if true; then\n\techo a\nfi\n"
 
-	if found := argumentsFindings(flag, scan, formatted, formatted); len(found) != 0 {
+	called, found := argumentsFindings(flag, scan, formatted, formatted)
+	if len(found) != 0 {
 		t.Errorf("argumentsFindings() of right output = %v, want none", found)
 	}
 
-	found := argumentsFindings(
+	slices.Sort(called)
+
+	if want := []string{
+		shfmtRun, "dag://#Shfmt.withDirectory", "dag://#Shfmt.withFile",
+		"dag://#Shfmt.withSecretFile", "dag://#Shfmt.withSecretVariable", "dag://#Shfmt.withStdin",
+		"dag://#Syft.scan", "dag://#SyftCommand.stdout", "dag://#SyftCommand.withDirectory",
+		"dag://#SyftCommand.withFile", "dag://#SyftCommand.withSecretFile",
+		"dag://#SyftCommand.withSecretVariable",
+	}; !slices.Equal(slices.Compact(called), want) {
+		t.Errorf("argumentsFindings() called %v, want %v", called, want)
+	}
+
+	_, found = argumentsFindings(
 		"argument -l\n", "argument scan\n", "if true;then\n", "")
 
 	uris := make([]string, 0, len(found))
@@ -82,7 +99,7 @@ func TestArgumentsFindings(t *testing.T) {
 	}
 
 	want := []string{
-		"dag://#Shfmt.run", "dag://#Syft.scan", "dag://#Shfmt.run", "dag://#Shfmt.withStdin",
+		shfmtRun, "dag://#Syft.scan", shfmtRun, "dag://#Shfmt.withStdin",
 	}
 	if !slices.Equal(uris, want) {
 		t.Errorf("argumentsFindings() at %v, want %v", uris, want)

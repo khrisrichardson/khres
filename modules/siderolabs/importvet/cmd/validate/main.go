@@ -116,12 +116,18 @@ func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 		return err
 	}
 
-	examined := slices.Clone(configs)
+	// Which module governs a rule file is this module's own finding. importvet
+	// reads the others and the modules, and does not say which.
+	outcome.Reported(run, outcome.KindFile, ungoverned...)
+	outcome.Given(run, outcome.KindFile, slices.DeleteFunc(configs, func(c string) bool {
+		return slices.Contains(ungoverned, c)
+	})...)
+
 	for _, m := range ruled {
-		examined = append(examined, m.Path)
+		outcome.Given(run, outcome.KindDirectory, m.Path)
 	}
 
-	judge(run, examined, denied, ungoverned)
+	judge(run, denied, ungoverned)
 
 	return nil
 }

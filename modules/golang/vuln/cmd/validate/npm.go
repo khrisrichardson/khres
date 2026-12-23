@@ -83,7 +83,8 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		judgePinned(run, locks, lockVerdict(npmKind, found, acc,
+		outcome.Reported(run, outcome.KindFile, locks...)
+		judgePinned(run, lockVerdict(npmKind, found, acc,
 			"run the tool's overrides generator, as the weekly upgrade does, so its lock takes the fix"))
 
 		return nil
@@ -108,6 +109,7 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFi
 
 	slices.Sort(locks)
 	owners := make([]string, 0, len(locks))
+	read := make([]string, 0, len(locks))
 	locked := map[string][]osv.Package{}
 
 	var all []osv.Package
@@ -138,6 +140,7 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFi
 			locked[owner] = append(locked[owner], packages...)
 		}
 
+		read = append(read, lock)
 		all = append(all, packages...)
 	}
 
@@ -149,7 +152,7 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFi
 		return nil, nil, err
 	}
 
-	return locks, lockFindings(npmKind, owners, locked, fixed), nil
+	return read, lockFindings(npmKind, owners, locked, fixed), nil
 }
 
 // npmRoots returns the packages lock, a package-lock.json, installs at its
