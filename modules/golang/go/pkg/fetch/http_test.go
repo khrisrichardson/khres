@@ -5,7 +5,10 @@ package fetch
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -93,5 +96,76 @@ func TestStatusErrorServerError(t *testing.T) {
 		if got := (&StatusError{Code: code}).ServerError(); got != want {
 			t.Errorf("ServerError of %d = %t, want %t", code, got, want)
 		}
+	}
+}
+
+// hashed is what the files of the SHA256 tests hold.
+const hashed = "a file"
+
+// serveFiles serves hashed with its length and without it, and cut short of the
+// length it gives, and returns its address.
+func serveFiles(t *testing.T) string {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Accept-Encoding"); got != "identity" {
+			t.Errorf("Accept-Encoding = %q, want identity", got)
+		}
+
+		switch r.URL.Path {
+		case "/file":
+			_, _ = w.Write([]byte(hashed))
+		case "/unsized":
+			_, _ = w.Write([]byte(hashed[:2]))
+			_ = http.NewResponseController(w).Flush()
+			_, _ = w.Write([]byte(hashed[2:]))
+		case "/cut":
+			w.Header().Set("Content-Length", "100")
+			_, _ = w.Write([]byte(hashed))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv.URL
+}
+
+// SHA256 hashes the bytes as sent, asks for them unencoded, and fails for a body
+// over its limit, whether the server says its length or not.
+func TestSHA256(t *testing.T) {
+	address := serveFiles(t)
+	want := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(hashed)))
+
+	for _, path := range []string{"/file", "/unsized"} {
+		got, err := SHA256(t.Context(), nil, address+path, int64(len(hashed)))
+		if err != nil || got != want {
+			t.Errorf("SHA256 of %s = %q, %v; want %s", path, got, err, want)
+		}
+
+		got, err = SHA256(t.Context(), nil, address+path, int64(len(hashed))-1)
+		if got != "" || err == nil || !strings.Contains(err.Error(), "larger than") {
+			t.Errorf("SHA256 of %s over its limit = %q, %v", path, got, err)
+		}
+	}
+}
+
+// SHA256 returns no digest of a body it did not read whole.
+func TestSHA256Fails(t *testing.T) {
+	address := serveFiles(t)
+
+	if got, err := SHA256(t.Context(), nil, address+"/cut", 1000); got != "" ||
+		!errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("SHA256 of a body cut short = %q, %v; want no digest", got, err)
+	}
+
+	// The length a server gives is enough to refuse a body, with nothing read.
+	if _, err := SHA256(t.Context(), nil, address+"/cut", 99); err == nil ||
+		!strings.Contains(err.Error(), "larger than") {
+		t.Errorf("SHA256 of a body said to be over its limit = %v", err)
+	}
+
+	if _, err := SHA256(t.Context(), nil, address+"/none", 1000); !errors.Is(err, ErrNotFound) {
+		t.Errorf("SHA256 of a 404 = %v, want ErrNotFound", err)
 	}
 }

@@ -351,6 +351,9 @@ func TestReadRefusesNamed(t *testing.T) {
 	}
 }
 
+// bareRepository is the purl of a repository, and of none of its files.
+const bareRepository = "pkg:github/o/x"
+
 // An image is a tag and a digest beside a purl that names its repository.
 func TestImage(t *testing.T) {
 	const (
@@ -364,8 +367,8 @@ func TestImage(t *testing.T) {
 		{"latest" + digest, image, "localhost:5000/o/x"},
 		{"1.2", image, ""},
 		{"1.2" + digest, nameless, ""},
-		{"1.2" + digest, "pkg:github/o/x?file_name=x&repository_url=ghcr.io/o/x", ""},
-		{"1.2@sha1:" + sha1Hex, "pkg:github/o/x", ""},
+		{"1.2" + digest, bareRepository + "?file_name=x&repository_url=ghcr.io/o/x", ""},
+		{"1.2@sha1:" + sha1Hex, bareRepository, ""},
 	} {
 		pins, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
 		if err != nil || len(pins) != 1 {
@@ -374,6 +377,42 @@ func TestImage(t *testing.T) {
 
 		if got, ok := pins[0].Image(); got != tt.want || ok != (tt.want != "") {
 			t.Errorf("Image of %s beside %s = %q, %v; want %q", tt.value, tt.purl, got, ok, tt.want)
+		}
+	}
+}
+
+// A release's file is a tag and a digest beside a purl that names it, by its real
+// name even where the marker has a pattern, and no other pin is one.
+func TestReleaseFile(t *testing.T) {
+	const pattern, digest = bareRepository + "?file_name=x-*.zip", "@sha256:" + sha256Hex
+
+	for _, tt := range []struct{ value, purl, file, named string }{
+		{"v1.2" + digest, pattern, "x-v1.2.zip", bareRepository + "?file_name=x-v1.2.zip"},
+		{
+			"v1.2" + digest, bareRepository + "?file_name=x_v*.zip", "x_v1.2.zip",
+			bareRepository + "?file_name=x_v1.2.zip",
+		},
+		{
+			"v1.2" + digest, bareRepository + "?file_name=x.zip", "x.zip",
+			bareRepository + "?file_name=x.zip",
+		},
+		{"v1.2", pattern, "", bareRepository + "?file_name=x-v1.2.zip"},
+		{"v1.2" + digest, bareRepository, "", bareRepository},
+		{"v1.2" + digest, "pkg:generic/x?file_name=x.zip", "", "pkg:generic/x?file_name=x.zip"},
+	} {
+		pins, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
+		if err != nil || len(pins) != 1 {
+			t.Fatalf("Read of %s = %+v, %v; want a pin", tt.value, pins, err)
+		}
+
+		repository, name, ok := pins[0].ReleaseFile()
+		if ok != (tt.file != "") || ok && (repository != "o/x" || name != tt.file) {
+			t.Errorf("ReleaseFile of %s beside %s = %q, %q, %v; want %q", tt.value, tt.purl,
+				repository, name, ok, tt.file)
+		}
+
+		if got := pins[0].Named(); got != tt.named {
+			t.Errorf("Named of %s beside %s = %q; want %q", tt.value, tt.purl, got, tt.named)
 		}
 	}
 }

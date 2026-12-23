@@ -9,6 +9,8 @@ package fetch
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -45,27 +47,12 @@ func (e *StatusError) ServerError() bool {
 func Get(
 	ctx context.Context, client *http.Client, address string, header http.Header, limit int64,
 ) ([]byte, http.Header, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	maps.Copy(req.Header, header)
-
-	resp, err := cmp.Or(client, RetryClient).Do(req)
+	resp, err := open(ctx, client, address, header)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	defer func() { _ = resp.Body.Close() }()
-
-	switch resp.StatusCode {
-	case http.StatusOK:
-	case http.StatusNotFound:
-		return nil, nil, fmt.Errorf("%s: %w", address, ErrNotFound)
-	default:
-		return nil, nil, &StatusError{Address: address, Code: resp.StatusCode, Status: resp.Status}
-	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
@@ -73,8 +60,76 @@ func Get(
 	}
 
 	if int64(len(body)) > limit {
-		return nil, nil, fmt.Errorf("%s: the response is larger than %d bytes", address, limit)
+		return nil, nil, tooLarge(address, limit)
 	}
 
 	return body, resp.Header, nil
+}
+
+// SHA256 returns the digest, sha256:<hex>, of the body of address, read with
+// client as Get reads it but kept nowhere, so a large file takes no memory. The
+// bytes are those the server sends, with no encoding undone. A body cut short
+// fails, as one longer than limit bytes does.
+func SHA256(
+	ctx context.Context, client *http.Client, address string, limit int64,
+) (string, error) {
+	resp, err := open(ctx, client, address, http.Header{"Accept-Encoding": {"identity"}})
+	if err != nil {
+		return "", err
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.ContentLength > limit {
+		return "", tooLarge(address, limit)
+	}
+
+	h := sha256.New()
+
+	n, err := io.Copy(h, io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", address, err)
+	}
+
+	if n > limit {
+		return "", tooLarge(address, limit)
+	}
+
+	return "sha256:" + hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// open sends a GET of address and returns the response when its status is 200,
+// and the error Get says otherwise.
+func open(
+	ctx context.Context, client *http.Client, address string, header http.Header,
+) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+
+	maps.Copy(req.Header, header)
+
+	resp, err := cmp.Or(client, RetryClient).Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	switch resp.StatusCode {
+	case http.StatusOK:
+		return resp, nil
+	case http.StatusNotFound:
+		err = fmt.Errorf("%s: %w", address, ErrNotFound)
+	default:
+		err = &StatusError{Address: address, Code: resp.StatusCode, Status: resp.Status}
+	}
+
+	_ = resp.Body.Close()
+
+	return nil, err
+}
+
+// tooLarge says that the body of address is longer than limit bytes.
+func tooLarge(address string, limit int64) error {
+	return fmt.Errorf("%s: the response is larger than %d bytes", address, limit)
 }

@@ -58,23 +58,26 @@ type Applied struct {
 
 // Apply moves the workspace's pins to the versions a lookup report offers.
 //
-// The report is Renovate's report.json, with each package named by its purl. A
-// pin is found by its marker, and its version and what fixes its content move
-// together, where they stand. Before a pin is written, the version is looked up
-// at its source: one that does not exist, whose tag names another commit or
-// digest than the report says, or that is not newer, is refused, and so is an
-// image that the workspace's rule for who may sign it rejects. A pin written from
-// a file of the workspace, as the engine's image is from dagger.toml, is refused
-// too, naming the file to change. Each pin is judged alone, so the others still
-// move, and Outcome says whether every one did.
+// The report is Renovate's report.json, with each package named by its purl, as
+// pins.json writes it but for its version. A pin is found by its marker, and its
+// version and what fixes its content move together, where they stand. Before a pin
+// is written, the version is looked up at its source: one that does not exist,
+// whose tag names another commit or digest than the report says, or that is not
+// newer, is refused, and so is an image or a release's file that the workspace's
+// rule for who may sign it rejects. A pin written from a file of the workspace, as
+// the engine's image is from dagger.toml, is refused too, naming the file to
+// change. Each pin is judged alone, so the others still move, and Outcome says
+// whether every one did.
 //
-// It moves the pins of a Git tag and its commit, and of an image and its digest.
-// Only a tag that names no one release, such as latest or 3.20, may keep its name
-// and move its digest. An update of another kind could not run, and says so. It
-// fails, with nothing to use, when the report does not parse, has an entry no pin
-// matches, or offers a pin several versions.
+// It moves the pins of a Git tag and its commit, of an image and its digest, and
+// of a file of a GitHub release and its digest. Only an image's tag that names no
+// one release, such as latest or 3.20, may keep its name and move its digest. A
+// file is downloaded and hashed, and refused when its bytes are not what the
+// report, GitHub or a checksum file of the release says. An update of another kind
+// could not run, and says so. Apply fails, with nothing to use, when the report
+// does not parse, has an entry no pin matches, or offers a pin several versions.
 // +cache="session"
-func (*Transform) Apply(
+func (t *Transform) Apply(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// Renovate's report.json.
@@ -89,7 +92,7 @@ func (*Transform) Apply(
 
 	run := outcome.NewRun("transform apply", version)
 
-	result, err := applyReport(ctx, source, report)
+	result, err := t.applyReport(ctx, source, report)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -109,7 +112,7 @@ func (*Transform) Apply(
 }
 
 // applyReport returns what moving source's pins as report says does.
-func applyReport(
+func (t *Transform) applyReport(
 	ctx context.Context, source *dagger.Directory, report *dagger.File,
 ) (*pinsapply.Result, error) {
 	text, err := report.Contents(ctx)
@@ -117,8 +120,26 @@ func applyReport(
 		return nil, fmt.Errorf("read the report: %w", err)
 	}
 
-	return pinsapply.Run(ctx, treedirectory.Tree{Directory: source}, text,
-		&pinsapply.Lookups{Commit: gitTag, Digest: imageDigest, Rejects: rejects(source)})
+	token := ""
+
+	if t.GitHubToken != nil {
+		if token, err = t.GitHubToken.Plaintext(ctx); err != nil {
+			return nil, fmt.Errorf("read the GitHub token: %w", err)
+		}
+	}
+
+	return pinsapply.Run(ctx, treedirectory.Tree{Directory: source}, text, &pinsapply.Lookups{
+		Commit: gitTag, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
+		Rejects: func(ctx context.Context, image string) (string, error) {
+			return cosignvalidate.New().ImageRejection(ctx, source, image)
+		},
+		RejectsFile: func(
+			ctx context.Context, file pinsapply.ReleaseFile, digest string,
+		) (string, error) {
+			return cosignvalidate.New().
+				ReleaseFileRejection(ctx, source, file.Repository, file.Tag, file.Name, digest)
+		},
+	})
 }
 
 // gitTag returns the commit tag names in the Git repository at url, and false
@@ -160,13 +181,6 @@ func imageDigest(ctx context.Context, repository, tag string) (digest string, ok
 	}
 
 	return "", false, err
-}
-
-// rejects returns what says why the rules of source reject an image.
-func rejects(source *dagger.Directory) func(context.Context, string) (string, error) {
-	return func(ctx context.Context, image string) (string, error) {
-		return cosignvalidate.New().ImageRejection(ctx, source, image)
-	}
 }
 
 // receive fills run with what result examined and refused, or with why it could

@@ -426,10 +426,12 @@ that is refused, or that could not be judged, is not written, and the others
 are. A pin the report has no entry for could not be judged either.
 
 It moves the pins of a Git tag and its commit, version@sha1:commit, which a tool
-built from source has, and those of an image, version@sha256:digest. An update
-of any other kind of pin could not run, and says so. A pin whose setter names a
-file of the workspace is refused: it is written from that file, so it moves when
-the file does.
+built from source has, and those of an image or of a file of a GitHub release,
+version@sha256:digest. A file is read and hashed here, and the value that holds
+its name, when its version is in it, moves with it. An update of any other kind
+of pin could not run, and says so. A pin whose setter names a file of the
+workspace is refused: it is written from that file, so it moves when the file
+does.
 
 </details>
 

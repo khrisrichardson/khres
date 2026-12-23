@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 const (
@@ -43,9 +44,20 @@ const (
 
 	missing = "v9.9.9"
 
-	// newer is a version of image after v1.0.0, and latest and minor are tags of
+	// byHand is what a refusal says of a pin that only a person should move.
+	byHand = "by hand"
+
+	// newer is a version of image after first, older one before it, and latest and minor are tags of
 	// it that name no one release.
-	newer, latest, minor = "v1.1.0", "latest", "3.20"
+	first, newer, older, latest, minor = "v1.0.0", "v1.1.0", "v0.9.0", "latest", "3.20"
+
+	// fileRepository releases files. It lists another checksum for that of
+	// doubted, its rule rejects that of unsignedTag, and the signature of
+	// uncheckedTag's cannot be checked; bundle is a tag with a name before its
+	// version, whose file, fixedFile, has no version in its name.
+	fileRepository                     = "o/r"
+	doubted, unsignedTag, uncheckedTag = "v2.0.0", "v3.0.0", "v4.0.0"
+	bundle, fixedFile                  = "r-bundle-v1.1.0", "r-linux.zip"
 
 	omniFile, zotFile, goFile = "omni/env.yaml", "zot/env.yaml", "a/pins.go"
 )
@@ -173,6 +185,27 @@ func lookups(down string) *Lookups {
 
 			return "", nil
 		},
+		File: func(_ context.Context, file ReleaseFile) (Sums, bool, error) {
+			if file.Repository == down {
+				return Sums{}, false, errDown
+			}
+
+			sums, ok := releaseFiles[file]
+
+			return sums, ok, nil
+		},
+		RejectsFile: func(_ context.Context, file ReleaseFile, digest string) (string, error) {
+			switch {
+			case digest != releaseFiles[file].Digest:
+				return "", errors.New("asked of another digest")
+			case file.Tag == unsignedTag:
+				return whyUnsigned, nil
+			case file.Tag == uncheckedTag:
+				return "", errNoLog
+			}
+
+			return "", nil
+		},
 	}
 }
 
@@ -223,7 +256,7 @@ func TestRunRefuses(t *testing.T) {
 		"no commit":       {offer{now, ""}, RuleCommit, omniNew},
 		"a moved tag":     {offer{was, omniNew}, RuleMoved, omniNew},
 		"a downgrade":     {offer{"v1.14.1", omniOld}, RuleDowngrade, "edit the pin by hand"},
-		"no known order":  {offer{"main", omniNew}, RuleOrder, "by hand"},
+		"no known order":  {offer{"main", omniNew}, RuleOrder, byHand},
 		"an equal one":    {offer{was + "+x", omniNew}, RuleDowngrade, "not newer"},
 		"a leading v off": {offer{"1.14.1", omniOld}, RuleDowngrade, "1.14.1"},
 	} {
@@ -251,7 +284,7 @@ func TestRunRefuses(t *testing.T) {
 func TestRunCannotJudge(t *testing.T) {
 	const (
 		released = "x/env.yaml"
-		file     = "pkg:github/o/x?file_name=x.tar.gz"
+		file     = "pkg:generic/x.zip?download_url=https://x.dev/x.zip"
 	)
 
 	skipped := func(field string) string {
@@ -267,7 +300,7 @@ func TestRunCannotJudge(t *testing.T) {
 		},
 		"a kind not moved": {
 			dep:  dep(t, file, "v1", "sha256:"+imageOld, offer{"v2", "sha256:" + imageOld}),
-			says: "release files", file: true,
+			says: "pkg:generic pins", file: true,
 		},
 		"a failed lookup": {
 			dep: skipped(`"warnings":[{"topic":"x","message":"no-result"}]`), says: "no-result",
@@ -390,7 +423,7 @@ func TestRunRefusesReport(t *testing.T) {
 		"no pin":         {reportOf(zotMoves(t), dep(t, omni, "v1.0.0", omniOld)), "another tree"},
 		"another commit": {reportOf(zotMoves(t), dep(t, omni, was, zotOld)), "another tree"},
 		"two versions": {
-			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{"v2.0.0", zotNew})),
+			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{doubted, zotNew})),
 			now + ", v2.0.0",
 		},
 		"two entries": {
@@ -411,9 +444,7 @@ func TestRunNamesKinds(t *testing.T) {
 		"pkg:github/actions/cache": {
 			"actions/cache@" + zotOld, zotOld, zotOld, "GitHub Actions",
 		},
-		"pkg:github/o/r?file_name=r-*.tar.gz": {
-			"v1@sha256:" + imageOld, "v1", imageOld, "GitHub release files",
-		},
+		"pkg:github/o/r":   {"v1", "v1", "", "GitHub version alone"},
 		"pkg:npm/prettier": {"3.10.3", "3.10.3", "", "pkg:npm pins"},
 	} {
 		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
@@ -451,10 +482,10 @@ func TestRunImages(t *testing.T) {
 	}{
 		"a newer version": {offers: []offer{{newer, imageNew}}, moves: newer},
 		"a rebuilt version": {
-			offers: []offer{{"v1.0.0", imageNew}}, rule: RuleMoved, says: "by hand",
+			offers: []offer{{first, imageNew}}, rule: RuleMoved, says: byHand,
 		},
 		"rebuilt, and a newer version": {
-			offers: []offer{{newer, imageNew}, {"v1.0.0", imageNew}}, moves: newer,
+			offers: []offer{{newer, imageNew}, {first, imageNew}}, moves: newer,
 		},
 		"a name":      {tag: latest, offers: []offer{{latest, imageNew}}, moves: latest},
 		"a minor tag": {tag: minor, offers: []offer{{minor, imageNew}}, moves: minor},
@@ -468,7 +499,7 @@ func TestRunImages(t *testing.T) {
 		"another digest": {
 			offers: []offer{{newer, imageOld}}, rule: RuleDigest, says: imageNew,
 		},
-		"a downgrade": {offers: []offer{{"v0.9.0", imageNew}}, rule: RuleDowngrade, says: "v0.9.0"},
+		"a downgrade": {offers: []offer{{older, imageNew}}, rule: RuleDowngrade, says: older},
 		"unsigned": {
 			repository: unsigned, offers: []offer{{newer, imageNew}},
 			rule: RuleSignature, says: whyUnsigned,
@@ -481,7 +512,7 @@ func TestRunImages(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			repository, tag := cmp.Or(tt.repository, imageRepository), cmp.Or(tt.tag, "v1.0.0")
+			repository, tag := cmp.Or(tt.repository, imageRepository), cmp.Or(tt.tag, first)
 			line := imageAt(repository, tag, imageOld)
 			_, purl, _ := strings.Cut(strings.TrimSpace(line), "# pin: ")
 
@@ -505,22 +536,29 @@ func TestRunImages(t *testing.T) {
 				t.Errorf("Written = %v; want %v", got.Written, want)
 			}
 
-			refused, unjudged := "", strings.Join(got.Unjudged, "")
-			if len(got.Refused) == 1 {
-				refused = got.Refused[0].Message
-			}
-
-			switch {
-			case tt.rule != "":
-				if refused == "" || got.Refused[0].Rule != tt.rule || !strings.Contains(refused, tt.says) ||
-					unjudged != "" {
-					t.Errorf("Run = %+v; want it refused by %s, saying %q", got, tt.rule, tt.says)
-				}
-			case !strings.Contains(unjudged, tt.says) || (unjudged == "") != (tt.moves != "") ||
-				len(got.Refused) > 0:
-				t.Errorf("Run = %+v; want it to say %q", got, tt.says)
-			}
+			ended(t, got, tt.moves != "", tt.rule, tt.says)
 		})
+	}
+}
+
+// ended fails t unless got says of the one pin that is not zot's what it should:
+// nothing when it moves, or else that it is refused by rule, or not judged when
+// rule is empty, for a reason that holds says.
+func ended(t *testing.T, got *Result, moves bool, rule, says string) {
+	t.Helper()
+
+	refused, unjudged := "", strings.Join(got.Unjudged, "")
+	if len(got.Refused) == 1 && got.Refused[0].Rule == rule {
+		refused = got.Refused[0].Message
+	}
+
+	switch {
+	case rule != "":
+		if refused == "" || !strings.Contains(refused, says) || unjudged != "" {
+			t.Errorf("Run = %+v; want it refused by %s, saying %q", got, rule, says)
+		}
+	case !strings.Contains(unjudged, says) || (unjudged == "") != moves || len(got.Refused) > 0:
+		t.Errorf("Run = %+v; want it to say %q", got, says)
 	}
 }
 
@@ -554,8 +592,8 @@ func TestRunFollows(t *testing.T) {
 	}
 
 	got, err := Run(t.Context(), src, reportOf(
-		dep(t, purl, "v1.0.0", imageOld, offer{newer, imageNew}),
-		dep(t, cli, "v1.0.0", imageOld, offer{newer, imageNew}),
+		dep(t, purl, first, imageOld, offer{newer, imageNew}),
+		dep(t, cli, first, imageOld, offer{newer, imageNew}),
 		zotMoves(t),
 	), lookups(engine))
 	if err != nil {
@@ -573,9 +611,134 @@ func TestRunFollows(t *testing.T) {
 		}
 	}
 
-	got, err = Run(t.Context(), src, reportOf(dep(t, purl, "v1.0.0", imageOld),
-		dep(t, cli, "v1.0.0", imageOld), dep(t, zot, "v2.1.23", zotOld)), lookups(engine))
+	got, err = Run(t.Context(), src, reportOf(dep(t, purl, first, imageOld),
+		dep(t, cli, first, imageOld), dep(t, zot, "v2.1.23", zotOld)), lookups(engine))
 	if err != nil || len(got.Refused)+len(got.Written) > 0 || got.Err() != nil {
 		t.Errorf("Run = %+v, %v; want nothing to do", got, err)
+	}
+}
+
+// releaseFiles are the files of releases that lookups know.
+var releaseFiles = map[ReleaseFile]Sums{
+	{fileRepository, "v1.1.0", "r-v1.1.0.zip"}: {
+		Digest: "sha256:" + imageNew, Listed: []Listed{{"GitHub", "sha256:" + imageNew}},
+	},
+	{fileRepository, first, "r-v1.0.0.zip"}: {Digest: "sha256:" + imageNew},
+	{fileRepository, doubted, "r-v2.0.0.zip"}: {
+		Digest: "sha256:" + imageNew,
+		Listed: []Listed{{"GitHub", "sha256:" + imageNew}, {"SHA256SUMS", "sha256:" + imageOld}},
+	},
+	{fileRepository, unsignedTag, "r-v3.0.0.zip"}:      {Digest: "sha256:" + imageNew},
+	{fileRepository, uncheckedTag, "r-v4.0.0.zip"}:     {Digest: "sha256:" + imageNew},
+	{fileRepository, bundle, fixedFile}:                {Digest: "sha256:" + imageNew},
+	{fileRepository, "other-bundle-v2.0.0", fixedFile}: {Digest: "sha256:" + imageNew},
+}
+
+// A file of a release moves to the digest of its bytes, which the report may
+// leave out, and the value that holds its name moves with it, in whichever file
+// holds that. One that must not move is refused by its rule or, when that is not
+// known, not judged, and then its name stays too.
+func TestRunFiles(t *testing.T) {
+	const (
+		pinFile, nameFile = "r/env.yaml", "r/name.yaml"
+		setter            = "https://github.com/o/r/releases/latest/download/"
+		pattern           = "r-*.zip"
+	)
+
+	at := func(pattern, tag, hex string) string {
+		return "R: " + tag + "@sha256:" + hex + " # pin: pkg:github/o/r?file_name=" + pattern +
+			" # kpt-set: ${" + setter + pattern + "}\n"
+	}
+	named := func(name string) string {
+		return "NAME: " + name + " # kpt-set: ${" + setter + pattern + "?asset}\n" +
+			"OTHER: s-v1.0.0.zip # kpt-set: ${" + setter + "s-*.zip?asset}\n"
+	}
+
+	for name, tt := range map[string]struct {
+		pattern, tag, down string
+		offered            offer
+		moves, rule, says  string
+	}{
+		"a newer version":    {offered: offer{newer, "sha256:" + imageNew}, moves: newer},
+		"no digest reported": {offered: offer{newer, ""}, moves: newer},
+		"a name before it": {
+			pattern: fixedFile, tag: "r-bundle-v1.0.0", offered: offer{bundle, imageNew},
+			moves: bundle,
+		},
+		"another name before it": {
+			pattern: fixedFile, tag: "r-bundle-v1.0.0", offered: offer{"other-bundle-v2.0.0", imageNew},
+			rule: RuleOrder, says: byHand,
+		},
+		"another digest reported": {
+			offered: offer{newer, imageOld}, rule: RuleDigest, says: imageNew,
+		},
+		"another checksum listed": {
+			offered: offer{doubted, imageNew}, rule: RuleChecksum,
+			says: "SHA256SUMS lists sha256:" + imageOld,
+		},
+		"no such file": {offered: offer{missing, imageNew}, rule: RuleMissing, says: "r-v9.9.9.zip"},
+		"a replaced file": {
+			offered: offer{first, imageNew}, rule: RuleMoved, says: byHand,
+		},
+		"an older version": {offered: offer{older, imageNew}, rule: RuleDowngrade, says: older},
+		"unsigned": {
+			offered: offer{unsignedTag, imageNew}, rule: RuleSignature, says: whyUnsigned,
+		},
+		"an unchecked signature": {
+			offered: offer{uncheckedTag, imageNew}, says: errNoLog.Error(),
+		},
+		"a repository down": {
+			offered: offer{newer, imageNew}, down: fileRepository, says: errDown.Error(),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pattern, tag := cmp.Or(tt.pattern, pattern), cmp.Or(tt.tag, first)
+			src := tree.Files{
+				pinFile: at(pattern, tag, imageOld), nameFile: named("r-v1.0.0.zip"),
+				zotFile: workspace()[zotFile],
+			}
+			purl := "pkg:github/o/r?file_name=" + marker.FileName(pattern, tag)
+
+			got, err := Run(t.Context(), src, reportOf(
+				dep(t, purl, tag, "sha256:"+imageOld, tt.offered), zotMoves(t)), lookups(tt.down))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := map[string]string{zotFile: zotMoved}
+			if tt.moves != "" {
+				want[pinFile] = at(pattern, tt.moves, imageNew)
+			}
+
+			if tt.moves == newer {
+				want[nameFile] = named("r-v1.1.0.zip")
+			}
+
+			if !maps.Equal(got.Written, want) {
+				t.Errorf("Written = %v; want %v", got.Written, want)
+			}
+
+			ended(t, got, tt.moves != "", tt.rule, tt.says)
+		})
+	}
+}
+
+// The value that holds a file's name may stand in the file of its pin.
+func TestRunRenamesBesideThePin(t *testing.T) {
+	const (
+		envFile = "r/env.yaml"
+		setter  = "https://github.com/o/r/releases/latest/download/r-*.zip"
+	)
+
+	at := func(tag, hex string) string {
+		return "R: " + tag + "@sha256:" + hex + " # pin: pkg:github/o/r?file_name=r-*.zip # kpt-set: ${" +
+			setter + "}\nR_NAME: r-" + tag + ".zip # kpt-set: ${" + setter + "?asset}\n"
+	}
+
+	got, err := Run(t.Context(), tree.Files{envFile: at(first, imageOld)}, reportOf(
+		dep(t, "pkg:github/o/r?file_name=r-v1.0.0.zip", first, imageOld, offer{newer, imageNew}),
+	), lookups(""))
+	if err != nil || got.Err() != nil || got.Written[envFile] != at(newer, imageNew) {
+		t.Errorf("Run = %+v, %v; want the pin and the name moved", got, err)
 	}
 }

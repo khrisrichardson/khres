@@ -20,6 +20,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 
 	"dagger/transform/internal/dagger"
 )
@@ -45,11 +46,13 @@ var registrationsFiles = declaration.Files{
 }
 
 // registryFunctions are the functions a package registers through: a stand-in
-// or collection, a kind of part, an SDK's generator, and the order of a pin's
-// values, by which the reconcile holds a floor to rises.
+// or collection, a kind of part, an SDK's generator, the order of a pin's
+// values, by which the reconcile holds a floor to rises, and what reads the
+// files of GitHub releases, by which Apply looks up a pin.
 var registryFunctions = []any{
 	discovery.Register, declaration.RegisterPart,
 	declarations.RegisterBuiltin, khrespins.RegisterOrder,
+	pinsapply.RegisterReleaseFiles,
 }
 
 // readerFunctions are the functions that read every module's declarations,
@@ -63,8 +66,8 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 //
 // A program has what a package registers only when it imports the package, so a
 // program that reads every module's declarations, as the reconcile does,
-// imports every package that registers a stand-in, a kind of part, an SDK or
-// the order of a pin's values. Registrations finds those packages, the Go
+// imports every package that registers a stand-in, a kind of part, an SDK, or
+// how a pin's values are ordered or looked up. Registrations finds those packages, the Go
 // packages whose init calls a registry's function, and writes
 // registrations.gen.go, which imports each for its init, in each Dagger module
 // whose package, or a package it imports, calls a function that reads the
@@ -257,9 +260,9 @@ func registrationsSource(registrants []registration.Package) string {
 	b.WriteString("// A package that registers with the engine is found, not listed;\n")
 	b.WriteString("// reconcile writes this file again.\n\n")
 	b.WriteString("package main\n\n")
-	b.WriteString("// The packages that register a stand-in, a kind of part, an SDK or the order\n")
-	b.WriteString("// of a pin's values, each imported for its init, so this module reads every\n")
-	b.WriteString("// declaration.\n")
+	b.WriteString("// The packages that register a stand-in, a kind of part, an SDK, or how a\n")
+	b.WriteString("// pin's values are ordered or looked up, each imported for its init, so this\n")
+	b.WriteString("// module reads every declaration.\n")
 	b.WriteString("import (\n")
 
 	for _, r := range registrants {

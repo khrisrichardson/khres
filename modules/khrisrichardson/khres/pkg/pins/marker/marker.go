@@ -89,6 +89,58 @@ func (p *Pin) Image() (string, bool) {
 	return repository, repository != ""
 }
 
+// ReleaseFile returns the file of a GitHub release that a tag and a digest pin: its
+// repository, as owner/name, and its name, and false for any other pin.
+func (p *Pin) ReleaseFile() (repository, name string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeGithub || p.Algorithm != sha256 {
+		return "", "", false
+	}
+
+	pattern := of.Qualifiers.Map()[fileName]
+
+	return of.Namespace + "/" + of.Name, FileName(pattern, p.Version), pattern != ""
+}
+
+// Named returns the pin's purl with the name its file has at its version, where
+// the marker writes a pattern, as shellcheck-v0.12.0.zip for shellcheck-*.zip,
+// and the purl itself for any other pin.
+func (p *Pin) Named() string {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil {
+		return p.Purl
+	}
+
+	qualifiers := of.Qualifiers.Map()
+
+	pattern, ok := qualifiers[fileName]
+	if !ok {
+		return p.Purl
+	}
+
+	qualifiers[fileName] = FileName(pattern, p.Version)
+	of.Qualifiers = packageurl.QualifiersFromMap(qualifiers)
+
+	return of.ToString()
+}
+
+// fileName is the purl qualifier that names a file of a release.
+const fileName = "file_name"
+
+// afterV finds the * of a file name that has the v of a version before it.
+var afterV = regexp.MustCompile(`(^|[^A-Za-z0-9])v\*`)
+
+// FileName returns the name of the file that pattern, a purl's file_name, matches
+// in the release version: its * is the version, without the v the pattern
+// already has.
+func FileName(pattern, version string) string {
+	if afterV.MatchString(pattern) {
+		version = strings.TrimPrefix(version, "v")
+	}
+
+	return strings.ReplaceAll(pattern, "*", version)
+}
+
 // The algorithms a value may fix its content by.
 const (
 	sha1   = "sha1"

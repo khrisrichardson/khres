@@ -6,6 +6,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -62,10 +63,9 @@ func TestJudge(t *testing.T) {
 	}
 }
 
-// A host that cannot be reached or that fails with a server error, a registry
-// that answers but that it has no such thing, or Sigstore's trusted root that
-// cannot be fetched, is unreachable, whatever else went wrong beside it; any
-// other answer, even a release host's refusal, is not.
+// A host that cannot be reached, or that answers with an error or in part, or
+// Sigstore's trusted root that cannot be fetched, is unreachable, whatever else
+// went wrong beside it; one that answers that it has no such thing is not.
 func TestUnreachable(t *testing.T) {
 	refused := &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: errors.New("refused")}
 
@@ -77,7 +77,9 @@ func TestUnreachable(t *testing.T) {
 		"trusted root": {fmt.Errorf("the rule: %w", fmt.Errorf("%w: offline", errTrustedRoot)), true},
 		"answered":     {errors.New("no valid signature found"), false},
 		"server error": {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 503}), true},
-		"refusing":     {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 403}), false},
+		"refusing":     {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 403}), true},
+		"none there":   {fmt.Errorf("the bundle: %w", fetch.ErrNotFound), false},
+		"cut short":    {fmt.Errorf("the bundle: %w", io.ErrUnexpectedEOF), true},
 		"registry refusing": {
 			fmt.Errorf("the tag: %w", &transport.Error{StatusCode: http.StatusForbidden}), true,
 		},

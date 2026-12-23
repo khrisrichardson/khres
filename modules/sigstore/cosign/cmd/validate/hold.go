@@ -116,7 +116,42 @@ func (*CosignValidate) ImageRejection(
 	return rejection(newVerifier().pinnedRef(ctx, rules, policy.Repository(image), image))
 }
 
-// rejection returns what verifying an image returned as why its rule rejects
+// ReleaseFileRejection returns why the first rule of source that governs a file
+// of a GitHub release rejects it, or nothing when that rule accepts it, as
+// Signatures verifies it.
+//
+// It says what ImageRejection says of an image, and fails when it does: a file no
+// rule governs is rejected, and one that could not be verified is neither.
+// +cache="session"
+func (*CosignValidate) ReleaseFileRejection(
+	ctx context.Context,
+	// The workspace's policy files, and .gitattributes.
+	source *dagger.Directory,
+	// The repository on GitHub, as owner/name.
+	repository string,
+	// The release's tag.
+	tag string,
+	// The file's name.
+	file string,
+	// The file's digest, as sha256:<hex>.
+	digest string,
+) (string, error) {
+	owner, repo, _ := strings.Cut(repository, "/")
+	if !release.ValidOwner(owner) || !release.ValidRepo(repo) || !release.ValidAsset(file) {
+		return "", fmt.Errorf("%s of %s names no file of a GitHub release", file, repository)
+	}
+
+	rules, err := rulesOf(ctx, source)
+	if err != nil {
+		return "", err
+	}
+
+	return rejection(newVerifier().release(ctx, rules, &release.Asset{
+		Owner: owner, Repo: repo, Name: file, Tag: tag, Digest: digest,
+	}))
+}
+
+// rejection returns what verifying an image or a file returned as why its rule rejects
 // it, or as the error that it could not be verified.
 func rejection(err error) (string, error) {
 	switch {

@@ -28,7 +28,6 @@ import (
 	"maps"
 	"regexp"
 	"slices"
-	"strings"
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
 	packageurl "github.com/package-url/packageurl-go"
@@ -61,9 +60,6 @@ const leftOut = "The packages this workspace pins by a marked value, and the mod
 // fixes its content.
 var source = regexp.MustCompile(
 	`^github\.com/([^/@]+)/([^/@]+?)(?:\.git)?(?:/([^@]+))?@([0-9a-f]{40})$`)
-
-// afterV finds the * of a file name that has the v of a version before it.
-var afterV = regexp.MustCompile(`(^|[^A-Za-z0-9])v\*`)
 
 // BOM returns the bill of materials of the workspace name, which pins marked
 // and installs modules, the sources of dagger.toml's modules from elsewhere, by
@@ -207,7 +203,7 @@ func component(pin *marker.Pin) (*cdx.Component, error) {
 	}
 
 	if pattern, ok := qualifiers[fileName]; ok {
-		kind, qualifiers[fileName] = cdx.ComponentTypeFile, named(pattern, pin.Version)
+		kind, qualifiers[fileName] = cdx.ComponentTypeFile, marker.FileName(pattern, pin.Version)
 	}
 
 	p.Qualifiers = packageurl.QualifiersFromMap(qualifiers)
@@ -216,16 +212,6 @@ func component(pin *marker.Pin) (*cdx.Component, error) {
 	c.Hashes = hashes
 
 	return c, nil
-}
-
-// named returns the name of the file that pattern matches in the release
-// version: its * is the version, without the v the pattern already has.
-func named(pattern, version string) string {
-	if afterV.MatchString(pattern) {
-		version = strings.TrimPrefix(version, "v")
-	}
-
-	return strings.ReplaceAll(pattern, "*", version)
 }
 
 // installed returns the module dagger.toml installs from from, with no place.

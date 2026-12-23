@@ -44,6 +44,8 @@ type Release struct {
 type Asset struct {
 	Name   string `json:"name"`
 	Digest string `json:"digest"`
+	// URL is where GitHub serves the file.
+	URL string `json:"browser_download_url"`
 }
 
 // sha256Digest is a digest as GitHub writes it: sha256: and 64 lower-case
