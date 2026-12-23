@@ -36,7 +36,12 @@ func TestJudgeCommit(t *testing.T) {
 			}
 
 			if len(run.Artifacts) != 1 {
-				t.Errorf("artifacts = %d, want 1", len(run.Artifacts))
+				t.Fatalf("artifacts = %d, want 1", len(run.Artifacts))
+			}
+
+			if how := run.Artifacts[0].Properties.Properties[outcome.Examined]; how !=
+				outcome.ExaminedReported {
+				t.Errorf("the commit is %v, want reported", how)
 			}
 
 			for _, r := range run.Results {

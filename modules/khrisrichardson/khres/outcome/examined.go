@@ -43,6 +43,16 @@ const (
 	KindGitCommits Kind = "git-commits"
 	// KindContainerImage is a container image.
 	KindContainerImage Kind = "container-image"
+	// KindPackage is a package, named by its package URL.
+	KindPackage Kind = "package"
+	// KindDownload is what a host serves, named by its URL.
+	KindDownload Kind = "download"
+	// KindGitRefs are the refs of a repository, named by the namespace they are
+	// in, as refs/tags.
+	KindGitRefs Kind = "git-refs"
+	// KindDaggerFunction is a function of a Dagger module that the check called,
+	// or the service it returned, named by its DAG link.
+	KindDaggerFunction Kind = "dagger-function"
 )
 
 // The roles SARIF gives an artifact (§3.24.6): one the tool was instructed to
@@ -69,6 +79,9 @@ func Given(run *sarif.Run, kind Kind, names ...string) {
 // Reported lists in run each of names, inputs of kind, as one its tool's own
 // output names. The names come from that output, never from what the check asked
 // for, or an input the tool skipped would look examined.
+//
+// A check that judges by its own code is its own tool. It names each input it
+// read and judged, never the list it set out to read.
 func Reported(run *sarif.Run, kind Kind, names ...string) {
 	for _, n := range names {
 		examined(run, kind, n, ExaminedReported)

@@ -85,7 +85,10 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 			examined = append(examined, binaryProduct(bin))
 		}
 
-		judgePinned(run, examined, verdict(found, acc, scanned))
+		// The scan names each binary before govulncheck reads it, which does not
+		// say what it read.
+		outcome.Given(run, outcome.KindPackage, examined...)
+		judgePinned(run, verdict(found, acc, scanned))
 
 		return nil
 	})

@@ -32,7 +32,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("git-validate conflict-markers", "xxh3:0000000000000000")
-			judge(run, conflictMarker, c.examined, c.found)
+			outcome.Reported(run, outcome.KindFile, c.examined...)
+			judge(run, conflictMarker, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
@@ -45,7 +46,8 @@ func TestJudge(t *testing.T) {
 // file alone.
 func TestJudgeLocates(t *testing.T) {
 	run := outcome.NewRun("git-validate executables", "xxh3:0000000000000000")
-	judge(run, executableBinary, []string{yamlFile, binaryFile}, []hit{
+	outcome.Reported(run, outcome.KindFile, yamlFile, binaryFile)
+	judge(run, executableBinary, []hit{
 		{file: yamlFile, line: 3, text: "marker"},
 		{file: binaryFile, text: "an executable binary, ELF"},
 	})

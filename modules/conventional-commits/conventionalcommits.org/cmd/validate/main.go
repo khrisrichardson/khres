@@ -193,7 +193,7 @@ type violation struct {
 func judgeCommit(run *sarif.Run, uri string, found []violation) {
 	run.Results = []*sarif.Result{}
 
-	run.AddDistinctArtifact(uri)
+	outcome.Reported(run, outcome.KindGitCommits, uri)
 
 	for _, v := range found {
 		run.Results = append(run.Results, commitResult(v.rule, uri, v.err))

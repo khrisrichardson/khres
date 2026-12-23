@@ -133,7 +133,7 @@ func shellWidths(ctx context.Context, src *core.Directory, file string) (*sarif.
 		return run, fmt.Errorf("read %s: %w", file, err)
 	}
 
-	run.AddDistinctArtifact(file)
+	outcome.Reported(run, outcome.KindFile, file)
 
 	run.Results = []*sarif.Result{}
 	for _, w := range wideShellLines(contents, width) {

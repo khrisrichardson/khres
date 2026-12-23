@@ -19,6 +19,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 
 	"dagger/talos-validate/internal/dagger"
@@ -122,7 +123,9 @@ func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		judge(run, examined, found)
+		// The suite says nothing of the template its cluster was made from.
+		outcome.Given(run, outcome.KindFile, examined...)
+		judge(run, found)
 
 		return nil
 	})

@@ -24,7 +24,8 @@ func TestJudge(t *testing.T) {
 		"no file":  {nil, nil, outcome.CouldNotRun},
 	} {
 		run := outcome.NewRun("validate tool-modules-generated", "v0.0.0")
-		judge(run, rule, c.examined, c.found)
+		outcome.Reported(run, outcome.KindFile, c.examined...)
+		judge(run, rule, c.found)
 
 		if got := outcome.Of(run); got != c.want {
 			t.Errorf("%s: outcome = %v, want %v", name, got, c.want)

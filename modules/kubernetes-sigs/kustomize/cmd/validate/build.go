@@ -204,7 +204,8 @@ func judgeBuilds(run *sarif.Run, built []string, rejected map[string]string, unc
 	run.Results = []*sarif.Result{}
 
 	for _, dir := range built {
-		run.AddDistinctArtifact(dir)
+		// kustomize does not say what it read of a kustomization.
+		outcome.Given(run, outcome.KindDirectory, dir)
 
 		if said, ok := rejected[dir]; ok {
 			run.Results = append(run.Results, kustomizationResult("build-fails", dir,

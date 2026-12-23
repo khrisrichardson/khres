@@ -12,6 +12,8 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
 	"dagger/kustomize-validate/internal/dagger/clients/kustomize"
 )
 
@@ -92,7 +94,8 @@ func buildTwice(
 // two of each was not built twice, which leaves nothing to compare.
 func judge(run *sarif.Run, b builds) error {
 	run.Results = []*sarif.Result{}
-	run.AddDistinctArtifact(b.root)
+	// The builds were handed the module, and do not say what of it they read.
+	outcome.Given(run, outcome.KindDirectory, b.root)
 
 	if len(b.binaries) != 2 || len(b.images) != 2 {
 		return fmt.Errorf("%s: %d binaries and %d images, not two of each",

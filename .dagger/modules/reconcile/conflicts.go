@@ -12,6 +12,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/reconcile/internal/dagger"
 )
@@ -48,7 +49,8 @@ func (*Reconcile) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		judge(run, claimed, conflicting(conflicts))
+		outcome.Reported(run, outcome.KindFile, claimed...)
+		judge(run, conflicting(conflicts))
 
 		return nil
 	})

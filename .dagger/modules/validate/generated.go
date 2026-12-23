@@ -16,6 +16,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger/validate/internal/dagger"
@@ -68,7 +69,10 @@ func toolModulesGenerated(ctx context.Context, src *dagger.Directory, run *sarif
 
 	files := toolModuleSources(records, sources)
 
-	var found []finding
+	var (
+		read  []string
+		found []finding
+	)
 
 	for _, file := range files {
 		contents, err := src.File(file).Contents(ctx)
@@ -81,13 +85,16 @@ func toolModulesGenerated(ctx context.Context, src *dagger.Directory, run *sarif
 			return err
 		}
 
+		read = append(read, file)
+
 		if !isGenerated {
 			found = append(found, finding{file: file, message: "written by hand in a tool " +
 				"module: move what it does to its caller, or to a library or module of its own"})
 		}
 	}
 
-	judge(run, "tool-module-not-generated", files, found)
+	outcome.Reported(run, outcome.KindFile, read...)
+	judge(run, "tool-module-not-generated", found)
 
 	return nil
 }

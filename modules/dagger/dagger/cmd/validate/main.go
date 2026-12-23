@@ -14,6 +14,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/dagger-validate/internal/dagger"
 )
@@ -56,8 +57,8 @@ func judgeDirectories(run *sarif.Run, paths []string) {
 	var directories []string
 
 	for _, p := range paths {
-		if strings.HasSuffix(p, "/") {
-			directories = append(directories, p)
+		if dir, ok := strings.CutSuffix(p, "/"); ok {
+			directories = append(directories, dir)
 		}
 	}
 
@@ -65,11 +66,15 @@ func judgeDirectories(run *sarif.Run, paths []string) {
 	found := make([]finding, 0, len(empty))
 
 	for _, dir := range empty {
-		found = append(found, finding{file: dir, message: "git stores no empty directory, " +
-			"so this one makes the checkout a different Dagger input from its clones: remove it"})
+		found = append(found, finding{
+			file: strings.TrimSuffix(dir, "/"),
+			message: "git stores no empty directory, so this one makes the checkout a different " +
+				"Dagger input from its clones: remove it",
+		})
 	}
 
-	judge(run, "empty-directory", directories, found)
+	outcome.Reported(run, outcome.KindDirectory, directories...)
+	judge(run, "empty-directory", found)
 }
 
 // emptyDirectories returns the directories among paths that contain nothing.

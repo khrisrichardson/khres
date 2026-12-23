@@ -11,6 +11,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/dagger-validate/internal/dagger"
 )
@@ -58,7 +59,8 @@ func judgeSkips(run *sarif.Run, err error) error {
 		}
 	}
 
-	judge(run, "skip-names-no-function", []string{declaration.Config}, found)
+	outcome.Reported(run, outcome.KindFile, declaration.Config)
+	judge(run, "skip-names-no-function", found)
 
 	return nil
 }

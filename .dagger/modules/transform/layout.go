@@ -13,6 +13,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/transform/internal/dagger"
 )
@@ -79,7 +80,10 @@ func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 
 		projects := projectsOf(contents)
 
-		var found []finding
+		var (
+			judged []string
+			found  []finding
+		)
 
 		for _, project := range projects {
 			lacks, err := t.projectFindings(ctx, project)
@@ -87,10 +91,12 @@ func (*Transform) Layout(ctx context.Context, ws *dagger.Workspace) error {
 				return err
 			}
 
+			judged = append(judged, project)
 			found = append(found, lacks...)
 		}
 
-		judge(run, projects, found)
+		outcome.Reported(run, outcome.KindDirectory, judged...)
+		judge(run, found)
 
 		return nil
 	})

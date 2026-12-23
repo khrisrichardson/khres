@@ -39,14 +39,9 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 	return outcome.Err(run)
 }
 
-// judge fills run with examined, the files a check read, and found, a result
-// each, at its file.
-func judge(run *sarif.Run, examined []string, found []finding) {
+// judge fills run with found, what a check found, a result each, at its file.
+func judge(run *sarif.Run, found []finding) {
 	run.Results = []*sarif.Result{}
-
-	for _, e := range examined {
-		run.AddDistinctArtifact(e)
-	}
 
 	for _, f := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).

@@ -86,7 +86,8 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 			examined = append(examined, wolfiPURL(p.Name, p.Version))
 		}
 
-		judgePinned(run, examined, found)
+		outcome.Reported(run, outcome.KindPackage, examined...)
+		judgePinned(run, found)
 
 		return nil
 	})

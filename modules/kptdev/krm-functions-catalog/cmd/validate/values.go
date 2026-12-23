@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/krm-functions-catalog-validate/internal/dagger"
@@ -52,7 +53,8 @@ func (*KrmFunctionsCatalogValidate) Values(ctx context.Context, ws *dagger.Works
 			return err
 		}
 
-		judge(run, "setter-writes-values", pinFiles(pins), divergent(pins))
+		outcome.Reported(run, outcome.KindFile, pinFiles(pins)...)
+		judge(run, "setter-writes-values", divergent(pins))
 
 		return nil
 	})

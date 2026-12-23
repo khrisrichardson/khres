@@ -103,7 +103,8 @@ func keep(
 	}
 
 	if err == nil {
-		judge(run, rule, examined, found)
+		outcome.Reported(run, outcome.KindFile, examined...)
+		judge(run, rule, found)
 	} else {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -117,12 +118,8 @@ func keep(
 
 // judge fills run with examined, the files a check read, and found, each
 // result of rule at its file and, when it has one, its line.
-func judge(run *sarif.Run, rule string, examined []string, found []hit) {
+func judge(run *sarif.Run, rule string, found []hit) {
 	run.Results = []*sarif.Result{}
-
-	for _, file := range examined {
-		run.AddDistinctArtifact(file)
-	}
 
 	for _, h := range found {
 		location := sarif.NewPhysicalLocation().

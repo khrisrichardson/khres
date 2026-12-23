@@ -39,7 +39,8 @@ func TestJudge(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun("talos-validate ports", "v0.0.0")
-			judge(run, c.examined, c.found)
+			outcome.Reported(run, outcome.KindFile, c.examined...)
+			judge(run, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)

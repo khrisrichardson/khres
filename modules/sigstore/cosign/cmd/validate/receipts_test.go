@@ -32,7 +32,8 @@ func TestJudge(t *testing.T) {
 	examined := []string{imagePURL(talosImage, talosRef), nodeFile}
 
 	clean := outcome.NewRun("cosign-validate signatures", "v0.0.0")
-	judge(clean, examined, nil)
+	outcome.Reported(clean, outcome.KindFile, examined...)
+	judge(clean, nil)
 
 	if got := outcome.Of(clean); got != outcome.Clean {
 		t.Errorf("clean outcome = %v, want %v", got, outcome.Clean)
@@ -43,7 +44,8 @@ func TestJudge(t *testing.T) {
 	}
 
 	found := outcome.NewRun("cosign-validate signatures", "v0.0.0")
-	judge(found, examined, []finding{{nodeFile, ruleRejects, denial}})
+	outcome.Reported(found, outcome.KindFile, examined...)
+	judge(found, []finding{{nodeFile, ruleRejects, denial}})
 
 	if got := outcome.Of(found); got != outcome.Findings {
 		t.Fatalf("found outcome = %v, want %v", got, outcome.Findings)

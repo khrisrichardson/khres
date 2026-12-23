@@ -73,6 +73,13 @@ func TestJudgeBuilds(t *testing.T) {
 				t.Errorf("artifacts = %d, want %d", len(run.Artifacts), c.artifacts)
 			}
 
+			for _, a := range run.Artifacts {
+				if a.Properties.Properties[outcome.Examined] != outcome.ExaminedGiven {
+					t.Errorf("%s = %v, want given: kustomize does not say it read it", *a.Location.URI,
+						a.Properties.Properties)
+				}
+			}
+
 			rules := make([]string, 0, len(run.Results))
 			for _, r := range run.Results {
 				rules = append(rules, *r.RuleID)

@@ -5,6 +5,7 @@ package main
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
@@ -75,5 +76,31 @@ func TestJudgeSkips(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A directory is named without the slash Directory.glob ends it with, as every
+// other check names one, where it is examined and where it is found empty.
+func TestJudgeDirectoriesNames(t *testing.T) {
+	run := outcome.NewRun("dagger-validate empty-directories", version)
+	judgeDirectories(run, []string{"c/", "c/b/"})
+
+	names := make([]string, 0, len(run.Artifacts))
+	for _, a := range run.Artifacts {
+		names = append(names, *a.Location.URI)
+
+		if a.Properties.Properties[outcome.Examined] != outcome.ExaminedReported ||
+			!slices.Contains(a.Roles, "directory") {
+			t.Errorf("%s = %+v, want a directory, reported", *a.Location.URI, a)
+		}
+	}
+
+	if want := []string{"c", "c/b"}; !slices.Equal(names, want) {
+		t.Errorf("examined %v, want %v", names, want)
+	}
+
+	if len(run.Results) != 1 ||
+		*run.Results[0].Locations[0].PhysicalLocation.ArtifactLocation.URI != "c/b" {
+		t.Errorf("results = %+v, want one at c/b", run.Results)
 	}
 }

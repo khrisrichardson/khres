@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	// Registers sourceBuilds, the collection, with the engine's discovery.
@@ -167,7 +168,9 @@ func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
 		found[i] = finding{file: file, message: f.message()}
 	}
 
-	judge(run, "source-build-reaches-fixed", []string{file}, found)
+	// Another module builds what the record names, and says nothing of the record.
+	outcome.Given(run, outcome.KindFile, file)
+	judge(run, "source-build-reaches-fixed", found)
 
 	if len(unfixed) > 0 {
 		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").

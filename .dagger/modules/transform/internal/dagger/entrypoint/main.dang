@@ -57,7 +57,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Arguments", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Arguments fails when a tool module passes its CLI a file or secret wrongly.\n\nIt must pass a File or Directory mounted, by its path, and a Secret by a\nmounted file's path or in the environment, never on the command line: a\ncaller hands a tool module the value itself, identified by its content,\nrather than a path it must arrange to exist in the CLI's container. It runs\neach template's module with an entrypoint that prints what it was given:\nshfmt, from the flag template, and syft's scan, from the subcommand\ntemplate, each passed a file, a directory, a secret as a file and the same\nsecret in the environment. Then it runs shfmt itself on a file passed by its\npath and then as its standard input, which it prints formatted, so a real CLI\nreads what was mounted.\n\nIts receipt examines each function the cases call, by its DAG link, and\nfinds each case whose CLI was given or printed the wrong thing, at the\nfunction that ran it.")
-            .withSourceMap(sourceMap("arguments.go", 79, 1))
+            .withSourceMap(sourceMap("arguments.go", 80, 1))
             .withCheck
         )
         .withFunction(
@@ -77,7 +77,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Changes fails when a tool module's changes hold more or less than its tool wrote.\n\nA tool module returns what its tool changed in the source as a Changeset,\nwhich a caller applies over a working tree, so the Changeset must hold the\nfiles the tool wrote and no other. It runs shfmt, from the generated flag\ntemplate, over planted sources: listing a file it would not rewrite, which\nwrites nothing, and rewriting a file, which writes it alone.\n\nIts receipt examines the function each case calls, by its DAG link, and\nfinds each case whose changes differ from what shfmt wrote, at that\nfunction.")
-            .withSourceMap(sourceMap("changes.go", 48, 1))
+            .withSourceMap(sourceMap("changes.go", 50, 1))
             .withCheck
         )
         .withFunction(
@@ -125,9 +125,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Layout fails when a project's README is missing or lacks a section's markers.\n\nThis repository keeps one project per upstream repository, at\nmodules/<owner>/<repo>. Each has a README, where a reviewer starts, and\ntransform/docs fills its sections only between their BEGIN and END markers,\nso a project's README holds the markers of every section it can fill:\nrunning, for a project with modules or a KRM function, modules, for one with\nmodules, and library, for one with Go packages others import. Where a module\nlies says nothing about it, so its place is not checked. The library modules\nassume none of this; it is this repository's own. Its receipt examines each\nproject, and finds each missing README, at the project, and each missing\nsection, at its README.")
-            .withSourceMap(sourceMap("layout.go", 69, 1))
+            .withSourceMap(sourceMap("layout.go", 70, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 69, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 70, 47))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))

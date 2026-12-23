@@ -45,20 +45,20 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("DaggerValidate", description: "DaggerValidate checks that the workspace is what Dagger and git both see.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("EmptyDirectories", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("EmptyDirectories fails when the workspace has an empty directory.\n\nIt fails too when it could not list the workspace.\n\nDagger's cache keys a directory by its whole tree, empty directories\nincluded, but git stores no empty directory. A checkout holding one is\ntherefore a different input from every clone of the same commit, so neither\nreuses the other's cache: a clone re-runs every check that reads the\nworkspace, though every file matches. Its receipt examines each directory\nand finds each empty one; a workspace with none examined nothing.")
-            .withSourceMap(sourceMap("main.go", 38, 1))
+            .withSourceMap(sourceMap("main.go", 39, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 38, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 39, 62))
         )
         .withFunction(
           function("Skips", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Skips fails when a skip in dagger.toml names no function of its module.\n\nIt fails too when it could not read the configuration or the modules.\n\nA module's check.skip, generate.skip or up.skip removes the functions it\nnames from what the workspace checks, generates or serves. One that names\nno function, after a rename or a removal, removes nothing and says nothing,\nso each must name a function of its module's main object, by name. Dagger\ndoes not report such a pattern itself (dagger/dagger#15629); this check is\nremoved once it does. Its receipt examines dagger.toml and finds each such\nskip.")
-            .withSourceMap(sourceMap("skips.go", 34, 1))
+            .withSourceMap(sourceMap("skips.go", 35, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("skips.go", 34, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("skips.go", 35, 51))
         )
         .withConstructor(function("", typeDef.withObject("DaggerValidate")))
     ]

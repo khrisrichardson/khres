@@ -23,15 +23,10 @@ type rejection struct {
 	path, said string
 }
 
-// judge fills run with examined, each template validated, and a result for
-// each template omnictl rejects, at its path. omnictl's word on a template is
-// whole, so a rejected template is one result.
-func judge(run *sarif.Run, examined []string, rejected []rejection) {
+// judge fills run with a result for each template omnictl rejects, at its path.
+// omnictl's word on a template is whole, so a rejected template is one result.
+func judge(run *sarif.Run, rejected []rejection) {
 	run.Results = []*sarif.Result{}
-
-	for _, e := range examined {
-		run.AddDistinctArtifact(e)
-	}
 
 	for _, r := range rejected {
 		run.Results = append(run.Results, sarif.NewRuleResult(ruleRejected).
