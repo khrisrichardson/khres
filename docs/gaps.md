@@ -54,7 +54,7 @@ check covers, each with the reason and what stands in for it.
   its module's `tool.yaml`, and this one has none. Only that check runs it, on
   the workspace's own machine configs, and it is never installed or published.
   This workspace has no cluster, so it skips the check.
-- A function's binary records its own module, and the workspace modules it
+- A function's binary records its own module, and the repository's modules it
   builds with, as `(devel)`: Go reads a main module's version from version
   control, and the function is built from the workspace, which holds no `.git`.
   Stamping the commit into the build would make the checkout, not only its

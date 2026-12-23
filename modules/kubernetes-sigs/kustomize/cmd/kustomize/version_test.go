@@ -15,8 +15,8 @@ const (
 	pseudo    = "v0.0.0-20261206120000-0123456789ab"
 )
 
-// A workspace module that syft leaves unknown gets the version, in its package
-// URL too; any other package keeps its own.
+// A module of the repository that syft leaves unknown gets the version, in its
+// package URL too; any other package keeps its own.
 func TestStampSPDX(t *testing.T) {
 	doc := `{"spdxVersion": "SPDX-2.3", "packages": [
 	  {"name": "` + gitModule + `", "versionInfo": "UNKNOWN", "externalRefs": [
@@ -68,8 +68,8 @@ func TestStampSPDX(t *testing.T) {
 }
 
 // A component that Go's build info gives (devel) gets the version when it is a
-// workspace module or a package in one, wherever it is in the document; its
-// bom-ref, which other entries refer to, and every other component stay.
+// module of the repository or a package in one, wherever it is in the document;
+// its bom-ref, which other entries refer to, and every other component stay.
 func TestStampCycloneDX(t *testing.T) {
 	main := gitModule + "/cmd/transform"
 	doc := `{"bomFormat": "CycloneDX", "version": 1,

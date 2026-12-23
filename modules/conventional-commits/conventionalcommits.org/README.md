@@ -5,7 +5,7 @@
 | Module                             | Path                           | What it is                                                                                                                                                 |
 | :--------------------------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `conventionalcommits-org-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the repository's commits with the grammar releases read them by, and that a release announces each break of a Dagger interface |
-| `release`                          | [`cmd/release`](cmd/release)   | A Dagger module that plans the workspace's next release from its history: whether one is due, its version and its notes                                    |
+| `release`                          | [`cmd/release`](cmd/release)   | A Dagger module that plans the repository's next release from its history: whether one is due, its version and its notes                                   |
 
 <!-- END modules -->
 
@@ -38,7 +38,7 @@ more. The check reads a pull request at the merge GitHub makes of it, and fails
 one whose merge brings more than one commit, so the message that lands is the
 one it read; a push to `main`, with no merge, has nothing to count.
 
-The `release` module, [`cmd/release`](cmd/release), gives it the workspace's
+The `release` module, [`cmd/release`](cmd/release), gives it the repository's
 history through Dagger's Git API, and `release.yaml` cuts the release it plans
 each week, as the decision
 [releases are cut weekly, from the commits](../../../docs/decisions/0012-releases-are-cut-weekly-from-the-commits.md)

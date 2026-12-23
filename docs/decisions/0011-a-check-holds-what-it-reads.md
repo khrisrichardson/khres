@@ -37,9 +37,9 @@ one item per unit.
   itself.
 - **Per-unit work is a collection.** golangci-lint and `go test` become one item
   per Go module, keyed by the module's path (`+collection`, `+keys`, `+get`). An
-  item holds its module and the workspace modules its `go.mod` replaces, since
-  those are what it builds and lints against, and each item is a check of its
-  own.
+  item holds its module and the modules of the repository its `go.mod` replaces
+  by their directories, since those are what it builds and lints against, and
+  each item is a check of its own.
 - **`reconcile plan` reaches items as it reaches checks**, from what each item
   holds, and lists the items it reaches. A change to one Go module runs that
   module's items and those of the modules that replace it.

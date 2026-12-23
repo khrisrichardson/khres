@@ -31,7 +31,7 @@ func goModRequiring(path string, requires ...string) string {
 
 const ws = "github.com/khrisrichardson/khres/"
 
-// A module's workspace replaces are the workspace modules it requires and
+// A module's workspace replaces are the repository's modules it requires and
 // those they require in turn, each by its directory relative to the module's,
 // and none of what it requires from elsewhere.
 func TestReplacesFor(t *testing.T) {

@@ -7,7 +7,7 @@
 // reads finds in place of its stand-in, each Discovery reading Dagger's
 // Directory through tree/directory.
 //
-// It rests on discovery, tree, tree/directory and workspace.
+// It rests on declaration and its model, discovery, tree and tree/directory.
 package directory
 
 import (

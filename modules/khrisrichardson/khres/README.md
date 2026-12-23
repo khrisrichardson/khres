@@ -52,7 +52,7 @@ tests, and resolves the sources of the root and of each item. Each collection is
 a discovery.Discovery with Items, which the package that owns it registers; this
 package looks it up by its name.
 
-It rests on workspace, discovery, discovery/directory and tree/directory.
+It rests on declaration, discovery, discovery/directory and tree/directory.
 
 </details>
 
@@ -97,7 +97,7 @@ it by its name. A Discovery may exclude what other stand-ins find.
 It is the engine's model of discovery, with no Dagger in it: each Discovery
 reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 
-It rests on tree and workspace alone.
+It rests on tree and the declaration model alone.
 
 </details>
 
@@ -109,7 +109,7 @@ reads the workspace through a Files with what each Discovery it reads finds in
 place of its stand-in, each Discovery reading Dagger's Directory through
 tree/directory.
 
-It rests on discovery, tree, tree/directory and workspace.
+It rests on declaration and its model, discovery, tree and tree/directory.
 
 </details>
 
@@ -406,10 +406,11 @@ declaration.RegisterPart, and the stand-ins Files, for the files that hold pins,
 and Transformers, for what the KRM functions are built from, with
 discovery.Register.
 
-It rests on the engine's discovery, tree and workspace packages, on Go's module
-package, for the files a KRM function's Go packages embed, on kpt's setters and
-krmignore packages, and on kustomize's krm/function package, which finds the KRM
-functions. It reads a tree.Tree, with no Dagger in it.
+It rests on the engine's declaration, discovery and tree packages, on the marker
+and sources packages, on Go's module package, for the files a KRM function's Go
+packages embed, on kpt's setters and krmignore packages, and on kustomize's
+krm/function package, which finds the KRM functions, and krm/document, which
+finds the KRM documents. It reads a tree.Tree, with no Dagger in it.
 
 </details>
 

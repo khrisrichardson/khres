@@ -35,8 +35,8 @@ ShellBlockLanguages, the languages a fenced block of Markdown names when it
 holds a shell script, and reads shfmt's own list of scripts: Find, the arguments
 that print it, and Listed, the paths in it.
 
-It rests on the engine's discovery, tree and workspace packages, and reads a
-tree.Tree, with no Dagger in it.
+It rests on the engine's declaration, discovery, git attributes and tree
+packages, and its finders read a tree.Tree, with no Dagger in it.
 
 </details>
 

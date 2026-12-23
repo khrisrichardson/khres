@@ -48,7 +48,7 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("GoGenerate", description: "GoGenerate writes what Go needs before a module of the workspace builds.", sourceMap: sourceMap("main.go", 38, 6))
         .withFunction(
           function("Modules", typeDef.withObject("Changeset"))
-            .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory dagger.toml records. The SDK writes no go.mod for a\nmodule inside another Go module, as many of the workspace's are, so Modules\nwrites one: it requires the SDK and each workspace module the module's\nhand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module whose\nmain.go is generated starts from what its generator writes.\nIts stale check fails when a hand-written module has no go.mod.")
+            .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory dagger.toml records. The SDK writes no go.mod for a\nmodule inside another Go module, as many of the repository's are, so Modules\nwrites one: it requires the SDK and each of the repository's Go modules the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module whose\nmain.go is generated starts from what its generator writes.\nIts stale check fails when a hand-written module has no go.mod.")
             .withSourceMap(sourceMap("main.go", 86, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 87, 23))
