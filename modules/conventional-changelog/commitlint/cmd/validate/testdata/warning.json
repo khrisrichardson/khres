@@ -1,0 +1,1 @@
+{"valid":true,"errorCount":0,"warningCount":1,"results":[{"valid":true,"errors":[],"warnings":[{"level":1,"valid":false,"name":"body-empty","message":"body may not be empty"}],"input":"feat: say what the change does"}]}

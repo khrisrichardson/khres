@@ -40,7 +40,7 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // Commits fails when HEAD's message breaks the workspace's commitlint rules.
 //
 // It fails too when commitlint could not run, as it could not without a
-// configuration, or with one it cannot read.
+// configuration, or with one that it cannot read or that has no rules.
 //
 // commitlint reads the message on standard input, as its author wrote it:
 // without the suffix a squash merge appends to the header, which would
@@ -49,8 +49,8 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // commit merged in.
 //
 // Its receipt examines that commit, by its hash, which commitlint is given and
-// says nothing of. commitlint reports in text, which no parser reads, so findings
-// carry what it printed and no count of them.
+// says nothing of. Each rule the message breaks is a result at the commit, since
+// commitlint does not say where in the message.
 // +check
 func (*CommitlintValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
 	run := commitsRun(ctx, ws, commitsFiles)
@@ -110,61 +110,7 @@ func examine(ctx context.Context, src *core.Directory, head *core.GitRef) (*sari
 		return run, err
 	}
 
-	outcome.Given(run, outcome.KindGitCommits, "git:"+sha)
-
-	// Under --strict commitlint exits 2 or 3 for what it finds, and 1 only for a
-	// failure of its own; without it, both exit 1.
-	ran := commitlint.New(commitlint.CommitlintOpts{Source: src}).Ctr().WithExec(
-		[]string{"--strict"}, core.ContainerWithExecOpts{
-			UseEntrypoint: true, Stdin: withoutMergeSuffix(message), Expect: core.ReturnTypeAny,
-		})
-
-	code, err := ran.ExitCode(ctx)
-	if err != nil {
-		return run, err
-	}
-
-	stdout, err := ran.Stdout(ctx)
-	if err != nil {
-		return run, err
-	}
-
-	stderr, err := ran.Stderr(ctx)
-	if err != nil {
-		return run, err
-	}
-
-	return run, judge(run, code, stdout, stderr)
-}
-
-// The statuses commitlint exits with under --strict when it found something, as
-// https://commitlint.js.org/reference/cli.html documents: warnings, and errors.
-const (
-	warningsExitCode = 2
-	errorsExitCode   = 3
-)
-
-// judge fills run with how commitlint ended, by code, its exit status, and what
-// it printed, and returns why it could not run, if it could not.
-func judge(run *sarif.Run, code int, stdout, stderr string) error {
-	invocation := run.Invocations[0].WithExitCode(code)
-
-	switch code {
-	case 0:
-		run.Results = []*sarif.Result{}
-	case warningsExitCode, errorsExitCode:
-		outcome.Unparsed(run, strings.TrimSpace(stdout+"\n"+stderr))
-	default:
-		if stderr = strings.TrimSpace(stderr); stderr == "" {
-			stderr = "commitlint printed nothing on stderr"
-		}
-
-		return errors.New(stderr)
-	}
-
-	invocation.WithExecutionSuccessful(true)
-
-	return nil
+	return run, lint(ctx, src, run, "git:"+sha, withoutMergeSuffix(message))
 }
 
 // configured fails when src has no configuration to judge a message by:
