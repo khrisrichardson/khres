@@ -42,10 +42,12 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 	return outcome.Err(run)
 }
 
-// judge fills run with found, what a check found, a result of rule each, at its
-// file.
+// judge adds found, what a check found, to run, a result of rule each, at its
+// file. A check of several rules calls it for each.
 func judge(run *sarif.Run, rule string, found []finding) {
-	run.Results = []*sarif.Result{}
+	if run.Results == nil {
+		run.Results = []*sarif.Result{}
+	}
 
 	for _, f := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult(rule).

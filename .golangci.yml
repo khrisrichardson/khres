@@ -165,7 +165,7 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres
             desc: "the outcomes depend on nothing in this repository"
-        # What a tool.yaml and a sources.yaml hold depends on no module.
+        # What a tool.yaml holds, and what names a source, depend on no module.
         records:
           list-mode: lax
           files:
@@ -174,8 +174,6 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres
             desc: "a record's reader depends on no module"
-          allow:
-          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources
         # The engine's model is plain Go: what a change reaches, who owns
         # which path, and the fixed point of generators import no Dagger SDK
         # and no generated client, so they run and are tested without Dagger.

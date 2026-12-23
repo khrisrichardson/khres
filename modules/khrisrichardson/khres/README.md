@@ -42,7 +42,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                   | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
-| [`pkg/sources`](pkg/sources)                                                         | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                          | yes      |
+| [`pkg/sources`](pkg/sources)                                                         | Names where what a module runs with comes from, each source by its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io package, a GitHub repository, an image, or a file a URL downloads                                                                                                                       | yes      |
 
 <details><summary>engine/collection</summary>
 
@@ -541,18 +541,10 @@ a person.
 
 <details><summary>pkg/sources</summary>
 
-Package sources reads and writes a module's sources.yaml: the sources of what
-the module runs with, each named by its Package URL (purl, ECMA-427) and no
-version, and the upgrade policy it follows for a source where that is not the
-source's default. A version is what a lock holds, and a policy's constraint is
-what its Transformer holds, so neither is here.
-
-A generated tool module's own CLI is not among them: its tool.yaml names that
-source by how it installs the CLI, as Record.Source returns it.
-
-It also reads and writes the lock beside them, sources.lock.yaml: the version of
-every source the module runs with, its own CLI included, and the digest that
-fixes what each version is.
+Package sources names where what a module runs with comes from, each source by
+its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io
+package, a GitHub repository, an image, or a file a URL downloads. Each kind has
+one function, so every reader names a source the same way.
 
 </details>
 

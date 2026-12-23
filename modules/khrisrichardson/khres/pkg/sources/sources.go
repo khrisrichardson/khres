@@ -1,139 +1,19 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package sources reads and writes a module's sources.yaml: the sources of
-// what the module runs with, each named by its Package URL (purl, ECMA-427)
-// and no version, and the upgrade policy it follows for a source where that
-// is not the source's default. A version is what a lock holds, and a policy's
-// constraint is what its Transformer holds, so neither is here.
-//
-// A generated tool module's own CLI is not among them: its tool.yaml names
-// that source by how it installs the CLI, as Record.Source returns it.
-//
-// It also reads and writes the lock beside them, sources.lock.yaml: the
-// version of every source the module runs with, its own CLI included, and
-// the digest that fixes what each version is.
+// Package sources names where what a module runs with comes from, each source by
+// its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io
+// package, a GitHub repository, an image, or a file a URL downloads. Each kind
+// has one function, so every reader names a source the same way.
 package sources
 
 import (
-	"errors"
 	"fmt"
 	"path"
-	"slices"
 	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
-	"go.yaml.in/yaml/v3"
 )
-
-// File is the name of a module's sources, in its directory.
-const File = "sources.yaml"
-
-// Sources is a module's sources.
-type Sources struct {
-	// Requires names each source the module runs with by its purl, without a
-	// version, in order and once each.
-	Requires []string `yaml:"requires"`
-	// Policies names, by the purl of a source the module requires, the
-	// policy it follows for that source where it is not the default: the
-	// qualifier of the second Transformer for the source, which holds the
-	// policy's constraint.
-	Policies map[string]string `yaml:"policies,omitempty"`
-}
-
-// Parse parses and checks a module's sources. A field it does not know is an
-// error, so a file in another shape fails rather than reading as empty; so is
-// a purl that is not canonical or names a version, a source required twice or
-// out of order, and a policy for a source the module does not require.
-func Parse(contents string) (*Sources, error) {
-	dec := yaml.NewDecoder(strings.NewReader(contents))
-	dec.KnownFields(true)
-
-	var s Sources
-	if err := dec.Decode(&s); err != nil {
-		return nil, err
-	}
-
-	return &s, s.check()
-}
-
-// check returns why s is not a module's sources, or nil when it is.
-func (s *Sources) check() error {
-	var problems []error
-
-	for i, purl := range s.Requires {
-		if err := canonical(purl); err != nil {
-			problems = append(problems, err)
-		}
-
-		if i > 0 && s.Requires[i-1] >= purl {
-			problems = append(problems,
-				fmt.Errorf("requires %q after %q: want each once, in order", purl, s.Requires[i-1]))
-		}
-	}
-
-	for purl, policy := range s.Policies {
-		if !slices.Contains(s.Requires, purl) {
-			problems = append(problems, fmt.Errorf("policy %q for %q, which it does not require",
-				policy, purl))
-		}
-
-		if policy == "" {
-			problems = append(problems, fmt.Errorf("empty policy for %q", purl))
-		}
-	}
-
-	return errors.Join(problems...)
-}
-
-// canonical returns why purl is not a canonical purl without a version, or
-// nil when it is one.
-func canonical(purl string) error {
-	p, err := packageurl.FromString(purl)
-	if err != nil {
-		return fmt.Errorf("%q: %w", purl, err)
-	}
-
-	if p.Version != "" {
-		return fmt.Errorf("%q names version %q: a lock holds the version", purl, p.Version)
-	}
-
-	if want := p.ToString(); want != purl {
-		return fmt.Errorf("%q is not canonical: want %q", purl, want)
-	}
-
-	return nil
-}
-
-// Marshal returns s as YAML in the workspace's style, after header: two spaces
-// deep, with a sequence at its parent key's indentation.
-func Marshal(header string, s *Sources) (string, error) {
-	if err := s.check(); err != nil {
-		return "", err
-	}
-
-	return encode(header, s)
-}
-
-// encode returns v as YAML in the workspace's style, after header.
-func encode(header string, v any) (string, error) {
-	b := strings.Builder{}
-	b.WriteString(header)
-
-	enc := yaml.NewEncoder(&b)
-	enc.SetIndent(2)
-	enc.CompactSeqIndent()
-
-	if err := enc.Encode(v); err != nil {
-		return "", err
-	}
-
-	if err := enc.Close(); err != nil {
-		return "", err
-	}
-
-	return b.String(), nil
-}
 
 // Wolfi returns the purl of the Wolfi package named name.
 func Wolfi(name string) string {

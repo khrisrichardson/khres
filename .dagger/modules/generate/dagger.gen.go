@@ -157,20 +157,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Generate).Inventory(&parent, ctx, ws)
-		case "Lock":
-			var parent Generate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Generate).Lock(&parent, ctx, ws)
 		case "Pins":
 			var parent Generate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -206,20 +192,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Generate).SourceBinary(&parent, ctx, source, module)
-		case "Sources":
-			var parent Generate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Generate).Sources(&parent, ctx, ws)
 		case "Tool":
 			var parent Generate
 			err = json.Unmarshal(parentJSON, &parent)

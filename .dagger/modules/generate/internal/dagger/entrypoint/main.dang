@@ -82,13 +82,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("inventory.go", 51, 23))
         )
         .withFunction(
-          function("Lock", typeDef.withObject("Changeset"))
-            .withDescription("Lock writes each module's sources.lock.yaml from its env.yaml.\n\nThe lock holds the version of every source the module runs with, its own\nCLI included, and the digest that fixes what the version is: the sha256 of\nan image or a file, the gitCommit of a build from source, or the name and\nsha256 of each asset of a GitHub release. A Wolfi package's checksums stay\nin apk.lock.json. It fails when the lock's sources are not those\nsources.yaml requires and the CLI tool.yaml installs, and for a value it\ncannot read. env.yaml is the source of truth, so the lock is written from\nit whole, and the stale check fails when the two disagree; nothing reads\nthe lock yet.")
-            .withSourceMap(sourceMap("lock.go", 58, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 59, 23))
-        )
-        .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins writes each module's pins as Go, from its env.yaml.\n\nA module reads what its env.yaml pins, such as the version of the tool it\ninstalls, from the pins.gen.go Pins writes beside it, not by parsing env.yaml\nwhen it runs: pinned returns what a setter writes, pinnedDigest the tag and\ndigest of a release asset or an image, pinnedCommit the tag and commit of a\nGit pin, and wolfiPackages the Wolfi packages, as apk add takes them. So a\nmodule imports no package to read its own pins. The pin transformers move\nenv.yaml, and Pins writes the file again in the same reconcile; its stale\ncheck fails when a pin moved and the file did not.\n\nBeside the env.yaml of each Dagger module, it writes lock.gen.go, with\nwolfiLock, the lock for the wolfi module to install wolfiPackages from, and,\nwhen env.yaml pins Wolfi packages, the module's WolfiLock generator, which\nwrites that lock; with none, wolfiLock returns no lock. A module whose\nenv.yaml pins wolfi-base provides the image, and locks its own packages.")
             .withSourceMap(sourceMap("pins.go", 61, 1))
@@ -101,13 +94,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("installs.go", 144, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's files, of which it reads the module's tool.yaml and\nenv.yaml.", sourceMap: sourceMap("installs.go", 148, 2))
             .withArg("module", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tool module's directory in source.", sourceMap: sourceMap("installs.go", 150, 2))
-        )
-        .withFunction(
-          function("Sources", typeDef.withObject("Changeset"))
-            .withDescription("Sources writes each module's sources.yaml from its env.yaml.\n\nenv.yaml pins each value by a setter that names its source; sources.yaml\nnames the same sources by their purl, without a version, and the policy the\nmodule follows for a source where it is not the default, which a qualifier\non the setter names. A tool module's own CLI is named by how its tool.yaml\ninstalls it, so it is left out, and env.yaml must pin it. It fails for a\nsetter that names no source, for a source pinned by two policies, and for a\npolicy no explicit Transformer defines. Its stale check fails when\nsources.yaml and env.yaml disagree. env.yaml is the source of truth until\nsources.yaml and its lock replace it.")
-            .withSourceMap(sourceMap("sources.go", 57, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("sources.go", 58, 23))
         )
         .withFunction(
           function("Tool", typeDef.withObject("Changeset"))

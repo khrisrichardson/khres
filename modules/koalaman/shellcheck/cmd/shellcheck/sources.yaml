@@ -1,4 +1,0 @@
-# The sources this module runs with, as generate/sources
-# writes them from env.yaml: a tool.yaml's own CLI is not among them.
-requires:
-- pkg:github/koalaman/shellcheck
