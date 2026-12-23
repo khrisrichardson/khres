@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+	"github.com/pelletier/go-toml/v2/unstable"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -443,7 +444,9 @@ func maskTOMLKeys(contents string, paths []string) (Masked, error) {
 
 	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
 
-	return Masked{tomlRemainder(contents, owns), found}, nil
+	text, err := tomlRemainder(contents, owns)
+
+	return Masked{text, found}, err
 }
 
 // tomlOwns returns whether a key is at one of paths, each a dotted key whose *
@@ -473,56 +476,68 @@ func tomlOwns(paths []string) func(key []string) bool {
 
 // tomlRemainder returns each line of contents that sets no key owns reports
 // true for, but table headers and blank lines, after the table it is in: a
-// comment right above a header is the header's table's.
-func tomlRemainder(contents string, owns func(key []string) bool) string {
+// comment right above a header is the header's table's. Which lines set a key is
+// what the TOML parser says, whatever a value of several lines holds.
+func tomlRemainder(contents string, owns func(key []string) bool) (string, error) {
 	var (
-		b        strings.Builder
-		comments []string
+		b               strings.Builder
+		table, comments []string
 	)
 
-	table, open, mine := []string(nil), 0, false
 	keep := func(lines ...string) {
 		for _, line := range lines {
-			b.WriteString(strings.Join(table, ".") + "\t" + line + "\n")
+			b.WriteString(strings.Join(table, ".") + "\t" + strings.TrimSpace(line) + "\n")
 		}
 	}
 
-	for line := range strings.Lines(contents) {
-		t := strings.TrimSpace(line)
-		switch {
-		case open > 0:
-			open += tomlBrackets(t)
-			if !mine {
-				keep(t)
+	p := unstable.Parser{KeepComments: true}
+	p.Reset([]byte(contents))
+
+	for p.NextExpression() {
+		node := p.Expression()
+
+		if node.Kind == unstable.Comment {
+			comments = append(comments, string(node.Data))
+
+			_, below, _ := strings.Cut(contents[node.Raw.Offset+node.Raw.Length:], "\n")
+			if next, _, _ := strings.Cut(below, "\n"); strings.TrimSpace(next) != "" {
+				continue
 			}
-		case strings.HasPrefix(t, "#"):
-			comments = append(comments, t)
+		}
 
-			continue
-		case strings.HasPrefix(t, "["):
-			table = tomlKey(strings.Trim(t, "[]"))
-		case t != "":
-			key, value, _ := strings.Cut(t, "=")
-			mine = owns(slices.Concat(table, tomlKey(strings.TrimSpace(key))))
-			open = tomlBrackets(value)
-
-			keep(comments...)
-			comments = nil
-
-			if !mine {
-				keep(t)
-			}
-
-			continue
+		if node.Kind == unstable.Table || node.Kind == unstable.ArrayTable {
+			table = tomlNodeKey(node)
 		}
 
 		keep(comments...)
 		comments = nil
+
+		if node.Kind == unstable.KeyValue && !owns(slices.Concat(table, tomlNodeKey(node))) {
+			keep(strings.Split(tomlLines(contents, node.Raw), "\n")...)
+		}
 	}
 
-	keep(comments...)
+	return b.String(), p.Error()
+}
 
-	return b.String()
+// tomlNodeKey returns the elements of the key of node, a table header or a
+// statement that sets a key.
+func tomlNodeKey(node *unstable.Node) []string {
+	var key []string
+	for it := node.Key(); it.Next(); {
+		key = append(key, string(it.Node().Data))
+	}
+
+	return key
+}
+
+// tomlLines returns the text of contents from the start of r to the end of the
+// line r ends in, so with the comment after it.
+func tomlLines(contents string, r unstable.Range) string {
+	end := r.Offset + r.Length
+	rest, _, _ := strings.Cut(contents[end:], "\n")
+
+	return contents[r.Offset:end] + rest
 }
 
 // ownedValues appends to found each value of table, at key, whose key owns
@@ -587,28 +602,6 @@ func tomlKey(key string) []string {
 	}
 
 	return elems
-}
-
-// tomlBrackets returns how many more arrays text opens than it closes, outside
-// its strings and comments.
-func tomlBrackets(text string) int {
-	n, quoted := 0, false
-
-	for _, r := range text {
-		switch {
-		case r == '"':
-			quoted = !quoted
-		case quoted:
-		case r == '#':
-			return n
-		case r == '[':
-			n++
-		case r == ']':
-			n--
-		}
-	}
-
-	return n
 }
 
 // marker matches a region's markers, as HTML comments.
