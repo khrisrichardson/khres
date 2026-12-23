@@ -31,10 +31,6 @@ const sourceBuilds = "cli:source-builds"
 // stdlib is the module govulncheck names Go's standard library by.
 const stdlib = "stdlib"
 
-// unfixedID names the notification that lists the vulnerabilities a build
-// reaches that no tagged release fixes.
-const unfixedID = "vulnerabilities-unfixed"
-
 // sourceBuildsFiles is what the check of each build from source reads: the
 // tool module's record and the pins beside it, and the vulnerability database,
 // which changes with no change here.
@@ -81,7 +77,7 @@ type SourceBuild struct {
 	Source *dagger.Directory
 }
 
-// Vulnerabilities fails when the CLI reaches a vulnerability a tagged release fixes.
+// Vulnerabilities fails when the CLI reaches a known vulnerability.
 //
 // It fails too when the CLI could not be built or scanned.
 //
@@ -92,16 +88,16 @@ type SourceBuild struct {
 // generate/installs finds it; one in Go's standard library is fixed by the Go
 // the workspace pins.
 //
-// A vulnerability it reaches that no tagged release fixes does not fail it: no
-// floor or pin could make it pass, and no statement can accept one for a build
-// from source yet. A note on its receipt names each. vuln-validate/binaries is
-// stricter, and refuses one until an OpenVEX statement accepts it.
+// One that no tagged release fixes fails it too, as it does
+// vuln-validate/binaries, though no floor or pin can clear it. Nor can a
+// statement accept it yet: vuln-validate/binaries takes only those about a
+// prebuilt binary. What is left is another form of the CLI, or none.
 //
 // It finds a CLI by its module's tool.yaml, so it does not cover one that other
 // code builds from source, as talos-validate builds the next release's talosctl.
 //
-// Its receipt examines the module's record, and finds each fixed vulnerability
-// the CLI reaches.
+// Its receipt examines the module's record, and finds each vulnerability the CLI
+// reaches, with what fixes it.
 // +check
 // +cache="24h"
 func (b *SourceBuild) Vulnerabilities(ctx context.Context) error {
@@ -157,26 +153,24 @@ func fixesOf(ctx context.Context, binary *dagger.File) ([]fix, error) {
 	return fixes, nil
 }
 
-// judgeBuild fills run with file, the record of the build examined, a result
-// for each of fixes, and a note that names unfixed, the vulnerabilities it
-// reaches that nothing yet fixes, so that a pass says what it leaves out.
+// judgeBuild fills run with file, the record of the build examined, and a result
+// for each of fixes and of unfixed, the vulnerabilities it reaches that a tagged
+// release fixes and that none does.
 func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
-	found := make([]finding, len(fixes))
-	for i, f := range fixes {
-		found[i] = finding{file: file, message: f.message()}
+	found := make([]finding, 0, len(fixes)+len(unfixed))
+	for i := range fixes {
+		found = append(found, finding{file: file, message: fixes[i].message()})
+	}
+
+	for _, id := range unfixed {
+		found = append(found, finding{file: file, message: fmt.Sprintf("the CLI built from source "+
+			"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
+			"to accept it yet: install another form of the CLI, or remove it", id)})
 	}
 
 	// Another module builds what the record names, and says nothing of the record.
 	outcome.Given(run, outcome.KindFile, file)
-	judge(run, "source-build-reaches-fixed", found)
-
-	if len(unfixed) > 0 {
-		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
-			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(unfixedID)).
-			WithMessage(sarif.NewTextMessage(fmt.Sprintf(
-				"%d reached that no tagged release fixes, not refused: %s",
-				len(unfixed), strings.Join(unfixed, ", ")))))
-	}
+	judge(run, "source-build-reaches-vulnerability", found)
 }
 
 // message says what f is and what to do about it.
