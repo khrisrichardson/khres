@@ -1,0 +1,5 @@
+name = "shfmt-transform"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
