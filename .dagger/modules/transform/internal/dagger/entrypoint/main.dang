@@ -167,6 +167,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Caches returns it.", sourceMap: sourceMap("shards.go", 50, 2))
         )
         .withFunction(
+          function("Shared", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Shared returns plan, as Commits gives it, with the jobs of the modules\nsharedModules names made one job, named shared, which runs every check of\ntheirs, each still a check of its own with its own result. A module the plan\nruns a check of that reads the network, as its Files declare, keeps its job:\nthe upgrade job finds that such a check failed by its job's name. The shared\njob restores and keeps cache volumes of its own: those of every module it\nruns, but those all of them skip.\n\nIt is the plan's last step, so it also fails when a job names a check Dagger\ndoes not find: dagger check runs the rest and says nothing of that one.")
+            .withSourceMap(sourceMap("shared.go", 57, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("shared.go", 59, 2))
+            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Commits returns it.", sourceMap: sourceMap("shared.go", 61, 2))
+        )
+        .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
             .withSourceMap(sourceMap("main.go", 460, 1))

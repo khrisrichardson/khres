@@ -9,8 +9,11 @@ import (
 	"testing"
 )
 
+// testCommitsCheck is a check that reads the Git history.
+const testCommitsCheck = "grammar/commits"
+
 // testHistory holds true for the checks that read the Git history.
-var testHistory = map[string]bool{"conform/commits": true, "grammar/commits": true}
+var testHistory = map[string]bool{"conform/commits": true, testCommitsCheck: true}
 
 // commitJobs returns the jobs withCommits makes of plan with testHistory.
 func commitJobs(t *testing.T, plan string) []testJob {
@@ -50,7 +53,7 @@ func TestCommits(t *testing.T) {
 		t.Errorf("the lint job = %+v, want it as it was", j)
 	}
 
-	moved := []string{"conform/commits", "grammar/commits"}
+	moved := []string{"conform/commits", testCommitsCheck}
 
 	j := jobs[2]
 	if j.Job != commitsJob || !slices.Equal(j.Checks, moved) ||
