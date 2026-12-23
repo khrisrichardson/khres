@@ -28,8 +28,8 @@ it loads packages.
 | [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L60)          | fails when deadcode finds a function that nothing reaches         |
 | [`dagger generate --generator=deadcode/version -y`](cmd/deadcode/main.go#L428) | writes version.json: the first of --version, -version and version |
 
-| Pin                                   | Pinned by            | Verified by                                   | Value                                                   |
-| :------------------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/golang/tools.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.54.0@sha1:840f0b128bba02bc898c33841327542134e2b421` |
+| Package                   | Pinned by            | Verified by                                   | Value                                                   |
+| :------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `pkg:github/golang/tools` | `git/git`, by commit | the commit it names, which a build checks out | `v0.54.0@sha1:840f0b128bba02bc898c33841327542134e2b421` |
 
 <!-- END running -->

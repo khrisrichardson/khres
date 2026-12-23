@@ -165,9 +165,9 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)   | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 
-| Pin                                          | Pinned by               | Verified by                                    | Value       |
-| :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
-| `https://packages.wolfi.dev/os?name=go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.5-r0` |
+| Package                 | Pinned by               | Verified by                                    | Value       |
+| :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
+| `pkg:apk/wolfi/go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.5-r0` |
 
 <!-- END running -->

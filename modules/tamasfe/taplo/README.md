@@ -24,8 +24,8 @@ the npm package `@taplo/cli` lags the crate.
 | :-------------------------------------- | :----------------------------- |
 | [`dagger call taplo --help`](cmd/taplo) | lists the functions of `taplo` |
 
-| Pin                                  | Pinned by         | Verified by             | Value    |
-| :----------------------------------- | :---------------- | :---------------------- | :------- |
-| `https://crates.io/crates/taplo-cli` | `rust-lang/cargo` | the checksum the crates | `0.10.0` |
+| Package               | Pinned by         | Verified by             | Value    |
+| :-------------------- | :---------------- | :---------------------- | :------- |
+| `pkg:cargo/taplo-cli` | `rust-lang/cargo` | the checksum the crates | `0.10.0` |
 
 <!-- END running -->

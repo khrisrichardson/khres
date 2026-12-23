@@ -401,8 +401,8 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
 | `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 
-| Pin                                            | Pinned by               | Verified by                                    | Value      |
-| :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
-| `https://packages.wolfi.dev/os?name=kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r4` |
+| Package                   | Pinned by               | Verified by                                    | Value      |
+| :------------------------ | :---------------------- | :--------------------------------------------- | :--------- |
+| `pkg:apk/wolfi/kustomize` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `5.8.3-r4` |
 
 <!-- END running -->

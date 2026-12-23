@@ -18,8 +18,8 @@
 | [`dagger generate --generator=buf/bindings -y`](cmd/buf/bindings.go#L45) | regenerates commands.gen.go from the pinned buf                     |
 | `dagger generate --generator=buf/wolfi-lock -y`                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                      | Pinned by               | Verified by                                    | Value       |
-| :--------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=buf` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.76.0-r2` |
+| Package             | Pinned by               | Verified by                                    | Value       |
+| :------------------ | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/buf` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.76.0-r2` |
 
 <!-- END running -->

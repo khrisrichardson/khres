@@ -6,18 +6,26 @@ package main
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
-const commit = "494aebd61a97f37ecc89458445b1a659d9d23633"
+const (
+	commit = "494aebd61a97f37ecc89458445b1a659d9d23633"
+	// builtPin is the pin of a tool built from source.
+	builtPin = "X_GIT: v1.2.3@sha1:" + commit + " # pin: pkg:github/x/x\n"
+)
 
+// A tool built from source is a tag pinned at its commit, in any YAML file, with
+// the reason the comment above it gives.
 func TestSourcesIn(t *testing.T) {
-	contents := "# Built from source: its releases carry checksum files\n" +
-		"# alone, unsigned.\n" +
-		"GITHUB_COM_X_X_GIT: v1.2.3@sha1:" + commit + " # kpt-set: ${x}@sha1:${y}\n" +
-		"# A package, not built here.\n" +
-		"X_APK: x=1.2.3-r0 # kpt-set: ${x}\n"
-
-	got, err := sourcesIn("modules/x/x/cmd/x/env.yaml", contents)
+	got, err := sourcesIn(pinned(t, tree.Files{
+		"modules/x/x/cmd/x/pins.yaml": "# Built from source: its releases carry checksum files\n" +
+			"# alone, unsigned.\n" + builtPin +
+			"# A package, not built here.\nX_APK: 1.2.3-r0 # pin: pkg:apk/wolfi/x\n",
+		".github/workflows/a.yaml": "uses: actions/cache@" + commit +
+			" # pin: pkg:github/actions/cache\n",
+	}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,24 +40,17 @@ func TestSourcesIn(t *testing.T) {
 }
 
 func TestSourcesInWantsAReason(t *testing.T) {
-	for name, contents := range map[string]string{
-		"no comment":       "X_GIT: v1@sha1:" + commit + "\n",
-		"another comment":  "# Pinned for a fix.\nX_GIT: v1@sha1:" + commit + "\n",
-		"empty reason":     "# Built from source: .\nX_GIT: v1@sha1:" + commit + "\n",
-		"comment too high": "# Built from source: a reason.\n\nX_GIT: v1@sha1:" + commit + "\n",
+	for name, above := range map[string]string{
+		"no comment":       "",
+		"another comment":  "# Pinned for a fix.\n",
+		"empty reason":     "# Built from source: .\n",
+		"comment too high": "# Built from source: a reason.\n\n",
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := sourcesIn("a/env.yaml", contents)
+			_, err := sourcesIn(pinned(t, tree.Files{"a/env.yaml": above + builtPin}))
 			if err == nil || !strings.Contains(err.Error(), "a/env.yaml pins X_GIT") {
 				t.Errorf("sourcesIn error = %v, want one naming the pin", err)
 			}
 		})
-	}
-}
-
-func TestSourcesInSkipsOtherPins(t *testing.T) {
-	got, err := sourcesIn("a/env.yaml", "X_IMAGE: x:v1@sha256:"+commit+commit[:24]+"\n")
-	if err != nil || len(got) != 0 {
-		t.Errorf("sourcesIn = %+v, %v; want none", got, err)
 	}
 }

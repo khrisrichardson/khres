@@ -143,9 +143,9 @@ package's versions reads them in process, with no Dagger call.
 | [`dagger call npm --help`](cmd/npm)                                                                         | lists the functions of `npm`                                                  |
 | `dagger generate --generator=npm/wolfi-lock -y`                                                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
 
-| Pin                                            | Pinned by               | Verified by                                    | Value        |
-| :--------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=nodejs-26` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `26.15.1-r0` |
-| `https://packages.wolfi.dev/os?name=npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r5`  |
+| Package                   | Pinned by               | Verified by                                    | Value        |
+| :------------------------ | :---------------------- | :--------------------------------------------- | :----------- |
+| `pkg:apk/wolfi/nodejs-26` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `26.15.1-r0` |
+| `pkg:apk/wolfi/npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r5`  |
 
 <!-- END running -->

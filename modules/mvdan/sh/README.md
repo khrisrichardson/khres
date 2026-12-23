@@ -52,8 +52,8 @@ tree.Tree, with no Dagger in it.
 | [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L398) | writes version.json: the first of --version, -version and version   |
 | `dagger generate --generator=shfmt/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                        | Pinned by               | Verified by                                    | Value       |
-| :----------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=shfmt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.15.0-r1` |
+| Package               | Pinned by               | Verified by                                    | Value       |
+| :-------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/shfmt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.15.0-r1` |
 
 <!-- END running -->

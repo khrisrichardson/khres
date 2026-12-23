@@ -66,8 +66,8 @@ another repository's configuration runs without them:
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
 | `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 
-| Pin                                                | Pinned by               | Verified by                                    | Value       |
-| :------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=golangci-lint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.16.0-r0` |
+| Package                       | Pinned by               | Verified by                                    | Value       |
+| :---------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/golangci-lint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.16.0-r0` |
 
 <!-- END running -->

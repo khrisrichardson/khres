@@ -4,12 +4,13 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/compatibility"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 const (
@@ -23,18 +24,14 @@ const (
 	pinnedThen, pinnedNow = "v1.2.3", "v1.3.0"
 )
 
-// pinsOf returns the pin of tool's env.yaml whose setter writes value.
-func pinsOf(t *testing.T, value string) []pins.Pin {
+// pinsOf returns the pin of tool's env.yaml that holds value.
+func pinsOf(t *testing.T, value string) []marker.Pin {
 	t.Helper()
 
-	line := "  version: " + value + " # kpt-set: ${https://github.com/example/tool.git}"
-
-	ps, ok := pins.Parse(line)
-	if !ok || len(ps) != 1 {
-		t.Fatalf("pins.Parse(%q) = %v, %v", line, ps, ok)
+	ps, err := marker.Read(tool+"/env.yaml", "version: "+value+" # pin: pkg:github/example/tool\n")
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	ps[0].File = tool + "/env.yaml"
 
 	return ps
 }
@@ -58,6 +55,50 @@ func TestSetterMoved(t *testing.T) {
 		if got := moved(c.dir, c.was, c.is); got != c.want {
 			t.Errorf("moved(%q, %s, %s) = %v, want %v", c.dir, c.was, c.is, got, c.want)
 		}
+	}
+}
+
+// TestPartsMoved checks that a default may hold a pin's whole value or its tag
+// or its digest, and that two versions of one package move apart.
+func TestPartsMoved(t *testing.T) {
+	const env = "%s:\n  T: %s@sha256:%s # pin: pkg:oci/t?repository_url=ghcr.io/o/t\n" +
+		"  N: %s # pin: pkg:oci/t?repository_url=ghcr.io/o/t\n"
+
+	// nextThen starts with the version the other key pins.
+	const nextThen = pinnedThen + "-rc.1"
+
+	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
+
+	read := func(root, tag, digest, next string) []marker.Pin {
+		ps, err := marker.Read(tool+"/env.yaml", fmt.Sprintf(env, root, tag, digest, next))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return ps
+	}
+
+	// The keys above a pin's own may change.
+	moved := setterMoved(read("x", pinnedThen, a, nextThen), read("y", pinnedNow, b, "v2.1.0"))
+
+	for _, c := range []struct {
+		was, is string
+		want    bool
+	}{
+		{"ghcr.io/o/t:" + pinnedThen + "@sha256:" + a, "ghcr.io/o/t:" + pinnedNow + "@sha256:" + b, true},
+		{pinnedThen, pinnedNow, true},
+		{"sha256:" + a, "sha256:" + b, true},
+		{nextThen, "v2.1.0", true},
+		{pinnedThen, "v2.1.0", false},
+		{pinnedThen + "@sha256:" + a, pinnedNow + "@sha256:" + a, false},
+	} {
+		if got := moved(tool, c.was, c.is); got != c.want {
+			t.Errorf("moved(%s, %s) = %v, want %v", c.was, c.is, got, c.want)
+		}
+	}
+
+	if setterMoved(nil, read("x", pinnedNow, b, "v2.1.0"))(tool, pinnedThen, pinnedNow) {
+		t.Error("a release with no markers excused a default")
 	}
 }
 

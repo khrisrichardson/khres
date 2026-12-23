@@ -25,8 +25,8 @@ signs in through it, since Omni's clients use a service account.
 | [`dagger call dex --help`](cmd/dex)                 | lists the functions of `dex`                                           |
 | [`dagger call dex service up`](cmd/dex/main.go#L70) | runs `dex` on its own, reachable from the host on the ports it exposes |
 
-| Pin                  | Pinned by                     | Verified by                                                                          | Value                                                                             |
-| :------------------- | :---------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/dexidp/dex` | `google/go-containerregistry` | [keyless, by `dexidp/dex`'s `artifacts.yaml`](../../sigstore/cosign/policy.yaml#L37) | `v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab` |
+| Package                                         | Pinned by                     | Verified by                                                                          | Value                                                                             |
+| :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `pkg:oci/dex?repository_url=ghcr.io/dexidp/dex` | `google/go-containerregistry` | [keyless, by `dexidp/dex`'s `artifacts.yaml`](../../sigstore/cosign/policy.yaml#L37) | `v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab` |
 
 <!-- END running -->

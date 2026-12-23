@@ -131,8 +131,8 @@ in it, and Restates tells whether an attested document already states the same.
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting               |
 
-| Pin                                              | Pinned by               | Verified by                                    | Value       |
-| :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=govulncheck` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.11.0-r0` |
+| Package                     | Pinned by               | Verified by                                    | Value       |
+| :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/govulncheck` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.11.0-r0` |
 
 <!-- END running -->

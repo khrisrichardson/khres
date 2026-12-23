@@ -23,8 +23,8 @@ itself.
 | [`dagger generate --generator=syft/bindings -y`](cmd/syft/bindings.go#L39) | regenerates commands.gen.go from the pinned syft                    |
 | `dagger generate --generator=syft/wolfi-lock -y`                           | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                       | Pinned by               | Verified by                                    | Value       |
-| :---------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=syft` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.58.0-r0` |
+| Package              | Pinned by               | Verified by                                    | Value       |
+| :------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/syft` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.58.0-r0` |
 
 <!-- END running -->

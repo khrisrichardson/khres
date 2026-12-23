@@ -69,8 +69,8 @@ with no Dagger in it.
 | [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L398) | writes version.json: the first of --version, -version and version        |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,      |
 
-| Pin                                             | Pinned by               | Verified by                                    | Value        |
-| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=actionlint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.7.12-r14` |
+| Package                    | Pinned by               | Verified by                                    | Value        |
+| :------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `pkg:apk/wolfi/actionlint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.7.12-r14` |
 
 <!-- END running -->

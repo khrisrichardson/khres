@@ -31,8 +31,8 @@ covers every pin transformer the
 | [`dagger generate --generator=grype/bindings -y`](cmd/grype/bindings.go#L39)     | regenerates commands.gen.go from the pinned grype                   |
 | `dagger generate --generator=grype/wolfi-lock -y`                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                        | Pinned by               | Verified by                                    | Value        |
-| :----------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=grype` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.124.0-r0` |
+| Package               | Pinned by               | Verified by                                    | Value        |
+| :-------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `pkg:apk/wolfi/grype` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.124.0-r0` |
 
 <!-- END running -->

@@ -28,8 +28,8 @@ is a default build, without zot's extensions.
 | [`dagger call zot --help`](cmd/zot)                                      | lists the functions of `zot`                    |
 | [`dagger generate --generator=zot/bindings -y`](cmd/zot/bindings.go#L39) | regenerates commands.gen.go from the pinned zot |
 
-| Pin                                      | Pinned by            | Verified by                                   | Value                                                   |
-| :--------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/project-zot/zot.git` | `git/git`, by commit | the commit it names, which a build checks out | `v2.1.24@sha1:03c9d02098a5a632d6a022bc4efb631bdf271bd4` |
+| Package                      | Pinned by            | Verified by                                   | Value                                                   |
+| :--------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `pkg:github/project-zot/zot` | `git/git`, by commit | the commit it names, which a build checks out | `v2.1.24@sha1:03c9d02098a5a632d6a022bc4efb631bdf271bd4` |
 
 <!-- END running -->

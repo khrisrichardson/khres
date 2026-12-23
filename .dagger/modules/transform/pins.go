@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	pinmarker "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -25,20 +27,20 @@ import (
 )
 
 // component is one line of the versions list: what the workspace builds on,
-// and the setter that pins it, which the version is read from.
+// and the package whose marked pin the version is read from.
 type component struct {
 	label string
-	// setter matches the setter that pins it.
-	setter *regexp.Regexp
+	// purl matches the canonical purl of the package.
+	purl *regexp.Regexp
 }
 
 // components are what the workspace is built on, as Talos's release notes list
 // the Linux, etcd and Go they are built with. Each version is read from the
 // pin itself, so the list cannot drift from it.
 var components = []component{
-	{"Dagger", regexp.MustCompile(`^dagger\.toml$`)},
-	{"Go", regexp.MustCompile(`^https://packages\.wolfi\.dev/os\?name=go-[0-9.]+$`)},
-	{"Talos", regexp.MustCompile(`^ghcr\.io/siderolabs/talos$`)},
+	{"Dagger", regexp.MustCompile(`^pkg:oci/engine\?repository_url=registry\.dagger\.io%2Fengine$`)},
+	{"Go", regexp.MustCompile(`^pkg:apk/wolfi/go-[0-9.]+$`)},
+	{"Talos", regexp.MustCompile(`^pkg:oci/talos\?repository_url=ghcr\.io%2Fsiderolabs%2Ftalos$`)},
 }
 
 // wolfiRelease is the release suffix of a Wolfi package version, such as -r0.
@@ -49,6 +51,63 @@ func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
 	return t.pins.get(func() ([]khrespins.Pin, error) {
 		return khrespins.Read(ctx, directory.Tree{Directory: t.source})
 	})
+}
+
+// markedPin is a marked pin with what its file says around it.
+type markedPin struct {
+	pinmarker.Pin
+
+	// set are the setters of its line, which say what moves it, or none.
+	set []khrespins.Pin
+	// comment is the comment on the lines right above it.
+	comment []string
+}
+
+// markedPins returns every marked pin of the workspace, read once.
+func (t *tables) markedPins(ctx context.Context) ([]markedPin, error) {
+	return t.marked.get(func() ([]markedPin, error) {
+		return readMarkedPins(ctx, directory.Tree{Directory: t.source})
+	})
+}
+
+// readMarkedPins reads what markedPins returns of source.
+func readMarkedPins(ctx context.Context, source tree.Tree) ([]markedPin, error) {
+	pins, err := khrespins.Marked(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]markedPin, len(pins))
+	file, lines := "", []string(nil)
+
+	for i := range pins {
+		if pins[i].File != file {
+			file = pins[i].File
+
+			contents, err := source.Contents(ctx, file)
+			if err != nil {
+				return nil, fmt.Errorf("read %s: %w", file, err)
+			}
+
+			lines = strings.Split(contents, "\n")
+		}
+
+		at := pins[i].Line - 1
+		set, _ := khrespins.Parse(lines[at])
+		out[i] = markedPin{Pin: pins[i], set: set, comment: commentAbove(lines, at)}
+	}
+
+	return out, nil
+}
+
+// commentAbove returns the YAML comment on the lines right above the one at.
+func commentAbove(lines []string, at int) []string {
+	first := at
+	for first > 0 && strings.HasPrefix(lines[first-1], "#") {
+		first--
+	}
+
+	return lines[first:at]
 }
 
 // branchPins returns the setters whose pin follows a branch rather than the
@@ -89,7 +148,7 @@ func readBranchPins(ctx context.Context, source tree.Tree) (map[string]bool, err
 // on, each with the version its pin holds: the tag of an image pinned by tag
 // and digest, and a Wolfi package's version without its release.
 func (t *tables) versionsList(ctx context.Context) (string, error) {
-	pins, err := t.workspacePins(ctx)
+	pins, err := t.markedPins(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -97,14 +156,14 @@ func (t *tables) versionsList(ctx context.Context) (string, error) {
 	var b strings.Builder
 
 	for _, c := range components {
-		i := slices.IndexFunc(pins, func(p khrespins.Pin) bool { return c.setter.MatchString(p.Setter) })
+		i := slices.IndexFunc(pins, func(p markedPin) bool { return c.purl.MatchString(p.Purl) })
 		if i < 0 {
-			return "", fmt.Errorf("no pin's setter matches %s, which components "+
-				"expects of %s: if %s moved to another source, change its pattern there",
-				c.setter, c.label, c.label)
+			return "", fmt.Errorf("no pin's purl matches %s, which components "+
+				"expects of %s: if %s moved to another package, change its pattern there",
+				c.purl, c.label, c.label)
 		}
 
-		fmt.Fprintf(&b, "- %s: %s\n", c.label, version(pins[i].Tag()))
+		fmt.Fprintf(&b, "- %s: %s\n", c.label, version(pins[i].Version))
 	}
 
 	return b.String(), nil
@@ -170,8 +229,9 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 // table in a README in dir. For an image or a release asset, it is the signer
 // the rule that governs it names, linked to that rule, which cosign-validate
 // verifies each pin against; for a value derived from a file of the workspace,
-// that file; and for any other, what its pin transformer says verifies it. It
-// reads the setter alone, so every pin of one setter gives one answer.
+// that file; for any other, what its pin transformer says verifies it; and for
+// a pin with no setter, nothing. It reads the setter alone, so every pin of one
+// setter gives one answer.
 func (s pinSources) verified(dir, setter string) (string, error) {
 	if repo, ok := policy.Source(setter); ok {
 		r, ok := policy.Match(s.rules, repo)
@@ -183,7 +243,7 @@ func (s pinSources) verified(dir, setter string) (string, error) {
 		return linkTo(dir, cell(policy.Signer(r)), r.File, r.Line)
 	}
 
-	if file, _, ok := derived(setter); ok {
+	if file, ok := khrespins.SetterFile(setter); ok {
 		return "its source, `" + file + "`", nil
 	}
 
@@ -223,7 +283,7 @@ func claimable(pins []khrespins.Pin) []string {
 	var setters []string
 
 	for i := range pins {
-		if _, _, ok := derived(pins[i].Setter); !ok {
+		if _, ok := khrespins.SetterFile(pins[i].Setter); !ok {
 			setters = append(setters, pins[i].Setter)
 		}
 	}
@@ -324,58 +384,99 @@ func owners(
 	return out, errors.Join(errs...)
 }
 
-// row returns what a pins table shows for p: its setter, what pins it, and the
-// value. A template that pins a Git tag with its commit,
-// ${S}@sha1:${S?ref/hash/string}, pins one value, so it gives one row, for its
-// bare setter S, with the whole value, tag@sha1:<commit>, as an image shows
-// tag@sha256:<digest>; when a Transformer moves it along a branch, it pins the
-// branch, branch@sha1:<commit>. It returns false for a setter another row
-// shows: such a template's commit setter, or a release asset's name, which its
-// release pins.
-func (s pinSources) row(p *khrespins.Pin) (setter, from, pinned string, ok bool) {
-	if strings.HasSuffix(p.Setter, "?asset") {
-		return "", "", "", false
+// setter returns the setter that says what moves p: the one a template of
+// several is named by, such as the tag's of ${S}@sha1:${S?ref/hash/string}, or
+// the first of a value that holds several facts of a file. It is empty for a
+// pin with none beside it.
+func (p *markedPin) setter() string {
+	if len(p.set) == 0 {
+		return ""
 	}
 
-	bare, ok := khrespins.BareSetter(p.Template)
-	if !ok || strings.Count(p.Template, "${") == 1 {
-		return p.Setter, source(p.Setter, s.owners), p.Pinned(), true
+	if bare, ok := khrespins.BareSetter(p.set[0].Template); ok && len(p.set) > 1 {
+		return bare
 	}
 
-	if p.Setter != bare {
-		return "", "", "", false
+	return p.set[0].Setter
+}
+
+// from says what moves p: the pin transformer that owns its setter, and
+// whether along a branch and by commit, or the file of the workspace its value
+// is derived from. A pin with no setter is moved by hand.
+func (s pinSources) from(p *markedPin) string {
+	setter := p.setter()
+	if setter == "" {
+		return "by hand"
 	}
 
-	from = source(bare, s.owners)
-	if s.branches[bare] {
+	from := source(setter, s.owners)
+	if s.branches[setter] {
 		from += ", a branch"
 	}
 
-	if strings.Contains(p.Template, bare+"?ref/hash/string}") {
+	if _, ok := p.TagCommit(); ok {
 		from += ", by commit"
 	}
 
-	return bare, from, p.Value, true
+	return from
 }
 
-// widerSource returns whichever of a and b says more of how a setter is
-// pinned, so a setter pinned by a tag in one file and by tag@sha1:<commit> in
-// another shows the commit, however the workspace is read: the longer, as
-// each qualifier row adds lengthens it, and of two as long, the first sorted.
-func widerSource(a, b string) string {
-	if len(b) > len(a) || len(b) == len(a) && b < a {
-		return b
+// pinRow is one row of a pins table: a package at one version, and the files
+// that pin it, sorted.
+type pinRow struct {
+	purl, from, verified, value string
+
+	files []string
+}
+
+// rows returns the rows of pins, for a README in dir, by package and then by
+// value. A package's purl is as its shortest marker writes it, since one may
+// escape what another does not.
+func (s pinSources) rows(dir string, pins []markedPin) ([]pinRow, error) {
+	byPin := map[[2]string]*pinRow{}
+
+	for i := range pins {
+		p := &pins[i]
+		id := [2]string{p.Purl, p.Value()}
+
+		r, ok := byPin[id]
+		if !ok {
+			verified, err := s.verified(dir, p.setter())
+			if err != nil {
+				return nil, err
+			}
+
+			r = &pinRow{purl: p.Written, from: s.from(p), verified: verified, value: p.Value()}
+			byPin[id] = r
+		}
+
+		if len(p.Written) < len(r.purl) {
+			r.purl = p.Written
+		}
+
+		if !slices.Contains(r.files, p.File) {
+			r.files = append(r.files, p.File)
+		}
 	}
 
-	return a
+	out := make([]pinRow, 0, len(byPin))
+	for _, id := range slices.SortedFunc(maps.Keys(byPin), func(a, b [2]string) int {
+		return slices.Compare(a[:], b[:])
+	}) {
+		slices.Sort(byPin[id].files)
+		out = append(out, *byPin[id])
+	}
+
+	return out, nil
 }
 
-// allPinsTable returns a Markdown table of every pin of the workspace, one row per
-// pin, as pinRow reads it, as Talos's release notes list every image a release uses: what it
-// pins, where it comes from, the value, and the files that hold it, linked
-// from a README in dir.
+// allPinsTable returns a Markdown table of every marked pin of the workspace,
+// one row per package at one version, as pins.json lists them and as Talos's
+// release notes list every image a release uses: the package, what moves it,
+// what verifies it, the value, and the files that hold it, linked from a README
+// in dir.
 func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
-	pins, err := t.workspacePins(ctx)
+	pins, err := t.markedPins(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -385,58 +486,17 @@ func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
-	type row struct {
-		from     string
-		verified string
-		pinned   []string
-		files    []string
+	rows, err := sources.rows(dir, pins)
+	if err != nil {
+		return "", err
 	}
-
-	bySetter := map[string]*row{}
-
-	for i := range pins {
-		setter, from, value, ok := sources.row(&pins[i])
-		if !ok {
-			continue
-		}
-
-		r, ok := bySetter[setter]
-		if !ok {
-			verified, verErr := sources.verified(dir, setter)
-			if verErr != nil {
-				return "", verErr
-			}
-
-			r = &row{from: from, verified: verified}
-			bySetter[setter] = r
-		}
-
-		r.from = widerSource(r.from, from)
-		if !slices.Contains(r.pinned, value) {
-			r.pinned = append(r.pinned, value)
-		}
-
-		if file := pins[i].File; !slices.Contains(r.files, file) {
-			r.files = append(r.files, file)
-		}
-	}
-
-	setters := make([]string, 0, len(bySetter))
-	for s := range bySetter {
-		setters = append(setters, s)
-	}
-
-	slices.Sort(setters)
 
 	var b strings.Builder
-	b.WriteString("| Pin | Pinned by | Verified by | Value | In |\n" +
+	b.WriteString("| Package | Pinned by | Verified by | Value | In |\n" +
 		"| :--- | :--- | :--- | :--- | :--- |\n")
 
-	for _, s := range setters {
-		r := bySetter[s]
-		// Sorted, so the table is the same however the workspace is read.
-		slices.Sort(r.files)
-		slices.Sort(r.pinned)
+	for i := range rows {
+		r := &rows[i]
 
 		links := make([]string, 0, len(r.files))
 		for _, f := range r.files {
@@ -448,13 +508,8 @@ func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
 			links = append(links, l)
 		}
 
-		pinned := make([]string, 0, len(r.pinned))
-		for _, p := range r.pinned {
-			pinned = append(pinned, "`"+p+"`")
-		}
-
-		fmt.Fprintf(&b, "| %#q | %s | %s | %s | %s |\n",
-			s, r.from, r.verified, strings.Join(pinned, ", "), strings.Join(links, ", "))
+		fmt.Fprintf(&b, "| %#q | %s | %s | %#q | %s |\n",
+			r.purl, r.from, r.verified, r.value, strings.Join(links, ", "))
 	}
 
 	return b.String(), nil

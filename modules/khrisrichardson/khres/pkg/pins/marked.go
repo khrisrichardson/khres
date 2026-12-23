@@ -15,7 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// MarkedPatterns are what Mismarked and Marked read: the YAML and Go files, any of which
+// MarkedPatterns are what Mismarked, Marked and Markers read: the YAML and Go files, any of which
 // may hold a marked pin, and the .krmignore.
 var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go"})
 
@@ -80,6 +80,22 @@ func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	}
 
 	return marked, nil
+}
+
+// Markers returns the marked pins of the files Mismarked reads, as Marked does,
+// of a tree that may hold pins with no marker, such as a release older than the
+// markers: it leaves those out. A marker that cannot be read is an error.
+func Markers(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
+	var marked []marker.Pin
+
+	err := eachMarked(ctx, source, func(file, contents string) error {
+		of, err := marker.Read(file, contents)
+		marked = append(marked, of...)
+
+		return err
+	})
+
+	return marked, err
 }
 
 // eachMarked calls visit with each file of source that holds a pin's marker or
