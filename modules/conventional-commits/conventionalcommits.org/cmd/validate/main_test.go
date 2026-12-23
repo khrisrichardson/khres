@@ -179,7 +179,11 @@ func TestDecisionTrailers(t *testing.T) {
 			header + signed, changed(strings.Replace(before, "Why.", "Why, again.", 1)), true,
 		},
 	} {
-		found := checkMessage(tc.message, gitTrailers(t, tc.message), tc.changed)
+		found, err := checkMessage(tc.message, gitTrailers(t, tc.message), tc.changed, release.Tracker{})
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+
 		if (len(found) == 0) != tc.ok {
 			t.Errorf("%s: checkMessage = %v, want ok %v", tc.name, found, tc.ok)
 		}

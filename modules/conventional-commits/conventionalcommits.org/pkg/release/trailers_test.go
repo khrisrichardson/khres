@@ -4,6 +4,7 @@
 package release
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -146,7 +147,7 @@ func TestCheckTrailers(t *testing.T) {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 
-		if err := CheckTrailers(tc.message, trailers); (err == nil) != tc.ok {
+		if err := CheckTrailers(tc.message, trailers, Tracker{}); (err == nil) != tc.ok {
 			t.Errorf("%s: CheckTrailers = %v, want ok %v", tc.name, err, tc.ok)
 		}
 	}
@@ -199,8 +200,50 @@ func TestCheckDecisionReason(t *testing.T) {
 		}
 
 		message := "docs: change it\n\n" + tc.body + "\n\n" + strings.Join(tc.trailers, "\n") + "\n"
-		if err := CheckDecisionReason(message, trailers); (err == nil) != tc.ok {
+		if err := CheckDecisionReason(message, trailers, Tracker{}); (err == nil) != tc.ok {
 			t.Errorf("%s: CheckDecisionReason = %v, want ok %v", tc.name, err, tc.ok)
+		}
+	}
+}
+
+// In a repository that keeps its issues as files, an issue is one of its own by
+// ID, in any case, or another's on GitHub, and one whose prefix is not its own is
+// neither right nor wrong.
+func TestTracker(t *testing.T) {
+	const (
+		prefix = "PROJ"
+		task   = "PROJ-12"
+	)
+
+	proj := Tracker{Prefix: prefix, IDs: []string{task, "PROJ-12.1"}}
+
+	for name, tt := range map[string]struct {
+		issue     string
+		tracker   Tracker
+		ok, own   bool
+		elsewhere bool
+	}{
+		"its own":                 {issue: task, tracker: proj, ok: true, own: true},
+		"a subtask":               {issue: "PROJ-12.1", tracker: proj, ok: true, own: true},
+		"in small letters":        {issue: "proj-12", tracker: proj, ok: true, own: true},
+		"one it does not have":    {issue: "PROJ-1", tracker: proj},
+		"another's on GitHub":     {issue: "owner/name#7", tracker: proj, ok: true},
+		"a number of GitHub's":    {issue: "#7", tracker: proj},
+		"another prefix":          {issue: "OTHER-12", tracker: proj, elsewhere: true},
+		"no number":               {issue: "PROJ-x", tracker: proj},
+		"a file's on GitHub":      {issue: task},
+		"a repository of no task": {issue: task, tracker: Tracker{Prefix: prefix}},
+	} {
+		trailers := []Trailer{{Key: Refs, Value: tt.issue}}
+		message := "docs: change it\n\n" + moved + "\n\n" + Refs + ": " + tt.issue + "\n"
+
+		err := CheckTrailers(message, trailers, tt.tracker)
+		if (err == nil) != tt.ok || errors.Is(err, ErrElsewhere) != tt.elsewhere {
+			t.Errorf("%s: CheckTrailers = %v, want ok %v, elsewhere %v", name, err, tt.ok, tt.elsewhere)
+		}
+
+		if err := CheckDecisionReason(message, trailers, tt.tracker); (err == nil) != tt.own {
+			t.Errorf("%s: CheckDecisionReason = %v, want ok %v", name, err, tt.own)
 		}
 	}
 }

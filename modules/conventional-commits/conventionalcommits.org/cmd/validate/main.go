@@ -20,7 +20,10 @@ import (
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/mrlesk/backlog/pkg/tasks"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
 	"dagger/conventionalcommits-org-validate/internal/dagger/clients/wolfi"
@@ -85,7 +88,11 @@ var templates = []template{
 // ones git and every tool on it read, and held to release.CheckTrailers. A
 // commit that changes a decision record's decision section says why in its body
 // and names the issue that decided it in a trailer, such as Refs: #276, as
-// release.CheckDecisionReason holds. The change is HEAD's against its first
+// release.CheckDecisionReason holds. A repository that keeps its issues as
+// Backlog.md's tasks names one by its ID, such as Refs: PROJ-12, which must be
+// a task the commit's own files hold, open or completed; an ID with another
+// prefix could not run, since nothing here says where that repository is. The
+// change is HEAD's against its first
 // parent: of a merge, everything the merge brings in.
 //
 // Of a merge, it also fails when the commit merged in brings more than one
@@ -156,7 +163,16 @@ func commitReceipt(ctx context.Context, head *core.GitRef) (*sarif.Run, error) {
 		return run, err
 	}
 
-	found := checkMessage(message, trailers, changed)
+	tracker, err := issueTracker(ctx, directory.Tree{Directory: commit.Tree()})
+	if err != nil {
+		return run, err
+	}
+
+	found, err := checkMessage(message, trailers, changed, tracker)
+	if err != nil {
+		return run, err
+	}
+
 	if err := oneCommit(merged); err != nil {
 		found = append(found, violation{rule: "one-commit", err: err})
 	}
@@ -195,28 +211,47 @@ func commitResult(rule, uri string, err error) *sarif.Result {
 				WithArtifactLocation(sarif.NewSimpleArtifactLocation(uri)))})
 }
 
+// issueTracker returns where source, a repository's files, keeps its issues: in
+// files, with the tasks Backlog.md keeps there, or else on GitHub.
+func issueTracker(ctx context.Context, source tree.Tree) (release.Tracker, error) {
+	kept, ok, err := tasks.Read(ctx, source)
+	if err != nil || !ok {
+		return release.Tracker{}, err
+	}
+
+	return release.Tracker{Prefix: kept.Prefix, IDs: kept.IDs}, nil
+}
+
 // checkMessage returns each rule message breaks, whose trailers git reads as
-// trailers: the grammar's header and trailers, and, when it changes the
-// decision section of each record in changed, saying why.
-func checkMessage(message string, trailers []release.Trailer, changed []string) []violation {
+// trailers and name issues as tracker writes them: the grammar's header and
+// trailers, and, when it changes the decision section of each record in changed,
+// saying why. It returns why message can't be judged when an issue it names is
+// kept elsewhere, so whether it exists is not known.
+func checkMessage(
+	message string, trailers []release.Trailer, changed []string, tracker release.Tracker,
+) ([]violation, error) {
 	var found []violation
 
 	if err := release.Check(message); err != nil {
 		found = append(found, violation{rule: "header", err: err})
 	}
 
-	if err := release.CheckTrailers(message, trailers); err != nil {
+	if err := release.CheckTrailers(message, trailers, tracker); err != nil {
+		if errors.Is(err, release.ErrElsewhere) {
+			return nil, err
+		}
+
 		found = append(found, violation{rule: "trailers", err: err})
 	}
 
 	if len(changed) > 0 {
-		if err := release.CheckDecisionReason(message, trailers); err != nil {
+		if err := release.CheckDecisionReason(message, trailers, tracker); err != nil {
 			found = append(found, violation{rule: "decision-reason", err: fmt.Errorf(
 				"it changes the decision section of %s: %w", strings.Join(changed, ", "), err)})
 		}
 	}
 
-	return found
+	return found, nil
 }
 
 // readTrailers returns the trailers git reads from message.

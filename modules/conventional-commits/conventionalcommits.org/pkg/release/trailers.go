@@ -25,9 +25,8 @@ const (
 	SignedOffBy = "Signed-off-by"
 	// CoAuthoredBy names another author of a commit.
 	CoAuthoredBy = "Co-Authored-By"
-	// Refs names an issue a commit refers to, as GitHub writes one: #276, or
-	// owner/name#276 for another repository's. It is the key the Conventional
-	// Commits specification's own example gives.
+	// Refs names an issue a commit refers to, as its Tracker writes one. It is
+	// the key the Conventional Commits specification's own example gives.
 	Refs = "Refs"
 )
 
@@ -58,6 +57,36 @@ func canonical(key string) (string, bool) {
 // githubIssue is an issue as GitHub writes and links one: #276, or
 // owner/name#276 for another repository's.
 var githubIssue = regexp.MustCompile(`^([A-Za-z\d-]+/[\w.-]+)?#[1-9]\d*$`)
+
+// fileIssue is an issue of a repository that keeps its issues as files: a prefix
+// in letters, a hyphen and a number, with a number more for each level of a
+// subtask, as Backlog.md writes one.
+var fileIssue = regexp.MustCompile(`^([A-Za-z]+)-\d+(\.\d+)*$`)
+
+// Tracker is where a repository keeps its own issues, which says how a commit
+// writes one. The zero Tracker is GitHub's, which writes #276.
+type Tracker struct {
+	// Prefix starts the ID of each issue of a repository that keeps its issues
+	// as files, before a hyphen and a number: PROJ for PROJ-12.
+	Prefix string
+	// IDs are the IDs of the issues the repository has.
+	IDs []string
+}
+
+// example is an issue as t writes one.
+func (t Tracker) example() string {
+	if t.Prefix == "" {
+		return "#276"
+	}
+
+	return t.Prefix + "-12"
+}
+
+// ErrElsewhere is the error of an issue whose prefix is not the repository's
+// own, so nothing here can say whether it exists. A check that meets one could
+// not run: such a commit neither passes nor breaks a rule.
+var ErrElsewhere = errors.New("its prefix is not this repository's, and nothing says which " +
+	"repository keeps such issues")
 
 // identity is the form git writes a person in: a name, a space and an address
 // in angle brackets, neither holding an angle bracket.
@@ -96,14 +125,16 @@ func ParseTrailers(parsed string) ([]Trailer, error) {
 // CheckTrailers returns an error unless the trailers git reads from message
 // meet the grammar: each has one of the Keys; a Signed-off-by or Co-Authored-By
 // names a person as Name <address>; and a Refs or a claim names an issue as
-// GitHub writes one. A line of message shaped like one of the Keys
-// must be one git reads, since a trailer git does not read is one nothing else
-// reads either: git reads trailers only from a message's last paragraph.
-func CheckTrailers(message string, trailers []Trailer) error {
+// tracker writes one, and one tracker has where it says which it has. The error
+// is ErrElsewhere for an issue of a repository tracker does not know. A line of
+// message shaped like one of the Keys must be one git reads, since a trailer git
+// does not read is one nothing else reads either: git reads trailers only from a
+// message's last paragraph.
+func CheckTrailers(message string, trailers []Trailer, tracker Tracker) error {
 	var errs []error
 
 	for _, t := range trailers {
-		if err := checkTrailer(t); err != nil {
+		if err := checkTrailer(t, tracker); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -114,8 +145,8 @@ func CheckTrailers(message string, trailers []Trailer) error {
 }
 
 // checkTrailer returns an error unless t has one of the Keys and a value its
-// key admits.
-func checkTrailer(t Trailer) error {
+// key admits, an issue as tracker writes one.
+func checkTrailer(t Trailer, tracker Tracker) error {
 	key, ok := canonical(t.Key)
 	if !ok {
 		return fmt.Errorf("trailer %q: the key is not one of %s", t.Key+": "+t.Value,
@@ -130,25 +161,41 @@ func checkTrailer(t Trailer) error {
 
 		return nil
 	default:
-		return issueOf(t, false)
+		return tracker.issueOf(t, false)
 	}
 }
 
-// issueOf returns an error unless t's value names an issue, of the
-// repository's own tracker when own is true, as GitHub writes one.
-func issueOf(t Trailer, own bool) error {
-	m := githubIssue.FindStringSubmatch(t.Value)
-	if m == nil {
-		return fmt.Errorf("trailer %q names no issue: write it as #276, or as "+
-			"owner/name#276 for another repository's", t.Key+": "+t.Value)
+// issueOf returns an error unless trailer's value names an issue, one of the
+// repository's own when own is true. Another repository's on GitHub is written
+// owner/name#276, wherever this one keeps its own.
+func (t Tracker) issueOf(trailer Trailer, own bool) error {
+	written := trailer.Key + ": " + trailer.Value
+
+	if m := githubIssue.FindStringSubmatch(trailer.Value); m != nil {
+		switch another := m[1] != ""; {
+		case own && another:
+			return fmt.Errorf("trailer %q names another repository's issue, not one of this "+
+				"repository's, such as %s", written, t.example())
+		case another || t.Prefix == "":
+			return nil
+		}
 	}
 
-	if own && m[1] != "" {
-		return fmt.Errorf("trailer %q names another repository's issue, not one of this "+
-			"repository's, such as #276", t.Key+": "+t.Value)
-	}
+	m := fileIssue.FindStringSubmatch(trailer.Value)
 
-	return nil
+	switch {
+	case t.Prefix == "" || m == nil:
+		return fmt.Errorf("trailer %q names no issue: write it as %s, or as "+
+			"owner/name#276 for another repository's on GitHub", written, t.example())
+	case !strings.EqualFold(m[1], t.Prefix):
+		return fmt.Errorf("trailer %q: %w", written, ErrElsewhere)
+	case !slices.ContainsFunc(t.IDs, func(id string) bool {
+		return strings.EqualFold(id, trailer.Value)
+	}):
+		return fmt.Errorf("trailer %q names an issue this repository does not have", written)
+	default:
+		return nil
+	}
 }
 
 // unread returns an error for each line of message shaped like a trailer with
@@ -206,13 +253,13 @@ func readOnce(key, value string, trailers []Trailer, read []bool) bool {
 // CheckDecisionReason returns an error unless message, whose trailers git reads
 // as trailers, says why it changes a decision: a body in prose, and at least one
 // trailer naming the issue of the repository's own tracker where it was decided,
-// a Refs or a claim. A record holds a decision as it is, so the commit that
+// a Refs or a claim, as tracker writes it. A record holds a decision as it is, so the commit that
 // changes it is where its reason is kept.
-func CheckDecisionReason(message string, trailers []Trailer) error {
+func CheckDecisionReason(message string, trailers []Trailer, tracker Tracker) error {
 	decided := slices.ContainsFunc(trailers, func(t Trailer) bool {
 		key, _ := canonical(t.Key)
 
-		return (key == Refs || slices.Contains(claims, key)) && issueOf(t, true) == nil
+		return (key == Refs || slices.Contains(claims, key)) && tracker.issueOf(t, true) == nil
 	})
 
 	var errs []error
@@ -223,7 +270,7 @@ func CheckDecisionReason(message string, trailers []Trailer) error {
 
 	if !decided {
 		errs = append(errs, fmt.Errorf("no trailer names the issue it was decided in, such "+
-			"as %s: #276", Refs))
+			"as %s: %s", Refs, tracker.example()))
 	}
 
 	return errors.Join(errs...)
