@@ -19,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/go-validate/internal/dagger"
 	gotool "dagger/go-validate/internal/dagger/clients/golang"
@@ -99,7 +100,8 @@ func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 		return err
 	}
 
-	judge(run, "go-directive-differs", files, misdirected(mods, violations))
+	outcome.Reported(run, outcome.KindFile, files...)
+	judge(run, "go-directive-differs", misdirected(mods, violations))
 
 	return nil
 }

@@ -12,6 +12,8 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
 	gotool "dagger/go-validate/internal/dagger/clients/golang"
 )
 
@@ -76,8 +78,8 @@ func changes(ctx context.Context, run *sarif.Run) error {
 		return err
 	}
 
-	judge(run, "changes-differ", []string{fmtChanges},
-		changesFindings(added, modified, removed, kept))
+	outcome.Reported(run, outcome.KindDaggerFunction, fmtChanges)
+	judge(run, "changes-differ", changesFindings(added, modified, removed, kept))
 
 	return nil
 }
