@@ -10,8 +10,9 @@
 
 [`generate`](../../../.dagger/modules/generate) wrote the module.
 
-Its `spdx` returns an SPDX SBOM of a container image, read from the image
-itself.
+It runs the tool and adds nothing to it. The SPDX SBOM of an image that
+[`kustomize`](../../kubernetes-sigs/kustomize) publishes is built there, with
+this module's container.
 
 ## Running it
 
