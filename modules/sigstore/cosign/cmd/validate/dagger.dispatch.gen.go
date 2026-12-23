@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "cosignValidate", Receiver: "CosignValidate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "imageRejection", Receiver: "CosignValidate", FnName: "ImageRejection", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "image": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "signatures", Receiver: "CosignValidate", FnName: "Signatures", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "unverified", Receiver: "CosignValidate", FnName: "Unverified", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "names": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "unverifiedPin", Receiver: "UnverifiedPin", FnName: "", Args: map[string]argumentSpec{}},

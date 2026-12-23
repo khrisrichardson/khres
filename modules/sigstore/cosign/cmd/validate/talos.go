@@ -13,6 +13,9 @@
 // resolves a tag with one request and fetches its manifest by digest with
 // another, which a registry CDN such as registry.k8s.io can route to backends
 // that disagree, while remote.Get fetches a tag's manifest in one request.
+// An error Talos drops, or keeps only the last of, is joined to the one returned
+// here, so that an image whose signature could not be read is told from one that
+// has none; which images it accepts is unchanged.
 // Like its source, the file is under the MPL-2.0.
 // The modules it imports are held at the versions the pinned Talos release
 // builds with. The mark names the Talos release the port was last compared
@@ -130,50 +133,66 @@ func verifyImage(ctx context.Context, image string, co cosign.CheckOpts) (string
 	artifactPolicyOption := verify.WithArtifactDigest(imageDigest.Algorithm, digestBytes)
 
 	// Step 1: OCI referrers for new-style Sigstore bundles.
-	if index, err := remote.Referrers(repo.Digest(imageDigest.String()), opts...); err == nil {
-		manifest, err := index.IndexManifest()
-		if err == nil {
-			var bundleRefs []ggcrv1.Descriptor
-
-			for i := range manifest.Manifests {
-				r := manifest.Manifests[i]
-				if strings.HasPrefix(r.ArtifactType, sigstoreBundleMediaTypePrefix) {
-					bundleRefs = append(bundleRefs, r)
-				}
-			}
-
-			if len(bundleRefs) > 0 {
-				return verifyBundleReferrers(ctx, repo, bundleRefs, artifactPolicyOption, co, opts)
-			}
-		}
+	bundleRefs, referrersErr := bundleReferrers(repo.Digest(imageDigest.String()), opts)
+	if len(bundleRefs) > 0 {
+		return verifyBundleReferrers(ctx, repo, bundleRefs, artifactPolicyOption, co, opts)
 	}
 
 	// Step 2: the bundle tag, for new-style bundles stored as a tag.
 	verified, result, bundleErr := verifyFromBundleTag(
 		ctx, repo, imageDigest, artifactPolicyOption, co, opts)
 	if verified {
-		return result, bundleErr
+		if bundleErr != nil {
+			return "", errors.Join(referrersErr, bundleErr)
+		}
+
+		return result, nil
 	}
 
 	// Step 3: the legacy .sig tag.
 	result, legacyErr := verifyFromLegacySigTag(ctx, repo, imageDigest, co, opts)
 	if legacyErr != nil {
-		return "", fmt.Errorf("no valid signature found: %w", errors.Join(bundleErr, legacyErr))
+		return "", fmt.Errorf("no valid signature found: %w",
+			errors.Join(referrersErr, bundleErr, legacyErr))
 	}
 
 	return result, nil
+}
+
+// bundleReferrers returns the referrers of image that are Sigstore bundles.
+func bundleReferrers(image name.Digest, opts []remote.Option) ([]ggcrv1.Descriptor, error) {
+	index, err := remote.Referrers(image, opts...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list referrers: %w", err)
+	}
+
+	manifest, err := index.IndexManifest()
+	if err != nil {
+		return nil, fmt.Errorf("failed to list referrers: %w", err)
+	}
+
+	var bundleRefs []ggcrv1.Descriptor
+
+	for i := range manifest.Manifests {
+		r := manifest.Manifests[i]
+		if strings.HasPrefix(r.ArtifactType, sigstoreBundleMediaTypePrefix) {
+			bundleRefs = append(bundleRefs, r)
+		}
+	}
+
+	return bundleRefs, nil
 }
 
 func verifyBundleReferrers(
 	ctx context.Context, repo name.Repository, referrers []ggcrv1.Descriptor,
 	artifactPolicyOption verify.ArtifactPolicyOption, co cosign.CheckOpts, opts []remote.Option,
 ) (string, error) {
-	var lastErr error
+	var failed error
 
 	for _, referrer := range referrers {
 		b, err := fetchBundleFromReferrer(repo, referrer, opts)
 		if err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -181,7 +200,7 @@ func verifyBundleReferrers(
 		co.NewBundleFormat = true
 
 		if _, err := cosign.VerifyNewBundle(ctx, &co, artifactPolicyOption, b); err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -189,8 +208,8 @@ func verifyBundleReferrers(
 		return "verified via bundle referrer with digest " + referrer.Digest.String(), nil
 	}
 
-	if lastErr != nil {
-		return "", fmt.Errorf("no valid bundle referrer: %w", lastErr)
+	if failed != nil {
+		return "", fmt.Errorf("no valid bundle referrer: %w", failed)
 	}
 
 	return "", errors.New("no valid bundle referrers")
@@ -212,7 +231,10 @@ func verifyFromBundleTag(
 		return false, "", fmt.Errorf("failed to resolve bundle tag %s: %w", bundleTag, err)
 	}
 
-	var bundleLayers []ggcrv1.Descriptor
+	var (
+		bundleLayers []ggcrv1.Descriptor
+		skipped      error
+	)
 
 	switch desc.MediaType {
 	case types.OCIManifestSchema1:
@@ -233,39 +255,56 @@ func verifyFromBundleTag(
 			return false, "", fmt.Errorf("failed to fetch bundle index: %w", ierr)
 		}
 
-		index, merr := idx.IndexManifest()
-		if merr != nil {
-			return false, "", fmt.Errorf("failed to fetch bundle index: %w", merr)
-		}
-
-		for _, m := range index.Manifests[:min(maxLayers, len(index.Manifests))] {
-			if m.MediaType != types.OCIManifestSchema1 {
-				continue
-			}
-
-			img, ierr := idx.Image(m.Digest)
-			if ierr != nil {
-				continue
-			}
-
-			manifest, merr := img.Manifest()
-			if merr != nil {
-				continue
-			}
-
-			bundleLayers = append(bundleLayers, bundleLayersOf(manifest)...)
+		if bundleLayers, skipped, err = indexedLayers(idx); err != nil {
+			return false, "", err
 		}
 	default:
 		return false, "", nil
 	}
 
 	if len(bundleLayers) == 0 {
-		return false, "", nil
+		return false, "", skipped
 	}
 
 	result, err := verifyBundleLayers(ctx, repo, bundleLayers, artifactPolicyOption, co, opts)
+	if err != nil {
+		err = errors.Join(skipped, err)
+	}
 
 	return true, result, err
+}
+
+// indexedLayers returns the bundle layers of the images idx lists, and why it
+// could not read those it skipped.
+func indexedLayers(idx ggcrv1.ImageIndex) (layers []ggcrv1.Descriptor, skipped, err error) {
+	index, err := idx.IndexManifest()
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to fetch bundle index: %w", err)
+	}
+
+	for _, m := range index.Manifests[:min(maxLayers, len(index.Manifests))] {
+		if m.MediaType != types.OCIManifestSchema1 {
+			continue
+		}
+
+		img, err := idx.Image(m.Digest)
+		if err != nil {
+			skipped = errors.Join(skipped, err)
+
+			continue
+		}
+
+		manifest, err := img.Manifest()
+		if err != nil {
+			skipped = errors.Join(skipped, err)
+
+			continue
+		}
+
+		layers = append(layers, bundleLayersOf(manifest)...)
+	}
+
+	return layers, skipped, nil
 }
 
 func bundleLayersOf(manifest *ggcrv1.Manifest) []ggcrv1.Descriptor {
@@ -319,12 +358,12 @@ func verifyBundleLayers(
 	ctx context.Context, repo name.Repository, layers []ggcrv1.Descriptor,
 	artifactPolicyOption verify.ArtifactPolicyOption, co cosign.CheckOpts, opts []remote.Option,
 ) (string, error) {
-	var lastErr error
+	var failed error
 
 	for _, layer := range layers {
 		b, err := fetchBundleFromLayer(repo, layer, opts)
 		if err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -332,7 +371,7 @@ func verifyBundleLayers(
 		co.NewBundleFormat = true
 
 		if _, err := cosign.VerifyNewBundle(ctx, &co, artifactPolicyOption, b); err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -340,8 +379,8 @@ func verifyBundleLayers(
 		return "verified via bundle", nil
 	}
 
-	if lastErr != nil {
-		return "", fmt.Errorf("no valid bundle layer: %w", lastErr)
+	if failed != nil {
+		return "", fmt.Errorf("no valid bundle layer: %w", failed)
 	}
 
 	return "", errors.New("no valid bundle layers")
@@ -351,12 +390,12 @@ func verifyLegacyLayers(
 	ctx context.Context, repo name.Repository, layers []ggcrv1.Descriptor, imageDigest ggcrv1.Hash,
 	co cosign.CheckOpts, opts []remote.Option,
 ) (string, error) {
-	var lastErr error
+	var failed error
 
 	for _, layer := range layers {
 		sig, err := buildLegacySignature(repo, layer, opts)
 		if err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -367,7 +406,7 @@ func verifyLegacyLayers(
 
 		bundleVerified, err := cosign.VerifyImageSignature(ctx, sig, imageDigest, &co)
 		if err != nil {
-			lastErr = err
+			failed = errors.Join(failed, err)
 
 			continue
 		}
@@ -375,8 +414,8 @@ func verifyLegacyLayers(
 		return fmt.Sprintf("verified via legacy signature (bundle verified %v)", bundleVerified), nil
 	}
 
-	if lastErr != nil {
-		return "", fmt.Errorf("no valid legacy signature: %w", lastErr)
+	if failed != nil {
+		return "", fmt.Errorf("no valid legacy signature: %w", failed)
 	}
 
 	return "", errors.New("no legacy signatures found")

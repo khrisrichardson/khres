@@ -17,7 +17,8 @@ type CosignValidate struct { // cosign-validate (../../main.go:27:6)
 	// field again.
 	refetchID bool
 
-	id *ID
+	id             *ID
+	imageRejection *string
 }
 
 func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignValidate {
@@ -84,6 +85,28 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// ImageRejection returns why the first rule of source that governs image
+// rejects it, or nothing when that rule accepts it, as Signatures verifies it.
+//
+// An image no rule governs is rejected, as Signatures rejects it. It fails when
+// the image cannot be verified, such as when its registry cannot be reached,
+// since what was not read is neither accepted nor rejected. A lookup that moves
+// a pin to a new image asks before it does.
+func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, image string) (string, error) { // cosign-validate (../../hold.go:100:1)
+	assertNotNil("source", source)
+	if r.imageRejection != nil {
+		return *r.imageRejection, nil
+	}
+	q := r.query.Select("imageRejection")
+	q = q.Arg("source", source)
+	q = q.Arg("image", image)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Signatures fails when a pin or a node's image is not signed by whom it must be.
 //
 // Who must sign is declared, never inferred from a signature, since anyone can
@@ -123,7 +146,7 @@ func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (
 // pinned. A value whose template writes an image around its setters, as
 // registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
 // does, counts against each setter it names.
-func (r *CosignValidate) Unverified(ctx context.Context, source *Directory, names []string) ([]CosignValidateUnverifiedPin, error) { // cosign-validate (../../hold.go:37:1)
+func (r *CosignValidate) Unverified(ctx context.Context, source *Directory, names []string) ([]CosignValidateUnverifiedPin, error) { // cosign-validate (../../hold.go:40:1)
 	assertNotNil("source", source)
 	q := r.query.Select("unverified")
 	q = q.Arg("source", source)
@@ -166,7 +189,7 @@ func (r *CosignValidate) AsNode() Node {
 
 // UnverifiedPin is a setter whose value pins an image or a GitHub release
 // asset that the rule governing it rejects.
-type CosignValidateUnverifiedPin struct { // cosign-validate (../../hold.go:23:6)
+type CosignValidateUnverifiedPin struct { // cosign-validate (../../hold.go:26:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -243,7 +266,7 @@ func (r *CosignValidateUnverifiedPin) UnmarshalJSON(bs []byte) error {
 }
 
 // Reason is why the rule rejects what it pins.
-func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:27:2)
+func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:30:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -256,7 +279,7 @@ func (r *CosignValidateUnverifiedPin) Reason(ctx context.Context) (string, error
 }
 
 // Setter is the setter, between ${ and }.
-func (r *CosignValidateUnverifiedPin) Setter(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:25:2)
+func (r *CosignValidateUnverifiedPin) Setter(ctx context.Context) (string, error) { // cosign-validate (../../hold.go:28:2)
 	if r.setter != nil {
 		return *r.setter, nil
 	}

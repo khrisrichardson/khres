@@ -4,8 +4,17 @@
 package main
 
 import (
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/registry"
+	"github.com/google/go-containerregistry/pkg/v1/random"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
@@ -71,5 +80,59 @@ func TestAppliedOf(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The digest of an image of several platforms is its index's, not a platform's;
+// a tag the registry does not have is none, and one it refuses to look up is an
+// error.
+func TestImageDigest(t *testing.T) {
+	refuse := false
+	served := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refuse {
+			w.WriteHeader(http.StatusForbidden)
+
+			return
+		}
+
+		served.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	repository := strings.TrimPrefix(server.URL, "http://") + "/o/x"
+
+	tag, err := name.NewTag(repository + ":v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	index, err := random.Index(1, 1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, err := index.Digest()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := remote.WriteIndex(tag, index); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, ok, err := imageDigest(t.Context(), repository, "v1"); got != want.String() || !ok ||
+		err != nil {
+		t.Errorf("imageDigest(v1) = %q, %v, %v; want the index's, %s", got, ok, err, want)
+	}
+
+	if got, ok, err := imageDigest(t.Context(), repository, "v2"); got != "" || ok || err != nil {
+		t.Errorf("imageDigest(v2) = %q, %v, %v; want no such tag", got, ok, err)
+	}
+
+	refuse = true
+
+	if got, ok, err := imageDigest(t.Context(), repository, "v1"); err == nil {
+		t.Errorf("imageDigest = %q, %v; want the registry's refusal", got, ok)
 	}
 }

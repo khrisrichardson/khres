@@ -121,6 +121,8 @@ func readReport(text string) ([]entry, error) {
 
 // entryOf returns what d says.
 func entryOf(d *dependency) (entry, error) {
+	d.Updates = withoutRebuilt(d)
+
 	purl, err := marker.Canonical(d.DepName)
 	if err != nil {
 		return entry{}, fmt.Errorf("the report names a package by no purl: %w", err)
@@ -153,6 +155,19 @@ func entryOf(d *dependency) (entry, error) {
 	}
 
 	return e, nil
+}
+
+// withoutRebuilt returns d's updates without that of the version it is at, when
+// it has another. A publisher that rebuilt a tag and then released a newer one
+// has Renovate offer both, and a pin that moves on no longer needs the first.
+func withoutRebuilt(d *dependency) []update {
+	if len(d.Updates) < 2 {
+		return d.Updates
+	}
+
+	return slices.DeleteFunc(slices.Clone(d.Updates), func(u update) bool {
+		return u.NewValue == d.CurrentValue
+	})
 }
 
 // hexOf returns digest without its algorithm.

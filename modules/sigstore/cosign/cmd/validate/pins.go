@@ -29,14 +29,7 @@ import (
 func (v *verifier) pins(
 	ctx context.Context, src *dagger.Directory,
 ) (examined []input, found []finding, err error) {
-	files, err := policy.Files(ctx, src)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	rules, err := policy.Read(files, func(file string) (string, error) {
-		return src.File(file).Contents(ctx)
-	})
+	rules, err := rulesOf(ctx, src)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -89,13 +89,18 @@ Markdown table for each reason, which `upgrade.yaml` puts in its pull request.
 Renovate's `report.json` with each package named by its purl. It finds each pin
 by its marker, looks the new version up at its source, and writes the version
 and what fixes its content together, where they stand. A version that does not
-exist, whose tag names another commit than the report says, or that is not newer
-is refused. Each pin is judged alone, so the others still move, and `apply`
-returns its outcome beside its changes: read it first, since the changes hold
-only the pins that moved. It moves the pins of a Git tag and its commit, the
-form of a tool built from source; an update of another kind, or a pin the report
-has no entry for, could not run, and the outcome says so. No generator or
-schedule runs it yet.
+exist, whose tag names another commit or digest than the report says, or that is
+not newer is refused. So is an image that the workspace's rule for who may sign
+it rejects, and a pin written from a file of the workspace, as the engine's
+image is from `dagger.toml`: the refusal names the file to change. An image's
+tag that names no one release, such as `latest` or `3.20`, may keep its name and
+move its digest; one that does, such as `v1.2.3`, may not. Each pin is judged
+alone, so the others still move, and `apply` returns its outcome beside its
+changes: read it first, since the changes hold only the pins that moved. It
+moves the pins of a Git tag and its commit, the form of a tool built from
+source, and of an image and its digest; an update of another kind, a pin the
+report has no entry for, or a signature that could not be checked could not run,
+and the outcome says so. No generator or schedule runs it yet.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

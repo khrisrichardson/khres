@@ -51,3 +51,18 @@ func TestNamesSource(t *testing.T) {
 		}
 	}
 }
+
+// The file a value follows is that of a setter on its own line, wherever in the
+// setters it stands, and a value whose setter names a source follows none.
+func TestFollowed(t *testing.T) {
+	const contents = "a: v1 # kpt-set: ${ghcr.io/o/x}\n" +
+		"b: ghcr.io/o/x:v1 # kpt-set: ghcr.io/o/x:${dagger.toml}\n" +
+		"c: v1\n" +
+		"d: v2-v1 # kpt-set: ${ghcr.io/o/x}-${schematic.yaml@digest}"
+
+	for line, want := range []string{"", "", "dagger.toml", "", "schematic.yaml", ""} {
+		if got, ok := Followed(contents, line); got != want || ok != (want != "") {
+			t.Errorf("Followed(%d) = %q, %v; want %q", line, got, ok, want)
+		}
+	}
+}

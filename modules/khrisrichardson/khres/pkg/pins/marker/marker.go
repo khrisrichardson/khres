@@ -76,6 +76,19 @@ func (p *Pin) TagCommit() (string, bool) {
 	return p.Digest, true
 }
 
+// Image returns the repository of the image a tag and a digest pin, as
+// registry/repository, and false for any other pin.
+func (p *Pin) Image() (string, bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeOCI || p.Algorithm != sha256 {
+		return "", false
+	}
+
+	repository := of.Qualifiers.Map()["repository_url"]
+
+	return repository, repository != ""
+}
+
 // The algorithms a value may fix its content by.
 const (
 	sha1   = "sha1"

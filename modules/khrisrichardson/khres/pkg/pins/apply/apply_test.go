@@ -4,6 +4,7 @@
 package apply
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -30,7 +31,21 @@ const (
 	image    = "pkg:oci/x?repository_url=ghcr.io/o/x"
 	imageOld = "3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
 
+	imageNew = "9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9"
+
+	// imageRepository is the repository of image, unsigned one whose image its
+	// rule rejects, for whyUnsigned, and unchecked one whose signature cannot be
+	// checked.
+	imageRepository = "ghcr.io/o/x"
+	unsigned        = "ghcr.io/o/unsigned"
+	unchecked       = "ghcr.io/o/unchecked"
+	whyUnsigned     = "no valid signature found"
+
 	missing = "v9.9.9"
+
+	// newer is a version of image after v1.0.0, and latest and minor are tags of
+	// it that name no one release.
+	newer, latest, minor = "v1.1.0", "latest", "3.20"
 
 	omniFile, zotFile, goFile = "omni/env.yaml", "zot/env.yaml", "a/pins.go"
 )
@@ -109,27 +124,55 @@ func zotMoves(t *testing.T) string {
 
 const zotMoved = "ZOT: v2.1.24@sha1:" + zotNew + " # pin: " + zot + "\n"
 
-// errDown is why a repository cannot be reached.
-var errDown = errors.New("connection refused")
+// errDown is why a repository cannot be reached, and errNoLog why a signature
+// cannot be checked.
+var (
+	errDown  = errors.New("connection refused")
+	errNoLog = errors.New("the transparency log did not answer")
+)
 
-// tagsOf returns a Tags that knows commits, by repository and tag, and cannot
-// reach the repository at down.
-func tagsOf(down string) Tags {
+// lookups returns Lookups that know the tags of omni, zot and image, and reject
+// no image but those of unsigned, and cannot reach the repository at down.
+func lookups(down string) *Lookups {
 	commits := map[string]string{
 		omniURL + " " + now:       omniNew,
 		omniURL + " v1.14.1":      omniOld,
 		zotURL + " v2.1.24":       zotNew,
 		omniURL + " v1.15.0-rc.1": omniNew,
 	}
+	digests := map[string]string{
+		imageRepository + " " + newer:  "sha256:" + imageNew,
+		imageRepository + " v1.0.0":    "sha256:" + imageNew,
+		imageRepository + " " + latest: "sha256:" + imageNew,
+		imageRepository + " " + minor:  "sha256:" + imageNew,
+		unsigned + " " + newer:         "sha256:" + imageNew,
+		unchecked + " " + newer:        "sha256:" + imageNew,
+	}
 
-	return func(_ context.Context, url, tag string) (string, bool, error) {
-		if url == down {
-			return "", false, errDown
+	find := func(known map[string]string) func(context.Context, string, string) (string, bool, error) {
+		return func(_ context.Context, from, tag string) (string, bool, error) {
+			if from == down {
+				return "", false, errDown
+			}
+
+			found, ok := known[from+" "+tag]
+
+			return found, ok, nil
 		}
+	}
 
-		commit, ok := commits[url+" "+tag]
+	return &Lookups{
+		Commit: find(commits), Digest: find(digests),
+		Rejects: func(_ context.Context, ref string) (string, error) {
+			switch ref {
+			case unsigned + ":" + newer + "@sha256:" + imageNew:
+				return whyUnsigned, nil
+			case unchecked + ":" + newer + "@sha256:" + imageNew:
+				return "", errNoLog
+			}
 
-		return commit, ok, nil
+			return "", nil
+		},
 	}
 }
 
@@ -146,7 +189,7 @@ func TestRunMoves(t *testing.T) {
 		dep(t, omni, was, omniOld, offer{now, omniNew}),
 		dep(t, omni, "v1.13.0", zotOld),
 		zotMoves(t),
-	), tagsOf(""))
+	), lookups(""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +229,7 @@ func TestRunRefuses(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			got, err := Run(t.Context(), workspace(), reportOf(
-				dep(t, omni, was, omniOld, tt.offered), zotMoves(t)), tagsOf(""))
+				dep(t, omni, was, omniOld, tt.offered), zotMoves(t)), lookups(""))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -206,7 +249,10 @@ func TestRunRefuses(t *testing.T) {
 // A pin that cannot be judged stays and the run says so, and another of the
 // same report still moves.
 func TestRunCannotJudge(t *testing.T) {
-	const imageFile = "x/env.yaml"
+	const (
+		released = "x/env.yaml"
+		file     = "pkg:github/o/x?file_name=x.tar.gz"
+	)
 
 	skipped := func(field string) string {
 		return strings.Replace(dep(t, omni, was, omniOld), `"warnings":[]`, field, 1)
@@ -214,14 +260,14 @@ func TestRunCannotJudge(t *testing.T) {
 
 	for name, tt := range map[string]struct {
 		dep, down, says string
-		image           bool
+		file            bool
 	}{
 		"unreachable": {
 			dep: dep(t, omni, was, omniOld, offer{now, omniNew}), down: omniURL, says: errDown.Error(),
 		},
 		"a kind not moved": {
-			dep:  dep(t, image, "v1", "sha256:"+imageOld, offer{"v2", "sha256:" + imageOld}),
-			says: "pkg:oci pins", image: true,
+			dep:  dep(t, file, "v1", "sha256:"+imageOld, offer{"v2", "sha256:" + imageOld}),
+			says: "release files", file: true,
 		},
 		"a failed lookup": {
 			dep: skipped(`"warnings":[{"topic":"x","message":"no-result"}]`), says: "no-result",
@@ -234,13 +280,13 @@ func TestRunCannotJudge(t *testing.T) {
 			src := workspace()
 			deps := []string{tt.dep, zotMoves(t)}
 
-			if tt.image {
-				src[imageFile] = "X: v1@sha256:" + imageOld + " # pin: " + image + "\n"
+			if tt.file {
+				src[released] = "X: v1@sha256:" + imageOld + " # pin: " + file + "\n"
 
 				deps = append(deps, dep(t, omni, was, omniOld))
 			}
 
-			got, err := Run(t.Context(), src, reportOf(deps...), tagsOf(tt.down))
+			got, err := Run(t.Context(), src, reportOf(deps...), lookups(tt.down))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -266,9 +312,9 @@ func TestRunMixed(t *testing.T) {
 
 	got, err := Run(t.Context(), src, reportOf(
 		dep(t, omni, was, omniOld, offer{missing, omniNew}),
-		dep(t, "pkg:github/o/down", "v1.0.0", zotOld, offer{"v1.1.0", zotNew}),
+		dep(t, "pkg:github/o/down", "v1.0.0", zotOld, offer{newer, zotNew}),
 		zotMoves(t),
-	), tagsOf(down))
+	), lookups(down))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -297,7 +343,7 @@ func TestRunUnlisted(t *testing.T) {
 	src := workspace()
 	src["b/env.yaml"] = "A: " + was + "@sha1:" + omniOld + " # pin: " + omni + "\n"
 
-	got, err := Run(t.Context(), src, reportOf(zotMoves(t)), tagsOf(""))
+	got, err := Run(t.Context(), src, reportOf(zotMoves(t)), lookups(""))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +368,7 @@ func TestRunStays(t *testing.T) {
 			`"skipReason":"disabled"`, 1),
 	} {
 		got, err := Run(t.Context(), workspace(), reportOf(entry, dep(t, zot, "v2.1.23", zotOld)),
-			tagsOf(omniURL))
+			lookups(omniURL))
 		if err != nil || len(got.Written)+len(got.Refused) > 0 || got.Err() != nil ||
 			!slices.Equal(got.Examined, []string{omniFile, zotFile}) {
 			t.Errorf("%s: Run = %+v, %v; want both examined and nothing moved", name, got, err)
@@ -352,7 +398,7 @@ func TestRunRefusesReport(t *testing.T) {
 			"two entries",
 		},
 	} {
-		got, err := Run(t.Context(), workspace(), tt.report, tagsOf(""))
+		got, err := Run(t.Context(), workspace(), tt.report, lookups(""))
 		if err == nil || got != nil || !strings.Contains(err.Error(), tt.says) {
 			t.Errorf("%s: Run = %+v, %v; want an error saying %q", name, got, err, tt.says)
 		}
@@ -373,10 +419,163 @@ func TestRunNamesKinds(t *testing.T) {
 		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
 
 		got, err := Run(t.Context(), src,
-			reportOf(dep(t, purl, tt.version, tt.digest, offer{"v2", omniNew})), tagsOf(""))
+			reportOf(dep(t, purl, tt.version, tt.digest, offer{"v2", omniNew})), lookups(""))
 		if err != nil || len(got.Written) > 0 || got.Err() == nil ||
 			!strings.Contains(got.Err().Error(), tt.says) {
 			t.Errorf("%s: Run = %+v, %v; want it unjudged, saying %q", purl, got, err, tt.says)
 		}
+	}
+}
+
+// imageAt returns the line of a pin of the image of repository, at tag and hex.
+func imageAt(repository, tag, hex string) string {
+	name := repository[strings.LastIndex(repository, "/")+1:]
+
+	return "X: " + tag + "@sha256:" + hex + " # pin: pkg:oci/" + name + "?repository_url=" +
+		repository + "\n"
+}
+
+// An image moves with its digest, as an image of a newer version or as what a
+// floating tag names now, and one that must not is refused by its rule or, when
+// that is not known, not judged.
+func TestRunImages(t *testing.T) {
+	const imageFile = "x/env.yaml"
+
+	for name, tt := range map[string]struct {
+		repository, tag string
+		offers          []offer
+		down            string
+		// moves is the tag the image moves to, or empty when it stays, by rule or
+		// because it was not judged; says is what the run says of it then.
+		moves, rule, says string
+	}{
+		"a newer version": {offers: []offer{{newer, imageNew}}, moves: newer},
+		"a rebuilt version": {
+			offers: []offer{{"v1.0.0", imageNew}}, rule: RuleMoved, says: "by hand",
+		},
+		"rebuilt, and a newer version": {
+			offers: []offer{{newer, imageNew}, {"v1.0.0", imageNew}}, moves: newer,
+		},
+		"a name":      {tag: latest, offers: []offer{{latest, imageNew}}, moves: latest},
+		"a minor tag": {tag: minor, offers: []offer{{minor, imageNew}}, moves: minor},
+		"a date": {
+			tag: "20261212", offers: []offer{{"20261212", imageNew}}, rule: RuleMoved, says: "20261212",
+		},
+		"latest, since moved on": {
+			tag: latest, offers: []offer{{latest, zotNew}}, rule: RuleDigest, says: imageNew,
+		},
+		"no such tag": {offers: []offer{{missing, imageNew}}, rule: RuleMissing, says: missing},
+		"another digest": {
+			offers: []offer{{newer, imageOld}}, rule: RuleDigest, says: imageNew,
+		},
+		"a downgrade": {offers: []offer{{"v0.9.0", imageNew}}, rule: RuleDowngrade, says: "v0.9.0"},
+		"unsigned": {
+			repository: unsigned, offers: []offer{{newer, imageNew}},
+			rule: RuleSignature, says: whyUnsigned,
+		},
+		"an unchecked signature": {
+			repository: unchecked, offers: []offer{{newer, imageNew}}, says: errNoLog.Error(),
+		},
+		"unreachable": {
+			offers: []offer{{newer, imageNew}}, down: imageRepository, says: errDown.Error(),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			repository, tag := cmp.Or(tt.repository, imageRepository), cmp.Or(tt.tag, "v1.0.0")
+			line := imageAt(repository, tag, imageOld)
+			_, purl, _ := strings.Cut(strings.TrimSpace(line), "# pin: ")
+
+			for i := range tt.offers {
+				tt.offers[i].digest = "sha256:" + tt.offers[i].digest
+			}
+
+			got, err := Run(t.Context(), tree.Files{imageFile: line, zotFile: workspace()[zotFile]},
+				reportOf(dep(t, purl, tag, "sha256:"+imageOld, tt.offers...), zotMoves(t)),
+				lookups(tt.down))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := map[string]string{zotFile: zotMoved}
+			if tt.moves != "" {
+				want[imageFile] = imageAt(repository, tt.moves, imageNew)
+			}
+
+			if !maps.Equal(got.Written, want) {
+				t.Errorf("Written = %v; want %v", got.Written, want)
+			}
+
+			refused, unjudged := "", strings.Join(got.Unjudged, "")
+			if len(got.Refused) == 1 {
+				refused = got.Refused[0].Message
+			}
+
+			switch {
+			case tt.rule != "":
+				if refused == "" || got.Refused[0].Rule != tt.rule || !strings.Contains(refused, tt.says) ||
+					unjudged != "" {
+					t.Errorf("Run = %+v; want it refused by %s, saying %q", got, tt.rule, tt.says)
+				}
+			case !strings.Contains(unjudged, tt.says) || (unjudged == "") != (tt.moves != "") ||
+				len(got.Refused) > 0:
+				t.Errorf("Run = %+v; want it to say %q", got, tt.says)
+			}
+		})
+	}
+}
+
+// A Git tag that moved is refused whatever its name, since a tool is built from
+// the commit it names.
+func TestRunRefusesMovedName(t *testing.T) {
+	src := tree.Files{omniFile: "OMNI: " + latest + "@sha1:" + omniOld + " # pin: " + omni + "\n"}
+
+	got, err := Run(t.Context(), src,
+		reportOf(dep(t, omni, latest, omniOld, offer{latest, omniNew})), lookups(""))
+	if err != nil || len(got.Refused) != 1 || got.Refused[0].Rule != RuleMoved {
+		t.Errorf("Run = %+v, %v; want it refused by %s", got, err, RuleMoved)
+	}
+}
+
+// A pin whose setter names a file is refused, whatever its kind, and names the
+// file to change; one with no update is examined as any other.
+func TestRunFollows(t *testing.T) {
+	const (
+		engineFile, engine = "e/env.yaml", "registry.dagger.io/engine"
+		purl               = "pkg:oci/engine?repository_url=" + engine
+		cli                = "pkg:github/dagger/dagger?file_name=x.tar.gz"
+	)
+
+	src := tree.Files{
+		engineFile: "image: " + engine + ":v1.0.0@sha256:" + imageOld + " # pin: " + purl +
+			" # kpt-set: " + engine + ":${dagger.toml}@${dagger.toml@digest}\n" +
+			"cli: v1.0.0@sha256:" + imageOld + " # pin: " + cli +
+			" # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}\n",
+		zotFile: workspace()[zotFile],
+	}
+
+	got, err := Run(t.Context(), src, reportOf(
+		dep(t, purl, "v1.0.0", imageOld, offer{newer, imageNew}),
+		dep(t, cli, "v1.0.0", imageOld, offer{newer, imageNew}),
+		zotMoves(t),
+	), lookups(engine))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) || got.Err() != nil ||
+		len(got.Refused) != 2 {
+		t.Fatalf("Run = %+v; want zot alone to move and two refused", got)
+	}
+
+	for _, r := range got.Refused {
+		if r.Rule != RuleFollows || r.File != engineFile || !strings.Contains(r.Message, "dagger.toml") {
+			t.Errorf("Refused = %+v; want %s, naming dagger.toml", r, RuleFollows)
+		}
+	}
+
+	got, err = Run(t.Context(), src, reportOf(dep(t, purl, "v1.0.0", imageOld),
+		dep(t, cli, "v1.0.0", imageOld), dep(t, zot, "v2.1.23", zotOld)), lookups(engine))
+	if err != nil || len(got.Refused)+len(got.Written) > 0 || got.Err() != nil {
+		t.Errorf("Run = %+v, %v; want nothing to do", got, err)
 	}
 }

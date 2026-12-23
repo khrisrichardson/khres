@@ -47,6 +47,14 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 27, 6))
         .withFunction(
+          function("ImageRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("ImageRejection returns why the first rule of source that governs image\nrejects it, or nothing when that rule accepts it, as Signatures verifies it.\n\nAn image no rule governs is rejected, as Signatures rejects it. It fails when\nthe image cannot be verified, such as when its registry cannot be reached,\nsince what was not read is neither accepted nor rejected. A lookup that moves\na pin to a new image asks before it does.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("hold.go", 100, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 103, 2))
+            .withArg("image", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image, by its tag and digest, as registry/repository:tag@sha256:digest.", sourceMap: sourceMap("hold.go", 105, 2))
+        )
+        .withFunction(
           function("Signatures", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Signatures fails when a pin or a node's image is not signed by whom it must be.\n\nWho must sign is declared, never inferred from a signature, since anyone can\nsign anything keylessly as themselves. It is declared in two places, both in\nthe format of Talos's ImageVerificationConfig:\n\n  - the workspace's own ImageVerificationConfig, found by its kind wherever\n    the workspace keeps it, for every image and GitHub release asset a\n    setter pins anywhere in the workspace (see pins.go). Each must be pinned\n    by digest, the one immutable reference, and be governed by a rule.\n  - each rendered Talos node's own ImageVerificationConfig, for every image the\n    node's configuration pins (see nodes): the node enforces it on every pull,\n    so a pin no node would accept fails here, before it lands.\n\nEach digest is verified once against each distinct rule that governs it, with\nSigstore's trusted root fetched once for the run, as a node keeps it. An\ninstall then needs only the pinned digest: the engine refuses a download whose\ncontent does not match it.\n\nIt keeps a receipt: what it examined is each pinned image, by its package\nURL, each release asset and archive, by its URL, and each rendered node; what\nit found is a result each, at the pin, or at the node for an image the node\npins. A registry, release host or trusted root that cannot be reached is why\nit could not run.")
             .withSourceMap(sourceMap("main.go", 62, 1))
@@ -56,14 +64,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Unverified", typeDef.withListOf(typeDef.withObject("UnverifiedPin")))
             .withDescription("Unverified returns the setters, of those named, whose values in source pin\nan image or a GitHub release asset that the first rule governing it rejects,\nas Signatures verifies it. A pin transformer asks before it moves a pin, so\nthat a release its rule rejects, such as one published unsigned, is not\npinned. A value whose template writes an image around its setters, as\nregistry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}\ndoes, counts against each setter it names.")
-            .withSourceMap(sourceMap("hold.go", 37, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's pins and the policy files, as they would be.", sourceMap: sourceMap("hold.go", 40, 2))
-            .withArg("names", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The setters to verify the values of.", sourceMap: sourceMap("hold.go", 42, 2))
+            .withSourceMap(sourceMap("hold.go", 40, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's pins and the policy files, as they would be.", sourceMap: sourceMap("hold.go", 43, 2))
+            .withArg("names", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The setters to verify the values of.", sourceMap: sourceMap("hold.go", 45, 2))
         )
         .withConstructor(function("", typeDef.withObject("CosignValidate"))),
-      typeDef.withObject("UnverifiedPin", description: "UnverifiedPin is a setter whose value pins an image or a GitHub release\nasset that the rule governing it rejects.", sourceMap: sourceMap("hold.go", 23, 6))
-        .withField("Setter", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Setter is the setter, between ${ and }.", sourceMap: sourceMap("hold.go", 25, 2))
-        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason is why the rule rejects what it pins.", sourceMap: sourceMap("hold.go", 27, 2))
+      typeDef.withObject("UnverifiedPin", description: "UnverifiedPin is a setter whose value pins an image or a GitHub release\nasset that the rule governing it rejects.", sourceMap: sourceMap("hold.go", 26, 6))
+        .withField("Setter", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Setter is the setter, between ${ and }.", sourceMap: sourceMap("hold.go", 28, 2))
+        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason is why the rule rejects what it pins.", sourceMap: sourceMap("hold.go", 30, 2))
     ]
   }
 
