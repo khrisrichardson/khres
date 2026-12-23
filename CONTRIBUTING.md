@@ -41,17 +41,17 @@ written. A bug fix or a documentation change can go straight to a pull request.
   workspace as it is. A commit that changes a record's Decision section says why
   in a `Decision-Reason:` trailer and names the issue that decided it in a
   `Link:` trailer, such as `Link: issue:#276`.
-- **Commits that pass `conform-validate/commits`,** which checks them against
-  [.conform.yaml](.conform.yaml): a
-  [conventional](https://www.conventionalcommits.org) header in the imperative
-  mood and lower case, of at most 89 characters and a description of at most 72,
-  a body, US spelling, and a [DCO](https://developercertificate.org) sign-off,
-  which `git commit -s` adds. `main` accepts only signed commits, and a pull
-  request holds one commit, which lands as one squashed commit with its title
-  and message.
+- **Commits that pass `commitlint-validate/commits`,** which checks them against
+  [.commitlintrc.yaml](.commitlintrc.yaml): commitlint's
+  [conventional configuration](https://www.npmjs.com/package/@commitlint/config-conventional),
+  with a header in lower case, a body, no line over 100 characters, and a
+  [DCO](https://developercertificate.org) sign-off, which `git commit -s` adds.
+  Write the header in the imperative mood and the message in US spelling, which
+  no check reads. `main` accepts only signed commits, and a pull request holds
+  one commit, which lands as one squashed commit with its title and message.
 - **Commits that pass `conventionalcommits-org-validate/commits`,** which reads
-  them with the grammar releases read them by: a header of a type the release
-  package knows, and trailers, all in the message's last paragraph, of the keys
-  it knows: `Signed-off-by` and `Co-Authored-By` as `Name <address>`,
-  `Decision-Reason`, `Link`, and a closing keyword such as `Closes` naming an
-  issue as an `issue:` reference.
+  them with the grammar releases read them by: a header a release can count, and
+  trailers, all in the message's last paragraph, of the keys it knows:
+  `Signed-off-by` and `Co-Authored-By` as `Name <address>`, `Decision-Reason`,
+  `Link`, and a closing keyword such as `Closes` naming an issue as an `issue:`
+  reference.

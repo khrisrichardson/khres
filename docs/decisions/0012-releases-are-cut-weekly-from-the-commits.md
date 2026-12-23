@@ -12,7 +12,7 @@ Best Practices badge asks for release notes of each release a project's users
 reuse, and Scorecard's Signed-Releases check for provenance on its releases.
 
 Every commit on main is already a Conventional Commit:
-`conform-validate/commits` fails on any other, and a pull request holds one
+`commitlint-validate/commits` fails on any other, and a pull request holds one
 commit, which a squash merge lands with its own message.
 
 ## Decision

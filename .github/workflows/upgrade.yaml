@@ -177,7 +177,7 @@ jobs:
           exit 0
         fi
         # The App commits as its bot user, and signs it off, since
-        # .conform.yaml asks every commit for a DCO. A runner has no key to
+        # .commitlintrc.yaml asks every commit for a DCO. A runner has no key to
         # sign the commit with, so push-signed.sh points the branch at a copy
         # GitHub's API makes as the App, which GitHub signs.
         id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
@@ -185,7 +185,9 @@ jobs:
         git add -A
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
           commit -q --signoff -m "fix(deps): move what the network moved" \
-          -m "The week's upgrade: the pins whose sources published new releases, the Go modules' direct requirements, and what a known vulnerability affects, moved to its fix." \
+          -m "The week's upgrade: the pins whose sources published new releases, the Go
+        modules' direct requirements, and what a known vulnerability affects, moved
+        to its fix." \
           -m "reconcile --network, which ran these generators:" \
           -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
             FNR == 1 { flush() } /^::warning::.* failed on the network, attempt [0-9]+ of 3/ { n = 0; next } { line[n++] = $0 }

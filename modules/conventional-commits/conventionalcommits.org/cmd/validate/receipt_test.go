@@ -13,44 +13,33 @@ import (
 // headURI names the commit the tests judge.
 const headURI = "git:0123456789abcdef0123456789abcdef01234567"
 
-// HEAD is clean when it breaks no rule and conform agrees, findings when it
-// breaks one or conform's types disagree; it always examines the commit, and
-// .conform.yaml only when it read one.
+// HEAD is clean when it breaks no rule and findings when it breaks one, located
+// at the commit; it always examines the commit.
 func TestJudgeCommit(t *testing.T) {
-	broken := []violation{{rule: "header", err: errors.New("no type")}}
-	disagree := conformCheck{read: true, disagree: errors.New("types differ")}
-
 	for _, c := range []struct {
-		name      string
-		conform   conformCheck
-		found     []violation
-		want      outcome.Outcome
-		artifacts int
-		at        string
+		name  string
+		found []violation
+		want  outcome.Outcome
 	}{
-		{"clean, no conform", conformCheck{}, nil, outcome.Clean, 1, ""},
-		{"clean, conform agrees", conformCheck{read: true}, nil, outcome.Clean, 2, ""},
-		{"a broken rule", conformCheck{}, broken, outcome.Findings, 1, headURI},
-		{"conform disagrees", disagree, nil, outcome.Findings, 2, conformFile},
+		{"clean", nil, outcome.Clean},
+		{"a broken rule", []violation{{"header", errors.New("no type")}}, outcome.Findings},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun(commits, "xxh3:0000000000000000")
-			judgeCommit(run, headURI, c.conform, c.found)
+			judgeCommit(run, headURI, c.found)
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %v, want %v", got, c.want)
 			}
 
-			if len(run.Artifacts) != c.artifacts {
-				t.Errorf("artifacts = %d, want %d", len(run.Artifacts), c.artifacts)
+			if len(run.Artifacts) != 1 {
+				t.Errorf("artifacts = %d, want 1", len(run.Artifacts))
 			}
 
-			if c.at == "" {
-				return
-			}
-
-			if uri := *run.Results[0].Locations[0].PhysicalLocation.ArtifactLocation.URI; uri != c.at {
-				t.Errorf("location = %s, want %s", uri, c.at)
+			for _, r := range run.Results {
+				if uri := *r.Locations[0].PhysicalLocation.ArtifactLocation.URI; uri != headURI {
+					t.Errorf("location = %s, want %s", uri, headURI)
+				}
 			}
 		})
 	}

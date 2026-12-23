@@ -1,0 +1,19 @@
+# The rules a commit's message is held to, by commitlint-validate/commits: those
+# most projects that use Conventional Commits share, and two of this
+# repository's own.
+extends:
+- "@commitlint/config-conventional"
+# Every message is checked: by default commitlint passes a revert, a merge or a
+# bare version unread.
+defaultIgnores: false
+rules:
+  # A commit says why, not only what.
+  # A body whose first line starts "word: " or "word #12" counts as none, since
+  # commitlint takes such a line for the footer: start it another way.
+  body-empty: [2, never]
+  # The author certifies the Developer Certificate of Origin.
+  signed-off-by: [2, always, "Signed-off-by:"]
+  # commitlint takes a line of prose that starts "word: " or "word #12" for the
+  # footer, and would ask for a blank line before it. That git reads every
+  # trailer is conventionalcommits-org-validate/commits' to check.
+  footer-leading-blank: [0]

@@ -248,18 +248,6 @@ clients = [
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
-[modules.conform]
-source = "modules/siderolabs/conform/cmd/conform"
-
-[sdks.go.scopes."modules/siderolabs/conform/cmd/conform"]
-is-module = true
-name = "conform"
-clients = [
-  "./modules/golang/go/cmd/golang",
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
-
 [modules.gofumpt]
 source = "modules/mvdan/gofumpt/cmd/gofumpt"
 
@@ -466,13 +454,13 @@ is-module = true
 name = "kustomize-validate"
 clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 
-[modules.conform-validate]
-source = "modules/siderolabs/conform/cmd/validate"
+[modules.commitlint-validate]
+source = "modules/conventional-changelog/commitlint/cmd/validate"
 
-[sdks.go.scopes."modules/siderolabs/conform/cmd/validate"]
+[sdks.go.scopes."modules/conventional-changelog/commitlint/cmd/validate"]
 is-module = true
-name = "conform-validate"
-clients = ["./modules/siderolabs/conform/cmd/conform"]
+name = "commitlint-validate"
+clients = ["./modules/conventional-changelog/commitlint/cmd/commitlint"]
 
 [modules.release]
 source = "modules/conventional-commits/conventionalcommits.org/cmd/release"

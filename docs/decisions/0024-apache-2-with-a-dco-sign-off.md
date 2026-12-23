@@ -19,8 +19,8 @@ anyone who later relicenses or audits the code.
   under that project's license, with its notice, and its SPDX identifier says
   which. The exception is listed in `.golangci.yml` with its reason.
 - **A DCO sign-off on every commit.** Each commit carries a `Signed-off-by:`
-  trailer certifying the Developer Certificate of Origin, and conform refuses a
-  commit without one. There is no contributor license agreement.
+  trailer certifying the Developer Certificate of Origin, and commitlint refuses
+  a commit without one. There is no contributor license agreement.
 - **Dependencies from an allowlist.** Every dependency's license is on a list
   kept in the repository, with a reason per entry (#171).
 
@@ -45,7 +45,7 @@ anyone who later relicenses or audits the code.
 ## Evidence
 
 - `LICENSE`: the Apache License 2.0.
-- `.conform.yaml`: `dco: true`.
+- `.commitlintrc.yaml`: its `signed-off-by` rule.
 - `.golangci.yml`, goheader: the copyright and SPDX template, and the exception
   for the file ported under MPL-2.0.
 - [Developer Certificate of Origin](https://developercertificate.org).
