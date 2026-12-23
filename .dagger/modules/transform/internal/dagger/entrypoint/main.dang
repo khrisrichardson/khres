@@ -166,13 +166,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 461, 23))
         )
         .withFunction(
-          function("Triggers", typeDef.withObject("Changeset"))
-            .withDescription("Triggers writes the pull_request paths of each workflow that filters on them.\n\nSuch a workflow runs a module with dagger call, so what it tests is the\nmodule, the modules it calls as clients, theirs in turn, and the directory\neach --source names. Its paths are the workflow itself, dagger.toml, each of\nthose modules' directories and what its dagger-module.toml includes from\nelsewhere, and each --source directory: a change to the code a module is\nbuilt from, even a shared package, runs the workflow, and no list of those\nis kept by hand.\n\nIts stale check fails when a workflow's paths are not those.")
-            .withSourceMap(sourceMap("triggers.go", 56, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("triggers.go", 57, 23))
-        )
-        .withFunction(
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nA Go module's direct requirements move only to versions published by the\nrelease-age floor's cutoff, as pins do: see releasedBefore. Its go directive\nis the one `decision://a-library-names-the-oldest-go-its-dependencies-allow`\ncalls for.\n\ndagger.lock holds what Dagger resolves for itself, such as the Go SDK's\nversion, so it moves in the same reviewed change as the modules. Floors,\nwhich runs in every reconcile, then moves any requirement a known\nvulnerability still affects.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
