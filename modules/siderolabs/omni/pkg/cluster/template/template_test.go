@@ -5,9 +5,49 @@ package template
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
+
+// Each template is an item, keyed by its path, that reads itself and the patch
+// files it names, so a patch two templates name is read by both; the stand-in
+// for all of them finds each file once.
+func TestItems(t *testing.T) {
+	const (
+		one, two     = "clusters/one.yaml", "clusters/two.yaml"
+		disk, shared = "clusters/disk.yaml", "patches/time.yaml"
+	)
+
+	source := tree.Files{
+		one: "kind: Cluster\nname: one\npatches:\n- file: ../" + shared + "\n" +
+			"---\nkind: Workers\npatches:\n- file: disk.yaml\n",
+		two:    "kind: Cluster\nname: two\npatches:\n- file: ../" + shared + "\n",
+		shared: "kind: TimeSyncConfig\n",
+		disk:   "kind: UserVolumeConfig\n",
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{one: {one, shared, disk}, two: {two, shared}}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("items = %q, want %q", got, want)
+	}
+
+	all, err := files(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{disk, one, two, shared}; !slices.Equal(all, want) {
+		t.Errorf("files = %q, want %q", all, want)
+	}
+}
 
 func TestIsTemplate(t *testing.T) {
 	for contents, want := range map[string]bool{

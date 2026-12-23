@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	pathpkg "path"
 	"slices"
 
@@ -35,18 +36,41 @@ import (
 // they name.
 const Files = "omni:templates"
 
-//nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
+// Templates are the workspace's Omni cluster templates, as a collection: each
+// among the YAML no generator writes, keyed by its path and reading itself and
+// the patch files it names.
+const Templates = "omni:cluster-templates"
+
+//nolint:gochecknoinits // an owner registers its stand-ins in init, as a database/sql driver does
 func init() {
+	from := slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes})
+
+	discovery.Register(&discovery.Discovery{StandsIn: Files, From: from, Find: files})
 	discovery.Register(&discovery.Discovery{
-		StandsIn: Files,
-		From:     slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes}),
-		Find:     files,
+		StandsIn: Templates,
+		From:     from,
+		Within:   []string{Files, declaration.Attributes},
+		Items:    items,
 	})
 }
 
 // files returns the patterns of the Omni cluster templates of source, among
 // the YAML no generator writes, and of the patch files each names.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
+	templates, err := items(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	out := slices.Concat(slices.Collect(maps.Values(templates))...)
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
+
+// items returns the Omni cluster templates of source, among the YAML no
+// generator writes, each by its path, with it and the patch files it names.
+func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	paths, err := attributes.AuthoredYAMLIn(ctx, source)
 	if err != nil {
 		return nil, err
@@ -57,7 +81,7 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	var out []string
+	out := make(map[string][]string, len(templates))
 
 	for _, f := range templates {
 		t, err := Parse(f.Contents)
@@ -65,13 +89,10 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 			return nil, fmt.Errorf("%s: %w", f.Path, err)
 		}
 
-		out = append(out, f.Path)
-		out = append(out, t.PatchFiles(f.Path)...)
+		out[f.Path] = append([]string{f.Path}, t.PatchFiles(f.Path)...)
 	}
 
-	slices.Sort(out)
-
-	return slices.Compact(out), nil
+	return out, nil
 }
 
 // File is an Omni cluster template: its path in the source and its contents.

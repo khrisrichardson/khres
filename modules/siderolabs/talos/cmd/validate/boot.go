@@ -17,8 +17,6 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
 	clustercfg "github.com/siderolabs/talos/pkg/machinery/config/types/cluster"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 
@@ -47,41 +45,27 @@ const (
 	talosconfig = "/talosconfig"
 )
 
-// bootFiles is what Boot reads: the cluster templates and their patches,
-// .gitattributes, which says which is generated, and the integration suite's
-// module.
-var bootFiles = declaration.Files{
-	Inputs: []string{template.Files, declaration.Attributes, suite + "/**"},
-}
-
-// Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.
+// Boot fails when the template's cluster does not boot and pass the integration suite.
 //
-// Each template gets a control plane and a worker inside Dagger, rendered with
-// its patches as the clusters check renders them, from fresh secrets, and run
-// as Talos nodes by the talos module, with a discovery service of their own in
-// place of the public one. The suite bootstraps etcd, waits until talosctl
-// health passes, then asserts what the template's patches configure: synced
-// clocks, ready system volumes, the workers' build-cache volume declared,
-// KubeSpan enabled, and every kube-system pod running past image verification.
-// It skips the KubeSpan peer test where Talos cannot start KubeSpan, as in a
-// container, which has no physical link. It takes minutes, and its nodes run
-// privileged.
+// The template gets a control plane and a worker inside Dagger, rendered with
+// its patches as Config renders them, from fresh secrets, and run as Talos
+// nodes by the talos module, with a discovery service of their own in place of
+// the public one. The suite bootstraps etcd, waits until talosctl health
+// passes, then asserts what the template's patches configure: synced clocks,
+// ready system volumes, the workers' build-cache volume declared, KubeSpan
+// enabled, and every kube-system pod running past image verification. It skips
+// the KubeSpan peer test where Talos cannot start KubeSpan, as in a container,
+// which has no physical link. It takes minutes, and its nodes run privileged.
 //
-// Its receipt examines each template it boots, and finds at each one whose
-// cluster does not pass the suite, with the tests that failed. A template that
-// pins a Talos the talos module does not boot could not run, and is no
-// finding, since the template is not wrong: only the module cannot boot it. A
-// cluster that cannot be started could not run, and neither could a workspace
-// with no template.
+// Its receipt examines the template, and finds at it a cluster that does not
+// pass the suite, with the tests that failed. A template that pins a Talos the
+// talos module does not boot could not run, and is no finding, since the
+// template is not wrong: only the module cannot boot it. Neither could a
+// cluster that cannot be started.
 // +check
-func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
-	return keep(ctx, "talos-validate boot", func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, bootFiles)
-		if err != nil {
-			return err
-		}
-
-		templates, err := clusterTemplates(ctx, src)
+func (c *ClusterTemplate) Boot(ctx context.Context) error {
+	return keep(ctx, "talos-validate clusters boot", func(run *sarif.Run) error {
+		t, err := c.template(ctx)
 		if err != nil {
 			return err
 		}
@@ -91,40 +75,23 @@ func (*TalosValidate) Boot(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		var (
-			examined []string
-			found    []finding
-			errs     []error
-		)
-
-		for path, t := range templates {
-			if t.Talos != booted {
-				errs = append(errs, fmt.Errorf("%s: pins Talos %s, but the talos module boots %s",
-					path, t.Talos, booted))
-
-				continue
-			}
-
-			failed, err := boot(ctx, src, path, t)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %w", path, err))
-
-				continue
-			}
-
-			examined = append(examined, path)
-
-			if failed != "" {
-				found = append(found, finding{path, ruleSuiteFails, failed})
-			}
+		if t.Talos != booted {
+			return fmt.Errorf("%s: pins Talos %s, but the talos module boots %s",
+				c.Path, t.Talos, booted)
 		}
 
-		if err := errors.Join(errs...); err != nil {
-			return err
+		failed, err := boot(ctx, c.Source, c.Path, t)
+		if err != nil {
+			return fmt.Errorf("%s: %w", c.Path, err)
+		}
+
+		var found []finding
+		if failed != "" {
+			found = append(found, finding{c.Path, ruleSuiteFails, failed})
 		}
 
 		// The suite says nothing of the template its cluster was made from.
-		outcome.Given(run, outcome.KindFile, examined...)
+		outcome.Given(run, outcome.KindFile, c.Path)
 		judge(run, found)
 
 		return nil

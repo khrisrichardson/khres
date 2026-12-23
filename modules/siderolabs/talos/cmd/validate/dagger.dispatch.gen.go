@@ -43,13 +43,22 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "talosValidate", Receiver: "TalosValidate", FnName: "", Args: map[string]argumentSpec{}},
-	{Name: "boot", Receiver: "TalosValidate", FnName: "Boot", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "clusters", Receiver: "TalosValidate", FnName: "Clusters", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fleets", Receiver: "TalosValidate", FnName: "Fleets", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "next", Receiver: "TalosValidate", FnName: "Next", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "patches", Receiver: "TalosValidate", FnName: "Patches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "ports", Receiver: "TalosValidate", FnName: "Ports", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "releases", Receiver: "TalosValidate", FnName: "Releases", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "clusters", Receiver: "Clusters", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "clusterTemplate", Receiver: "Clusters", FnName: "ClusterTemplate", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "fleets", Receiver: "Fleets", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "fleet", Receiver: "Fleets", FnName: "Fleet", Args: map[string]argumentSpec{"root": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "clusterTemplate", Receiver: "ClusterTemplate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "boot", Receiver: "ClusterTemplate", FnName: "Boot", Args: map[string]argumentSpec{}},
+	{Name: "config", Receiver: "ClusterTemplate", FnName: "Config", Args: map[string]argumentSpec{}},
+	{Name: "next", Receiver: "ClusterTemplate", FnName: "Next", Args: map[string]argumentSpec{}},
+	{Name: "fleet", Receiver: "Fleet", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "config", Receiver: "Fleet", FnName: "Config", Args: map[string]argumentSpec{}},
+	{Name: "next", Receiver: "Fleet", FnName: "Next", Args: map[string]argumentSpec{}},
 }
 
 func main() {

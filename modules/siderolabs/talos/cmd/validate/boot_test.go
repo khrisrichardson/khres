@@ -37,7 +37,7 @@ func TestSuiteFailed(t *testing.T) {
 			"the integration suite fails, exiting 2",
 			true,
 		},
-		{"another exec", &core.ExecError{Cmd: []string{"talosctl", "gen", "config"}}, "", false},
+		{"another exec", &core.ExecError{Cmd: []string{"talosctl", "gen", configSubcommand}}, "", false},
 		{"not an exec", errors.New("service did not start"), "", false},
 		{"nil", nil, "", false},
 	} {

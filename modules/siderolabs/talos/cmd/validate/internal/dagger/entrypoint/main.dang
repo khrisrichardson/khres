@@ -5,11 +5,17 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/attributes/directory/*.go", "khrisrichardson/khres/engine/git/attributes/directory/*.h", "khrisrichardson/khres/engine/git/attributes/directory/*.s", "khrisrichardson/khres/engine/git/attributes/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "khrisrichardson/khres/pkg/pins/marker/*.go", "khrisrichardson/khres/pkg/pins/marker/*.h", "khrisrichardson/khres/pkg/pins/marker/*.s", "khrisrichardson/khres/pkg/pins/marker/*.syso", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/document/*.go", "kubernetes-sigs/kustomize/pkg/krm/document/*.h", "kubernetes-sigs/kustomize/pkg/krm/document/*.s", "kubernetes-sigs/kustomize/pkg/krm/document/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "siderolabs/talos/pkg/compat/*.go", "siderolabs/talos/pkg/compat/*.h", "siderolabs/talos/pkg/compat/*.s", "siderolabs/talos/pkg/compat/*.syso", "siderolabs/talos/pkg/fleet/*.go", "siderolabs/talos/pkg/fleet/*.h", "siderolabs/talos/pkg/fleet/*.s", "siderolabs/talos/pkg/fleet/*.syso", "siderolabs/talos/pkg/go.mod", "siderolabs/talos/pkg/port/*.go", "siderolabs/talos/pkg/port/*.h", "siderolabs/talos/pkg/port/*.s", "siderolabs/talos/pkg/port/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/attributes/directory/*.go", "khrisrichardson/khres/engine/git/attributes/directory/*.h", "khrisrichardson/khres/engine/git/attributes/directory/*.s", "khrisrichardson/khres/engine/git/attributes/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "khrisrichardson/khres/pkg/pins/marker/*.go", "khrisrichardson/khres/pkg/pins/marker/*.h", "khrisrichardson/khres/pkg/pins/marker/*.s", "khrisrichardson/khres/pkg/pins/marker/*.syso", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/document/*.go", "kubernetes-sigs/kustomize/pkg/krm/document/*.h", "kubernetes-sigs/kustomize/pkg/krm/document/*.s", "kubernetes-sigs/kustomize/pkg/krm/document/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "kubernetes-sigs/kustomize/pkg/kustomization/*.go", "kubernetes-sigs/kustomize/pkg/kustomization/*.h", "kubernetes-sigs/kustomize/pkg/kustomization/*.s", "kubernetes-sigs/kustomize/pkg/kustomization/*.syso", "siderolabs/omni/pkg/cluster/template/*.go", "siderolabs/omni/pkg/cluster/template/*.h", "siderolabs/omni/pkg/cluster/template/*.s", "siderolabs/omni/pkg/cluster/template/*.syso", "siderolabs/omni/pkg/go.mod", "siderolabs/talos/pkg/compat/*.go", "siderolabs/talos/pkg/compat/*.h", "siderolabs/talos/pkg/compat/*.s", "siderolabs/talos/pkg/compat/*.syso", "siderolabs/talos/pkg/fleet/*.go", "siderolabs/talos/pkg/fleet/*.h", "siderolabs/talos/pkg/fleet/*.s", "siderolabs/talos/pkg/fleet/*.syso", "siderolabs/talos/pkg/go.mod", "siderolabs/talos/pkg/port/*.go", "siderolabs/talos/pkg/port/*.h", "siderolabs/talos/pkg/port/*.s", "siderolabs/talos/pkg/port/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
+  }
+
+  let collectionContext: Directory! {
+    currentModule.contextDirectory
+      .withFile(currentModule.sourceSubpath + "/dagger.gen.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/dagger.gen.go.src"))
+      .withFile(currentModule.sourceSubpath + "/main.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/main.go.src"))
   }
 
   let dispatch(platform: Platform!): File! {
@@ -19,7 +25,7 @@ type Entrypoint implements ModuleEntrypoint {
       .from("golang:1.27.5-alpine")
       .withMountedCache("/go/pkg/mod", cacheVolume("go-sdk-v2-mod"))
       .withMountedCache("/root/.cache/go-build", cacheVolume("go-sdk-v2-build"))
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("CGO_ENABLED", "0")
       .withEnvVariable("GOWORK", "off")
@@ -45,41 +51,25 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 57, 6))
+      typeDef.withObject("TalosValidate", description: "TalosValidate checks the workspace's Talos machine configuration with\ntalosctl.", sourceMap: sourceMap("main.go", 59, 6))
         .withFunction(
-          function("Boot", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Boot fails when an Omni cluster template's cluster does not boot and pass the integration suite.\n\nEach template gets a control plane and a worker inside Dagger, rendered with\nits patches as the clusters check renders them, from fresh secrets, and run\nas Talos nodes by the talos module, with a discovery service of their own in\nplace of the public one. The suite bootstraps etcd, waits until talosctl\nhealth passes, then asserts what the template's patches configure: synced\nclocks, ready system volumes, the workers' build-cache volume declared,\nKubeSpan enabled, and every kube-system pod running past image verification.\nIt skips the KubeSpan peer test where Talos cannot start KubeSpan, as in a\ncontainer, which has no physical link. It takes minutes, and its nodes run\nprivileged.\n\nIts receipt examines each template it boots, and finds at each one whose\ncluster does not pass the suite, with the tests that failed. A template that\npins a Talos the talos module does not boot could not run, and is no\nfinding, since the template is not wrong: only the module cannot boot it. A\ncluster that cannot be started could not run, and neither could a workspace\nwith no template.")
-            .withSourceMap(sourceMap("boot.go", 77, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("boot.go", 77, 49))
+          function("Clusters", typeDef.withObject("Clusters"))
+            .withDescription("Clusters returns the workspace's Omni cluster templates, each checked by\nchecks of its own that hold only it and the patches it names.")
+            .withSourceMap(sourceMap("main.go", 70, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 70, 53))
         )
         .withFunction(
-          function("Clusters", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Clusters fails when an Omni cluster template's Talos configuration is invalid.\n\nFor each template, the template's Talos version must support its Kubernetes\nversion, which only that Talos version's compatibility package can say:\ntalosctl validate checks it only on a running node. Then talosctl gen config\nrenders a control plane and a worker config at those versions, with the\ncluster, control plane and worker patches applied as Omni applies them, and\ntalosctl validate checks both for bare metal, warnings treated as errors.\nIts receipt examines each template, and finds at it each Kubernetes version\nits Talos does not support, each config that does not render, and each that\ntalosctl validate refuses. A workspace with no template examined nothing,\nwhich could not run.")
-            .withSourceMap(sourceMap("main.go", 88, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 88, 53))
-        )
-        .withFunction(
-          function("Fleets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Fleets fails when a fleet's node has an invalid configuration, or a kustomization nothing builds.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.\n\nkustomize alone does not build a fleet: each of its nodes is built by\nrendering it. A kustomization below a fleet's root that no other includes\nand that is no node is then built by nothing, and what it says reaches no\nmachine, so it fails. Below a fleet at the workspace's root none is, since\nkustomize-validate builds every kustomization there but the fleet's nodes.\n\nIts receipt examines each source document, each node's configuration and\neach kustomization nothing builds, and finds at each what is wrong with it.\nA workspace with no fleet examined nothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 326, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 326, 51))
-        )
-        .withFunction(
-          function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Next fails when a cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml with its commit and kept current by the git transformer. talosctl\nis built at that commit, and every Omni cluster template and Talos fleet is\nvalidated with it as Clusters and Fleets validate them with the pinned\nrelease, at that version: its Kubernetes support, and its machine configs,\nwarnings treated as errors. So a deprecation or a Kubernetes cap in a coming\nrelease fails here before the release ships. Its receipt examines each\ntemplate and each fleet node, and finds at each what the next release says is\nwrong with it. A workspace with neither examined nothing, which could not\nrun.")
-            .withSourceMap(sourceMap("main.go", 593, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 593, 49))
+          function("Fleets", typeDef.withObject("Fleets"))
+            .withDescription("Fleets returns the workspace's Talos fleets, each checked by checks of its\nown that hold only what is below its root.")
+            .withSourceMap(sourceMap("main.go", 395, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 395, 51))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Patches fails when a Talos config patch is not a single typed document.\n\nTalos 1.14 deprecates nearly every field of the legacy v1alpha1 config in\nfavor of typed documents, such as TimeSyncConfig or KubeletConfig, but\ntalosctl validate does not warn about them. So a patch must have an\napiVersion and a kind, and one document per patch keeps each one small and\nits purpose obvious. Its receipt examines each cluster template and each\npatch file it names, and finds each patch that is not one typed document, at\nits file, or at its template when it is inline. A workspace with no cluster\ntemplate examined nothing, which could not run.")
-            .withSourceMap(sourceMap("main.go", 218, 1))
+            .withSourceMap(sourceMap("main.go", 307, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 218, 52))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 307, 52))
         )
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -95,7 +85,68 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 48, 53))
         )
-        .withConstructor(function("", typeDef.withObject("TalosValidate")))
+        .withConstructor(function("", typeDef.withObject("TalosValidate"))),
+      typeDef.withObject("Clusters", description: "Clusters are the workspace's Omni cluster templates, keyed by path.", sourceMap: sourceMap("main.go", 81, 6))
+        .withCollection
+        .withFunction(
+          function("ClusterTemplate", typeDef.withObject("ClusterTemplate"))
+            .withDescription("ClusterTemplate returns the Omni cluster template at path.")
+            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 91, 57))
+        )
+        .withCollectionGet("ClusterTemplate")
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the templates' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 84, 2))
+        .withCollectionKeys("Paths")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any template's checks may read.", sourceMap: sourceMap("main.go", 86, 2)),
+      typeDef.withObject("Fleets", description: "Fleets are the workspace's Talos fleets, keyed by root.", sourceMap: sourceMap("main.go", 406, 6))
+        .withCollection
+        .withFunction(
+          function("Fleet", typeDef.withObject("Fleet"))
+            .withDescription("Fleet returns the Talos fleet at root.\n\nWhat builds a kustomization below the root may lie anywhere in the\nworkspace, so the fleet is given which of its kustomizations nothing builds,\nnot what tells it.")
+            .withSourceMap(sourceMap("main.go", 421, 1))
+            .withArg("root", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 421, 45))
+        )
+        .withCollectionGet("Fleet")
+        .withField("Roots", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Roots are the fleets' root directories, relative to the workspace.", sourceMap: sourceMap("main.go", 409, 2))
+        .withCollectionKeys("Roots")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any fleet's checks may read, and every kustomization of\nthe workspace.", sourceMap: sourceMap("main.go", 412, 2)),
+      typeDef.withObject("ClusterTemplate", description: "ClusterTemplate is one Omni cluster template.", sourceMap: sourceMap("main.go", 101, 6))
+        .withFunction(
+          function("Boot", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Boot fails when the template's cluster does not boot and pass the integration suite.\n\nThe template gets a control plane and a worker inside Dagger, rendered with\nits patches as Config renders them, from fresh secrets, and run as Talos\nnodes by the talos module, with a discovery service of their own in place of\nthe public one. The suite bootstraps etcd, waits until talosctl health\npasses, then asserts what the template's patches configure: synced clocks,\nready system volumes, the workers' build-cache volume declared, KubeSpan\nenabled, and every kube-system pod running past image verification. It skips\nthe KubeSpan peer test where Talos cannot start KubeSpan, as in a container,\nwhich has no physical link. It takes minutes, and its nodes run privileged.\n\nIts receipt examines the template, and finds at it a cluster that does not\npass the suite, with the tests that failed. A template that pins a Talos the\ntalos module does not boot could not run, and is no finding, since the\ntemplate is not wrong: only the module cannot boot it. Neither could a\ncluster that cannot be started.")
+            .withSourceMap(sourceMap("boot.go", 66, 1))
+            .withCheck
+        )
+        .withFunction(
+          function("Config", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Config fails when the cluster template's Talos configuration is invalid.\n\nThe template's Talos version must support its Kubernetes version, which only\nthat Talos version's compatibility package can say: talosctl validate checks\nit only on a running node. Then talosctl gen config renders a control plane\nand a worker config at those versions, with the cluster, control plane and\nworker patches applied as Omni applies them, and talosctl validate checks\nboth for bare metal, warnings treated as errors. Its receipt examines the\ntemplate, and finds at it a Kubernetes version its Talos does not support,\na config that does not render, and each that talosctl validate refuses.")
+            .withSourceMap(sourceMap("main.go", 145, 1))
+            .withCheck
+        )
+        .withFunction(
+          function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Next fails when the template's cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml with its commit and kept current by the git transformer. talosctl\nis built at that commit, and the template is validated with it as Config\nvalidates it with the pinned release, at that version: its Kubernetes\nsupport, and its machine configs, warnings treated as errors. So a\ndeprecation or a Kubernetes cap in a coming release fails here before the\nrelease ships. Its receipt examines the template, and finds at it what the\nnext release says is wrong with it.")
+            .withSourceMap(sourceMap("main.go", 176, 1))
+            .withCheck
+        )
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the template's path, relative to the workspace.", sourceMap: sourceMap("main.go", 103, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the template, the patches it names and the integration\nsuite's module.", sourceMap: sourceMap("main.go", 106, 2)),
+      typeDef.withObject("Fleet", description: "Fleet is one Talos fleet.", sourceMap: sourceMap("main.go", 441, 6))
+        .withFunction(
+          function("Config", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Config fails when a node's configuration is invalid, or nothing builds a kustomization.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches; its kustomizations and Image Factory schematics\nare not Talos documents. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.\n\nkustomize alone does not build a fleet: each of its nodes is built by\nrendering it. A kustomization below the fleet's root that no other includes\nand that is no node is then built by nothing, and what it says reaches no\nmachine, so it fails. Below a fleet at the workspace's root none is, since\nkustomize-validate builds every kustomization there but the fleet's nodes.\n\nIts receipt examines each source document, each node's configuration and\neach kustomization nothing builds, and finds at each what is wrong with it.")
+            .withSourceMap(sourceMap("main.go", 470, 1))
+            .withCheck
+        )
+        .withFunction(
+          function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Next fails when the fleet's nodes would not survive the next Talos release.\n\nThe next release is the one the clusters' Next validates each template with,\nand each node is validated with its talosctl as Config validates it with the\npinned release, at that version. Its receipt examines each node's\nconfiguration, and finds at each what the next release says is wrong with\nit.")
+            .withSourceMap(sourceMap("main.go", 507, 1))
+            .withCheck
+        )
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the fleet's root directory, relative to the workspace.", sourceMap: sourceMap("main.go", 443, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds everything below the fleet's root.", sourceMap: sourceMap("main.go", 445, 2))
+        .withField("Unbuilt", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Unbuilt are the directories of the fleet's kustomizations that nothing\nbuilds.", sourceMap: sourceMap("main.go", 448, 2))
     ]
   }
 
@@ -116,7 +167,7 @@ type Entrypoint implements ModuleEntrypoint {
     let binary = dispatch(defaultPlatform).sync
     let result = runtimeImage(defaultPlatform)
       .withFile("/usr/local/bin/dispatch", binary, permissions: 755)
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("DAGGER_MODULE_CALL_DIGEST", callDigest ?? "")
       .withEnvVariable("DAGGER_CLIENT_VERSION", "v1.0.0")

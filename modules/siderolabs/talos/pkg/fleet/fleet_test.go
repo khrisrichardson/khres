@@ -82,6 +82,36 @@ func TestFind(t *testing.T) {
 	}
 }
 
+// Each fleet is an item, keyed by its root, that reads everything below it, and
+// the stand-in for all of them finds what every item reads.
+func TestItems(t *testing.T) {
+	source := tree.Files{
+		"a/nodes/worker/w1/kustomization.yaml": kustomizationOf("role.yaml"),
+		"a/nodes/worker/w1/role.yaml":          worker,
+		"nodes/worker/w2/kustomization.yaml":   kustomizationOf("role.yaml"),
+		"nodes/worker/w2/role.yaml":            worker,
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{"a": {"a/**"}, ".": {"**"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("items = %q, want %q", got, want)
+	}
+
+	all, err := files(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"**", "a/**"}; !slices.Equal(all, want) {
+		t.Errorf("files = %q, want %q", all, want)
+	}
+}
+
 // A kustomization below a fleet's root that no other includes and that is no
 // node is unbuilt, in the nearest fleet when fleets nest; one below no fleet
 // is not.
