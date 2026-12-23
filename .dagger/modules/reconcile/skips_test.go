@@ -6,7 +6,7 @@ package main
 import "testing"
 
 // skippedCheck is the skip the cases below name.
-const skippedCheck = "talos-validate/next"
+const skippedCheck = "talos-validate/patches"
 
 // templates is a stand-in the cases below read.
 const templates = "omni:templates"

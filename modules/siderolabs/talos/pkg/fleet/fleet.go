@@ -69,6 +69,10 @@ const workspaceRoot = "."
 // workspace's Talos fleets: everything below each fleet's root.
 const Files = "talos:fleets"
 
+// Roots are the workspace's Talos fleets, as a collection: each keyed by its
+// root and reading everything below it.
+const Roots = "talos:fleet-roots"
+
 // yamlFiles are the files a Talos document, a schematic or a rendered
 // configuration may be.
 var yamlFiles = []string{"**/*.yaml", "**/*.yml"}
@@ -80,22 +84,41 @@ func init() {
 		From:     yamlFiles,
 		Find:     files,
 	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Roots,
+		From:     yamlFiles,
+		// A kustomization anywhere may build on one below a fleet's root.
+		Within: []string{Files, kustomization.References},
+		Items:  items,
+	})
 }
 
 // files returns the patterns of every file of the Talos fleets of source:
 // everything below each fleet's root.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
+	fleets, err := items(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	out := slices.Concat(slices.Collect(maps.Values(fleets))...)
+	slices.Sort(out)
+
+	return out, nil
+}
+
+// items returns the Talos fleets of source, each by its root, with the pattern
+// of everything below it.
+func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	fleets, err := fleetsOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	out := make([]string, 0, len(fleets))
+	out := make(map[string][]string, len(fleets))
 	for _, f := range fleets {
-		out = append(out, path.Join(f.Root, "**"))
+		out[f.Root] = []string{path.Join(f.Root, "**")}
 	}
-
-	slices.Sort(out)
 
 	return out, nil
 }

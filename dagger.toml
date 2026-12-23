@@ -284,8 +284,16 @@ clients = ["./modules/npm/cli/cmd/npm"]
 source = "modules/siderolabs/talos/cmd/validate"
 # This workspace holds no Omni cluster template or Talos fleet, so these checks
 # examine nothing here. They stay library code, proven by their Go tests, and a
-# workspace with clusters runs them. boot reads the suite only as its harness.
-check.skip = ["boot", "clusters", "fleets", "next", "patches"]
+# workspace with clusters runs them. The clusters' boot reads the suite only as
+# its harness.
+check.skip = [
+  "clusters/boot",
+  "clusters/config",
+  "clusters/next",
+  "fleets/config",
+  "fleets/next",
+  "patches",
+]
 
 [sdks.go.scopes."modules/siderolabs/talos/cmd/validate"]
 is-module = true

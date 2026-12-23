@@ -295,7 +295,7 @@ builtElsewhere = ["fleets/a"]
 Each check prints which root kustomizations the setting leaves out, and fails
 for a directory that holds none. Without the setting, a workspace with a fleet
 fails at the fleet's nodes. A kustomization inside a fleet that no node builds
-on would be built by nothing, so `talos-validate/fleets` fails for it.
+on would be built by nothing, so `talos-validate/fleets/config` fails for it.
 
 ## Reproducible images
 

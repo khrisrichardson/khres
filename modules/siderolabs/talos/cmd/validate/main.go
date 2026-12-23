@@ -20,11 +20,11 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 	"github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg/cluster/template"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 
@@ -47,6 +47,8 @@ import (
 const (
 	// out is where talosctl gen config writes the machine configs it renders.
 	out = "/out"
+	// configSubcommand is the subcommand of talosctl gen that renders them.
+	configSubcommand = "config"
 	// nextSetter names the Transformer that pins the next Talos release in
 	// env.yaml: Talos's repository, with a qualifier for its second policy.
 	nextSetter = "https://github.com/siderolabs/talos.git?next"
@@ -56,10 +58,67 @@ const (
 // talosctl.
 type TalosValidate struct{}
 
-// clustersFiles is what Clusters reads: the cluster templates and their
-// patches, and .gitattributes, which says which is generated.
+// clustersFiles is what the checks of each cluster template read: the template
+// and its patches, and the integration suite's module, which Boot runs.
 var clustersFiles = declaration.Files{
-	Inputs: []string{template.Files, declaration.Attributes},
+	Collection: template.Templates,
+	Inputs:     []string{suite + "/**"},
+}
+
+// Clusters returns the workspace's Omni cluster templates, each checked by
+// checks of its own that hold only it and the patches it names.
+func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) (*Clusters, error) {
+	paths, root, err := collection.Root(ctx, ws, clustersFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Clusters{Paths: paths, Root: root}, nil
+}
+
+// Clusters are the workspace's Omni cluster templates, keyed by path.
+// +collection
+type Clusters struct {
+	// Paths are the templates' paths, relative to the workspace.
+	// +keys
+	Paths []string
+	// Root holds what any template's checks may read.
+	Root *dagger.Directory
+}
+
+// ClusterTemplate returns the Omni cluster template at path.
+// +get
+func (c *Clusters) ClusterTemplate(ctx context.Context, path string) (*ClusterTemplate, error) {
+	source, err := collection.Source(ctx, c.Root, clustersFiles, path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ClusterTemplate{Path: path, Source: source}, nil
+}
+
+// ClusterTemplate is one Omni cluster template.
+type ClusterTemplate struct {
+	// Path is the template's path, relative to the workspace.
+	Path string
+	// Source holds the template, the patches it names and the integration
+	// suite's module.
+	Source *dagger.Directory
+}
+
+// template returns the template, parsed.
+func (c *ClusterTemplate) template(ctx context.Context) (*template.Template, error) {
+	contents, err := c.Source.File(c.Path).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", c.Path, err)
+	}
+
+	t, err := template.Parse(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", c.Path, err)
+	}
+
+	return t, nil
 }
 
 // Rules of the receipts of the checks that render and validate machine configs.
@@ -72,53 +131,83 @@ const (
 	ruleUnbuiltKustomization  = "unbuilt-kustomization"
 )
 
-// Clusters fails when an Omni cluster template's Talos configuration is invalid.
+// Config fails when the cluster template's Talos configuration is invalid.
 //
-// For each template, the template's Talos version must support its Kubernetes
-// version, which only that Talos version's compatibility package can say:
-// talosctl validate checks it only on a running node. Then talosctl gen config
-// renders a control plane and a worker config at those versions, with the
-// cluster, control plane and worker patches applied as Omni applies them, and
-// talosctl validate checks both for bare metal, warnings treated as errors.
-// Its receipt examines each template, and finds at it each Kubernetes version
-// its Talos does not support, each config that does not render, and each that
-// talosctl validate refuses. A workspace with no template examined nothing,
-// which could not run.
+// The template's Talos version must support its Kubernetes version, which only
+// that Talos version's compatibility package can say: talosctl validate checks
+// it only on a running node. Then talosctl gen config renders a control plane
+// and a worker config at those versions, with the cluster, control plane and
+// worker patches applied as Omni applies them, and talosctl validate checks
+// both for bare metal, warnings treated as errors. Its receipt examines the
+// template, and finds at it a Kubernetes version its Talos does not support,
+// a config that does not render, and each that talosctl validate refuses.
 // +check
-func (*TalosValidate) Clusters(ctx context.Context, ws *dagger.Workspace) error {
-	return keep(ctx, "talos-validate clusters", func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, clustersFiles)
+func (c *ClusterTemplate) Config(ctx context.Context) error {
+	return keep(ctx, "talos-validate clusters config", func(run *sarif.Run) error {
+		t, err := c.template(ctx)
 		if err != nil {
 			return err
 		}
 
-		templates, err := clusterTemplates(ctx, src)
+		found, err := checkTemplate(ctx, stable(c.Source), c.Path, t)
 		if err != nil {
-			return err
-		}
-
-		var (
-			examined []string
-			found    []finding
-		)
-
-		for path, t := range templates {
-			examined = append(examined, path)
-
-			judged, err := checkTemplate(ctx, stable(src), path, t)
-			if err != nil {
-				return fmt.Errorf("%s: %w", path, err)
-			}
-
-			found = append(found, judged...)
+			return fmt.Errorf("%s: %w", c.Path, err)
 		}
 
 		// talosctl does not say which files it read.
-		outcome.Given(run, outcome.KindFile, examined...)
+		outcome.Given(run, outcome.KindFile, c.Path)
 		judge(run, found)
 
 		return nil
 	})
+}
+
+// Next fails when the template's cluster would not survive the next Talos release.
+//
+// The next release is the newest Talos tag of any kind, betas included, pinned
+// in env.yaml with its commit and kept current by the git transformer. talosctl
+// is built at that commit, and the template is validated with it as Config
+// validates it with the pinned release, at that version: its Kubernetes
+// support, and its machine configs, warnings treated as errors. So a
+// deprecation or a Kubernetes cap in a coming release fails here before the
+// release ships. Its receipt examines the template, and finds at it what the
+// next release says is wrong with it.
+// +check
+func (c *ClusterTemplate) Next(ctx context.Context) error {
+	return keep(ctx, "talos-validate clusters next", func(run *sarif.Run) error {
+		next, commit, err := pinnedCommit(nextSetter)
+		if err != nil {
+			return err
+		}
+
+		t, err := c.template(ctx)
+		if err != nil {
+			return err
+		}
+
+		t.Talos = next
+
+		found, err := checkTemplate(ctx, nextTalosctl(commit, c.Source), c.Path, t)
+		if err != nil {
+			return fmt.Errorf("%s at %s: %w", c.Path, next, err)
+		}
+
+		// talosctl does not say which files it read.
+		outcome.Given(run, outcome.KindFile, c.Path)
+		judge(run, atRelease(next, found))
+
+		return nil
+	})
+}
+
+// atRelease returns found, each saying that it is so at Talos release talos.
+func atRelease(talos string, found []finding) []finding {
+	out := slices.Clone(found)
+	for i := range out {
+		out[i].message = "at " + talos + ": " + out[i].message
+	}
+
+	return out
 }
 
 // checkTemplate returns, at the template at path, whether its Talos supports
@@ -298,12 +387,68 @@ func typedPatches(
 	return examined, found, nil
 }
 
-// fleetsFiles is what Fleets reads: each fleet's documents and rendered nodes,
-// and every kustomization and what it builds from, since a kustomization
-// anywhere may build on one below a fleet's root.
-var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files, kustomization.References}}
+// fleetsFiles is what the checks of each fleet read: everything below its root.
+var fleetsFiles = declaration.Files{Collection: fleet.Roots}
 
-// Fleets fails when a fleet's node has an invalid configuration, or a kustomization nothing builds.
+// Fleets returns the workspace's Talos fleets, each checked by checks of its
+// own that hold only what is below its root.
+func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) (*Fleets, error) {
+	roots, root, err := collection.Root(ctx, ws, fleetsFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Fleets{Roots: roots, Root: root}, nil
+}
+
+// Fleets are the workspace's Talos fleets, keyed by root.
+// +collection
+type Fleets struct {
+	// Roots are the fleets' root directories, relative to the workspace.
+	// +keys
+	Roots []string
+	// Root holds what any fleet's checks may read, and every kustomization of
+	// the workspace.
+	Root *dagger.Directory
+}
+
+// Fleet returns the Talos fleet at root.
+//
+// What builds a kustomization below the root may lie anywhere in the
+// workspace, so the fleet is given which of its kustomizations nothing builds,
+// not what tells it.
+// +get
+func (f *Fleets) Fleet(ctx context.Context, root string) (*Fleet, error) {
+	source, err := collection.Source(ctx, f.Root, fleetsFiles, root)
+	if err != nil {
+		return nil, err
+	}
+
+	all, err := fleet.Find(ctx, f.Root)
+	if err != nil {
+		return nil, err
+	}
+
+	at := slices.IndexFunc(all, func(one fleet.Fleet) bool { return one.Root == root })
+	if at < 0 {
+		return nil, fmt.Errorf("no Talos fleet is at %s", root)
+	}
+
+	return &Fleet{Path: root, Source: source, Unbuilt: all[at].Unbuilt}, nil
+}
+
+// Fleet is one Talos fleet.
+type Fleet struct {
+	// Path is the fleet's root directory, relative to the workspace.
+	Path string
+	// Source holds everything below the fleet's root.
+	Source *dagger.Directory
+	// Unbuilt are the directories of the fleet's kustomizations that nothing
+	// builds.
+	Unbuilt []string
+}
+
+// Config fails when a node's configuration is invalid, or nothing builds a kustomization.
 //
 // Each source document must be one typed document, as Patches requires of a
 // cluster template's patches; its kustomizations and Image Factory schematics
@@ -314,82 +459,105 @@ var fleetsFiles = declaration.Files{Inputs: []string{fleet.Files, kustomization.
 // give a machine config that talosctl validate --strict passes for bare metal.
 //
 // kustomize alone does not build a fleet: each of its nodes is built by
-// rendering it. A kustomization below a fleet's root that no other includes
+// rendering it. A kustomization below the fleet's root that no other includes
 // and that is no node is then built by nothing, and what it says reaches no
 // machine, so it fails. Below a fleet at the workspace's root none is, since
 // kustomize-validate builds every kustomization there but the fleet's nodes.
 //
 // Its receipt examines each source document, each node's configuration and
 // each kustomization nothing builds, and finds at each what is wrong with it.
-// A workspace with no fleet examined nothing, which could not run.
 // +check
-func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) error {
-	return keep(ctx, "talos-validate fleets", func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, fleetsFiles)
+func (f *Fleet) Config(ctx context.Context) error {
+	return keep(ctx, "talos-validate fleets config", func(run *sarif.Run) error {
+		documents, found, err := fleetDocuments(ctx, f.Source, f.Path)
 		if err != nil {
 			return err
 		}
-
-		return fleets(ctx, src, run)
-	})
-}
-
-// fleets fills run with each fleet of src's source documents and nodes, and
-// what is wrong with each, and returns why it could not run, if it could not.
-func fleets(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
-	all, err := fleet.Find(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	var (
-		documents, unbuilt, nodes []string
-		found                     []finding
-	)
-
-	for _, f := range all {
-		read, typed, err := fleetDocuments(ctx, src, f.Root)
-		if err != nil {
-			return err
-		}
-
-		documents = append(documents, read...)
-		found = append(found, typed...)
 
 		for _, dir := range f.Unbuilt {
-			unbuilt = append(unbuilt, dir)
 			found = append(found, finding{
 				dir, ruleUnbuiltKustomization,
 				"no node of its Talos fleet builds on it, so nothing builds it",
 			})
 		}
 
-		for _, role := range fleet.Roles {
-			rendered, err := f.RenderedFiles(ctx, src, role)
+		nodes, judged, err := f.nodes(ctx, stable(f.Source), "")
+		if err != nil {
+			return err
+		}
+
+		outcome.Reported(run, outcome.KindFile, documents...)
+		outcome.Reported(run, outcome.KindDirectory, f.Unbuilt...)
+		// talosctl does not say which files it read.
+		outcome.Given(run, outcome.KindFile, nodes...)
+		judge(run, append(found, judged...))
+
+		return nil
+	})
+}
+
+// Next fails when the fleet's nodes would not survive the next Talos release.
+//
+// The next release is the one the clusters' Next validates each template with,
+// and each node is validated with its talosctl as Config validates it with the
+// pinned release, at that version. Its receipt examines each node's
+// configuration, and finds at each what the next release says is wrong with
+// it.
+// +check
+func (f *Fleet) Next(ctx context.Context) error {
+	return keep(ctx, "talos-validate fleets next", func(run *sarif.Run) error {
+		next, commit, err := pinnedCommit(nextSetter)
+		if err != nil {
+			return err
+		}
+
+		nodes, found, err := f.nodes(ctx, nextTalosctl(commit, f.Source), next)
+		if err != nil {
+			return fmt.Errorf("at %s: %w", next, err)
+		}
+
+		// talosctl does not say which files it read.
+		outcome.Given(run, outcome.KindFile, nodes...)
+		judge(run, atRelease(next, found))
+
+		return nil
+	})
+}
+
+// nodes returns the rendered configuration of each of the fleet's nodes, and
+// what talosctl container ctl says is wrong with each, at the Talos version the
+// node pins or, when it is set, at talos instead. A fleet with no node
+// rendered examined nothing, which could not run.
+func (f *Fleet) nodes(
+	ctx context.Context, ctl *dagger.Container, talos string,
+) (examined []string, found []finding, err error) {
+	at := fleet.Fleet{Root: f.Path}
+
+	for _, role := range fleet.Roles {
+		rendered, err := at.RenderedFiles(ctx, f.Source, role)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		for _, file := range rendered {
+			examined = append(examined, file)
+
+			judged, err := validateNode(
+				ctx, f.Source, ctl, talos, pathpkg.Base(f.Path), role, file)
 			if err != nil {
-				return err
+				return nil, nil, fmt.Errorf("%s: %w", file, err)
 			}
 
-			for _, file := range rendered {
-				nodes = append(nodes, file)
-
-				judged, err := validateNode(ctx, src, stable(src), "", pathpkg.Base(f.Root), role, file)
-				if err != nil {
-					return fmt.Errorf("%s: %w", file, err)
-				}
-
-				found = append(found, judged...)
-			}
+			found = append(found, judged...)
 		}
 	}
 
-	outcome.Reported(run, outcome.KindFile, documents...)
-	outcome.Reported(run, outcome.KindDirectory, unbuilt...)
-	// talosctl does not say which files it read.
-	outcome.Given(run, outcome.KindFile, nodes...)
-	judge(run, found)
+	if len(examined) == 0 {
+		return nil, nil, fmt.Errorf(
+			"%s: no node is rendered; talos-transform/render renders them", f.Path)
+	}
 
-	return nil
+	return examined, found, nil
 }
 
 // fleetDocuments returns the Talos documents of the fleet at root, and a
@@ -461,7 +629,7 @@ func validateNode(
 
 	config := pathpkg.Join(out, role+".yaml")
 	rendered := ctl.WithExec([]string{
-		"gen", "config", cluster, endpoint,
+		"gen", configSubcommand, cluster, endpoint,
 		"--talos-version", talos,
 		"--kubernetes-version", strings.TrimPrefix(kubernetes, "v"),
 		"--output-types", role,
@@ -569,109 +737,6 @@ func stable(src *dagger.Directory) *dagger.Container {
 	return talosctl.New(talosctl.TalosctlOpts{Source: src}).Ctr()
 }
 
-// nextFiles is what Next reads: the cluster templates, their patches and the
-// fleets, of which a workspace may hold only one kind, and .gitattributes,
-// which says which is generated.
-var nextFiles = declaration.Files{
-	AnyInput: true,
-	Inputs:   []string{template.Files, fleet.Files, declaration.Attributes},
-}
-
-// Next fails when a cluster would not survive the next Talos release.
-//
-// The next release is the newest Talos tag of any kind, betas included, pinned
-// in env.yaml with its commit and kept current by the git transformer. talosctl
-// is built at that commit, and every Omni cluster template and Talos fleet is
-// validated with it as Clusters and Fleets validate them with the pinned
-// release, at that version: its Kubernetes support, and its machine configs,
-// warnings treated as errors. So a deprecation or a Kubernetes cap in a coming
-// release fails here before the release ships. Its receipt examines each
-// template and each fleet node, and finds at each what the next release says is
-// wrong with it. A workspace with neither examined nothing, which could not
-// run.
-// +check
-func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
-	return keep(ctx, "talos-validate next", func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, nextFiles)
-		if err != nil {
-			return err
-		}
-
-		return nextRelease(ctx, src, run)
-	})
-}
-
-// nextRelease fills run with each template and fleet node of src, and what the
-// next Talos release says is wrong with each, and returns why it could not
-// run, if it could not.
-func nextRelease(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
-	next, commit, err := pinnedCommit(nextSetter)
-	if err != nil {
-		return err
-	}
-
-	ctl := nextTalosctl(commit, src)
-
-	templates, err := clusterTemplates(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	var (
-		examined []string
-		found    []finding
-	)
-
-	for path, t := range templates {
-		examined = append(examined, path)
-
-		at := *t
-		at.Talos = next
-
-		judged, templateErr := checkTemplate(ctx, ctl, path, &at)
-		if templateErr != nil {
-			return fmt.Errorf("%s at %s: %w", path, next, templateErr)
-		}
-
-		found = append(found, judged...)
-	}
-
-	all, err := fleet.Find(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	for _, f := range all {
-		for _, role := range fleet.Roles {
-			nodes, err := f.RenderedFiles(ctx, src, role)
-			if err != nil {
-				return err
-			}
-
-			for _, file := range nodes {
-				examined = append(examined, file)
-
-				judged, err := validateNode(ctx, src, ctl, next, pathpkg.Base(f.Root), role, file)
-				if err != nil {
-					return fmt.Errorf("%s at %s: %w", file, next, err)
-				}
-
-				found = append(found, judged...)
-			}
-		}
-	}
-
-	for i := range found {
-		found[i].message = "at " + next + ": " + found[i].message
-	}
-
-	// talosctl does not say which files it read.
-	outcome.Given(run, outcome.KindFile, examined...)
-	judge(run, found)
-
-	return nil
-}
-
 // nextTalosctl builds talosctl at commit, the next release's, as the talosctl
 // module builds the pinned one, with src mounted as its working directory.
 func nextTalosctl(commit string, src *dagger.Directory) *dagger.Container {
@@ -762,7 +827,7 @@ func render(
 	ctr := ctl
 
 	args := []string{
-		"gen", "config", t.Name, endpoint,
+		"gen", configSubcommand, t.Name, endpoint,
 		"--talos-version", t.Talos,
 		"--kubernetes-version", strings.TrimPrefix(t.Kubernetes, "v"),
 		"--output-types", "controlplane,worker,talosconfig",

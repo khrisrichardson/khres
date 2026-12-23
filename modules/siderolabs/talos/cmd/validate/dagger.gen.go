@@ -58,17 +58,232 @@ func (r *TalosValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Clusters) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	concrete.Paths = r.Paths
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Clusters) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Paths []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Paths = concrete.Paths
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r Fleets) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Roots []string
+		Root  *dagger.Directory
+	}
+	concrete.Roots = r.Roots
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *Fleets) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Roots []string
+		Root  *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Roots = concrete.Roots
+	r.Root = concrete.Root
+	return nil
+}
+
+func (r ClusterTemplate) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *ClusterTemplate) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path   string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	return nil
+}
+
+func (r Fleet) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Path    string
+		Source  *dagger.Directory
+		Unbuilt []string
+	}
+	concrete.Path = r.Path
+	concrete.Source = r.Source
+	concrete.Unbuilt = r.Unbuilt
+	return json.Marshal(&concrete)
+}
+
+func (r *Fleet) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Path    string
+		Source  *dagger.Directory
+		Unbuilt []string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Path = concrete.Path
+	r.Source = concrete.Source
+	r.Unbuilt = concrete.Unbuilt
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "ClusterTemplate", "clusterTemplate":
+			parentName = "ClusterTemplate"
+			fnName = ""
+		case "Clusters", "clusters":
+			parentName = "Clusters"
+			fnName = ""
+		case "Fleet", "fleet":
+			parentName = "Fleet"
+			fnName = ""
+		case "Fleets", "fleets":
+			parentName = "Fleets"
+			fnName = ""
 		case "TalosValidate", "talosValidate":
 			parentName = "TalosValidate"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "ClusterTemplate":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &ClusterTemplate{}, nil
+		case "Boot":
+			var parent ClusterTemplate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ClusterTemplate).Boot(&parent, ctx)
+		case "Config":
+			var parent ClusterTemplate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ClusterTemplate).Config(&parent, ctx)
+		case "Next":
+			var parent ClusterTemplate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ClusterTemplate).Next(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Clusters":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Clusters{}, nil
+		case "ClusterTemplate":
+			var parent Clusters
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*Clusters).ClusterTemplate(&parent, ctx, path)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Fleet":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Fleet{}, nil
+		case "Config":
+			var parent Fleet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Fleet).Config(&parent, ctx)
+		case "Next":
+			var parent Fleet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Fleet).Next(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Fleets":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Fleets{}, nil
+		case "Fleet":
+			var parent Fleets
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var root string
+			if inputArgs["root"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["root"]), &root)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg root", err))
+				}
+			}
+			return (*Fleets).Fleet(&parent, ctx, root)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "TalosValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -76,20 +291,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &TalosValidate{}, nil
-		case "Boot":
-			var parent TalosValidate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return nil, (*TalosValidate).Boot(&parent, ctx, ws)
 		case "Clusters":
 			var parent TalosValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -103,7 +304,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*TalosValidate).Clusters(&parent, ctx, ws)
+			return (*TalosValidate).Clusters(&parent, ctx, ws)
 		case "Fleets":
 			var parent TalosValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -117,21 +318,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*TalosValidate).Fleets(&parent, ctx, ws)
-		case "Next":
-			var parent TalosValidate
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return nil, (*TalosValidate).Next(&parent, ctx, ws)
+			return (*TalosValidate).Fleets(&parent, ctx, ws)
 		case "Patches":
 			var parent TalosValidate
 			err = json.Unmarshal(parentJSON, &parent)
