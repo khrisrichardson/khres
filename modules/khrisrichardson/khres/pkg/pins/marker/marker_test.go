@@ -350,3 +350,30 @@ func TestReadRefusesNamed(t *testing.T) {
 		}
 	}
 }
+
+// An image is a tag and a digest beside a purl that names its repository.
+func TestImage(t *testing.T) {
+	const (
+		nameless = "pkg:oci/x"
+		image    = nameless + "?repository_url=localhost:5000/o/x"
+		digest   = "@sha256:" + sha256Hex
+	)
+
+	for _, tt := range []struct{ value, purl, want string }{
+		{"localhost:5000/o/x:1.2" + digest, image, "localhost:5000/o/x"},
+		{"latest" + digest, image, "localhost:5000/o/x"},
+		{"1.2", image, ""},
+		{"1.2" + digest, nameless, ""},
+		{"1.2" + digest, "pkg:github/o/x?file_name=x&repository_url=ghcr.io/o/x", ""},
+		{"1.2@sha1:" + sha1Hex, "pkg:github/o/x", ""},
+	} {
+		pins, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
+		if err != nil || len(pins) != 1 {
+			t.Fatalf("Read of %s = %+v, %v; want a pin", tt.value, pins, err)
+		}
+
+		if got, ok := pins[0].Image(); got != tt.want || ok != (tt.want != "") {
+			t.Errorf("Image of %s beside %s = %q, %v; want %q", tt.value, tt.purl, got, ok, tt.want)
+		}
+	}
+}

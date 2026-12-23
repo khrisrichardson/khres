@@ -5,9 +5,12 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/google/go-containerregistry/pkg/name"
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -41,14 +44,7 @@ func (*CosignValidate) Unverified(
 	// The setters to verify the values of.
 	names []string,
 ) ([]UnverifiedPin, error) {
-	files, err := policy.Files(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	rules, err := policy.Read(files, func(file string) (string, error) {
-		return source.File(file).Contents(ctx)
-	})
+	rules, err := rulesOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +87,58 @@ func (*CosignValidate) Unverified(
 	}
 
 	return out, nil
+}
+
+// ImageRejection returns why the first rule of source that governs image
+// rejects it, or nothing when that rule accepts it, as Signatures verifies it.
+//
+// An image no rule governs is rejected, as Signatures rejects it. It fails when
+// the image cannot be verified, such as when its registry cannot be reached,
+// since what was not read is neither accepted nor rejected. A lookup that moves
+// a pin to a new image asks before it does.
+// +cache="session"
+func (*CosignValidate) ImageRejection(
+	ctx context.Context,
+	// The workspace's policy files, and .gitattributes.
+	source *dagger.Directory,
+	// The image, by its tag and digest, as registry/repository:tag@sha256:digest.
+	image string,
+) (string, error) {
+	if _, err := name.NewDigest(image); err != nil {
+		return "", fmt.Errorf("the image must be named by its digest: %w", err)
+	}
+
+	rules, err := rulesOf(ctx, source)
+	if err != nil {
+		return "", err
+	}
+
+	return rejection(newVerifier().pinnedRef(ctx, rules, policy.Repository(image), image))
+}
+
+// rejection returns what verifying an image returned as why its rule rejects
+// it, or as the error that it could not be verified.
+func rejection(err error) (string, error) {
+	switch {
+	case err == nil:
+		return "", nil
+	case unreachable(err):
+		return "", err
+	default:
+		return err.Error(), nil
+	}
+}
+
+// rulesOf returns the rules of source's policy files, in order.
+func rulesOf(ctx context.Context, source *dagger.Directory) ([]policy.Rule, error) {
+	files, err := policy.Files(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	return policy.Read(files, func(file string) (string, error) {
+		return source.File(file).Contents(ctx)
+	})
 }
 
 // candidate is an image reference or a release asset a value pins, with the

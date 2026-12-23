@@ -56,11 +56,11 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Apply", typeDef.withObject("Applied"))
-            .withDescription("Apply moves the workspace's pins to the versions a lookup report offers.\n\nThe report is Renovate's report.json, with each package named by its purl. A\npin is found by its marker, and its version and what fixes its content move\ntogether, where they stand. Before a pin is written, the version is looked up\nat its source: one that does not exist, whose tag names another commit than\nthe report says, or that is not newer, is refused. Each pin is judged alone,\nso the others still move, and Outcome says whether every one did.\n\nIt moves the pins of a Git tag and its commit. An update of another kind\ncould not run, and says so. It fails, with nothing to use, when the report\ndoes not parse, has an entry no pin matches, or offers a pin several versions.")
+            .withDescription("Apply moves the workspace's pins to the versions a lookup report offers.\n\nThe report is Renovate's report.json, with each package named by its purl. A\npin is found by its marker, and its version and what fixes its content move\ntogether, where they stand. Before a pin is written, the version is looked up\nat its source: one that does not exist, whose tag names another commit or\ndigest than the report says, or that is not newer, is refused, and so is an\nimage that the workspace's rule for who may sign it rejects. A pin written from\na file of the workspace, as the engine's image is from dagger.toml, is refused\ntoo, naming the file to change. Each pin is judged alone, so the others still\nmove, and Outcome says whether every one did.\n\nIt moves the pins of a Git tag and its commit, and of an image and its digest.\nOnly a tag that names no one release, such as latest or 3.20, may keep its name\nand move its digest. An update of another kind could not run, and says so. It\nfails, with nothing to use, when the report does not parse, has an entry no pin\nmatches, or offers a pin several versions.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("applied.go", 61, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("applied.go", 63, 2))
-            .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("applied.go", 65, 2))
+            .withSourceMap(sourceMap("applied.go", 77, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("applied.go", 79, 2))
+            .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("applied.go", 81, 2))
         )
         .withFunction(
           function("Arguments", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -196,11 +196,11 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 64, 2))
             .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 68, 2))
         ),
-      typeDef.withObject("Applied", description: "Applied is what Apply did with a lookup report. Its changes hold only the\npins that moved, so read its outcome before using them: a pin that was\nrefused, or that could not be judged, is not among them.", sourceMap: sourceMap("applied.go", 32, 6))
-        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when the report has an entry for\nevery pin and each it has an update for moved; findings, when a pin was\nrefused; or could not run, when a pin could not be judged, as one the\nreport has no entry for cannot.", sourceMap: sourceMap("applied.go", 37, 2))
-        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that did not move, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("applied.go", 40, 2))
-        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files it examined and the pins it\nrefused.", sourceMap: sourceMap("applied.go", 43, 2))
-        .withField("Changes", typeDef.withObject("Changeset"), description: "Changes are the pins that moved.", sourceMap: sourceMap("applied.go", 45, 2))
+      typeDef.withObject("Applied", description: "Applied is what Apply did with a lookup report. Its changes hold only the\npins that moved, so read its outcome before using them: a pin that was\nrefused, or that could not be judged, is not among them.", sourceMap: sourceMap("applied.go", 43, 6))
+        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when the report has an entry for\nevery pin and each it has an update for moved; findings, when a pin was\nrefused; or could not run, when a pin could not be judged, as one the\nreport has no entry for cannot.", sourceMap: sourceMap("applied.go", 48, 2))
+        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that did not move, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("applied.go", 51, 2))
+        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files it examined and the pins it\nrefused.", sourceMap: sourceMap("applied.go", 54, 2))
+        .withField("Changes", typeDef.withObject("Changeset"), description: "Changes are the pins that moved.", sourceMap: sourceMap("applied.go", 56, 2))
     ]
   }
 

@@ -6,10 +6,13 @@ package main
 import (
 	"context"
 	"errors"
-	"net/url"
+	"net"
+	"net/http"
 	"path"
+	"slices"
 	"strings"
 
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
@@ -92,18 +95,34 @@ func judge(run *sarif.Run, found []finding) {
 	run.Invocations[0].WithExecutionSuccessful(true)
 }
 
-// unreachable reports whether err is a host that could not be reached, a
-// registry, a release's host or Sigstore's trusted root, or a release's host
-// that failed to answer, with a server error: a verification that could not
-// run, not one that failed. A host that answers, even refusing, is a finding.
+// unreachable reports whether err holds, among all it joins and wraps, a host
+// that could not be reached, a registry, a release's host or Sigstore's trusted
+// root; a release's host that failed to answer, with a server error; or a
+// registry that answered with any error but that it has no such thing. Each is a
+// verification that could not run, not one that failed: a registry that refuses
+// to say, by a rate limit or for want of a login, may hold the very signature
+// that was asked for. A release's host that refuses is a finding.
 func unreachable(err error) bool {
 	var (
-		unanswered *url.Error
+		unanswered net.Error
+		joined     interface{ Unwrap() []error }
 		status     *fetch.StatusError
+		registry   *transport.Error
 	)
 
-	return errors.Is(err, errTrustedRoot) || errors.As(err, &unanswered) ||
-		errors.As(err, &status) && status.ServerError()
+	switch {
+	case errors.Is(err, errTrustedRoot), errors.As(err, &unanswered):
+		return true
+	case errors.As(err, &joined):
+		// errors.As finds only the first of a kind, and it takes any one of these.
+		return slices.ContainsFunc(joined.Unwrap(), unreachable)
+	case errors.As(err, &status):
+		return status.ServerError()
+	case errors.As(err, &registry):
+		return registry.StatusCode != http.StatusNotFound
+	default:
+		return false
+	}
 }
 
 // sorted returns what verifying something at uri returned as a finding at

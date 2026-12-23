@@ -6,11 +6,16 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 
 	"dagger.io/dagger/core"
+	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
@@ -21,10 +26,16 @@ import (
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 
 	"dagger/transform/internal/dagger"
+	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 )
 
-// applyFiles is what Apply reads: every file that may hold a marked pin.
-var applyFiles = declaration.Files{Inputs: khrespins.MarkedPatterns, Network: true}
+// applyFiles is what Apply reads: every file that may hold a marked pin or the
+// rules for who may sign an image, and .gitattributes, which says which files are
+// generated.
+var applyFiles = declaration.Files{
+	Inputs:  slices.Concat(khrespins.MarkedPatterns, []string{declaration.Attributes}),
+	Network: true,
+}
 
 // Applied is what Apply did with a lookup report. Its changes hold only the
 // pins that moved, so read its outcome before using them: a pin that was
@@ -50,13 +61,18 @@ type Applied struct {
 // The report is Renovate's report.json, with each package named by its purl. A
 // pin is found by its marker, and its version and what fixes its content move
 // together, where they stand. Before a pin is written, the version is looked up
-// at its source: one that does not exist, whose tag names another commit than
-// the report says, or that is not newer, is refused. Each pin is judged alone,
-// so the others still move, and Outcome says whether every one did.
+// at its source: one that does not exist, whose tag names another commit or
+// digest than the report says, or that is not newer, is refused, and so is an
+// image that the workspace's rule for who may sign it rejects. A pin written from
+// a file of the workspace, as the engine's image is from dagger.toml, is refused
+// too, naming the file to change. Each pin is judged alone, so the others still
+// move, and Outcome says whether every one did.
 //
-// It moves the pins of a Git tag and its commit. An update of another kind
-// could not run, and says so. It fails, with nothing to use, when the report
-// does not parse, has an entry no pin matches, or offers a pin several versions.
+// It moves the pins of a Git tag and its commit, and of an image and its digest.
+// Only a tag that names no one release, such as latest or 3.20, may keep its name
+// and move its digest. An update of another kind could not run, and says so. It
+// fails, with nothing to use, when the report does not parse, has an entry no pin
+// matches, or offers a pin several versions.
 // +cache="session"
 func (*Transform) Apply(
 	ctx context.Context,
@@ -101,7 +117,8 @@ func applyReport(
 		return nil, fmt.Errorf("read the report: %w", err)
 	}
 
-	return pinsapply.Run(ctx, treedirectory.Tree{Directory: source}, text, gitTag)
+	return pinsapply.Run(ctx, treedirectory.Tree{Directory: source}, text,
+		&pinsapply.Lookups{Commit: gitTag, Digest: imageDigest, Rejects: rejects(source)})
 }
 
 // gitTag returns the commit tag names in the Git repository at url, and false
@@ -122,6 +139,34 @@ func gitTag(ctx context.Context, url, tag string) (commit string, ok bool, err e
 	commit, err = repo.Tag(tag).CommitSHA(ctx)
 
 	return commit, err == nil, err
+}
+
+// imageDigest returns the digest tag names in an image repository, the index's
+// for an image of several platforms, and false when it has no such tag.
+func imageDigest(ctx context.Context, repository, tag string) (digest string, ok bool, err error) {
+	of, err := name.NewRepository(repository)
+	if err != nil {
+		return "", false, err
+	}
+
+	desc, err := remote.Head(of.Tag(tag), remote.WithContext(ctx))
+	if err == nil {
+		return desc.Digest.String(), true, nil
+	}
+
+	if refused, isAnswer := errors.AsType[*transport.Error](err); isAnswer &&
+		refused.StatusCode == http.StatusNotFound {
+		return "", false, nil
+	}
+
+	return "", false, err
+}
+
+// rejects returns what says why the rules of source reject an image.
+func rejects(source *dagger.Directory) func(context.Context, string) (string, error) {
+	return func(ctx context.Context, image string) (string, error) {
+		return cosignvalidate.New().ImageRejection(ctx, source, image)
+	}
 }
 
 // receive fills run with what result examined and refused, or with why it could

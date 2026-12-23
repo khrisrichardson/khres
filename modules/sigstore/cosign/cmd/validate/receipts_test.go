@@ -6,10 +6,13 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -59,9 +62,10 @@ func TestJudge(t *testing.T) {
 	}
 }
 
-// A host that cannot be reached or that fails with a server error, or
-// Sigstore's trusted root that cannot be fetched, is unreachable; an answer,
-// even a refusal, is not.
+// A host that cannot be reached or that fails with a server error, a registry
+// that answers but that it has no such thing, or Sigstore's trusted root that
+// cannot be fetched, is unreachable, whatever else went wrong beside it; any
+// other answer, even a release host's refusal, is not.
 func TestUnreachable(t *testing.T) {
 	refused := &url.Error{Op: "Get", URL: "https://ghcr.io/v2/", Err: errors.New("refused")}
 
@@ -74,6 +78,18 @@ func TestUnreachable(t *testing.T) {
 		"answered":     {errors.New("no valid signature found"), false},
 		"server error": {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 503}), true},
 		"refusing":     {fmt.Errorf("the bundle: %w", &fetch.StatusError{Code: 403}), false},
+		"registry refusing": {
+			fmt.Errorf("the tag: %w", &transport.Error{StatusCode: http.StatusForbidden}), true,
+		},
+		"registry has none": {
+			fmt.Errorf("the tag: %w", &transport.Error{StatusCode: http.StatusNotFound}), false,
+		},
+		"one of several": {
+			fmt.Errorf("no signature: %w", errors.Join(errors.New("no bundle"),
+				&transport.Error{StatusCode: http.StatusNotFound},
+				&transport.Error{StatusCode: http.StatusTooManyRequests})),
+			true,
+		},
 	} {
 		if got := unreachable(tc.err); got != tc.want {
 			t.Errorf("%s: unreachable() = %v, want %v", name, got, tc.want)

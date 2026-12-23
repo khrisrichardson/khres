@@ -12,8 +12,10 @@
 // others are. A pin the report has no entry for could not be judged either.
 //
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
-// tool built from source has. An update of any other kind of pin could not
-// run, and says so.
+// tool built from source has, and those of an image, version@sha256:digest. An
+// update of any other kind of pin could not run, and says so. A pin whose
+// setter names a file of the workspace is refused: it is written from that
+// file, so it moves when the file does.
 package apply
 
 import (
@@ -21,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -39,13 +42,32 @@ const (
 	RuleMissing   = "pin-version-missing"
 	RuleMoved     = "pin-tag-moved"
 	RuleCommit    = "pin-commit-differs"
+	RuleDigest    = "pin-digest-differs"
+	RuleSignature = "pin-signature-rejected"
+	RuleFollows   = "pin-follows-file"
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
 )
 
-// Tags returns the commit that tag names in the Git repository at url, and
-// false when the repository has no such tag. Its error is why it cannot say.
-type Tags func(ctx context.Context, url, tag string) (commit string, ok bool, err error)
+// floating matches a tag its publisher moves to each release: a name, as latest,
+// or one or two parts of a version, as 3 and v3.20. Any other is one release's,
+// or cannot be told from one, as a date can not.
+var floating = regexp.MustCompile(`^(?:[A-Za-z]+(?:-[A-Za-z]+)*|v?\d{1,3}(?:\.\d{1,3})?)$`)
+
+// Lookups ask the source of a pin what it holds now. The error of each is why
+// it cannot say.
+type Lookups struct {
+	// Commit returns the commit that tag names in the Git repository at url, and
+	// false when the repository has no such tag.
+	Commit func(ctx context.Context, url, tag string) (commit string, ok bool, err error)
+	// Digest returns the digest, sha256:<hex>, that tag names in an image
+	// repository, the index's for an image of several platforms, and false when
+	// the repository has no such tag.
+	Digest func(ctx context.Context, repository, tag string) (digest string, ok bool, err error)
+	// Rejects returns why the workspace's rule for who may sign image,
+	// repository:tag@digest, rejects it, or nothing when it accepts it.
+	Rejects func(ctx context.Context, image string) (why string, err error)
+}
 
 // A Refusal is a pin that must not move as the report says, by which rule, and
 // why.
@@ -87,10 +109,10 @@ func (r *Result) Err() error {
 }
 
 // Run returns source's marked pins moved to what text, Renovate's report.json,
-// offers each, as tags confirms it. It fails, having written nothing, when the
+// offers each, as ask confirms it. It fails, having written nothing, when the
 // report cannot be trusted: when readReport refuses it, or it has an entry no
 // pin matches, so it is not of this source.
-func Run(ctx context.Context, source tree.Tree, text string, tags Tags) (*Result, error) {
+func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Result, error) {
 	entries, err := readReport(text)
 	if err != nil {
 		return nil, err
@@ -130,7 +152,12 @@ func Run(ctx context.Context, source tree.Tree, text string, tags Tags) (*Result
 			r.Examined = append(r.Examined, of[k].File)
 		}
 
-		if r.judge(ctx, &entries[i], of, tags) {
+		moves, err := r.judge(ctx, source, &entries[i], of, ask)
+		if err != nil {
+			return nil, err
+		}
+
+		if moves {
 			for _, p := range of {
 				p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
 				moved[p.File] = append(moved[p.File], p)
@@ -193,49 +220,140 @@ func (r *Result) write(
 	return nil
 }
 
-// judge reports whether of, the pins e is about, move to what e offers, and
-// records in r why they do not when that is not what e says.
-func (r *Result) judge(ctx context.Context, e *entry, of []marker.Pin, tags Tags) bool {
+// judge reports whether of, the pins of source e is about, move to what e
+// offers, and records in r why they do not when that is not what e says.
+func (r *Result) judge(
+	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, ask *Lookups,
+) (bool, error) {
 	if e.failed != "" {
 		r.unjudged(e.key, e.failed)
 
-		return false
+		return false, nil
 	}
 
 	if e.offered == nil || *e.offered == (update{NewValue: e.version, NewDigest: e.digest}) {
-		return false
+		return false, nil
 	}
 
-	repository, ok := strings.CutPrefix(e.purl, github)
-	if _, isTag := of[0].TagCommit(); !ok || !isTag {
+	if file, err := followed(ctx, source, of); err != nil {
+		return false, err
+	} else if file != "" {
+		r.refuse(of, RuleFollows, fmt.Sprintf("the report offers %s, and the pin is written from %s: "+
+			"change the version there, and the pin follows", e.offered.NewValue, file))
+
+		return false, nil
+	}
+
+	image, isImage := of[0].Image()
+	repository, onGitHub := strings.CutPrefix(e.purl, github)
+	_, isTag := of[0].TagCommit()
+
+	if !isImage && (!onGitHub || !isTag) {
 		r.unjudged(e.key, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
 
-		return false
+		return false, nil
 	}
 
-	if rule, message := misordered(e); rule != "" {
+	if rule, message := misordered(e, isImage); rule != "" {
 		r.refuse(of, rule, message)
 
-		return false
+		return false, nil
 	}
 
-	commit, ok, err := tags(ctx, "https://github.com/"+repository, e.offered.NewValue)
+	var (
+		rule, message string
+		err           error
+	)
+
+	if isImage {
+		rule, message, err = ask.image(ctx, e, image)
+	} else {
+		rule, message, err = ask.tag(ctx, e, "https://github.com/"+repository)
+	}
 
 	switch {
 	case err != nil:
-		r.unjudged(e.key, fmt.Sprintf("look up tag %s: %v", e.offered.NewValue, err))
-	case !ok:
-		r.refuse(of, RuleMissing, fmt.Sprintf("%s has no tag %s, which the report offers",
-			e.purl, e.offered.NewValue))
-	case commit != e.offered.NewDigest:
-		r.refuse(of, RuleCommit, fmt.Sprintf("tag %s of %s names commit %s, and the report "+
-			"says %q", e.offered.NewValue, e.purl, commit, e.offered.NewDigest))
+		r.unjudged(e.key, err.Error())
+	case rule != "":
+		r.refuse(of, rule, message)
 	default:
-		return true
+		return true, nil
 	}
 
-	return false
+	return false, nil
+}
+
+// followed returns the file of the workspace that one of these pins is written
+// from, or nothing when none is.
+func followed(ctx context.Context, source tree.Tree, of []marker.Pin) (string, error) {
+	for i := range of {
+		contents, err := source.Contents(ctx, of[i].File)
+		if err != nil {
+			return "", err
+		}
+
+		if file, ok := pins.Followed(contents, of[i].Line); ok {
+			return file, nil
+		}
+	}
+
+	return "", nil
+}
+
+// tag returns the rule and the reason by which the tag e offers of the Git
+// repository at url is not what e says, and nothing when it is.
+func (ask *Lookups) tag(
+	ctx context.Context, e *entry, url string,
+) (rule, message string, err error) {
+	commit, ok, err := ask.Commit(ctx, url, e.offered.NewValue)
+
+	switch {
+	case err != nil:
+		return "", "", fmt.Errorf("look up tag %s: %w", e.offered.NewValue, err)
+	case !ok:
+		return RuleMissing, noTag(e), nil
+	case commit != e.offered.NewDigest:
+		return RuleCommit, fmt.Sprintf("tag %s of %s names commit %s, and the report says %q",
+			e.offered.NewValue, e.purl, commit, e.offered.NewDigest), nil
+	}
+
+	return "", "", nil
+}
+
+// image returns the rule and the reason by which the image e offers of
+// repository is not what e says, or is signed by no one its rule accepts, and
+// nothing when neither is so.
+func (ask *Lookups) image(
+	ctx context.Context, e *entry, repository string,
+) (rule, message string, err error) {
+	digest, ok, err := ask.Digest(ctx, repository, e.offered.NewValue)
+
+	switch {
+	case err != nil:
+		return "", "", fmt.Errorf("look up tag %s: %w", e.offered.NewValue, err)
+	case !ok:
+		return RuleMissing, noTag(e), nil
+	case digest != "sha256:"+e.offered.NewDigest:
+		return RuleDigest, fmt.Sprintf("tag %s of %s names digest %s, and the report says %q",
+			e.offered.NewValue, e.purl, digest, e.offered.NewDigest), nil
+	}
+
+	why, err := ask.Rejects(ctx, repository+":"+e.offered.NewValue+"@"+digest)
+
+	switch {
+	case err != nil:
+		return "", "", fmt.Errorf("verify the signature of %s: %w", e.offered.NewValue, err)
+	case why != "":
+		return RuleSignature, why, nil
+	}
+
+	return "", "", nil
+}
+
+// noTag says that the source of e has no tag of the version it offers.
+func noTag(e *entry) string {
+	return fmt.Sprintf("%s has no tag %s, which the report offers", e.purl, e.offered.NewValue)
 }
 
 // unjudged records that the pins of k could not be judged, and why.
@@ -253,11 +371,17 @@ func (r *Result) refuse(of []marker.Pin, rule, message string) {
 }
 
 // misordered returns the rule and the reason by which what e offers does not
-// come after its version, and nothing when it does.
-func misordered(e *entry) (rule, message string) {
+// come after its version, and nothing when it does. An image's floating tag may
+// name another digest at each release, and has no order but that.
+func misordered(e *entry, isImage bool) (rule, message string) {
 	if e.offered.NewValue == e.version {
-		return RuleMoved, fmt.Sprintf("tag %s of %s named commit %s and the report says %q: a "+
-			"release's tag does not move, so find out why before moving the pin by hand",
+		if isImage && floating.MatchString(e.version) {
+			return "", ""
+		}
+
+		return RuleMoved, fmt.Sprintf("tag %s of %s named %s and the report says %q: a "+
+			"release's tag does not move, so find out why, then write what it names now in the "+
+			"pin by hand",
 			e.version, e.purl, e.digest, e.offered.NewDigest)
 	}
 
